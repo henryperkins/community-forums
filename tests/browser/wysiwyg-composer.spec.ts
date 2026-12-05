@@ -158,6 +158,63 @@ test.afterEach(() => {
   resetWysiwygTestState();
 });
 
+test('the default thread reply shows its prompt, reading type and keyboard focus', async ({ page }, info) => {
+  setWysiwygComposer(null);
+  await login(page, 'bob@retro.test');
+  await visit(page, '/t/1');
+  const form = page.locator('#reply');
+  const name = 'Reply to “' + await page.locator('h1').innerText() + '”';
+  const editor = form.locator('.ProseMirror');
+  const source = form.locator('textarea[name="body"]');
+  const prompt = 'Reply to this topic…';
+  await expect(editor).toBeVisible();
+  await expect(form.getByRole('textbox', { name, exact: true })).toHaveCount(1);
+  await expect(editor).toHaveAccessibleName(name);
+  await expect(source).toBeHidden();
+  await expect(editor).toHaveAttribute('aria-placeholder', prompt);
+  const empty = editor.locator('p[data-placeholder]');
+  await expect(empty).toHaveAttribute('data-placeholder', prompt);
+  expect(await empty.evaluate(p => getComputedStyle(p, '::before').content)).toContain(prompt);
+  await expect(form).not.toHaveClass(/is-expanded/);
+  await expect.poll(() => editor.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: info.outputPath('compact-reply.png') });
+  const post = page.locator('.post-body.formatted-content').first();
+  for (const property of ['font-family', 'font-size', 'line-height']) {
+    await expect(editor).toHaveCSS(property, await post.evaluate((p, key) => getComputedStyle(p).getPropertyValue(key), property));
+  }
+  const box = form.locator('.composer-box');
+  await page.keyboard.press('Tab');
+  await editor.focus();
+  await expect(editor).toBeFocused();
+  for (const forcedColors of ['none', 'active'] as const) {
+    await page.emulateMedia({ forcedColors });
+    await expect(box).toHaveCSS('outline-style', 'solid');
+    await expect(box).toHaveCSS('outline-width', '3px');
+    await expect(box).toHaveCSS('outline-offset', '3px');
+    await expect(form.locator('.composer-send')).toHaveCSS('min-width', '44px');
+    const ring = await box.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const margin = parseFloat(getComputedStyle(el).outlineOffset) + parseFloat(getComputedStyle(el).outlineWidth);
+      return { left: rect.left - margin, top: rect.top - margin, right: rect.right + margin, bottom: rect.bottom + margin };
+    });
+    const viewport = page.viewportSize()!;
+    expect(ring.left).toBeGreaterThanOrEqual(0);
+    expect(ring.bottom).toBeLessThanOrEqual(viewport.height);
+    await page.screenshot({ path: info.outputPath('reply-focus-' + forcedColors + '.png'),
+      clip: { x: ring.left, y: ring.top, width: ring.right - ring.left, height: ring.bottom - ring.top } });
+  }
+  await page.emulateMedia({ forcedColors: 'none' });
+  await editor.fill('Draft from the rich editor');
+  await expect(empty).toHaveCount(0);
+  await form.getByRole('button', { name: 'Source', exact: true }).click();
+  await expect(source).toHaveAccessibleName(name);
+  await expect(source).toHaveAttribute('placeholder', prompt);
+  await expect(source).toHaveValue('Draft from the rich editor');
+  await source.fill('');
+  await form.getByRole('button', { name: 'Rich text', exact: true }).click();
+  await expect(empty).toHaveAttribute('data-placeholder', prompt);
+});
+
 test('textarea composer inserts @ mention from keyboard picker', async ({ page }) => {
   setWysiwygComposer(false);
   await login(page, 'bob@retro.test');

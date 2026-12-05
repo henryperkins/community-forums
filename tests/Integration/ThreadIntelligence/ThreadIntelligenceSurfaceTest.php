@@ -67,6 +67,7 @@ final class ThreadIntelligenceSurfaceTest extends TestCase
         self::assertArrayNotHasKey('generation', $model);
         self::assertStringNotContainsString('token', json_encode($model, JSON_THROW_ON_ERROR));
         self::assertSame($summaryId, $model['living_brief']['id']);
+        self::assertStringContainsString('icon-sparkle', $this->get('/t/' . $threadId . '-' . $thread['slug'])->body());
 
         $this->memory()->publishSummary($this->userEntity($admin), $threadId, 'Curator edited brief', [$postIds[2]]);
         $edited = $this->viewService()->forThread($threadId, null);
@@ -77,6 +78,9 @@ final class ThreadIntelligenceSurfaceTest extends TestCase
         $this->memory()->publishSummary($this->userEntity($admin), $manual['thread_id'], 'Manual-only brief', [$manual['post_ids'][0]]);
         $manualModel = $this->viewService()->forThread($manual['thread_id'], null);
         self::assertSame('Curated summary', $manualModel['living_brief']['label']);
+        $manualPage = $this->get('/t/' . $manual['thread_id'] . '-' . $manual['slug']);
+        self::assertStringContainsString('Manual-only brief', $manualPage->body());
+        self::assertStringNotContainsString('icon-sparkle', $manualPage->body());
         self::assertStringContainsString('@surface-curator', $manualModel['living_brief']['metadata']);
     }
 
@@ -832,7 +836,7 @@ final class ThreadIntelligenceSurfaceTest extends TestCase
         $this->rebuildAppWithProvider();
         $ready = $this->get($url)->body();
         self::assertStringContainsString('restore a version below', $ready);
-        self::assertStringNotContainsString('the archive has not drawn one yet', $ready);
+        self::assertStringNotContainsString('ready for its first brief', $ready);
         self::assertStringNotContainsString('publish the first summary yourself', $ready);
     }
 

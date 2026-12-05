@@ -26,6 +26,7 @@ final class AppComposerShellTest extends TestCase
 
         $threadPage = $this->get('/t/' . $fixture['thread']['thread_id'] . '-' . $fixture['thread']['slug']);
         $this->assertStatus(200, $threadPage);
+        self::assertStringNotContainsString('/assets/dist/passkeys-', $threadPage->body());
 
         $composePage = $this->get('/compose', ['board' => $fixture['board']['slug']]);
         $this->assertStatus(200, $composePage);
@@ -53,7 +54,7 @@ final class AppComposerShellTest extends TestCase
                 'target' => $threadId,
                 'maxlength' => 20000,
                 'label' => 'Reply',
-                'placeholder' => 'Reply to “' . $fixture['title'] . '”…',
+                'placeholder' => 'Reply to this topic…',
             ],
             [
                 'page' => $boardPage->body(),
@@ -155,6 +156,8 @@ final class AppComposerShellTest extends TestCase
         }
 
         $reply = $this->composerForm($threadPage->body(), 'reply-thread-' . $threadId);
+        $replyName = htmlspecialchars('Reply to “' . $fixture['title'] . '”', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        self::assertStringContainsString('aria-label="' . $replyName . '"', $reply);
         self::assertStringContainsString('id="reply"', $reply);
         self::assertStringContainsString('reply-composer thread-composer-card', $reply);
         self::assertStringContainsString('data-thread-composer', $reply);

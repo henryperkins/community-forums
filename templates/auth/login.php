@@ -27,7 +27,7 @@ $describedBy = $loginError !== '' ? ' aria-describedby="login-error"' : '';
         </label>
         <button class="btn" type="submit">Log in</button>
     </form>
-    <?php if (!empty($passkeys_usable)): ?>
+    <?php if (!empty($passkeys_usable)): $this->section('passkeys', '1'); ?>
         <div class="passkey-signin"
              data-passkey-signin
              data-challenge-url="/login/passkey/challenge"

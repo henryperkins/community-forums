@@ -25,9 +25,7 @@ $pollMode = (string) ($poll['mode'] ?? 'single') === 'multiple' ? 'Choose any' :
                 <li class="poll-result<?= !empty($option['viewer_voted']) ? ' is-mine' : '' ?>">
                     <span class="poll-result-row">
                         <strong><?= $e($option['body']) ?></strong>
-                        <?php // One esteem glyph: the commend star marks the reader's own
-                              // vote here exactly as it marks regard and the accepted answer. ?>
-                        <?php if (!empty($option['viewer_voted'])): ?><span class="poll-result-mine" title="Your vote"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><span class="sr-only">Your vote</span></span><?php endif; ?>
+                        <?php if (!empty($option['viewer_voted'])): ?><span class="poll-result-mine" title="Your vote"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span class="sr-only">Your vote</span></span><?php endif; ?>
                         <span class="poll-result-count"><?= $n ?></span>
                     </span>
                     <span class="poll-result-bar" role="img" aria-label="<?= $e($option['body']) ?> — <?= $n ?> vote<?= $n === 1 ? '' : 's' ?> of <?= $pollTotal ?>">

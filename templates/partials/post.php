@@ -42,7 +42,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
                 <?php if (!$isAnon && ($p['author_reputation'] ?? null) !== null): ?>
                     <?php $regard = number_format((int) $p['author_reputation']); ?>
                     <span class="regard-block" title="<?= $e($regard) ?> commends">
-                        <span class="regard-n"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= $e($regard) ?></span>
+                        <span class="regard-n" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= $e($regard) ?></span>
                         <span class="sr-only"><?= $e($regard) ?> commends</span>
                     </span>
                 <?php endif; ?>
@@ -51,7 +51,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
     <?php endif; ?>
     <div class="post-main">
         <?php if ($accepted): ?>
-            <p class="accepted-flag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Marked as the answer<?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?></p>
+            <p class="accepted-flag"><?= $this->partial('partials/icon', ['name' => 'check']) ?>Marked as the answer</p>
         <?php endif; ?>
         <div class="post-head">
             <?php if (!$grouped): ?>
@@ -75,25 +75,14 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
         <div class="post-body formatted-content">
             <?= $p['body_html'] /* pre-sanitised at write time or rendered read fallback */ ?>
         </div>
-        <?php /* A reference is a quotation from elsewhere in the record, and it is
-                 drawn as one (ThreadView.dc.html:316-327): a gold rule, the quote
-                 mark, and the board it came from stated as an eyebrow. It used to
-                 wear `.badge.badge-muted` — the product's uppercase status pill,
-                 the same object that shouts SOLVED and LOCKED — for the word
-                 "Thread". The board hash is already the card's `meta` for a thread
-                 or board target; a post or tag target has an excerpt or a
-                 description there instead, and that reads as the snippet. */ ?>
         <?php if (!empty($reference_cards)): ?>
-            <div class="reference-cards" aria-label="Referenced content">
+            <div class="reference-cards" role="group" aria-label="Referenced content">
                 <?php foreach ($reference_cards as $card): ?>
                     <?php $refMeta = (string) ($card['meta'] ?? ''); $refIsBoard = str_starts_with($refMeta, '#'); ?>
                     <a class="reference-card" href="<?= $e($card['url']) ?>">
-                        <span class="ref-mark" aria-hidden="true">&#10077;</span>
-                        <span class="ref-body">
-                            <span class="ref-type"><?= $refIsBoard ? $e($refMeta) : $e(label_text((string) $card['type'])) ?> · referenced</span>
-                            <strong><?= $e($card['title']) ?></strong>
-                            <?php if (!$refIsBoard && $refMeta !== ''): ?><span class="ref-snippet">&ldquo;<?= $e($refMeta) ?>&rdquo;</span><?php endif; ?>
-                        </span>
+                        <span class="ref-type"><?= $refIsBoard ? $e($refMeta) : $e(label_text((string) $card['type'])) ?> · referenced</span>
+                        <strong><?= $e($card['title']) ?></strong>
+                        <?php if (!$refIsBoard && $refMeta !== ''): ?><span class="ref-snippet">&ldquo;<?= $e($refMeta) ?>&rdquo;</span><?php endif; ?>
                     </a>
                 <?php endforeach; ?>
             </div>
@@ -111,7 +100,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
                  painted: a remote asset would make every reader's browser announce
                  this page to the URL's operator. Copy and controls are unchanged. */ ?>
         <?php if (!empty($link_preview_cards)): ?>
-            <div class="link-preview-cards" aria-label="Link previews">
+            <div class="link-preview-cards" role="group" aria-label="Link previews">
                 <?php foreach ($link_preview_cards as $card): ?>
                     <?php if (!empty($card['removed'])): ?>
                         <?php // Both branches state the same authorization condition. The
@@ -143,7 +132,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
                                         <?= $this->csrfField() ?>
                                         <button class="linkbtn is-danger" type="submit" aria-label="Remove the link preview for <?= $e($card['title']) ?>">Remove preview</button>
                                     </form>
-                                    <span class="link-preview-hint"><?= $owner ? 'Only you and the wardens see this control.' : 'You hold post.delete_any on this board.' ?></span>
+                                    <span class="link-preview-hint">Removing this preview keeps the link in the post.</span>
                                 </div>
                             <?php endif; ?>
                         </div>

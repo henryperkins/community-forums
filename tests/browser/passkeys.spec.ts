@@ -49,7 +49,7 @@ if ($bob !== null) {
 }
 
 function shot(name: string, projectName: string): string {
-  return `../../docs/evidence/browser/${projectName}/${name}.png`;
+  return path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/browser', projectName, name + '.png');
 }
 
 async function dismissTour(page: Page): Promise<void> {
@@ -117,6 +117,9 @@ test.describe('passkeys (P5-11 Gate A browser evidence)', () => {
 
     const axe = await new AxeBuilder({ page }).include('[data-passkey-panel]').analyze();
     expect(axe.violations).toEqual([]);
+
+    await page.goto(`${BASE}/settings/account/email`);
+    await expect(page.locator('[data-passkey-stepup-btn]')).toBeVisible();
 
     // Log out lives in the seat's account menu (ADR 0032): open it first.
     await page.locator('.identity-menu > summary').click();

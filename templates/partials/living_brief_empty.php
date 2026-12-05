@@ -73,7 +73,7 @@ if ($ladderMessage === '') {
                  the SAME eligibility predicate and differ only by the opening post,
                  so there is no second, larger count to contrast them against. */ ?>
         <p class="living-brief-empty-copy">
-            The archive draws a brief once a topic carries <?= $e($thresholdLabel) ?> eligible posts —
+            An automatic brief needs <?= $e($thresholdLabel) ?> eligible posts —
             the opening post plus every reply that is public, visible, and approved.
             This one has <?= $eligiblePosts ?>.
         </p>
@@ -93,12 +93,12 @@ if ($ladderMessage === '') {
         </p>
     <?php elseif ($refreshAllowed && $hasHistory): ?>
         <p class="living-brief-empty-copy">
-            This topic is ready for a brief. Refresh to draw a new one, or restore a version below.
+            This topic is ready for a brief. Generate a new brief, or restore a version below.
         </p>
     <?php elseif ($refreshAllowed): ?>
         <p class="living-brief-empty-copy">
-            This topic is ready for a brief; the archive has not drawn one yet.
-            Refresh to draw it now, or publish the first summary yourself.
+            This topic is ready for its first brief.
+            Generate a brief now, or publish the first summary yourself.
         </p>
     <?php else: ?>
         <?php /* Any other denial: say what the eligibility ladder actually said, in

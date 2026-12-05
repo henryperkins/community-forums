@@ -79,7 +79,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 </form>
             <?php endif; ?>
             <?php if ($canRemove): ?>
-                <button type="button" class="danger" data-post-disclosure-open="post-remove-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span><?= $opRemoval ? 'Remove topic (warden)' : 'Remove (warden)' ?></span></button>
+                <button type="button" class="danger" data-post-disclosure-open="post-remove-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span><?= $opRemoval ? 'Remove topic' : 'Remove post' ?></span></button>
             <?php endif; ?>
             <?php if ($canReveal): ?>
                 <form method="post" action="/mod/p/<?= (int) $p['id'] ?>/reveal">
@@ -125,7 +125,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
 <?php if ($canRemove): ?>
     <div class="post-actions">
         <details class="post-native-disclosure post-edit" id="post-remove-<?= (int) $p['id'] ?>">
-            <summary class="linkbtn danger"><?= $opRemoval ? 'Remove topic (warden)' : 'Remove (warden)' ?></summary>
+            <summary class="linkbtn danger"><?= $opRemoval ? 'Remove topic' : 'Remove post' ?></summary>
             <button type="button" class="post-disclosure-close linkbtn muted" data-post-disclosure-close hidden aria-label="Close remove form">Close</button>
             <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete" class="composer">
                 <?= $this->csrfField() ?>
@@ -185,7 +185,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 <?= $this->csrfField() ?>
                 <select name="reason_code" class="input input-small" aria-label="Report reason">
                     <?php foreach (['spam', 'harassment', 'off_topic', 'nsfw', 'illegal', 'other'] as $rc): ?>
-                        <option value="<?= $e($rc) ?>"><?= $e(ucfirst(str_replace('_', ' ', $rc))) ?></option>
+                        <option value="<?= $e($rc) ?>"><?= $rc === 'nsfw' ? 'NSFW' : $e(label_text($rc)) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <input type="text" name="reason" class="input" placeholder="Details (optional)" aria-label="Report details (optional)" maxlength="255">

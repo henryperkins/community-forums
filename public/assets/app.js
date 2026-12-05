@@ -1029,7 +1029,7 @@
             for (var oi = 0; oi < openers.length; oi++) { openers[oi].setAttribute('aria-expanded', 'true'); }
             var scrim = root.querySelector('[data-topic-tools-scrim]');
             if (scrim) { scrim.hidden = false; }
-            document.body.classList.add('topic-tools-open');
+            document.body.classList.add('topic-tools-visible');
             var first = tools.querySelector('[data-topic-tools-close]');
             if (first) { first.focus(); }
         } else {
@@ -1039,7 +1039,7 @@
             for (var ci = 0; ci < openers.length; ci++) { openers[ci].setAttribute('aria-expanded', 'false'); }
             var closeScrim = root.querySelector('[data-topic-tools-scrim]');
             if (closeScrim) { closeScrim.hidden = true; }
-            if (!document.querySelector('[data-topic-tools]:not([hidden])')) { document.body.classList.remove('topic-tools-open'); }
+            if (!document.querySelector('[data-topic-tools]:not([hidden])')) { document.body.classList.remove('topic-tools-visible'); }
             var restore = topicToolsFocus.get(root);
             if (restore && document.documentElement.contains(restore)) { restore.focus(); }
             topicToolsFocus.delete(root);

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const repoRoot = path.resolve(__dirname, '..', '..');
-const EVIDENCE_DIR = path.join(repoRoot, 'docs/evidence/browser');
+const EVIDENCE_DIR = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/browser');
 
 function setWysiwygComposer(enabled: boolean | null): boolean | null {
   const php = `
@@ -336,7 +336,7 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   const adminMenu = adminPost.locator('[data-post-menu]');
   await adminPost.hover();
   await adminMenu.locator(':scope > summary').click();
-  await adminMenu.getByRole('button', { name: /Remove .*warden/ }).click();
+  await adminMenu.getByRole('button', { name: 'Remove topic', exact: true }).click();
   const removeDisclosure = adminPost.locator('.post-native-disclosure[id^="post-remove-"]');
   await expect(removeDisclosure).toHaveAttribute('open', '');
   await removeDisclosure.getByRole('button', { name: 'Close remove form' }).click();
@@ -520,8 +520,8 @@ test('Study layout matches desktop and mobile geometry', async ({ page }, info) 
   expect(markColors.every(([icon, parent]) => icon === parent)).toBe(true);
   if (info.project.name === 'desktop') {
     expect(toolsBox!.width).toBeLessThanOrEqual(392);
-    expect(closeStyles.width).toBe(28);
-    expect(closeStyles.height).toBe(28);
+    expect(closeStyles.width).toBeGreaterThanOrEqual(44);
+    expect(closeStyles.height).toBeGreaterThanOrEqual(44);
     expect(closeStyles.borderWidth).toBe('0px');
     expect(closeStyles.borderRadius).toBe('999px');
     expect(closeStyles.background).toBe('rgba(0, 0, 0, 0)');
@@ -567,8 +567,8 @@ test('Study layout matches desktop and mobile geometry', async ({ page }, info) 
   expect(restructureChrome.background).toBe('rgba(0, 0, 0, 0)');
   if (info.project.name === 'desktop') {
     expect(dialogBox!.width).toBeLessThanOrEqual(600);
-    expect(restructureChrome.width).toBe(28);
-    expect(restructureChrome.height).toBe(28);
+    expect(restructureChrome.width).toBeGreaterThanOrEqual(44);
+    expect(restructureChrome.height).toBeGreaterThanOrEqual(44);
   } else {
     expect(dialogBox!.x).toBeLessThanOrEqual(1);
     expect(dialogBox!.y).toBeLessThanOrEqual(1);
@@ -677,6 +677,8 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
     return {
       inner,
       direction: popStyle.flexDirection,
+      interfaceFont: getComputedStyle(document.body).fontFamily,
+      bodySize: getComputedStyle(document.documentElement).fontSize,
       rows: rows.map((row) => {
         const style = getComputedStyle(row);
         return {
@@ -686,6 +688,7 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
           height: row.getBoundingClientRect().height,
           borderTop: parseFloat(style.borderTopWidth),
           fontFamily: style.fontFamily,
+          fontSize: style.fontSize,
         };
       }),
     };
@@ -699,7 +702,8 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
     expect(row.width, `${row.label} fills the menu`).toBe(Math.round(menu.inner));
     // The touch block's leading separator is the only sanctioned border in here.
     expect(row.borderTop, `${row.label} carries no user-agent button border`).toBeLessThanOrEqual(1);
-    expect(row.fontFamily, `${row.label} uses the label face`).toContain('Marcellus');
+    expect(row.fontFamily, `${row.label} uses the label face`).toBe(menu.interfaceFont);
+    expect(row.fontSize, `${row.label} uses the interface text size`).toBe(menu.bodySize);
   }
 
   // On a coarse pointer this menu is not a convenience — it is where the four
@@ -903,9 +907,8 @@ test('standing chips sit above the title and state status as a word alone', asyn
 });
 
 /**
- * B3. One esteem glyph in the system — the four-point commend star that already
- * marks regard and the accepted answer — and a facts row that does not break to
- * a second line when "Star" grows into "Starred".
+ * Starring uses the same mark as commends. The facts row still fits when
+ * the action changes from "Star" to "Starred".
  */
 test('the star pill uses the commend star and never wraps the facts row', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the wrap this guards against is a desktop-width failure');

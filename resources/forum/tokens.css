@@ -39,6 +39,7 @@
     /* Smallest functional text. Retained-layer sizes are written as
        max(var(--text-floor), <size>) so they scale with the member preference. */
     --text-floor: .875rem;
+    --control-min-size: 44px;
     --measure-prose: 65ch;
     --measure-narrow: 60ch;
     --measure-wide: 75ch;

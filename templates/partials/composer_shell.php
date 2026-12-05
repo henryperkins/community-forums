@@ -6,7 +6,7 @@
  * Required: action, context, target_id, instance_id, placeholder, maxlength,
  * body_value, submit_label.
  *
- * Optional: body_name, form_id, form_class, expanded, body_error,
+ * Optional: body_name, body_label, form_id, form_class, expanded, body_error,
  * body_error_focus, identity, allow_anonymous, anonymous_hidden, anonymous_checked,
  * anonymous_disclosure, no_draft, no_wysiwyg, thread_composer, wrapper_slot,
  * header_slot, below_input_slot, before_submit_slot, hidden_fields, draft_source.
@@ -104,7 +104,7 @@ $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
         <?php if ($shellBodyError !== ''): ?><p class="field-error" id="<?= $e($shellBodyErrorId) ?>"><?= $e($shellBodyError) ?></p><?php endif; ?>
         <div class="composer-input-wrap">
             <div class="composer-input-mirror" aria-hidden="true"></div>
-            <textarea class="composer-input" id="<?= $e($shellBodyId) ?>" name="<?= $e($shellBodyName) ?>" rows="4" maxlength="<?= $shellMaxlength ?>" placeholder="<?= $e($shellPlaceholder) ?>"<?= $shellBodyError !== '' ? ' aria-invalid="true" aria-describedby="' . $e($shellBodyErrorId) . '"' . ($shellBodyErrorFocus ? ' autofocus' : '') : '' ?> required><?= $e($shellBodyValue) ?></textarea>
+            <textarea class="composer-input" id="<?= $e($shellBodyId) ?>" name="<?= $e($shellBodyName) ?>" rows="4" maxlength="<?= $shellMaxlength ?>" placeholder="<?= $e($shellPlaceholder) ?>"<?= !empty($body_label) ? ' aria-label="' . $e($body_label) . '"' : '' ?><?= $shellBodyError !== '' ? ' aria-invalid="true" aria-describedby="' . $e($shellBodyErrorId) . '"' . ($shellBodyErrorFocus ? ' autofocus' : '') : '' ?> required><?= $e($shellBodyValue) ?></textarea>
         </div>
         <?php if ($shellBelowInputSlot !== null): ?><?php $shellBelowInputSlot(); ?><?php endif; ?>
         <div class="composer-upload-tray" data-composer-upload-tray aria-live="polite"></div>

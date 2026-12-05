@@ -23,7 +23,7 @@ final class InboxSnooze
             'tomorrow' => ['until' => gmdate('Y-m-d H:i:s', time() + 24 * 3600), 'indefinite' => false],
             'manual' => ['until' => null, 'indefinite' => true],
             '' => ['until' => null, 'indefinite' => false],
-            default => throw new ValidationException(['until' => 'Choose Til tomorrow or hide until you restore the topic.']),
+            default => throw new ValidationException(['until' => 'Choose tomorrow or hide the topic until you restore it.']),
         };
     }
 }

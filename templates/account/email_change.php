@@ -31,7 +31,7 @@
                 <?php elseif (!$has_passkey && $providers === []): ?>
                     <p class="muted">Add a password in <a href="/settings/security#set-password">Security</a> before changing your email address.</p>
                 <?php endif; ?>
-                <?php if ($has_passkey): ?>
+                <?php if ($has_passkey): $this->section('passkeys', '1'); ?>
                     <input type="hidden" name="passkey_assertion" value="">
                     <button type="button" class="btn btn-secondary" data-passkey-stepup-btn hidden>Confirm with a passkey</button>
                     <p class="field-error" data-passkey-revoke-error role="alert" hidden></p>

@@ -201,7 +201,7 @@ $secPanelFocus = $secOrphaned === [];
         <?php endif; ?>
     </section>
 
-    <?php if (is_array($passkeys ?? null)): ?>
+    <?php if (is_array($passkeys ?? null)): $this->section('passkeys', '1'); ?>
     <section class="stacked scribe-panel" data-passkey-panel>
         <h2 class="scribe-panel-head">Passkeys</h2>
         <?php if (!empty($passkey_errors)): ?>

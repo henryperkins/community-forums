@@ -9,7 +9,7 @@ $this->section('route', 'thread');
 $this->section('canonical', '/t/' . (int) $thread['id'] . '-' . $thread['slug']);
 $threadPageUrl = '/t/' . (int) $thread['id'] . '-' . $thread['slug'] . '?page=' . max(1, (int) $page);
 $hiddenFromInbox = ($workflow_on ?? false) && \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($my_snooze_indefinitely));
-$inboxVisibilityLabel = !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Til ' . human_date($my_snooze ?? null);
+$inboxVisibilityLabel = !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . human_date($my_snooze ?? null);
 $this->section('og_type', 'article');
 $this->section('description', mb_strimwidth(preg_replace('/\s+/', ' ', (string) $thread['title']) ?? '', 0, 160, '…'));
 if (($thread['board_visibility'] ?? 'public') !== 'public') {
@@ -35,18 +35,13 @@ $hasTopicTools = in_array(true, $topicToolSections, true);
 $status = ($workflow_on ?? false)
     ? (string) ($thread['status'] ?? 'open')
     : (($accepted_post_id ?? null) !== null ? 'solved' : null);
-$statusLabel = $status !== null ? ($status_labels[$status] ?? ucwords(str_replace('_', ' ', $status))) : null;
+$statusLabel = $status !== null ? ($status_labels[$status] ?? label_text($status)) : null;
 // The standing chips are a row of their own, above the title. Precomputed here
 // rather than tested with :empty, because the row's markup carries whitespace
 // even when every chip is conditional-false and :empty would never match.
-$hasStandingChips = (int) $thread['is_pinned'] === 1 || (int) $thread['is_locked'] === 1 || $status !== null;
-// The reader's own watch, stated on the Topic tools pill rather than only inside
-// the drawer (ThreadView.dc.html:187 `watchLabel`): the control that opens the
-// drawer says what the drawer would tell you about the one setting a reader
-// changes most. Absent for a guest, who has no watch to state.
-$watchLabels = ['instant' => 'every reply', 'daily' => 'daily digest', 'off' => 'only when named'];
+$hasStandingChips = (int) $thread['is_pinned'] === 1 || (int) $thread['is_locked'] === 1 || $status !== null || !empty($accepted_answer_url);
 $watchLabel = ($notifications_on ?? false) && $current_user !== null
-    ? ($watchLabels[(string) ($subscription['frequency'] ?? '')] ?? null)
+    ? label_text((string) ($subscription['frequency'] ?? 'off'))
     : null;
 // Related topics are ONE row, after the stream, whether they came from the
 // brief's own overlay or the deterministic fallback — the design has a single
@@ -70,6 +65,7 @@ $this->start('subheader_leading');
             <?php if ((int) $thread['is_pinned'] === 1): ?><span class="thread-state-chip is-pinned">Pinned</span><?php endif; ?>
             <?php if ((int) $thread['is_locked'] === 1): ?><span class="thread-state-chip is-locked">Locked</span><?php endif; ?>
             <?php if ($status !== null): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $e($statusLabel) ?></span><?php endif; ?>
+            <?php if (!empty($accepted_answer_url)): ?><a class="thread-answer-link" href="<?= $e($accepted_answer_url) ?>">View answer</a><?php endif; ?>
         </div>
         <?php endif; ?>
         <h1 class="thread-study-title" id="thread-title-<?= (int) $thread['id'] ?>" tabindex="-1"><?= $e($thread['title']) ?></h1>
@@ -83,23 +79,6 @@ $this->start('subheader_leading');
         }
         $byReplies = (int) ($thread['reply_count'] ?? 0);
         ?>
-        <?php /* Two groups, one line. The row is flex-wrap: nowrap deliberately — a
-                 wrapping flex container breaks its lines from the items' CONTENT widths
-                 BEFORE flex-shrink applies, so a shrinkable byline on its own changes
-                 nothing and the Star pill widening to "Starred" (~20px) shoved the whole
-                 control group onto a second line. The identity side gives up width to an
-                 ellipsis; the controls never do.
-
-                 The identity side carries the byline and the roster and NOTHING else
-                 (ThreadView.dc.html:164-181). It used to carry the tag chips, a visible
-                 "In council" label and a Tended-by/Quiet-until group as well; with five
-                 competing items on a nowrap row the one shrinkable item gave up all of
-                 its width, and the topic's own byline rendered as "Opened by Erestor ·
-                 5 repl". The tags moved to their own row below, the roster's label is
-                 the stack's accessible name, the assignment is stated where it is
-                 changed (the drawer's Topic management summary), and the snooze — which
-                 is the reader's own, like the reply count beside it — folds into the
-                 byline exactly as the design's `bylineTail` does. */ ?>
         <div class="thread-facts-identity">
         <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?>Opened by <?= $e($ba['label']) ?> · <?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $byReplies ?> repl<?= $byReplies === 1 ? 'y' : 'ies' ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
         <?php // Participant avatar stack (§5.1): distinct non-anonymous authors, +N overflow. ?>
@@ -118,7 +97,6 @@ $this->start('subheader_leading');
         <?php endif; ?>
         </div>
         <div class="thread-facts-actions">
-        <?php if (!empty($accepted_answer_url)): ?><a class="topic-tools-open thread-answer-link" href="<?= $e($accepted_answer_url) ?>">View answer</a><?php endif; ?>
         <?php if (($engagement ?? false) && $current_user !== null && !empty($can_write)): ?>
             <?= $this->partial('partials/star_toggle', [
                 'thread_id' => (int) $thread['id'],

@@ -4,7 +4,6 @@ $this->layout('layout');
 $this->section('title', $site_name);
 $this->section('route', 'boards');
 $this->section('composer', '0');
-$this->section('passkeys', '0');
 $pane = (string) ($pane ?? 'boards');
 $sort = (string) ($directory_sort ?? 'category');
 $peek = (int) ($directory_peek ?? 3);

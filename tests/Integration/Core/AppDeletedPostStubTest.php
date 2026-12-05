@@ -35,7 +35,7 @@ final class AppDeletedPostStubTest extends TestCase
         $seed = $this->seedDeletedReply();
         $res = $this->get('/t/' . $seed['thread']['thread_id'] . '-' . $seed['thread']['slug']);
         $this->assertStatus(200, $res);
-        self::assertStringContainsString('Removed by a warden', $res->body());
+        self::assertStringContainsString('Removed by a moderator', $res->body());
         self::assertStringContainsString('/mod/p/' . $seed['reply'] . '/restore', $res->body());
         self::assertStringContainsString('Recoverable reply body.', $res->body()); // preserved for accountability
     }
@@ -46,7 +46,7 @@ final class AppDeletedPostStubTest extends TestCase
         $this->actingAs($this->makeUser(['username' => 'bystander']));
         $res = $this->get('/t/' . $seed['thread']['thread_id'] . '-' . $seed['thread']['slug']);
         $this->assertStatus(200, $res);
-        self::assertStringNotContainsString('Removed by a warden', $res->body());
+        self::assertStringNotContainsString('Removed by a moderator', $res->body());
         self::assertStringNotContainsString('Recoverable reply body.', $res->body());
     }
 
@@ -57,7 +57,7 @@ final class AppDeletedPostStubTest extends TestCase
         (new BoardModeratorRepository($this->db))->assign((int) $seed['board']['id'], (int) $mod['id']);
         $this->actingAs($mod);
         $res = $this->get('/t/' . $seed['thread']['thread_id'] . '-' . $seed['thread']['slug']);
-        self::assertStringContainsString('Removed by a warden', $res->body());
+        self::assertStringContainsString('Removed by a moderator', $res->body());
         self::assertStringContainsString('/mod/p/' . $seed['reply'] . '/restore', $res->body());
     }
 
@@ -86,7 +86,7 @@ final class AppDeletedPostStubTest extends TestCase
         $this->actingAs($this->makeUser(['username' => 'reader2']));
         $res = $this->get('/t/' . $seed['thread']['thread_id'] . '-' . $seed['thread']['slug']);
         self::assertStringContainsString('Recoverable reply body.', $res->body());
-        self::assertStringNotContainsString('Removed by a warden', $res->body());
+        self::assertStringNotContainsString('Removed by a moderator', $res->body());
     }
 
     public function test_restore_from_later_stub_page_redirects_back_to_that_page(): void

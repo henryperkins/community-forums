@@ -10,7 +10,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
     <div class="post-main">
         <div class="post-head">
             <span class="post-author"><?= $e($a['label']) ?></span>
-            <span class="badge">Removed by a warden</span>
+            <span class="badge">Removed by a moderator</span>
             <?php if (!empty($p['deleted_at'])): ?>
                 <span class="post-time"><?= $e(human_datetime((string) $p['deleted_at'])) ?></span>
             <?php endif; ?>

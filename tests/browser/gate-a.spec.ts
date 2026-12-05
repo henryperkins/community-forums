@@ -416,7 +416,15 @@ test('phase 4 topic workflow: status, snooze, and assignment via the server-rend
     watch = await openTopicTools(page, 'watch');
   }
   await expect(watch.details.getByRole('switch', { name: 'Show in Inbox', exact: true })).toHaveAttribute('aria-checked', 'true');
-  await watch.details.getByRole('button', { name: 'Til tomorrow', exact: true }).click();
+  await watch.details.getByRole('button', { name: 'Snooze until tomorrow', exact: true }).click();
+  const untilDate = /Until [A-Za-z]+ \d{1,2}, \d{4}/;
+  const byline = page.locator('.thread-byline');
+  await expect(byline).toContainText(untilDate);
+  const snoozedInbox = await page.context().newPage();
+  await snoozedInbox.goto('/inbox?scope=snoozed');
+  const snoozedTopic = snoozedInbox.locator('.thread-row').filter({ hasText: 'Share your favourite keyboard shortcuts' });
+  await expect(snoozedTopic).toContainText((await byline.innerText()).match(untilDate)![0]);
+  await snoozedInbox.close();
   const watchAgain = await openTopicTools(page, 'watch');
   await expect(watchAgain.details.getByRole('switch', { name: 'Show in Inbox', exact: true }))
     .toHaveAttribute('aria-checked', 'false');
