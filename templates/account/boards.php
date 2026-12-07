@@ -143,7 +143,7 @@ foreach (($groups ?? []) as $group) {
                 <div class="org-card saved-feed-card">
                     <div class="org-card-head">
                         <h2>Saved feeds</h2>
-                        <p class="muted">Save a board filter for later reading.</p>
+                        <p class="muted"><?= !empty($features['tags']) ? 'Save discussions by board and tag for later reading.' : 'Save a board filter for later reading.' ?></p>
                     </div>
                     <?php if (empty($saved_feeds)): ?>
                         <p class="org-empty">No saved feeds yet.</p>
@@ -152,30 +152,43 @@ foreach (($groups ?? []) as $group) {
                             <?php foreach ($saved_feeds as $feed): ?>
                                 <?php
                                 $boardIds = $feed['filter']['board_ids'] ?? [];
+                                $tagIds = $feed['filter']['tag_ids'] ?? [];
+                                $boardCount = (int) $feed['readable_board_count'];
+                                $summary = [$boardCount . ' board filter' . ($boardCount === 1 ? '' : 's')];
+                                if ($tagIds !== []) {
+                                    $names = array_intersect_key($feed_tag_names, array_flip($tagIds));
+                                    $tagCount = count($names);
+                                    $summary[] = empty($features['tags']) ? 'Tag filters unavailable'
+                                        : $tagCount . ' tag filter' . ($tagCount === 1 ? '' : 's') . ($names === [] ? '' : ' (' . implode(', ', $names) . ')');
+                                }
+                                $summary[] = 'latest first';
                                 $feedOld = $oldFor('feed-' . $feed['id']);
+                                $keepUnavailable = $feed['filter'] === null && !array_key_exists('board_id', $feedOld)
+                                    && !array_key_exists('board_ids', $feedOld) && !isset($feedOld['board_filter_present']);
                                 $selectedIds = isset($feedOld['board_ids']) && is_array($feedOld['board_ids']) ? array_map('intval', $feedOld['board_ids'])
                                     : (array_key_exists('board_id', $feedOld) ? ((string) $feedOld['board_id'] === '' ? [] : [(int) $feedOld['board_id']]) : (isset($feedOld['board_filter_present']) ? [] : $boardIds));
                                 $visibleIds = array_map(static fn (array $board): int => (int) $board['id'], $boardChoices);
-                                $multi = count($boardIds) > 1;
+                                $multi = count($boardIds) > 1 || count($selectedIds) > 1;
                                 $feedDigest = $feedOld !== [] ? !empty($feedOld['digest_enabled']) : !empty($feed['digest_enabled']);
                                 ?>
                                 <li class="org-folder">
                                     <a class="org-folder-name" href="/feeds/saved/<?= (int) $feed['id'] ?>"><?= $e($feed['name']) ?></a>
                                     <span class="org-count"><?= !empty($feed['digest_enabled']) ? (!empty($digest_active) ? 'Digest on' : 'Daily digest is off') : 'Digest off' ?></span>
                                     <?php if (!empty($feed['digest_enabled']) && empty($digest_active)): ?><a href="/settings/notifications">Set daily digest schedule</a><?php endif; ?>
-                                    <span class="org-items"><span><?= (int) $feed['readable_board_count'] ?> board filter<?= (int) $feed['readable_board_count'] === 1 ? '' : 's' ?> · latest first</span></span>
+                                    <span class="org-items"><span><?= $e(implode(' · ', $summary)) ?></span></span>
                                     <details class="org-manage"<?= ($org_form ?? '') === 'feed-' . $feed['id'] ? ' open' : '' ?>>
                                         <summary aria-label="Manage feed <?= $e($feed['name']) ?>">Manage feed</summary>
                                         <div class="org-manage-body">
                                      <?= $this->partial('partials/organization_error', ['org_form' => $org_form ?? '', 'org_errors' => $org_errors ?? [], 'form_key' => 'feed-' . $feed['id']]) ?>
                                     <form method="post" action="/settings/saved-feeds/<?= (int) $feed['id'] ?>" class="org-form">
                                         <?= $this->csrfField() ?>
-                                        <input type="hidden" name="board_filter_present" value="1">
+                                        <?php if ($feed['filter'] !== null): ?><input type="hidden" name="board_filter_present" value="1"><?php endif; ?>
                                         <label for="feed-name-<?= (int) $feed['id'] ?>">Feed name</label>
                                         <input class="input input-small" id="feed-name-<?= (int) $feed['id'] ?>" name="name"<?php if ($invalidFor('feed-' . $feed['id'], 'name')): ?> aria-invalid="true" aria-describedby="feed-<?= (int) $feed['id'] ?>-name-error"<?php endif; ?> value="<?= $e($feedOld['name'] ?? $feed['name']) ?>" maxlength="80" required>
                                         <label for="feed-board-<?= (int) $feed['id'] ?>">Board filter<?= $multi ? ' (select none for all boards)' : '' ?></label>
                                         <select class="input input-small" id="feed-board-<?= (int) $feed['id'] ?>"<?php if ($invalidFor('feed-' . $feed['id'], 'board_id')): ?> aria-invalid="true" aria-describedby="feed-<?= (int) $feed['id'] ?>-board_id-error"<?php endif; ?> name="<?= $multi ? 'board_ids[]' : 'board_id' ?>"<?= $multi ? ' multiple' : '' ?>>
-                                            <?php if (!$multi): ?><option value=""<?= $selectedIds === [] ? ' selected' : '' ?>>All boards</option><?php endif; ?>
+                                            <?php if ($keepUnavailable): ?><option disabled selected>Unavailable filter</option><?php endif; ?>
+                                            <?php if (!$multi): ?><option value=""<?= $selectedIds === [] && !$keepUnavailable ? ' selected' : '' ?>>All boards</option><?php endif; ?>
                                             <?php foreach (array_diff($selectedIds, $visibleIds) as $selectedId): ?>
                                                 <option value="<?= (int) $selectedId ?>" selected>Unavailable board</option>
                                             <?php endforeach; ?>
@@ -183,6 +196,13 @@ foreach (($groups ?? []) as $group) {
                                                 <option value="<?= (int) $board['id'] ?>"<?= in_array((int) $board['id'], $selectedIds, true) ? ' selected' : '' ?>>#<?= $e($board['name']) ?></option>
                                             <?php endforeach; ?>
                                         </select>
+                                        <?php if (!empty($features['tags'])): ?>
+                                            <?= $this->partial('partials/saved_feed_tags', [
+                                                'form_key' => 'feed-' . $feed['id'], 'tag_names' => $feed_tag_names,
+                                                'old' => $feedOld, 'stored' => $tagIds,
+                                                'invalid' => $invalidFor('feed-' . $feed['id'], 'tag_ids'),
+                                            ]) ?>
+                                        <?php endif; ?>
                                         <label class="switchline"><input class="switch" type="checkbox" role="switch" name="digest_enabled" value="1"<?= $feedDigest ? ' checked' : '' ?>><span class="switch-text">Digest</span></label>
                                         <button class="btn btn-small" type="submit">Update feed</button>
                                     </form>
@@ -200,19 +220,31 @@ foreach (($groups ?? []) as $group) {
                             <?php endforeach; ?>
                         </ul>
                     <?php endif; ?>
-                    <?php $createOld = $oldFor('feed-create'); ?>
+                    <?php
+                    $createOld = $oldFor('feed-create');
+                    $createBoardIds = is_array($createOld['board_ids'] ?? null)
+                        ? array_map('intval', $createOld['board_ids']) : [(int) ($createOld['board_id'] ?? 0)];
+                    $createMulti = count($createBoardIds) > 1;
+                    ?>
                     <?= $this->partial('partials/organization_error', ['org_form' => $org_form ?? '', 'org_errors' => $org_errors ?? [], 'form_key' => 'feed-create']) ?>
-                    <form method="post" action="/settings/saved-feeds" class="inline-form org-form">
+                    <form id="saved-feeds-create" method="post" action="/settings/saved-feeds" class="inline-form org-form">
                         <?= $this->csrfField() ?>
-                        <label class="field"><span>Feed name</span><input type="text" name="name" class="input input-small" maxlength="80" placeholder="Morning reading"<?php if ($invalidFor('feed-create', 'name')): ?> aria-invalid="true" aria-describedby="feed-create-name-error"<?php endif; ?> value="<?= $e($createOld['name'] ?? '') ?>" required></label>
-                        <label class="field"><span>Board filter</span>
-                        <select id="saved-feed-board-id"<?php if ($invalidFor('feed-create', 'board_id')): ?> aria-invalid="true" aria-describedby="feed-create-board_id-error"<?php endif; ?> name="board_id" class="input input-small">
-                            <option value="">All boards</option>
+                        <label class="field"><span>Feed name</span><input type="text" name="name" class="input input-small" maxlength="80" placeholder="Morning reading"<?php if ($invalidFor('feed-create', 'name')): ?> aria-invalid="true" aria-describedby="feed-create-name-error"<?php endif; ?> value="<?= $e($createOld['name'] ?? $suggested_feed_name) ?>" required></label>
+                        <label class="field"><span>Board filter<?= $createMulti ? ' (select none for all boards)' : '' ?></span>
+                        <select id="saved-feed-board-id"<?php if ($invalidFor('feed-create', 'board_id')): ?> aria-invalid="true" aria-describedby="feed-create-board_id-error"<?php endif; ?> name="<?= $createMulti ? 'board_ids[]' : 'board_id' ?>"<?= $createMulti ? ' multiple' : '' ?> class="input input-small">
+                            <?php if (!$createMulti): ?><option value="">All boards</option><?php endif; ?>
                             <?php foreach ($boardChoices as $board): ?>
-                                <option value="<?= (int) $board['id'] ?>"<?= (int) ($createOld['board_id'] ?? 0) === (int) $board['id'] ? ' selected' : '' ?>>#<?= $e($board['name']) ?></option>
+                                <option value="<?= (int) $board['id'] ?>"<?= in_array((int) $board['id'], $createBoardIds, true) ? ' selected' : '' ?>>#<?= $e($board['name']) ?></option>
                             <?php endforeach; ?>
                         </select>
                         </label>
+                        <?php if (!empty($features['tags'])): ?>
+                            <?= $this->partial('partials/saved_feed_tags', [
+                                'form_key' => 'feed-create', 'tag_names' => $feed_tag_names,
+                                'old' => $createOld, 'suggested' => $suggested_feed_tags,
+                                'invalid' => $invalidFor('feed-create', 'tag_ids'),
+                            ]) ?>
+                        <?php endif; ?>
                         <label class="switchline"><input class="switch" type="checkbox" role="switch" name="digest_enabled" value="1"<?php if ($invalidFor('feed-create', 'digest_enabled')): ?> aria-invalid="true" aria-describedby="feed-create-digest_enabled-error"<?php endif; ?><?= !empty($createOld['digest_enabled']) ? ' checked' : '' ?>><span class="switch-text">Digest</span></label>
                         <button class="btn btn-small" type="submit">Save feed</button>
                     </form>

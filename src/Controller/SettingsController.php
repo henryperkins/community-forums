@@ -12,6 +12,7 @@ use App\Repository\CategoryRepository;
 use App\Repository\PackageRepository;
 use App\Repository\SessionRepository;
 use App\Repository\SettingRepository;
+use App\Repository\TagRepository;
 use App\Repository\UserBoardPrefRepository;
 use App\Repository\UserPreferenceRepository;
 use App\Repository\UserRepository;
@@ -22,6 +23,7 @@ use App\Service\Packages\ThemeStateService;
 use App\Service\PersonalOrganizationService;
 use App\Service\PreferenceService;
 use App\Support\PreferenceSchema;
+use App\Support\TagFilter;
 
 /**
  * Member self-service controls (USER §3–§4, P2-10): privacy, reading/appearance
@@ -300,12 +302,28 @@ final class SettingsController extends Controller
             $organization = $this->container->get(PersonalOrganizationService::class)->overview($user, $organizationFlags);
         }
 
+        $tagNames = [];
+        $suggestedIds = [];
+        $suggestedName = '';
+        if ($organizationFlags['saved_feeds'] && $featureFlags->enabled('tags')) {
+            $tags = $this->container->get(TagRepository::class);
+            $tagNames = array_column($tags->allEnabled(), 'name', 'id');
+            $request = $this->request();
+            if ($request->method() === 'GET' && ($request->str('tag') !== '' || $request->str('tags') !== '')) {
+                $filter = TagFilter::resolve($tags, $request->str('tag'), $request->str('tags'), ignoreMissing: true);
+                $suggestedIds = $filter->ids();
+                $suggestedName = mb_substr(implode(' + ', array_column($filter->tags, 'name')), 0, 80);
+            }
+        }
         return $this->view('account/boards', $data + [
             'digest_active' => ($user->toArray()['digest_hour'] ?? null) !== null,
             'groups' => $groups,
             'prefs' => $prefs,
             'board_folders' => $organization['board_folders'],
             'saved_feeds' => $organization['saved_feeds'],
+            'feed_tag_names' => $tagNames,
+            'suggested_feed_tags' => $suggestedIds,
+            'suggested_feed_name' => $suggestedName,
             'bookmark_folders' => $organization['bookmark_folders'],
             'starred_threads' => $organization['starred_threads'],
         ], $status);

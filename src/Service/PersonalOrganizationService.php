@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Core\Database;
+use App\Core\FeatureFlags;
 use App\Core\NotFoundException;
 use App\Core\ValidationException;
 use App\Domain\User;
 use App\Repository\BoardMemberRepository;
 use App\Repository\BoardRepository;
+use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
 use App\Repository\ThreadUserRepository;
 use App\Security\BoardPolicy;
@@ -17,6 +19,7 @@ use App\Security\WriteGate;
 use App\Repository\SavedFeedRepository;
 use App\Repository\BoardFolderRepository;
 use App\Support\SavedFeedFilter;
+use App\Support\TagFilter;
 
 final class PersonalOrganizationService
 {
@@ -30,6 +33,8 @@ final class PersonalOrganizationService
         private SavedFeedRepository $feeds,
         private BoardFolderRepository $folders,
         private WriteGate $writeGate,
+        private TagRepository $tags,
+        private FeatureFlags $flags,
     ) {
     }
 
@@ -103,7 +108,7 @@ final class PersonalOrganizationService
         $this->writeGate->assertCanWrite($user);
         $this->ownedFolder($user, $folderId);
         if ($boardId <= 0) { throw new ValidationException(['board_id' => 'Choose a board.'], ['folder_id' => $folderId, 'board_id' => $boardId]); }
-        $board = $this->readableBoard($user, $boardId);
+        $board = $this->readableBoard($user, $boardId) ?? throw new NotFoundException('Board not found.');
         $this->db->transaction(fn () => $this->folders->addBoard($folderId, (int) $board['id']));
     }
 
@@ -174,22 +179,20 @@ final class PersonalOrganizationService
 
     public function updateSavedFeed(User $user, int $id, array $input): void
     {
-        $current = $this->feeds->findOwned($user->id(), $id) ?? throw new NotFoundException('Saved feed not found.');
-        // Only this exact reduction bypasses the write gate and stale source access.
-        $fields = array_diff(array_keys($input), ['_token', 'digest_enabled']);
-        if ($fields === [] && isset($input['digest_enabled']) && in_array($input['digest_enabled'], ['0', 0], true)) {
-            $this->db->transaction(fn () => $this->feeds->disableDigest($user->id(), $id));
-            return;
-        }
-        $this->writeGate->assertCanWrite($user);
-        $this->validateFeedInput($input);
-        $this->uniqueName(function () use ($user, $id, $input, $current): void {
+        $this->uniqueName(fn () => $this->db->transaction(function () use ($user, $id, $input): void {
+            $current = $this->feeds->findOwned($user->id(), $id, forUpdate: true) ?? throw new NotFoundException('Saved feed not found.');
+            // Only this exact reduction bypasses the write gate and stale source access.
+            $fields = array_diff(array_keys($input), ['_token', 'digest_enabled']);
+            if ($fields === [] && in_array($input['digest_enabled'] ?? null, ['0', 0], true)) {
+                $this->feeds->disableDigest($user->id(), $id);
+                return;
+            }
+            $this->writeGate->assertCanWrite($user);
+            $this->validateFeedInput($input);
             $name = $this->name((string) ($input['name'] ?? $current['name']));
-            // Full forms mark the filter present even when a multiple select has no successful control.
-            $json = array_key_exists('board_id', $input) || array_key_exists('board_ids', $input) || array_key_exists('board_filter_present', $input)
-                ? $this->filterJson($user, $input, (string) $current['filter_json']) : (string) $current['filter_json'];
-            $this->db->transaction(fn () => $this->feeds->update($user->id(), $id, $name, $json, !empty($input['digest_enabled'])));
-        }, $input);
+            $json = $this->filterJson($user, $input, (string) $current['filter_json']);
+            $this->feeds->update($user->id(), $id, $name, $json, !empty($input['digest_enabled']));
+        }), $input);
     }
 
     public function deleteSavedFeed(User $user, int $id): void
@@ -205,27 +208,88 @@ final class PersonalOrganizationService
         if (isset($input['name']) && !is_string($input['name'])) { $errors['name'] = 'Enter a valid name.'; }
         if (isset($input['digest_enabled']) && !in_array($input['digest_enabled'], ['0', '1', 0, 1], true)) { $errors['digest_enabled'] = 'Choose a valid digest setting.'; }
         if (array_key_exists('board_filter_present', $input) && !in_array($input['board_filter_present'], ['1', 1], true)) { $errors['board_id'] = 'Choose a valid board filter.'; }
+        if (array_key_exists('tag_filter_present', $input) && !in_array($input['tag_filter_present'], ['1', 1], true)) { $errors['tag_ids'] = 'Choose valid tags.'; }
         if ($errors !== []) { throw new ValidationException($errors, $input); }
     }
 
     private function filterJson(User $user, array $input, ?string $original = null): string
     {
-        // A blank selection is explicit all-boards; malformed IDs never mean all.
-        $values = $input['board_ids'] ?? (($input['board_id'] ?? '') === '' ? [] : [$input['board_id']]);
-        if (!is_array($values)) { throw new ValidationException(['board_id' => 'Choose valid boards.'], $input); }
+        $boardsPresent = array_key_exists('board_id', $input) || array_key_exists('board_ids', $input) || isset($input['board_filter_present']);
+        $tagsPresent = array_key_exists('tag_ids', $input) || isset($input['tag_filter_present']);
+        if ($original !== null && !$boardsPresent && !$tagsPresent) { return $original; }
+
+        $old = $original === null ? null : SavedFeedFilter::parse($original);
+        $oldBoards = $old['board_ids'] ?? [];
+        $oldTags = SavedFeedFilter::tagIds($old ?? []);
+        sort($oldTags, SORT_NUMERIC);
+        $boardIds = $oldBoards;
+        if ($boardsPresent) {
+            $boardValue = array_key_exists('board_id', $input) ? $input['board_id'] : '';
+            $values = array_key_exists('board_ids', $input) ? $input['board_ids'] : ($boardValue === '' ? [] : [$boardValue]);
+            $boardIds = $this->filterIds($values, 'board_id');
+        }
+        $tagIds = $tagsPresent ? $this->submittedTagIds($input, $oldTags) : $oldTags;
+        if ($original !== null && $old === null && !$boardsPresent) {
+            // An untouched, disabled “Unavailable filter” option has no successful form control.
+            if ($tagIds === []) { return $original; }
+            throw new ValidationException(['board_id' => 'Choose a board filter to repair this feed.']);
+        }
+
+        // Names and digest preferences can still be edited when a tag or board has become unavailable.
+        $addedBoards = array_diff($boardIds, $oldBoards);
+        if ($old !== null && $addedBoards === [] && array_diff($oldBoards, $boardIds) === [] && $tagIds === $oldTags) { return $original; }
+
+        $needsTagBoard = $tagIds !== [] && $boardIds !== [];
+        foreach ($boardIds as $id) {
+            $added = in_array($id, $addedBoards, true);
+            if (!$added && !$needsTagBoard) { continue; }
+            $board = $this->readableBoard($user, $id);
+            if ($added && $board === null) { throw new NotFoundException('Board not found.'); }
+            if (!empty($board['tags_enabled'])) { $needsTagBoard = false; }
+        }
+        if ($needsTagBoard) {
+            throw new ValidationException(['board_id' => 'Tags are disabled on the selected board.']);
+        }
+        return SavedFeedFilter::encode($boardIds, $tagIds);
+    }
+
+    /** @param list<int> $oldTags Sorted IDs from the stored filter. @return list<int> */
+    private function submittedTagIds(array $input, array $oldTags): array
+    {
+        $tagIds = $this->filterIds(array_key_exists('tag_ids', $input) ? $input['tag_ids'] : [], 'tag_ids');
+        sort($tagIds, SORT_NUMERIC);
+        if ($tagIds === $oldTags) { return $oldTags; }
+        $added = array_values(array_diff($tagIds, $oldTags));
+        if (!$this->flags->enabled('tags')) {
+            // A previously open form may post fewer checks after an operator switches tags off.
+            if ($added === []) { return $oldTags; }
+            throw new ValidationException(['tag_ids' => 'Tag filters are currently unavailable.']);
+        }
+        if (count($tagIds) > TagFilter::MAX_TAGS) {
+            throw new ValidationException(['tag_ids' => 'Select five tags or fewer.']);
+        }
+        if ($added !== [] && count($this->tags->enabledPublicIds($added, forUpdate: true)) !== count($added)) {
+            throw new ValidationException(['tag_ids' => 'One or more selected tags are no longer available.']);
+        }
+        return $tagIds;
+    }
+
+    /** @return list<int> */
+    private function filterIds(mixed $values, string $field): array
+    {
+        $error = [$field => $field === 'tag_ids' ? 'Choose valid tags.' : 'Choose valid boards.'];
+        if (!is_array($values) || !array_is_list($values)) { throw new ValidationException($error); }
         $ids = [];
         foreach ($values as $value) {
-            if ((!is_int($value) && !is_string($value)) || !ctype_digit((string) $value) || (int) $value <= 0) {
-                throw new ValidationException(['board_id' => 'Choose valid boards.'], $input);
+            if ((!is_int($value) && !is_string($value)) || !ctype_digit((string) $value)
+                || (int) $value <= 0 || (string) (int) $value !== ltrim((string) $value, '0')) {
+                throw new ValidationException($error);
             }
-            $ids[] = (int) $value;
+            $id = (int) $value;
+            if ($field === 'tag_ids' && isset($ids[$id])) { throw new ValidationException($error); }
+            $ids[$id] = true;
         }
-        $ids = array_values(array_unique($ids));
-        $old = $original === null ? null : SavedFeedFilter::parse($original);
-        if ($old === null || $old['board_ids'] !== $ids) {
-            foreach ($ids as $id) { $this->readableBoard($user, $id); }
-        }
-        return json_encode(['board_ids' => $ids, 'sort' => 'latest'], JSON_THROW_ON_ERROR);
+        return array_keys($ids);
     }
 
     private function uniqueName(callable $operation, array $input): mixed
@@ -247,18 +311,11 @@ final class PersonalOrganizationService
         return $name;
     }
 
-    /** @return array<string,mixed> */
-    private function readableBoard(User $user, int $boardId): array
+    /** @return array<string,mixed>|null */
+    private function readableBoard(User $user, int $boardId): ?array
     {
         $board = $this->boards->find($boardId);
-        if ($board === null) {
-            throw new NotFoundException('Board not found.');
-        }
-        $isMember = $this->members->isMember($boardId, $user->id());
-        if (!$this->policy->canRead($board, $user, $isMember)) {
-            throw new NotFoundException('Board not found.');
-        }
-        return $board;
+        return $board !== null && $this->policy->canRead($board, $user, $this->members->isMember($boardId, $user->id())) ? $board : null;
     }
 
     /** @return array<string,mixed> */

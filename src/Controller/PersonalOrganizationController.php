@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\ValidationException;
 use App\Service\PersonalOrganizationService;
+use App\Support\ComposerDraft;
 
 final class PersonalOrganizationController extends Controller
 {
@@ -18,9 +19,16 @@ final class PersonalOrganizationController extends Controller
         $user = $this->requireUser();
         try { $operation($this->container->get(PersonalOrganizationService::class), $user); }
         catch (ValidationException $e) {
+            $submitted = $e->old + $request->allInput();
+            $old = array_filter($submitted, 'is_scalar');
+            if (is_array($submitted['board_ids'] ?? null)) {
+                $old['board_ids'] = array_values(array_filter($submitted['board_ids'], 'is_scalar'));
+            }
+            if (array_key_exists('tag_ids', $submitted)) {
+                $old['tag_ids'] = ComposerDraft::tagIds($submitted['tag_ids']);
+            }
             return (new SettingsController($this->container))->boardsView($user, [
-                'org_form' => $form, 'org_errors' => $e->errors,
-                'org_old' => array_filter($e->old + $request->allInput(), static fn ($value, $key): bool => is_scalar($value) || ($key === 'board_ids' && is_array($value) && count(array_filter($value, 'is_scalar')) === count($value)), ARRAY_FILTER_USE_BOTH),
+                'org_form' => $form, 'org_errors' => $e->errors, 'org_old' => $old,
             ], 422);
         }
         return $this->redirectWithFlash('/settings/boards', $message);

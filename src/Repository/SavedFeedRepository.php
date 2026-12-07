@@ -9,9 +9,12 @@ final class SavedFeedRepository
 {
     public function __construct(private Database $db) {}
 
-    public function findOwned(int $userId, int $id): ?array
+    public function findOwned(int $userId, int $id, bool $forUpdate = false): ?array
     {
-        return $this->db->fetch('SELECT * FROM saved_feed_filters WHERE user_id = ? AND id = ?', [$userId, $id]);
+        return $this->db->fetch(
+            'SELECT * FROM saved_feed_filters WHERE user_id = ? AND id = ?' . ($forUpdate ? ' FOR UPDATE' : ''),
+            [$userId, $id],
+        );
     }
 
     public function forUser(int $userId): array
