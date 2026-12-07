@@ -619,7 +619,10 @@ test.describe('account settings accessibility', () => {
     try {
       for (const theme of ['light', 'dark']) {
         fixture(`admin-${theme}`);
+        // Reapply screen media to each document so WebKit exposes the painted card background to axe.
+        await page.emulateMedia({ media: null });
         await page.goto('/admin/email?email=settings-repair%40retro.test');
+        await page.emulateMedia({ media: 'screen' });
         const result = await new AxeBuilder({ page }).include('.notification-delivery-card').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
         expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
         await page.getByRole('button', { name: 'Requeue', exact: true }).focus();
