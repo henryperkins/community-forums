@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,6 +37,18 @@ async function capture(page: Page, info: TestInfo, name: string, fullPage = true
 async function post(page: Page, url: string, data: Record<string, string> = {}) {
   const token = await page.locator('input[name="_token"]').first().inputValue();
   return page.request.post(url, { form: { _token: token, ...data }, maxRedirects: 0 });
+}
+
+// A native click can resolve before WebKit commits the redirected document.
+// Wait for both the write and its navigation before inspecting the DB or moving on.
+async function submitAndWaitForRedirect(page: Page, button: Locator, action: string) {
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === action),
+    page.waitForEvent('framenavigated', frame => frame === page.mainFrame()),
+    button.click(),
+  ]);
+  expect(response.status()).toBe(303);
+  await page.waitForLoadState('domcontentloaded');
 }
 
 test.describe('account settings repairs without JavaScript', () => {
@@ -223,7 +235,7 @@ test.describe('account settings repairs without JavaScript', () => {
     await expect(form.locator('[name="new_password"]')).toHaveValue('');
     await form.locator('[name="new_password"]').fill('new-password123');
     await form.locator('[name="new_password_confirm"]').fill('new-password123');
-    await form.locator('button[type="submit"]').click();
+    await submitAndWaitForRedirect(page, form.locator('button[type="submit"]'), '/settings/security/set-password');
     expect(fixture('inspect').has_password).toBe(true);
     await capture(page, info, '04-password-set');
   });
@@ -309,14 +321,15 @@ test.describe('account settings repairs without JavaScript', () => {
       await create.locator('[name="name"]').fill('Restricted reading');
       await create.locator('[name="board_id"]').selectOption(String(data.board_id));
       await create.locator('[name="digest_enabled"]').check();
-      await create.locator('button[type="submit"]').click();
+      await submitAndWaitForRedirect(page, create.locator('button[type="submit"]'), '/settings/saved-feeds');
       const original = fixture('inspect').saved_feeds[0];
       expect(Number(original.digest_enabled)).toBe(1);
       fixture('private-board');
       fixture(`restrict-${state}`);
       await page.goto('/settings/boards');
       const url = `/settings/saved-feeds/${original.id}`;
-      await page.locator(`form[action="${url}"]`).getByRole('button', { name: 'Turn off digest', exact: true }).click();
+      const off = page.locator(`form[action="${url}"]`).getByRole('button', { name: 'Turn off digest', exact: true });
+      await submitAndWaitForRedirect(page, off, url);
       const disabled = fixture('inspect').saved_feeds[0];
       expect(Number(disabled.digest_enabled)).toBe(0);
       expect(disabled.name).toBe(original.name);
@@ -337,7 +350,7 @@ test.describe('account settings repairs without JavaScript', () => {
       expect((await page.content()).includes('Settings evidence topic')).toBe(false);
       const off = page.locator(`form[action="/settings/notifications/subscriptions/${enabled.id}"]`).getByRole('button', { name: /^Turn off notifications for / });
       await expect(off).toBeVisible();
-      await off.click();
+      await submitAndWaitForRedirect(page, off, `/settings/notifications/subscriptions/${enabled.id}`);
       const disabled = fixture('inspect').subscription!;
       expect(disabled.frequency).toBe('off');
       expect(Number(disabled.email_enabled)).toBe(0);
@@ -351,7 +364,7 @@ test.describe('account settings repairs without JavaScript', () => {
       const global = page.locator('form[action="/settings/notifications"]');
       await global.locator('[name="digest_hour"]').selectOption('');
       await global.locator('[name="pause_all_email"]').check();
-      await global.locator('button[type="submit"]').click();
+      await submitAndWaitForRedirect(page, global.locator('button[type="submit"]'), '/settings/notifications');
       expect(fixture('inspect').digest_hour).toBeNull();
       expect(fixture('inspect').pause_all_email).toBe(true);
       expect(fixture('inspect').status).toBe(state);
@@ -549,7 +562,7 @@ test.describe('notification delivery operations without JavaScript', () => {
     await expect(requeue).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await capture(page, info, '15-email-terminal-outcomes');
-    await requeue.click();
+    await submitAndWaitForRedirect(page, requeue, `/admin/email/deliveries/${retry.id}/requeue`);
     expect(fixture('inspect').deliveries.find((delivery) => delivery.id === retry.id)?.status).toBe('queued');
     // Pin the capture transport on this CLI process too, not only on the browser server.
     // Native Windows has no flock; the fixture already requires a disposable
