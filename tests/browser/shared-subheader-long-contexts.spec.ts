@@ -157,6 +157,16 @@ for (const javaScriptEnabled of [true, false]) {
             expect(new URL(page.url()).pathname).toBe(TAG_PATH);
           }
           await expectLongContext(page, form.getByRole('button', { name: 'Follow tag', exact: true }));
+          const pageCreate = page.locator('.tag-view').getByRole('link', { name: 'New topic', exact: true });
+          await expectTarget(pageCreate);
+          const createBox = (await pageCreate.boundingBox())!;
+          const rowBox = (await page.locator('[data-subheader]').boundingBox())!;
+          const viewport = page.viewportSize()!;
+          expect(createBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height - 1);
+          expect(createBox.x).toBeGreaterThanOrEqual(0);
+          expect(createBox.y).toBeGreaterThanOrEqual(0);
+          expect(createBox.x + createBox.width).toBeLessThanOrEqual(viewport.width + 1);
+          expect(createBox.y + createBox.height).toBeLessThanOrEqual(viewport.height + 1);
           await capture(page, info.project.name, `tag-${width}-${theme}-large-${javaScriptEnabled ? 'js' : 'native'}`);
         }
       }
