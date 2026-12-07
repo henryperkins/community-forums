@@ -24,6 +24,7 @@ use App\Service\ModerationService;
 use App\Service\PostingService;
 use App\Service\PreferenceService;
 use App\Service\ThreadReadService;
+use App\Support\TagFilter;
 
 /**
  * Thread/post writes: create thread, reply, edit own, soft-delete (owner self
@@ -36,14 +37,14 @@ final class PostController extends Controller
     {
         if ($this->currentUser() === null) {
             $query = [];
-            foreach (['board', 'tag', 'return'] as $key) {
+            foreach (['board', 'tag', 'tags', 'return'] as $key) {
                 $value = $request->query($key);
                 if (is_string($value) && $value !== '') {
                     $query[$key] = $key === 'return' ? self::localPath($value, '/') : $value;
                 }
             }
             if ($query !== []) {
-                return $this->redirect('/login?next=' . rawurlencode('/compose?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986)));
+                return $this->redirect('/login?next=' . rawurlencode(TagFilter::url('/compose', $query)));
             }
         }
         $user = $this->requireUser();
@@ -251,7 +252,7 @@ final class PostController extends Controller
             'errors' => $errors,
             'old' => $old,
             'composer_tags' => $tags,
-            'compose_tag' => $tags['slug'] ?? null,
+            'compose_tag_query' => $tags['query'] ?? [],
             'boards' => $boards,
             'compose_boards' => $boards,
             'compose_return' => $composeReturn,

@@ -12,6 +12,7 @@ use App\Repository\BoardMemberRepository;
 use App\Repository\BoardRepository;
 use App\Repository\FollowRepository;
 use App\Repository\SettingRepository;
+use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
 use App\Repository\ThreadUserRepository;
 use App\Security\AuthorityGate;
@@ -116,6 +117,9 @@ final class BoardController extends Controller
         return $this->view('board', [
             'board' => $board,
             'threads' => $threads,
+            'row_tags' => $features->enabled('tags') && !empty($board['tags_enabled'])
+                ? $this->container->get(TagRepository::class)->forDiscussionRows(array_column($threads, 'id'))
+                : [],
             'page' => $page,
             'total' => $total,
             'per_page' => $perPage,

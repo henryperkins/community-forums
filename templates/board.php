@@ -159,6 +159,7 @@ $this->start('subheader_leading');
                         'board' => $board,
                         'show_avatars' => $show_avatars ?? true,
                         'presentation' => 'board',
+                        'tags' => $row_tags[$t['id']] ?? [],
                         'board_page' => $page,
                         'read_toggle' => $canMarkRead,
                         'return_to' => $returnTo,

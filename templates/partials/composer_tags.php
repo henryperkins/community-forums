@@ -1,5 +1,5 @@
 <?php if (!empty($tags)): ?>
-<fieldset class="composer-tags<?= $fixed_disabled ? ' is-unavailable' : '' ?>" data-composer-tags<?= !empty($tags['slug']) && !$fixed_disabled ? ' data-compose-prefilled-tag' : '' ?>>
+<fieldset class="composer-tags<?= $fixed_disabled ? ' is-unavailable' : '' ?>" data-composer-tags<?= !empty($tags['query']) && !$fixed_disabled ? ' data-compose-prefilled-tag' : '' ?>>
     <legend>Tags (optional)</legend>
     <p class="field-hint composer-tags-unavailable">Tags are unavailable on this board.</p>
     <?php if (!$fixed_disabled): ?>

@@ -1,9 +1,9 @@
 {
-  "version": "059c6563d72c58be",
+  "version": "989d3ce4d82badb6",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-DsKiFxjv.css",
     "app.css": "/assets/dist/app-style-7Zlzpt0V.css",
-    "forum-theme.css": "/assets/dist/forum-theme-style-CXD6x8Nx.css",
+    "forum-theme.css": "/assets/dist/forum-theme-style-B3aelHQN.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-a2d3e92b2f2c4575.js",
     "composer.js": "/assets/dist/composer-a8c90dc4cc452483.js",
@@ -61,6 +61,10 @@
       "sha256": "e12ad155c1e364630558c23f8ae6b9cb86c7b922c1ff40c9d9130fb442302df7",
       "immutable": true
     },
+    "/assets/dist/forum-theme-style-B3aelHQN.css": {
+      "sha256": "3942d9c1c027d52bc01244de6383d7ec7a65c925ab590b46fee14444fcd62202",
+      "immutable": true
+    },
     "/assets/dist/forum-theme-style-CXD6x8Nx.css": {
       "sha256": "3c6fb6a6f7ad128f6fe4b1b54be9e38e8088ff729fbed1ab93f31c702bd37d8c",
       "immutable": true
@@ -98,7 +102,7 @@
       "immutable": false
     },
     "/assets/forum-theme.css": {
-      "sha256": "d23dea986179d03550b5214f3ec4eb1b93a4c3a44450a6783448cc6d324d48a8",
+      "sha256": "79a61a55e05505ca1e812338f7857931284c7bc94ad6b80f7e305c4387fe6bc5",
       "immutable": false
     },
     "/assets/passkeys.js": {
@@ -111,6 +115,22 @@
     }
   },
   "releases": [
+    {
+      "version": "989d3ce4d82badb6",
+      "files": [
+        "/assets/dist/app-a2d3e92b2f2c4575.js",
+        "/assets/dist/app-style-7Zlzpt0V.css",
+        "/assets/dist/composer-a8c90dc4cc452483.js",
+        "/assets/dist/conversation-entry-74964ff3b56c482d.js",
+        "/assets/dist/forum-base-style-DsKiFxjv.css",
+        "/assets/dist/forum-theme-style-B3aelHQN.css",
+        "/assets/dist/milkdown-adapter-gHKkEJEI.js",
+        "/assets/dist/passkeys-abc14d1e680e3beb.js",
+        "/assets/dist/tour-4573ee743ebaf07c.js",
+        "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
+        "/assets/dist/wysiwyg-composer-D07Zadpx.js"
+      ]
+    },
     {
       "version": "059c6563d72c58be",
       "files": [

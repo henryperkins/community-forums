@@ -733,6 +733,29 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 }
 .discussion-create { flex: none; white-space: nowrap; }
 .discussion-controls { margin-block: var(--space-3); }
+.board-topic-tags, .discussion-related, .discussion-related ul {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-inline-size: 0;
+}
+.board-topic-tags, .discussion-related {
+    font: max(var(--text-floor), var(--text-meta))/1.45 var(--font-meta);
+}
+.discussion-related { margin-block: var(--space-2); color: var(--text-muted); }
+.discussion-related h2 { margin: 0; font: inherit; font-weight: var(--weight-semibold); }
+.discussion-related ul { list-style: none; margin: 0; padding: 0; }
+.discussion-related li { max-inline-size: 100%; }
+.board-topic-tags a, .discussion-related-tag, .discussion-search {
+    display: inline-block; align-content: center; max-inline-size: 100%; min-inline-size: 44px;
+    color: var(--accent); overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: .15em;
+}
+.discussion-search, .discussion-related-tag, .search-form .chip-row a {
+    min-block-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere;
+}
+.discussion-related-count { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.board-topic-tags a { min-block-size: 1.5em; }
+@media (max-width: 680px) {
+    /* Keep each subject reachable above the topic title's full-row tap target. */
+    .board-topic-tags a { position: relative; z-index: 2; min-block-size: 44px; }
+}
 .discussion-control > summary {
     padding-inline: var(--space-3); border: 1px solid var(--field-rule); border-radius: var(--radius-md);
     color: var(--text-body); background: var(--surface-page); font-size: max(var(--text-floor), var(--text-fine));

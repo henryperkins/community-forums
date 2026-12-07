@@ -10,6 +10,39 @@ use Tests\Support\TestCase;
 
 final class AppTopicComposerTagsTest extends TestCase
 {
+    public function test_board_subject_links_and_guest_compose_preserve_an_intersection(): void
+    {
+        $admin = $this->makeAdmin();
+        $board = $this->makeBoard($this->makeCategory());
+        $topic = $this->makeThread($board, $admin);
+        $tags = new TagRepository($this->db);
+        $ids = [];
+        foreach (['keyboards', 'switches', 'accessibility'] as $slug) {
+            $ids[$slug] = $tags->create($slug, ucfirst($slug), null, (int) $admin['id']);
+        }
+        $tags->setForThread($topic['thread_id'], array_values($ids), (int) $admin['id']);
+        $boardUrl = '/c/' . $board['slug'];
+        $page = $this->get($boardUrl);
+        self::assertMatchesRegularExpression('~class="board-topic-tags">\s*<a href="/tags/accessibility">Accessibility</a>\s*<a href="/tags/keyboards">Keyboards</a>\s*</span>~', $page->body());
+        $origin = '/discussions?tags=accessibility,keyboards';
+        $query = ['tags' => 'accessibility,keyboards', 'return' => $origin];
+        $this->assertRedirect($this->get('/compose', $query), '/login?next=' . rawurlencode('/compose?tags=accessibility,keyboards&return=' . rawurlencode($origin)));
+        $this->actingAs($admin);
+        foreach (['/compose', $boardUrl] as $path) {
+            $form = $this->get($path, $query);
+            foreach (['accessibility', 'keyboards'] as $slug) {
+                $this->assertSeeText($form, 'name="tag_ids[]" value="' . $ids[$slug] . '" checked');
+            }
+            $this->assertDontSeeText($form, 'name="tag_ids[]" value="' . $ids['switches'] . '" checked');
+        }
+        $this->assertSeeText($this->get('/compose', $query), 'type="hidden" name="tags" value="accessibility,keyboards"');
+        $this->db->run('UPDATE boards SET tags_enabled = 0 WHERE id = ?', [$board['id']]);
+        $this->assertDontSeeText($this->get($boardUrl), 'class="board-topic-tags"');
+        $this->db->run('UPDATE boards SET tags_enabled = 1 WHERE id = ?', [$board['id']]);
+        (new \App\Repository\SettingRepository($this->db))->set('features', ['tags' => false]);
+        $this->assertDontSeeText($this->get($boardUrl), 'class="board-topic-tags"');
+    }
+
     public function test_six_distinct_eligible_tags_replay_the_form_and_retry_keeps_original_set(): void
     {
         $user = $this->makeAdmin();

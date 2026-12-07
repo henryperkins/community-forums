@@ -129,7 +129,7 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
         <?= $this->partial('partials/sidebar', [
             'compose_boards' => $compose_boards ?? null,
             'compose_return' => $compose_return ?? '',
-            'compose_tag' => $compose_tag ?? '',
+            'compose_tag_query' => $compose_tag_query ?? [],
             'selected_board' => $selected_board ?? null,
             'home_pane' => $homePane ?? null,
             'active_tag_slug' => $listing['tag']['slug'] ?? null,

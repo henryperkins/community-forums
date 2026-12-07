@@ -132,6 +132,13 @@ if ($inboxPresentation) {
                 <?php if ($pinned): ?><span class="thread-mark is-pinned" title="Pinned"><?= $this->partial('partials/icon', ['name' => 'pin']) ?>Pinned</span><?php endif; ?>
                 <?php if ($locked): ?><span class="thread-mark is-locked" title="Locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
             </span>
+            <?php if (!empty($tags)): ?>
+                <span class="board-topic-tags">
+                    <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
+                        <a href="/tags/<?= $e(rawurlencode($subject['slug'])) ?>"><?= $e($subject['name']) ?></a>
+                    <?php endforeach; ?>
+                </span>
+            <?php endif; ?>
         <?php elseif ($inboxPresentation): ?>
             <div class="thread-title-line">
                 <a class="thread-title" href="<?= $e($topicUrl) ?>" data-inbox-preview-url="/inbox/preview/<?= $threadId ?>"><?= $e($title) ?></a>
