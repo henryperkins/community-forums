@@ -447,6 +447,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .thread-dock #reply.is-expanded [data-composer-actions-start-slot],
     .thread-dock #reply.is-expanded .composer-identity { flex-basis: 100%; }
     .thread-dock #reply.is-expanded .composer-send { margin-inline-start: auto; }
+    .thread-dock #reply :is(.composer-format-toggle, .composer-toolbar-action)[data-tip]::after { max-inline-size: 9ch; white-space: normal; overflow-wrap: anywhere; }
 }
 
 @media (max-width: 768px) and (scripting: none) {
