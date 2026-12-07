@@ -92,7 +92,7 @@ final class AppTest extends TestCase
         $threadPage = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
         $this->assertStatus(200, $threadPage);
         $this->assertSeeText($threadPage, '<strong>world</strong>');
-        // Guest sees the join-bar, not a writable composer.
+        // Guests can log in to reply after the posts.
         $this->assertSeeText($threadPage, 'Log in to reply');
         $this->assertSeeText($threadPage, 'Log in</a>');
         $this->assertDontSeeText($threadPage, 'name="body"');

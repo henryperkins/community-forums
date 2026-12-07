@@ -7,7 +7,7 @@
  * body_value, submit_label.
  *
  * Optional: body_name, body_label, form_id, form_class, expanded, body_error,
- * body_error_focus, identity, allow_anonymous, anonymous_checked,
+ * body_error_focus, identity, allow_anonymous, anonymous_boards, anonymous_checked,
  * anonymous_disclosure, no_draft, no_wysiwyg, thread_composer, wrapper_slot,
  * header_slot, below_input_slot, before_submit_slot, hidden_fields, draft_source.
  *
@@ -83,6 +83,7 @@ $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
     <?= $this->csrfField() ?>
     <input type="hidden" name="idempotency_key" value="<?= $e(bin2hex(random_bytes(16))) ?>">
     <?php if (!$shellNoDraft): ?><input type="hidden" name="draft_source" value="<?= $e(is_string($draft_source ?? null) ? $draft_source : '') ?>"><?php endif; ?>
+    <?php if ($shellAllowAnonymous): ?><input type="hidden" name="anonymous_boards" value="<?= $e($anonymous_boards ?? 'fixed') ?>"><?php endif; ?>
     <?php foreach ($shellHiddenFields as $hiddenName => $hiddenValue): ?>
         <input type="hidden" name="<?= $e((string) $hiddenName) ?>" value="<?= $e((string) $hiddenValue) ?>">
     <?php endforeach; ?>

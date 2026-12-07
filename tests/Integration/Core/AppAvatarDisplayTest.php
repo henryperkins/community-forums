@@ -150,7 +150,7 @@ final class AppAvatarDisplayTest extends TestCase
 
         $xp = $this->xpath($this->get('/t/' . $t['thread_id'] . '-' . $t['slug']));
         self::assertSame(1, $xp->query('//summary[contains(@class, "forum-bar-user")]/span[@class="avatar-wrap"]/' . self::avatar('/media/9004'))->length);
-        self::assertGreaterThanOrEqual(1, $xp->query('//span[@class="composer-identity"]/' . self::avatar('/media/9004'))->length);
+        self::assertGreaterThanOrEqual(1, $xp->query('//span[@class="composer-identity-named"]/' . self::avatar('/media/9004'))->length);
 
         $this->actingAs($this->admin);
         $this->giveAvatar($this->admin, '/media/9104');

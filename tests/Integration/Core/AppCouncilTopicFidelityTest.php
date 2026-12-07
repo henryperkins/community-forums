@@ -15,7 +15,7 @@ use Tests\Support\TestCase;
  *    plinth, drawn from the real users.reputation;
  *  - that plinth is suppressed for an anonymous post, so masking a byline never
  *    leaks the real author's reputation (a deanonymisation channel);
- *  - the guest join-bar gives a plain, emphasised instruction to log in and reply;
+ *  - the guest reply link follows the conversation;
  *  - the breadcrumb resolves to a two-hop Forum index / #board back-trail.
  */
 final class AppCouncilTopicFidelityTest extends TestCase

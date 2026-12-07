@@ -129,7 +129,7 @@ final class AuthControllerTest extends TestCase
             $this->assertSeeText($page, 'Navigation reply 20');
             $this->assertSeeText($page, 'href="/register' . $suffix . '">Sign up</a>');
             $this->assertSeeText($page, 'class="forum-bar-signin" href="/login' . $suffix . '"');
-            $this->assertSeeText($page, 'class="btn" href="/login' . $suffix . '">Log in</a>');
+            $this->assertSeeText($page, 'href="/login' . $suffix . '">Log in to reply</a>');
         }
         $this->assertSeeText($this->get('/register', ['next' => $return]), 'name="next" value="' . $return . '"');
         $this->assertRedirect($this->post('/register', [

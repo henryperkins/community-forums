@@ -346,7 +346,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
    A board picked without script still supplies its own eligibility. */
 .composer-shell:is([data-composer-context="reply"], [data-composer-context="new_thread"]) .composer-identity-copy { white-space: normal; overflow-wrap: anywhere; }
 .composer-identity-named { display: contents; }
-.composer-identity-masked { display: none; }
+.composer-identity-masked { display: none; overflow-wrap: anywhere; }
 .compose-topic-form:not(:has(option:checked[data-board-anonymous="1"])) [data-compose-anonymous] { display: none; }
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), :has(option:checked[data-board-anonymous="1"])) .composer-identity-named { display: none; }
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), :has(option:checked[data-board-anonymous="1"])) .composer-identity-masked { display: contents; }
@@ -427,7 +427,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
         padding: var(--space-1) var(--space-2);
     }
     .thread-dock #reply.is-expanded :is(.composer-actions-start, .composer-actions-end) { display: contents; }
-    .thread-dock #reply.is-expanded [data-composer-actions-start-slot] { grid-row: 1; grid-column: 1; }
+    .thread-dock #reply.is-expanded [data-composer-actions-start-slot] { grid-row: 1; grid-column: 1; flex-wrap: wrap; }
     .thread-dock #reply.is-expanded [data-composer-actions-end-slot] { grid-row: 1; grid-column: 2; justify-self: end; }
     .thread-dock #reply.is-expanded .composer-identity { grid-row: 2; grid-column: 1; max-inline-size: none; }
     .thread-dock #reply.is-expanded .composer-anonymous-chip { grid-column: 1; justify-self: start; }
@@ -440,6 +440,13 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .thread-dock #reply.is-expanded :is(.composer-input, .wysiwyg-composer .ProseMirror) { min-block-size: 3.5rem; }
     .thread-dock #reply.is-expanded textarea.composer-input { block-size: 4rem; }
     .thread-dock:has(#reply.is-expanded) { padding-block-start: var(--space-1); }
+}
+
+@media (max-width: 300px) {
+    .thread-dock #reply.is-expanded .composer-actions-bar { display: flex; flex-wrap: wrap; }
+    .thread-dock #reply.is-expanded [data-composer-actions-start-slot],
+    .thread-dock #reply.is-expanded .composer-identity { flex-basis: 100%; }
+    .thread-dock #reply.is-expanded .composer-send { margin-inline-start: auto; }
 }
 
 @media (max-width: 768px) and (scripting: none) {

@@ -23,17 +23,21 @@ require 'vendor/autoload.php';
 $config = \App\Core\Config::fromFile(getcwd() . '/config/config.php');
 $db = new \App\Core\Database($config->get('db'));
 `;
-  return execFileSync('php', ['-r', bootstrap + code, ...args], { cwd: root, env: process.env }).toString();
+  return execFileSync('php', ['-r', bootstrap + code, ...args], { cwd: root, env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' } }).toString();
 }
 
-function richEditor(enabled: boolean) {
+function richEditor(value: 'on' | 'off' | 'default'): 'on' | 'off' | 'default' {
   return fixture(String.raw`
 $settings = new \App\Repository\SettingRepository($db);
 $features = $settings->get('features', []);
-echo !empty($features['wysiwyg_composer']) ? '1' : '0';
-$features['wysiwyg_composer'] = $argv[1] === '1';
+echo array_key_exists('wysiwyg_composer', $features) ? ($features['wysiwyg_composer'] ? 'on' : 'off') : 'default';
+if ($argv[1] === 'default') {
+    unset($features['wysiwyg_composer']);
+} else {
+    $features['wysiwyg_composer'] = $argv[1] === 'on';
+}
 $settings->set('features', $features);
-`, enabled ? '1' : '0') === '1';
+`, value) as 'on' | 'off' | 'default';
 }
 
 function clearFixtureDraft() {
@@ -48,7 +52,7 @@ test.afterEach(clearFixtureDraft);
 
 for (const [width, height] of [[320, 667], [360, 800], [390, 844], [430, 932]]) {
   test(`directory, board, opening paragraph and reply at ${width} × ${height}`, async ({ page, browserName }) => {
-    const previous = richEditor(true);
+    const previous = richEditor('on');
     const directory = process.env.MOBILE_CAPTURE_DIR;
     const capture = async (name: string) => {
       await page.evaluate(() => document.fonts.ready);
@@ -119,8 +123,9 @@ for (const javaScriptEnabled of [true, false]) {
       await back.click();
       await expect(page).toHaveURL(url => url.pathname === '/c/ti-briefs' && url.searchParams.get('page') === '2' && url.hash === '#' + anchor);
       await expect(topic).toBeInViewport();
+      await expect(topic).toBeFocused();
       await page.keyboard.press('Tab');
-      await expect(rows.nth(1), await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 250))).toBeFocused();
+      await expect(rows.nth(1)).toBeFocused();
     });
 
     test('guest reply invitation follows the stream and opens login for this topic', async ({ page }) => {
@@ -224,4 +229,27 @@ test.describe('native posting on a phone', () => {
     await page.locator('a[data-topic-tools-fallback-close]').click();
     await expect(page.locator('.topic-tools-star')).toBeHidden();
   });
+});
+
+test('enlarged text and short landscape keep the editor controls reachable', async ({ page }) => {
+  await login(page);
+  await page.goto('/c/general');
+  await page.getByRole('link', { name: title, exact: true }).click();
+  const form = page.locator('#reply');
+  const editor = form.locator('textarea:visible, .ProseMirror:visible').first();
+  await page.setViewportSize({ width: 320, height: 667 });
+  await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px', 'important'));
+  await editor.fill('An enlarged reply');
+  await expect(form.getByText(/Posting as Bob/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('.thread-dock')).toHaveCSS('position', 'static');
+  const preview = form.getByRole('button', { name: 'Preview', exact: true });
+  if (await preview.getAttribute('aria-expanded') !== 'true') await preview.click();
+  await expect(form.locator('.composer-preview')).toContainText('An enlarged reply');
+  for (const button of [form.getByRole('button', { name: 'Reply', exact: true }), form.getByRole('button', { name: 'Minimize reply' })]) {
+    await button.scrollIntoViewIfNeeded();
+    await button.click({ trial: true });
+  }
 });

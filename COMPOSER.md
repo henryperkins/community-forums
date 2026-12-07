@@ -126,7 +126,7 @@ A compact engraved formatting row sits inside the top of the composer box on des
 | Action bar end | Preview toggle, Send |
 
 - **Responsive overflow:** on narrow screens, and in the Inbox reading pane when it is a narrow column on a wide one, the formatting row keeps Bold, Italic, Bulleted list, and Link visible and tucks the other formatting commands behind the named **“More formatting”** (`＋`) overflow menu. Attach and Emoji remain in the action bar rather than the formatting overflow.
-- The identity beside the submit button reads **Posting as {display name}** until the member selects **Anonymous** on an eligible board. Then it reads **Posting anonymously** and replaces the identifying avatar. Conditional help explains that moderators can still see the name. Replies and new topics use the same rule, including after validation or draft recovery. The server enforces the selected board’s policy when the form posts.
+- The identity beside the submit button reads **Posting as {display name}** until the member selects **Anonymous** on an eligible board. Then it reads **Posting anonymously** and replaces the identifying avatar. Conditional help explains that moderators can still see the name. Replies and new topics use the same rule, including after validation or draft recovery. The server retains the text and asks the member to review their identity if the board stops allowing anonymity while the form is open. It enforces the selected board’s policy when the form posts.
 - **Active-state reflection:** toggling is idempotent (B on bold text un-bolds it).
 - Controls are real buttons (keyboard-focusable, labelled), not icon-only without `aria-label`.
 

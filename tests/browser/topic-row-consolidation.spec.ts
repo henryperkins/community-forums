@@ -266,7 +266,7 @@ $reads = new \App\Repository\ThreadUserRepository($db);
 $reads->markUnread($member, $topic);
 $reads->markRead($member, $topic, (int) $posts[0]['id']);
 echo $posts[1]['id'];
-`, title], { cwd: repoRoot, env: process.env }).toString();
+`, title], { cwd: repoRoot, env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' } }).toString();
   await page.goto('/c/general');
   const row = page.locator('.thread-row-board').filter({ has: page.getByRole('link', { name: title, exact: true }) });
   const link = row.locator('a.thread-title');
