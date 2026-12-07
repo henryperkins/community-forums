@@ -172,12 +172,12 @@ final class TagController extends Controller
     private function editAlias(Request $request, int $id, bool $add): Response
     {
         $this->requireTags();
-        $this->container->get(WriteGate::class)->assertCanWrite($this->requireAdmin());
-        $repo = $this->container->get(TagRepository::class);
+        $admin = $this->requireAdmin();
+        $service = $this->container->get(TagService::class);
         $alias = $request->str('alias_slug');
         try {
-            if ($add) { $repo->addAlias($id, $alias); }
-            else { $repo->removeAlias($id, $alias); }
+            if ($add) { $service->addAlias($admin, $id, $alias); }
+            else { $service->removeAlias($admin, $id, $alias); }
         } catch (ValidationException $e) {
             return $this->renderAdminTags($request, 422, $e->errors, ['id' => $id, 'alias_slug' => $alias], 'alias');
         }

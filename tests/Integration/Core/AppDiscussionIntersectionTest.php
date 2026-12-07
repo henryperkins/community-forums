@@ -102,7 +102,9 @@ final class AppDiscussionIntersectionTest extends TestCase
         $board = $this->makeBoard($this->makeCategory());
         $this->topic($board, 'First joint topic', array_values($ids));
         $this->topic($board, 'Second joint topic', array_values($ids));
-        $this->tags->addAlias($ids['beta'], 'shortcut');
+        $this->actingAs($this->owner);
+        $aliases = '/admin/tags/' . $ids['beta'] . '/aliases';
+        $this->assertRedirect($this->post($aliases, ['alias_slug' => 'shortcut']));
         $filter = TagFilter::resolve($this->tags, '', 'alpha,shortcut');
         $list = fn (): array => $this->threads()->discussions(0, false, $filter->ids(), 'active', 2, 1, true);
         $available = $list();
@@ -114,7 +116,7 @@ final class AppDiscussionIntersectionTest extends TestCase
         $alias = $this->get('/tags/shortcut');
         $this->assertRedirect($alias, '/tags/beta');
         self::assertSame('no-store', $alias->getHeader('Cache-Control'));
-        $this->tags->removeAlias($ids['beta'], 'shortcut');
+        $this->assertRedirect($this->post($aliases . '/remove', ['alias_slug' => 'shortcut']));
         $this->assertStatus(404, $this->get('/tags/shortcut'));
         $this->assertStatus(404, $this->get('/discussions', ['tags' => 'alpha,shortcut']));
         $this->assertStatus(200, $this->get('/discussions', ['tags' => 'alpha,beta']));

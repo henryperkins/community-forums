@@ -246,41 +246,31 @@ final class TagRepository
         return $aliases;
     }
 
-    public function addAlias(int $tagId, string $slug): void
+    /** Insert a previously unused spelling after locking the shared slug namespace. */
+    public function insertAlias(int $tagId, string $slug): void
     {
-        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) || strlen($slug) > 64) {
-            throw new ValidationException(['alias_slug' => 'Use 1–64 lowercase letters, numbers and single hyphens.']);
+        if ($this->db->fetch('SELECT id FROM tags WHERE slug = ? FOR UPDATE', [$slug]) !== null
+            || $this->db->fetch('SELECT alias_slug FROM tag_aliases WHERE alias_slug = ? FOR UPDATE', [$slug]) !== null) {
+            throw new ValidationException(['alias_slug' => 'That slug already belongs to a tag or alias.']);
         }
-        $this->db->transaction(function () use ($tagId, $slug): void {
-            $this->lockSlugNamespace();
-            $tag = $this->findForUpdate($tagId);
-            if ($tag === null) { throw new NotFoundException('Tag not found.'); }
-            if (!(int) $tag['is_enabled']) {
-                throw new ValidationException(['alias_slug' => 'Choose an enabled destination tag.']);
-            }
-            if ($this->db->fetch('SELECT id FROM tags WHERE slug = ? FOR UPDATE', [$slug]) !== null
-                || $this->db->fetch('SELECT alias_slug FROM tag_aliases WHERE alias_slug = ? FOR UPDATE', [$slug]) !== null) {
-                throw new ValidationException(['alias_slug' => 'That slug already belongs to a tag or alias.']);
-            }
-            $this->db->run('INSERT INTO tag_aliases (alias_slug, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())', [$slug, $tagId]);
-        });
+        $this->db->run('INSERT INTO tag_aliases (alias_slug, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())', [$slug, $tagId]);
     }
 
-    public function removeAlias(int $tagId, string $slug): void
+    public function deleteAlias(int $tagId, string $slug): bool
     {
-        $this->db->transaction(function () use ($tagId, $slug): void {
-            $this->lockSlugNamespace();
-            if ($this->findForUpdate($tagId) === null) { throw new NotFoundException('Tag not found.'); }
-            $deleted = $this->db->run('DELETE FROM tag_aliases WHERE tag_id = ? AND alias_slug = ?', [$tagId, $slug]);
-            if ($deleted->rowCount() === 0) { return; }
-            // Older merges can leave other aliases pointing to this spelling's
-            // retired tag row. Keep those independent links alive.
-            $this->db->run(
-                'UPDATE tag_aliases a JOIN tags t ON t.id = a.tag_id SET a.tag_id = ?
-                 WHERE t.slug = ? AND t.is_enabled = 0 AND t.id <> ?',
-                [$tagId, $slug, $tagId],
-            );
-        });
+        return $this->db->run(
+            'DELETE FROM tag_aliases WHERE tag_id = ? AND alias_slug = ?',
+            [$tagId, $slug],
+        )->rowCount() > 0;
+    }
+
+    public function retargetAliasesOfRetiredSlug(int $tagId, string $slug): void
+    {
+        $this->db->run(
+            'UPDATE tag_aliases a JOIN tags t ON t.id = a.tag_id SET a.tag_id = ?
+             WHERE t.slug = ? AND t.is_enabled = 0 AND t.id <> ?',
+            [$tagId, $slug, $tagId],
+        );
     }
 
     public function mergeInto(int $sourceId, int $targetId): void

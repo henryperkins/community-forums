@@ -7,6 +7,8 @@ namespace App\Service;
 use App\Core\Database;
 use App\Core\NotFoundException;
 use App\Core\ValidationException;
+use App\Domain\User;
+use App\Security\WriteGate;
 use App\Repository\TagRepository;
 use App\Repository\ModerationLogRepository;
 
@@ -22,7 +24,41 @@ final class TagService
         private Database $db,
         private TagRepository $tags,
         private ModerationLogRepository $log,
+        private WriteGate $writeGate,
     ) {
+    }
+
+    public function addAlias(User $actor, int $tagId, string $slug): void
+    {
+        $this->writeGate->assertCanWrite($actor);
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) || strlen($slug) > 64) {
+            throw new ValidationException(['alias_slug' => 'Use 1–64 lowercase letters, numbers and single hyphens.']);
+        }
+        $this->db->transaction(function () use ($tagId, $slug): void {
+            $tag = $this->lockAliasDestination($tagId);
+            if (!(int) $tag['is_enabled']) {
+                throw new ValidationException(['alias_slug' => 'Choose an enabled destination tag.']);
+            }
+            $this->tags->insertAlias($tagId, $slug);
+        });
+    }
+
+    public function removeAlias(User $actor, int $tagId, string $slug): void
+    {
+        $this->writeGate->assertCanWrite($actor);
+        $this->db->transaction(function () use ($tagId, $slug): void {
+            $this->lockAliasDestination($tagId);
+            if ($this->tags->deleteAlias($tagId, $slug)) {
+                // Older merges may route independent aliases through this retired spelling.
+                $this->tags->retargetAliasesOfRetiredSlug($tagId, $slug);
+            }
+        });
+    }
+
+    private function lockAliasDestination(int $tagId): array
+    {
+        $this->tags->lockSlugNamespace();
+        return $this->tags->findForUpdate($tagId) ?? throw new NotFoundException('Tag not found.');
     }
 
     /**

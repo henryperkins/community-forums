@@ -29,6 +29,10 @@ final class AppTagAdminTest extends TestCase
         $this->assertRedirect($this->post("/admin/tags/$two/aliases/remove", ['alias_slug' => 'shortcut']));
         self::assertNull($repo->findBySlug('shortcut'));
         $this->db->run('INSERT INTO tag_aliases (alias_slug, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())', ['older-spelling', $one]);
+        $other = $repo->create('unrelated', 'Unrelated', null, (int) $admin['id']);
+        $this->assertRedirect($this->post("/admin/tags/$other/aliases/remove", ['alias_slug' => 'first-tag']));
+        self::assertSame($one, (int) $this->db->fetchValue('SELECT tag_id FROM tag_aliases WHERE alias_slug = ?', ['older-spelling']));
+        self::assertSame($two, (int) $repo->findBySlug('first-tag')['id']);
         $this->assertSeeText($this->get('/admin/tags'), 'Remove first-tag');
         $this->assertRedirect($this->post("/admin/tags/$two/aliases/remove", ['alias_slug' => 'first-tag']));
         self::assertNull($repo->findBySlug('first-tag'));

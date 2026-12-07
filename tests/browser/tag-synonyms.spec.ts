@@ -4,7 +4,7 @@ import path from 'node:path';
 const catalog = '/admin/tags';
 const canonical = 'navigation-design';
 const alias = 'wayfinding';
-const evidence = path.resolve(__dirname, '../../docs/evidence/tag-discovery-r2/admin-aliases.png');
+const evidence = path.resolve(__dirname, '../..', process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/tag-discovery-r2');
 
 function row(page: Page, slug: string) {
   return page.locator('.content-tag-row').filter({ has: page.locator(`input.content-tag-slug[value="${slug}"]`) });
@@ -27,7 +27,11 @@ async function prepareTag(page: Page, slug: string, name: string, visibility: st
   await update.getByRole('button', { name: 'Save' }).click();
 }
 
-test.use({ javaScriptEnabled: false, viewport: { width: 1280, height: 860 } });
+test.use({
+  browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium',
+  javaScriptEnabled: false,
+  viewport: { width: 1280, height: 860 },
+});
 
 test('operator manages aliases with the keyboard and keeps the filtered form on errors', async ({ page, browserName }) => {
   await page.goto('/login');
@@ -87,7 +91,7 @@ test('operator manages aliases with the keyboard and keeps the filtered form on 
     await expect(remove).toBeVisible();
     if (collision === alias && browserName === 'chromium') {
       await field.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: evidence });
+      await page.screenshot({ path: path.join(evidence, 'admin-aliases.png') });
     }
   }
   await remove.focus();
