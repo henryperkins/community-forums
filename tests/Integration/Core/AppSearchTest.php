@@ -82,6 +82,39 @@ final class AppSearchTest extends TestCase
         return $this->service()->search(new SearchQuery($term, $scope, $order, $limit), $viewer);
     }
 
+    public function test_tags_intersect_on_both_result_types_and_require_listed_tag_enabled_boards(): void
+    {
+        $admin = $this->makeAdmin();
+        $repo = new \App\Repository\TagRepository($this->db);
+        $one = $repo->create('planet', 'Planet', null, (int) $admin['id']);
+        $two = $repo->create('orbit', 'Orbit', null, (int) $admin['id']);
+        $ids = [];
+        foreach (['both', 'one', 'disabled', 'hidden'] as $kind) {
+            $board = $this->makeBoard($this->makeCategory(), ['visibility' => $kind === 'hidden' ? 'hidden' : 'public']);
+            $thread = $this->makeThread($board, $admin, "Astrometry $kind", 'Opening.');
+            $id = (int) $thread['thread_id'];
+            $ids[$kind] = $id;
+            $this->posting()->reply($this->userEntity($admin), $id, ['body' => 'Astrometry reply.']);
+            $repo->setForThread($id, $kind === 'one' ? [$one] : [$one, $two], (int) $admin['id']);
+            if ($kind === 'disabled') { $this->db->run('UPDATE boards SET tags_enabled = 0 WHERE id = ?', [$board['id']]); }
+        }
+        foreach (['Astrometry', ''] as $term) {
+            $query = new SearchQuery($term, tagIds: [$one, $two], tagSlugs: ['orbit', 'planet']);
+            $matches = $this->service()->search($query, $this->userEntity($admin));
+            self::assertCount(2, $matches);
+            self::assertSame([$ids['both']], array_values(array_unique(array_column($matches, 'thread_id'))));
+            self::assertEqualsCanonicalizing(['post', 'thread'], array_column($matches, 'type'));
+        }
+        $this->assertRedirectContains($this->get('/search', ['tag' => 'planet', 'tags' => 'orbit', 'scope' => 'replies']), 'tags=orbit,planet');
+        $page = $this->get('/search', ['q' => '', 'tags' => 'orbit,planet', 'scope' => 'replies']);
+        $this->assertSeeText($page, 'Astrometry both');
+        $this->assertDontSeeText($page, 'Astrometry one');
+        $this->assertStatus(404, $this->get('/search', ['tag' => 'unknown']));
+        (new \App\Repository\SettingRepository($this->db))->set('features', ['tags' => false]);
+        $this->assertStatus(404, $this->get('/search', ['tag' => 'planet']));
+        $this->assertDontSeeText($this->get('/search', ['q' => 'Astrometry']), 'Filter by tag');
+    }
+
     public function testGuestSeesPublicButNotPrivateContent(): void
     {
         $author = $this->makeUser();

@@ -9,6 +9,29 @@ use Tests\Support\TestCase;
 
 final class AppTagAdminTest extends TestCase
 {
+    public function test_aliases_reserve_the_slug_across_admin_paths_and_follow_merges(): void
+    {
+        $admin = $this->makeAdmin();
+        $this->actingAs($admin);
+        $repo = new \App\Repository\TagRepository($this->db);
+        $one = $repo->create('first-tag', 'First tag', null, (int) $admin['id']);
+        $two = $repo->create('last-tag', 'Last tag', null, (int) $admin['id']);
+        $this->assertStatus(422, $this->post("/admin/tags/$one/aliases", ['alias_slug' => 'last-tag']));
+        $this->assertRedirect($this->post("/admin/tags/$one/aliases", ['alias_slug' => 'shortcut']));
+        $this->assertStatus(422, $this->post("/admin/tags/$two/aliases", ['alias_slug' => 'shortcut']));
+        $this->assertStatus(422, $this->post('/admin/tags', ['slug' => 'shortcut', 'name' => 'Collision']));
+        $this->assertStatus(422, $this->post("/admin/tags/$two", ['slug' => 'shortcut', 'name' => 'Collision']));
+        $this->assertRedirect($this->post("/admin/tags/$one/merge", ['target_id' => $two]));
+        self::assertSame($two, (int) $repo->findBySlug('shortcut')['id']);
+        $this->assertSeeText($this->get('/admin/tags'), 'Remove shortcut');
+        $this->assertRedirect($this->post("/admin/tags/$one/aliases/remove", ['alias_slug' => 'shortcut']));
+        self::assertSame($two, (int) $repo->findBySlug('shortcut')['id']);
+        $this->assertRedirect($this->post("/admin/tags/$two/aliases/remove", ['alias_slug' => 'shortcut']));
+        self::assertNull($repo->findBySlug('shortcut'));
+        $this->assertStatus(422, $this->post("/admin/tags/$two/aliases/remove", ['alias_slug' => 'first-tag']));
+        self::assertSame($two, (int) $repo->findBySlug('first-tag')['id']);
+    }
+
     public function test_invalid_tag_create_rerenders_422_with_typed_values(): void
     {
         $this->actingAs($this->makeAdmin(['username' => 'tag_create_admin']));

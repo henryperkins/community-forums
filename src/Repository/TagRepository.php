@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Core\Database;
+use App\Core\NotFoundException;
+use App\Core\ValidationException;
 
 final class TagRepository
 {
@@ -181,25 +183,98 @@ final class TagRepository
 
     public function create(string $slug, string $name, ?string $description, int $actorId): int
     {
-        return $this->db->insert(
-            'INSERT INTO tags (slug, name, description, created_by, created_at)
+        return $this->db->transaction(function () use ($slug, $name, $description, $actorId): int {
+            $this->lockSlugNamespace();
+            $this->assertNotAlias($slug);
+            return $this->db->insert(
+                'INSERT INTO tags (slug, name, description, created_by, created_at)
              VALUES (?, ?, ?, ?, UTC_TIMESTAMP())',
-            [$slug, $name, $description, $actorId],
-        );
+                [$slug, $name, $description, $actorId],
+            );
+        });
     }
 
     public function update(int $id, string $slug, string $name, ?string $description, bool $enabled, string $visibility = 'public'): void
     {
         $visibility = in_array($visibility, ['public', 'hidden'], true) ? $visibility : 'public';
         $this->db->transaction(function () use ($id, $slug, $name, $description, $visibility, $enabled): void {
+            $this->lockSlugNamespace();
             $current = $this->findForUpdate($id);
+            if ($current === null) { throw new NotFoundException('Tag not found.'); }
+            if ($enabled || $slug !== $current['slug']) { $this->assertNotAlias($slug); }
+            if ($slug !== $current['slug']) { $this->assertNotAlias((string) $current['slug']); }
             $this->db->run(
                 'UPDATE tags SET slug = ?, name = ?, description = ?, visibility = ?, is_enabled = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?',
                 [$slug, $name, $description, $visibility, $enabled ? 1 : 0, $id],
             );
-            if ($current !== null && $current['slug'] !== $slug) {
+            if ($current['slug'] !== $slug) {
                 $this->recordAlias((string) $current['slug'], $id);
             }
+        });
+    }
+
+    /** Tag slugs and aliases share one namespace across two unique indexes.
+     * Serialize the infrequent catalogue writes, including when neither name exists yet.
+     */
+    public function lockSlugNamespace(): void
+    {
+        (new SettingRepository($this->db))->lockForUpdate('tag_slug_namespace_lock', null);
+    }
+
+    private function assertNotAlias(string $slug): void
+    {
+        if ($this->db->fetch('SELECT alias_slug FROM tag_aliases WHERE alias_slug = ? FOR UPDATE', [$slug]) !== null) {
+            throw new ValidationException(['slug' => 'That slug is already reserved by an alias.']);
+        }
+    }
+
+    /** @return array<int,list<array{slug:string,historical:bool}>> */
+    public function aliasesForTags(array $ids): array
+    {
+        if ($ids === []) { return []; }
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $rows = $this->db->fetchAll(
+            "SELECT a.tag_id, a.alias_slug, t.id AS merged_source FROM tag_aliases a
+             LEFT JOIN tags t ON t.slug = a.alias_slug
+             WHERE a.tag_id IN ($marks) ORDER BY a.alias_slug",
+            $ids,
+        );
+        $aliases = [];
+        foreach ($rows as $row) {
+            $aliases[(int) $row['tag_id']][] = ['slug' => $row['alias_slug'], 'historical' => $row['merged_source'] !== null];
+        }
+        return $aliases;
+    }
+
+    public function addAlias(int $tagId, string $slug): void
+    {
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) || strlen($slug) > 64) {
+            throw new ValidationException(['alias_slug' => 'Use 1–64 lowercase letters, numbers and single hyphens.']);
+        }
+        $this->db->transaction(function () use ($tagId, $slug): void {
+            $this->lockSlugNamespace();
+            $tag = $this->findForUpdate($tagId);
+            if ($tag === null) { throw new NotFoundException('Tag not found.'); }
+            if (!(int) $tag['is_enabled']) {
+                throw new ValidationException(['alias_slug' => 'Choose an enabled destination tag.']);
+            }
+            if ($this->db->fetch('SELECT id FROM tags WHERE slug = ? FOR UPDATE', [$slug]) !== null
+                || $this->db->fetch('SELECT alias_slug FROM tag_aliases WHERE alias_slug = ? FOR UPDATE', [$slug]) !== null) {
+                throw new ValidationException(['alias_slug' => 'That slug already belongs to a tag or alias.']);
+            }
+            $this->db->run('INSERT INTO tag_aliases (alias_slug, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())', [$slug, $tagId]);
+        });
+    }
+
+    public function removeAlias(int $tagId, string $slug): void
+    {
+        $this->db->transaction(function () use ($tagId, $slug): void {
+            $this->lockSlugNamespace();
+            if ($this->findForUpdate($tagId) === null) { throw new NotFoundException('Tag not found.'); }
+            if ($this->db->fetch('SELECT id FROM tags WHERE slug = ? FOR UPDATE', [$slug]) !== null) {
+                throw new ValidationException(['alias_slug' => 'A merged tag keeps its original link.']);
+            }
+            $this->db->run('DELETE FROM tag_aliases WHERE tag_id = ? AND alias_slug = ?', [$tagId, $slug]);
         });
     }
 
@@ -209,6 +284,7 @@ final class TagRepository
             return;
         }
         $this->db->transaction(function () use ($sourceId, $targetId): void {
+            $this->lockSlugNamespace();
             $tagIds = [$sourceId, $targetId];
             sort($tagIds, SORT_NUMERIC);
             $locked = [];

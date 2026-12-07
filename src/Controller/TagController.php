@@ -69,6 +69,7 @@ final class TagController extends Controller
     {
         $this->requireTags();
         $admin = $this->requireAdmin();
+        $this->container->get(WriteGate::class)->assertCanWrite($admin);
         $slug = '';
         try {
             [$slug, $name, $description] = $this->validateTag($request);
@@ -94,7 +95,7 @@ final class TagController extends Controller
     public function update(Request $request, array $params): Response
     {
         $this->requireTags();
-        $this->requireAdmin();
+        $this->container->get(WriteGate::class)->assertCanWrite($this->requireAdmin());
         $id = (int) ($params['id'] ?? 0);
         if ($this->container->get(TagRepository::class)->find($id) === null) {
             throw new NotFoundException('Tag not found.');
@@ -147,14 +148,42 @@ final class TagController extends Controller
     public function merge(Request $request, array $params): Response
     {
         $this->requireTags();
-        $this->requireAdmin();
+        $admin = $this->requireAdmin();
+        $this->container->get(WriteGate::class)->assertCanWrite($admin);
         try {
             $this->container->get(TagService::class)
-                ->merge((int) ($params['id'] ?? 0), (int) $request->post('target_id', 0));
+                ->merge((int) ($params['id'] ?? 0), (int) $request->post('target_id', 0), $admin->id());
         } catch (ValidationException) {
             return $this->redirectWithFlash('/admin/tags', 'Choose a different target tag.');
         }
         return $this->redirectWithFlash('/admin/tags', 'Tag merged.');
+    }
+
+    public function addAlias(Request $request, array $params): Response
+    {
+        return $this->editAlias($request, (int) $params['id'], true);
+    }
+
+    public function removeAlias(Request $request, array $params): Response
+    {
+        return $this->editAlias($request, (int) $params['id'], false);
+    }
+
+    private function editAlias(Request $request, int $id, bool $add): Response
+    {
+        $this->requireTags();
+        $this->container->get(WriteGate::class)->assertCanWrite($this->requireAdmin());
+        $repo = $this->container->get(TagRepository::class);
+        $alias = $request->str('alias_slug');
+        try {
+            if ($add) { $repo->addAlias($id, $alias); }
+            else { $repo->removeAlias($id, $alias); }
+        } catch (ValidationException $e) {
+            return $this->renderAdminTags($request, 422, $e->errors, ['id' => $id, 'alias_slug' => $alias], 'alias');
+        }
+        return $this->redirectWithFlash('/admin/tags?' . http_build_query([
+            'q' => $request->str('q'), 'sort' => $request->str('sort', 'usage'), 'page' => max(1, $request->int('page', 1)),
+        ]), $add ? 'Alias added.' : 'Alias removed.');
     }
 
     /** @param array<string,string> $params */
@@ -231,8 +260,10 @@ final class TagController extends Controller
         $pageCount = max(1, (int) ceil($total / self::ADMIN_PAGE_SIZE));
         $page = min($requestedPage, $pageCount);
 
+        $rows = $repo->allForAdmin($query, $sort, self::ADMIN_PAGE_SIZE, ($page - 1) * self::ADMIN_PAGE_SIZE);
         return $this->view('admin/tags', [
-            'tags' => $repo->allForAdmin($query, $sort, self::ADMIN_PAGE_SIZE, ($page - 1) * self::ADMIN_PAGE_SIZE),
+            'tags' => $rows,
+            'aliases' => $repo->aliasesForTags(array_column($rows, 'id')),
             'merge_targets' => $repo->allEnabledForAdmin(),
             'q' => $query,
             'sort' => $sort,

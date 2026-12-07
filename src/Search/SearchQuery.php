@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Search;
 
+use App\Support\TagFilter;
+
 /** Immutable, normalized options for the replaceable forum-search seam. */
 final readonly class SearchQuery
 {
@@ -14,13 +16,18 @@ final readonly class SearchQuery
     public string $scope;
     public string $order;
     public int $limit;
+    public int $page;
 
     public function __construct(
         string $query,
         string $scope = 'everything',
         string $order = 'relevance',
         int $limit = 20,
+        public array $tagIds = [],
+        public array $tagSlugs = [],
+        int $page = 1,
     ) {
+        $this->page = max(1, min(1000000, $page));
         $this->query = trim($query);
         $this->scope = in_array($scope, self::SCOPES, true) ? $scope : 'everything';
         $this->order = in_array($order, self::ORDERS, true) ? $order : 'relevance';
@@ -30,7 +37,7 @@ final readonly class SearchQuery
     public function validationError(): ?string
     {
         if ($this->query === '') {
-            return 'Enter a search phrase.';
+            return $this->tagIds === [] ? 'Enter a search phrase.' : null;
         }
         if (mb_strlen($this->query) < 3) {
             return 'Search phrases must be at least 3 characters.';
@@ -45,11 +52,11 @@ final readonly class SearchQuery
 
     public function url(?string $scope = null, ?string $order = null): string
     {
-        $target = new self($this->query, $scope ?? $this->scope, $order ?? $this->order, $this->limit);
-        return '/search?' . http_build_query([
+        $target = new self($this->query, $scope ?? $this->scope, $order ?? $this->order, $this->limit, $this->tagIds, $this->tagSlugs, $this->page);
+        return TagFilter::url('/search', [
             'q' => $target->query,
             'scope' => $target->scope,
             'order' => $target->order,
-        ], '', '&', PHP_QUERY_RFC3986);
+        ] + ($this->page > 1 ? ['page' => $this->page] : []) + TagFilter::queryForSlugs($this->tagSlugs));
     }
 }

@@ -11,6 +11,7 @@ use App\Core\Response;
 use App\Search\SearchQuery;
 use App\Repository\TagRepository;
 use App\Search\SearchService;
+use App\Support\TagFilter;
 
 /**
  * Full-text search (P2-06). Public for guests (public content only); a member's
@@ -28,21 +29,31 @@ final class SearchController extends Controller
         $rawQuery = $request->query('q');
         $rawScope = $request->query('scope', 'everything');
         $rawOrder = $request->query('order', 'relevance');
+        $tagsEnabled = $this->container->get(FeatureFlags::class)->enabled('tags');
+        $repo = $this->container->get(TagRepository::class);
+        $tag = $request->str('tag');
+        $tags = $request->str('tags');
+        if (!$tagsEnabled && ($tag !== '' || $tags !== '')) { throw new NotFoundException('Not found.'); }
+        $filter = TagFilter::resolve($repo, $tag, $tags);
+        $slugs = array_column($filter->tags, 'slug');
         $searchQuery = new SearchQuery(
             is_string($rawQuery) ? $rawQuery : '',
             is_string($rawScope) ? $rawScope : 'everything',
             is_string($rawOrder) ? $rawOrder : 'relevance',
-            20,
+            20, $filter->ids(), $slugs, $request->int('page', 1),
         );
-        $submitted = $rawQuery !== null;
+        if ($slugs !== [] && array_filter(['tag' => $tag, 'tags' => $tags], 'strlen') != $filter->query()) {
+            return $this->redirect($searchQuery->url());
+        }
+        $submitted = $rawQuery !== null || $slugs !== [];
         $error = $submitted ? $searchQuery->validationError() : null;
         $results = [];
         $matchingTags = [];
         if ($submitted && $error === null) {
             $viewer = $this->currentUser();
             $results = $this->container->get(SearchService::class)->search($searchQuery, $viewer);
-            if ($this->container->get(FeatureFlags::class)->enabled('tags')) {
-                $matchingTags = $this->container->get(TagRepository::class)->catalogForViewer(
+            if ($tagsEnabled && $searchQuery->query !== '') {
+                $matchingTags = $repo->catalogForViewer(
                     $viewer?->id() ?? 0, $viewer?->isAdmin() ?? false, $searchQuery->query, 5,
                 );
             }
@@ -54,6 +65,8 @@ final class SearchController extends Controller
             'scope' => $searchQuery->scope,
             'order' => $searchQuery->order,
             'results' => $results,
+            'active_tags' => $filter->tags,
+            'tag_options' => $tagsEnabled ? array_filter($repo->allEnabled(), static fn (array $row): bool => !in_array($row['slug'], $slugs, true)) : [],
             'matching_tags' => $matchingTags,
             'submitted' => $submitted,
             'error' => $error,

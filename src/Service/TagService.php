@@ -8,19 +8,20 @@ use App\Core\Database;
 use App\Core\NotFoundException;
 use App\Core\ValidationException;
 use App\Repository\TagRepository;
+use App\Repository\ModerationLogRepository;
 
 /**
  * Admin tag-merge orchestration (PR #44 spec §4): the impact preview counts
  * the exact association set mergeInto() moves — every thread_tags row,
  * including hidden, held, and deleted threads — so the admin is never told
- * "1 thread" while 4 move. The merge itself still writes no audit row; that
- * recorded gap stays a Task-10 disposition, not scope here.
+ * "1 thread" while 4 move.
  */
 final class TagService
 {
     public function __construct(
         private Database $db,
         private TagRepository $tags,
+        private ModerationLogRepository $log,
     ) {
     }
 
@@ -57,9 +58,10 @@ final class TagService
     }
 
     /** Validate and mutate against the same locked tag rows. */
-    public function merge(int $sourceId, int $targetId): void
+    public function merge(int $sourceId, int $targetId, int $actorId): void
     {
-        $this->db->transaction(function () use ($sourceId, $targetId): void {
+        $this->db->transaction(function () use ($sourceId, $targetId, $actorId): void {
+            $this->tags->lockSlugNamespace();
             $tagIds = array_values(array_unique([$sourceId, $targetId]));
             sort($tagIds, SORT_NUMERIC);
             $locked = [];
@@ -76,7 +78,17 @@ final class TagService
                 throw new ValidationException(['target_id' => 'Choose a different target tag to merge into.']);
             }
 
+            if (!(int) $source['is_enabled']) {
+                throw new ValidationException(['target_id' => 'The source tag is no longer enabled.']);
+            }
+            $count = $this->tags->countAssociationsForTag($sourceId);
             $this->tags->mergeLocked($sourceId, $targetId, (string) $source['slug']);
+            $this->log->log([
+                'actor_id' => $actorId, 'action' => 'tag.merge', 'target_type' => 'setting', 'target_id' => 0,
+                'reason' => 'Merged ' . $source['slug'] . ' into ' . $target['slug'] . '.',
+                'before' => ['source_id' => $sourceId, 'source_slug' => $source['slug'], 'associations' => $count],
+                'after' => ['target_id' => $targetId, 'target_slug' => $target['slug']],
+            ]);
         });
     }
 }

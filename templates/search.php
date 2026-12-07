@@ -14,6 +14,7 @@ $orderLabels = [
 $resultCount = count($results);
 $countLabel = $resultCount . ($resultCount === 1 ? ' result' : ' results');
 $orderCopy = $order === 'newest' ? 'newest first' : 'by relevance';
+$slugs = array_column($active_tags, 'slug');
 ?>
 <?php if (($current_user ?? null) !== null): ?>
 <?php $this->start('subheader_leading'); ?>
@@ -48,13 +49,31 @@ $orderCopy = $order === 'newest' ? 'newest first' : 'by relevance';
             <div class="search-input-row">
                 <input class="search-query-well" type="search" enterkeyhint="search" name="q" value="<?= $e($query) ?>"
                        aria-label="Search forums" aria-describedby="search-query-help<?= $error !== null ? ' search-query-error' : '' ?>"
-                       <?= $error !== null ? 'aria-invalid="true" ' : '' ?>required minlength="3"
+                       <?= $error !== null ? 'aria-invalid="true" ' : '' ?><?= $tag_options === [] && $active_tags === [] ? 'required ' : '' ?>minlength="3"
                        placeholder="A phrase, a title, a member…" autofocus>
                 <button class="btn" type="submit">Search</button>
             </div>
+            <?php if ($search_query->page > 1): ?><input type="hidden" name="page" value="<?= $search_query->page ?>"><?php endif; ?>
             <input type="hidden" name="scope" value="<?= $e($scope) ?>">
             <input type="hidden" name="order" value="<?= $e($order) ?>">
-            <p class="search-query-help muted" id="search-query-help">Use at least three characters.</p>
+            <?php if ($active_tags): ?>
+                <input type="hidden" name="tags" value="<?= $e(implode(',', $slugs)) ?>">
+                <div class="chip-row" aria-label="Active tags">
+                    <?php foreach ($active_tags as $tag): ?>
+                        <?php $remaining = array_values(array_diff($slugs, [$tag['slug']])); ?>
+                        <a class="chip" aria-label="Remove <?= $e($tag['name']) ?>" href="<?= $e(\App\Support\TagFilter::url('/search', ($query !== '' ? ['q' => $query] : []) + ['scope' => $scope, 'order' => $order] + ($search_query->page > 1 ? ['page' => $search_query->page] : []) + \App\Support\TagFilter::queryForSlugs($remaining))) ?>"><?= $e($tag['name']) ?> ×</a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($tag_options && count($active_tags) < \App\Support\TagFilter::MAX_TAGS): ?>
+                <label class="field">Filter by tag
+                    <select class="input" name="tag">
+                        <option value="">Choose a tag</option>
+                        <?php foreach ($tag_options as $tag): ?><option value="<?= $e($tag['slug']) ?>"><?= $e($tag['name']) ?></option><?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
+            <p class="search-query-help muted" id="search-query-help">Use at least three characters<?= $tag_options || $active_tags ? ' for a phrase, or search by tag' : '' ?>.</p>
             <?php if ($error !== null): ?><p class="field-error" id="search-query-error" role="alert"><?= $e($error) ?></p><?php endif; ?>
         </form>
 
@@ -81,7 +100,7 @@ $orderCopy = $order === 'newest' ? 'newest first' : 'by relevance';
                 </section>
             <?php endif; ?>
             <?php if ($results !== [] || !$matching_tags): ?>
-                <p class="search-result-count"><?= $e($countLabel) ?> for “<?= $e($query) ?>” · <?= $e($orderCopy) ?></p>
+                <p class="search-result-count"><?= $e($countLabel) ?><?= $query !== '' ? ' for “' . $e($query) . '”' : '' ?> · <?= $e($orderCopy) ?></p>
             <?php endif; ?>
             <?php if ($results !== []): ?>
                 <ol class="search-results">

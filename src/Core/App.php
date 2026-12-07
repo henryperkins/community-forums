@@ -1349,6 +1349,7 @@ final class App
         $c->bind(TagService::class, fn (Container $c) => new TagService(
             $c->get(Database::class),
             $c->get(TagRepository::class),
+            $c->get(ModerationLogRepository::class),
         ));
         $c->bind(BadgeRepository::class, fn (Container $c) => new BadgeRepository($c->get(Database::class)));
         $c->bind(OAuthIdentityRepository::class, fn (Container $c) => new OAuthIdentityRepository($c->get(Database::class)));
@@ -2689,6 +2690,8 @@ final class App
         $r->get('/admin/tags', [TagController::class, 'admin']);
         $r->post('/admin/tags', [TagController::class, 'create']);
         $r->post('/admin/tags/{id}', [TagController::class, 'update']);
+        $r->post('/admin/tags/{id}/aliases', [TagController::class, 'addAlias']);
+        $r->post('/admin/tags/{id}/aliases/remove', [TagController::class, 'removeAlias']);
         $r->post('/admin/tags/{id}/merge', [TagController::class, 'merge']);
         $r->get('/admin/tags/{id}/merge', [TagController::class, 'mergeConfirm']);
 

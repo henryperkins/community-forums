@@ -93,6 +93,11 @@ final class AppTagMergeTest extends TestCase
             1,
             (int) $this->db->fetchValue("SELECT COUNT(*) FROM tag_aliases WHERE alias_slug = 'mergesrc' AND tag_id = ?", [$seed['target']]),
         );
+        $audit = $this->db->fetch("SELECT * FROM moderation_log WHERE action = 'tag.merge' AND target_type = 'setting'");
+        self::assertSame((int) $seed['admin']['id'], (int) $audit['actor_id']);
+        self::assertSame((int) $seed['target'], json_decode($audit['after_json'], true)['target_id']);
+        self::assertSame(4, json_decode($audit['before_json'], true)['associations']);
+        self::assertSame((int) $seed['source'], json_decode($audit['before_json'], true)['source_id']);
         self::assertSame(0, (int) $this->db->fetchValue('SELECT is_enabled FROM tags WHERE id = ?', [$seed['source']]));
     }
 
