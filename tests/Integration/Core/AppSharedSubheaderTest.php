@@ -58,12 +58,18 @@ final class AppSharedSubheaderTest extends TestCase
             self::assertSame(1, $dom->query('//main//h1')->length);
             self::assertSame(1, $dom->query('//*[@data-subheader]//h1[normalize-space(.)="Inbox"]')->length);
             foreach (['@data-inbox-scope-menu', 'contains(concat(" ", @class, " "), " inbox-sort-menu ")',
-                'contains(concat(" ", @class, " "), " inbox-actions ")', '@data-create-trigger',
+                'contains(concat(" ", @class, " "), " inbox-actions ")',
                 'contains(concat(" ", @class, " "), " inbox-compact-menu ")'] as $predicate) {
                 self::assertSame(1, $dom->query('//*[@data-subheader]//*[' . $predicate . ']')->length, $predicate);
                 self::assertSame(1, $dom->query('//*[' . $predicate . ']')->length, $predicate . ' must render once');
                 self::assertSame(0, $dom->query('//*[@data-inbox]//*[' . $predicate . ']')->length, $predicate . ' must not remain in the queue');
             }
+            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
+                self::assertCount(1, $dom->query($placement . '//*[@data-create-trigger]'));
+                self::assertCount($dmsEnabled ? 1 : 0, $dom->query($placement . '//*[@data-create-menu]'));
+            }
+            self::assertCount(2, $dom->query('//*[@data-create-trigger]'), 'One trigger is rendered for each responsive placement.');
+            self::assertCount(0, $dom->query('//*[@data-inbox]//*[@data-create-trigger]'));
             foreach (['@data-inbox-current-count', '@data-inbox-count-label'] as $predicate) {
                 self::assertSame(2, $dom->query('//*[@data-subheader]//*[' . $predicate . ']')->length, 'Wide and compact controls carry matching current metadata.');
                 self::assertSame(0, $dom->query('//*[@data-inbox]//*[' . $predicate . ']')->length);
@@ -80,7 +86,6 @@ final class AppSharedSubheaderTest extends TestCase
             self::assertSame('topics', $dom->query('//*[@data-subheader]//*[@data-inbox-count-label]')->item(0)->textContent);
             self::assertSame('starred', $dom->query('//*[@data-inbox]')->item(0)->getAttribute('data-inbox-scope'));
             self::assertSame('newest', $dom->query('//*[@data-inbox]')->item(0)->getAttribute('data-inbox-order'));
-            self::assertSame($dmsEnabled ? 1 : 0, $dom->query('//*[@data-subheader]//*[@data-create-menu]')->length);
 
             $scopeLink = $dom->query('//*[@data-subheader]//*[@data-inbox-scope-menu]//a[@aria-current="page"]');
             self::assertSame(1, $scopeLink->length);
