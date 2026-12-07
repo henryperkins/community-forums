@@ -1,0 +1,274 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(__dirname, '../..');
+const evidence = path.join(root, 'docs/evidence/tag-first');
+const topic = 'Share your favourite keyboard shortcuts';
+
+test.beforeAll(() => {
+  execFileSync('php', ['tests/browser/tag-first-fixture.php'], {
+    cwd: root, env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' },
+  });
+  fs.mkdirSync(evidence, { recursive: true });
+});
+
+async function inspect(page: Page, name: string, axe = true) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.screenshot({ path: path.join(evidence, name + '.png') });
+  if (axe) {
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+  }
+}
+
+async function openDiscussions(page: Page, enhanced = true) {
+  await page.goto('/');
+  if (enhanced && page.viewportSize()!.width < 600) {
+    await page.getByLabel('Open board rail', { exact: true }).filter({ visible: true }).click();
+  }
+  await page.locator('[data-directory-link="discussions"]').click();
+  await expect(page.getByRole('heading', { name: 'Discussions', exact: true })).toBeVisible();
+}
+async function filter(page: Page) {
+  await page.getByText('Filter by tag', { exact: true }).click();
+  await page.locator('#discussion-tag').selectOption('keyboards');
+  await page.getByRole('button', { name: 'Apply filter' }).click();
+}
+async function login(page: Page) {
+  await page.goto('/login');
+  await page.locator('[name=email]').fill('tagreader@retro.test');
+  await page.locator('[name=password]').fill('password123');
+  await page.locator('button[type=submit]').click();
+  await expect(page).not.toHaveURL(/\/login/);
+}
+
+for (const width of [320, 390]) {
+  test.describe('Native navigation ' + width, () => {
+    test.use({ javaScriptEnabled: false, viewport: { width, height: 844 } });
+    test('opens Discussions from the native Explore rail and filters topics', async ({ page }) => {
+      await openDiscussions(page, false);
+      await filter(page);
+      await expect(page.locator('.discussion-title', { hasText: topic })).toBeVisible();
+      await inspect(page, 'native-filter-' + width, false);
+    });
+  });
+}
+
+for (const width of [390, 1440]) {
+  test.describe('Enhanced discovery ' + width, () => {
+    test.use({ colorScheme: 'light', viewport: { width, height: width === 390 ? 844 : 900 } });
+    test('sort, filter, remove, return, catalogue, search and canonical alias', async ({ page }) => {
+      await openDiscussions(page);
+      const menu = page.locator('details.discussion-control').first();
+      for (const label of ['Newest', 'Unanswered', 'Solved', 'Latest activity']) {
+        await menu.locator('summary').click();
+        await menu.getByRole('link', { name: label, exact: true }).click();
+        await expect(menu.locator('summary')).toHaveText(label);
+      }
+      await filter(page);
+      const titles = page.locator('.discussion-title');
+      const ids = await titles.evaluateAll(links => links.map(a => a.id));
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+      await inspect(page, 'discussions-' + width);
+      for (const target of [menu.locator('summary'), page.locator('.discussion-chip'), page.locator('.discussion-create')]) {
+        expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await titles.filter({ hasText: topic }).click();
+      await page.getByRole('link', { name: 'Back to Discussions' }).click();
+      await expect(page).toHaveURL(/tag=keyboards#discussion-/);
+      await page.locator('.discussion-chip').click();
+      await expect(page).not.toHaveURL(/tag=/);
+      await page.goto('/tags');
+      const card = page.locator('[data-directory-tag=keyboards]');
+      const facts = await card.locator('.tag-card-facts').innerText();
+      await inspect(page, 'catalogue-' + width);
+      await page.goto('/search?q=Keyboards');
+      await expect(card).toHaveCount(1);
+      await expect(card.locator('.tag-card-facts')).toHaveText(facts);
+      await inspect(page, 'search-' + width);
+      await card.click();
+      await expect(page.getByRole('heading', { name: 'Keyboards', exact: true })).toBeVisible();
+      expect(facts).toMatch(/^\d+ topics?$/);
+      expect(Number.parseInt(facts, 10)).toBeGreaterThanOrEqual(await page.locator('.discussion-row').count());
+      await inspect(page, 'tag-' + width);
+      await page.goto('/tags/old-keyboards');
+      await expect(page).toHaveURL(/\/tags\/keyboards$/);
+    });
+  });
+}
+
+test('follow a subject and use its personalized rail shortcut', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page);
+  await page.goto('/settings/appearance');
+  await page.locator('[name=theme][value=dark]').check({ force: true });
+  await page.locator('[name=font_size]').selectOption('large');
+  await page.getByRole('button', { name: 'Save appearance' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
+  await page.goto('/tags/keyboards');
+  const unfollow = page.getByRole('button', { name: 'Unfollow tag' });
+  if (await unfollow.count()) await unfollow.click();
+  await page.getByRole('button', { name: 'Follow tag' }).click();
+  await expect(unfollow).toBeVisible();
+  await page.locator('.tag-view').getByRole('link', { name: 'For You' }).click();
+  await expect(page.getByText('Because you follow Keyboards', { exact: true }).first()).toBeVisible();
+  await inspect(page, 'for-you-dark-large');
+  await page.locator('.followed-tags').getByRole('link', { name: 'Keyboards' }).click();
+  await expect(page).toHaveURL(/discussions\?tag=keyboards/);
+  await expect(page.locator('.discussion-title', { hasText: topic })).toBeVisible();
+  await inspect(page, 'discussions-dark-large');
+});
+
+const draftEndpoint = '/api/drafts/~2Fthreads';
+async function resetDraft(page: Page) {
+  await page.goto('/drafts');
+  const token = await page.locator('[name=_token]').first().inputValue();
+  expect((await page.request.post(draftEndpoint + '/discard', { form: { _token: token } })).status()).toBe(200);
+}
+async function fromSubject(page: Page) {
+  await page.goto('/discussions?tag=keyboards');
+  const direct = page.locator('.discussion-create');
+  const href = await direct.getAttribute('href');
+  const global = page.locator('[data-create-menu] a').first();
+  await expect(await global.count() ? global : page.locator('[data-create-trigger]')).toHaveAttribute('href', href!);
+  await direct.click();
+}
+test('enhanced picker, disabled board, local and server drafts, submit and replay', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page);
+  await resetDraft(page);
+  await fromSubject(page);
+  const form = page.locator('form[data-composer-context=new_thread]');
+  const board = form.locator('[name=board_id]');
+  const picker = form.getByRole('combobox', { name: 'Search tags' });
+  await expect(form.getByRole('button', { name: 'Remove Keyboards' })).toBeVisible();
+  await board.selectOption({ label: 'Untagged board' });
+  await expect(form.getByText('Tags are unavailable on this board.')).toBeVisible();
+  await board.selectOption({ label: 'General' });
+  await picker.fill('switch');
+  await picker.press('ArrowDown');
+  await picker.press('Enter');
+  await form.getByRole('button', { name: 'Remove Switches' }).click();
+  await expect(picker).toBeFocused();
+  await picker.press('Escape');
+  const title = 'Keyboard workshop ' + Date.now();
+  const body = 'Which keys should we remap at the next workshop?';
+  await form.locator('[name=title]').fill(title);
+  await form.locator('[name=body]').fill(body);
+  const ids = await form.locator('[name="tag_ids[]"]:checked').evaluateAll(items => items.map(item => (item as HTMLInputElement).value));
+  expect(ids).toHaveLength(1);
+  await expect.poll(async () => (await (await page.request.get(draftEndpoint)).json()).draft?.metadata?.state?.fields?.tag_ids?.map(String)).toEqual(ids);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('rb-draft-state:tagreader:/threads') || '{}').fields?.tag_ids?.map(String))).toEqual(ids);
+  await page.goto('/drafts');
+  await page.getByRole('link', { name: 'Resume', exact: true }).first().click();
+  await expect(form.locator('[name=title]')).toHaveValue(title);
+  await expect(form.getByRole('button', { name: 'Remove Keyboards' })).toBeVisible();
+  await inspect(page, 'composer-dark-large');
+  const payload = await form.evaluate(f => [...new FormData(f as HTMLFormElement)].map(([k,v]) => [k,String(v)]));
+  await form.getByRole('button', { name: 'Create topic' }).click();
+  await expect(page).toHaveURL(/\/t\/\d+/);
+  const posted = new URL(page.url()).pathname;
+  const retry = await page.request.post('/threads', { data: new URLSearchParams(payload as [string,string][]).toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, maxRedirects: 0 });
+  expect(new URL(retry.headers().location, page.url()).pathname).toBe(posted);
+  await page.goto('/discussions?tag=keyboards');
+  await expect(page.locator('.discussion-title', { hasText: title })).toHaveCount(1);
+});
+
+test.describe('Native tag submission', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  test('retains six selected tags and text on 422', async ({ page }) => {
+    await login(page);
+    await resetDraft(page);
+    await fromSubject(page);
+    const form = page.locator('form[data-composer-context=new_thread]');
+    await expect(form.getByRole('checkbox', { name: 'Keyboards' })).toBeChecked();
+    await form.locator('[name=board_id]').selectOption({ label: 'Untagged board' });
+    await expect(form.getByText('Tags are unavailable on this board.')).toBeVisible();
+    await form.locator('[name=board_id]').selectOption({ label: 'General' });
+    for (const name of ['Switches','Keycaps','Layouts','Shortcuts','Ergonomics']) {
+      await form.getByRole('checkbox', { name, exact: true }).check();
+    }
+    await form.locator('[name=title]').fill('Native six-tag selection');
+    await form.locator('[name=body]').fill('Retain the selected subjects after validation.');
+    const rejected = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/threads');
+    await form.getByRole('button', { name: 'Create topic' }).click();
+    expect((await rejected).status()).toBe(422);
+    await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(6);
+    await expect(form.locator('[name=title]')).toHaveValue('Native six-tag selection');
+    await expect(form.locator('[name=body]')).toHaveValue('Retain the selected subjects after validation.');
+    await inspect(page, 'native-composer-422', false);
+  });
+});
+
+
+
+test('server draft explicitly clearing tags overrides board URL prefill', async ({ page }) => {
+  await login(page);
+  await resetDraft(page);
+  await page.goto('/compose?board=general');
+  const form = page.locator('form[data-composer-context=new_thread]');
+  const token = await form.locator('[name=_token]').inputValue();
+  const board = await form.locator('[name=board_id]').inputValue();
+  const body = 'Saved board draft with intentionally empty tags';
+  const fields = { board_id: board, title: 'Recovered workshop', tag_ids: [] };
+  expect((await page.request.post(draftEndpoint, { form: { _token: token, revision: '0', body, title: fields.title, metadata: JSON.stringify({ context: '/threads', state: { version: 1, fields } }) } })).status()).toBe(200);
+  await page.goto('/c/general?tag=keyboards');
+  await expect(form.locator('[name=body]')).toHaveValue(body);
+  await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(0);
+});
+
+test('enhanced 422 keeps six checked despite matching legacy body and narrower server draft', async ({ page }) => {
+  await login(page);
+  await resetDraft(page);
+  await page.goto('/compose?board=general');
+  const form = page.locator('form[data-composer-context=new_thread]');
+  const token = await form.locator('[name=_token]').inputValue();
+  const board = await form.locator('[name=board_id]').inputValue();
+  const ids = await form.locator('input[name="tag_ids[]"]').evaluateAll(items => items.slice(0, 6).map(item => (item as HTMLInputElement).value));
+  expect(ids).toHaveLength(6);
+  const body = 'Keep all six checked after server validation.';
+  const fields = { board_id: board, title: 'Preserve rejected tags', tag_ids: ids.slice(0, 1) };
+  expect((await page.request.post(draftEndpoint, { form: { _token: token, revision: '0', body, title: fields.title, metadata: JSON.stringify({ context: '/threads', state: { version: 1, fields } }) } })).status()).toBe(200);
+  await page.evaluate(value => localStorage.setItem('rb-draft:tagreader:/threads', value), body);
+  const post = new URLSearchParams({ _token: token, board_id: board, title: fields.title, body });
+  for (const id of ids) post.append('tag_ids[]', id);
+  // Navigate to the real rejected document, preserving this browser's local draft.
+  await page.route('**/threads', async route => {
+    const response = await route.fetch({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, postData: post.toString() });
+    expect(response.status()).toBe(422);
+    await route.fulfill({ response });
+  }, { times: 1 });
+  const read = page.waitForResponse(r => new URL(r.url()).pathname === draftEndpoint);
+  await page.goto('/threads');
+  await read;
+  await expect(form.locator('[name=body]')).toHaveAttribute('data-rb-enhanced', '1');
+  await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(6);
+  await expect(form.locator('.composer-tag-chips button')).toHaveCount(6);
+});
+
+
+test('phone picker supports keyboard selection with Large text', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  await resetDraft(page);
+  await page.goto('/settings/appearance');
+  await page.locator('[name=theme][value=dark]').check({ force: true });
+  await page.locator('[name=font_size]').selectOption('large');
+  await page.getByRole('button', { name: 'Save appearance' }).click();
+  await fromSubject(page);
+  const form = page.locator('form[data-composer-context=new_thread]');
+  const search = form.getByRole('combobox', { name: 'Search tags' });
+  await search.fill('keycap');
+  await search.press('ArrowDown');
+  await expect(search).toHaveAttribute('aria-activedescendant', /topic-tag-options-/);
+  await expect(form.getByRole('option', { name: 'Keycaps' })).toBeVisible();
+  await inspect(page, 'picker-dark-large-390');
+  await search.press('Enter');
+  await form.getByRole('button', { name: 'Remove Keycaps' }).click();
+  await expect(search).toBeFocused();
+});
