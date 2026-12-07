@@ -271,10 +271,15 @@ final class TagRepository
         $this->db->transaction(function () use ($tagId, $slug): void {
             $this->lockSlugNamespace();
             if ($this->findForUpdate($tagId) === null) { throw new NotFoundException('Tag not found.'); }
-            if ($this->db->fetch('SELECT id FROM tags WHERE slug = ? FOR UPDATE', [$slug]) !== null) {
-                throw new ValidationException(['alias_slug' => 'A merged tag keeps its original link.']);
-            }
-            $this->db->run('DELETE FROM tag_aliases WHERE tag_id = ? AND alias_slug = ?', [$tagId, $slug]);
+            $deleted = $this->db->run('DELETE FROM tag_aliases WHERE tag_id = ? AND alias_slug = ?', [$tagId, $slug]);
+            if ($deleted->rowCount() === 0) { return; }
+            // Older merges can leave other aliases pointing to this spelling's
+            // retired tag row. Keep those independent links alive.
+            $this->db->run(
+                'UPDATE tag_aliases a JOIN tags t ON t.id = a.tag_id SET a.tag_id = ?
+                 WHERE t.slug = ? AND t.is_enabled = 0 AND t.id <> ?',
+                [$tagId, $slug, $tagId],
+            );
         });
     }
 

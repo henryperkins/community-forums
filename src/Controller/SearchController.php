@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Core\FeatureFlags;
+use App\Core\HttpException;
 use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
@@ -31,19 +32,22 @@ final class SearchController extends Controller
         $rawOrder = $request->query('order', 'relevance');
         $tagsEnabled = $this->container->get(FeatureFlags::class)->enabled('tags');
         $repo = $this->container->get(TagRepository::class);
-        $tag = $request->str('tag');
-        $tags = $request->str('tags');
+        $tag = $request->query('tag', '');
+        $tags = $request->query('tags', '');
         if (!$tagsEnabled && ($tag !== '' || $tags !== '')) { throw new NotFoundException('Not found.'); }
+        if (!is_string($tag) || !is_string($tags)) {
+            throw new HttpException(400, 'Supply tag slugs as a comma-separated list.');
+        }
         $filter = TagFilter::resolve($repo, $tag, $tags);
         $slugs = array_column($filter->tags, 'slug');
         $searchQuery = new SearchQuery(
             is_string($rawQuery) ? $rawQuery : '',
             is_string($rawScope) ? $rawScope : 'everything',
             is_string($rawOrder) ? $rawOrder : 'relevance',
-            20, $filter->ids(), $slugs, $request->int('page', 1),
+            20, $filter->ids(), $slugs,
         );
         if ($slugs !== [] && array_filter(['tag' => $tag, 'tags' => $tags], 'strlen') != $filter->query()) {
-            return $this->redirect($searchQuery->url());
+            return $this->redirect($searchQuery->url(), 301)->header('Cache-Control', 'no-store');
         }
         $submitted = $rawQuery !== null && ($slugs === [] || $searchQuery->query !== '');
         $error = $submitted ? $searchQuery->validationError() : null;

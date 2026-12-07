@@ -16,7 +16,6 @@ final readonly class SearchQuery
     public string $scope;
     public string $order;
     public int $limit;
-    public int $page;
 
     public function __construct(
         string $query,
@@ -25,9 +24,7 @@ final readonly class SearchQuery
         int $limit = 20,
         public array $tagIds = [],
         public array $tagSlugs = [],
-        int $page = 1,
     ) {
-        $this->page = max(1, min(1000000, $page));
         $this->query = trim($query);
         $this->scope = in_array($scope, self::SCOPES, true) ? $scope : 'everything';
         $this->order = in_array($order, self::ORDERS, true) ? $order : 'relevance';
@@ -53,11 +50,10 @@ final readonly class SearchQuery
     public function url(?string $scope = null, ?string $order = null): string
     {
         $target = new self($this->query, $scope ?? $this->scope, $order ?? $this->order);
-        $page = $target->scope === $this->scope && $target->order === $this->order ? $this->page : 1;
         return TagFilter::url('/search', [
             'q' => $target->query,
             'scope' => $target->scope,
             'order' => $target->order,
-        ] + ($page > 1 ? ['page' => $page] : []) + TagFilter::queryForSlugs($this->tagSlugs));
+        ] + TagFilter::queryForSlugs($this->tagSlugs));
     }
 }

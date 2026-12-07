@@ -104,7 +104,10 @@ final class AppSearchTest extends TestCase
         self::assertSame([$ids['both']], array_values(array_unique(array_column($matches, 'thread_id'))));
         self::assertEqualsCanonicalizing(['post', 'thread'], array_column($matches, 'type'));
         self::assertSame([], $this->service()->search(new SearchQuery('', tagIds: [$one]), null));
-        $this->assertRedirectContains($this->get('/search', ['tag' => 'planet', 'tags' => 'orbit', 'scope' => 'replies']), 'tags=orbit,planet');
+        $redirect = $this->get('/search', ['tag' => 'planet', 'tags' => 'orbit', 'scope' => 'replies']);
+        $this->assertStatus(301, $redirect);
+        self::assertSame('no-store', $redirect->getHeader('cache-control'));
+        $this->assertRedirectContains($redirect, 'tags=orbit,planet');
         $ready = $this->get('/search', ['tags' => 'orbit,planet']);
         $this->assertSeeText($ready, 'Remove Orbit');
         $this->assertDontSeeText($ready, 'Astrometry both');
@@ -115,6 +118,12 @@ final class AppSearchTest extends TestCase
         $this->assertSeeText($page, 'Astrometry both');
         $this->assertDontSeeText($page, 'Astrometry one');
         $this->assertStatus(404, $this->get('/search', ['tag' => 'unknown']));
+        $this->assertStatus(400, $this->get('/search', ['tag' => ['planet']]));
+        $this->assertStatus(400, $this->get('/search', ['tags' => ['planet', 'orbit']]));
+        foreach (["visibility = 'hidden'", "visibility = 'public', is_enabled = 0"] as $change) {
+            $this->db->run("UPDATE tags SET $change WHERE id = ?", [$one]);
+            self::assertSame([], $this->service()->search($query, $this->userEntity($admin)));
+        }
         (new \App\Repository\SettingRepository($this->db))->set('features', ['tags' => false]);
         $this->assertStatus(404, $this->get('/search', ['tag' => 'planet']));
         $this->assertDontSeeText($this->get('/search', ['q' => 'Astrometry']), 'Filter by tag');

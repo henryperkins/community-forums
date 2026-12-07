@@ -28,8 +28,11 @@ final class AppTagAdminTest extends TestCase
         self::assertSame($two, (int) $repo->findBySlug('shortcut')['id']);
         $this->assertRedirect($this->post("/admin/tags/$two/aliases/remove", ['alias_slug' => 'shortcut']));
         self::assertNull($repo->findBySlug('shortcut'));
-        $this->assertStatus(422, $this->post("/admin/tags/$two/aliases/remove", ['alias_slug' => 'first-tag']));
-        self::assertSame($two, (int) $repo->findBySlug('first-tag')['id']);
+        $this->db->run('INSERT INTO tag_aliases (alias_slug, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())', ['older-spelling', $one]);
+        $this->assertSeeText($this->get('/admin/tags'), 'Remove first-tag');
+        $this->assertRedirect($this->post("/admin/tags/$two/aliases/remove", ['alias_slug' => 'first-tag']));
+        self::assertNull($repo->findBySlug('first-tag'));
+        self::assertSame($two, (int) $repo->findBySlug('older-spelling')['id']);
     }
 
     public function test_invalid_tag_create_rerenders_422_with_typed_values(): void

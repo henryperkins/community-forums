@@ -36,7 +36,8 @@ final class MysqlSearchService implements SearchService
         if ($query->tagIds !== []) {
             $visSql = '(' . $visSql . ') AND b.tags_enabled = 1';
             foreach ($query->tagIds as $tagId) {
-                $visSql .= ' AND EXISTS (SELECT 1 FROM thread_tags tt WHERE tt.thread_id = t.id AND tt.tag_id = ?)';
+                $visSql .= " AND EXISTS (SELECT 1 FROM thread_tags tt JOIN tags tag ON tag.id = tt.tag_id
+                             WHERE tt.thread_id = t.id AND tt.tag_id = ? AND tag.is_enabled = 1 AND tag.visibility = 'public')";
                 $visParams[] = (int) $tagId;
             }
         }
@@ -101,7 +102,7 @@ final class MysqlSearchService implements SearchService
             'SELECT ranked.*
              FROM (' . implode("\nUNION ALL\n", $branches) . ") ranked
              ORDER BY $order
-             LIMIT " . $query->limit . ' OFFSET ' . (($query->page - 1) * $query->limit),
+             LIMIT " . $query->limit,
             $params,
         );
 

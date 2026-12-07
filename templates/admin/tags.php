@@ -84,6 +84,8 @@ $pageQuery = static fn (int $value): array => array_replace($baseQuery, ['page' 
                     <?php
                     $tagId = (int) $tag['id'];
                     $isOldRow = $errorForm === 'update' && (int) ($old['id'] ?? 0) === $tagId;
+                    $aliasErrors = $errorForm === 'alias' && (int) ($old['id'] ?? 0) === $tagId ? $errors : [];
+                    $aliasErrorId = 'err-tag-' . $tagId . '-alias';
                     $row = $isOldRow ? $old : $tag;
                     $rowErrors = $isOldRow ? $errors : [];
                     $rowVisibility = (string) ($row['visibility'] ?? 'public');
@@ -117,23 +119,19 @@ $pageQuery = static fn (int $value): array => array_replace($baseQuery, ['page' 
                                 </div>
                             <?php endif; ?>
                         </form>
-                        <details class="content-tag-aliases">
+                        <details class="content-tag-aliases"<?= $aliasErrors ? ' open' : '' ?>>
                             <summary>Aliases for <?= $e($tag['name']) ?> (<?= count($aliases[$tagId] ?? []) ?>)</summary>
                             <?php foreach ($aliases[$tagId] ?? [] as $item): ?>
                                 <?php $alias = $item['slug']; ?>
-                                <?php if ($item['historical']): ?>
-                                    <p><?= $e($alias) ?> (merged tag)</p>
-                                <?php else: ?>
                                 <form class="inline-form" method="post" action="/admin/tags/<?= $tagId ?>/aliases/remove">
                                     <?= $this->csrfField() ?>
                                     <input type="hidden" name="alias_slug" value="<?= $e($alias) ?>">
                                     <input type="hidden" name="q" value="<?= $e($q) ?>">
                                     <input type="hidden" name="sort" value="<?= $e($sort) ?>">
                                     <input type="hidden" name="page" value="<?= $page ?>">
-                                    <span><?= $e($alias) ?></span>
+                                    <span><?= $e($alias) ?><?= $item['historical'] ? ' (merged tag)' : '' ?></span>
                                     <button class="btn btn-small" aria-label="Remove <?= $e($alias) ?>">Remove</button>
                                 </form>
-                                <?php endif; ?>
                             <?php endforeach; ?>
                             <?php if (!empty($tag['is_enabled'])): ?>
                                 <form class="inline-form" method="post" action="/admin/tags/<?= $tagId ?>/aliases">
@@ -141,14 +139,12 @@ $pageQuery = static fn (int $value): array => array_replace($baseQuery, ['page' 
                                     <input type="hidden" name="q" value="<?= $e($q) ?>">
                                     <input type="hidden" name="sort" value="<?= $e($sort) ?>">
                                     <input type="hidden" name="page" value="<?= $page ?>">
-                                    <label>Alias slug <input class="input" name="alias_slug" required maxlength="64" value="<?= $e($errorForm === 'alias' && (int) $old['id'] === $tagId ? $old['alias_slug'] : '') ?>"></label>
+                                    <label>Alias slug <input class="input" name="alias_slug" required maxlength="64" value="<?= $e($aliasErrors ? $old['alias_slug'] : '') ?>"<?= field_attrs($aliasErrors, 'alias_slug', $aliasErrorId) ?>></label>
                                     <button class="btn btn-small">Add alias</button>
                                 </form>
                             <?php endif; ?>
+                            <?= field_error($aliasErrors, 'alias_slug', $aliasErrorId, true) ?>
                         </details>
-                        <?php if ($errorForm === 'alias' && (int) $old['id'] === $tagId): ?>
-                            <div role="alert"><?= field_error($errors, 'alias_slug') ?></div>
-                        <?php endif; ?>
                         <?php if ((int) ($tag['is_enabled'] ?? 1) === 1 && $enabledTagCount > 1): ?>
                             <form method="get" action="/admin/tags/<?= $tagId ?>/merge" class="inline-form content-tag-merge">
                                 <label class="sr-only" for="merge-tag-<?= $tagId ?>">Merge into</label>
