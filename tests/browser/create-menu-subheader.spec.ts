@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { openNewMessage } from './create-menu-helpers';
 const ROOT = path.resolve(__dirname, '../..');
-const OUT = path.resolve(ROOT, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/create-menu-2026-10-07');
 const widths = [320, 390, 860, 861, 1024, 1280, 1440];
 test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium' });
+let evidenceDir: string;
 let topic: string, conversation: string;
 const sessions = new Map<string, Awaited<ReturnType<BrowserContext['cookies']>>>();
 const matrixResults: Record<string, unknown>[] = [];
@@ -18,7 +18,8 @@ function php(code: string) {
 if (!preg_match('/^retroboards_e2e_[a-z0-9_]+$/',$config->get('db.database'))) throw new RuntimeException('Use a private browser database.');
 $db=new \\App\\Core\\Database($config->get('db')); ${code}`], { cwd: ROOT, env: process.env }).toString().trim();
 }
-test.beforeAll(() => {
+test.beforeAll(({}, info) => {
+    evidenceDir = path.resolve(ROOT, process.env.RB_EVIDENCE_DIR || path.join(info.project.outputDir, 'create-menu'));
     const fixture = JSON.parse(php(`
 $users=new \\App\\Repository\\UserRepository($db); $ids=[];
 foreach (['menu_member','menu_other','menu_newcomer'] as $name) {
@@ -78,7 +79,7 @@ async function appearance(page: Page, theme: string, large: boolean, signedIn: b
     }
 }
 async function capture(page: Page, name: string, project: string, fullPageOverride?: boolean) {
-    const dir = path.join(OUT, process.env.E2E_LAYOUT_BROWSER ?? 'chromium', project);
+    const dir = path.join(evidenceDir, process.env.E2E_LAYOUT_BROWSER ?? 'chromium', project);
     fs.mkdirSync(dir, { recursive: true });
     const menuOpen = await page.locator('[data-create-menu][open]').count() > 0;
     if (menuOpen)
@@ -89,16 +90,16 @@ async function capture(page: Page, name: string, project: string, fullPageOverri
     await page.screenshot({ path: imagePath, fullPage, animations: 'disabled' });
     if (menuOpen)
         await expect(page.locator('.create-menu-panel')).toBeVisible();
-    captureResults.push({ file: path.relative(OUT, imagePath), route: new URL(page.url()).pathname, viewport: page.viewportSize(), ...root, menuOpen, fullPage });
+    captureResults.push({ file: path.relative(evidenceDir, imagePath), route: new URL(page.url()).pathname, viewport: page.viewportSize(), ...root, menuOpen, fullPage });
 }
 test.afterAll(async ({}, info) => {
-    fs.mkdirSync(OUT, { recursive: true });
+    fs.mkdirSync(evidenceDir, { recursive: true });
     const browser = process.env.E2E_LAYOUT_BROWSER ?? 'chromium';
     const prefix = `${browser}-${info.project.name}`;
     // Playwright restarts a worker after a failed test. Keep every worker's
     // matrix rows so a native reading-floor failure cannot erase earlier lanes.
     // Its output directory is cleared at the beginning of each browser run.
-    const fragments = path.join(OUT, '.artifacts', 'create-menu-results');
+    const fragments = path.join(info.project.outputDir, 'create-menu-results');
     fs.mkdirSync(fragments, { recursive: true });
     fs.writeFileSync(path.join(fragments, `${prefix}-${info.workerIndex}.json`), JSON.stringify({
         checks: matrixResults, captures: captureResults,
@@ -106,7 +107,7 @@ test.afterAll(async ({}, info) => {
     const parts = fs.readdirSync(fragments).filter(file => file.startsWith(`${prefix}-`) && file.endsWith('.json'))
         .map(file => JSON.parse(fs.readFileSync(path.join(fragments, file), 'utf8')));
     const checks = parts.flatMap(part => part.checks);
-    fs.writeFileSync(path.join(OUT, `${prefix}-results.json`), JSON.stringify({
+    fs.writeFileSync(path.join(evidenceDir, `${prefix}-results.json`), JSON.stringify({
         browser, project: info.project.name, routeChecks: checks.length,
         checks, captures: parts.flatMap(part => part.captures),
     }, null, 2) + '\n');

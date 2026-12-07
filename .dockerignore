@@ -15,10 +15,13 @@ tests/
 phpunit.xml
 *.md
 .worktrees
+.agents
 .claude
+.cline
+.impeccable
 .superpowers
 imladris-design-system.zip
 worker
 wrangler.jsonc
 .wrangler
-output/wrangler-dry-run
+output/

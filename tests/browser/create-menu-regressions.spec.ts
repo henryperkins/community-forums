@@ -6,7 +6,7 @@ import path from 'node:path';
 import { openNewMessage } from './create-menu-helpers';
 
 const ROOT = path.resolve(__dirname, '../..');
-const OUT = path.resolve(ROOT, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/create-menu-2026-10-07/regression-fixes');
+let evidenceDir: string;
 test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium' });
 const names = ['abcdefghijklmnopqrstuvwxyz01234567', 'abcdefghijklmnopqrstuvwxyz0123456789012345', 'Unbroken'.repeat(10)];
 let fixture: { conversation: string; boards: { slug: string; name: string; topic: string }[] };
@@ -18,7 +18,8 @@ if (!preg_match('/^retroboards_e2e(?:_[a-z0-9_]+)?$/',$config->get('db.database'
 $db=new \\App\\Core\\Database($config->get('db')); ${code}`], { cwd: ROOT, env: process.env }).toString().trim();
 }
 
-test.beforeAll(() => {
+test.beforeAll(({}, info) => {
+  evidenceDir = path.resolve(ROOT, process.env.RB_EVIDENCE_DIR || path.join(info.project.outputDir, 'create-menu-regressions'));
   fixture = JSON.parse(php(`
 $users=new \\App\\Repository\\UserRepository($db); $ids=[];
 foreach (['create_fix_member','create_fix_other'] as $name) {
@@ -57,7 +58,7 @@ async function appearance(page: Page, theme: string, large = true) {
 }
 
 async function capture(page: Page, name: string, project: string) {
-  const dir = path.join(OUT, process.env.E2E_LAYOUT_BROWSER ?? 'chromium', project);
+  const dir = path.join(evidenceDir, process.env.E2E_LAYOUT_BROWSER ?? 'chromium', project);
   fs.mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: path.join(dir, `${name}.png`), animations: 'disabled' });
 }
