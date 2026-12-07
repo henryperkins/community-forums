@@ -88,7 +88,7 @@ test('DM reading room: de-boxed rows, grouped letters, no-JS report', async ({ b
 
   // ── List: de-boxed rows + round + + gold unread dot ───────────────────────
   await alice.goto('/messages');
-  await expect(alice.locator('[data-create-trigger]')).toBeVisible();
+  await expect(alice.locator('[data-create-trigger]:visible')).toBeVisible();
   await expect(alice.locator('.dm-unread-dot').first()).toBeVisible();
   await expect(alice.locator('.dm-group-meta')).toHaveCount(0); // the old participant-name line is gone
   await shot(alice, '01-list');

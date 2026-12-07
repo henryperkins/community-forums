@@ -103,7 +103,9 @@ async function toolbarFits(page: Page) {
   const choices = await page.locator('.inbox-compact-menu').isVisible()
     ? ['.inbox-compact-menu > summary']
     : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary'];
-  const selectors = ['h1', ...choices, '.inbox-actions > summary', '[data-create-trigger]'];
+  const selectors = ['h1', ...choices, '.inbox-actions > summary'];
+  if (page.viewportSize()!.width <= 860) selectors.push('[data-create-trigger]');
+  else await targetAtLeast44(page.locator('.forum-bar [data-create-trigger]'));
   const geometry = await row.evaluate((element, selectors) => {
     const bounds = element.getBoundingClientRect();
     return {
@@ -201,7 +203,7 @@ test('shared panels stay contained, expose recovery early and use consistent tou
           ['[data-inbox-scope-menu]', '.inbox-scope-menu-panel'],
           ['.inbox-sort-menu', '.inbox-menu-panel'],
         ]) as Array<[string, string]>,
-        ['[data-create-menu]', '.create-menu-panel'],
+        ['[data-create-menu]:visible', '.create-menu-panel'],
       ];
       for (const [selector, panelSelector] of menus) {
         const menu = page.locator(selector);

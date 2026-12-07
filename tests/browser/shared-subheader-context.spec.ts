@@ -55,8 +55,10 @@ async function expectSharedRow(page: Page, inbox = false) {
   await expect(page.locator('main h1')).toHaveCount(1);
   const compact = inbox && await page.locator('.inbox-compact-menu').isVisible();
   const selectors = inbox
-    ? ['h1', ...(compact ? ['.inbox-compact-menu > summary'] : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary']), '.inbox-actions > summary', '[data-create-trigger]']
-    : ['h1', '[data-create-trigger]'];
+    ? ['h1', ...(compact ? ['.inbox-compact-menu > summary'] : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary']), '.inbox-actions > summary']
+    : ['h1'];
+  if (page.viewportSize()!.width <= 860) selectors.push('[data-create-trigger]');
+  else await expect(page.locator('.forum-bar [data-create-trigger]')).toBeVisible();
   for (const selector of selectors) {
     await expect(row.locator(selector), selector).toHaveCount(1);
     await expect(row.locator(selector), selector).toBeVisible();
@@ -114,7 +116,7 @@ async function capture(page: Page, project: string, name: string) {
 }
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`Inbox context, Show/count, Sort, actions and creation share one row ${javaScriptEnabled ? 'enhanced' : 'native'}`, async ({ browser, baseURL }, info) => {
+  test(`Inbox context, Show/count, Sort and actions share one row ${javaScriptEnabled ? 'enhanced' : 'native'}`, async ({ browser, baseURL }, info) => {
     test.setTimeout(180000);
     const { viewport, isMobile, hasTouch, deviceScaleFactor } = info.project.use;
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport, isMobile, hasTouch, deviceScaleFactor });
@@ -149,7 +151,7 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 
-  test(`representative page contexts sit beside shared creation ${javaScriptEnabled ? 'enhanced' : 'native'}`, async ({ browser, baseURL }, info) => {
+  test(`page headings and creation remain reachable ${javaScriptEnabled ? 'enhanced' : 'native'}`, async ({ browser, baseURL }, info) => {
     test.setTimeout(180000);
     const { viewport, isMobile, hasTouch, deviceScaleFactor } = info.project.use;
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport, isMobile, hasTouch, deviceScaleFactor });
@@ -265,10 +267,10 @@ test('the consolidated Inbox choices preserve URLs, shared dismissal and accessi
   await expect(page).toHaveURL(/scope=starred&order=commended$/);
   const show = scopeMenu(page).locator(':scope > summary');
   await show.click();
-  await page.locator('[data-create-trigger]').click();
+  await page.locator('[data-create-trigger]:visible').click();
   await expect(scopeMenu(page)).not.toHaveAttribute('open', '');
   await page.keyboard.press('Escape');
-  await expect(page.locator('[data-create-trigger]')).toBeFocused();
+  await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
   const actions = page.locator('.inbox-actions > summary');
   await actions.focus();
   await page.keyboard.press('Enter');

@@ -374,6 +374,14 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .identity-menu-panel { border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); }
 .identity-menu-panel a, .identity-menu-panel button { min-height: 44px; font-size: 1rem; }
 .forum-subheader { background: var(--surface-page); }
+/* Both native placements keep their reading order when scripts are unavailable. */
+.forum-bar-right > :is(.create-menu, .create-trigger) { display: none; }
+@media (width > 860px) {
+    .forum-bar-right > .create-menu { display: block; }
+    .forum-bar-right > .create-trigger { display: inline-flex; white-space: nowrap; }
+    .forum-subheader > :is(.create-menu, .create-trigger), .forum-subheader[data-create-only] { display: none; }
+    :is(.main, .container):has(> .forum-subheader[data-create-only]) { --subheader-h: 0px; }
+}
 .forum-page-title { font-size: 1rem; font-weight: 600; }
 
 /* Board directory: labels above descriptions, with quiet topic previews. */

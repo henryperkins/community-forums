@@ -360,7 +360,7 @@ test('the directory removes unused script requests while creation and sign-in re
   await signIn(page);
   await page.goto('/');
   await expect(page.locator('script[src*="/composer-"], script[src*="/passkeys-"]')).toHaveCount(0);
-  await page.locator('[data-create-menu] > summary').click();
+  await page.locator('[data-create-menu]:visible > summary').click();
   await page.getByRole('link', { name: 'New topic', exact: true }).click();
   await page.waitForURL(url => url.pathname === '/compose');
   await expect(page.locator('script[src*="/composer-"]')).toHaveCount(1);

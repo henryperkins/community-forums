@@ -113,7 +113,7 @@ final class AppMemberShellTest extends TestCase
         foreach (['/u/shell_identity', '/notifications', '/drafts', '/feed', '/leaderboard', '/settings/account'] as $route) {
             self::assertStringContainsString('href="' . $route . '"', $topbar);
         }
-        self::assertStringNotContainsString('href="/compose"', $topbar);
+        self::assertStringContainsString('href="/compose"', $topbar);
         self::assertStringContainsString('href="/compose"', $this->subheader($html));
     }
 

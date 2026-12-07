@@ -235,7 +235,7 @@ test('a wide operator logo scales down on the first row', async ({ page }, info)
 test('New topic opens the composer on the board being read', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'one viewport proves the link; the phone glyph shares it');
   await signInAs(page, 'elrond@retro.test');
-  const newTopic = page.locator('[data-subheader] a[href^="/compose"]');
+  const newTopic = page.locator('[data-create-menu]:visible a[href^="/compose"]');
 
   await page.goto('/');
   await expect(newTopic).toHaveAttribute('href', '/compose');
@@ -244,7 +244,7 @@ test('New topic opens the composer on the board being read', async ({ page }, in
   const boardCompose = '/compose?board=general&return=%2Fc%2Fgeneral';
   await expect(newTopic).toHaveAttribute('href', boardCompose);
   const topic = await page.locator('main a[href^="/t/"]').first().getAttribute('href');
-  await page.locator('[data-create-trigger]').click();
+  await page.locator('[data-create-trigger]:visible').click();
   await newTopic.click();
   await expect(page).toHaveURL(boardCompose);
   await expect(page.locator('select[name="board_id"] option:checked')).toHaveText('General');

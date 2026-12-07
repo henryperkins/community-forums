@@ -13,7 +13,7 @@ const sessions = new Map<string, Awaited<ReturnType<BrowserContext['cookies']>>>
 const matrixResults: Record<string, unknown>[] = [];
 const captureResults: Record<string, unknown>[] = [];
 function php(code: string) {
-    return execFileSync('php', ['-r', `require 'vendor/autoload.php';
+    return execFileSync('php', ['-d', 'display_errors=stderr', '-r', `require 'vendor/autoload.php';
 \\App\\Core\\Env::load(getcwd().'/.env'); $config=\\App\\Core\\Config::fromFile(getcwd().'/config/config.php');
 if (!preg_match('/^retroboards_e2e_[a-z0-9_]+$/',$config->get('db.database'))) throw new RuntimeException('Use a private browser database.');
 $db=new \\App\\Core\\Database($config->get('db')); ${code}`], { cwd: ROOT, env: process.env }).toString().trim();
@@ -83,13 +83,13 @@ async function capture(page: Page, name: string, project: string, fullPageOverri
     fs.mkdirSync(dir, { recursive: true });
     const menuOpen = await page.locator('[data-create-menu][open]').count() > 0;
     if (menuOpen)
-        await expect(page.locator('.create-menu-panel')).toBeVisible();
+        await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
     const imagePath = path.join(dir, `${name}.png`);
     const root = await page.locator('html').evaluate(el => ({ theme: el.dataset.theme, fontSize: el.dataset.fontSize }));
     const fullPage = fullPageOverride ?? !menuOpen;
     await page.screenshot({ path: imagePath, fullPage, animations: 'disabled' });
     if (menuOpen)
-        await expect(page.locator('.create-menu-panel')).toBeVisible();
+        await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
     captureResults.push({ file: path.relative(evidenceDir, imagePath), route: new URL(page.url()).pathname, viewport: page.viewportSize(), ...root, menuOpen, fullPage });
 }
 test.afterAll(async ({}, info) => {
@@ -127,28 +127,50 @@ async function contract(page: Page, route: string, width: number, theme: string,
     }
     await expect(page.locator('.forum-bar-compose')).toHaveCount(0);
     if (signedIn) {
-        const trigger = page.locator('[data-create-trigger]');
-        await expect(trigger, route).toBeVisible();
-        await expect(page.locator('[data-create-menu]')).toHaveCount(dms ? 1 : 0);
-        await expect(row.locator('a[href^="/compose"]')).toHaveAttribute('href',
+        const owner = width <= 860 ? row : page.locator('.forum-bar-right');
+        const trigger = owner.locator('[data-create-trigger]');
+        await expect(page.locator('[data-create-trigger]:visible'), route).toHaveCount(1);
+        await expect(trigger).toBeVisible();
+        await expect(page.locator('[data-create-menu]:visible')).toHaveCount(dms ? 1 : 0);
+        await expect(owner.locator('a[href^="/compose"]')).toHaveAttribute('href',
             route === '/c/general' || route === topic ? '/compose?board=general&return=' + encodeURIComponent(route) : '/compose');
         if (dms)
-            await expect(row.locator('[data-new-message]')).toHaveAttribute('href', '/messages/new');
+            await expect(owner.locator('[data-new-message]')).toHaveAttribute('href', '/messages/new');
         const box = (await trigger.boundingBox())!;
         expect(box.height, route).toBeGreaterThanOrEqual(44);
+        expect(box.width, route).toBeGreaterThanOrEqual(44);
         if (width <= 860) {
             expect(box.width, route).toBe(44);
-            await expect(row.locator('.create-label')).toBeHidden();
+            await expect(trigger.locator('.create-label')).toBeHidden();
             await expect(trigger.locator('.icon').first()).toBeVisible();
             if (dms)
                 await expect(trigger.locator('.icon').last()).toBeHidden();
+            if (route === '/inbox') {
+                const firstRow = page.locator('.forum-bar :is(.nav-toggle, .forum-bar-brand, .forum-bar-search, .forum-bar-bell, .identity-menu > summary):visible');
+                await expect(firstRow).toHaveCount(5);
+                const positions = await firstRow.evaluateAll(controls => controls.map(el => el.getBoundingClientRect().toJSON()));
+                for (const [index, control] of positions.entries()) {
+                    expect(control.height).toBeGreaterThanOrEqual(44);
+                    expect(control.width).toBeGreaterThanOrEqual(44);
+                    if (index) expect(control.left).toBeGreaterThanOrEqual(positions[index - 1].right - 1);
+                }
+                const nav = page.locator('[data-primary-route]:visible');
+                await expect(nav).toHaveCount(dms ? 3 : 2);
+                expect((await nav.first().boundingBox())!.y).toBeGreaterThanOrEqual(Math.max(...positions.map(control => control.bottom)) - 1);
+            }
+        } else {
+            await expect(trigger.locator('.create-label')).toBeVisible();
+            const next = page.locator('.forum-bar :is([data-panel-form] button, [data-bell], .identity-menu > summary):visible').first();
+            const nextBox = (await next.boundingBox())!;
+            expect(box.x + box.width, route).toBeLessThanOrEqual(nextBox.x + 1);
+            expect(box.y, route).toBeLessThan(nextBox.y + nextBox.height);
+            expect(box.y + box.height, route).toBeGreaterThan(nextBox.y);
+            expect(await trigger.evaluate((el, next) => !!(el.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING), (await next.elementHandle())!)).toBe(true);
         }
-        else
-            await expect(row.locator('.create-label')).toBeVisible();
         if (route === '/compose')
-            await expect(row.locator('a[href^="/compose"]')).toHaveAttribute('aria-current', 'page');
+            await expect(owner.locator('a[href^="/compose"]')).toHaveAttribute('aria-current', 'page');
         if (route === '/messages/new' && dms)
-            await expect(row.locator('[data-new-message]')).toHaveAttribute('aria-current', 'page');
+            await expect(owner.locator('[data-new-message]')).toHaveAttribute('aria-current', 'page');
     }
     else
         await expect(page.locator('[data-create-trigger]')).toHaveCount(0);
@@ -169,12 +191,22 @@ async function contract(page: Page, route: string, width: number, theme: string,
         room: document.querySelector('.dm-shell,.inbox-shell')?.getBoundingClientRect().top,
         roomBottom: document.querySelector('.dm-shell,.inbox-shell')?.getBoundingClientRect().bottom,
         row: document.querySelector('[data-subheader]')?.getBoundingClientRect().bottom,
+        rowHeight: document.querySelector('[data-subheader]')?.getBoundingClientRect().height,
         dock: document.querySelector('.dm-shell[data-dm-conversation] .dm-composer')?.getBoundingClientRect().bottom,
         send: send?.bottom, sendVisibleIntersection };
     });
     expect(g.sw, `${route}: horizontal overflow`).toBeLessThanOrEqual(g.w);
     if (signedIn || leading)
         expect(g.first, `${route}: skip destination starts at row`).toBe(true);
+    if (signedIn) {
+        const emptyRow = route === '/u/menu_member' || route === '/missing-create-menu-page' || (!dms && route.startsWith('/messages'));
+        if (width > 860 && emptyRow) {
+            expect(g.rowHeight, route).toBe(0);
+            expect(await row.evaluate(el => getComputedStyle(el.parentElement!).getPropertyValue('--subheader-h').trim())).toBe('0px');
+        } else {
+            expect(g.rowHeight, route).toBeGreaterThanOrEqual(44);
+        }
+    }
     let noPageScroll = true;
     if (g.room !== undefined) {
         expect(g.room, `${route}: room below row`).toBeGreaterThanOrEqual(g.row! - 1);
@@ -229,41 +261,41 @@ for (const width of widths)
         await page.goto('/c/general');
         await appearance(page, 'light', true, true);
         await capture(page, `board-${width}-light-large-js`, info.project.name);
-        await page.locator('[data-create-trigger]').click();
-        await expect(page.locator('.create-menu-panel')).toBeVisible();
+        await page.locator('[data-create-trigger]:visible').click();
+        await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
         await capture(page, `menu-${width}-light-large-js`, info.project.name);
     });
 test('keyboard creation, shared menu dismissal and Messages focus/draft recovery', async ({ page }, info) => {
     await member(page);
     memberAppearance('dark', true);
     await page.goto('/c/general');
-    const trigger = page.locator('[data-create-trigger]');
+    const trigger = page.locator('[data-create-trigger]:visible');
     await trigger.focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.create-menu-panel')).toBeVisible();
+    await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
     await page.keyboard.press('Tab');
-    await expect(page.locator('[data-subheader] a[href^="/compose"]')).toBeFocused();
+    await expect(page.locator('[data-create-menu]:visible a[href^="/compose"]')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
-    await expect(page.locator('[data-create-menu]')).not.toHaveAttribute('open', '');
+    await expect(page.locator('[data-create-menu]:visible')).not.toHaveAttribute('open', '');
     await trigger.press('Enter');
-    await expect(page.locator('.create-menu-panel')).toBeVisible();
+    await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL('/compose?board=general&return=%2Fc%2Fgeneral');
     await expect(page.locator('select[name=board_id] option:checked')).toContainText('General');
     await page.goto('/inbox');
-    await page.locator('[data-create-trigger]').click();
-    await page.locator('[data-inbox-scope-menu] > summary').focus();
+    await page.locator('[data-create-trigger]:visible').click();
+    await page.locator('[data-inbox-scope-menu]:visible > summary, .inbox-compact-menu:visible > summary').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('[data-create-menu]')).not.toHaveAttribute('open', '');
+    await expect(page.locator('[data-create-menu]:visible')).not.toHaveAttribute('open', '');
     await page.keyboard.press('Escape');
     const viewport = page.viewportSize()!;
     await page.setViewportSize({ ...viewport, height: 400 });
-    await page.locator('[data-create-trigger]').click();
-    await expect(page.locator('.create-menu-panel')).toBeVisible();
+    await page.locator('[data-create-trigger]:visible').click();
+    await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
     await page.locator('[data-inbox-list]').evaluate(el => { el.scrollTop = el.scrollHeight; });
-    await expect(page.locator('[data-create-menu]')).not.toHaveAttribute('open', '');
+    await expect(page.locator('[data-create-menu]:visible')).not.toHaveAttribute('open', '');
     await page.setViewportSize(viewport);
     await page.goto('/messages');
     await openNewMessage(page);
@@ -277,7 +309,7 @@ test('keyboard creation, shared menu dismissal and Messages focus/draft recovery
     await expect(page.locator('.dm-dialog textarea[name=body]')).toHaveValue('Keep my typed letter from shared creation.');
     await capture(page, 'dialog-error-dark-large-js', info.project.name);
     await page.keyboard.press('Escape');
-    await expect(page.locator('[data-create-trigger]')).toBeFocused();
+    await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
     await expect(page.locator('[data-dm-compose]')).toBeHidden();
     await page.goto('/messages');
     expect((await new AxeBuilder({ page }).include('[data-subheader]').analyze()).violations).toEqual([]);
@@ -327,7 +359,7 @@ for (const javaScriptEnabled of [true, false])
                 await page.goto('/c/general');
                 await appearance(page, 'dark', true, true);
                 await capture(page, `dms-off-board-${width}-dark-large-${javaScriptEnabled ? 'js' : 'no-js'}`, info.project.name);
-                const trigger = page.locator('a[data-create-trigger]');
+                const trigger = page.locator('a[data-create-trigger]:visible');
                 await expect(trigger).toHaveAttribute('href', '/compose?board=general&return=%2Fc%2Fgeneral');
                 await trigger.click();
                 await expect(page).toHaveURL('/compose?board=general&return=%2Fc%2Fgeneral');
@@ -355,9 +387,9 @@ for (const javaScriptEnabled of [true, false])
                         const label = `${name}-${width}-${theme}-${large ? 'large' : 'normal'}-${javaScriptEnabled ? 'js' : 'no-js'}`;
                         await capture(page, label, info.project.name);
                         if (name === 'board') {
-                            await page.locator('[data-create-trigger]').click();
-                            await expect(page.locator('.create-menu-panel')).toBeVisible();
-                            const bounds = await page.locator('.create-menu-panel').boundingBox();
+                            await page.locator('[data-create-trigger]:visible').click();
+                            await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
+                            const bounds = await page.locator('[data-create-menu]:visible > .create-menu-panel').boundingBox();
                             expect(bounds!.x).toBeGreaterThanOrEqual(0);
                             expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
                             await capture(page, `menu-${width}-${theme}-${large ? 'large' : 'normal'}-${javaScriptEnabled ? 'js' : 'no-js'}`, info.project.name);

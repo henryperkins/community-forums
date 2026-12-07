@@ -84,7 +84,9 @@ async function expectLongContext(page: Page, action: Locator) {
   await expect(heading).toHaveText(LONG_NAME);
   await expect(heading).toBeVisible();
   await expectTarget(action);
-  await expectTarget(row.locator('[data-create-trigger]'));
+  const phone = page.viewportSize()!.width <= 860;
+  const trigger = page.locator(phone ? '[data-subheader] [data-create-trigger]' : '.forum-bar [data-create-trigger]');
+  await expectTarget(trigger);
   const bounds = await row.evaluate(element => {
     const row = element.getBoundingClientRect();
     const heading = element.querySelector('h1')!;
@@ -108,15 +110,16 @@ async function expectLongContext(page: Page, action: Locator) {
     expect(text.bottom).toBeLessThanOrEqual(bounds.heading.bottom + 1);
   }
   const actionBox = (await action.boundingBox())!;
-  const createBox = (await row.locator('[data-create-trigger]').boundingBox())!;
-  for (const box of [actionBox, createBox]) {
+  const createBox = (await trigger.boundingBox())!;
+  for (const box of phone ? [actionBox, createBox] : [actionBox]) {
     expect(box.x).toBeGreaterThanOrEqual(bounds.row.x - 1);
     expect(box.y).toBeGreaterThanOrEqual(bounds.row.y - 1);
     expect(box.y + box.height).toBeLessThanOrEqual(bounds.row.bottom + 1);
   }
   expect(bounds.heading.right).toBeLessThanOrEqual(actionBox.x + 1);
-  expect(actionBox.x + actionBox.width).toBeLessThanOrEqual(createBox.x + 1);
-  expect(createBox.x + createBox.width).toBeLessThanOrEqual(bounds.row.right + 1);
+  expect(actionBox.x + actionBox.width).toBeLessThanOrEqual(phone ? createBox.x + 1 : bounds.row.right + 1);
+  if (phone) expect(createBox.x + createBox.width).toBeLessThanOrEqual(bounds.row.right + 1);
+  else expect(createBox.y + createBox.height).toBeLessThanOrEqual(bounds.row.y + 1);
 }
 
 async function capture(page: Page, project: string, name: string) {
@@ -136,7 +139,7 @@ for (const javaScriptEnabled of [true, false]) {
       await login(page);
       for (const theme of ['light', 'dark']) {
         await largeAppearance(page, theme);
-        for (const width of [320, 390]) {
+        for (const width of info.project.name === 'mobile' ? [320, 390, 860] : [861, 1440]) {
           await page.setViewportSize({ width, height: 844 });
           await page.goto(TAG_PATH);
           await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
@@ -184,7 +187,7 @@ for (const javaScriptEnabled of [true, false]) {
       await login(page);
       for (const theme of ['light', 'dark']) {
         await largeAppearance(page, theme);
-        for (const width of [320, 390]) {
+        for (const width of info.project.name === 'mobile' ? [320, 390, 860] : [861, 1440]) {
           await page.setViewportSize({ width, height: 844 });
           await page.goto(`/feeds/saved/${fixture.feed}`);
           await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
@@ -199,6 +202,54 @@ for (const javaScriptEnabled of [true, false]) {
         }
       }
     } finally {
+      await context.close();
+    }
+  });
+
+  test(`tag and filtered Discussions creation preserve the subject and return URL ${javaScriptEnabled ? 'enhanced' : 'native'}`, async ({ browser, baseURL }, info) => {
+    test.setTimeout(120000);
+    const { viewport, isMobile, hasTouch, deviceScaleFactor } = info.project.use;
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport, isMobile, hasTouch, deviceScaleFactor });
+    const flags = php(`echo json_encode((new \\App\\Repository\\SettingRepository($db))->get('features', []));`);
+    try {
+      const page = await context.newPage();
+      await login(page);
+      const width = info.project.name === 'mobile' ? 860 : 861;
+      await page.setViewportSize({ width, height: 844 });
+      await largeAppearance(page, 'dark');
+      for (const dms of [true, false]) {
+        const settings = Buffer.from(JSON.stringify({ ...JSON.parse(flags), dms })).toString('base64');
+        php(`(new \\App\\Repository\\SettingRepository($db))->set('features',json_decode(base64_decode('${settings}'),true));`);
+        for (const origin of [TAG_PATH, '/discussions?tag=shared-subheader-long-context&sort=newest']) {
+          await page.goto(origin);
+          const owner = page.locator(width <= 860 ? '[data-subheader]' : '.forum-bar-right');
+          const trigger = owner.locator('[data-create-trigger]');
+          await expect(page.locator('[data-create-trigger]:visible')).toHaveCount(1);
+          const action = page.locator('.discussion-create');
+          await expectTarget(action);
+          const row = (await page.locator('[data-subheader]').boundingBox())!;
+          expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
+          const expected = '/compose?tag=shared-subheader-long-context&return=' + encodeURIComponent(origin);
+          await expect(action).toHaveAttribute('href', expected);
+          if (dms) {
+            await trigger.focus();
+            await page.keyboard.press('Enter');
+            await page.keyboard.press('Tab');
+          }
+          const link = dms ? owner.getByRole('link', { name: 'New topic', exact: true }) : trigger;
+          if (dms) await expect(link).toBeFocused();
+          await expect(link).toHaveAttribute('href', expected);
+          await link.click();
+          const form = page.locator('form[data-composer-context="new_thread"]');
+          await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(1);
+          await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveValue(String(fixture.tag));
+          await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+          await expect(page).toHaveURL(origin);
+        }
+      }
+    } finally {
+      const saved = Buffer.from(flags).toString('base64');
+      php(`(new \\App\\Repository\\SettingRepository($db))->set('features',json_decode(base64_decode('${saved}'),true));`);
       await context.close();
     }
   });

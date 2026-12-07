@@ -163,7 +163,7 @@ async function checkMemberDiscussionActions(page: Page) {
   await expect(toolbar.getByRole('heading', { name: 'Discussions' })).toBeVisible();
   const action = page.locator('.discussion-create');
   await expect(toolbar.locator('.discussion-create')).toHaveCount(0);
-  await targets(page, '.discussion-create, [data-create-trigger]');
+  await targets(page, '.discussion-create, [data-create-trigger]:visible');
   const toolbarBox = (await toolbar.boundingBox())!;
   expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
 }
@@ -216,8 +216,8 @@ async function fromSubject(page: Page, origin = '/discussions?tag=accessibility'
   const compose = new URL(href!, page.url());
   expect(compose.searchParams.get('tag')).toBe('accessibility');
   expect(compose.searchParams.get('return')).toBe(origin);
-  const global = page.locator('[data-create-menu] a').first();
-  await expect(await global.count() ? global : page.locator('[data-create-trigger]')).toHaveAttribute('href', href!);
+  const global = page.locator('[data-create-menu]:visible a').first();
+  await expect(await global.count() ? global : page.locator('[data-create-trigger]:visible')).toHaveAttribute('href', href!);
   await direct.click();
 }
 test('enhanced picker, disabled board, local and server drafts, submit and replay', async ({ page }) => {

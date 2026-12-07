@@ -88,7 +88,7 @@ test('shared creation opens a visible modal from every Messages pane through the
         await expect(dialog.locator('[data-close-compose]').first()).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
-        await expect(page.locator('[data-create-trigger]')).toBeFocused();
+        await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
       }
     }
   }
@@ -97,8 +97,10 @@ test('shared creation opens a visible modal from every Messages pane through the
   await appearance(page, 'dark');
   await openNewMessage(page);
   await capture(page, 'conversation-compose-dialog', info.project.name);
+  await page.setViewportSize({ width: info.project.name === 'mobile' ? 861 : 860, height: 844 });
   await page.locator('.dm-dialog [data-close-compose]').last().click();
   await expect(page.locator('.dm-dialog')).toBeHidden();
+  await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
 });
 
 test('leaving recipient suggestions restores Escape and cancels delayed reopening', async ({ page }, info) => {
@@ -115,7 +117,7 @@ test('leaving recipient suggestions restores Escape and cancels delayed reopenin
   await expect(suggest).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.locator('.dm-dialog')).toBeHidden();
-  await expect(page.locator('[data-create-trigger]')).toBeFocused();
+  await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
 
   await openNewMessage(page);
   await expect(to).toHaveValue('create_fix_o');
@@ -261,7 +263,7 @@ test('long topic and board breadcrumbs wrap inside the shared row for guests and
             // its breadcrumb while checking the complete topic page for overflow.
             if (route === board.topic) expect(bounds.pageWidth).toBeLessThanOrEqual(bounds.viewportWidth);
             if (signedIn) {
-              const trigger = page.locator('[data-create-trigger]');
+              const trigger = page.locator('[data-create-trigger]:visible');
               const box = (await trigger.boundingBox())!;
               expect(box.height).toBeGreaterThanOrEqual(44);
               expect(await trigger.evaluate(el => {

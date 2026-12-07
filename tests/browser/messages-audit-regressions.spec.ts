@@ -356,7 +356,7 @@ test('P1-1 compose dialog is modal: aria-modal, Tab and Shift+Tab stay inside, E
     // At 027d878 the picker swallowed every Escape, so the dialog stayed open.
     await page.keyboard.press('Escape');
     await expect.soft(details, `${label}: second Escape closes the dialog`).toBeHidden();
-    await expect.soft(page.locator('[data-create-trigger]'), `${label}: focus returns to "+"`).toBeFocused();
+    await expect.soft(page.locator('[data-create-trigger]:visible'), `${label}: focus returns to "+"`).toBeFocused();
     await expect.soft(dialog, `${label}: closed dialog drops aria-modal`).not.toHaveAttribute('aria-modal', /.*/);
     expect.soft(errors).toEqual([]);
     await context.close();
@@ -518,7 +518,7 @@ test('P1-3 prose links are underlined in letters and posts; image links are not;
 });
 
 async function newButtonContrast(page: Page) {
-  return page.locator('[data-create-trigger]').evaluate(el => {
+  return page.locator('[data-create-trigger]:visible').evaluate(el => {
     const C = (window as any).__rbColor;
     const icon = el.querySelector('svg') ?? el;
     const fg = C.rgba(getComputedStyle(icon).color);
@@ -722,7 +722,7 @@ test('P2-4 touch: every Messages control takes a 44x44 tap', async ({ browser, b
   const hits: Record<string, unknown> = {};
   await page.goto('/messages');
   await page.evaluate(() => window.scrollTo(0, 0));
-  hits['New message'] = await hitArea(page.locator('[data-create-trigger]'));
+  hits['New message'] = await hitArea(page.locator('[data-create-trigger]:visible'));
   const pills = page.locator('.dm-listpane-filters .pill');
   for (let i = 0; i < await pills.count(); i++) hits[`filter pill ${i}`] = await hitArea(pills.nth(i));
 

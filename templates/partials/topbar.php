@@ -6,8 +6,8 @@
  * presents it (ADRs 0056, 0057).
  *
  * One register, identical on every app route: house lockup · surface
- * pills · search · rail toggle · the viewer. Creation lives in the shared
- * subheader (ADR 0043). Below 861px the primary
+ * pills · search · creation · pane controls · the viewer. At the drawer
+ * breakpoint creation shares the page's context row and the primary
  * routes use their own row so all labels remain readable; app.js moves that row
  * last in the reading order to match, and a lone route is not drawn there because
  * the lockup leads to the same place (ADR 0042, 2026-10-07). The established
@@ -140,6 +140,7 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
 
     <span class="forum-bar-right">
         <?php if ($current_user !== null): ?>
+            <?= $create_control ?>
             <?php
             // The pane toggles. POST forms remain canonical (the state persists
             // without JavaScript; app.js applies it in place and saves it in the
