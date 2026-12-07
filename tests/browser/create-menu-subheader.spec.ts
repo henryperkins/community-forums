@@ -313,7 +313,11 @@ test('keyboard creation, shared menu dismissal and Messages focus/draft recovery
     await expect(page.locator('.dm-dialog .dm-to-input')).toBeFocused();
     await page.locator('.dm-dialog .dm-to-input').fill('unknown_member');
     await page.locator('.dm-dialog textarea[name=body]').fill('Keep my typed letter from shared creation.');
+    const validation = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/messages');
     await page.locator('.dm-dialog .composer-send').click();
+    expect((await validation).status()).toBe(422);
+    await expect(page.locator('.dm-dialog [id^="dm-to-error-"]')).toBeVisible();
+    await expect(page.locator('.dm-dialog')).toHaveAttribute('aria-modal', 'true');
     await expect(page.locator('[data-dm-compose]')).toBeVisible();
     await expect(page.locator('.dm-dialog textarea[name=body]')).toHaveValue('Keep my typed letter from shared creation.');
     await capture(page, 'dialog-error-dark-large-js', info.project.name);
@@ -434,6 +438,7 @@ test.describe('no JavaScript', () => {
         await page.locator('.dm-compose form').evaluate(form => { const f = document.createElement('input'); f.type = 'hidden'; f.name = 'origin'; f.value = 'dialog'; form.appendChild(f); });
         await page.locator('.dm-compose .composer-send').click();
         await expect(page).toHaveURL(/\/messages$/);
+        await expect(page.locator('.dm-dialog [id^="dm-to-error-"]')).toBeVisible();
         await expect(page.locator('[data-dm-compose]')).toBeVisible();
         await expect(page.locator('.dm-dialog textarea[name=body]')).toHaveValue('My no-JS dialog error draft.');
         await expect(page.locator('summary.dm-new-btn')).toHaveCount(0);

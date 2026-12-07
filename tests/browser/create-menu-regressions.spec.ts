@@ -294,7 +294,10 @@ test.describe('native creation', () => {
     await expect(page).toHaveURL(/\/messages\/new$/);
     await page.locator('.dm-compose input[name=to]').fill('unknown_create_recipient');
     await page.locator('.dm-compose textarea[name=body]').fill('Retain my native message draft.');
+    const validation = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/messages');
     await page.locator('.dm-compose .composer-send').click();
+    expect((await validation).status()).toBe(422);
+    await expect(page.locator('.dm-compose [id^="dm-to-error-"]')).toBeVisible();
     await expect(page.locator('.dm-compose input[name=to]')).toHaveValue('unknown_create_recipient');
     await expect(page.locator('.dm-compose textarea[name=body]')).toHaveValue('Retain my native message draft.');
     await expect(page.locator('.dm-dialog')).toBeHidden();
