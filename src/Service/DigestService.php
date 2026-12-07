@@ -11,6 +11,7 @@ use App\Repository\DigestActivityRepository;
 use App\Repository\SettingRepository;
 use App\Controller\UnsubscribeController;
 use App\Security\AppKeyRing;
+use App\Support\SavedFeedFilter;
 use Throwable;
 
 /** Versioned source snapshots contain no rendered or private content. */
@@ -25,13 +26,17 @@ final class DigestService
 
     public function snapshot(User $viewer, string $fromUtc, string $toUtc, int $maxPostId): array
     {
-        return [
+        $scope = $this->visibility->scope($viewer, true);
+        $window = [
             'version' => 1,
             'window_start_utc' => $fromUtc,
             'window_end_utc' => $toUtc,
             'max_post_id' => $maxPostId,
-            'sources' => ['subscriptions' => $this->activity->sources($viewer->id()), 'saved_feeds' => !empty($this->visibility->scope($viewer, true)['features']['saved_feeds']) ? $this->activity->savedSources($viewer->id()) : []],
         ];
+        return $window + ['sources' => [
+            'subscriptions' => $this->activity->sources($viewer->id()),
+            'saved_feeds' => $this->activity->snapshotSavedSources($viewer->id(), $window, $scope),
+        ]];
     }
 
     /** Preserve JSON object/list types at every durable payload boundary. */
@@ -52,7 +57,7 @@ final class DigestService
         foreach ($sources['saved_feeds'] as $key => $source) {
             if (!$source instanceof \stdClass || !($source->filter ?? null) instanceof \stdClass) { return null; }
             $filter = get_object_vars($source->filter);
-            // Leave board_ids typed until validPayload checks the required list.
+            // Preserve the JSON types of all board, tag and post ID lists.
             $sources['saved_feeds'][$key] = get_object_vars($source);
             $sources['saved_feeds'][$key]['filter'] = $filter;
         }
@@ -87,7 +92,18 @@ final class DigestService
         }
         foreach ($payload['sources']['saved_feeds'] as $source) {
             if (!is_array($source) || !is_int($source['id'] ?? null) || $source['id'] <= 0
-                || !\App\Support\SavedFeedFilter::valid($source['filter'] ?? null)) { return false; }
+                || !SavedFeedFilter::valid($source['filter'] ?? null)) { return false; }
+            if (SavedFeedFilter::tagIds($source['filter']) === []) {
+                if (array_key_exists('post_ids', $source)) { return false; }
+                continue;
+            }
+            $postIds = $source['post_ids'] ?? null;
+            if (!is_array($postIds) || !array_is_list($postIds)) { return false; }
+            $seen = [];
+            foreach ($postIds as $id) {
+                if (!is_int($id) || $id <= 0 || $id > $payload['max_post_id'] || isset($seen[$id])) { return false; }
+                $seen[$id] = true;
+            }
         }
         return true;
     }
