@@ -7,6 +7,7 @@ Release 1 keeps Boards as the public home, puts Discussions first under Explore 
 | Surface | Phone | Desktop |
 | --- | --- | --- |
 | Filtered Discussions | [390 × 844](discussions-390.png) | [1440 × 900](discussions-1440.png) |
+| Signed-in Discussions | [390 px with Large text](member-discussions-dark-large-390.png), [320 px with JavaScript disabled](native-member-discussions-320.png) | [Large text and active followed tag](discussions-dark-large.png) |
 | Tag catalogue | [390 × 844](catalogue-390.png) | [1440 × 900](catalogue-1440.png) |
 | Search with matching tag | [390 × 844](search-390.png) | [1440 × 900](search-1440.png) |
 | Tag detail | [390 × 844](tag-390.png) | [1440 × 900](tag-1440.png) |
@@ -18,6 +19,7 @@ Release 1 keeps Boards as the public home, puts Discussions first under Explore 
 ## Verified behavior
 
 - Both the enhanced drawer and the visible native Explore rail lead to Discussions. The four sorts, tag filter, removal, row identity and topic return link work. Native navigation restores keyboard focus to the originating title. Enhanced Escape closes the filter menu and restores focus to its summary.
+- On signed-in Discussions the page-level New topic button sits below the shared create control. A followed tag has a single current-page rail link on both its detail page and its filtered Discussions list. A rejected six-tag submission tells the member to remove one tag and preserves their selections.
 - The catalogue and search agree on the matched tag’s count. Both the merged source URL and the older alias redirect to the active tag. Following Accessibility produces a named For You reason and a personalized rail shortcut.
 - Both composer links preserve the selected subject. Phone and desktop checks switch between eligible and ineligible boards. A sixth selection returns a populated 422 form. Keyboard selection and chip removal return focus to the picker. Successful submission, retry with the original idempotency key, local and server drafts, explicitly empty tag selections, and rejected-form hydration are covered.
 - Both toolbar summaries, the removable filter chip and catalogue links measure at least 44 × 44 CSS pixels. Screenshots check document overflow. A forced-colors pass verifies that the filter chip retains a visible border and keyboard focus outline.
@@ -31,11 +33,11 @@ At 320 and 390 pixels, native interactions run with Chromium JavaScript disabled
 
 ## Server and asset verification
 
-The full suite ran on the Linux PHP 8.3.37 image against an isolated MariaDB database with the in-memory mailer and a generated test application key. On application commit `8bca0aa1`, `composer test -- --display-skipped` finished in 2 minutes 58 seconds with 3,705 tests, 36,754 assertions, zero failures and two skips. The migration rehearsal requires its own named throwaway database. The stale-read locking test requires MariaDB snapshot isolation. The earlier native Windows run reached its 128 MB CLI memory limit. [Verification results](verification.txt)
+The full suite ran on the Linux PHP 8.3.37 image against an isolated MariaDB database with the in-memory mailer and a generated test application key. On publication candidate `498d2489`, `composer test -- --display-skipped` finished in 4 minutes 49 seconds with 3,705 tests, 36,777 assertions, zero failures and two skips. The migration rehearsal requires its own named throwaway database. The stale-read locking test requires MariaDB snapshot isolation. All 33 focused discovery, composer and shell tests also passed with native PDO prepares. [Verification results](verification.txt)
 
 The kernel journey covers guest, member and admin discovery, hidden and private boards, both composers, five-tag validation, duplicate submissions, draft recovery, merged tag URLs and named For You reasons. The focused journey also passed with native PDO prepares. [Discovery and follow tests](../../../tests/Integration/Core/AppTagFirstJourneyTest.php) · [Composer tests](../../../tests/Integration/Core/AppTopicComposerTagsTest.php)
 
-`composer check:forum`, `composer check:icons` and `npm run check:assets` reproduced the committed assets. All 35 Worker tests passed. The asset manifest version is `059c6563d72c58be`.
+`composer check:forum` and `composer check:icons` reproduced the generated files on `8bca0aa1`. On `498d2489`, `npm run check:assets` reproduced the production bundle and all 35 Worker tests passed. Release 1 uses manifest `059c6563d72c58be` and retains its predecessor `82d6280ead066125`. All 30 files from the preceding production manifest matched their live SHA-256 hashes before publication.
 
 ## Reproduce
 
@@ -54,4 +56,4 @@ $env:DB_DATABASE = 'retroboards_e2e_tag_r1_long'
 npx playwright test shared-subheader-long-contexts.spec.ts --project=mobile -g '80-character tag names'
 ```
 
-The December 7, 2026 runs against application commit `8bca0aa1` passed all 13 tag-first journeys, 19 desktop and mobile topic-row cases, both long-name cases and the Inbox reason regression. The desktop project skipped one phone-only touch-target check, which passed on mobile. [Tag-first journeys](../../../tests/browser/tag-first.spec.ts) · [Topic rows](../../../tests/browser/topic-row-consolidation.spec.ts) · [Inbox reasons](../../../tests/browser/forum-inbox-remediation.spec.ts)
+All 13 tag-first journeys passed on publication candidate `498d2489` on December 7, 2026. The earlier run on `8bca0aa1` also passed 19 desktop and mobile topic-row cases, both long-name cases and the Inbox reason regression. The desktop project skipped one phone-only touch-target check, which passed on mobile. [Tag-first journeys](../../../tests/browser/tag-first.spec.ts) · [Topic rows](../../../tests/browser/topic-row-consolidation.spec.ts) · [Inbox reasons](../../../tests/browser/forum-inbox-remediation.spec.ts)

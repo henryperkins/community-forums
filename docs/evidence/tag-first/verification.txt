@@ -1,4 +1,25 @@
 December 7, 2026
+Publication candidate 498d2489
+
+Linux, PHP 8.3.37, PHPUnit 11.5.56, MariaDB
+MAIL_DRIVER=array composer test -- --display-skipped
+Time: 04:48.564, Memory: 110.50 MB
+Tests: 3705, Assertions: 36777, Skipped: 2.
+Exit code 0. The same two environment-dependent skips are listed below.
+
+Windows, native PDO prepares
+AppTagFirstJourneyTest, AppTopicComposerTagsTest, AppMemberShellTest
+33 tests, 553 assertions, zero failures
+
+Playwright, Chromium
+tag-first.spec.ts                         13 passed (1.7m)
+
+npm run check:assets    Generated assets and manifest are current.
+npm run test:assets     35 passed, 0 failed, 0 skipped
+Asset manifest version 059c6563d72c58be
+Previous live asset release 82d6280ead066125, all 30 files verified before publication
+
+Earlier Release 1 verification, December 7, 2026
 Application commit 8bca0aa1
 
 Linux, PHP 8.3.37, PHPUnit 11.5.56, MariaDB
