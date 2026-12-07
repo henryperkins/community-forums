@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(__dirname, '../..');
-const evidence = path.join(root, 'docs/evidence/tag-first');
-const topic = 'Share your favourite keyboard shortcuts';
+const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/tag-first');
+const topic = 'Mobile layout looks great';
 
 test.beforeAll(() => {
   execFileSync('php', ['tests/browser/tag-first-fixture.php'], {
@@ -15,15 +15,60 @@ test.beforeAll(() => {
   fs.mkdirSync(evidence, { recursive: true });
 });
 
-async function inspect(page: Page, name: string, axe = true) {
+const rules = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
+
+
+async function inspect(page: Page, name?: string, enhanced = true) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await page.screenshot({ path: path.join(evidence, name + '.png') });
-  if (axe) {
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  if (name) await page.screenshot({ path: path.join(evidence, name + '.png') });
+  if (enhanced) {
+    const { violations } = await new AxeBuilder({ page }).withTags(rules).analyze();
     expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+    return;
+  }
+  // axe needs script timers. Snapshot the live native form properties into an
+  // audit-only page which loads the same styles and no application scripts.
+  await expect(page.locator('html')).not.toHaveClass(/has-js/);
+  const html = await page.evaluate(() => {
+    const clone = document.documentElement.cloneNode(true) as HTMLElement;
+    const originals = document.querySelectorAll('input, option, textarea');
+    clone.querySelectorAll('input, option, textarea').forEach((el, index) => {
+      const original = originals[index];
+      if (original instanceof HTMLOptionElement) el.toggleAttribute('selected', original.selected);
+      if (original instanceof HTMLInputElement) {
+        el.setAttribute('value', original.value);
+        el.toggleAttribute('checked', original.checked);
+      }
+      if (original instanceof HTMLTextAreaElement) el.textContent = original.value;
+    });
+    clone.querySelectorAll('script').forEach(el => el.remove());
+    return '<!DOCTYPE html>' + clone.outerHTML;
+  });
+  const audit = await page.context().browser()!.newContext({ javaScriptEnabled: true, viewport: page.viewportSize()! });
+  try {
+    const mirror = await audit.newPage();
+    await mirror.route('**/*', route => {
+      if (route.request().isNavigationRequest()) return route.fulfill({ contentType: 'text/html', body: html });
+      if (route.request().resourceType() === 'script') return route.abort();
+      return route.continue();
+    });
+    await mirror.goto(page.url());
+    await expect(mirror.locator('html')).not.toHaveClass(/has-js/);
+    const result = await new AxeBuilder({ page: mirror }).withTags(rules).analyze();
+    expect(result.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+  } finally {
+    await audit.close();
   }
 }
-
+async function targets(page: Page, selector: string) {
+  const boxes = page.locator(selector);
+  expect(await boxes.count()).toBeGreaterThan(0);
+  for (const target of await boxes.all()) {
+    const box = await target.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+}
 async function openDiscussions(page: Page, enhanced = true) {
   await page.goto('/');
   if (enhanced && page.viewportSize()!.width < 600) {
@@ -34,7 +79,7 @@ async function openDiscussions(page: Page, enhanced = true) {
 }
 async function filter(page: Page) {
   await page.getByText('Filter by tag', { exact: true }).click();
-  await page.locator('#discussion-tag').selectOption('keyboards');
+  await page.locator('#discussion-tag').selectOption('accessibility');
   await page.getByRole('button', { name: 'Apply filter' }).click();
 }
 async function login(page: Page) {
@@ -53,6 +98,11 @@ for (const width of [320, 390]) {
       await filter(page);
       await expect(page.locator('.discussion-title', { hasText: topic })).toBeVisible();
       await inspect(page, 'native-filter-' + width, false);
+      await targets(page, '.discussion-control > summary, .discussion-chip');
+      const link = page.locator('.discussion-title', { hasText: topic });
+      await link.click();
+      await page.getByRole('link', { name: 'Back to Discussions' }).click();
+      await expect(link).toBeFocused();
     });
   });
 }
@@ -69,34 +119,41 @@ for (const width of [390, 1440]) {
         await expect(menu.locator('summary')).toHaveText(label);
       }
       await filter(page);
+      const filterMenu = page.locator('.discussion-control').last();
+      await filterMenu.locator('summary').press('Enter');
+      await filterMenu.locator('select').focus();
+      await page.keyboard.press('Escape');
+      await expect(filterMenu.locator('summary')).toBeFocused();
+      await expect(filterMenu).not.toHaveAttribute('open', '');
       const titles = page.locator('.discussion-title');
       const ids = await titles.evaluateAll(links => links.map(a => a.id));
       expect(ids.length).toBeGreaterThan(0);
       expect(new Set(ids).size).toBe(ids.length);
       await inspect(page, 'discussions-' + width);
-      for (const target of [menu.locator('summary'), page.locator('.discussion-chip'), page.locator('.discussion-create')]) {
-        expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      }
+      await targets(page, '.discussion-control > summary, .discussion-chip, .discussion-create');
       await titles.filter({ hasText: topic }).click();
       await page.getByRole('link', { name: 'Back to Discussions' }).click();
-      await expect(page).toHaveURL(/tag=keyboards#discussion-/);
+      await expect(page).toHaveURL(/tag=accessibility#discussion-/);
       await page.locator('.discussion-chip').click();
       await expect(page).not.toHaveURL(/tag=/);
       await page.goto('/tags');
-      const card = page.locator('[data-directory-tag=keyboards]');
-      const facts = await card.locator('.tag-card-facts').innerText();
+      const card = page.locator('[data-directory-tag=accessibility]');
+      await targets(page, '[data-directory-tag]');
+      const facts = await card.locator('.tag-count').innerText();
       await inspect(page, 'catalogue-' + width);
-      await page.goto('/search?q=Keyboards');
+      await page.goto('/search?q=Accessibility');
       await expect(card).toHaveCount(1);
-      await expect(card.locator('.tag-card-facts')).toHaveText(facts);
+      await expect(card.locator('.tag-count')).toHaveText(facts);
       await inspect(page, 'search-' + width);
       await card.click();
-      await expect(page.getByRole('heading', { name: 'Keyboards', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Accessibility', exact: true })).toBeVisible();
       expect(facts).toMatch(/^\d+ topics?$/);
       expect(Number.parseInt(facts, 10)).toBeGreaterThanOrEqual(await page.locator('.discussion-row').count());
       await inspect(page, 'tag-' + width);
-      await page.goto('/tags/old-keyboards');
-      await expect(page).toHaveURL(/\/tags\/keyboards$/);
+      await page.goto('/tags/old-accessibility');
+      await expect(page).toHaveURL(/\/tags\/accessibility$/);
+      await page.goto('/tags/historical-accessibility');
+      await expect(page).toHaveURL(/\/tags\/accessibility$/);
     });
   });
 }
@@ -110,16 +167,19 @@ test('follow a subject and use its personalized rail shortcut', async ({ page })
   await page.getByRole('button', { name: 'Save appearance' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
-  await page.goto('/tags/keyboards');
+  await page.goto('/tags/accessibility');
   const unfollow = page.getByRole('button', { name: 'Unfollow tag' });
   if (await unfollow.count()) await unfollow.click();
   await page.getByRole('button', { name: 'Follow tag' }).click();
   await expect(unfollow).toBeVisible();
   await page.locator('.tag-view').getByRole('link', { name: 'For You' }).click();
-  await expect(page.getByText('Because you follow Keyboards', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Because you follow Accessibility', { exact: true }).first()).toBeVisible();
   await inspect(page, 'for-you-dark-large');
-  await page.locator('.followed-tags').getByRole('link', { name: 'Keyboards' }).click();
-  await expect(page).toHaveURL(/discussions\?tag=keyboards/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await inspect(page, 'for-you-dark-large-390');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('.followed-tags').getByRole('link', { name: 'Accessibility' }).click();
+  await expect(page).toHaveURL(/discussions\?tag=accessibility/);
   await expect(page.locator('.discussion-title', { hasText: topic })).toBeVisible();
   await inspect(page, 'discussions-dark-large');
 });
@@ -130,10 +190,13 @@ async function resetDraft(page: Page) {
   const token = await page.locator('[name=_token]').first().inputValue();
   expect((await page.request.post(draftEndpoint + '/discard', { form: { _token: token } })).status()).toBe(200);
 }
-async function fromSubject(page: Page) {
-  await page.goto('/discussions?tag=keyboards');
+async function fromSubject(page: Page, origin = '/discussions?tag=accessibility') {
+  await page.goto(origin);
   const direct = page.locator('.discussion-create');
   const href = await direct.getAttribute('href');
+  const compose = new URL(href!, page.url());
+  expect(compose.searchParams.get('tag')).toBe('accessibility');
+  expect(compose.searchParams.get('return')).toBe(origin);
   const global = page.locator('[data-create-menu] a').first();
   await expect(await global.count() ? global : page.locator('[data-create-trigger]')).toHaveAttribute('href', href!);
   await direct.click();
@@ -146,7 +209,7 @@ test('enhanced picker, disabled board, local and server drafts, submit and repla
   const form = page.locator('form[data-composer-context=new_thread]');
   const board = form.locator('[name=board_id]');
   const picker = form.getByRole('combobox', { name: 'Search tags' });
-  await expect(form.getByRole('button', { name: 'Remove Keyboards' })).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Remove Accessibility' })).toBeVisible();
   await board.selectOption({ label: 'Untagged board' });
   await expect(form.getByText('Tags are unavailable on this board.')).toBeVisible();
   await board.selectOption({ label: 'General' });
@@ -156,7 +219,7 @@ test('enhanced picker, disabled board, local and server drafts, submit and repla
   await form.getByRole('button', { name: 'Remove Switches' }).click();
   await expect(picker).toBeFocused();
   await picker.press('Escape');
-  const title = 'Keyboard workshop ' + Date.now();
+  const title = 'Keyboard navigation in the topic composer';
   const body = 'Which keys should we remap at the next workshop?';
   await form.locator('[name=title]').fill(title);
   await form.locator('[name=body]').fill(body);
@@ -167,7 +230,7 @@ test('enhanced picker, disabled board, local and server drafts, submit and repla
   await page.goto('/drafts');
   await page.getByRole('link', { name: 'Resume', exact: true }).first().click();
   await expect(form.locator('[name=title]')).toHaveValue(title);
-  await expect(form.getByRole('button', { name: 'Remove Keyboards' })).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Remove Accessibility' })).toBeVisible();
   await inspect(page, 'composer-dark-large');
   const payload = await form.evaluate(f => [...new FormData(f as HTMLFormElement)].map(([k,v]) => [k,String(v)]));
   await form.getByRole('button', { name: 'Create topic' }).click();
@@ -175,7 +238,7 @@ test('enhanced picker, disabled board, local and server drafts, submit and repla
   const posted = new URL(page.url()).pathname;
   const retry = await page.request.post('/threads', { data: new URLSearchParams(payload as [string,string][]).toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, maxRedirects: 0 });
   expect(new URL(retry.headers().location, page.url()).pathname).toBe(posted);
-  await page.goto('/discussions?tag=keyboards');
+  await page.goto('/discussions?tag=accessibility');
   await expect(page.locator('.discussion-title', { hasText: title })).toHaveCount(1);
 });
 
@@ -186,7 +249,7 @@ test.describe('Native tag submission', () => {
     await resetDraft(page);
     await fromSubject(page);
     const form = page.locator('form[data-composer-context=new_thread]');
-    await expect(form.getByRole('checkbox', { name: 'Keyboards' })).toBeChecked();
+    await expect(form.getByRole('checkbox', { name: 'Accessibility' })).toBeChecked();
     await form.locator('[name=board_id]').selectOption({ label: 'Untagged board' });
     await expect(form.getByText('Tags are unavailable on this board.')).toBeVisible();
     await form.locator('[name=board_id]').selectOption({ label: 'General' });
@@ -217,7 +280,7 @@ test('server draft explicitly clearing tags overrides board URL prefill', async 
   const body = 'Saved board draft with intentionally empty tags';
   const fields = { board_id: board, title: 'Recovered workshop', tag_ids: [] };
   expect((await page.request.post(draftEndpoint, { form: { _token: token, revision: '0', body, title: fields.title, metadata: JSON.stringify({ context: '/threads', state: { version: 1, fields } }) } })).status()).toBe(200);
-  await page.goto('/c/general?tag=keyboards');
+  await page.goto('/c/general?tag=accessibility');
   await expect(form.locator('[name=body]')).toHaveValue(body);
   await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(0);
 });
@@ -263,6 +326,10 @@ test('phone picker supports keyboard selection with Large text', async ({ page }
   await fromSubject(page);
   const form = page.locator('form[data-composer-context=new_thread]');
   const search = form.getByRole('combobox', { name: 'Search tags' });
+  const board = form.locator('[name=board_id]');
+  await board.selectOption({ label: 'Untagged board' });
+  await expect(form.getByText('Tags are unavailable on this board.')).toBeVisible();
+  await board.selectOption({ label: 'General' });
   await search.fill('keycap');
   await search.press('ArrowDown');
   await expect(search).toHaveAttribute('aria-activedescendant', /topic-tag-options-/);
@@ -271,4 +338,55 @@ test('phone picker supports keyboard selection with Large text', async ({ page }
   await search.press('Enter');
   await form.getByRole('button', { name: 'Remove Keycaps' }).click();
   await expect(search).toBeFocused();
+});
+
+
+for (const width of [320, 390]) {
+  test.describe('Native member ' + width, () => {
+    test.use({ javaScriptEnabled: false, viewport: { width, height: 844 } });
+    test('Large catalogue, tag detail, For You and destination change', async ({ page }) => {
+      await login(page);
+      await resetDraft(page);
+      await page.goto('/settings/appearance');
+      await page.locator('[name=theme][value=dark]').check({ force: true });
+      await page.locator('[name=font_size]').selectOption('large');
+      await page.getByRole('button', { name: 'Save appearance' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
+      await page.goto('/tags');
+      await targets(page, '[data-directory-tag]');
+      await inspect(page, width === 320 ? 'native-catalogue-dark-large-320' : undefined, false);
+      await page.locator('[data-directory-tag=accessibility]').click();
+      const follow = page.getByRole('button', { name: 'Follow tag', exact: true });
+      if (await follow.count()) await follow.click();
+      await inspect(page, width === 390 ? 'native-tag-dark-large-390' : undefined, false);
+      await page.locator('.tag-view').getByRole('link', { name: 'For You' }).click();
+      await expect(page.getByText('Because you follow Accessibility', { exact: true }).first()).toBeVisible();
+      await inspect(page, undefined, false);
+      await fromSubject(page, '/tags/accessibility');
+      const form = page.locator('form[data-composer-context=new_thread]');
+      const board = form.locator('[name=board_id]');
+      await board.selectOption({ label: 'Untagged board' });
+      await expect(form.getByText('Tags are unavailable on this board.')).toBeVisible();
+      await inspect(page, undefined, false);
+      await board.selectOption({ label: 'General' });
+      await expect(form.getByRole('checkbox', { name: 'Accessibility', exact: true })).toBeChecked();
+      await inspect(page, undefined, false);
+    });
+  });
+}
+
+test('forced colors retain visible borders and keyboard focus', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/discussions?tag=accessibility');
+  const chip = page.locator('.discussion-chip');
+  await chip.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(chip).toBeFocused();
+  expect(await chip.evaluate(el => {
+    const style = getComputedStyle(el);
+    return matchMedia('(forced-colors: active)').matches && style.borderTopStyle === 'solid'
+      && parseFloat(style.borderTopWidth) >= 1 && style.outlineStyle !== 'none';
+  })).toBe(true);
+  await inspect(page);
 });
