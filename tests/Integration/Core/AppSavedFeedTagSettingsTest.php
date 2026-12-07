@@ -84,6 +84,22 @@ final class AppSavedFeedTagSettingsTest extends TestCase
         self::assertSame('{"board_ids":[],"sort":"latest"}', $this->row($all)['filter_json']);
     }
 
+    public function test_empty_public_catalogue_only_renders_a_picker_to_repair_an_existing_tag_filter(): void
+    {
+        $tag = $this->tag('retired-subject', 'Retired subject');
+        $tagged = $this->create(['name' => 'My subjects', 'tag_ids' => [$tag]]);
+        $ordinary = $this->create(['name' => 'All boards']);
+        $this->db->run('UPDATE tags SET is_enabled=0');
+        $page = $this->get('/settings/boards');
+        $xp = $this->xpath($page);
+        foreach ([self::CREATE, self::CREATE . '/' . $ordinary] as $form) {
+            self::assertSame(0, $xp->query('//form[@action="' . $form . '"]//input[@name="tag_filter_present"]')->length);
+        }
+        self::assertSame([$tag], $this->checkedTags($page, self::CREATE . '/' . $tagged));
+        $this->assertSeeText($page, '1 unavailable tag');
+        $this->assertDontSeeText($page, 'Retired subject');
+    }
+
     public function test_six_choices_and_an_explicitly_cleared_edit_survive_validation(): void
     {
         $ids = [];

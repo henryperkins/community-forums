@@ -143,7 +143,7 @@ foreach (($groups ?? []) as $group) {
                 <div class="org-card saved-feed-card">
                     <div class="org-card-head">
                         <h2>Saved feeds</h2>
-                        <p class="muted"><?= !empty($features['tags']) ? 'Save discussions by board and tag for later reading.' : 'Save a board filter for later reading.' ?></p>
+                        <p class="muted"><?= $feed_tag_names !== [] ? 'Save discussions by board and tag for later reading.' : 'Save a board filter for later reading.' ?></p>
                     </div>
                     <?php if (empty($saved_feeds)): ?>
                         <p class="org-empty">No saved feeds yet.</p>
@@ -155,11 +155,18 @@ foreach (($groups ?? []) as $group) {
                                 $tagIds = $feed['filter']['tag_ids'] ?? [];
                                 $boardCount = (int) $feed['readable_board_count'];
                                 $summary = [$boardCount . ' board filter' . ($boardCount === 1 ? '' : 's')];
-                                if ($tagIds !== []) {
+                                if ($tagIds !== [] && empty($features['tags'])) {
+                                    $summary[] = 'Tag filters unavailable';
+                                } elseif ($tagIds !== []) {
                                     $names = array_intersect_key($feed_tag_names, array_flip($tagIds));
                                     $tagCount = count($names);
-                                    $summary[] = empty($features['tags']) ? 'Tag filters unavailable'
-                                        : $tagCount . ' tag filter' . ($tagCount === 1 ? '' : 's') . ($names === [] ? '' : ' (' . implode(', ', $names) . ')');
+                                    if ($tagCount > 0) {
+                                        $summary[] = $tagCount . ' tag filter' . ($tagCount === 1 ? '' : 's') . ' (' . implode(', ', $names) . ')';
+                                    }
+                                    $unavailable = count($tagIds) - $tagCount;
+                                    if ($unavailable > 0) {
+                                        $summary[] = $unavailable . ' unavailable tag' . ($unavailable === 1 ? '' : 's');
+                                    }
                                 }
                                 $summary[] = 'latest first';
                                 $feedOld = $oldFor('feed-' . $feed['id']);
@@ -196,7 +203,7 @@ foreach (($groups ?? []) as $group) {
                                                 <option value="<?= (int) $board['id'] ?>"<?= in_array((int) $board['id'], $selectedIds, true) ? ' selected' : '' ?>>#<?= $e($board['name']) ?></option>
                                             <?php endforeach; ?>
                                         </select>
-                                        <?php if (!empty($features['tags'])): ?>
+                                        <?php if (!empty($features['tags']) && ($feed_tag_names !== [] || $tagIds !== [])): ?>
                                             <?= $this->partial('partials/saved_feed_tags', [
                                                 'form_key' => 'feed-' . $feed['id'], 'tag_names' => $feed_tag_names,
                                                 'old' => $feedOld, 'stored' => $tagIds,
@@ -238,7 +245,7 @@ foreach (($groups ?? []) as $group) {
                             <?php endforeach; ?>
                         </select>
                         </label>
-                        <?php if (!empty($features['tags'])): ?>
+                        <?php if ($feed_tag_names !== []): ?>
                             <?= $this->partial('partials/saved_feed_tags', [
                                 'form_key' => 'feed-create', 'tag_names' => $feed_tag_names,
                                 'old' => $createOld, 'suggested' => $suggested_feed_tags,
