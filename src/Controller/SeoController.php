@@ -29,7 +29,13 @@ final class SeoController extends Controller
         $base = rtrim((string) $this->config()->get('app.url', ''), '/');
         $db = $this->container->get(Database::class);
 
-        $urls = [$base . '/'];
+        $urls = [$base . '/', $base . '/discussions'];
+        if ($this->container->get(FeatureFlags::class)->enabled('tags')) {
+            $urls[] = $base . '/tags';
+            foreach ($db->fetchAll("SELECT slug FROM tags WHERE is_enabled = 1 AND visibility = 'public' ORDER BY slug") as $tag) {
+                $urls[] = $base . '/tags/' . rawurlencode($tag['slug']);
+            }
+        }
 
         foreach ($db->fetchAll("SELECT slug FROM boards WHERE visibility = 'public' AND is_archived = 0 ORDER BY position ASC") as $b) {
             $urls[] = $base . '/c/' . rawurlencode((string) $b['slug']);

@@ -194,16 +194,7 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
     <?php elseif ($pane === 'tags'): ?>
         <section class="directory-light-pane directory-tags-pane">
             <?php if ($current_user === null): ?><h1>Tags</h1><?php endif; ?>
-            <p>A tag crosses boards; a board does not cross tags.</p>
-            <?php if (empty($tags)): ?>
-                <p class="muted empty">No public tags are available yet.</p>
-            <?php else: ?>
-                <ul class="directory-tag-list">
-                    <?php foreach ($tags as $tag): ?>
-                        <li><a href="/tags/<?= $e((string) $tag['slug']) ?>" data-directory-tag="<?= $e((string) $tag['slug']) ?>"><span><?= $e((string) $tag['name']) ?></span><span><?= (int) $tag['thread_count'] ?> topic<?= (int) $tag['thread_count'] === 1 ? '' : 's' ?></span></a></li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
+            <?= $this->partial('partials/tag_catalogue', ['tags' => $tags, 'q' => $tag_query, 'embedded' => true]) ?>
         </section>
     <?php elseif ($pane === 'notices'): ?>
         <section class="directory-light-pane directory-notices-pane">

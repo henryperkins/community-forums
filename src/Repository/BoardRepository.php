@@ -8,6 +8,21 @@ use App\Core\Database;
 
 final class BoardRepository
 {
+    /** SQL counterpart of BoardPolicy::isListed() for queries joining boards as b.
+     * @return array{0:string,1:list<int>}
+     */
+    public static function listedPredicate(int $viewerId, bool $isAdmin): array
+    {
+        if ($isAdmin) {
+            return ["b.visibility IN ('public', 'private')", []];
+        }
+        if ($viewerId === 0) {
+            return ["b.visibility = 'public'", []];
+        }
+        return ["(b.visibility = 'public' OR (b.visibility = 'private' AND EXISTS
+            (SELECT 1 FROM board_members bm WHERE bm.board_id = b.id AND bm.user_id = ?)))", [$viewerId]];
+    }
+
     public function __construct(private Database $db)
     {
     }

@@ -40,6 +40,13 @@ use App\Support\Markdown;
  */
 final class ThreadController extends Controller
 {
+    private function discussionReturn(Request $request): string
+    {
+        $url = explode('#', self::localPath($request->query('return'), ''), 2)[0];
+        $path = explode('?', $url, 2)[0];
+        return $path === '/discussions' || preg_match('~^/tags/[a-z0-9-]+$~D', $path) === 1 ? $url : '';
+    }
+
     /** @param array<string,string> $params */
     public function show(Request $request, array $params): Response
     {
@@ -67,6 +74,7 @@ final class ThreadController extends Controller
             if ($request->query('resume') === 'local') { $query .= ($query === '' ? '?' : '&') . 'resume=local'; }
             $origin = $this->boardOrigin($request, (int) $thread['board_id']);
             if ($origin) { $query .= ($query === '' ? '?' : '&') . http_build_query($origin); }
+            if ($return = $this->discussionReturn($request)) { $query .= ($query === '' ? '?' : '&') . http_build_query(['return' => $return]); }
             return $this->redirect('/t/' . $id . '-' . $expectedSlug . $query, 301);
         }
 
@@ -517,6 +525,7 @@ final class ThreadController extends Controller
             'markdown' => $markdown,
             'page' => $page,
             'board_origin' => $origin,
+            'discussion_return' => $this->discussionReturn($request),
             'pages' => $pages,
             'total' => $total,
             'per_page' => $perPage,

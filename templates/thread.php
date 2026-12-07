@@ -9,12 +9,13 @@ $this->section('route', 'thread');
 $threadUrl = '/t/' . (int) $thread['id'] . '-' . rawurlencode((string) $thread['slug']);
 $this->section('canonical', $threadUrl);
 $boardOrigin = $board_origin ?? [];
-$threadPageUrl = $threadUrl . '?' . http_build_query(['page' => max(1, (int) $page)] + $boardOrigin);
+$readingOrigin = $boardOrigin + (!empty($discussion_return) ? ['return' => $discussion_return] : []);
+$threadPageUrl = $threadUrl . '?' . http_build_query(['page' => max(1, (int) $page)] + $readingOrigin);
 $boardUrl = '/c/' . rawurlencode((string) $thread['board_slug']);
 if ($boardOrigin) {
     $boardUrl .= '?page=' . $boardOrigin['board_page'] . '#board-topic-' . (int) $thread['id'];
 }
-$this->section('page_url', $page > 1 || $boardOrigin ? $threadPageUrl : $threadUrl);
+$this->section('page_url', $page > 1 || $readingOrigin ? $threadPageUrl : $threadUrl);
 $hiddenFromInbox = ($workflow_on ?? false) && \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($my_snooze_indefinitely));
 $inboxVisibilityLabel = !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . human_date($my_snooze ?? null);
 $this->section('og_type', 'article');
@@ -58,6 +59,9 @@ $relatedTopics = !empty($living_brief_related) ? $living_brief_related : ($relat
 $this->start('subheader_leading');
 ?>
 <nav class="breadcrumb" aria-label="Breadcrumb"><a class="breadcrumb-back" href="/"><?= $this->partial('partials/icon', ['name' => 'chevron-left', 'class' => 'breadcrumb-back-ic']) ?>Forum index</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="breadcrumb-board" href="<?= $e($boardUrl) ?>"><span class="breadcrumb-mobile-back">Back to </span><span class="hash">#</span><?= $e($thread['board_name']) ?></a></nav>
+<?php if (!empty($discussion_return)): ?>
+    <a class="discussion-return" href="<?= $e($discussion_return) ?>#discussion-<?= (int) $thread['id'] ?>"><?= str_starts_with($discussion_return, '/tags/') ? 'Back to tag' : 'Back to Discussions' ?></a>
+<?php endif; ?>
 <?php $this->stop(); ?>
 <article class="thread thread-conversation thread-study" data-thread-study>
     <div class="thread-scroll">
@@ -311,7 +315,7 @@ $this->start('subheader_leading');
     <?= $this->partial('partials/pagination', [
         'page' => $page,
         'pages' => $pages,
-        'base_url' => $threadUrl . '?' . ($boardOrigin ? http_build_query($boardOrigin) . '&' : ''),
+        'base_url' => $threadUrl . '?' . ($readingOrigin ? http_build_query($readingOrigin) . '&' : ''),
     ]) ?>
 
     <?php /* One Related row, after the stream (ThreadView.dc.html:659): where a

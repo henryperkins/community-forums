@@ -24,6 +24,8 @@ runtime/design ownership contract is `docs/design-system/imladris/PRODUCTION.md`
 
 - `GET /tags`
 - `GET /tags/{slug}`
+- The subject filter on `GET /discussions`, tag matches in search and the Followed tags rail
+- Optional tags when creating a topic and named tag reasons in For You
 - `POST /tags/{slug}/follow` (also requires `expanded_feeds`)
 - `POST /t/{id}/tags`
 - `GET|POST /admin/tags`
@@ -33,6 +35,13 @@ runtime/design ownership contract is `docs/design-system/imladris/PRODUCTION.md`
 When disabled, the routes return `404`, thread tag controls disappear, and the
 admin catalogue is unreachable. Existing `tags`, `thread_tags`, `tag_aliases`,
 and tag-follow rows remain stored.
+
+Discussions stays available without tags. The directory, tag search matches,
+and filtered topic lists count approved, undeleted topics on tag-enabled boards
+listed for the current viewer. An unfiltered list also includes topics on boards
+with tagging switched off. Former public slugs redirect to their enabled public
+destination. The five-tag limit applies when creating a topic. See
+[ADR 0061](../adr/0061-tag-first-discussions.md).
 
 `expanded_feeds` gates:
 

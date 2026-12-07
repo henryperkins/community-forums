@@ -101,7 +101,7 @@ test('the inclusion cue is in sentence case, and gold only for a direct call', a
   const direct = page.locator('[data-inbox-row] .thread-row-chips .chip-reason.is-direct').first();
   const passive = page.locator('[data-inbox-row] .thread-row-chips .chip-reason:not(.is-direct)').first();
   await expect(direct).toHaveText(/^(Assigned to you|Mentioned you|Replies to your topic)$/);
-  await expect(passive).toHaveText(/^(Watched topic|Watched board|Starred by you|Followed board|Followed tag)$/);
+  await expect(passive).toHaveText(/^(Watched topic|Watched board|Starred by you|Followed board|Because you follow .+)$/);
 
   const gold = await direct.evaluate(cue);
   expect(gold.transform).toBe('none');

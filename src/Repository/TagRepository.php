@@ -27,14 +27,26 @@ final class TagRepository
     /** @return array<string,mixed>|null */
     public function findBySlug(string $slug): ?array
     {
-        $tag = $this->db->fetch('SELECT * FROM tags WHERE slug = ?', [$slug]);
+        $tag = $this->visiblePublicBySlug($slug);
         if ($tag !== null) {
             return $tag;
         }
-        return $this->db->fetch(
-            'SELECT t.* FROM tag_aliases a JOIN tags t ON t.id = a.tag_id WHERE a.alias_slug = ?',
-            [$slug],
-        );
+        // New merges flatten incoming aliases. Older installations can have an
+        // alias pointing at a disabled source left behind by an earlier merge.
+        $seen = [];
+        while (!isset($seen[$slug])) {
+            $seen[$slug] = true;
+            $target = $this->db->fetch(
+                'SELECT t.* FROM tag_aliases a JOIN tags t ON t.id = a.tag_id WHERE a.alias_slug = ?',
+                [$slug],
+            );
+            if ($target === null) { return null; }
+            if ((int) $target['is_enabled'] === 1) {
+                return $target['visibility'] === 'public' ? $target : null;
+            }
+            $slug = (string) $target['slug'];
+        }
+        return null;
     }
 
     /** @return array<string,mixed>|null */
@@ -79,12 +91,20 @@ final class TagRepository
     }
 
     /** @return array<int,array<string,mixed>> */
-    public function catalogForViewer(int $viewerId, bool $isAdmin): array
+    public function catalogForViewer(int $viewerId, bool $isAdmin, string $query = '', ?int $limit = null): array
     {
-        [$visSql, $params] = $this->visibility($isAdmin, $viewerId);
+        [$visSql, $params] = BoardRepository::listedPredicate($viewerId, $isAdmin);
+        [$match, $searchParams] = $this->searchPredicate($query);
+        $rank = '';
+        if ($query !== '') {
+            $rank = 'CASE WHEN t.slug = ? OR t.name = ? THEN 0
+                          WHEN LOCATE(?, t.slug) = 1 OR LOCATE(?, t.name) = 1 THEN 1 ELSE 2 END, ';
+            array_push($searchParams, $query, $query, $query, $query);
+        }
 
         return $this->db->fetchAll(
-            "SELECT t.*, COALESCE(c.thread_count, 0) AS thread_count
+            "SELECT t.id, t.name, t.slug, t.description, COALESCE(c.thread_count, 0) AS thread_count,
+                    EXISTS (SELECT 1 FROM follows f WHERE f.user_id = ? AND f.target_type = 'tag' AND f.target_id = t.id) AS is_followed
              FROM tags t
              LEFT JOIN (
                  SELECT tt.tag_id, COUNT(*) AS thread_count
@@ -93,10 +113,33 @@ final class TagRepository
                  JOIN boards b ON b.id = th.board_id AND b.tags_enabled = 1 AND ($visSql)
                  GROUP BY tt.tag_id
              ) c ON c.tag_id = t.id
-             WHERE t.is_enabled = 1 AND t.visibility = 'public'
-             ORDER BY t.name ASC, t.id ASC",
-            $params,
+             WHERE t.is_enabled = 1 AND t.visibility = 'public' AND $match
+             ORDER BY {$rank}t.name ASC, t.id ASC" . ($limit === null ? '' : ' LIMIT ' . max(1, $limit)),
+            [$viewerId, ...$params, ...$searchParams],
         );
+    }
+
+    public function followedPublic(int $viewerId): array
+    {
+        return $this->db->fetchAll("SELECT t.name, t.slug FROM follows f JOIN tags t ON t.id = f.target_id
+            WHERE f.user_id = ? AND f.target_type = 'tag' AND t.is_enabled = 1 AND t.visibility = 'public'
+            ORDER BY t.name, t.id", [$viewerId]);
+    }
+
+    /** Fetch subject links for an already read-gated page in one query.
+     * @param list<int> $threadIds
+     */
+    public function forDiscussionRows(array $threadIds): array
+    {
+        if ($threadIds === []) { return []; }
+        $slots = implode(',', array_fill(0, count($threadIds), '?'));
+        $rows = $this->db->fetchAll("SELECT tt.thread_id, tg.name, tg.slug
+            FROM thread_tags tt JOIN tags tg ON tg.id = tt.tag_id
+            WHERE tt.thread_id IN ($slots) AND tg.is_enabled = 1 AND tg.visibility = 'public'
+            ORDER BY tg.name, tg.id", $threadIds);
+        $byThread = [];
+        foreach ($rows as $row) { $byThread[(int) $row['thread_id']][] = $row; }
+        return $byThread;
     }
 
     /** @return array<int,array<string,mixed>> */
@@ -104,7 +147,7 @@ final class TagRepository
     {
         $limit = max(1, min(200, $limit));
         $offset = max(0, $offset);
-        [$where, $params] = $this->adminSearch($query);
+        [$where, $params] = $this->searchPredicate($query);
         $order = $sort === 'name'
             ? 't.name ASC, t.id ASC'
             : 'usage_count DESC, t.name ASC, t.id ASC';
@@ -131,7 +174,7 @@ final class TagRepository
 
     public function countForAdmin(string $query = ''): int
     {
-        [$where, $params] = $this->adminSearch($query);
+        [$where, $params] = $this->searchPredicate($query);
         return (int) $this->db->fetchValue("SELECT COUNT(*) FROM tags t WHERE $where", $params);
     }
 
@@ -155,17 +198,16 @@ final class TagRepository
     public function update(int $id, string $slug, string $name, ?string $description, bool $enabled, string $visibility = 'public'): void
     {
         $visibility = in_array($visibility, ['public', 'hidden'], true) ? $visibility : 'public';
-        $current = $this->find($id);
-        if ($current !== null && (string) $current['slug'] !== $slug) {
+        $this->db->transaction(function () use ($id, $slug, $name, $description, $visibility, $enabled): void {
+            $current = $this->findForUpdate($id);
             $this->db->run(
-                'INSERT IGNORE INTO tag_aliases (alias_slug, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())',
-                [(string) $current['slug'], $id],
+                'UPDATE tags SET slug = ?, name = ?, description = ?, visibility = ?, is_enabled = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?',
+                [$slug, $name, $description, $visibility, $enabled ? 1 : 0, $id],
             );
-        }
-        $this->db->run(
-            'UPDATE tags SET slug = ?, name = ?, description = ?, visibility = ?, is_enabled = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?',
-            [$slug, $name, $description, $visibility, $enabled ? 1 : 0, $id],
-        );
+            if ($current !== null && $current['slug'] !== $slug) {
+                $this->recordAlias((string) $current['slug'], $id);
+            }
+        });
     }
 
     public function mergeInto(int $sourceId, int $targetId): void
@@ -203,11 +245,18 @@ final class TagRepository
         );
         $this->db->run('DELETE FROM thread_tags WHERE tag_id = ?', [$sourceId]);
         $this->db->run("DELETE FROM follows WHERE target_type = 'tag' AND target_id = ?", [$sourceId]);
-        $this->db->run(
-            'INSERT IGNORE INTO tag_aliases (alias_slug, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())',
-            [$sourceSlug, $targetId],
-        );
+        $this->db->run('UPDATE tag_aliases SET tag_id = ? WHERE tag_id = ?', [$targetId, $sourceId]);
+        $this->recordAlias($sourceSlug, $targetId);
         $this->db->run('UPDATE tags SET is_enabled = 0, updated_at = UTC_TIMESTAMP() WHERE id = ?', [$sourceId]);
+    }
+
+    private function recordAlias(string $slug, int $targetId): void
+    {
+        $this->db->run(
+            'INSERT INTO tag_aliases (alias_slug, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())
+             ON DUPLICATE KEY UPDATE tag_id = ?',
+            [$slug, $targetId, $targetId],
+        );
     }
 
     /** @return array<int,array<string,mixed>> */
@@ -223,12 +272,13 @@ final class TagRepository
     }
 
     /** @param list<int|string> $tagIds @return list<int> */
-    public function enabledPublicIds(array $tagIds): array
+    public function enabledPublicIds(array $tagIds, bool $forUpdate = false): array
     {
         if ($tagIds === []) { return []; }
         $placeholders = implode(',', array_fill(0, count($tagIds), '?'));
         $rows = $this->db->fetchAll(
-            "SELECT id FROM tags WHERE is_enabled = 1 AND visibility = 'public' AND id IN ($placeholders)",
+            "SELECT id FROM tags WHERE is_enabled = 1 AND visibility = 'public' AND id IN ($placeholders) ORDER BY id" .
+                ($forUpdate ? ' FOR UPDATE' : ''),
             $tagIds,
         );
         return array_map(static fn (array $row): int => (int) $row['id'], $rows);
@@ -238,8 +288,10 @@ final class TagRepository
     public function setForThread(int $threadId, array $tagIds, int $actorId): void
     {
         $tagIds = array_values(array_unique(array_filter(array_map('intval', $tagIds), fn (int $id): bool => $id > 0)));
-        $tagIds = $this->enabledPublicIds($tagIds);
         $this->db->transaction(function () use ($threadId, $tagIds, $actorId): void {
+            // Serialize assignment with merges and disablement. A merge that
+            // acquires the tag first must not leave new associations on its retired source.
+            $tagIds = $this->enabledPublicIds($tagIds, true);
             $this->db->run('DELETE FROM thread_tags WHERE thread_id = ?', [$threadId]);
             foreach ($tagIds as $tagId) {
                 $this->db->run(
@@ -256,7 +308,7 @@ final class TagRepository
     {
         $limit = max(1, $limit);
         $offset = max(0, $offset);
-        [$visSql, $params] = $this->visibility($isAdmin, $viewerId);
+        [$visSql, $params] = BoardRepository::listedPredicate($viewerId, $isAdmin);
         array_unshift($params, $tagId);
 
         return $this->db->fetchAll(
@@ -289,7 +341,7 @@ final class TagRepository
 
     public function countThreadsForTag(int $tagId, int $viewerId, bool $isAdmin): int
     {
-        [$visSql, $params] = $this->visibility($isAdmin, $viewerId);
+        [$visSql, $params] = BoardRepository::listedPredicate($viewerId, $isAdmin);
         array_unshift($params, $tagId);
         return (int) $this->db->fetchValue(
             "SELECT COUNT(*)
@@ -301,22 +353,8 @@ final class TagRepository
         );
     }
 
-    /** @return array{0:string,1:list<int>} */
-    private function visibility(bool $isAdmin, int $viewerId): array
-    {
-        if ($isAdmin) {
-            return ['1=1', []];
-        }
-        return [
-            "(b.visibility = 'public'
-              OR (b.visibility = 'private'
-                  AND EXISTS (SELECT 1 FROM board_members bm WHERE bm.board_id = b.id AND bm.user_id = ?)))",
-            [$viewerId],
-        ];
-    }
-
     /** @return array{0:string,1:list<string>} */
-    private function adminSearch(string $query): array
+    private function searchPredicate(string $query): array
     {
         $query = mb_strtolower(trim($query));
         if ($query === '') {

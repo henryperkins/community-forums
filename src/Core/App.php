@@ -70,6 +70,7 @@ use App\Controller\SetupController;
 use App\Controller\SolvedController;
 use App\Controller\SubscriptionController;
 use App\Controller\TagController;
+use App\Controller\DiscussionController;
 use App\Controller\ThemeController;
 use App\Controller\UserModerationController;
 use App\Controller\ThreadController;
@@ -1027,6 +1028,13 @@ final class App
                 }
             },
             'presence_snapshot' => $presenceSnapshot,
+            'followed_tags_nav' => static function () use ($container, $session, $features): array {
+                try {
+                    $viewer = $session->user();
+                    return $viewer === null || empty($features['tags']) ? []
+                        : $container->get(TagRepository::class)->followedPublic($viewer->id());
+                } catch (Throwable) { return []; }
+            },
             'organization_nav' => static function () use ($container, $session, $features): array {
                 try {
                     $viewer = $session->user();
@@ -1291,7 +1299,9 @@ final class App
         $c->bind(BlockRepository::class, fn (Container $c) => new BlockRepository($c->get(Database::class)));
         $c->bind(BoardModeratorRepository::class, fn (Container $c) => new BoardModeratorRepository($c->get(Database::class)));
         $c->bind(BoardMemberRepository::class, fn (Container $c) => new BoardMemberRepository($c->get(Database::class)));
-        $c->bind(ThreadUserRepository::class, fn (Container $c) => new ThreadUserRepository($c->get(Database::class)));
+        $c->bind(ThreadUserRepository::class, fn (Container $c) => new ThreadUserRepository(
+            $c->get(Database::class), $c->get(FeatureFlags::class)->enabled('tags'),
+        ));
         $c->bind(InboxBulkService::class, fn (Container $c) => new InboxBulkService(
             $c->get(Database::class),
             $c->get(ThreadUserRepository::class),
@@ -2520,6 +2530,7 @@ final class App
         $r->get('/feed', [FeedController::class, 'index']);
         $r->get('/leaderboard', [LeaderboardController::class, 'index']);
         $r->get('/tags', [TagController::class, 'index']);
+        $r->get('/discussions', [DiscussionController::class, 'index']);
         $r->get('/tags/{slug}', [TagController::class, 'show']);
         $r->post('/tags/{slug}/follow', [TagController::class, 'follow']);
 

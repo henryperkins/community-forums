@@ -2,6 +2,11 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Tag-first Discussions
+
+- Browse discussions across listed boards from Explore, filter by a tag, and return to that list from a topic. The tag directory and search show counts for the current viewer. Former tag URLs redirect to the canonical subject.
+- Follow a tag to see its name in For You. Start a topic with up to five optional tags and recover selections through validation, drafts and retries. [Decisions](docs/adr/0061-tag-first-discussions.md) · [Browser evidence](docs/evidence/tag-first/README.md)
+
 ## [2026-11-10] - Consistent directory viewing controls
 
 - Recover the mobile directory's bordered 44px order and topic-preview controls,

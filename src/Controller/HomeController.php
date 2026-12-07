@@ -95,6 +95,7 @@ final class HomeController extends Controller
             $tags = $this->container->get(TagRepository::class)->catalogForViewer(
                 $user?->id() ?? 0,
                 $user?->isAdmin() ?? false,
+                $request->str('q'),
             );
         }
 
@@ -140,6 +141,7 @@ final class HomeController extends Controller
             'directory_groups' => $directoryGroups,
             'directory_totals' => $totals,
             'tags' => $tags,
+            'tag_query' => $request->str('q'),
             'notification_page' => $notificationPage,
             'notification_return' => NotificationReadService::historyUrl('/', $notificationQuery),
             'notifications' => $notifications,

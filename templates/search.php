@@ -75,7 +75,14 @@ $orderCopy = $order === 'newest' ? 'newest first' : 'by relevance';
         <?php endif; ?>
 
         <?php if ($submitted && $error === null): ?>
-            <p class="search-result-count"><?= $e($countLabel) ?> for “<?= $e($query) ?>” · <?= $e($orderCopy) ?></p>
+            <?php if ($matching_tags): ?>
+                <section aria-labelledby="matching-tags"><h2 id="matching-tags">Matching tags</h2>
+                    <?= $this->partial('partials/tag_cards', ['tags' => $matching_tags]) ?>
+                </section>
+            <?php endif; ?>
+            <?php if ($results !== [] || !$matching_tags): ?>
+                <p class="search-result-count"><?= $e($countLabel) ?> for “<?= $e($query) ?>” · <?= $e($orderCopy) ?></p>
+            <?php endif; ?>
             <?php if ($results !== []): ?>
                 <ol class="search-results">
                     <?php foreach ($results as $result): ?>
@@ -87,7 +94,7 @@ $orderCopy = $order === 'newest' ? 'newest first' : 'by relevance';
                         </li>
                     <?php endforeach; ?>
                 </ol>
-            <?php else: ?>
+            <?php elseif (!$matching_tags): ?>
                 <div class="search-empty-state">
                     <?= $this->partial('partials/icon', ['name' => 'search', 'class' => 'search-state-icon']) ?>
                     <p class="search-empty-title">Nothing matches that.</p>

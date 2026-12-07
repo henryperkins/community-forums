@@ -129,6 +129,7 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
         <?= $this->partial('partials/sidebar', [
             'compose_boards' => $compose_boards ?? null,
             'compose_return' => $compose_return ?? '',
+            'compose_tag' => $compose_tag ?? '',
             'selected_board' => $selected_board ?? null,
             'home_pane' => $homePane ?? null,
             'active_thread_board_id' => str_starts_with((string) ($request_path ?? ''), '/t/')
@@ -137,6 +138,7 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
         <main class="main" id="main" tabindex="-1">
             <?= $this->partial('partials/subheader', [
                 'compose_board' => $composeBoard,
+                'discovery_compose_href' => $compose_href ?? null,
                 'compose_origin' => $returnUrl,
             ]) ?>
             <?= $this->partial('partials/flash') ?>

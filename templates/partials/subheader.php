@@ -7,7 +7,7 @@ $member = ($current_user ?? null) !== null;
 if (!$member && trim($leading) === '') { return; }
 $path = (string) ($request_path ?? '/');
 $composeBoard = (string) ($compose_board ?? '');
-$composeHref = $composeBoard === '' ? '/compose' : '/compose?' . http_build_query([
+$composeHref = $composeBoard === '' ? ($discovery_compose_href ?? '/compose') : '/compose?' . http_build_query([
     'board' => $composeBoard,
     'return' => $compose_origin,
 ], '', '&', PHP_QUERY_RFC3986);

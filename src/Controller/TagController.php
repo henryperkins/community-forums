@@ -11,7 +11,6 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\ValidationException;
 use App\Repository\BoardMemberRepository;
-use App\Repository\FollowRepository;
 use App\Repository\TagRepository;
 use App\Service\TagService;
 use App\Repository\ThreadRepository;
@@ -31,7 +30,8 @@ final class TagController extends Controller
         $this->requireTags();
         $user = $this->currentUser();
         return $this->view('tags/index', [
-            'tags' => $this->container->get(TagRepository::class)->catalogForViewer($user?->id() ?? 0, $user?->isAdmin() ?? false),
+            'tags' => $this->container->get(TagRepository::class)->catalogForViewer($user?->id() ?? 0, $user?->isAdmin() ?? false, $request->str('q')),
+            'tag_query' => $request->str('q'),
         ]);
     }
 
@@ -39,33 +39,7 @@ final class TagController extends Controller
     public function show(Request $request, array $params): Response
     {
         $this->requireTags();
-        $tag = $this->container->get(TagRepository::class)->findBySlug((string) ($params['slug'] ?? ''));
-        if ($tag === null || (int) ($tag['is_enabled'] ?? 0) !== 1 || (string) ($tag['visibility'] ?? 'public') !== 'public') {
-            throw new NotFoundException('Tag not found.');
-        }
-        $user = $this->currentUser();
-        $viewerId = $user?->id() ?? 0;
-        $isAdmin = $user?->isAdmin() ?? false;
-        $perPage = (int) $this->config()->get('pagination.threads_per_page', 20);
-        $repo = $this->container->get(TagRepository::class);
-        $total = $repo->countThreadsForTag((int) $tag['id'], $viewerId, $isAdmin);
-        $pages = max(1, (int) ceil(max(1, $total) / $perPage));
-        $page = min($pages, max(1, $request->int('page', 1)));
-
-        $following = false;
-        if ($user !== null) {
-            $following = $this->container->get(FollowRepository::class)
-                ->isFollowingTarget($user->id(), 'tag', (int) $tag['id']);
-        }
-
-        return $this->view('tags/show', [
-            'tag' => $tag,
-            'threads' => $repo->threadsForTag((int) $tag['id'], $viewerId, $isAdmin, $perPage, ($page - 1) * $perPage),
-            'page' => $page,
-            'pages' => $pages,
-            'following' => $following,
-            'expanded_feeds' => $this->container->get(FeatureFlags::class)->enabled('expanded_feeds'),
-        ]);
+        return (new DiscussionController($this->container))->listing($request, $params['slug']);
     }
 
     /** @param array<string,string> $params */

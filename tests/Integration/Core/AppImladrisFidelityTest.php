@@ -278,7 +278,7 @@ final class AppImladrisFidelityTest extends TestCase
 
         $publicThread = $this->makeThread($publicBoard, $author, 'Public tagged topic', 'Visible to everyone.');
         $privateThread = $this->makeThread($privateBoard, $author, 'Private tagged topic', 'Visible only to members.');
-        $hiddenThread = $this->makeThread($hiddenBoard, $author, 'Hidden tagged topic', 'Visible to admins on discovery routes.');
+        $hiddenThread = $this->makeThread($hiddenBoard, $author, 'Hidden tagged topic', 'Readable by direct link.');
 
         $tagRepo->setForThread((int) $publicThread['thread_id'], [$tagId], (int) $author['id']);
         $tagRepo->setForThread((int) $privateThread['thread_id'], [$tagId], (int) $author['id']);
@@ -305,12 +305,12 @@ final class AppImladrisFidelityTest extends TestCase
 
         $this->actingAs($admin);
         $adminIndex = $this->get('/tags')->body();
-        self::assertStringContainsString('<span class="tag-count">3 topics</span>', $adminIndex);
+        self::assertStringContainsString('<span class="tag-count">2 topics</span>', $adminIndex);
 
         $adminDetail = $this->get('/tags/counted-tag')->body();
         self::assertStringContainsString('Public tagged topic', $adminDetail);
         self::assertStringContainsString('Private tagged topic', $adminDetail);
-        self::assertStringContainsString('Hidden tagged topic', $adminDetail);
+        self::assertStringNotContainsString('Hidden tagged topic', $adminDetail);
     }
 
     /**

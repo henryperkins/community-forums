@@ -5,6 +5,7 @@
  *
  *   t                 array   the topic, joined with its board, its author and the viewer's state
  *   presentation      'default' a topic list inside a page (tags)
+ *                     'discussion' cross-board discovery and tag lists
  *                     'board'   the canonical index at /c/{slug}; activity sits in a right-hand rail
  *                     'inbox'   the personal queue at /inbox; selection, a star toggle and a row menu are slots
  *   show_board        bool    default presentation: name the board in the meta line
@@ -20,7 +21,7 @@
  * queue, and a quiet marker on the index.
  */
 $presentation = (string) ($presentation ?? 'default');
-if (!in_array($presentation, ['default', 'board', 'inbox'], true)) {
+if (!in_array($presentation, ['default', 'board', 'inbox', 'discussion'], true)) {
     $presentation = 'default';
 }
 $boardPresentation = $presentation === 'board';
@@ -52,6 +53,27 @@ $activityAt = (string) (($t['last_post_at'] ?? null) ?: $t['created_at']);
 $replyCount = (int) ($t['reply_count'] ?? 0);
 $replyNoun = $replyCount === 1 ? 'reply' : 'replies';
 $boardName = (string) ($t['board_name'] ?? $t['board_slug'] ?? '');
+if ($presentation === 'discussion'): ?>
+<li class="discussion-row" data-discussion-id="<?= $threadId ?>">
+    <div class="discussion-subject">
+        <a class="discussion-title" id="discussion-<?= $threadId ?>" href="<?= $e($topicUrl . '?' . http_build_query(['return' => $return_to])) ?>"><?= $e($title) ?></a>
+        <?php if (!empty($t['is_solved'])): ?><span class="chip chip-solved">Solved</span><?php endif; ?>
+        <?php if ($locked): ?><span class="chip chip-locked">Locked</span><?php endif; ?>
+        <?php if ($pinned): ?><span class="chip chip-pinned">Pinned</span><?php endif; ?>
+        <?php if ($show_board || $tags): ?>
+            <div class="discussion-meta">
+                <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?= $e($boardName) ?></a><?php endif; ?>
+                <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
+                    <a class="discussion-tag" href="/tags/<?= $e($subject['slug']) ?>"><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?= $e($subject['name']) ?></a>
+                <?php endforeach; ?>
+                <?php if (count($tags) > 2): ?><span>+<?= count($tags) - 2 ?><span class="sr-only"> more tags</span></span><?php endif; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+    <span class="discussion-replies"><?= $replyCount ?> <span><?= $replyNoun ?></span></span>
+    <time class="discussion-activity" datetime="<?= $e(iso_datetime($activityAt)) ?>" title="<?= $e(human_datetime($activityAt)) ?>"><span class="sr-only">Last activity </span><?= $e(relative_datetime($activityAt)) ?></time>
+</li>
+<?php return; endif;
 $rowClasses = 'thread-row' . ($presentation === 'default' ? '' : ' thread-row-' . $presentation);
 if ($unread) { $rowClasses .= ' thread-unread'; }
 if ($pinned) { $rowClasses .= ' thread-pinned'; }

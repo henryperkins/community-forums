@@ -6,6 +6,7 @@
   "icons": {
     "plus": {"fluent": "add", "sizes": [16, 20]},
     "search": {"fluent": "search", "sizes": [16, 20]},
+    "tag": {"fluent": "tag", "sizes": [16, 20]},
     "menu": {"fluent": "navigation", "sizes": [16, 20]},
     "x": {"fluent": "dismiss", "sizes": [16, 20]},
     "more-horizontal": {"fluent": "more_horizontal", "sizes": [16, 20]},

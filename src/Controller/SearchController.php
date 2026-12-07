@@ -9,6 +9,7 @@ use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Search\SearchQuery;
+use App\Repository\TagRepository;
 use App\Search\SearchService;
 
 /**
@@ -36,8 +37,15 @@ final class SearchController extends Controller
         $submitted = $rawQuery !== null;
         $error = $submitted ? $searchQuery->validationError() : null;
         $results = [];
+        $matchingTags = [];
         if ($submitted && $error === null) {
-            $results = $this->container->get(SearchService::class)->search($searchQuery, $this->currentUser());
+            $viewer = $this->currentUser();
+            $results = $this->container->get(SearchService::class)->search($searchQuery, $viewer);
+            if ($this->container->get(FeatureFlags::class)->enabled('tags')) {
+                $matchingTags = $this->container->get(TagRepository::class)->catalogForViewer(
+                    $viewer?->id() ?? 0, $viewer?->isAdmin() ?? false, $searchQuery->query, 5,
+                );
+            }
         }
 
         return $this->view('search', [
@@ -46,6 +54,7 @@ final class SearchController extends Controller
             'scope' => $searchQuery->scope,
             'order' => $searchQuery->order,
             'results' => $results,
+            'matching_tags' => $matchingTags,
             'submitted' => $submitted,
             'error' => $error,
         ]);

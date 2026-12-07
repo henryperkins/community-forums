@@ -12,6 +12,38 @@ final class ThreadRepository
     {
     }
 
+    /** Page and total use the same topic and board predicates. Tag associations never multiply rows. */
+    public function discussions(int $viewerId, bool $isAdmin, ?int $tagId, string $sort, int $requestedPage, int $perPage, bool $workflow): array
+    {
+        [$listed, $params] = BoardRepository::listedPredicate($viewerId, $isAdmin);
+        $boards = $this->db->fetchAll("SELECT b.visibility FROM boards b WHERE $listed LIMIT 2", $params);
+        $from = " FROM threads t JOIN boards b ON b.id = t.board_id
+                  WHERE t.is_deleted = 0 AND t.is_pending = 0 AND $listed";
+        if ($tagId !== null) {
+            $from .= ' AND b.tags_enabled = 1 AND EXISTS
+                (SELECT 1 FROM thread_tags tt WHERE tt.thread_id = t.id AND tt.tag_id = ?)';
+            $params[] = $tagId;
+        }
+        $solved = $workflow ? "(t.status = 'solved' OR t.accepted_answer_post_id IS NOT NULL)" : 't.accepted_answer_post_id IS NOT NULL';
+        $from .= match ($sort) {
+            'solved' => ' AND ' . $solved,
+            'unanswered' => ' AND t.reply_count = 0',
+            default => '',
+        };
+        $total = (int) $this->db->fetchValue('SELECT COUNT(*)' . $from, $params);
+        $perPage = max(1, $perPage);
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($requestedPage, $pages));
+        $order = $sort === 'newest' ? 't.created_at' : 't.last_post_at';
+        $rows = $this->db->fetchAll("SELECT t.*, b.name AS board_name, b.slug AS board_slug,
+            b.tags_enabled AS board_tags_enabled, ($solved) AS is_solved" . $from .
+            " ORDER BY $order DESC, t.id DESC LIMIT " . $perPage . ' OFFSET ' . (($page - 1) * $perPage), $params);
+        return [
+            'threads' => $rows, 'page' => $page, 'pages' => $pages,
+            'show_board' => count($boards) !== 1 || $boards[0]['visibility'] !== 'public',
+        ];
+    }
+
     public function create(int $boardId, int $userId, string $title, string $slug, bool $pending = false): int
     {
         return $this->db->insert(

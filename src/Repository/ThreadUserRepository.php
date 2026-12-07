@@ -24,7 +24,11 @@ final class ThreadUserRepository
     /** Sentinel used when no cutover is configured: nothing historical is unread. */
     public const NO_CUTOVER = '9999-12-31 23:59:59';
 
-    public function __construct(private Database $db)
+    private const FOLLOWED_TAGS = " FROM follows ft
+        JOIN tags tg ON tg.id = ft.target_id AND tg.is_enabled = 1 AND tg.visibility = 'public'
+        JOIN thread_tags tt ON tt.tag_id = tg.id ";
+
+    public function __construct(private Database $db, private bool $tagsEnabled = true)
     {
     }
 
@@ -553,8 +557,7 @@ final class ThreadUserRepository
                 $signals[] = $this->boardSubscriptionSignal($userId);
                 $signals[] = 'COALESCE(tu.is_starred, 0) = 1';
                 $signals[] = 'EXISTS (SELECT 1 FROM follows fb WHERE fb.user_id = ' . (int) $userId . " AND fb.target_type = 'board' AND fb.target_id = t.board_id)";
-                $signals[] = 'EXISTS (SELECT 1 FROM follows ft JOIN thread_tags tt ON tt.tag_id = ft.target_id
-                                   WHERE ft.user_id = ' . (int) $userId . " AND ft.target_type = 'tag' AND tt.thread_id = t.id)";
+                if ($this->tagsEnabled) { $signals[] = $this->followedTagSignal($userId); }
                 return [
                     $visible . ' AND (' . implode("\n                        OR ", $signals) . ')',
                     $this->forYouOrder($userId, $workflowEnabled, $mentionsEnabled),
@@ -642,9 +645,14 @@ final class ThreadUserRepository
         $weights[] = 'CASE WHEN ' . $this->boardSubscriptionSignal($userId) . ' THEN 50 ELSE 0 END';
         $weights[] = 'CASE WHEN COALESCE(tu.is_starred, 0) = 1 THEN 40 ELSE 0 END';
         $weights[] = "CASE WHEN EXISTS (SELECT 1 FROM follows fb WHERE fb.user_id = $uid AND fb.target_type = 'board' AND fb.target_id = t.board_id) THEN 30 ELSE 0 END";
-        $weights[] = "CASE WHEN EXISTS (SELECT 1 FROM follows ft JOIN thread_tags tt ON tt.tag_id = ft.target_id
-                                    WHERE ft.user_id = $uid AND ft.target_type = 'tag' AND tt.thread_id = t.id) THEN 20 ELSE 0 END";
+        if ($this->tagsEnabled) { $weights[] = 'CASE WHEN ' . $this->followedTagSignal($userId) . ' THEN 20 ELSE 0 END'; }
         return '(' . implode("\n                + ", $weights) . ') DESC, t.last_post_at DESC, t.id DESC';
+    }
+
+    private function followedTagSignal(int $userId): string
+    {
+        return "(b.tags_enabled = 1 AND b.visibility <> 'hidden' AND EXISTS (SELECT 1" . self::FOLLOWED_TAGS .
+            "WHERE ft.user_id = $userId AND ft.target_type = 'tag' AND tt.thread_id = t.id))";
     }
 
     /**
@@ -662,6 +670,16 @@ final class ThreadUserRepository
      */
     private function annotateForYouReasons(int $userId, array $rows, bool $workflowEnabled, bool $mentionsEnabled): array
     {
+        $names = [];
+        if ($this->tagsEnabled && $rows !== []) {
+            $ids = array_column($rows, 'id');
+            $slots = implode(',', array_fill(0, count($ids), '?'));
+            $matches = $this->db->fetchAll('SELECT tt.thread_id, MIN(tg.name) AS name' . self::FOLLOWED_TAGS .
+                "JOIN threads t ON t.id = tt.thread_id JOIN boards b ON b.id = t.board_id
+                 WHERE ft.user_id = ? AND ft.target_type = 'tag' AND tt.thread_id IN ($slots)
+                   AND b.tags_enabled = 1 AND b.visibility <> 'hidden' GROUP BY tt.thread_id", [$userId, ...$ids]);
+            $names = array_column($matches, 'name', 'thread_id');
+        }
         foreach ($rows as &$row) {
             $threadId = (int) $row['id'];
             $row['for_you_reason_direct'] = true;
@@ -697,7 +715,7 @@ final class ThreadUserRepository
                 $row['for_you_reason'] = 'Followed board';
                 continue;
             }
-            $row['for_you_reason'] = 'Followed tag';
+            $row['for_you_reason'] = isset($names[$threadId]) ? 'Because you follow ' . $names[$threadId] : '';
         }
         unset($row);
 

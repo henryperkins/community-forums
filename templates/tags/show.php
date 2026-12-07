@@ -3,6 +3,7 @@
 $this->layout('layout');
 $this->section('title', 'Tag: ' . $tag['name']);
 $this->section('canonical', '/tags/' . $tag['slug']);
+$this->section('route', 'tag');
 ?>
 <?php if ($current_user !== null): $this->start('subheader_leading'); ?>
     <div class="page-toolbar tag-toolbar">
@@ -15,36 +16,23 @@ $this->section('canonical', '/tags/' . $tag['slug']);
             <form class="inline header-follow" method="post" action="/tags/<?= $e($tag['slug']) ?>/follow">
                 <?= $this->csrfField() ?>
                 <button class="linkbtn" type="submit"><?= !empty($following) ? 'Unfollow tag' : 'Follow tag' ?></button>
-                <span class="muted">Discovery feed only</span>
             </form>
         </div>
         <?php endif; ?>
+        <?= $this->partial('partials/discussion_create', ['href' => $compose_href]) ?>
     </div>
 <?php $this->stop(); endif; ?>
-<div class="read-main read-pad tag-view">
-    <?php if ($current_user === null || !empty($tag['description'])): ?>
+<div class="read-main read-pad tag-view discussion-view">
+    <?php if ($current_user === null || !empty($tag['description']) || !empty($expanded_feeds)): ?>
     <header class="board-header">
         <?php if ($current_user === null): ?>
             <p class="breadcrumb"><a href="/tags">Tags</a></p>
-            <h1><?= $e($tag['name']) ?></h1>
+            <div class="discussion-heading"><h1><?= $e($tag['name']) ?></h1><?= $this->partial('partials/discussion_create', ['href' => $compose_href]) ?></div>
         <?php endif; ?>
         <?php if (!empty($tag['description'])): ?><p class="muted"><?= $e($tag['description']) ?></p><?php endif; ?>
+        <?php if ($current_user !== null && $expanded_feeds): ?><p class="muted">Shows topics in <a href="/inbox?scope=for_you">For You</a> and activity in <a href="/feed">Following</a>.</p><?php endif; ?>
     </header>
     <?php endif; ?>
 
-    <?php if (empty($threads)): ?>
-        <p class="muted empty">No visible topics use this tag.</p>
-    <?php else: ?>
-        <ul class="thread-list">
-            <?php foreach ($threads as $t): ?>
-                <?= $this->partial('partials/thread_row', ['t' => $t, 'show_board' => true]) ?>
-            <?php endforeach; ?>
-        </ul>
-    <?php endif; ?>
-
-    <?= $this->partial('partials/pagination', [
-        'page' => $page,
-        'pages' => $pages,
-        'base_url' => '/tags/' . $tag['slug'] . '?',
-    ]) ?>
+    <?= $this->partial('partials/discussion_list', $listing) ?>
 </div>

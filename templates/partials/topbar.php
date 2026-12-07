@@ -27,7 +27,7 @@ $path = (string) ($request_path ?? '/');
 $hasBoardRail = !empty($has_board_rail);
 $hasReadingPane = !empty($has_reading_pane);
 $isBoards = $hasBoardRail && (($path === '/' && ($home_pane ?? null) !== 'notices') || str_starts_with($path, '/c/')
-    || $path === '/tags' || str_starts_with($path, '/tags/')
+    || $path === '/discussions' || $path === '/tags' || str_starts_with($path, '/tags/')
     || (int) ($active_thread_board_id ?? 0) > 0);
 $isInbox = $hasBoardRail && ($path === '/inbox' || str_starts_with($path, '/inbox/'));
 $isMessages = $hasBoardRail && ($path === '/messages' || str_starts_with($path, '/messages/'));

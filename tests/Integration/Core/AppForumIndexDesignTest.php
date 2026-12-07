@@ -49,7 +49,8 @@ final class AppForumIndexDesignTest extends TestCase
         @$document->loadHTML($body);
         $dom = new DOMXPath($document);
         self::assertSame(1, $dom->query('//*[@id="sidebar-nav"]//*[@data-directory-nav]')->length);
-        self::assertSame(3, $dom->query('//*[@data-directory-nav]//a[@data-directory-link]')->length);
+        self::assertSame(4, $dom->query('//*[@data-directory-nav]//a[@data-directory-link]')->length);
+        self::assertSame('/discussions', $dom->query('//*[@data-directory-nav]//a')->item(0)->getAttribute('href'));
         self::assertSame(0, $dom->query('//main//*[@data-directory-nav] | //*[@data-subheader]')->length, 'Guest navigation belongs to the rail and adds no empty creation row.');
     }
 

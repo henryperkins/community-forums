@@ -37,8 +37,8 @@ if ($composeMode) {
 $composeSelectedId = (int) ($selected_board ?? 0);
 $railPath = (string) ($request_path ?? '');
 $directoryPane = $railPath === '/' ? ($home_pane ?? 'boards')
-    : ($railPath === '/tags' || str_starts_with($railPath, '/tags/') ? 'tags' : null);
-$directoryLinks = ['boards' => 'Boards'];
+    : ($railPath === '/tags' || str_starts_with($railPath, '/tags/') ? 'tags' : ($railPath === '/discussions' ? 'discussions' : null));
+$directoryLinks = ['discussions' => 'Discussions', 'boards' => 'Boards'];
 if (!empty($features['tags'])) { $directoryLinks['tags'] = 'Tags'; }
 if (!empty($features['community'])) { $directoryLinks['connections'] = 'Connections'; }
 
@@ -56,9 +56,18 @@ $unreadPill = static function (int $unread) use ($e): string {
     <div class="board-rail-directory" data-directory-nav>
         <span class="board-rail-cat">Explore</span>
         <?php foreach ($directoryLinks as $key => $label): ?>
-            <a class="board-rail-item<?= $directoryPane === $key ? ' is-active' : '' ?>" data-directory-link="<?= $e($key) ?>" href="/?pane=<?= $e($key) ?>"<?= $directoryPane === $key ? ' aria-current="page"' : '' ?>><span class="board-rail-name"><?= $e($label) ?></span></a>
+            <a class="board-rail-item<?= $directoryPane === $key ? ' is-active' : '' ?>" data-directory-link="<?= $e($key) ?>" href="<?= $key === 'discussions' ? '/discussions' : '/?pane=' . $e($key) ?>"<?= $directoryPane === $key ? ' aria-current="page"' : '' ?>><span class="board-rail-name"><?= $e($label) ?></span></a>
         <?php endforeach; ?>
     </div>
+    <?php $followedTags = isset($followed_tags_nav) ? $followed_tags_nav() : []; ?>
+    <?php if ($followedTags): ?>
+        <div class="board-rail-directory followed-tags">
+            <span class="board-rail-cat">Followed tags</span>
+            <?php foreach ($followedTags as $followedTag): ?>
+                <a class="board-rail-item" href="/discussions?tag=<?= $e(rawurlencode($followedTag['slug'])) ?>"><?= $this->partial('partials/icon', ['name' => 'tag']) ?><span class="board-rail-name"><?= $e($followedTag['name']) ?></span></a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
     <?php $organization = !$composeMode && is_callable($organization_nav ?? null) ? $organization_nav() : []; ?>
     <?php foreach (($organization['board_folders'] ?? []) as $folder): ?>
         <span class="board-rail-cat"><?= $e($folder['name']) ?></span>
@@ -96,6 +105,7 @@ $unreadPill = static function (int $unread) use ($e): string {
                                 <?php if ($picked): ?><span class="board-rail-note">posting here</span><?php endif; ?>
                             </button>
                             <?php if (!empty($compose_return)): ?><input type="hidden" name="return" value="<?= $e($compose_return) ?>"><?php endif; ?>
+                            <?php if (!empty($compose_tag)): ?><input type="hidden" name="tag" value="<?= $e($compose_tag) ?>"><?php endif; ?>
                         </form>
                     <?php else: ?>
                         <span class="board-rail-item is-locked" data-board-slug="<?= $e($board['slug']) ?>" data-compose-board-disabled="<?= $e($board['slug']) ?>" title="<?= $e($composeBoard['post_block_reason'] ?? 'You cannot open a topic here.') ?>">
