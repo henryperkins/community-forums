@@ -47,7 +47,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         self::assertStringContainsString('<dd>Public</dd>', $body);
         self::assertStringContainsString('data-board-topics', $body);
         self::assertStringContainsString('>Latest activity<', $body);
-        self::assertStringContainsString('>Topics<', $body);
+        self::assertStringContainsString('>Topics <span data-board-fact="topics">1</span></h2>', $body);
         self::assertStringContainsString('Pinned first, then last post', $body);
         self::assertStringContainsString("Following affects your discovery feed; it does not change this board's order.", $body);
         self::assertStringContainsString('thread-row-board', $body);
@@ -140,7 +140,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         $body = $this->get('/c/condensed-identity')->body();
 
         self::assertStringContainsString('<div class="board-identity-sticky" aria-hidden="true">', $body);
-        self::assertStringContainsString('class="board-identity-condensed-facts"', $body);
+        self::assertStringNotContainsString('class="board-identity-condensed-facts"', $body);
         // Two composer triggers now; only the slab's is reachable by keyboard,
         // and only the slab's is server-rendered with aria-expanded.
         self::assertSame(2, substr_count($body, 'data-open-topic-composer'));

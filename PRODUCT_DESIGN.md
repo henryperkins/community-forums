@@ -183,6 +183,8 @@ Legend: **Priority** = P0 / P1 / P2 / P3 (MoSCoW tiers, not delivery phases — 
 | Admin: create/edit/reorder categories & boards | P0 | Planned | Runtime management, not hard-coded. |
 | Per-board permissions (who can post) | P1 | Planned | e.g. announcement boards are staff-post-only. |
 
+On narrow directories the View options summary names the current order and preview count. Guest sign-in and save-view guidance is inside the disclosure. On individual boards the header shows access and archive status. The topic total sits beside Topics. Board details contains the post count and follow explanation.
+
 ### 6.3 Thread Inbox
 
 | Feature | Priority | Status | Notes |
@@ -196,6 +198,8 @@ Legend: **Priority** = P0 / P1 / P2 / P3 (MoSCoW tiers, not delivery phases — 
 | Pagination / infinite scroll | P0 | Planned | Threads list and posts list both paginate. |
 | Board topic order and Inbox filters | P1 | Planned | Board topic lists are fixed: pinned first, then `last_post_at` descending, then `id` descending. **Newest** (`created_at` descending) and **Unanswered** (`reply_count = 0`) are Inbox filters. |
 
+On phones a board topic’s title link covers the row. The read marker has its own button. Following a board row preserves its page and topic anchor through first unread, pagination, and a reply. Back to the board returns to that page. Direct, Inbox, and stale cross-board links lead to the topic’s current board. Share links and post permalinks use the canonical topic path.
+
 ### 6.4 Conversation & Posts
 
 | Feature | Priority | Status | Notes |
@@ -204,7 +208,7 @@ Legend: **Priority** = P0 / P1 / P2 / P3 (MoSCoW tiers, not delivery phases — 
 | Consecutive-message grouping | P1 | Planned | Same author within a window hides repeated avatar/name. |
 | Role badges (OP, Staff) | P1 | Planned | Derived from author + thread. |
 | Quote / reply-with-context | P1 | Planned | Stored via `parent_post_id` (§8). |
-| Facepile of participants | P2 | Planned | Header avatars. |
+| Facepile of participants | P2 | Shipped | The wide header shows participant avatars. Phones offer a disclosure listing public participants. Anonymous posts do not identify a participant. |
 | Day dividers | P2 | Planned | "Today", date separators. |
 | Per-post actions (react, reply, more) | P1 | Planned | Hover toolbar. |
 | Edit / delete own post | P0 | Planned | With edited-at marker; soft delete. |
@@ -216,13 +220,13 @@ Legend: **Priority** = P0 / P1 / P2 / P3 (MoSCoW tiers, not delivery phases — 
 | Feature | Priority | Status | Notes |
 |---|---|---|---|
 | Composer with formatting toolbar | P0 | Planned | Toolbar visual; Enter-to-send, Shift+Enter newline wired. |
-| "Posting as {you}" identity row | P1 | Planned | Reinforces logged-in state. |
+| Posting identity | P1 | Shipped | Replies and new topics show “Posting as {display name}” or “Posting anonymously” with a masked avatar. The selected board determines eligibility. |
 | Working send (appends message) | P0 | Planned | In-memory only; server persistence Planned. |
 | Post body format — **hybrid live-Markdown** | P0 | Planned | Markdown is canonical (rich surface, formats as you type); sanitised on render. Full spec: **COMPOSER.md**. |
 | Sticky quick-reply composer | P0 | Planned | Pinned to the bottom of a thread (Slack-style); auto-grow textarea. **Enter** sends, **Shift+Enter** newline, **Esc** blurs, **Cmd/Ctrl+K** inserts a link (`r`/`c` focus the composer — COMPOSER.md §5). |
 | Draft auto-save (per thread, per user) | P1 | Planned | Saved to `localStorage` keyed `draft:thread:{threadId}:{userId}`; restored on open, cleared on successful post. The "Drafts" quick-filter lists them. |
 | Optimistic send | P1 | Planned | The new post inserts into the list immediately; rolls back with a toast on error. |
-| Signed-out reply CTA | P0 | Planned | The guest **join-bar** (§6.6) is the inline "Sign in to reply" — no redirect. |
+| Signed-out reply CTA | P0 | Shipped | One “Log in to reply” link follows the conversation on a writable topic. Login returns the reader to the current topic page. |
 | Emoji picker | P1 | Planned | In the composer toolbar. (`@username` autocomplete **is** in scope — it lives in the composer; see the **@mentions** row below and **COMPOSER.md §6.1**.) |
 | Attachments / images | P2 | Planned | Storage resolved — local-disk non-exec behind a storage interface, 5MB/image, png/jpg/webp/gif (DECISIONS §6 #6); only the **build** is deferred (Phase 3). |
 
@@ -231,7 +235,7 @@ Legend: **Priority** = P0 / P1 / P2 / P3 (MoSCoW tiers, not delivery phases — 
 This is a cornerstone and the most recently designed area. **Two unmistakable signals** communicate auth state:
 
 1. **Top-bar identity.** Logged out → a "Guest" pill with **Log in / Sign up** buttons and a generic silhouette. Logged in → the user's avatar + name + green presence dot + caret, opening an account menu (Set status, Profile, Preferences, **Log out**), plus a notification dot on the bell.
-2. **The composer.** Logged out → replaced by a "*You're browsing as a guest — Log in to reply*" **join-bar**, and the New Topic button is hidden (read-only). Logged in → the full composer labelled "Posting as {you}".
+2. **The composer.** Guests can log in to reply after the posts on a writable topic. Members see the identity their post will use. On phones, Topic tools contains Star and the expanded reply editor retains its visible Reply label. COMPOSER.md §13 describes the controls and saved formatting preference.
 
 | Feature | Priority | Status | Notes |
 |---|---|---|---|

@@ -978,6 +978,16 @@
         }
     }
 
+    // On a wide full-topic header the facepile is already in view. The same
+    // roster becomes a native, initially closed disclosure on a phone.
+    var participantDetails = document.querySelector('.thread-study-head details.thread-participants-rule');
+    if (participantDetails) {
+        var wideTopic = window.matchMedia('(min-width: 769px)');
+        var sizeParticipants = function () { participantDetails.open = wideTopic.matches; };
+        sizeParticipants();
+        wideTopic.addEventListener('change', sizeParticipants);
+    }
+
     var topicToolsFocus = new WeakMap();
     var restructureFocus = new WeakMap();
     var disclosureFocus = new WeakMap();

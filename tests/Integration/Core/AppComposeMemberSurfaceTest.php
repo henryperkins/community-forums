@@ -275,9 +275,9 @@ final class AppComposeMemberSurfaceTest extends TestCase
         $page = $this->get('/compose', ['board' => (string) $plain['id']]);
 
         $this->assertStatus(200, $page);
-        self::assertMatchesRegularExpression('/<span class="composer-anonymous-chip"[^>]*data-compose-anonymous[^>]*hidden>/', $page->body());
-        self::assertMatchesRegularExpression('/<input\b[^>]*name="is_anonymous"[^>]*disabled/', $page->body());
-        self::assertMatchesRegularExpression('/<span class="composer-anonymous-disclosure"[^>]*data-compose-anonymous[^>]*hidden>/', $page->body());
+        self::assertStringContainsString('name="is_anonymous"', $page->body());
+        self::assertMatchesRegularExpression('/data-board-slug="plain-destination"[^>]*data-board-anonymous="0"[^>]*selected/', $page->body());
+        self::assertMatchesRegularExpression('/data-board-slug="anonymous-destination"[^>]*data-board-anonymous="1"/', $page->body());
     }
 
     public function test_validation_preserves_the_draft_board_anonymity_and_shared_composer_contract(): void

@@ -365,3 +365,20 @@ test('the directory removes unused script requests while creation and sign-in re
   await expect(page.locator('script[src*="/composer-"]')).toHaveCount(1);
   await expect(page.locator('form.composer')).toBeVisible();
 });
+
+test('phone directory puts its guest guidance inside View options', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const note = page.locator('.directory-guest-note:visible');
+  await expect(note).toHaveCount(0);
+  const board = (await page.locator('[data-brow] > a').first().boundingBox())!;
+  expect(board.y).toBeLessThanOrEqual(390);
+  expect(board.height).toBeGreaterThanOrEqual(78);
+  const sheet = page.locator('[data-directory-view-sheet]');
+  await sheet.locator('summary').click();
+  await expect(note.getByRole('link', { name: 'Log in' })).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(sheet.locator('summary')).toBeFocused();
+  await page.setViewportSize({ width: 761, height: 844 });
+  await expect(note.getByRole('link', { name: 'Log in' })).toHaveCount(1);
+});

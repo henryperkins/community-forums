@@ -522,7 +522,8 @@
                 formatToggle.setAttribute('data-tip', isOpen ? 'Hide formatting toolbar' : 'Show formatting toolbar');
             }
             var stored = storageRead('rb-composer:format-row');
-            var open = stored !== 'closed';
+            var phoneReply = form.closest('.thread-dock') && window.matchMedia('(max-width: 768px)').matches;
+            var open = stored === 'open' || (stored !== 'closed' && !phoneReply);
             bar.hidden = !open;
             syncFormatToggle(open);
             formatToggle.addEventListener('click', function () {
@@ -1928,7 +1929,8 @@
         var attach = node('button', 'composer-attach-toggle'); attach.type = 'button';
         attach.appendChild(actionIcon('attach'));
         attach.setAttribute('aria-label', 'Attach images'); attach.setAttribute('data-tip', 'Attach images');
-        attach.addEventListener('click', function () { pendingChoice = null; input.multiple = true; input.click(); });
+        function chooseImages() { pendingChoice = null; input.multiple = true; input.click(); }
+        attach.addEventListener('click', chooseImages);
         input.addEventListener('change', function () {
             if (pendingChoice && input.files.length) {
                 var record = pendingChoice; record.file = input.files[0]; record.name = record.file.name || 'image';
@@ -1936,7 +1938,22 @@
             } else { queue(input.files || []); }
             pendingChoice = null; input.value = ''; input.multiple = true;
         });
-        if (actionSlot) { actionSlot.prepend(attach, input); }
+        if (actionSlot) {
+            actionSlot.prepend(attach, input);
+            if (form.closest('.thread-dock') && hint) {
+                var options = node('details', 'composer-attachment-options');
+                var trigger = node('summary', 'composer-attach-toggle');
+                trigger.setAttribute('aria-label', 'Attach images');
+                trigger.appendChild(actionIcon('attach'));
+                var panel = node('div', 'composer-attachment-panel');
+                var choose = button('Choose images');
+                choose.addEventListener('click', chooseImages);
+                panel.append(node('p', '', 'Choose or paste an image. ' + hint.textContent + '.'), choose);
+                options.append(trigger, panel);
+                actionSlot.prepend(options);
+                input.addEventListener('change', function () { options.open = false; });
+            }
+        }
     }
 
     // ---- Slash inserts + GIPHY picker (Phase 4 carryover) ----------------
@@ -2115,6 +2132,7 @@
             activeIndex = index;
             for (var i = 0; i < options.length; i++) {
                 options[i].setAttribute('aria-selected', i === index ? 'true' : 'false');
+                options[i].tabIndex = i === index ? 0 : -1;
             }
             var active = options[activeIndex];
             if (ownsPopup()) { ta.setAttribute('aria-activedescendant', active.id); }
@@ -2692,11 +2710,23 @@
             activeIndex = index;
             for (var i = 0; i < options.length; i++) {
                 options[i].setAttribute('aria-selected', i === index ? 'true' : 'false');
+                options[i].tabIndex = i === index ? 0 : -1;
             }
             var active = options[activeIndex];
             if (ownsPopup()) { ta.setAttribute('aria-activedescendant', active.id); }
             active.scrollIntoView({ block: 'nearest' });
         }
+        menu.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                highlight(activeIndex + (event.key === 'ArrowDown' ? 1 : -1));
+                options[activeIndex].focus();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                hide();
+                adapter.focus();
+            }
+        });
         function selectItem(item) {
             var state = activeState || currentReferenceState(adapter, ta);
             if (!state) { hide(); return; }

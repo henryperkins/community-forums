@@ -64,7 +64,7 @@ A single `Composer` component is mounted with a small **context config**; the in
 | Placeholder | "Start a new topic in #board…" | "Reply to {thread}…" / "Message #board…" | "Message @user…" |
 | Submit target | `POST /threads` (creates thread; first post = OP) | `POST /t/{id}/reply` | `POST /messages` (new conversation) · `POST /messages/{conversationId}` (reply) |
 | On success | Navigate to the new thread | Full navigation (optimistic insert **deferred** — ADR 0020) | Full navigation (optimistic insert **deferred** — ADR 0020) |
-| Who can use it | Members (board `post_min_role`); guests see join-bar | Members (thread not locked); guests see join-bar | Members; gated by recipient's "Allow DMs" + block list (USER.md §4.7) |
+| Who can use it | Members (board `post_min_role`); guests see join-bar | Members who can reply. Guests see “Log in to reply” after the posts on writable topics | Members; gated by recipient's "Allow DMs" + block list (USER.md §4.7) |
 | Context-scoped limits | Title required; board-level image/limit settings | Locked thread disables it | DM length cap; no thread-only affordances |
 
 Everything in §3–§13 applies to **all four** unless a row above says otherwise. The fourth mount, **Edit**, is the same shell remounted over an existing post/message (§9.6): submit label "Save changes", no wrapper additions, same feature surface.
@@ -126,6 +126,7 @@ A compact engraved formatting row sits inside the top of the composer box on des
 | Action bar end | Preview toggle, Send |
 
 - **Responsive overflow:** on narrow screens, and in the Inbox reading pane when it is a narrow column on a wide one, the formatting row keeps Bold, Italic, Bulleted list, and Link visible and tucks the other formatting commands behind the named **“More formatting”** (`＋`) overflow menu. Attach and Emoji remain in the action bar rather than the formatting overflow.
+- The identity beside the submit button reads **Posting as {display name}** until the member selects **Anonymous** on an eligible board. Then it reads **Posting anonymously** and replaces the identifying avatar. Conditional help explains that moderators can still see the name. Replies and new topics use the same rule, including after validation or draft recovery. The server enforces the selected board’s policy when the form posts.
 - **Active-state reflection:** toggling is idempotent (B on bold text un-bolds it).
 - Controls are real buttons (keyboard-focusable, labelled), not icon-only without `aria-label`.
 
@@ -311,7 +312,8 @@ Safety notes: the rich surface **never** stores HTML — Markdown only, rendered
 
 ## 13. Responsive & Mobile
 
-- **Reply / DM:** sticky to the bottom, sitting **above the software keyboard** (keyboard-aware inset); auto-grows to a max height, then scrolls.
+- On a full topic the compact reply dock opens on input. The expanded phone editor keeps the body, posting identity, and labeled **Reply** button in view. Formatting starts closed unless the member saved an open or closed preference. Formatting, Attach, Preview, and Minimize stay reachable. Minimize preserves text and identity.
+- On phones **Attach images** discloses the picker and per-image limit. Selected files, upload errors, validation errors, and draft recovery can expand the form. In viewports 480 CSS px high or shorter, and on phones with scripting off, the reply form stays in document flow.
 - **New Thread on mobile:** a **full-screen** composer (title + body), launched by the FAB (PRODUCT_DESIGN.md §6.1).
 - **Toolbar:** an essential set + a **“+”** overflow; tap targets ≥44px; formatting is toolbar-driven (no reliance on shortcuts).
 - **Send vs Enter on mobile:** soft-keyboard `Enter` inserts a newline; sending is the explicit button (override of the desktop Enter-to-send default).

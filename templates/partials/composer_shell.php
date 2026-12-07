@@ -7,7 +7,7 @@
  * body_value, submit_label.
  *
  * Optional: body_name, body_label, form_id, form_class, expanded, body_error,
- * body_error_focus, identity, allow_anonymous, anonymous_hidden, anonymous_checked,
+ * body_error_focus, identity, allow_anonymous, anonymous_checked,
  * anonymous_disclosure, no_draft, no_wysiwyg, thread_composer, wrapper_slot,
  * header_slot, below_input_slot, before_submit_slot, hidden_fields, draft_source.
  *
@@ -52,9 +52,8 @@ $shellBodyErrorFocus = (bool) ($body_error_focus ?? true);
 $shellIdentity = is_array($identity ?? null) ? $identity : null;
 $shellShowAvatars = (bool) ($shellIdentity['show_avatar'] ?? (isset($rail_avatars) && $rail_avatars instanceof \Closure ? $rail_avatars() : true));
 $shellAllowAnonymous = !empty($allow_anonymous);
-$shellAnonymousHidden = !empty($anonymous_hidden);
 $shellAnonymousChecked = !empty($anonymous_checked);
-$shellAnonymousDisclosure = (string) ($anonymous_disclosure ?? '');
+$shellAnonymousDisclosure = (string) ($anonymous_disclosure ?? 'Select Anonymous to hide your name from other members. Moderators can still see it.');
 $shellNoDraft = !empty($no_draft);
 $shellNoWysiwyg = !empty($no_wysiwyg);
 $shellThreadComposer = !empty($thread_composer);
@@ -119,14 +118,22 @@ $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
                     $shellIdentityAvatar = isset($shellIdentity['avatar_path']) && is_string($shellIdentity['avatar_path']) ? $shellIdentity['avatar_path'] : null;
                     $shellShowAvatar = !array_key_exists('show_avatar', $shellIdentity) || !empty($shellIdentity['show_avatar']);
                     ?>
-                    <span class="composer-identity" dir="auto">
-                        <?php if ($shellShowAvatar): ?><?= $this->partial('partials/monogram', ['name' => $shellIdentityName, 'username' => $shellIdentityUsername, 'avatar_path' => $shellIdentityAvatar]) ?><?php endif; ?>
-                        <span class="composer-identity-copy">as <strong><?= $e($shellIdentityName) ?></strong></span>
+                    <span class="composer-identity" dir="auto" aria-live="polite">
+                        <span class="composer-identity-named">
+                            <?php if ($shellShowAvatar): ?><?= $this->partial('partials/monogram', ['name' => $shellIdentityName, 'username' => $shellIdentityUsername, 'avatar_path' => $shellIdentityAvatar]) ?><?php endif; ?>
+                            <span class="composer-identity-copy"><?= $shellContext === 'dm' ? 'as' : 'Posting as' ?> <strong><?= $e($shellIdentityName) ?></strong></span>
+                        </span>
+                        <?php if ($shellAllowAnonymous): ?>
+                            <span class="composer-identity-masked">
+                                <?php if ($shellShowAvatar): ?><?= $this->partial('partials/monogram', ['name' => '?', 'username' => 'anonymous']) ?><?php endif; ?>
+                                <span>Posting anonymously</span>
+                            </span>
+                        <?php endif; ?>
                     </span>
                 <?php endif; ?>
                 <?php if ($shellAllowAnonymous): ?>
-                    <span class="composer-anonymous-chip" data-compose-anonymous<?= $shellAnonymousHidden ? ' hidden' : '' ?>>
-                        <input type="checkbox" id="<?= $e($shellAnonymousId) ?>" name="is_anonymous" value="1" aria-describedby="<?= $e($shellAnonymousDisclosureId) ?>"<?= $shellAnonymousChecked ? ' checked' : '' ?><?= $shellAnonymousHidden ? ' disabled' : '' ?>>
+                    <span class="composer-anonymous-chip" data-compose-anonymous>
+                        <input type="checkbox" id="<?= $e($shellAnonymousId) ?>" name="is_anonymous" value="1" aria-describedby="<?= $e($shellAnonymousDisclosureId) ?>"<?= $shellAnonymousChecked ? ' checked' : '' ?>>
                         <label for="<?= $e($shellAnonymousId) ?>">Anonymous</label>
                     </span>
                 <?php endif; ?>
@@ -144,7 +151,7 @@ $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
     <div class="composer-meta-row">
         <span class="composer-upload-hint" data-composer-upload-hint hidden>Up to <?= $e(\App\Support\UploadLimits::label($shellUploadMax)) ?> per image</span>
         <span class="composer-meta-draft" data-composer-draft-slot></span>
-        <?php if ($shellAllowAnonymous): ?><span class="composer-anonymous-disclosure" id="<?= $e($shellAnonymousDisclosureId) ?>" data-compose-anonymous<?= $shellAnonymousHidden ? ' hidden' : '' ?>><?= $e($shellAnonymousDisclosure) ?></span><?php endif; ?>
+        <?php if ($shellAllowAnonymous): ?><span class="composer-anonymous-disclosure" id="<?= $e($shellAnonymousDisclosureId) ?>" data-compose-anonymous><?= $e($shellAnonymousDisclosure) ?></span><?php endif; ?>
         <span class="composer-meta-count" data-composer-counter-slot></span>
     </div>
     <div data-composer-after-box></div>

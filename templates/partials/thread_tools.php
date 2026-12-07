@@ -21,6 +21,9 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
         <button type="button" class="topic-tools-close" data-topic-tools-close hidden aria-label="Close Topic tools"><?= $this->partial('partials/icon', ['name' => 'x']) ?></button>
     </header>
     <div class="topic-tools-body">
+        <?php if (!empty($topic_tool_sections['star'])): ?>
+            <button class="btn btn-secondary topic-tools-star" type="submit" form="topic-star-<?= (int) $thread['id'] ?>" aria-pressed="<?= $is_starred ? 'true' : 'false' ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?> <?= $is_starred ? 'Starred' : 'Star' ?></button>
+        <?php endif; ?>
         <?php if ($showWatch): ?>
         <details data-topic-tools-section="watch" open>
             <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span><?= $e(label_text((string) ($subscription['frequency'] ?? 'off'))) ?></span><?php endif; ?></summary>

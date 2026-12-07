@@ -47,14 +47,6 @@ $this->start('subheader_leading');
             <?php /* Label + value, ruled apart — the facts read as a register
                      rather than a run-on sentence, and each one names itself. */ ?>
             <dl class="board-identity-facts" aria-label="Board facts">
-                <div data-board-fact="topics">
-                    <dt>Topics</dt>
-                    <dd><?= $e(number_format($topicCount)) ?></dd>
-                </div>
-                <div data-board-fact="posts">
-                    <dt>Posts</dt>
-                    <dd><?= $e(number_format($postCount)) ?></dd>
-                </div>
                 <div data-board-fact="visibility">
                     <dt>Access</dt>
                     <dd><?= $accessWord ?></dd>
@@ -82,6 +74,13 @@ $this->start('subheader_leading');
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
+            <details class="board-details">
+                <summary>Board details</summary>
+                <p data-board-fact="posts"><?= $e(number_format($postCount)) ?> <?= $postCount === 1 ? 'post' : 'posts' ?></p>
+                <?php if (!empty($can_follow_board)): ?>
+                    <p>Following affects your discovery feed; it does not change this board's order.</p>
+                <?php endif; ?>
+            </details>
         </div>
     </header>
 
@@ -92,16 +91,11 @@ $this->start('subheader_leading');
     <div class="board-identity-sticky" aria-hidden="true">
         <div class="board-identity-condensed">
             <h2><span class="hash">#</span><?= $e($board['name']) ?></h2>
-            <span class="board-identity-condensed-facts"><?= $topicCount ?> <?= $topicCount === 1 ? 'topic' : 'topics' ?></span>
             <?php if (!empty($can_post)): ?>
                 <button class="btn btn-accent" type="button" tabindex="-1" hidden data-open-topic-composer aria-controls="new-topic"><span>New topic</span></button>
             <?php endif; ?>
         </div>
     </div>
-
-    <?php if (!empty($can_follow_board)): ?>
-        <p class="board-identity-follow-note">Following affects your discovery feed; it does not change this board's order.</p>
-    <?php endif; ?>
 
     <?php if ($archived): ?>
         <div class="joinbar joinbar-archived" data-archived-banner>This board is retired and read-only. You can still read and search its topics, but new topics and replies are closed.</div>
@@ -127,7 +121,7 @@ $this->start('subheader_leading');
         <header class="board-topics-heading">
             <div class="board-topics-heading-main">
                 <p class="eyebrow">Latest activity</p>
-                <h2 id="board-topics-heading">Topics</h2>
+                <h2 id="board-topics-heading">Topics <span data-board-fact="topics"><?= $e(number_format($topicCount)) ?></span></h2>
                 <p class="board-topics-order">Pinned first, then last post</p>
             </div>
             <div class="board-topics-heading-aside">
@@ -163,6 +157,7 @@ $this->start('subheader_leading');
                         'board' => $board,
                         'show_avatars' => $show_avatars ?? true,
                         'presentation' => 'board',
+                        'board_page' => $page,
                         'read_toggle' => $canMarkRead,
                         'return_to' => $returnTo,
                     ]) ?>

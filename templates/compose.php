@@ -73,9 +73,8 @@ $composeWrapper = function () use ($boards, $selected_board, $draft_board_missin
                 'show_avatar' => $show_avatars ?? true,
             ],
             'allow_anonymous' => $composeOffersAnonymous,
-            'anonymous_hidden' => !$composeAllowsAnonymous,
             'anonymous_checked' => $composeAllowsAnonymous && !empty($old['is_anonymous']),
-            'anonymous_disclosure' => 'Only takes effect on boards that allow it; your name stays visible to moderators.',
+            'anonymous_disclosure' => 'Select Anonymous on boards that allow it to hide your name from other members. Moderators can still see it.',
             'wrapper_slot' => $composeWrapper,
         ]) ?>
 

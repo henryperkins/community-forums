@@ -122,14 +122,31 @@ abstract class Controller
      * posts-per-page preference — the same pagination the thread render uses —
      * falling back to the site default for guests.
      */
-    protected function postLocation(int $threadId, string $slug, int $postId): string
+    protected function postLocation(int $threadId, string $slug, int $postId, array $query = []): string
     {
         $user = $this->currentUser();
         $perPage = $user !== null
             ? $this->container->get(PreferenceService::class)->postsPerPage($user->id())
             : (int) $this->config()->get('pagination.posts_per_page', 20);
         $page = $this->container->get(PostRepository::class)->pageOfPost($threadId, $postId, $perPage);
-        return '/t/' . $threadId . '-' . $slug . ($page > 1 ? '?page=' . $page : '') . '#p' . $postId;
+        if ($page > 1) {
+            $query = ['page' => $page] + $query;
+        }
+        return '/t/' . $threadId . '-' . $slug . ($query ? '?' . http_build_query($query) : '') . '#p' . $postId;
+    }
+
+    /** @return array{from_board: int, board_page: int}|array{} */
+    protected function boardOrigin(Request $request, int $boardId): array
+    {
+        $source = $request->isPost() ? $request->post(...) : $request->query(...);
+        $from = $source('from_board');
+        $page = $source('board_page');
+        if (!(is_int($from) || is_string($from)) || (string) $from !== (string) $boardId
+            || !(is_int($page) || is_string($page)) || !ctype_digit((string) $page)) {
+            return [];
+        }
+        $page = filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $page === false ? [] : ['from_board' => $boardId, 'board_page' => $page];
     }
 
     protected function discardServerDraftFor(User $user, string $contextKey): void

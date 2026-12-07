@@ -56,7 +56,6 @@ $newThreadBeforeSubmit = function (): void {
     ],
     'allow_anonymous' => !empty($board['allow_anonymous']),
     'anonymous_checked' => !empty($old['is_anonymous']),
-    'anonymous_disclosure' => 'Your name is hidden from other members; moderators can still see it.',
     'wrapper_slot' => $newThreadWrapper,
     'header_slot' => $newThreadHeader,
     'before_submit_slot' => $newThreadBeforeSubmit,
