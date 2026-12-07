@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Core;
 
+use App\Repository\SettingRepository;
 use App\Repository\TagRepository;
 use App\Repository\ThreadUserRepository;
 use Tests\Support\TestCase;
@@ -104,15 +105,19 @@ final class AppTopicRowConsolidationTest extends TestCase
     {
         [$viewer, $starred] = $this->starredTopicFor('row_facts_viewer', 'row-facts', 'A decided topic');
         $id = (int) $starred['thread_id'];
-        $this->db->run("UPDATE threads SET status = 'decision_made' WHERE id = ?", [$id]);
+        $replyId = $this->posting()->reply($this->userEntity($viewer), $id, ['body' => 'Use the shared decision.']);
+        $this->actingAs($this->users()->findByUsername('topic_row_admin'));
+        $this->assertRedirectContains($this->post('/posts/' . $replyId . '/accept'), '/t/' . $id);
+        $this->assertRedirectContains($this->post('/t/' . $id . '/status', ['status' => 'decision_made']), '/t/' . $id);
+        self::assertSame($replyId, (int) $this->threads()->find($id)['accepted_answer_post_id']);
         $tags = new TagRepository($this->db);
         $tagId = $tags->create('row-facts', 'Row facts', null, (int) $viewer['id']);
         $tags->setForThread($id, [$tagId], (int) $viewer['id']);
         $this->actingAs($viewer);
 
         $surfaces = [
-            'list' => $this->get('/tags/row-facts')->body(),
-            'discussions' => $this->get('/discussions')->body(),
+            'list' => $this->get('/tags/row-facts', ['sort' => 'solved'])->body(),
+            'discussions' => $this->get('/discussions', ['sort' => 'solved'])->body(),
             'index' => $this->get('/c/row-facts')->body(),
             'queue' => $this->get('/inbox', ['scope' => 'starred', 'order' => 'active'])->body(),
         ];
@@ -122,6 +127,12 @@ final class AppTopicRowConsolidationTest extends TestCase
             // Last activity is elapsed time on the page and the exact instant on the element.
             self::assertMatchesRegularExpression('~<time datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|\+00:00)" title="[^"]+ UTC">[^<]+</time>~', $html, $surface);
         }
+
+        (new SettingRepository($this->db))->set('features', ['topic_workflow' => false]);
+        $discovery = $this->get('/discussions', ['sort' => 'solved'])->body();
+        self::assertStringContainsString('data-discussion-id="' . $id . '"', $discovery);
+        self::assertStringContainsString('class="chip chip-solved">Solved</span>', $discovery);
+        self::assertStringNotContainsString('chip-decision_made', $discovery);
     }
 
     public function test_board_favourites_draw_the_same_star(): void
