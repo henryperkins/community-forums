@@ -27,6 +27,17 @@ final class BoardRepository
     {
     }
 
+    public function readableLabelsForIds(array $ids, array $scope): array
+    {
+        if ($ids === []) { return []; }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $access = NotificationEligibility::board($scope);
+        return $this->db->fetchAll(
+            "SELECT b.id, b.slug, b.name FROM boards b WHERE ($access) AND b.id IN ($placeholders)
+             ORDER BY b.name, b.id", $ids,
+        );
+    }
+
     /** @return array<int,array<string,mixed>> all boards, category+position ordered */
     public function allOrdered(): array
     {

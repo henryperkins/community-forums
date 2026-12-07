@@ -34,14 +34,38 @@ $this->start('feed_view_controls');
 <div class="read-main read-pad feed">
     <header class="board-header">
         <?php if ($current_user === null): ?><h1><?= $e($feedHeading) ?></h1><?php endif; ?>
-        <p class="muted"><?= isset($saved_feed) ? 'Recent visible activity from your saved board selection.' : (($feed_view ?? 'following') === 'latest' ? 'Recent visible community activity.' : (!empty($expanded_feeds) ? 'Recent activity from people, boards, and tags you follow.' : 'Recent activity from people you follow.')) ?></p>
+        <?php if (isset($saved_feed)): ?>
+            <p class="muted"><?= $has_tag_filter ? 'Recent activity in topics matching all selected tags.' : 'Recent visible activity from your saved board selection.' ?></p>
+            <?php if ($filter_boards !== []): ?>
+                <div class="discussion-related"><h2>Boards</h2><ul>
+                    <?php foreach ($filter_boards as $board): ?>
+                        <li><a class="discussion-related-tag" href="/c/<?= $e(rawurlencode($board['slug'])) ?>"><?= $e($board['name']) ?></a></li>
+                    <?php endforeach; ?>
+                </ul></div>
+            <?php endif; ?>
+            <?php if ($filter_tags !== []): ?>
+                <div class="discussion-related"><h2>Tags</h2><ul>
+                    <?php foreach ($filter_tags as $tag): ?>
+                        <li><a class="discussion-related-tag" href="/tags/<?= $e(rawurlencode($tag['slug'])) ?>"><?= $e($tag['name']) ?></a></li>
+                    <?php endforeach; ?>
+                </ul></div>
+            <?php endif; ?>
+        <?php else: ?>
+            <p class="muted"><?= ($feed_view ?? 'following') === 'latest' ? 'Recent visible community activity.' : (!empty($expanded_feeds) ? 'Recent activity from people, boards, and tags you follow.' : 'Recent activity from people you follow.') ?></p>
+        <?php endif; ?>
     </header>
     <?php if ($current_user === null): ?>
         <?php if (isset($saved_feed)): ?><p><?= $this->block('feed_view_controls') ?></p><?php else: ?><?= $this->block('feed_view_controls') ?><?php endif; ?>
     <?php endif; ?>
 
     <?php if (empty($items)): ?>
-        <p class="muted empty"><?= isset($saved_feed) ? (!empty($unavailable) ? 'This saved feed is unavailable. Update its filter in board settings.' : 'No visible activity in this saved feed.') : (!empty($expanded_feeds) ? 'Nothing here yet. Follow people, boards, or tags to shape this feed.' : 'Nothing here yet. Follow people to shape this feed.') ?></p>
+        <?php if (!empty($tags_disabled)): ?>
+            <p class="muted empty">Tags are disabled. This saved feed has no activity while tags are off.</p>
+        <?php elseif (!empty($unavailable_tag_count)): ?>
+            <p class="muted empty"><?= $unavailable_tag_count === 1 ? 'One selected tag is unavailable.' : (int) $unavailable_tag_count . ' selected tags are unavailable.' ?> Update this feed in board settings.</p>
+        <?php else: ?>
+            <p class="muted empty"><?= isset($saved_feed) ? (!empty($unavailable) ? 'This saved feed is unavailable. Update its filter in board settings.' : 'No visible activity in this saved feed.') : (!empty($expanded_feeds) ? 'Nothing here yet. Follow people, boards, or tags to shape this feed.' : 'Nothing here yet. Follow people to shape this feed.') ?></p>
+        <?php endif; ?>
     <?php else: ?>
         <ul class="feed-list">
             <?php foreach ($items as $it): ?>

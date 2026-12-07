@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Core\Database;
+use App\Domain\User;
 use App\Repository\BlockRepository;
 use App\Repository\BoardMemberRepository;
 use App\Repository\FollowRepository;
+use App\Repository\NotificationEligibility;
+use App\Repository\TagRepository;
+use App\Support\SavedFeedFilter;
 
 /** Query-time Following and Latest feeds. No fan-out storage. */
 final class FeedService
@@ -110,36 +114,31 @@ final class FeedService
         return $this->recent($userId, $page, $perPage, []);
     }
 
-    public function forSavedFeed(\App\Domain\User $viewer, array $filter, int $page = 1, int $perPage = 20): array
+    public function forSavedFeed(User $viewer, array $filter, int $page = 1, int $perPage = 20): array
     {
-        if (!\App\Support\SavedFeedFilter::valid($filter)) {
-            return ['items' => [], 'page' => max(1, $page), 'has_more' => false];
+        $empty = ['items' => [], 'page' => max(1, $page), 'has_more' => false];
+        if (!SavedFeedFilter::valid($filter)) { return $empty; }
+        $tagIds = SavedFeedFilter::tagIds($filter);
+        if ($filter['board_ids'] === [] && $tagIds === []) {
+            return $this->latest($viewer->id(), $page, $perPage);
         }
-        return $this->recent($viewer->id(), $page, $perPage, $filter['board_ids'],
-            $filter['board_ids'] === [] ? null : $this->visibility->scope($viewer, true));
+        $scope = $this->visibility->scope($viewer, true);
+        if ($tagIds !== [] && empty($scope['features']['tags'])) { return $empty; }
+        return $this->recent($viewer->id(), $page, $perPage, $filter['board_ids'], $scope, $tagIds);
     }
 
-    private function recent(int $userId, int $page, int $perPage, array $selectedIds, ?array $readScope = null): array
+    private function recent(int $userId, int $page, int $perPage, array $selectedIds, ?array $readScope = null, array $tagIds = []): array
     {
         $page = max(1, $page);
         $perPage = max(1, min(100, $perPage));
-        $memberBoardIds = $readScope === null ? $this->members->boardIdsFor($userId) : [];
-        $params = [$userId, $userId];
-
-        $boardClause = "b.visibility = 'public'";
-        if ($memberBoardIds !== []) {
-            $mPlace = implode(',', array_fill(0, count($memberBoardIds), '?'));
-            $boardClause = "(b.visibility = 'public' OR (b.visibility = 'private' AND b.id IN ($mPlace)))";
-            $params = array_merge($params, $memberBoardIds);
+        [$tagClause, $params] = TagRepository::threadTagPredicate($tagIds, 'feed_tag');
+        if ($selectedIds === []) {
+            $boardClause = NotificationEligibility::latestBoard($userId);
+        } else {
+            $boardClause = NotificationEligibility::board($readScope)
+                . ' AND b.id IN (' . implode(',', $selectedIds) . ')'; // Positive ints validated by SavedFeedFilter.
         }
-
-        if ($readScope !== null) {
-            $boardClause = \App\Repository\NotificationEligibility::board($readScope);
-        }
-        if ($selectedIds !== []) {
-            $boardClause = '(' . $boardClause . ') AND b.id IN (' . implode(',', array_fill(0, count($selectedIds), '?')) . ')';
-            $params = array_merge($params, $selectedIds);
-        }
+        $blocks = NotificationEligibility::unblocked((string) $userId, 'p.user_id');
 
         $offset = ($page - 1) * $perPage;
         $limit = $perPage + 1;
@@ -154,10 +153,7 @@ final class FeedService
              JOIN users u ON u.id = p.user_id
              WHERE p.is_deleted = 0 AND p.is_pending = 0 AND p.is_anonymous = 0
                AND t.is_deleted = 0 AND t.is_pending = 0
-               AND NOT EXISTS (SELECT 1 FROM blocks bl
-                               WHERE (bl.user_id = ? AND bl.blocked_user_id = p.user_id)
-                                  OR (bl.user_id = p.user_id AND bl.blocked_user_id = ?))
-               AND ($boardClause)
+               AND $blocks AND ($boardClause) AND ($tagClause)
              ORDER BY p.created_at DESC, p.id DESC
              LIMIT " . $limit . ' OFFSET ' . $offset,
             $params,

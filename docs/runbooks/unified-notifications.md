@@ -32,7 +32,12 @@ or to bulk requeue suppressed jobs.
 ## Delivery behavior
 
 Digest scheduling records a fixed UTC window, source IDs/filters, and a maximum
-post ID. It commits the outbox row and scheduling watermark together before
+post ID. Each tagged saved source also records the exact post IDs eligible
+for that source. A disabled tag feature or unavailable tag excludes the source
+at scheduling time. Delivery rechecks the queued IDs against current tag
+assignments, board access, filter selections and subscription preferences.
+Anonymous posts are excluded from saved and subscription digest sources.
+The scheduler commits the outbox row and scheduling watermark together before
 checking transport readiness. Payloads contain no rendered private titles or
 message bodies. NULL/empty timezones use UTC; an invalid timezone increments
 `invalid_timezone` without consuming the window. A scheduler run at or after
@@ -95,6 +100,12 @@ retries are not an exactly-once delivery guarantee.
   those board IDs. Disabled/deleted sources
   do not reappear in a queued digest retry; overlapping eligible sources are
   deduplicated.
+- A tag merge preserves the retired ID in existing saved feeds. An owner can
+  remove or replace an unavailable tag in Boards settings. The version 1 digest
+  payload and JSON filter use the existing schema. Rolling back the binary
+  makes a tagged filter unavailable and a queued tagged payload fail with
+  `invalid_digest_payload`. Board-only filters keep their original encoding.
+  [Decision](../adr/0064-tag-saved-feeds-and-digests.md)
 - An invalid TOTP confirmation retains pending enrollment. Reloading does not
   disclose the setup secret; explicit restart requires reauthentication.
 - Avatar upload/removal preserves the ordinary profile draft. Those fields are

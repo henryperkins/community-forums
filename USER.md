@@ -243,6 +243,16 @@ feed into All boards. Invalid stored filters remain unavailable. Digest retries
 intersect the original and current selections and honor current delivery
 preferences; changing a filter cannot add previously unqueued activity.
 
+Members can choose **Save as feed** on a filtered Discussions list or a tag
+page to open Boards settings with the tags and a suggested name filled in.
+A feed matches topics with every selected tag, up to five. The board picker
+can narrow that selection further. At least one explicitly chosen board must
+support tags. A hidden, disabled or merged tag appears as **Unavailable tag**
+in the editor. Its feed stays empty until the tag is available or the owner
+edits the selection. The daily digest excludes anonymous posts and limits
+each tagged source to posts eligible when the digest was scheduled.
+See [ADR 0064](docs/adr/0064-tag-saved-feeds-and-digests.md).
+
 **On a board page**, the member also controls their own read state directly:
 
 - The **gutter marker** on each row toggles that topic between read and unread

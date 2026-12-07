@@ -92,6 +92,33 @@ final class TagRepository
         );
     }
 
+    /** @return list<array{id:int,slug:string,name:string}> */
+    public function publicLabelsForIds(array $ids): array
+    {
+        if ($ids === []) { return []; }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        return $this->db->fetchAll(
+            "SELECT id, slug, name FROM tags WHERE is_enabled = 1 AND visibility = 'public'
+             AND id IN ($placeholders) ORDER BY name, id", $ids,
+        );
+    }
+
+    /** Intersection on threads t and boards b. The binding prefix is supplied by the query builder. */
+    public static function threadTagPredicate(array $tagIds, string $prefix): array
+    {
+        if ($tagIds === []) { return ['1 = 1', []]; }
+        $clauses = ['b.tags_enabled = 1'];
+        $params = [];
+        foreach (array_values($tagIds) as $i => $id) {
+            $key = $prefix . $i;
+            $clauses[] = "EXISTS (SELECT 1 FROM thread_tags tt JOIN tags tg ON tg.id = tt.tag_id
+                          WHERE tt.thread_id = t.id AND tt.tag_id = :$key
+                            AND tg.is_enabled = 1 AND tg.visibility = 'public')";
+            $params[$key] = $id;
+        }
+        return [implode(' AND ', $clauses), $params];
+    }
+
     /** @return array<int,array<string,mixed>> */
     public function catalogForViewer(int $viewerId, bool $isAdmin, string $query = '', ?int $limit = null): array
     {

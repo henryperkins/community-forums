@@ -40,6 +40,9 @@ $discussionUrl = static fn (array $slugs): string => TagFilter::url('/discussion
         <?php $searchContext = count($active_tags) > 2 ? 'these ' . count($active_tags) . ' tags' : implode(', ', array_column($active_tags, 'name')); ?>
         <a class="discussion-search" href="<?= $e($search_href) ?>">Search within <?= $e($searchContext) ?></a>
     <?php endif; ?>
+    <?php if ($save_feed_href !== null): ?>
+        <a class="discussion-search" href="<?= $e($save_feed_href) ?>">Save as feed</a>
+    <?php endif; ?>
 </div>
 <?php if ($related_tags !== []): ?>
     <nav class="discussion-related" aria-labelledby="discussion-related-heading">

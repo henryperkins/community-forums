@@ -7,6 +7,13 @@ namespace App\Repository;
 /** SQL fragments shared by notification, subscription and delivery selection. */
 final class NotificationEligibility
 {
+    /** Latest and saved All boards require private-board membership for every role. */
+    public static function latestBoard(int $userId): string
+    {
+        return "(b.visibility = 'public' OR (b.visibility = 'private' AND EXISTS
+            (SELECT 1 FROM board_members bm WHERE bm.board_id = b.id AND bm.user_id = $userId)))";
+    }
+
     public static function board(array $scope, string $alias = 'b'): string
     {
         if (!empty($scope['is_admin'])) {

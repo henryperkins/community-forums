@@ -3,6 +3,11 @@
 declare(strict_types=1);
 namespace Tests\Integration\Core;
 
+use App\Repository\BlockRepository;
+use App\Repository\BoardMemberRepository;
+use App\Repository\SettingRepository;
+use App\Repository\TagRepository;
+use App\Support\SavedFeedFilter;
 use Tests\Support\TestCase;
 
 final class AppSavedFeedReadTest extends TestCase
@@ -32,6 +37,117 @@ final class AppSavedFeedReadTest extends TestCase
         $this->assertRedirect($this->post('/settings/saved-feeds/' . $id . '/delete'));
         $this->assertStatus(404, $this->get('/feeds/saved/' . $id));
         self::assertNotNull($this->db->fetch('SELECT id FROM threads WHERE id = ?', [$f['thread']['thread_id']]));
+    }
+
+    private function taggedFixture(): array
+    {
+        $f = $this->fixture();
+        $tags = new TagRepository($this->db);
+        $actor = (int) $f['author']['id'];
+        $a = $tags->create('r3-keys', 'Keyboard testing', null, $actor);
+        $b = $tags->create('r3-access', 'Accessible navigation', null, $actor);
+        $tags->setForThread((int) $f['thread']['thread_id'], [$a, $b], $actor);
+        $tags->setForThread((int) $f['other']['thread_id'], [$a], $actor);
+        $this->db->run('UPDATE saved_feed_filters SET filter_json=? WHERE id=?', [SavedFeedFilter::encode([], [$a, $b]), $f['id']]);
+        return $f + ['a' => $a, 'b' => $b, 'path' => '/feeds/saved/' . $f['id']];
+    }
+
+    public function test_tag_intersection_obeys_discovery_selected_board_access_and_live_membership(): void
+    {
+        $f = $this->taggedFixture();
+        $path = $f['path'];
+        $board = (int) $f['board']['id'];
+        $user = (int) $f['user']['id'];
+        $members = new BoardMemberRepository($this->db);
+        $page = $this->get($path);
+        $this->assertSeeText($page, 'Selected visible topic');
+        $this->assertDontSeeText($page, 'Unrelated public topic');
+        $this->assertSeeText($page, 'href="/tags/r3-access"');
+        $this->assertSeeText($page, 'href="/tags/r3-keys"');
+        $this->db->run("UPDATE boards SET visibility='private' WHERE id=?", [$board]);
+        $this->assertDontSeeText($this->get($path), 'Selected visible topic');
+        $members->add($board, $user, null);
+        $this->assertSeeText($this->get($path), 'Selected visible topic');
+        $members->remove($board, $user);
+        $this->assertDontSeeText($this->get($path), 'Selected visible topic');
+        $this->db->run("UPDATE users SET role='admin' WHERE id=?", [$user]);
+        $this->assertDontSeeText($this->get($path), 'Selected visible topic');
+        $this->db->run("UPDATE boards SET visibility='hidden' WHERE id=?", [$board]);
+        $this->assertDontSeeText($this->get($path), 'Selected visible topic');
+        $this->db->run('UPDATE saved_feed_filters SET filter_json=? WHERE id=?', [SavedFeedFilter::encode([$board], [$f['a'], $f['b']]), $f['id']]);
+        $this->assertSeeText($this->get($path), 'Selected visible topic');
+        $this->db->run('UPDATE boards SET tags_enabled=0 WHERE id=?', [$board]);
+        $page = $this->get($path);
+        $this->assertDontSeeText($page, 'Selected visible topic');
+        $this->assertDontSeeText($page, 'Unrelated public topic');
+    }
+
+    public function test_unavailable_tag_names_do_not_leak_and_merged_ids_stay_selected(): void
+    {
+        $f = $this->taggedFixture();
+        $tags = new TagRepository($this->db);
+        $flags = new SettingRepository($this->db);
+        $flags->set('features', ['tags' => false]);
+        $page = $this->get($f['path']);
+        $this->assertSeeText($page, 'Tags are disabled');
+        $this->assertDontSeeText($page, 'Selected visible topic');
+        $this->assertDontSeeText($page, 'Keyboard testing');
+        $flags->set('features', ['tags' => true]);
+        $this->db->run("UPDATE tags SET visibility='hidden' WHERE id=?", [$f['b']]);
+        $page = $this->get($f['path']);
+        $this->assertSeeText($page, 'One selected tag is unavailable.');
+        $this->assertSeeText($page, 'Keyboard testing');
+        $this->assertDontSeeText($page, 'Accessible navigation');
+        $this->assertDontSeeText($page, 'Selected visible topic');
+        $this->db->run("UPDATE tags SET visibility='public' WHERE id=?", [$f['b']]);
+        $tags->mergeInto($f['b'], $f['a']);
+        $page = $this->get($f['path']);
+        $this->assertSeeText($page, 'One selected tag is unavailable.');
+        $this->assertDontSeeText($page, 'Selected visible topic');
+        $this->assertDontSeeText($page, 'Unrelated public topic');
+        $saved = SavedFeedFilter::parse($this->db->fetchValue('SELECT filter_json FROM saved_feed_filters WHERE id=?', [$f['id']]));
+        self::assertSame([$f['a'], $f['b']], SavedFeedFilter::tagIds($saved));
+    }
+
+    public function test_matching_tags_cannot_include_anonymous_pending_deleted_or_blocked_activity(): void
+    {
+        $f = $this->taggedFixture();
+        $id = $f['thread']['thread_id'];
+        foreach (['is_anonymous', 'is_pending', 'is_deleted'] as $column) {
+            $this->db->run("UPDATE posts SET $column=1 WHERE thread_id=?", [$id]);
+            $this->assertDontSeeText($this->get($f['path']), 'Selected visible topic');
+            $this->db->run("UPDATE posts SET $column=0 WHERE thread_id=?", [$id]);
+        }
+        foreach (['is_pending', 'is_deleted'] as $column) {
+            $this->db->run("UPDATE threads SET $column=1 WHERE id=?", [$id]);
+            $this->assertDontSeeText($this->get($f['path']), 'Selected visible topic');
+            $this->db->run("UPDATE threads SET $column=0 WHERE id=?", [$id]);
+        }
+        $blocks = new BlockRepository($this->db);
+        $viewer = (int) $f['user']['id'];
+        $author = (int) $f['author']['id'];
+        foreach ([[$viewer, $author], [$author, $viewer]] as [$from, $to]) {
+            $blocks->block($from, $to);
+            $this->assertDontSeeText($this->get($f['path']), 'Selected visible topic');
+            $blocks->unblock($from, $to);
+        }
+        $this->assertSeeText($this->get($f['path']), 'Selected visible topic');
+    }
+
+    public function test_save_as_feed_bridge_uses_canonical_filters_and_both_feature_gates(): void
+    {
+        $this->taggedFixture();
+        $this->assertSeeText($this->get('/tags/r3-keys'), '/settings/boards?tag=r3-keys#saved-feeds-create');
+        $this->assertSeeText($this->get('/discussions', ['tags' => 'r3-access,r3-keys']), '/settings/boards?tags=r3-access,r3-keys#saved-feeds-create');
+        $this->assertDontSeeText($this->get('/discussions'), 'Save as feed');
+        $flags = new SettingRepository($this->db);
+        $flags->set('features', ['saved_feeds' => false]);
+        $this->assertDontSeeText($this->get('/tags/r3-keys'), 'Save as feed');
+        $flags->set('features', ['tags' => false]);
+        $this->assertStatus(404, $this->get('/tags/r3-keys'));
+        $flags->set('features', ['tags' => true, 'saved_feeds' => true]);
+        $this->logoutClient();
+        $this->assertDontSeeText($this->get('/tags/r3-keys'), 'Save as feed');
     }
 
     public function test_selected_revoked_and_corrupt_filters_never_expand_to_all_boards(): void

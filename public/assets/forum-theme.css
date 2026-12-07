@@ -328,6 +328,20 @@ textarea { max-inline-size: 100%; resize: vertical; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 
+.saved-feed-tags {
+    flex: 0 0 100%; grid-column: 1 / -1; min-inline-size: 0; margin: 0; padding: 0; border: 0;
+}
+.saved-feed-tags legend { padding: 0; font-weight: var(--weight-semibold); }
+.saved-feed-card .org-items { min-inline-size: 0; overflow-wrap: anywhere; }
+.saved-feed-tag-options {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    column-gap: var(--space-3); margin-block-start: var(--space-1);
+}
+.saved-feed-tag-options label {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+    gap: var(--space-2); min-block-size: 44px; overflow-wrap: anywhere; cursor: pointer;
+}
+
 /* Member navigation retains route semantics, account state and mobile drawer. */
 .forum-bar { min-height: 72px; background: var(--surface-raised); backdrop-filter: none; column-gap: 1rem; }
 .forum-bar-wordmark { font-size: 1.125rem; font-weight: 700; letter-spacing: -.015em; }

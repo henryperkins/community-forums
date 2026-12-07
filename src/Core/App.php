@@ -1455,6 +1455,7 @@ final class App
         $c->bind(\App\Repository\BoardFolderRepository::class, fn (Container $c) => new \App\Repository\BoardFolderRepository($c->get(Database::class)));
         $c->bind(\App\Service\SavedFeedService::class, fn (Container $c) => new \App\Service\SavedFeedService(
             $c->get(\App\Repository\SavedFeedRepository::class), $c->get(FeedService::class), $c->get(FeatureFlags::class),
+            $c->get(BoardRepository::class), $c->get(TagRepository::class), $c->get(NotificationVisibilityService::class),
         ));
         $c->bind(PersonalOrganizationService::class, fn (Container $c) => new PersonalOrganizationService(
             $c->get(Database::class),
@@ -1466,6 +1467,8 @@ final class App
             $c->get(\App\Repository\SavedFeedRepository::class),
             $c->get(\App\Repository\BoardFolderRepository::class),
             $c->get(WriteGate::class),
+            $c->get(TagRepository::class),
+            $c->get(FeatureFlags::class),
         ));
         $c->bind(SinceLastReadContextService::class, fn (Container $c) => new SinceLastReadContextService(
             $c->get(Database::class),

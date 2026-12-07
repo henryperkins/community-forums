@@ -77,6 +77,8 @@ final class DiscussionController extends Controller
             'tag' => $tag, 'sort' => $sort, 'sorts' => self::SORTS, 'path' => $path, 'query' => $query,
             'active_tags' => $filter->tags, 'filter_tags' => $choices, 'origin' => $origin,
             'search_href' => $filterQuery !== [] && $flags->enabled('search') ? TagFilter::url('/search', $filterQuery) : null,
+            'save_feed_href' => $user !== null && $filterQuery !== [] && $flags->enabled('saved_feeds')
+                ? TagFilter::url('/settings/boards', $filterQuery) . '#saved-feeds-create' : null,
         ];
         return $this->view($tagDetail ? 'tags/show' : 'discussions', [
             'listing' => $listing, 'tag' => $tag,
