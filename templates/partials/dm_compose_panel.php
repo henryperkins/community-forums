@@ -20,14 +20,14 @@ $dmDialogWrapper = function () use ($dmAllowGroups, $dmDialogInstance, $dmCompos
     ?></div><?php
 };
 $dmDialogBeforeSubmit = function (): void {
-    ?><a class="btn btn-ghost" href="/messages" data-close-compose>Cancel</a><?php
+    ?><a class="btn btn-ghost" href="/messages" data-close-compose tabindex="0">Cancel</a><?php
 };
 ?>
 <div class="dm-compose-panel" data-dm-compose<?= empty($dmCompose['open']) ? ' hidden' : '' ?>>
     <div class="dm-dialog" aria-labelledby="dm-compose-title">
         <div class="dm-dialog-head">
             <div><span class="eyebrow">Private conversation</span><h2 id="dm-compose-title">New message</h2></div>
-            <a href="/messages" class="dm-dialog-close" data-close-compose aria-label="Close"><?= $this->partial('partials/icon', ['name' => 'x']) ?></a>
+            <a href="/messages" class="dm-dialog-close" data-close-compose tabindex="0" aria-label="Close"><?= $this->partial('partials/icon', ['name' => 'x']) ?></a>
         </div>
         <?= $this->partial('partials/composer_shell', [
             'action' => '/messages',
