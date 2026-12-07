@@ -25,7 +25,7 @@ async function capture(page: Page, name: string) {
 test.describe('390 px without JavaScript', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
 
-  test('follows a board subject, narrows, searches and starts a topic with both tags', async ({ page }) => {
+  test('follows a board subject, searches the intersection, and publishes after a six-tag retry', async ({ page }) => {
     await page.goto('/c/general');
     const row = page.locator('.thread-row-board').filter({ has: page.getByRole('link', { name: topic, exact: true }) });
     const links = row.locator('.board-topic-tags a');
@@ -75,8 +75,24 @@ test.describe('390 px without JavaScript', () => {
     await expect(composer.locator('input[name="tag_ids[]"]:checked')).toHaveCount(2);
     await composer.locator('fieldset[data-composer-tags]').scrollIntoViewIfNeeded();
     await capture(page, 'composer-prefill-390');
-    await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'Cancel', exact: true })).toHaveAttribute('href', intersection);
+    const title = 'Keyboard workshop ' + Date.now();
+    await composer.locator('[name=title]').fill(title);
+    await composer.locator('[name=body]').fill('Notes from testing the two keyboard navigation topics.');
+    const extra = ['Ergonomics', 'Keycaps', 'Layouts', 'Shortcuts'];
+    for (const name of extra) await composer.getByRole('checkbox', { name, exact: true }).check();
+    const rejection = page.waitForResponse(response => new URL(response.url()).pathname === '/threads' && response.request().method() === 'POST');
+    await composer.getByRole('button', { name: 'Create topic' }).click();
+    expect((await rejection).status()).toBe(422);
+    await expect(composer.getByText('Remove one tag to create this topic.')).toBeVisible();
+    await expect(composer.locator('[name=title]')).toHaveValue(title);
+    await expect(composer.locator('input[name="tag_ids[]"]:checked')).toHaveCount(6);
+    for (const name of extra) await composer.getByRole('checkbox', { name, exact: true }).uncheck();
+    await composer.getByRole('button', { name: 'Create topic' }).click();
+    await expect(page.locator('.thread-study-tags a')).toHaveText(['Accessibility', 'Keyboards']);
+    await page.getByRole('link', { name: 'Back to Discussions' }).click();
     await expect(page.locator('.discussion-chip')).toHaveCount(2);
+    await expect(page.locator('.discussion-title:target')).toHaveText(title);
   });
 });
 
