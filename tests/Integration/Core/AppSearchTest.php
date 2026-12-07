@@ -98,15 +98,20 @@ final class AppSearchTest extends TestCase
             $repo->setForThread($id, $kind === 'one' ? [$one] : [$one, $two], (int) $admin['id']);
             if ($kind === 'disabled') { $this->db->run('UPDATE boards SET tags_enabled = 0 WHERE id = ?', [$board['id']]); }
         }
-        foreach (['Astrometry', ''] as $term) {
-            $query = new SearchQuery($term, tagIds: [$one, $two], tagSlugs: ['orbit', 'planet']);
-            $matches = $this->service()->search($query, $this->userEntity($admin));
-            self::assertCount(2, $matches);
-            self::assertSame([$ids['both']], array_values(array_unique(array_column($matches, 'thread_id'))));
-            self::assertEqualsCanonicalizing(['post', 'thread'], array_column($matches, 'type'));
-        }
+        $query = new SearchQuery('Astrometry', tagIds: [$one, $two], tagSlugs: ['orbit', 'planet']);
+        $matches = $this->service()->search($query, $this->userEntity($admin));
+        self::assertCount(2, $matches);
+        self::assertSame([$ids['both']], array_values(array_unique(array_column($matches, 'thread_id'))));
+        self::assertEqualsCanonicalizing(['post', 'thread'], array_column($matches, 'type'));
+        self::assertSame([], $this->service()->search(new SearchQuery('', tagIds: [$one]), null));
         $this->assertRedirectContains($this->get('/search', ['tag' => 'planet', 'tags' => 'orbit', 'scope' => 'replies']), 'tags=orbit,planet');
-        $page = $this->get('/search', ['q' => '', 'tags' => 'orbit,planet', 'scope' => 'replies']);
+        $ready = $this->get('/search', ['tags' => 'orbit,planet']);
+        $this->assertSeeText($ready, 'Remove Orbit');
+        $this->assertDontSeeText($ready, 'Astrometry both');
+        $this->assertDontSeeText($ready, 'Enter a search phrase.');
+        $short = $this->get('/search', ['q' => 'ab', 'tag' => 'planet']);
+        $this->assertSeeText($short, 'Search phrases must be at least 3 characters.');
+        $page = $this->get('/search', ['q' => 'Astrometry', 'tags' => 'orbit,planet', 'scope' => 'replies']);
         $this->assertSeeText($page, 'Astrometry both');
         $this->assertDontSeeText($page, 'Astrometry one');
         $this->assertStatus(404, $this->get('/search', ['tag' => 'unknown']));

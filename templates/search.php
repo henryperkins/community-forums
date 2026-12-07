@@ -53,7 +53,6 @@ $slugs = array_column($active_tags, 'slug');
                        placeholder="A phrase, a title, a member…" autofocus>
                 <button class="btn" type="submit">Search</button>
             </div>
-            <?php if ($search_query->page > 1): ?><input type="hidden" name="page" value="<?= $search_query->page ?>"><?php endif; ?>
             <input type="hidden" name="scope" value="<?= $e($scope) ?>">
             <input type="hidden" name="order" value="<?= $e($order) ?>">
             <?php if ($active_tags): ?>
@@ -61,7 +60,7 @@ $slugs = array_column($active_tags, 'slug');
                 <div class="chip-row" aria-label="Active tags">
                     <?php foreach ($active_tags as $tag): ?>
                         <?php $remaining = array_values(array_diff($slugs, [$tag['slug']])); ?>
-                        <a class="chip" aria-label="Remove <?= $e($tag['name']) ?>" href="<?= $e(\App\Support\TagFilter::url('/search', ($query !== '' ? ['q' => $query] : []) + ['scope' => $scope, 'order' => $order] + ($search_query->page > 1 ? ['page' => $search_query->page] : []) + \App\Support\TagFilter::queryForSlugs($remaining))) ?>"><?= $e($tag['name']) ?> ×</a>
+                        <a class="chip" aria-label="Remove <?= $e($tag['name']) ?>" href="<?= $e(\App\Support\TagFilter::url('/search', ($query !== '' ? ['q' => $query] : []) + ['scope' => $scope, 'order' => $order] + \App\Support\TagFilter::queryForSlugs($remaining))) ?>"><?= $e($tag['name']) ?> ×</a>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
@@ -73,7 +72,7 @@ $slugs = array_column($active_tags, 'slug');
                     </select>
                 </label>
             <?php endif; ?>
-            <p class="search-query-help muted" id="search-query-help">Use at least three characters<?= $tag_options || $active_tags ? ' for a phrase, or search by tag' : '' ?>.</p>
+            <p class="search-query-help muted" id="search-query-help">Use at least three characters.</p>
             <?php if ($error !== null): ?><p class="field-error" id="search-query-error" role="alert"><?= $e($error) ?></p><?php endif; ?>
         </form>
 

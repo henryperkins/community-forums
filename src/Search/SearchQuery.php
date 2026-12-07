@@ -37,7 +37,7 @@ final readonly class SearchQuery
     public function validationError(): ?string
     {
         if ($this->query === '') {
-            return $this->tagIds === [] ? 'Enter a search phrase.' : null;
+            return 'Enter a search phrase.';
         }
         if (mb_strlen($this->query) < 3) {
             return 'Search phrases must be at least 3 characters.';
@@ -52,11 +52,12 @@ final readonly class SearchQuery
 
     public function url(?string $scope = null, ?string $order = null): string
     {
-        $target = new self($this->query, $scope ?? $this->scope, $order ?? $this->order, $this->limit, $this->tagIds, $this->tagSlugs, $this->page);
+        $target = new self($this->query, $scope ?? $this->scope, $order ?? $this->order);
+        $page = $target->scope === $this->scope && $target->order === $this->order ? $this->page : 1;
         return TagFilter::url('/search', [
             'q' => $target->query,
             'scope' => $target->scope,
             'order' => $target->order,
-        ] + ($this->page > 1 ? ['page' => $this->page] : []) + TagFilter::queryForSlugs($this->tagSlugs));
+        ] + ($page > 1 ? ['page' => $page] : []) + TagFilter::queryForSlugs($this->tagSlugs));
     }
 }

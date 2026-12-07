@@ -45,7 +45,7 @@ final class SearchController extends Controller
         if ($slugs !== [] && array_filter(['tag' => $tag, 'tags' => $tags], 'strlen') != $filter->query()) {
             return $this->redirect($searchQuery->url());
         }
-        $submitted = $rawQuery !== null || $slugs !== [];
+        $submitted = $rawQuery !== null && ($slugs === [] || $searchQuery->query !== '');
         $error = $submitted ? $searchQuery->validationError() : null;
         $results = [];
         $matchingTags = [];

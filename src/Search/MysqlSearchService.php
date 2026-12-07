@@ -40,21 +40,19 @@ final class MysqlSearchService implements SearchService
                 $visParams[] = (int) $tagId;
             }
         }
-        $terms = $query->query === '' ? [] : [$query->query];
-        $branchParams = [...$terms, ...$visParams, ...$terms];
+        $branchParams = [$query->query, ...$visParams, $query->query];
         if ($query->scope === 'mine') { $branchParams[] = $viewer->id(); }
         $branches = [];
         $params = [];
 
         if (in_array($query->scope, ['everything', 'topics', 'mine'], true)) {
             $mineSql = $query->scope === 'mine' ? ' AND t.user_id = ?' : '';
-            $match = $query->query === '' ? '1' : 'MATCH(t.title) AGAINST (? IN NATURAL LANGUAGE MODE)';
             $branches[] = "
                 SELECT 'thread' AS result_type, NULL AS post_id,
                        t.id AS thread_id, t.slug, t.title,
                        b.slug AS board_slug, b.name AS board_name,
                        op.body AS snippet_body, t.created_at, t.user_id AS author_id,
-                       $match AS score
+                       MATCH(t.title) AGAINST (? IN NATURAL LANGUAGE MODE) AS score
                 FROM threads t
                 JOIN boards b ON b.id = t.board_id
                 LEFT JOIN posts op
@@ -65,20 +63,19 @@ final class MysqlSearchService implements SearchService
                 WHERE t.is_deleted = 0
                   AND t.is_pending = 0
                   AND ($visSql)
-                  AND $match
+                  AND MATCH(t.title) AGAINST (? IN NATURAL LANGUAGE MODE)
                   $mineSql";
             array_push($params, ...$branchParams);
         }
 
         if (in_array($query->scope, ['everything', 'replies', 'mine'], true)) {
             $mineSql = $query->scope === 'mine' ? ' AND p.user_id = ?' : '';
-            $match = $query->query === '' ? '1' : 'MATCH(p.body) AGAINST (? IN NATURAL LANGUAGE MODE)';
             $branches[] = "
                 SELECT 'post' AS result_type, p.id AS post_id,
                        p.thread_id, t.slug, t.title,
                        b.slug AS board_slug, b.name AS board_name,
                        p.body AS snippet_body, p.created_at, p.user_id AS author_id,
-                       $match AS score
+                       MATCH(p.body) AGAINST (? IN NATURAL LANGUAGE MODE) AS score
                 FROM posts p
                 JOIN threads t ON t.id = p.thread_id
                 JOIN boards b ON b.id = t.board_id
@@ -88,7 +85,7 @@ final class MysqlSearchService implements SearchService
                   AND t.is_deleted = 0
                   AND t.is_pending = 0
                   AND ($visSql)
-                  AND $match
+                  AND MATCH(p.body) AGAINST (? IN NATURAL LANGUAGE MODE)
                   $mineSql";
             array_push($params, ...$branchParams);
         }
