@@ -18,7 +18,7 @@ import path from 'node:path';
  */
 
 const repoRoot = path.resolve(__dirname, '..', '..');
-const OUT = path.resolve(repoRoot, 'docs/evidence/topic-row-consolidation');
+const OUT = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/topic-row-consolidation');
 
 if (process.env.RB_BASE_URL) {
   test.use({ baseURL: process.env.RB_BASE_URL });
@@ -249,4 +249,46 @@ test('the queue star keeps its touch target on a phone', async ({ page }, info) 
   expect(box!.width).toBeGreaterThanOrEqual(34);
   expect(box!.height).toBeGreaterThanOrEqual(34);
   await page.locator('[data-inbox-list]').screenshot({ path: shot(info.project.name, 'queue-stars') });
+});
+
+test('phone board opens from the far edge of the native topic link', async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const title = 'Share your favourite keyboard shortcuts';
+  const firstUnread = execFileSync('php', ['-r', String.raw`
+require 'vendor/autoload.php';
+\App\Core\Env::load(getcwd() . '/.env');
+$db = new \App\Core\Database(\App\Core\Config::fromFile(getcwd() . '/config/config.php')->get('db'));
+$topic = (int) $db->fetchValue('SELECT id FROM threads WHERE title = ?', [$argv[1]]);
+$member = (int) $db->fetchValue('SELECT id FROM users WHERE username = ?', ['erestor']);
+$posts = $db->fetchAll('SELECT id FROM posts WHERE thread_id = ? AND is_deleted = 0 AND is_pending = 0 ORDER BY created_at, id LIMIT 2', [$topic]);
+$reads = new \App\Repository\ThreadUserRepository($db);
+$reads->markUnread($member, $topic);
+$reads->markRead($member, $topic, (int) $posts[0]['id']);
+echo $posts[1]['id'];
+`, title], { cwd: repoRoot, env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' } }).toString();
+  await page.goto('/c/general');
+  const row = page.locator('.thread-row-board').filter({ has: page.getByRole('link', { name: title, exact: true }) });
+  const link = row.locator('a.thread-title');
+  const url = new URL((await link.getAttribute('href'))!, page.url());
+  await row.scrollIntoViewIfNeeded();
+  const box = (await row.boundingBox())!;
+  const point = { x: box.x + box.width - 8, y: box.y + box.height / 2 };
+  expect(await link.evaluate((a, p) => document.elementFromPoint(p.x, p.y)?.closest('a') === a, point)).toBe(true);
+  await page.mouse.click(point.x, point.y);
+  await expect(page).toHaveURL(u => u.pathname === url.pathname);
+  expect(url.searchParams.get('unread')).toBe('1');
+  await expect(page).toHaveURL(u => u.hash === '#p' + firstUnread && u.searchParams.get('board_page') === '1');
+});
+
+test('phone board read marker toggles without opening its topic', async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/c/ti-briefs?page=2');
+  const first = page.locator('.thread-row-board').first();
+  const button = first.locator('.unread-toggle');
+  const state = await button.getAttribute('aria-label');
+  await button.click();
+  await expect(page).toHaveURL(/\/c\/ti-briefs\?page=2$/);
+  await expect(button).not.toHaveAttribute('aria-label', state!);
 });

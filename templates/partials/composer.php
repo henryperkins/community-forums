@@ -19,7 +19,7 @@ $replyInstance = 'reply-thread-' . $replyThreadId;
     'form_class' => 'reply-composer thread-composer-card',
     'expanded' => $replyExpanded,
     'body_error' => (string) ($reply_errors['body'] ?? ''),
-    'hidden_fields' => ['page' => max(1, (int) ($page ?? 1))],
+    'hidden_fields' => ['page' => max(1, (int) ($page ?? 1))] + ($board_origin ?? []),
     'identity' => [
         'display_name' => $current_user->displayName(),
         'username' => $current_user->username(),
@@ -28,6 +28,5 @@ $replyInstance = 'reply-thread-' . $replyThreadId;
     ],
     'allow_anonymous' => !empty($thread['board_allow_anonymous']),
     'anonymous_checked' => !empty($reply_old['is_anonymous']),
-    'anonymous_disclosure' => 'Your name is hidden from other members; moderators can still see it.',
     'thread_composer' => true,
 ]) ?>

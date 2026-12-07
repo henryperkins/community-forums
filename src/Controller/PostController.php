@@ -94,12 +94,14 @@ final class PostController extends Controller
 
         $thread = $this->container->get(ThreadRepository::class)->find($threadId);
         $slug = $thread !== null ? $thread['slug'] : '';
+        $origin = $thread !== null ? $this->boardOrigin($request, (int) $thread['board_id']) : [];
         // A held reply isn't shown yet; tell the author it awaits approval (P3-05).
         $post = $this->container->get(PostRepository::class)->find($postId);
         if ($post !== null && (int) $post['is_pending'] === 1) {
-            return $this->redirectWithFlash('/t/' . $threadId . '-' . $slug, 'Your reply was submitted and is awaiting moderator approval.');
+            return $this->redirectWithFlash('/t/' . $threadId . '-' . $slug . ($origin ? '?' . http_build_query($origin) : ''), 'Your reply was submitted and is awaiting moderator approval.');
         }
-        return $this->redirect($this->postLocation($threadId, $slug, $postId));
+        $includeDeleted = $thread !== null && in_array(true, $this->postModerationPermissions($user, (int) $thread['board_id']), true);
+        return $this->redirect($this->postLocation($threadId, $slug, $postId, $origin, $includeDeleted));
     }
 
     /** Evaluate auto badges for a user after they post (community flag aware). */

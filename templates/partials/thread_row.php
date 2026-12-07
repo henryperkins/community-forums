@@ -102,7 +102,8 @@ if ($inboxPresentation) {
     <div class="thread-row-main">
         <?php if ($boardPresentation): ?>
             <span class="thread-title-line">
-                <a class="thread-title" href="<?= $e($topicUrl) ?><?= $unread ? '?unread=1' : '' ?>"><?= $e($title) ?></a>
+                <?php $boardQuery = ($unread ? ['unread' => 1] : []) + ['from_board' => (int) $board['id'], 'board_page' => (int) $board_page]; ?>
+                <a class="thread-title" tabindex="0" id="board-topic-<?= $threadId ?>" href="<?= $e($topicUrl . '?' . http_build_query($boardQuery)) ?>"><?= $e($title) ?></a>
                 <?php /* Siblings of the anchor, never children: the title alone is the
                          link's accessible name, and specs match it exactly. Pinned and
                          Locked are marks on the title; status has its own column. */ ?>

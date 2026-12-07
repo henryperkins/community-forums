@@ -433,7 +433,7 @@ final class AppAutomatedContextTest extends TestCase
 
         $this->assertStatus(200, $board);
         self::assertStringContainsString(
-            'href="/t/' . $thread['thread_id'] . '-' . $thread['slug'] . '?unread=1"',
+            'href="/t/' . $thread['thread_id'] . '-' . $thread['slug'] . '?unread=1&amp;from_board=' . $this->threads()->find((int) $thread['thread_id'])['board_id'] . '&amp;board_page=1"',
             $board->body(),
         );
     }

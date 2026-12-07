@@ -15,7 +15,7 @@ use Tests\Support\TestCase;
  *    plinth, drawn from the real users.reputation;
  *  - that plinth is suppressed for an anonymous post, so masking a byline never
  *    leaks the real author's reputation (a deanonymisation channel);
- *  - the guest join-bar gives a plain, emphasised instruction to log in and reply;
+ *  - the guest reply link follows the conversation;
  *  - the breadcrumb resolves to a two-hop Forum index / #board back-trail.
  */
 final class AppCouncilTopicFidelityTest extends TestCase
@@ -74,7 +74,7 @@ final class AppCouncilTopicFidelityTest extends TestCase
         $this->assertDontSeeText($resp, '7,777');
     }
 
-    public function test_guest_join_bar_uses_the_council_lexicon(): void
+    public function test_guest_can_log_in_to_reply_after_the_conversation(): void
     {
         $board = $this->makeBoard($this->cat, ['slug' => 'hall']);
         $author = $this->makeUser(['username' => 'mithrandir']);
@@ -83,8 +83,8 @@ final class AppCouncilTopicFidelityTest extends TestCase
         $resp = $this->get('/t/' . $t['thread_id'] . '-' . $t['slug']);
 
         $this->assertStatus(200, $resp);
-        $this->assertSeeText($resp, "You're browsing as a guest");
-        $this->assertSeeText($resp, '<em>log in to reply.</em>');
+        $this->assertSeeText($resp, 'Log in to reply</a>');
+        $this->assertDontSeeText($resp, 'class="thread-dock"');
     }
 
     public function test_breadcrumb_back_trail_resolves_to_forum_index_and_board(): void

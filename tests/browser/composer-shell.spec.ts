@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const repoRoot = path.resolve(__dirname, '..', '..');
-const EVIDENCE_DIR = path.join(repoRoot, 'docs/evidence/browser');
+const EVIDENCE_DIR = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/browser');
 const TEST_EMAIL = 'alice@retro.test';
 const PNG_1X1 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWP4z8AAAAMBAQCc479ZAAAAAElFTkSuQmCC';
@@ -143,9 +143,9 @@ async function dismissTour(page: Page): Promise<void> {
   }
 }
 
-async function login(page: Page): Promise<void> {
+async function login(page: Page, email = TEST_EMAIL): Promise<void> {
   await page.goto('/login');
-  await page.fill('input[name="email"]', TEST_EMAIL);
+  await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', 'password123');
   await page.click('button[type="submit"]');
   await page.waitForURL((url) => !url.pathname.endsWith('/login'));
@@ -228,7 +228,7 @@ test('contained anatomy uses the format row and named action slots', async ({ pa
   const bold = toolbar.getByRole('button', { name: 'Bold (Ctrl+B)', exact: true });
   await expect(bold).toHaveAttribute('aria-keyshortcuts', 'Control+B Meta+B');
   expect((await bold.textContent())!.trim()).toBe('');
-  await expect(form.locator('[data-composer-actions-start-slot]').getByRole('button', { name: 'Formatting' })).toBeVisible();
+  await expect(form.locator('[data-composer-actions-start-slot]').getByRole('button', { name: 'Formatting', exact: true })).toBeVisible();
   await expect(form.locator('[data-composer-actions-end-slot]').getByRole('button', { name: 'Preview' })).toBeVisible();
   await expect(form.getByRole('button', { name: 'Emoji', exact: true })).toBeVisible();
   await expect(form.getByRole('button', { name: 'Attach images', exact: true })).toBeVisible();
@@ -434,7 +434,7 @@ test('format row toggle persists and icon tooltips work for pointer and keyboard
   setWysiwygComposer(false);
   await login(page);
   let form = await openBoardComposer(page);
-  let toggle = form.getByRole('button', { name: 'Formatting' });
+  let toggle = form.getByRole('button', { name: 'Formatting', exact: true });
   let toolbar = form.locator('.composer-toolbar');
 
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -447,7 +447,7 @@ test('format row toggle persists and icon tooltips work for pointer and keyboard
   await page.reload();
   await openEnhancedBoardComposer(page);
   form = page.locator('form.composer-shell[data-composer-instance^="new-thread-board-"]').first();
-  toggle = form.getByRole('button', { name: 'Formatting' });
+  toggle = form.getByRole('button', { name: 'Formatting', exact: true });
   toolbar = form.locator('.composer-toolbar');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(toolbar).toBeHidden();
@@ -495,7 +495,7 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   const previewMeasure = await preview.evaluate((element) => {
     const style = getComputedStyle(element);
     const probe = document.createElement('span');
-    probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:66ch;block-size:1px;';
+    probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:var(--measure-prose);block-size:1px;';
     element.append(probe);
     const proseMeasure = probe.getBoundingClientRect().width;
     probe.remove();
@@ -855,6 +855,8 @@ test('mobile compact dock expands to a contained formatting overflow and anonymo
   await expect(form.locator('.composer-meta-row')).toBeVisible();
 
   const toolbar = form.locator('.composer-toolbar');
+  await expect(toolbar).toBeHidden();
+  await form.getByRole('button', { name: 'Formatting', exact: true }).click();
   for (const action of ['bold', 'italic', 'list', 'link']) {
     await expect(toolbar.locator(`[data-composer-action="${action}"]`)).toBeVisible();
   }
@@ -867,23 +869,20 @@ test('mobile compact dock expands to a contained formatting overflow and anonymo
   await expect(overflow.getByRole('button', { name: 'Heading' })).toBeVisible();
   await more.click();
   await expect(overflow).toBeHidden();
-  const toolbarLayout = await toolbar.evaluate((element) => ({
-    overflowX: getComputedStyle(element).overflowX,
-    contained: element.scrollWidth <= element.clientWidth + 1,
-  }));
-  expect(toolbarLayout).toEqual({ overflowX: 'hidden', contained: true });
+  expect(await toolbar.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
 
   const disclosure = form.locator('.composer-anonymous-disclosure');
   const anonymous = form.getByRole('checkbox', { name: 'Anonymous' });
   await expect(disclosure).toBeVisible();
+  const named = form.locator('.composer-identity-copy');
+  await expect(named).toBeVisible();
+  await expect(named).toContainText('Alice Avery of the Extremely Long Community Identity Fixture');
+  expect(await named.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await anonymous.check();
   await expect(disclosure).toBeVisible();
-  await expect(form.locator('.composer-identity')).toBeVisible();
-  const identityClip = await form.locator('.composer-identity-copy').evaluate((element) => ({
-    textOverflow: getComputedStyle(element).textOverflow,
-    clipped: element.scrollWidth > element.clientWidth,
-  }));
-  expect(identityClip).toEqual({ textOverflow: 'ellipsis', clipped: true });
+  await expect(named).toBeHidden();
+  await expect(form.locator('.composer-identity-named .monogram')).toBeHidden();
+  await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
   const contained = await form.evaluate((element) => {
     const formRect = element.getBoundingClientRect();
     const identityRect = element.querySelector('.composer-identity')!.getBoundingClientRect();
@@ -908,4 +907,85 @@ test('mobile compact dock expands to a contained formatting overflow and anonymo
   expect(narrowComposer.scrollWidth, JSON.stringify(narrowComposer)).toBeLessThanOrEqual(narrowComposer.clientWidth + 1);
   expect(narrowComposer.left, JSON.stringify(narrowComposer)).toBeGreaterThanOrEqual(-1);
   expect(narrowComposer.right, JSON.stringify(narrowComposer)).toBeLessThanOrEqual(narrowComposer.viewportWidth + 1);
+});
+
+test.describe('native posting identity', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('checkbox changes the identity and both guest bylines agree', async ({ page, browser, baseURL }) => {
+    // The ordinary member and guest share the public post order on every page.
+    await login(page, 'bob@retro.test');
+    await visit(page, '/c/general');
+    await page.locator('#new-topic > summary').click();
+    const boardForm = page.locator('#new-topic form');
+    await boardForm.getByLabel('Anonymous', { exact: true }).check();
+    await expect(boardForm.getByText('Posting anonymously', { exact: true })).toBeVisible();
+    const topic = seededThreadPath('Share your favourite keyboard shortcuts');
+    await visit(page, topic);
+    const form = page.locator('#reply');
+    const input = form.locator('textarea');
+    const guest = await browser.newContext({ baseURL, javaScriptEnabled: false });
+    try {
+      for (const masked of [false, true]) {
+        const reader = await guest.newPage();
+        const message = 'Identity check ' + Date.now() + (masked ? ' anonymous' : ' named');
+        await input.fill(message);
+        await form.getByLabel('Anonymous', { exact: true }).setChecked(masked);
+        await expect(form.locator('.composer-identity')).toHaveText(masked ? /Posting anonymously/ : /Posting as Bob Brooks/, { useInnerText: true });
+        if (masked) {
+          await expect(form.locator('.composer-identity')).not.toContainText('Bob Brooks', { useInnerText: true });
+          await input.fill('   ');
+          await form.getByRole('button', { name: 'Reply', exact: true }).click();
+          await expect(form.locator('[aria-invalid=true]')).toBeVisible();
+          await expect(form.getByLabel('Anonymous', { exact: true })).toBeChecked();
+          await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
+          await input.fill(message);
+        }
+        await form.getByRole('button', { name: 'Reply', exact: true }).click();
+        await expect(page.locator('.post-body').filter({ hasText: message })).toBeVisible();
+        await reader.goto(page.url());
+        const post = reader.locator('.post').filter({ has: reader.locator('.post-body', { hasText: message }) });
+        await expect(post.locator('.post-author').first()).toHaveText(masked ? 'Anonymous' : 'Bob Brooks');
+        await expect(post.locator('a[href="/u/bob"]')).toHaveCount(masked ? 0 : 1);
+      }
+    } finally {
+      await guest.close();
+    }
+  });
+});
+
+test('restored anonymous draft and board switches show the active identity', async ({ page }) => {
+  await login(page);
+  const form = await openReplyComposer(page);
+  await form.locator('textarea').fill('A saved identity choice');
+  await form.getByLabel('Anonymous', { exact: true }).check();
+  await page.reload();
+  await expect(form.locator('textarea')).toHaveValue('A saved identity choice');
+  await expect(form.getByLabel('Anonymous', { exact: true })).toBeChecked();
+  await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
+  await visit(page, '/compose?board=general');
+  const composer = page.locator('form.compose-topic-form');
+  const choice = composer.getByLabel('Anonymous', { exact: true });
+  await choice.check();
+  await expect(composer.getByText('Posting anonymously', { exact: true })).toBeVisible();
+  await composer.locator('select').selectOption({ label: 'Feedback' });
+  await expect(composer.locator('[name=is_anonymous]')).not.toBeChecked();
+  await expect(composer.getByText('Posting as Alice Avery')).toBeVisible();
+  await composer.locator('select').selectOption({ label: 'General' });
+  await expect(choice).not.toBeChecked();
+});
+
+test('the Inbox reply shows the same posting identity as the full topic', async ({ page }) => {
+  await login(page);
+  const topic = seededThreadPath('Share your favourite keyboard shortcuts');
+  const id = topic.match(/^\/t\/(\d+)-/)![1];
+  await visit(page, '/inbox?t=' + id);
+  const form = page.locator('[data-inbox-preview] form.reply-composer');
+  await form.locator('textarea').focus();
+  await expect(form.getByText('Posting as Alice Avery')).toBeVisible();
+  await form.getByLabel('Anonymous', { exact: true }).check();
+  await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
+  await expect(form.locator('.composer-identity-named .monogram')).toBeHidden();
+  await form.getByLabel('Anonymous', { exact: true }).uncheck();
+  await expect(form.getByText('Posting as Alice Avery')).toBeVisible();
 });

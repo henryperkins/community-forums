@@ -7,11 +7,10 @@ $composeSelectedBoard = $selected_board_row;
 $composeSelectedSlug = $draft_board_missing ? '' : (string) $composeSelectedBoard['slug'];
 $composeSelectedName = (string) $composeSelectedBoard['name'];
 $composeAllowsAnonymous = !$draft_board_missing && !empty($composeSelectedBoard['allow_anonymous']);
-$composeOffersAnonymous = false;
-foreach ($boards as $composeBoardOption) {
-    if (!empty($composeBoardOption['can_post']) && !empty($composeBoardOption['allow_anonymous'])) {
-        $composeOffersAnonymous = true;
-        break;
+$anonymousBoards = [];
+foreach ($boards as $option) {
+    if (!empty($option['can_post']) && !empty($option['allow_anonymous'])) {
+        $anonymousBoards[] = (int) $option['id'];
     }
 }
 $composeWrapper = function () use ($boards, $selected_board, $draft_board_missing, $errors, $old, $e): void {
@@ -72,10 +71,10 @@ $composeWrapper = function () use ($boards, $selected_board, $draft_board_missin
                 'avatar_path' => $current_user->avatarPath(),
                 'show_avatar' => $show_avatars ?? true,
             ],
-            'allow_anonymous' => $composeOffersAnonymous,
-            'anonymous_hidden' => !$composeAllowsAnonymous,
+            'allow_anonymous' => $anonymousBoards !== [],
+            'anonymous_boards' => implode(',', $anonymousBoards),
             'anonymous_checked' => $composeAllowsAnonymous && !empty($old['is_anonymous']),
-            'anonymous_disclosure' => 'Only takes effect on boards that allow it; your name stays visible to moderators.',
+            'anonymous_disclosure' => 'Select Anonymous on boards that allow it to hide your name from other members. Moderators can still see it.',
             'wrapper_slot' => $composeWrapper,
         ]) ?>
 

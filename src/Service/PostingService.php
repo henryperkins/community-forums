@@ -67,6 +67,30 @@ final class PostingService
     }
 
     /**
+     * A native board selector can hide a checked box but cannot clear it. The
+     * form records where it offered anonymity so the chosen board determines
+     * the intended identity. Current board policy still decides permission.
+     * Older callers only supplied is_anonymous and retain their existing gate.
+     */
+    private function postAnonymously(array $input, int $boardId, bool $allowed): bool
+    {
+        if (empty($input['is_anonymous'])) {
+            return false;
+        }
+        $offered = $input['anonymous_boards'] ?? null;
+        if ($offered === null) {
+            return $allowed;
+        }
+        if (!is_string($offered) || ($offered !== 'fixed' && !in_array((string) $boardId, explode(',', $offered), true))) {
+            return false;
+        }
+        if (!$allowed) {
+            throw new ValidationException(['body' => 'Anonymous posting is no longer available here. Review your posting identity before submitting.'], $input);
+        }
+        return true;
+    }
+
+    /**
      * Bind any /media/{id} images the body references to this post + visibility
      * (P3-04). Only the author's own temp uploads are finalized; media in a
      * private/hidden board is marked private so delivery stays access-gated.
@@ -136,7 +160,7 @@ final class PostingService
         // Anonymity is granted only when the board allows it AND the author opted
         // in — the server is the sole source of truth; the form value alone is
         // never trusted (ADMIN §1.3 masked-identity posting).
-        $anon = !empty($input['is_anonymous']) && (int) ($board['allow_anonymous'] ?? 0) === 1;
+        $anon = $this->postAnonymously($input, $boardId, !empty($board['allow_anonymous']));
 
         try {
             $result = $this->db->transaction(function () use ($user, $board, $boardId, $title, $body, $anon, $pending, $decision, $idemKey, $input): array {
@@ -266,7 +290,7 @@ final class PostingService
         // Server-side anonymity gate (board allows it AND author opted in). The
         // board flag comes from findWithBoard's board_allow_anonymous alias, so
         // the synthetic $board above is never trusted for this decision.
-        $anon = !empty($input['is_anonymous']) && (int) ($thread['board_allow_anonymous'] ?? 0) === 1;
+        $anon = $this->postAnonymously($input, (int) $thread['board_id'], !empty($thread['board_allow_anonymous']));
 
         try {
             $postId = $this->db->transaction(function () use ($user, $thread, $threadId, $body, $anon, $pending, $decision, $idemKey, $input): int {

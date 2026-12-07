@@ -24,7 +24,7 @@ $starIcon = ($variant ?? 'pill') === 'icon';
 $starPressed = $starOn ? 'true' : 'false';
 $starFormClass = trim(($starIcon ? 'star-form' : 'inline star-form') . ' ' . (string) ($form_class ?? ''));
 ?>
-<form class="<?= $e($starFormClass) ?>" method="post" action="/t/<?= $starThreadId ?>/star"<?= !empty($inbox_action) ? ' data-inbox-action="star"' : '' ?>>
+<form class="<?= $e($starFormClass) ?>"<?= !empty($form_id) ? ' id="' . $e($form_id) . '"' : '' ?> method="post" action="/t/<?= $starThreadId ?>/star"<?= !empty($inbox_action) ? ' data-inbox-action="star"' : '' ?>>
     <?= $this->csrfField() ?>
     <input type="hidden" name="return" value="<?= $e((string) ($return_to ?? '')) ?>">
     <input type="hidden" name="starred" value="<?= $starOn ? '0' : '1' ?>">

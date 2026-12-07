@@ -18,7 +18,9 @@ use App\Core\View;
 use App\Domain\User;
 use App\Repository\PostRepository;
 use App\Repository\ServerDraftRepository;
+use App\Security\Cap;
 use App\Security\Session;
+use App\Service\ModerationService;
 use App\Service\PreferenceService;
 
 /**
@@ -114,6 +116,19 @@ abstract class Controller
         return $default;
     }
 
+    /** @return array{delete:bool,restore:bool} Controls the deleted stubs in a reader's paginated stream. */
+    protected function postModerationPermissions(?User $user, int $boardId): array
+    {
+        if ($user === null) {
+            return ['delete' => false, 'restore' => false];
+        }
+        $moderation = $this->container->get(ModerationService::class);
+        return [
+            'delete' => $moderation->canModerate($user, $boardId, Cap::POST_DELETE_ANY),
+            'restore' => $moderation->canModerate($user, $boardId, Cap::POST_RESTORE),
+        ];
+    }
+
     /**
      * Canonical location of a post within its thread, including the page it
      * falls on, so a no-JS redirect after a write lands on the right page and
@@ -122,14 +137,31 @@ abstract class Controller
      * posts-per-page preference — the same pagination the thread render uses —
      * falling back to the site default for guests.
      */
-    protected function postLocation(int $threadId, string $slug, int $postId): string
+    protected function postLocation(int $threadId, string $slug, int $postId, array $query = [], bool $includeDeleted = false): string
     {
         $user = $this->currentUser();
         $perPage = $user !== null
             ? $this->container->get(PreferenceService::class)->postsPerPage($user->id())
             : (int) $this->config()->get('pagination.posts_per_page', 20);
-        $page = $this->container->get(PostRepository::class)->pageOfPost($threadId, $postId, $perPage);
-        return '/t/' . $threadId . '-' . $slug . ($page > 1 ? '?page=' . $page : '') . '#p' . $postId;
+        $page = $this->container->get(PostRepository::class)->pageOfPost($threadId, $postId, $perPage, $includeDeleted);
+        if ($page > 1) {
+            $query = ['page' => $page] + $query;
+        }
+        return '/t/' . $threadId . '-' . $slug . ($query ? '?' . http_build_query($query) : '') . '#p' . $postId;
+    }
+
+    /** @return array{from_board: int, board_page: int}|array{} */
+    protected function boardOrigin(Request $request, int $boardId): array
+    {
+        $source = $request->isPost() ? $request->post(...) : $request->query(...);
+        $from = $source('from_board');
+        $page = $source('board_page');
+        if (!(is_int($from) || is_string($from)) || (string) $from !== (string) $boardId
+            || !(is_int($page) || is_string($page)) || !ctype_digit((string) $page)) {
+            return [];
+        }
+        $page = filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $page === false ? [] : ['from_board' => $boardId, 'board_page' => $page];
     }
 
     protected function discardServerDraftFor(User $user, string $contextKey): void

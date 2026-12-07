@@ -120,6 +120,49 @@ final class AppAnonymousPostingTest extends TestCase
         self::assertSame(0, (int) $this->db->fetchValue('SELECT is_anonymous FROM posts WHERE id = ?', [$rn]));
     }
 
+    public function test_guest_sees_a_named_topic_when_a_native_compose_form_submits_a_checked_box_to_an_ineligible_board(): void
+    {
+        $eligible = $this->anonBoard();
+        $board = $this->makeBoard($this->cat, ['slug' => 'public-names', 'allow_anonymous' => 0]);
+        $this->actingAs($this->makeUser(['username' => 'named_author', 'display_name' => 'Named Author']));
+        $response = $this->post('/threads', [
+            'board_id' => $board['id'], 'title' => 'Board change', 'body' => 'This topic is public.', 'is_anonymous' => '1',
+            'anonymous_boards' => (string) $eligible['id'],
+        ]);
+        $this->assertRedirect($response);
+        $this->logoutClient();
+        $topic = $this->get((string) $response->getHeader('Location'));
+        $this->assertStatus(200, $topic);
+        $this->assertSeeText($topic, 'href="/u/named_author"');
+        $this->assertSeeText($topic, 'Named Author');
+    }
+
+    public function test_an_anonymous_form_cannot_silently_publish_a_named_post_after_a_policy_change(): void
+    {
+        $board = $this->anonBoard();
+        $author = $this->makeUser();
+        $topic = $this->makeThread($board, $author);
+        $id = (int) $topic['thread_id'];
+        $this->actingAs($author);
+        $this->assertSeeText($this->get('/t/' . $id . '-' . $topic['slug']), 'name="anonymous_boards" value="fixed"');
+        $this->assertSeeText($this->get('/compose', ['board' => $board['slug']]), 'name="anonymous_boards" value="' . $board['id'] . '"');
+        $this->db->run('UPDATE boards SET allow_anonymous = 0 WHERE id = ?', [$board['id']]);
+        $text = 'Retain my unposted words.';
+        $data = ['board_id' => $board['id'], 'title' => 'Protect my identity', 'body' => $text, 'is_anonymous' => '1'];
+        foreach (['fixed', (string) $board['id']] as $offered) {
+            $response = $this->post('/threads', $data + ['anonymous_boards' => $offered]);
+            $this->assertStatus(422, $response);
+            $this->assertSeeText($response, 'Anonymous posting is no longer available');
+            $this->assertSeeText($response, $text);
+        }
+        $response = $this->post('/t/' . $id . '/reply', $data + ['anonymous_boards' => 'fixed']);
+        $this->assertStatus(422, $response);
+        $this->assertSeeText($response, $text);
+        $this->logoutClient();
+        $this->assertDontSeeText($this->get('/t/' . $id . '-' . $topic['slug']), $text);
+        $this->assertDontSeeText($this->get('/c/' . $board['slug']), 'Protect my identity');
+    }
+
     // ---- author-attributed surfaces (exclude, not mask) --------------------
 
     public function test_anonymous_content_is_excluded_from_profile_activity(): void

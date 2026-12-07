@@ -198,7 +198,7 @@ final class AppComposerShellTest extends TestCase
         self::assertStringContainsString('aria-describedby="' . $disclosureId . '"', $reply);
         self::assertStringContainsString('for="' . $checkboxId . '">Anonymous</label>', $reply);
         self::assertStringContainsString('id="' . $disclosureId . '"', $reply);
-        self::assertStringContainsString('Your name is hidden from other members; moderators can still see it.', $reply);
+        self::assertStringContainsString('Select Anonymous to hide your name from other members. Moderators can still see it.', $reply);
         self::assertDoesNotMatchRegularExpression('/<input\b[^>]*name="is_anonymous"[^>]*\bchecked\b[^>]*>/', $reply);
 
         $failed = $this->post('/t/' . $threadId . '/reply', [
@@ -218,8 +218,8 @@ final class AppComposerShellTest extends TestCase
         ]);
         $this->assertStatus(422, $compose);
         $dedicated = $this->composerForm($compose->body(), 'new-thread-page');
-        self::assertStringContainsString('Only takes effect on boards that allow it; your name stays visible to moderators.', $dedicated);
-        self::assertStringNotContainsString('Your name is hidden from other members; moderators can still see it.', $dedicated);
+        self::assertStringContainsString('Select Anonymous on boards that allow it to hide your name from other members. Moderators can still see it.', $dedicated);
+        self::assertStringNotContainsString('Select Anonymous to hide your name from other members. Moderators can still see it.', $dedicated);
 
         $privateBoard = $this->makeBoard($this->makeCategory('No anonymity'), [
             'slug' => 'no-anonymous-shell',

@@ -8,8 +8,13 @@ $this->section('route', 'thread');
 // gate already blocks crawlers).
 $threadUrl = '/t/' . (int) $thread['id'] . '-' . rawurlencode((string) $thread['slug']);
 $this->section('canonical', $threadUrl);
-$threadPageUrl = $threadUrl . '?page=' . max(1, (int) $page);
-$this->section('page_url', $page > 1 ? $threadPageUrl : $threadUrl);
+$boardOrigin = $board_origin ?? [];
+$threadPageUrl = $threadUrl . '?' . http_build_query(['page' => max(1, (int) $page)] + $boardOrigin);
+$boardUrl = '/c/' . rawurlencode((string) $thread['board_slug']);
+if ($boardOrigin) {
+    $boardUrl .= '?page=' . $boardOrigin['board_page'] . '#board-topic-' . (int) $thread['id'];
+}
+$this->section('page_url', $page > 1 || $boardOrigin ? $threadPageUrl : $threadUrl);
 $hiddenFromInbox = ($workflow_on ?? false) && \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($my_snooze_indefinitely));
 $inboxVisibilityLabel = !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . human_date($my_snooze ?? null);
 $this->section('og_type', 'article');
@@ -22,6 +27,7 @@ if (($thread['board_visibility'] ?? 'public') !== 'public') {
 // that the slot alone renders, so the two must not be able to drift apart.
 $canCurateMemory = $current_user !== null && !empty($can_write) && !empty($can_curate_memory);
 $topicToolSections = [
+    'star' => ($engagement ?? false) && $current_user !== null && !empty($can_write),
     'watch' => $current_user !== null && (($notifications_on ?? false) || (!empty($can_write) && ($workflow_on ?? false))),
     'standing' => $current_user !== null && ($workflow_on ?? false),
     'tags' => $current_user !== null && ($tags_on ?? false) && (!empty($thread_tags) || !empty($can_edit_tags)),
@@ -51,7 +57,7 @@ $watchLabel = ($notifications_on ?? false) && $current_user !== null
 $relatedTopics = !empty($living_brief_related) ? $living_brief_related : ($related_fallback ?? []);
 $this->start('subheader_leading');
 ?>
-<nav class="breadcrumb" aria-label="Breadcrumb"><a class="breadcrumb-back" href="/"><?= $this->partial('partials/icon', ['name' => 'chevron-left', 'class' => 'breadcrumb-back-ic']) ?>Forum index</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="breadcrumb-board" href="/c/<?= $e($thread['board_slug']) ?>"><span class="hash">#</span><?= $e($thread['board_name']) ?></a></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><a class="breadcrumb-back" href="/"><?= $this->partial('partials/icon', ['name' => 'chevron-left', 'class' => 'breadcrumb-back-ic']) ?>Forum index</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="breadcrumb-board" href="<?= $e($boardUrl) ?>"><span class="breadcrumb-mobile-back">Back to </span><span class="hash">#</span><?= $e($thread['board_name']) ?></a></nav>
 <?php $this->stop(); ?>
 <article class="thread thread-conversation thread-study" data-thread-study>
     <div class="thread-scroll">
@@ -85,25 +91,27 @@ $this->start('subheader_leading');
         <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?>Opened by <?= $e($ba['label']) ?> · <?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $byReplies ?> repl<?= $byReplies === 1 ? 'y' : 'ies' ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
         <?php // Participant avatar stack (§5.1): distinct non-anonymous authors, +N overflow. ?>
         <?php if (($participant_count ?? 0) >= 2 && !empty($participants)): ?>
-            <span class="thread-participants-rule">
-            <ul class="thread-participants" aria-label="Participants">
-                <?php foreach ($participants as $pp): ?>
-                    <?php $pa = mask_author($pp['author_display_name'] ?? null, $pp['author_username'] ?? null, $pp['author_role'] ?? 'user', false, $pp['author_avatar_path'] ?? null); ?>
-                    <li class="participant" title="<?= $e($pa['label']) ?>"><?= $this->partial('partials/monogram', ['name' => $pa['mono_name'], 'username' => $pa['mono_seed'], 'avatar_path' => $pa['avatar_path']]) ?></li>
-                <?php endforeach; ?>
-                <?php $shownParticipants = count($participants); if ((int) ($participant_count ?? 0) > $shownParticipants): ?>
-                    <li class="participant-more">+<?= (int) $participant_count - $shownParticipants ?></li>
-                <?php endif; ?>
-            </ul>
-            </span>
+            <details class="thread-participants-rule">
+                <summary><?= (int) $participant_count ?> participants</summary>
+                <ul class="thread-participants" aria-label="Participants">
+                    <?php foreach ($participants as $pp): ?>
+                        <?php $pa = mask_author($pp['author_display_name'] ?? null, $pp['author_username'] ?? null, $pp['author_role'] ?? 'user', false, $pp['author_avatar_path'] ?? null); ?>
+                        <li class="participant" title="<?= $e($pa['label']) ?>"><?= $this->partial('partials/monogram', ['name' => $pa['mono_name'], 'username' => $pa['mono_seed'], 'avatar_path' => $pa['avatar_path']]) ?><span class="participant-name"><?= $e($pa['label']) ?></span></li>
+                    <?php endforeach; ?>
+                    <?php $shownParticipants = count($participants); if ((int) ($participant_count ?? 0) > $shownParticipants): ?>
+                        <li class="participant-more">+<?= (int) $participant_count - $shownParticipants ?></li>
+                    <?php endif; ?>
+                </ul>
+            </details>
         <?php endif; ?>
         </div>
         <div class="thread-facts-actions">
-        <?php if (($engagement ?? false) && $current_user !== null && !empty($can_write)): ?>
+        <?php if ($topicToolSections['star']): ?>
             <?= $this->partial('partials/star_toggle', [
                 'thread_id' => (int) $thread['id'],
                 'starred' => $is_starred ?? false,
                 'return_to' => $threadPageUrl,
+                'form_id' => 'topic-star-' . (int) $thread['id'],
             ]) ?>
         <?php endif; ?>
         <?php if ($hasTopicTools): ?>
@@ -132,6 +140,7 @@ $this->start('subheader_leading');
     <?= $this->partial('partials/thread_tools', [
         'thread' => $thread,
         'topic_tool_sections' => $topicToolSections,
+        'is_starred' => $is_starred ?? false,
         'subscription' => $subscription,
         'subscription_errors' => $subscription_errors ?? [],
         'subscription_old' => $subscription_old ?? [],
@@ -302,7 +311,7 @@ $this->start('subheader_leading');
     <?= $this->partial('partials/pagination', [
         'page' => $page,
         'pages' => $pages,
-        'base_url' => '/t/' . (int) $thread['id'] . '-' . $thread['slug'] . '?',
+        'base_url' => $threadUrl . '?' . ($boardOrigin ? http_build_query($boardOrigin) . '&' : ''),
     ]) ?>
 
     <?php /* One Related row, after the stream (ThreadView.dc.html:659): where a
@@ -321,25 +330,31 @@ $this->start('subheader_leading');
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
+    <?php if (!$can_reply): ?>
+        <?php if ($locked): ?>
+            <p class="joinbar">This thread is locked and is not accepting replies.</p>
+        <?php elseif (!empty($thread['board_is_archived'])): ?>
+            <p class="joinbar">This board is archived and is not accepting replies.</p>
+        <?php elseif ($current_user === null && ($thread['board_post_min_role'] ?? 'user') === 'user'): ?>
+            <p class="thread-guest-reply"><a class="btn btn-secondary" href="/login?next=<?= $e(rawurlencode($this->block('page_url'))) ?>">Log in to reply</a></p>
+        <?php elseif ($current_user !== null && !$current_user->isActive()): ?>
+            <p class="joinbar">Your account cannot post right now.</p>
+        <?php else: ?>
+            <p class="joinbar">You don't have permission to reply in this board.</p>
+        <?php endif; ?>
+    <?php endif; ?>
     </div>
 
-    <div class="thread-dock">
-        <?php if ($locked): ?>
-            <div class="joinbar">This thread is locked and is not accepting replies.</div>
-        <?php elseif ($can_reply): ?>
+    <?php if ($can_reply): ?>
+        <div class="thread-dock">
             <?= $this->partial('partials/composer', [
                 'thread' => $thread,
                 'reply_errors' => $reply_errors,
                 'reply_old' => $reply_old,
+                'board_origin' => $boardOrigin,
                 'page' => $page,
                 'show_avatars' => $show_avatars ?? true,
             ]) ?>
-        <?php elseif ($current_user === null): ?>
-            <div class="joinbar"><span>You're browsing as a guest — <em>log in to reply.</em></span><a class="btn" href="/login?next=<?= $e(rawurlencode($this->block('page_url'))) ?>">Log in</a></div>
-        <?php elseif ($current_user !== null && !$current_user->isActive()): ?>
-            <div class="joinbar">Your account cannot post right now.</div>
-        <?php elseif ($current_user !== null): ?>
-            <div class="joinbar">You don't have permission to reply in this board.</div>
-        <?php endif; ?>
-    </div>
+        </div>
+    <?php endif; ?>
 </article>

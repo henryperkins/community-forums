@@ -149,6 +149,9 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </div>
+                    <?php if ($current_user === null): ?>
+                        <p class="directory-guest-note">Choose an order and preview count for this visit. <a href="/login?next=%2F">Log in</a> to save this view.</p>
+                    <?php endif; ?>
                     <a class="directory-viewbar-mobile-settings" href="/settings/appearance">Row appearance settings</a>
                 </div>
             </details>

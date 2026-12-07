@@ -34,6 +34,115 @@ final class AppThreadViewStudyTest extends TestCase
         self::assertStringNotContainsString('board-identity', $body);
     }
 
+    public function test_board_origin_survives_navigation_and_reply_but_stays_out_of_permalinks(): void
+    {
+        $reader = $this->makeUser(['username' => 'board_reader']);
+        $author = $this->makeUser(['username' => 'board_author']);
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'origin']);
+        $topic = $this->makeThread($board, $author);
+        $id = (int) $topic['thread_id'];
+        $url = '/t/' . $id . '-' . $topic['slug'];
+        $origin = ['from_board' => (string) $board['id'], 'board_page' => '2'];
+        $query = http_build_query($origin);
+        $back = '/c/origin?page=2#board-topic-' . $id;
+        for ($i = 0; $i < 20; ++$i) {
+            $this->posting()->reply($this->userEntity($author), $id, ['body' => 'Page filler ' . $i]);
+        }
+
+        $this->assertRedirect($this->get('/t/' . $id . '-old', ['page' => '2'] + $origin), $url . '?page=2&' . $query);
+        $guest = $this->get($url, ['page' => '2'] + $origin)->body();
+        self::assertStringContainsString('href="' . $back . '"', $guest);
+        $next = $url . '?page=2&' . $query;
+        self::assertStringContainsString('href="/login?next=' . rawurlencode($next) . '">Log in to reply</a>', $guest);
+        self::assertDoesNotMatchRegularExpression('/<(?:link rel="canonical"|meta property="og:url")[^>]*from_board/', $guest);
+        self::assertDoesNotMatchRegularExpression('/href="[^"]*from_board[^"]*#p\d+/', $guest);
+
+        $login = $this->get('/login', ['next' => $next]);
+        $this->assertSeeText($login, 'value="' . htmlspecialchars($next) . '"');
+        $this->assertRedirect($this->post('/login', ['email' => $reader['email'], 'password' => 'password123', 'next' => $next]), $next);
+        (new \App\Repository\ThreadUserRepository($this->db))->markRead((int) $reader['id'], $id, $topic['post_id']);
+        $unread = $this->get($url, ['unread' => '1'] + $origin);
+        $this->assertRedirectContains($unread, '?page=1&' . $query . '#p');
+        $page = $this->get($url, $origin)->body();
+        self::assertStringContainsString('href="' . $url . '?' . htmlspecialchars($query) . '&amp;page=2"', $page);
+        self::assertStringContainsString('action="/t/' . $id . '/reply"', $page);
+        self::assertStringContainsString('name="board_page" value="2"', $page);
+        $failed = $this->post('/t/' . $id . '/reply', ['page' => '2', 'body' => '   '] + $origin);
+        $this->assertStatus(422, $failed);
+        self::assertStringContainsString('href="' . $back . '"', $failed->body());
+        self::assertStringContainsString('name="board_page" value="2"', $failed->body());
+        $this->assertRedirectContains($this->post('/t/' . $id . '/reply', ['body' => 'A new reply'] + $origin), '?page=2&' . $query . '#p');
+    }
+
+    public function test_reply_returns_to_its_page_in_the_writers_moderation_view(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser();
+        $moderator = $this->makeUser(['role' => 'moderator']);
+        (new BoardModeratorRepository($this->db))->assign((int) $board['id'], (int) $moderator['id']);
+        $topic = $this->makeThread($board, $author);
+        $id = (int) $topic['thread_id'];
+        $posting = $this->posting();
+        $writer = $this->userEntity($author);
+        $deletedId = $posting->reply($writer, $id, ['body' => 'A reply later removed.']);
+        $posting->deleteOwnPost($writer, $deletedId);
+        for ($i = 0; $i < 18; ++$i) {
+            $posting->reply($writer, $id, ['body' => 'Visible reply ' . $i]);
+        }
+
+        $this->actingAs($moderator);
+        $origin = ['from_board' => (int) $board['id'], 'board_page' => 2];
+        $reply = $this->post('/t/' . $id . '/reply', ['body' => 'The next page in the moderation view.'] + $origin);
+        $this->assertRedirectContains($reply, '?page=2&' . http_build_query($origin) . '#p');
+        $this->assertSeeText($this->get('/t/' . $id . '-' . $topic['slug'], ['page' => 2] + $origin), 'The next page in the moderation view.');
+    }
+
+    public function test_invalid_or_stale_origin_falls_back_to_the_current_board(): void
+    {
+        $author = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'destination']);
+        $topic = $this->makeThread($board, $author);
+        $url = '/t/' . $topic['thread_id'] . '-' . $topic['slug'];
+        foreach ([[], ['board_page' => 1], ['from_board' => $board['id']], ['from_board' => 9999, 'board_page' => 1],
+                  ['from_board' => [$board['id']], 'board_page' => 1], ['from_board' => $board['id'], 'board_page' => '1e2'],
+                  ['from_board' => $board['id'], 'board_page' => '-1']] as $input) {
+            self::assertStringContainsString('class="breadcrumb-board" href="/c/destination"', $this->get($url, $input)->body());
+        }
+    }
+
+    public function test_moving_a_topic_invalidates_its_origin_and_a_missing_board_page_clamps(): void
+    {
+        $category = $this->makeCategory();
+        $source = $this->makeBoard($category, ['slug' => 'old-board']);
+        $dest = $this->makeBoard($category, ['slug' => 'new-board']);
+        $topic = $this->makeThread($source, $this->makeUser());
+        $id = (int) $topic['thread_id'];
+        $url = '/t/' . $id . '-' . $topic['slug'];
+        $this->threads()->setBoard($id, (int) $dest['id']);
+        $this->assertSeeText($this->get($url, ['from_board' => $source['id'], 'board_page' => '2']), 'class="breadcrumb-board" href="/c/new-board"');
+        $clamped = $this->get('/c/new-board', ['page' => '99']);
+        $this->assertStatus(200, $clamped);
+        $this->assertSeeText($clamped, 'id="board-topic-' . $id . '"');
+        $this->assertDontSeeText($clamped, 'board_page=99');
+    }
+
+    public function test_star_remains_available_as_the_only_topic_tool(): void
+    {
+        (new \App\Repository\SettingRepository($this->db))->set('features', [
+            'engagement' => true, 'notifications' => false, 'topic_workflow' => false,
+            'tags' => false, 'polls' => false, 'community_memory' => false,
+        ]);
+        $board = $this->makeBoard($this->makeCategory());
+        $topic = $this->makeThread($board, $this->makeUser());
+        $this->actingAs($this->makeUser());
+        $id = (int) $topic['thread_id'];
+        $html = $this->get('/t/' . $id . '-' . $topic['slug'])->body();
+        self::assertStringContainsString('data-topic-tools-fallback ', $html);
+        self::assertStringContainsString('form="topic-star-' . $id . '"', $html);
+        self::assertSame(1, substr_count($html, 'id="topic-star-' . $id . '"'));
+        self::assertStringNotContainsString('data-topic-tools-section=', $html);
+    }
+
     public function test_participants_render_as_a_semantic_named_list(): void
     {
         $author = $this->makeUser(['username' => 'study_participant_author']);

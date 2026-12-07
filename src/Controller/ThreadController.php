@@ -65,6 +65,8 @@ final class ThreadController extends Controller
             }
             if ($request->query('draft') !== null) { $query .= ($query === '' ? '?' : '&') . 'draft=' . $request->int('draft', 0); }
             if ($request->query('resume') === 'local') { $query .= ($query === '' ? '?' : '&') . 'resume=local'; }
+            $origin = $this->boardOrigin($request, (int) $thread['board_id']);
+            if ($origin) { $query .= ($query === '' ? '?' : '&') . http_build_query($origin); }
             return $this->redirect('/t/' . $id . '-' . $expectedSlug . $query, 301);
         }
 
@@ -94,10 +96,7 @@ final class ThreadController extends Controller
         // this board read the staff variant that keeps soft-deleted rows in the
         // stream as restorable stubs. Computed before the page query because the
         // count (and so pagination) differs between the two views.
-        $canDeletePosts = $user !== null
-            && $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::POST_DELETE_ANY);
-        $canRestorePosts = $user !== null
-            && $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::POST_RESTORE);
+        ['delete' => $canDeletePosts, 'restore' => $canRestorePosts] = $this->postModerationPermissions($user, (int) $thread['board_id']);
         $includeDeleted = $canDeletePosts || $canRestorePosts;
 
         $total = $postRepo->countByThread((int) $thread['id'], $includeDeleted);
@@ -118,6 +117,7 @@ final class ThreadController extends Controller
         // it supplies the visible boundary marker as well as the redirect target.
         $editPostId = (int) ($extra['edit_post_id'] ?? $extra['wiki_edit_post_id'] ?? 0);
         $renderPage = (int) ($extra['render_page'] ?? 0);
+        $origin = $this->boardOrigin($request, (int) $thread['board_id']);
         $firstUnread = $this->firstUnreadLocation($thread, $user, $postRepo, $perPage, $includeDeleted);
         if (
             $request->method() === 'GET'
@@ -127,7 +127,7 @@ final class ThreadController extends Controller
         ) {
             return $this->redirect(
                 '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
-                . '?page=' . $firstUnread['page'] . '#p' . $firstUnread['post_id'],
+                . '?' . http_build_query(['page' => $firstUnread['page']] + $origin) . '#p' . $firstUnread['post_id'],
             );
         }
 
@@ -176,7 +176,7 @@ final class ThreadController extends Controller
             && $this->container->get(WriteGate::class)->canWrite($user)
             && $gate->allows(
                 fn (): bool => $policy->canPost(
-                    ['visibility' => $thread['board_visibility'], 'post_min_role' => $thread['board_post_min_role'] ?? 'user'],
+                    ['visibility' => $thread['board_visibility'], 'post_min_role' => $thread['board_post_min_role'] ?? 'user', 'is_archived' => $thread['board_is_archived'] ?? 0],
                     $user,
                     $isMember,
                 ),
@@ -516,6 +516,7 @@ final class ThreadController extends Controller
             'participant_count' => $participantCount,
             'markdown' => $markdown,
             'page' => $page,
+            'board_origin' => $origin,
             'pages' => $pages,
             'total' => $total,
             'per_page' => $perPage,

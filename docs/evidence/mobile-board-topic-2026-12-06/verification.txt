@@ -1,0 +1,39 @@
+Application candidate: 84d054a4
+Baseline: 9ba2fe45
+
+Linux | MAIL_DRIVER=array composer test
+Runtime:       PHP 8.3.37
+Time: 03:00.275, Memory: 110.50 MB
+OK, but some tests were skipped!
+Tests: 3694, Assertions: 36511, Skipped: 2.
+
+Playwright | mobile-board-topic.spec.ts | Chromium and WebKit
+24 passed (1.3m)
+
+Playwright | board-index-hardening.spec.ts composer-shell.spec.ts topic-row-consolidation.spec.ts | desktop and mobile
+13 skipped
+67 passed (3.3m)
+
+Playwright | thread-mobile-recovery.spec.ts
+1 skipped
+5 passed (24.5s)
+
+Playwright | accepted answer, participant masking, locked topic and archived board
+2 passed (8.8s)
+
+Playwright | split and merge dismissal
+ok 2 [desktop] › thread-view-study.spec.ts:243:5 › split or merge closes by every dismissal path and restores focus (3.1s)
+ok 4 [mobile] › thread-view-study.spec.ts:243:5 › split or merge closes by every dismissal path and restores focus (2.5s)
+
+npm run check:assets
+Generated assets and manifest are current.
+
+npm run test:assets
+ℹ tests 35
+ℹ pass 35
+ℹ fail 0
+ℹ skipped 0
+
+Native Windows comparison | baseline, then candidate with its additional pagination regression
+Tests: 24, Assertions: 311, Failures: 19, Warnings: 2.
+Tests: 25, Assertions: 314, Failures: 19, Warnings: 2.
