@@ -130,7 +130,7 @@ $pageQuery = static fn (int $value): array => array_replace($baseQuery, ['page' 
                                     <input type="hidden" name="sort" value="<?= $e($sort) ?>">
                                     <input type="hidden" name="page" value="<?= $page ?>">
                                     <span><?= $e($alias) ?><?= $item['historical'] ? ' (merged tag)' : '' ?></span>
-                                    <button class="btn btn-small" aria-label="Remove <?= $e($alias) ?>">Remove</button>
+                                    <button class="btn btn-secondary btn-small" aria-label="Remove <?= $e($alias) ?>">Remove</button>
                                 </form>
                             <?php endforeach; ?>
                             <?php if (!empty($tag['is_enabled'])): ?>

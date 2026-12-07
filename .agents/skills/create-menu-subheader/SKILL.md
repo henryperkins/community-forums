@@ -5,7 +5,7 @@ description: Maintain the RetroBoards member create menu, its shared row, and th
 
 # Member create menu
 
-The shared row is rendered by `templates/partials/subheader.php`. Keep board and topic breadcrumbs there. On directory pages the row carries the current context or heading. Boards, Tags and Connections belong in the side rail’s Explore group, including the phone drawer. Putting directory tabs beside New caused an overlap at 320 CSS pixels. [Shared row decision](../../../docs/adr/0043-create-menu-subheader.md) · [Directory navigation decision](../../../docs/adr/0046-directory-navigation-in-the-rail.md)
+The shared row is rendered by `templates/partials/subheader.php`. Keep board and topic breadcrumbs there. On directory pages the row carries the current context or heading. The shared create partial appears in the global bar above 860 CSS pixels and in this row at smaller widths. Boards, Tags and Connections belong in the side rail’s Explore group, including the phone drawer. [Responsive creation decision](../../../docs/adr/0063-responsive-create-control.md) · [Directory navigation decision](../../../docs/adr/0046-directory-navigation-in-the-rail.md)
 
 Keep New topic and New message usable as native links. On an authorized board or topic, both the menu and the direct New topic link used when `dms` is off carry the board and local return destination. Guests get a row only when there is leading content. On Messages, check dialog focus and draft recovery if the enhanced New message action changes. [Repository guidance](../../../AGENTS.md) · [Create-menu integration tests](../../../tests/Integration/Core/AppCreateMenuTest.php)
 

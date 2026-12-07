@@ -238,8 +238,8 @@ test('Connections explains where to see the people you follow and their new topi
 });
 
 async function openNewTopic(page: Page): Promise<void> {
-  await page.locator('[data-create-trigger]').click();
-  await page.locator('[data-subheader]').getByRole('link', { name: 'New topic', exact: true }).click();
+  await page.locator('[data-create-trigger]:visible').click();
+  await page.locator('[data-create-menu]:visible').getByRole('link', { name: 'New topic', exact: true }).click();
 }
 
 test('composer Cancel returns to the originating discussion or board and defaults to the directory', async ({ page }) => {

@@ -88,7 +88,7 @@ test('shared creation opens a visible modal from every Messages pane through the
         await expect(dialog.locator('[data-close-compose]').first()).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
-        await expect(page.locator('[data-create-trigger]')).toBeFocused();
+        await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
       }
     }
   }
@@ -97,8 +97,10 @@ test('shared creation opens a visible modal from every Messages pane through the
   await appearance(page, 'dark');
   await openNewMessage(page);
   await capture(page, 'conversation-compose-dialog', info.project.name);
+  await page.setViewportSize({ width: info.project.name === 'mobile' ? 861 : 860, height: 844 });
   await page.locator('.dm-dialog [data-close-compose]').last().click();
   await expect(page.locator('.dm-dialog')).toBeHidden();
+  await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
 });
 
 test('leaving recipient suggestions restores Escape and cancels delayed reopening', async ({ page }, info) => {
@@ -115,7 +117,7 @@ test('leaving recipient suggestions restores Escape and cancels delayed reopenin
   await expect(suggest).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.locator('.dm-dialog')).toBeHidden();
-  await expect(page.locator('[data-create-trigger]')).toBeFocused();
+  await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
 
   await openNewMessage(page);
   await expect(to).toHaveValue('create_fix_o');
@@ -245,11 +247,13 @@ test('long topic and board breadcrumbs wrap inside the shared row for guests and
             await page.goto(route);
             await appearance(page, theme, large);
             const crumb = page.locator('[data-subheader] .breadcrumb');
-            await expect(crumb).toContainText(board.name);
+            const boardName = crumb.locator('.breadcrumb-board, [aria-current="page"]');
+            await expect(boardName).toBeVisible();
+            await expect(boardName).toContainText(board.name);
             const bounds = await crumb.evaluate(el => {
               const leading = el.closest('.forum-subheader-leading')!.getBoundingClientRect();
               return { leading: { left: leading.left, right: leading.right },
-                children: Array.from(el.children).map(child => ({ left: child.getBoundingClientRect().left, right: child.getBoundingClientRect().right, width: child.clientWidth, scrollWidth: child.scrollWidth })),
+                children: Array.from(el.children).filter(child => child.getClientRects().length > 0).map(child => ({ left: child.getBoundingClientRect().left, right: child.getBoundingClientRect().right, width: child.clientWidth, scrollWidth: child.scrollWidth })),
                 pageWidth: document.documentElement.scrollWidth, viewportWidth: document.documentElement.clientWidth };
             });
             for (const child of bounds.children) {
@@ -261,7 +265,7 @@ test('long topic and board breadcrumbs wrap inside the shared row for guests and
             // its breadcrumb while checking the complete topic page for overflow.
             if (route === board.topic) expect(bounds.pageWidth).toBeLessThanOrEqual(bounds.viewportWidth);
             if (signedIn) {
-              const trigger = page.locator('[data-create-trigger]');
+              const trigger = page.locator('[data-create-trigger]:visible');
               const box = (await trigger.boundingBox())!;
               expect(box.height).toBeGreaterThanOrEqual(44);
               expect(await trigger.evaluate(el => {
@@ -290,7 +294,10 @@ test.describe('native creation', () => {
     await expect(page).toHaveURL(/\/messages\/new$/);
     await page.locator('.dm-compose input[name=to]').fill('unknown_create_recipient');
     await page.locator('.dm-compose textarea[name=body]').fill('Retain my native message draft.');
+    const validation = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/messages');
     await page.locator('.dm-compose .composer-send').click();
+    expect((await validation).status()).toBe(422);
+    await expect(page.locator('.dm-compose [id^="dm-to-error-"]')).toBeVisible();
     await expect(page.locator('.dm-compose input[name=to]')).toHaveValue('unknown_create_recipient');
     await expect(page.locator('.dm-compose textarea[name=body]')).toHaveValue('Retain my native message draft.');
     await expect(page.locator('.dm-dialog')).toBeHidden();

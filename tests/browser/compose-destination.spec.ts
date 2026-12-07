@@ -67,10 +67,10 @@ for (const javaScriptEnabled of [true, false]) {
       await signIn(page);
       const boardResponse = await page.goto('/c/' + destination.slug);
       expect(boardResponse?.status()).toBe(200);
-      const newTopic = page.locator('[data-subheader] a[href^="/compose"]');
+      const newTopic = page.locator('[data-create-menu]:visible a[href^="/compose"]');
       const composeUrl = '/compose?board=' + destination.slug + '&return=' + encodeURIComponent('/c/' + destination.slug);
       await expect(newTopic).toHaveAttribute('href', composeUrl);
-      await page.locator('[data-create-trigger]').click();
+      await page.locator('[data-create-trigger]:visible').click();
       await expect(newTopic).toHaveAccessibleName('New topic');
 
       await newTopic.click();

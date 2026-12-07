@@ -2,7 +2,7 @@
 
 Accepted on December 7, 2026.
 
-Release 2 ships discovery independently of the compact-header prototype. The prototype has its own branch and browser matrix. [ADR 0043](0043-create-menu-subheader.md) continues to govern the shipped header.
+Discovery and the compact-header prototype were developed and verified independently. After the prototype passed its browser matrix, the combined Release 2 rollout adopted the responsive header. [Header promotion decision](0063-responsive-create-control.md)
 
 Discussions and full-text search can intersect up to five public tags. One subject keeps its existing `?tag=slug` link. Two to five use `?tags=a,b` in canonical slug order. The tag detail page remains the destination for following a single subject. Counts, related links and scoped search share the viewer’s listed-board boundary. An intersection carries its subjects and return URL into New topic.
 

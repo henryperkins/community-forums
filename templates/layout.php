@@ -109,8 +109,17 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
 } elseif ($variant === 'app' && str_starts_with($chromePath, '/c/') && is_array($board ?? null)) {
     $composeBoard = (string) ($board['slug'] ?? '');
 }
+$createControl = '';
+if (($current_user ?? null) !== null) {
+    $topicHref = $composeBoard === '' ? ($compose_href ?? '/compose') : '/compose?' . http_build_query([
+        'board' => $composeBoard,
+        'return' => $returnUrl,
+    ], '', '&', PHP_QUERY_RFC3986);
+    $createControl = $this->partial('partials/create_control', ['topic_href' => $topicHref]);
+}
 ?>
 <?= $this->partial('partials/topbar', [
+    'create_control' => $createControl,
     'has_board_rail' => $variant === 'app',
     'has_reading_pane' => $variant === 'app' && $this->block('route', '') === 'inbox',
     'request_return_url' => $returnUrl,
@@ -137,11 +146,7 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
                 ? (int) ($thread['board_id'] ?? 0) : 0,
         ]) ?>
         <main class="main" id="main" tabindex="-1">
-            <?= $this->partial('partials/subheader', [
-                'compose_board' => $composeBoard,
-                'discovery_compose_href' => $compose_href ?? null,
-                'compose_origin' => $returnUrl,
-            ]) ?>
+            <?= $this->partial('partials/subheader', ['create_control' => $createControl]) ?>
             <?= $this->partial('partials/flash') ?>
             <?= $content ?>
         </main>
@@ -180,7 +185,7 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
     </main>
 <?php else: ?>
     <main class="container" id="main" tabindex="-1">
-        <?= $this->partial('partials/subheader', ['compose_board' => $composeBoard]) ?>
+        <?= $this->partial('partials/subheader', ['create_control' => $createControl]) ?>
         <?= $this->partial('partials/flash') ?>
         <?= $content ?>
     </main>

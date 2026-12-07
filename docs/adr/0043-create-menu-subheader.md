@@ -1,7 +1,7 @@
 # ADR 0043: One create control in a shared row under the member header
 
 **Date:** 2026-10-07
-**Status:** Accepted
+**Status:** Accepted. [ADR 0063](0063-responsive-create-control.md) supersedes desktop placement and retires the native conversation overflow caveat.
 **Supersedes in part:** ADR 0032 decision 1 (`.forum-bar-compose` in the bar),
 decision 3 ("New topic on a phone"), decision 4 ("the compose glyph"), and the
 phone first-row control list in ADR 0042's 2026-10-07 addendum.

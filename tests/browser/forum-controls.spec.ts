@@ -202,7 +202,7 @@ test('320px Large text keeps the primary navigation readable and header targets 
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
-  const controls = page.locator('[data-nav-toggle], .forum-bar-search, .forum-bar-bell, .identity-menu > summary, [data-primary-route], [data-create-trigger]');
+  const controls = page.locator('[data-nav-toggle], .forum-bar-search, .forum-bar-bell, .identity-menu > summary, [data-primary-route], [data-create-trigger]:visible');
   await expect(controls).toHaveCount(8);
   const targets = await controls.evaluateAll(elements => elements.map(element => ({
     label: element.getAttribute('aria-label') || element.textContent?.trim(),

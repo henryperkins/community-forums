@@ -1578,7 +1578,8 @@
     }, true);
     window.addEventListener('resize', function () {
         var openMenu = document.querySelector(openInboxMenuSelector);
-        if (openMenu) { positionInboxMenu(openMenu); }
+        if (openMenu && !openMenu.getClientRects().length) { closeInboxMenus(false); }
+        else if (openMenu) { positionInboxMenu(openMenu); }
     });
     document.addEventListener('click', function (event) {
         if (!event.target.closest || !event.target.closest(inboxMenuSelector)) { closeInboxMenus(false); }
@@ -1624,7 +1625,13 @@
             if (!helpDialog.open) { helpDialog.show(); }
             helpClose.focus();
         });
-        helpClose.addEventListener('click', function () { helpDialog.close(); });
+        var dismissHelp = function () {
+            helpDialog.close();
+            // WebKit may restore the main skip destination when the menu that
+            // opened Help is already closed. Return to its visible summary.
+            helpReturn.focus();
+        };
+        helpClose.addEventListener('click', dismissHelp);
         helpDialog.addEventListener('close', function () {
             // The close event is queued: preserve focus if the user has already
             // moved to another control before it arrives.
@@ -1634,7 +1641,7 @@
             }
         });
         helpDialog.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') { event.preventDefault(); helpDialog.close(); }
+            if (event.key === 'Escape') { event.preventDefault(); dismissHelp(); }
         });
     }
 
@@ -3224,7 +3231,6 @@
     var dmCompose = document.querySelector('[data-dm-compose]');
     if (dmCompose) {
         var dmDialogEl = dmCompose.querySelector('.dm-dialog');
-        var dmComposeTrigger = document.querySelector('[data-create-trigger]');
         if (dmDialogEl) { dmDialogEl.setAttribute('role', 'dialog'); }
         var markComposeModal = function () {
             if (!dmDialogEl) { return; }
@@ -3237,7 +3243,12 @@
             if (dmCompose.hidden) { return; }
             dmCompose.hidden = true;
             markComposeModal();
-            if (dmComposeTrigger) { dmComposeTrigger.focus(); }
+            // Validation may have loaded a new document, or the viewport may
+            // have crossed the drawer breakpoint while the dialog was open.
+            var trigger = Array.from(document.querySelectorAll('[data-create-trigger]')).find(function (el) {
+                return el.getClientRects().length > 0;
+            });
+            if (trigger) { trigger.focus(); }
         };
         document.addEventListener('click', function (event) {
             var link = event.target.closest ? event.target.closest('[data-new-message]') : null;

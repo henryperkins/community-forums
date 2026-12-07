@@ -574,7 +574,7 @@ test('shared creation survives the phone breakpoint as a 44px glyph', async ({ p
   await signIn(page);
   await page.goto('/inbox');
   // ADR 0043 keeps creation in the shared row as a 44px phone target.
-  const compose = page.locator('[data-create-trigger]');
+  const compose = page.locator('[data-create-trigger]:visible');
   await expect(compose).toBeVisible();
   const box = (await compose.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);
@@ -666,7 +666,7 @@ test('persistent bell keeps complete primary routes and mobile controls reachabl
   await signIn(page);
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/');
-  for (const selector of ['[data-bell]', '.forum-bar-search', '[data-create-trigger]', '[data-nav-toggle]', '.identity-menu > summary']) {
+  for (const selector of ['[data-bell]', '.forum-bar-search', '[data-create-trigger]:visible', '[data-nav-toggle]', '.identity-menu > summary']) {
     const control = page.locator(selector);
     await expect(control).toBeVisible();
     const box = (await control.boundingBox())!;
@@ -705,8 +705,8 @@ test('persistent bell keeps complete primary routes and mobile controls reachabl
   await page.screenshot({ path: shot('11-bell-320-focus.png', info.project.name) });
   await page.locator('.forum-bar-search').click();
   await expect(page).toHaveURL(/\/search$/);
-  await page.locator('[data-create-trigger]').click();
-  await page.locator('[data-subheader] a[href="/compose"]').click();
+  await page.locator('[data-create-trigger]:visible').click();
+  await page.locator('[data-create-menu]:visible a[href="/compose"]').click();
   await expect(page).toHaveURL(/\/compose$/);
   await page.locator('[data-nav-toggle]').click();
   await expect(page.locator('.board-rail')).toBeVisible();
@@ -750,7 +750,7 @@ test.describe('narrow primary navigation without JavaScript', () => {
       await expect(page).toHaveURL(new RegExp(`${destination === '/' ? '/$' : destination + '$'}`));
     }
     await expect(page.locator('[data-bell] .icon')).toBeVisible();
-    await expect(page.locator('[data-create-trigger] > .icon:first-child')).toBeVisible();
+    await expect(page.locator('[data-create-trigger]:visible > .icon:first-child')).toBeVisible();
     await page.screenshot({ path: shot('12-primary-routes-320-nojs.png', info.project.name) });
   });
 });

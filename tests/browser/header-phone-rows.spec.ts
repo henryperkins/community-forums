@@ -267,7 +267,7 @@ test('the divider stands only beside a pane toggle', async ({ page }, info) => {
     await page.setViewportSize({ width: 800, height: 844 });
     await page.goto('/inbox');
     await expect(page.locator('.forum-bar-divider')).toBeHidden();
-    await expect(page.locator('[data-create-trigger] .create-label')).toBeHidden();
+    await expect(page.locator('[data-create-trigger]:visible .create-label')).toBeHidden();
     await page.screenshot({ path: shot('divider-800.png', info.project.name), clip: { x: 0, y: 0, width: 800, height: 112 } });
     return;
   }
@@ -371,7 +371,7 @@ test('touch screens above the drawer breakpoint keep the 44px floor', async ({ b
         expect((await control.boundingBox())!.height, selector).toBeGreaterThanOrEqual(44);
       }
     }
-    const compose = page.locator('[data-create-trigger]');
+    const compose = page.locator('[data-create-trigger]:visible');
     const label = await compose.evaluate((el) => {
       const button = el.getBoundingClientRect();
       const text = el.querySelector('.create-label')!.getBoundingClientRect();

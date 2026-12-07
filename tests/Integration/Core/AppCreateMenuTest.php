@@ -39,16 +39,17 @@ final class AppCreateMenuTest extends TestCase
             self::assertNotSame('', $response->body(), $path . ' status ' . $response->status());
             $dom = $this->dom($response->body());
             self::assertSame(1, $dom->query('//main[@id="main"]/*[1][@data-subheader]')->length, $path);
-            self::assertSame(0, $dom->query('//header[contains(@class,"forum-bar")]//a[starts-with(@href,"/compose")]')->length, $path);
-            $topicLinks = $dom->query('//*[@data-subheader]//a[starts-with(@href,"/compose")]');
-            self::assertSame(1, $topicLinks->length, $path);
             $expected = str_starts_with($path, '/c/') || str_starts_with($path, '/t/')
                 ? '/compose?board=create-room&return=' . rawurlencode($path) : '/compose';
-            self::assertSame($expected, $topicLinks->item(0)->getAttribute('href'), $path);
-            $messageLinks = $dom->query('//*[@data-subheader]//a[@href="/messages/new"]');
-            self::assertSame(1, $messageLinks->length, $path);
-            self::assertSame($path === '/compose' ? 'page' : '', $topicLinks->item(0)->getAttribute('aria-current'));
-            self::assertSame($path === '/messages/new' ? 'page' : '', $messageLinks->item(0)->getAttribute('aria-current'));
+            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
+                $topicLinks = $dom->query($placement . '//a[starts-with(@href,"/compose")]');
+                $messageLinks = $dom->query($placement . '//a[@href="/messages/new"]');
+                self::assertCount(1, $topicLinks, $path);
+                self::assertCount(1, $messageLinks, $path);
+                self::assertSame($expected, $topicLinks->item(0)->getAttribute('href'), $path);
+                self::assertSame($path === '/compose' ? 'page' : '', $topicLinks->item(0)->getAttribute('aria-current'));
+                self::assertSame($path === '/messages/new' ? 'page' : '', $messageLinks->item(0)->getAttribute('aria-current'));
+            }
         }
     }
 
@@ -124,10 +125,12 @@ final class AppCreateMenuTest extends TestCase
             $response = $this->get($path);
             self::assertNotSame('', $response->body(), $path . ' status ' . $response->status());
             $dom = $this->dom($response->body());
-            self::assertSame(0, $dom->query('//*[@data-create-menu] | //*[@data-subheader]//a[@href="/messages/new"]')->length, $path);
-            $link = $dom->query('//*[@data-subheader]//a[@data-create-trigger]');
-            self::assertSame(1, $link->length, $path);
-            self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only&return=%2Fc%2Ftopic-only' : '/compose', $link->item(0)->getAttribute('href'));
+            self::assertCount(0, $dom->query('//*[@data-create-menu] | //*[@data-new-message]'), $path);
+            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
+                $link = $dom->query($placement . '//a[@data-create-trigger]');
+                self::assertCount(1, $link, $path);
+                self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only&return=%2Fc%2Ftopic-only' : '/compose', $link->item(0)->getAttribute('href'));
+            }
         }
         self::assertGreaterThan(0, $board['id']);
     }
@@ -139,8 +142,10 @@ final class AppCreateMenuTest extends TestCase
                 'suspended_until' => $status === 'suspended' ? '2999-01-01 00:00:00' : null]);
             $this->actingAs($member);
             $dom = $this->dom($this->get('/missing-create-page')->body());
-            self::assertSame(1, $dom->query('//*[@data-create-trigger]')->length, $status);
-            self::assertSame(1, $dom->query('//*[@data-subheader]//a[@href="/messages/new"]')->length, $status);
+            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
+                self::assertCount(1, $dom->query($placement . '//*[@data-create-trigger]'), $status);
+                self::assertCount(1, $dom->query($placement . '//a[@href="/messages/new"]'), $status);
+            }
         }
     }
 

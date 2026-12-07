@@ -1,0 +1,1343 @@
+{
+  "applicationRevision": "2af9629ba8171c66ebc9eebc751413ebf2d0f800",
+  "assetManifest": "ab0fe5aafef5af95",
+  "engines": {
+    "chromium": {
+      "casesByProject": {
+        "desktop": {
+          "passed": 36,
+          "skipped": 3
+        },
+        "mobile": {
+          "passed": 34,
+          "skipped": 5
+        }
+      },
+      "uniqueRouteChecks": 2688,
+      "checksPerAccountState": 896,
+      "uniqueWidths": [
+        320,
+        390,
+        860,
+        861,
+        1024,
+        1280,
+        1440
+      ],
+      "matrixFile": "chromium-matrix.json.gz",
+      "sha256": "8ffe00b3ab3dd81e26569ce7bf48e10c0fed926e830f345dd2718cbec7af6a9c",
+      "emptyDesktopProfileAndErrorChecks": 64,
+      "nativeLargePhoneConversation": [
+        {
+          "width": 320,
+          "theme": "dark",
+          "documentHeight": 845,
+          "dockBottom": 844.5,
+          "sendBottom": 804.5,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 320,
+          "theme": "light",
+          "documentHeight": 845,
+          "dockBottom": 844.5,
+          "sendBottom": 804.5,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 390,
+          "theme": "dark",
+          "documentHeight": 845,
+          "dockBottom": 844.5,
+          "sendBottom": 804.5,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 390,
+          "theme": "light",
+          "documentHeight": 845,
+          "dockBottom": 844.5,
+          "sendBottom": 804.5,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 860,
+          "theme": "dark",
+          "documentHeight": 845,
+          "dockBottom": 844.5,
+          "sendBottom": 804.5,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 860,
+          "theme": "light",
+          "documentHeight": 845,
+          "dockBottom": 844.5,
+          "sendBottom": 804.5,
+          "sendVisibleFraction": 1
+        }
+      ],
+      "runs": [
+        {
+          "lane": "chromium-desktop",
+          "startTime": "2026-12-07T07:57:34.107Z",
+          "durationMilliseconds": 1114626,
+          "passed": 35,
+          "failed": 1,
+          "skipped": 3,
+          "failures": [
+            {
+              "file": "create-menu-subheader.spec.ts",
+              "name": "classic scrollbar and Large text fit 320px",
+              "project": "desktop"
+            }
+          ]
+        },
+        {
+          "lane": "chromium-mobile",
+          "startTime": "2026-12-07T07:58:20.955Z",
+          "durationMilliseconds": 891693,
+          "passed": 33,
+          "failed": 1,
+          "skipped": 5,
+          "failures": [
+            {
+              "file": "create-menu-subheader.spec.ts",
+              "name": "member route matrix 390px",
+              "project": "mobile"
+            }
+          ]
+        },
+        {
+          "lane": "chromium-stability",
+          "startTime": "2026-12-07T08:05:34.596Z",
+          "durationMilliseconds": 8052,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        {
+          "lane": "chromium-confirm",
+          "startTime": "2026-12-07T08:06:35.750Z",
+          "durationMilliseconds": 373799,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 8
+        },
+        {
+          "lane": "chromium-validation",
+          "startTime": "2026-12-07T08:13:36.489Z",
+          "durationMilliseconds": 279560,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      ],
+      "cases": [
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "leaving recipient suggestions restores Escape and cancels delayed reopening",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "long topic and board breadcrumbs wrap inside the shared row for guests and members",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "native creation > creation on narrow reading panes stays a real destination with retained validation drafts",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-validation"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "recipient suggestions remain selectable by pointer",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "shared creation opens a visible modal from every Messages pane through the 900px boundary",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "uncancellable recipient results cannot reopen suggestions after blur",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "classic scrollbar and Large text fit 320px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "keyboard creation, shared menu dismissal and Messages focus/draft recovery",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-validation"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1024px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1280px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1440px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 320px",
+          "project": "desktop",
+          "status": "skipped",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 390px",
+          "project": "desktop",
+          "status": "skipped",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 860px",
+          "project": "desktop",
+          "status": "skipped",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 861px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > direct New topic returns to General with Messages disabled",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > guest and dms-off routes retain the conditional row",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > representative page and open menu captures",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > direct New topic returns to General with Messages disabled",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > guest and dms-off routes retain the conditional row",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > representative page and open menu captures",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "no JavaScript > member route matrix and native creation preserve leading content and draft errors",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-validation"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Feed and Leaderboard choices remain native destinations beside creation enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Feed and Leaderboard choices remain native destinations beside creation native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Inbox context, Show/count, Sort and actions share one row enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Inbox context, Show/count, Sort and actions share one row native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "page headings and creation remain reachable enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "page headings and creation remain reachable native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Search scope and order remain native URL choices in the shared row enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Search scope and order remain native URL choices in the shared row native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "the consolidated Inbox choices preserve URLs, shared dismissal and accessible menus",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-validation"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "the Messages search disclosure preserves native search and unread filters",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character saved-feed names retain a native Manage destination enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character saved-feed names retain a native Manage destination native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character tag names keep Follow and Unfollow reachable enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character tag names keep Follow and Unfollow reachable native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "a guest retains the original tag heading and no empty shared row",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "tag and filtered Discussions creation preserve the subject and return URL enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "tag and filtered Discussions creation preserve the subject and return URL native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "chromium-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "leaving recipient suggestions restores Escape and cancels delayed reopening",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "long topic and board breadcrumbs wrap inside the shared row for guests and members",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "native creation > creation on narrow reading panes stays a real destination with retained validation drafts",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-validation"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "recipient suggestions remain selectable by pointer",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "shared creation opens a visible modal from every Messages pane through the 900px boundary",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "uncancellable recipient results cannot reopen suggestions after blur",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "classic scrollbar and Large text fit 320px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "keyboard creation, shared menu dismissal and Messages focus/draft recovery",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-validation"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1024px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1280px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1440px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 320px",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 390px",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 860px",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 861px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "chromium-confirm"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > direct New topic returns to General with Messages disabled",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > guest and dms-off routes retain the conditional row",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > representative page and open menu captures",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > direct New topic returns to General with Messages disabled",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > guest and dms-off routes retain the conditional row",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > representative page and open menu captures",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "no JavaScript > member route matrix and native creation preserve leading content and draft errors",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-validation"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Feed and Leaderboard choices remain native destinations beside creation enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Feed and Leaderboard choices remain native destinations beside creation native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Inbox context, Show/count, Sort and actions share one row enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Inbox context, Show/count, Sort and actions share one row native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "page headings and creation remain reachable enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "page headings and creation remain reachable native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Search scope and order remain native URL choices in the shared row enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Search scope and order remain native URL choices in the shared row native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "the consolidated Inbox choices preserve URLs, shared dismissal and accessible menus",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-validation"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "the Messages search disclosure preserves native search and unread filters",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character saved-feed names retain a native Manage destination enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character saved-feed names retain a native Manage destination native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character tag names keep Follow and Unfollow reachable enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character tag names keep Follow and Unfollow reachable native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "a guest retains the original tag heading and no empty shared row",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "tag and filtered Discussions creation preserve the subject and return URL enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "tag and filtered Discussions creation preserve the subject and return URL native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "chromium-mobile"
+        }
+      ]
+    },
+    "webkit": {
+      "casesByProject": {
+        "desktop": {
+          "passed": 36,
+          "skipped": 3
+        },
+        "mobile": {
+          "passed": 34,
+          "skipped": 5
+        }
+      },
+      "uniqueRouteChecks": 2688,
+      "checksPerAccountState": 896,
+      "uniqueWidths": [
+        320,
+        390,
+        860,
+        861,
+        1024,
+        1280,
+        1440
+      ],
+      "matrixFile": "webkit-matrix.json.gz",
+      "sha256": "ca97e757d9afd6af0cebc5561fbbb8f26c95dea017f495d567e9db3af487d3a0",
+      "emptyDesktopProfileAndErrorChecks": 64,
+      "nativeLargePhoneConversation": [
+        {
+          "width": 320,
+          "theme": "dark",
+          "documentHeight": 844,
+          "dockBottom": 844.484375,
+          "sendBottom": 804.484375,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 320,
+          "theme": "light",
+          "documentHeight": 844,
+          "dockBottom": 844.484375,
+          "sendBottom": 804.484375,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 390,
+          "theme": "dark",
+          "documentHeight": 844,
+          "dockBottom": 844.484375,
+          "sendBottom": 804.484375,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 390,
+          "theme": "light",
+          "documentHeight": 844,
+          "dockBottom": 844.484375,
+          "sendBottom": 804.484375,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 860,
+          "theme": "dark",
+          "documentHeight": 844,
+          "dockBottom": 844.484375,
+          "sendBottom": 804.484375,
+          "sendVisibleFraction": 1
+        },
+        {
+          "width": 860,
+          "theme": "light",
+          "documentHeight": 844,
+          "dockBottom": 844.484375,
+          "sendBottom": 804.484375,
+          "sendVisibleFraction": 1
+        }
+      ],
+      "runs": [
+        {
+          "lane": "webkit-desktop",
+          "startTime": "2026-12-07T08:00:35.304Z",
+          "durationMilliseconds": 1267123,
+          "passed": 35,
+          "failed": 1,
+          "skipped": 3,
+          "failures": [
+            {
+              "file": "create-menu-subheader.spec.ts",
+              "name": "keyboard creation, shared menu dismissal and Messages focus/draft recovery",
+              "project": "desktop"
+            }
+          ]
+        },
+        {
+          "lane": "webkit-mobile",
+          "startTime": "2026-12-07T08:00:53.686Z",
+          "durationMilliseconds": 1098404,
+          "passed": 34,
+          "failed": 0,
+          "skipped": 5
+        },
+        {
+          "lane": "webkit-validation",
+          "startTime": "2026-12-07T08:13:36.476Z",
+          "durationMilliseconds": 331507,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      ],
+      "cases": [
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "leaving recipient suggestions restores Escape and cancels delayed reopening",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "long topic and board breadcrumbs wrap inside the shared row for guests and members",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "native creation > creation on narrow reading panes stays a real destination with retained validation drafts",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-validation"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "recipient suggestions remain selectable by pointer",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "shared creation opens a visible modal from every Messages pane through the 900px boundary",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "uncancellable recipient results cannot reopen suggestions after blur",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "classic scrollbar and Large text fit 320px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "keyboard creation, shared menu dismissal and Messages focus/draft recovery",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-validation"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1024px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1280px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1440px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 320px",
+          "project": "desktop",
+          "status": "skipped",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 390px",
+          "project": "desktop",
+          "status": "skipped",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 860px",
+          "project": "desktop",
+          "status": "skipped",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 861px",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > direct New topic returns to General with Messages disabled",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > guest and dms-off routes retain the conditional row",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > representative page and open menu captures",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > direct New topic returns to General with Messages disabled",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > guest and dms-off routes retain the conditional row",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > representative page and open menu captures",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "no JavaScript > member route matrix and native creation preserve leading content and draft errors",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-validation"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Feed and Leaderboard choices remain native destinations beside creation enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Feed and Leaderboard choices remain native destinations beside creation native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Inbox context, Show/count, Sort and actions share one row enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Inbox context, Show/count, Sort and actions share one row native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "page headings and creation remain reachable enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "page headings and creation remain reachable native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Search scope and order remain native URL choices in the shared row enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Search scope and order remain native URL choices in the shared row native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "the consolidated Inbox choices preserve URLs, shared dismissal and accessible menus",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-validation"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "the Messages search disclosure preserves native search and unread filters",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character saved-feed names retain a native Manage destination enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character saved-feed names retain a native Manage destination native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character tag names keep Follow and Unfollow reachable enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character tag names keep Follow and Unfollow reachable native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "a guest retains the original tag heading and no empty shared row",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "tag and filtered Discussions creation preserve the subject and return URL enhanced",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "tag and filtered Discussions creation preserve the subject and return URL native",
+          "project": "desktop",
+          "status": "passed",
+          "lane": "webkit-desktop"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "leaving recipient suggestions restores Escape and cancels delayed reopening",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "long topic and board breadcrumbs wrap inside the shared row for guests and members",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "native creation > creation on narrow reading panes stays a real destination with retained validation drafts",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-validation"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "recipient suggestions remain selectable by pointer",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "shared creation opens a visible modal from every Messages pane through the 900px boundary",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-regressions.spec.ts",
+          "name": "uncancellable recipient results cannot reopen suggestions after blur",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "classic scrollbar and Large text fit 320px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "keyboard creation, shared menu dismissal and Messages focus/draft recovery",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-validation"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1024px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1280px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 1440px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 320px",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 390px",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 860px",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "member route matrix 861px",
+          "project": "mobile",
+          "status": "skipped",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > direct New topic returns to General with Messages disabled",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > guest and dms-off routes retain the conditional row",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native with JS > representative page and open menu captures",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > direct New topic returns to General with Messages disabled",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > guest and dms-off routes retain the conditional row",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "native without JS > representative page and open menu captures",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "create-menu-subheader.spec.ts",
+          "name": "no JavaScript > member route matrix and native creation preserve leading content and draft errors",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-validation"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Feed and Leaderboard choices remain native destinations beside creation enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Feed and Leaderboard choices remain native destinations beside creation native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Inbox context, Show/count, Sort and actions share one row enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Inbox context, Show/count, Sort and actions share one row native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "page headings and creation remain reachable enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "page headings and creation remain reachable native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Search scope and order remain native URL choices in the shared row enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "Search scope and order remain native URL choices in the shared row native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "the consolidated Inbox choices preserve URLs, shared dismissal and accessible menus",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-validation"
+        },
+        {
+          "file": "shared-subheader-context.spec.ts",
+          "name": "the Messages search disclosure preserves native search and unread filters",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character saved-feed names retain a native Manage destination enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character saved-feed names retain a native Manage destination native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character tag names keep Follow and Unfollow reachable enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "80-character tag names keep Follow and Unfollow reachable native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "a guest retains the original tag heading and no empty shared row",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "tag and filtered Discussions creation preserve the subject and return URL enhanced",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        },
+        {
+          "file": "shared-subheader-long-contexts.spec.ts",
+          "name": "tag and filtered Discussions creation preserve the subject and return URL native",
+          "project": "mobile",
+          "status": "passed",
+          "lane": "webkit-mobile"
+        }
+      ]
+    }
+  }
+}

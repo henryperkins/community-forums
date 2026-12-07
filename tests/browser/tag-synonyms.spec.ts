@@ -74,6 +74,16 @@ test('operator manages aliases with the keyboard and keeps the filtered form on 
   await publicTab.goto('/tags/' + alias);
   await expect(publicTab).toHaveURL(new RegExp('/tags/' + canonical + '$'));
   await openAliases();
+  await expect(remove).toHaveClass(/\bbtn-secondary\b/);
+  const background = (button: Element) => getComputedStyle(button).backgroundColor;
+  expect(await remove.evaluate(background)).not.toBe(await add.evaluate(background));
+  const textGap = await page.locator('.content-tag-search').evaluate(form => {
+    const input = form.querySelector('input[type="search"]')!;
+    const styles = getComputedStyle(input);
+    const textStart = input.getBoundingClientRect().left + parseFloat(styles.borderLeftWidth) + parseFloat(styles.paddingLeft);
+    return textStart - form.querySelector('svg')!.getBoundingClientRect().right;
+  });
+  expect(textGap).toBeGreaterThanOrEqual(4);
 
   for (const collision of [alias, 'navigation-internal', 'navigation-retired']) {
     await field.fill(collision);

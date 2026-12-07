@@ -96,6 +96,35 @@ test.describe('390 px without JavaScript', () => {
   });
 });
 
+test.describe('shared creation with JavaScript disabled', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the phone and desktop create controls carry the intersection into New topic', async ({ page }) => {
+    await page.goto('/login');
+    await page.locator('[name=email]').fill('tagreader@retro.test');
+    await page.locator('[name=password]').fill('password123');
+    await page.locator('button[type=submit]').click();
+    await expect(page).not.toHaveURL(/\/login/);
+
+    for (const [width, region] of [[390, '.forum-subheader'], [1024, '.forum-bar']] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(intersection);
+      await expect(page.locator('[data-create-trigger]:visible')).toHaveCount(1);
+      const menu = page.locator(region + ' [data-create-menu]');
+      await menu.locator('summary').click();
+      await menu.getByRole('link', { name: 'New topic', exact: true }).click();
+      await expect(page).toHaveURL(url => url.pathname === '/compose'
+        && url.searchParams.get('tags') === 'accessibility,keyboards' && url.searchParams.get('return') === intersection);
+      const composer = page.locator('form[data-composer-context=new_thread]');
+      await expect(composer.getByRole('checkbox', { name: 'Accessibility', exact: true })).toBeChecked();
+      await expect(composer.getByRole('checkbox', { name: 'Keyboards', exact: true })).toBeChecked();
+      await expect(composer.locator('input[name="tag_ids[]"]:checked')).toHaveCount(2);
+      await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+      await expect(page.locator('.discussion-chip')).toHaveText(['Accessibility', 'Keyboards']);
+    }
+  });
+});
+
 test('alias normalization, native add form and individual removal preserve sort', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const alias = await page.request.get('/discussions?tags=keyboards,historical-accessibility,keyboards&sort=newest', { maxRedirects: 0 });

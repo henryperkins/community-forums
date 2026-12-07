@@ -43,8 +43,11 @@ async function saveAppearance(page: Page, theme: string, large: boolean) {
   await page.goto('/settings/appearance');
   await page.locator(`input[name="theme"][value="${theme}"]`).check({ force: true });
   await page.locator('select[name="font_size"]').selectOption(large ? 'large' : 'medium');
+  const saved = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/settings/appearance');
   await page.getByRole('button', { name: 'Save appearance' }).click();
-  await page.waitForURL(/\/settings\/appearance/);
+  expect([302, 303]).toContain((await saved).status());
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await expect(page.locator('html')).toHaveAttribute('data-font-size', large ? 'large' : 'medium');
 }
 
 // Compare control rectangles, rather than their text baselines: the display
@@ -55,8 +58,10 @@ async function expectSharedRow(page: Page, inbox = false) {
   await expect(page.locator('main h1')).toHaveCount(1);
   const compact = inbox && await page.locator('.inbox-compact-menu').isVisible();
   const selectors = inbox
-    ? ['h1', ...(compact ? ['.inbox-compact-menu > summary'] : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary']), '.inbox-actions > summary', '[data-create-trigger]']
-    : ['h1', '[data-create-trigger]'];
+    ? ['h1', ...(compact ? ['.inbox-compact-menu > summary'] : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary']), '.inbox-actions > summary']
+    : ['h1'];
+  if (page.viewportSize()!.width <= 860) selectors.push('[data-create-trigger]');
+  else await expect(page.locator('.forum-bar [data-create-trigger]')).toBeVisible();
   for (const selector of selectors) {
     await expect(row.locator(selector), selector).toHaveCount(1);
     await expect(row.locator(selector), selector).toBeVisible();
@@ -114,7 +119,7 @@ async function capture(page: Page, project: string, name: string) {
 }
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`Inbox context, Show/count, Sort, actions and creation share one row ${javaScriptEnabled ? 'enhanced' : 'native'}`, async ({ browser, baseURL }, info) => {
+  test(`Inbox context, Show/count, Sort and actions share one row ${javaScriptEnabled ? 'enhanced' : 'native'}`, async ({ browser, baseURL }, info) => {
     test.setTimeout(180000);
     const { viewport, isMobile, hasTouch, deviceScaleFactor } = info.project.use;
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport, isMobile, hasTouch, deviceScaleFactor });
@@ -149,7 +154,7 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 
-  test(`representative page contexts sit beside shared creation ${javaScriptEnabled ? 'enhanced' : 'native'}`, async ({ browser, baseURL }, info) => {
+  test(`page headings and creation remain reachable ${javaScriptEnabled ? 'enhanced' : 'native'}`, async ({ browser, baseURL }, info) => {
     test.setTimeout(180000);
     const { viewport, isMobile, hasTouch, deviceScaleFactor } = info.project.use;
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport, isMobile, hasTouch, deviceScaleFactor });
@@ -265,19 +270,24 @@ test('the consolidated Inbox choices preserve URLs, shared dismissal and accessi
   await expect(page).toHaveURL(/scope=starred&order=commended$/);
   const show = scopeMenu(page).locator(':scope > summary');
   await show.click();
-  await page.locator('[data-create-trigger]').click();
+  await page.locator('[data-create-trigger]:visible').click();
   await expect(scopeMenu(page)).not.toHaveAttribute('open', '');
   await page.keyboard.press('Escape');
-  await expect(page.locator('[data-create-trigger]')).toBeFocused();
+  await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
   const actions = page.locator('.inbox-actions > summary');
   await actions.focus();
   await page.keyboard.press('Enter');
   await page.locator('[data-inbox-help-open]').click();
   await expect(page.locator('[data-inbox-help-dialog] .inbox-keyboard-help')).toBeVisible();
   await expectPanelContained(page, '[data-inbox-help-dialog]');
-  const audit = await new AxeBuilder({ page }).include('[data-subheader]').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  const audit = await new AxeBuilder({ page }).include('[data-subheader]').include('[data-inbox-help-dialog]').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(audit.violations).toEqual([]);
   await page.keyboard.press('Escape');
+  await expect(actions).toBeFocused();
+  await expect(page.locator('[data-inbox-help-dialog]')).toBeHidden();
+  await actions.press('Enter');
+  await page.locator('[data-inbox-help-open]').click();
+  await page.locator('[data-inbox-help-close]').click();
   await expect(actions).toBeFocused();
   await expect(page.locator('[data-inbox-help-dialog]')).toBeHidden();
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 300 });

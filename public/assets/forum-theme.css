@@ -322,6 +322,7 @@ a:hover { text-decoration-color: currentColor; }
     line-height: 1.5; box-shadow: none;
 }
 .input, .input-engraved, select { min-height: 44px; padding: .625rem .75rem; }
+.content-tag-search .input { padding-inline-start: calc(var(--space-3) + var(--icon-size) + var(--space-2)); }
 textarea { max-inline-size: 100%; resize: vertical; }
 [aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
@@ -374,7 +375,38 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .identity-menu-panel { border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); }
 .identity-menu-panel a, .identity-menu-panel button { min-height: 44px; font-size: 1rem; }
 .forum-subheader { background: var(--surface-page); }
+/* Both native placements keep their reading order when scripts are unavailable. */
+.forum-bar-right > :is(.create-menu, .create-trigger) { display: none; }
+@media (width > 860px) {
+    .forum-bar-right > .create-menu { display: block; }
+    .forum-bar-right > .create-trigger { display: inline-flex; white-space: nowrap; }
+    .forum-subheader > :is(.create-menu, .create-trigger), .forum-subheader[data-create-only] { display: none; }
+    :is(.main, .container):has(> .forum-subheader[data-create-only]) { --subheader-h: 0px; }
+}
 .forum-page-title { font-size: 1rem; font-weight: 600; }
+
+/* Native rooms share the viewport with the actual heading, including wrapped
+   Messages text. The conversation keeps its readable message-history floor. */
+@media (width > 860px) and (scripting: none) {
+    .main:has(> :is(.dm-shell, .inbox-shell)) {
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - var(--topbar-h));
+    }
+    .main > :is(.dm-shell, .inbox-shell) { flex: 1; height: auto; min-height: 0; }
+    .main > .dm-shell[data-dm-conversation] { flex: 1 0 auto; min-height: 0; }
+}
+@media (max-width: 860px) and (scripting: none) {
+    /* Contain the rail's screen-reader labels inside its scroll area. Let it
+       give up height when the conversation composer needs an additional line. */
+    .app-shell:has(> .main > :is(.dm-shell, .inbox-shell)) > .board-rail {
+        position: relative;
+        inset: auto;
+        flex-shrink: 1;
+        min-height: 44px;
+    }
+    .main:has(> .dm-shell[data-dm-conversation]) { min-height: min-content; }
+}
 
 /* Board directory: labels above descriptions, with quiet topic previews. */
 .board-index[data-directory-pane="boards"] { width: 100%; max-width: none; padding: 1.5rem 2rem 3rem; }
