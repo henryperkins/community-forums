@@ -3,7 +3,7 @@
 $this->layout('layout');
 $this->section('title', 'Discussions');
 $this->section('route', 'discussions');
-$this->section('canonical', '/discussions');
+$this->section('canonical', $listing['origin']);
 ?>
 <?php if ($current_user !== null): $this->start('subheader_leading'); ?>
     <div class="discussion-heading"><h1 class="forum-page-title">Discussions</h1></div>

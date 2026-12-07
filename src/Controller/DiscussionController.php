@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Core\FeatureFlags;
+use App\Core\HttpException;
 use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repository\FollowRepository;
 use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
+use App\Support\TagFilter;
 
 final class DiscussionController extends Controller
 {
@@ -27,45 +29,60 @@ final class DiscussionController extends Controller
         $flags = $this->container->get(FeatureFlags::class);
         $tagsOn = $flags->enabled('tags');
         $tags = $this->container->get(TagRepository::class);
-        $slug = $tagPageSlug ?? $request->str('tag');
-        $tag = null;
-        if ($slug !== '') {
-            $tag = $tagsOn ? $tags->findBySlug($slug) : null;
-            if ($tag === null) { throw new NotFoundException('Tag not found.'); }
+        $requestedTags = array_intersect_key($request->allInput(), ['tag' => true, 'tags' => true]);
+        $single = $requestedTags['tag'] ?? '';
+        $multiple = $requestedTags['tags'] ?? '';
+        if (!$tagsOn && ($tagPageSlug !== null || $single !== '' || $multiple !== '')) {
+            throw new NotFoundException('Tag not found.');
         }
+        if (!is_string($single) || !is_string($multiple)) {
+            throw new HttpException(400, 'Supply tag slugs as a comma-separated list.');
+        }
+        if ($tagPageSlug !== null) {
+            if (trim($tagPageSlug) === '' || str_contains($tagPageSlug, ',')) { throw new NotFoundException('Tag not found.'); }
+            $multiple .= ',' . $single;
+            $single = $tagPageSlug;
+        }
+        $filter = TagFilter::resolve($tags, $single, $multiple);
+        $tag = count($filter->tags) === 1 ? $filter->tags[0] : null;
+        $tagDetail = $tagPageSlug !== null && $tag !== null;
+        $filterQuery = $filter->query();
+        $path = $tagDetail ? '/tags/' . rawurlencode($tag['slug']) : '/discussions';
+        $tagQuery = $tagDetail ? [] : $filterQuery;
         $sort = $request->str('sort', 'active');
         if (!isset(self::SORTS[$sort])) { $sort = 'active'; }
-        $path = $tagPageSlug === null ? '/discussions' : '/tags/' . rawurlencode((string) $tag['slug']);
-        $query = [];
-        if ($tag !== null && $tagPageSlug === null) { $query['tag'] = $tag['slug']; }
-        if ($sort !== 'active') { $query['sort'] = $sort; }
+        $query = $tagQuery + ($sort === 'active' ? [] : ['sort' => $sort]);
         $requestedPage = max(1, $request->int('page', 1));
-        if ($tag !== null && $slug !== $tag['slug']) {
-            if ($requestedPage > 1) { $query['page'] = $requestedPage; }
-            return $this->redirect($path . ($query ? '?' . http_build_query($query) : ''), 301);
+        if ($requestedTags !== $tagQuery || ($tagPageSlug !== null && $request->path() !== $path)) {
+            $pageQuery = $requestedPage > 1 ? ['page' => $requestedPage] : [];
+            return $this->redirect(TagFilter::url($path, $query + $pageQuery), 301);
         }
 
         $user = $this->currentUser();
         $listing = $this->container->get(ThreadRepository::class)->discussions(
-            $user?->id() ?? 0, $user?->isAdmin() ?? false, $tag === null ? null : (int) $tag['id'],
+            $user?->id() ?? 0, $user?->isAdmin() ?? false, $filter->ids(),
             $sort, $requestedPage, (int) $this->config()->get('pagination.threads_per_page', 20), $flags->enabled('topic_workflow'),
         );
         $enabledRows = array_filter($listing['threads'], static fn (array $row): bool => (bool) $row['board_tags_enabled']);
         $listing['row_tags'] = $tagsOn ? $tags->forDiscussionRows(array_column($enabledRows, 'id')) : [];
-        $pageQuery = $query;
-        if ($listing['page'] > 1) { $pageQuery['page'] = $listing['page']; }
-        $origin = $path . ($pageQuery ? '?' . http_build_query($pageQuery) : '');
-        $composeQuery = $tag === null ? [] : ['tag' => $tag['slug']];
+        $origin = TagFilter::url($path, $query + ($listing['page'] > 1 ? ['page' => $listing['page']] : []));
+        $choices = [];
+        if ($tagsOn && count($filter->tags) < TagFilter::MAX_TAGS) {
+            $active = array_column($filter->tags, null, 'slug');
+            $choices = array_filter($tags->allEnabled(), static fn (array $choice): bool => !isset($active[$choice['slug']]));
+        }
+        $expandedFeeds = $flags->enabled('expanded_feeds');
         $listing += [
             'tag' => $tag, 'sort' => $sort, 'sorts' => self::SORTS, 'path' => $path, 'query' => $query,
-            'tags_on' => $tagsOn, 'filter_tags' => $tagsOn ? $tags->allEnabled() : [], 'origin' => $origin,
+            'active_tags' => $filter->tags, 'filter_tags' => $choices, 'origin' => $origin,
+            'search_href' => $filterQuery !== [] && $flags->enabled('search') ? TagFilter::url('/search', $filterQuery) : null,
         ];
-        return $this->view($tagPageSlug === null ? 'discussions' : 'tags/show', [
+        return $this->view($tagDetail ? 'tags/show' : 'discussions', [
             'listing' => $listing, 'tag' => $tag,
-            'compose_href' => '/compose?' . http_build_query($composeQuery + ['return' => $origin], '', '&', PHP_QUERY_RFC3986),
-            'following' => $tagPageSlug !== null && $user !== null && $this->container->get(FollowRepository::class)
+            'compose_href' => TagFilter::url('/compose', $filterQuery + ['return' => $origin]),
+            'following' => $tagDetail && $user !== null && $expandedFeeds && $this->container->get(FollowRepository::class)
                 ->isFollowingTarget($user->id(), 'tag', (int) $tag['id']),
-            'expanded_feeds' => $flags->enabled('expanded_feeds'),
+            'expanded_feeds' => $expandedFeeds,
         ]);
     }
 }

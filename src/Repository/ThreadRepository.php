@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Core\Database;
+use App\Support\TagFilter;
 
 final class ThreadRepository
 {
@@ -12,25 +13,27 @@ final class ThreadRepository
     {
     }
 
-    /** Page and total use the same topic and board predicates. Tag associations never multiply rows. */
-    public function discussions(int $viewerId, bool $isAdmin, ?int $tagId, string $sort, int $requestedPage, int $perPage, bool $workflow): array
+    /** @param list<int> $tagIds Resolved, distinct public tags, all required on each topic. */
+    public function discussions(int $viewerId, bool $isAdmin, array $tagIds, string $sort, int $requestedPage, int $perPage, bool $workflow): array
     {
         [$listed, $params] = BoardRepository::listedPredicate($viewerId, $isAdmin);
         $boards = $this->db->fetchAll("SELECT b.visibility FROM boards b WHERE $listed LIMIT 2", $params);
-        $from = " FROM threads t JOIN boards b ON b.id = t.board_id
-                  WHERE t.is_deleted = 0 AND t.is_pending = 0 AND $listed";
-        if ($tagId !== null) {
-            $from .= ' AND b.tags_enabled = 1 AND EXISTS
-                (SELECT 1 FROM thread_tags tt WHERE tt.thread_id = t.id AND tt.tag_id = ?)';
-            $params[] = $tagId;
+        $from = ' FROM threads t JOIN boards b ON b.id = t.board_id';
+        $where = " WHERE t.is_deleted = 0 AND t.is_pending = 0 AND $listed";
+        if ($tagIds !== []) {
+            $where .= ' AND b.tags_enabled = 1';
+            foreach ($tagIds as $tagId) {
+                $where .= ' AND EXISTS (SELECT 1 FROM thread_tags tt WHERE tt.thread_id = t.id AND tt.tag_id = ?)';
+                $params[] = $tagId;
+            }
         }
         $solved = $workflow ? "(t.status = 'solved' OR t.accepted_answer_post_id IS NOT NULL)" : 't.accepted_answer_post_id IS NOT NULL';
-        $from .= match ($sort) {
+        $where .= match ($sort) {
             'solved' => ' AND ' . $solved,
             'unanswered' => ' AND t.reply_count = 0',
             default => '',
         };
-        $total = (int) $this->db->fetchValue('SELECT COUNT(*)' . $from, $params);
+        $total = (int) $this->db->fetchValue('SELECT COUNT(*)' . $from . $where, $params);
         $perPage = max(1, $perPage);
         $pages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($requestedPage, $pages));
@@ -39,10 +42,24 @@ final class ThreadRepository
         $rows = $this->db->fetchAll("SELECT t.id, t.title, t.slug, t.is_locked, t.is_pinned,
             t.created_at, t.last_post_at, t.reply_count, b.name AS board_name,
             b.slug AS board_slug, b.tags_enabled AS board_tags_enabled,
-            $status AS status" . $from .
+            $status AS status" . $from . $where .
             " ORDER BY $order DESC, t.id DESC LIMIT " . $perPage . ' OFFSET ' . (($page - 1) * $perPage), $params);
+
+        $related = [];
+        if ($tagIds !== [] && count($tagIds) < TagFilter::MAX_TAGS && $total > 0) {
+            // One (thread_id, tag_id) assignment per candidate. Count the full
+            // filtered set, including matches beyond the current page.
+            $selected = implode(',', array_fill(0, count($tagIds), '?'));
+            $related = $this->db->fetchAll("SELECT tg.name, tg.slug, COUNT(*) AS thread_count" . $from . "
+                JOIN thread_tags candidate ON candidate.thread_id = t.id
+                JOIN tags tg ON tg.id = candidate.tag_id" . $where . "
+                AND tg.is_enabled = 1 AND tg.visibility = 'public' AND tg.id NOT IN ($selected)
+                GROUP BY tg.id, tg.name, tg.slug ORDER BY thread_count DESC, tg.name ASC, tg.id ASC LIMIT 8",
+                [...$params, ...$tagIds],
+            );
+        }
         return [
-            'threads' => $rows, 'page' => $page, 'pages' => $pages,
+            'threads' => $rows, 'page' => $page, 'pages' => $pages, 'related_tags' => $related,
             'show_board' => count($boards) !== 1 || $boards[0]['visibility'] !== 'public',
         ];
     }
