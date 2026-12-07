@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-07",
+  "baselineCommit": "84ef99aa89e7d765fe6e29ef55072fd898dc332d",
+  "environment": "Local Release 3, populated browser fixture, signed-out visitor",
+  "fixture": "tests/browser/tag-discovery-fixture.php on the previously seeded Release 3 browser database",
+  "publicTagsShown": 8,
+  "guestVisibleAccessibilityTopics": 2,
+  "journey": [
+    {
+      "step": "Boards",
+      "path": "/"
+    },
+    {
+      "step": "Populated tag catalogue",
+      "path": "/?pane=tags"
+    },
+    {
+      "step": "Accessibility",
+      "path": "/tags/accessibility"
+    },
+    {
+      "step": "Two-tag intersection",
+      "path": "/discussions?tags=accessibility,keyboards"
+    },
+    {
+      "step": "Public topic",
+      "path": "/t/3-mobile-layout-looks-great?return=%2Fdiscussions%3Ftags%3Daccessibility%2Ckeyboards"
+    },
+    {
+      "step": "Return to filtered Discussions",
+      "path": "/discussions?tags=accessibility,keyboards#discussion-3"
+    },
+    {
+      "step": "Explicit Boards route",
+      "path": "/?pane=boards"
+    }
+  ],
+  "runs": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "viewport": [
+        320,
+        844
+      ],
+      "javaScriptEnabled": false,
+      "systemAppearance": "dark",
+      "horizontalWidthByStep": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "catalogueLinkCssPixels": {
+        "width": 284,
+        "height": 50
+      },
+      "relatedLinkCssPixels": {
+        "width": 127,
+        "height": 44
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "viewport": [
+        390,
+        844
+      ],
+      "javaScriptEnabled": true,
+      "systemAppearance": "light",
+      "horizontalWidthByStep": [
+        390,
+        390,
+        390,
+        390,
+        390,
+        390,
+        390
+      ],
+      "catalogueLinkCssPixels": {
+        "width": 354,
+        "height": 50
+      },
+      "relatedLinkCssPixels": {
+        "width": 127,
+        "height": 44
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "viewport": [
+        320,
+        844
+      ],
+      "javaScriptEnabled": false,
+      "systemAppearance": "dark",
+      "horizontalWidthByStep": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "catalogueLinkCssPixels": {
+        "width": 284,
+        "height": 50
+      },
+      "relatedLinkCssPixels": {
+        "width": 127,
+        "height": 44
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "viewport": [
+        390,
+        844
+      ],
+      "javaScriptEnabled": true,
+      "systemAppearance": "light",
+      "horizontalWidthByStep": [
+        390,
+        390,
+        390,
+        390,
+        390,
+        390,
+        390
+      ],
+      "catalogueLinkCssPixels": {
+        "width": 354,
+        "height": 50
+      },
+      "relatedLinkCssPixels": {
+        "width": 127,
+        "height": 44
+      }
+    }
+  ]
+}
