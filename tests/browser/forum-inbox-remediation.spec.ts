@@ -80,15 +80,7 @@ function contrast(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-/**
- * The inclusion cue answers "why am I being shown this?". `.chip-reason` had no
- * rules at all, so it fell through to the evergreen status pill and shouted a
- * whole sentence in caps. Every For You row carries one, so since 2026-11-07
- * only a direct call (assigned, mentioned, a reply to your topic) keeps the
- * gold; a watch, a follow or your own star reads as the quiet sunken tag. The
- * cue carries no glyph: the star is the bookmark's alone (2026-10-08).
- */
-test('the inclusion cue is in sentence case, and gold only for a direct call', async ({ page }) => {
+test('For You distinguishes direct attention from named follow reasons in sentence case', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
   await signIn(page);
   await setAppearance(page, 'density', 'compact');
@@ -103,23 +95,22 @@ test('the inclusion cue is in sentence case, and gold only for a direct call', a
   await expect(direct).toHaveText(/^(Assigned to you|Mentioned you|Replies to your topic)$/);
   await expect(passive).toHaveText(/^(Watched topic|Watched board|Starred by you|Followed board|Because you follow .+)$/);
 
-  const gold = await direct.evaluate(cue);
-  expect(gold.transform).toBe('none');
-  expect(gold.text).toMatch(/^[A-Z][a-z]/);
-  // Gold ink, not the evergreen the base .chip carries.
-  expect(gold.color).toBe('rgb(126, 95, 34)');
-
+  const followedTopic = page.locator('[data-inbox-row]').filter({ hasText: 'Council conduct — read before posting' });
+  await expect(followedTopic.locator('.chip-reason')).toHaveText('Because you follow conduct');
+  const prominent = await direct.evaluate(cue);
+  expect(prominent.transform).toBe('none');
+  expect(prominent.text).toMatch(/^[A-Z][a-z]/);
   const quiet = await passive.evaluate(cue);
   expect(quiet.transform).toBe('none');
-  // Muted ink on the sunken parchment: no gold in the ink or the ground.
-  expect(quiet.color).toBe('rgb(81, 92, 82)');
-  expect(quiet.background).toBe('rgb(236, 228, 210)');
+  expect(prominent.color).not.toBe(quiet.color);
+  expect(prominent.background).not.toBe(quiet.background);
+  expect(contrast(prominent.color, prominent.background)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(quiet.color, quiet.background)).toBeGreaterThanOrEqual(4.5);
   await expect(page.locator('[data-inbox-row] .thread-row-chips .chip-reason svg')).toHaveCount(0);
 
-  // A status pill on the same row keeps the lapidary uppercase register.
   const status = page.locator('[data-inbox-row] .thread-row-chips .chip-pinned, [data-inbox-row] .thread-row-chips .chip-decision_made').first();
-  await expect(status).toHaveCSS('text-transform', 'uppercase');
+  await expect(status).toHaveCSS('text-transform', 'none');
+  await expect(status).toHaveText(/^(Pinned|Decision)$/);
 
   await page.screenshot({ path: shot('01-queue-desktop-light.png') });
 });

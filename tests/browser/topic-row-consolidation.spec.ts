@@ -53,12 +53,12 @@ require 'vendor/autoload.php';
 $config = \\App\\Core\\Config::fromFile(getcwd() . '/config/config.php');
 $db = new \\App\\Core\\Database($config->get('db'));
 $title = $argv[2];
-$previous = $db->fetchValue('SELECT status FROM threads WHERE title = ? LIMIT 1', [$title]);
-if ($previous === false) {
+$topic = $db->fetch('SELECT id, status FROM threads WHERE title = ? ORDER BY id LIMIT 1', [$title]);
+if ($topic === null) {
     throw new RuntimeException('Missing workflow status fixture topic.');
 }
-$db->run('UPDATE threads SET status = ? WHERE title = ?', [$argv[1], $title]);
-echo $previous;
+$db->run('UPDATE threads SET status = ? WHERE id = ?', [$argv[1], $topic['id']]);
+echo $topic['status'];
 `;
   return execFileSync('php', ['-r', php, status, title], {
     cwd: repoRoot,
