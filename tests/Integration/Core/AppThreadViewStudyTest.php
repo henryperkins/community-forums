@@ -74,6 +74,29 @@ final class AppThreadViewStudyTest extends TestCase
         $this->assertRedirectContains($this->post('/t/' . $id . '/reply', ['body' => 'A new reply'] + $origin), '?page=2&' . $query . '#p');
     }
 
+    public function test_reply_returns_to_its_page_in_the_writers_moderation_view(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser();
+        $moderator = $this->makeUser(['role' => 'moderator']);
+        (new BoardModeratorRepository($this->db))->assign((int) $board['id'], (int) $moderator['id']);
+        $topic = $this->makeThread($board, $author);
+        $id = (int) $topic['thread_id'];
+        $posting = $this->posting();
+        $writer = $this->userEntity($author);
+        $deletedId = $posting->reply($writer, $id, ['body' => 'A reply later removed.']);
+        $posting->deleteOwnPost($writer, $deletedId);
+        for ($i = 0; $i < 18; ++$i) {
+            $posting->reply($writer, $id, ['body' => 'Visible reply ' . $i]);
+        }
+
+        $this->actingAs($moderator);
+        $origin = ['from_board' => (int) $board['id'], 'board_page' => 2];
+        $reply = $this->post('/t/' . $id . '/reply', ['body' => 'The next page in the moderation view.'] + $origin);
+        $this->assertRedirectContains($reply, '?page=2&' . http_build_query($origin) . '#p');
+        $this->assertSeeText($this->get('/t/' . $id . '-' . $topic['slug'], ['page' => 2] + $origin), 'The next page in the moderation view.');
+    }
+
     public function test_invalid_or_stale_origin_falls_back_to_the_current_board(): void
     {
         $author = $this->makeUser();

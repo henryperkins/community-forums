@@ -18,7 +18,9 @@ use App\Core\View;
 use App\Domain\User;
 use App\Repository\PostRepository;
 use App\Repository\ServerDraftRepository;
+use App\Security\Cap;
 use App\Security\Session;
+use App\Service\ModerationService;
 use App\Service\PreferenceService;
 
 /**
@@ -114,6 +116,19 @@ abstract class Controller
         return $default;
     }
 
+    /** @return array{delete:bool,restore:bool} Controls the deleted stubs in a reader's paginated stream. */
+    protected function postModerationPermissions(?User $user, int $boardId): array
+    {
+        if ($user === null) {
+            return ['delete' => false, 'restore' => false];
+        }
+        $moderation = $this->container->get(ModerationService::class);
+        return [
+            'delete' => $moderation->canModerate($user, $boardId, Cap::POST_DELETE_ANY),
+            'restore' => $moderation->canModerate($user, $boardId, Cap::POST_RESTORE),
+        ];
+    }
+
     /**
      * Canonical location of a post within its thread, including the page it
      * falls on, so a no-JS redirect after a write lands on the right page and
@@ -122,13 +137,13 @@ abstract class Controller
      * posts-per-page preference — the same pagination the thread render uses —
      * falling back to the site default for guests.
      */
-    protected function postLocation(int $threadId, string $slug, int $postId, array $query = []): string
+    protected function postLocation(int $threadId, string $slug, int $postId, array $query = [], bool $includeDeleted = false): string
     {
         $user = $this->currentUser();
         $perPage = $user !== null
             ? $this->container->get(PreferenceService::class)->postsPerPage($user->id())
             : (int) $this->config()->get('pagination.posts_per_page', 20);
-        $page = $this->container->get(PostRepository::class)->pageOfPost($threadId, $postId, $perPage);
+        $page = $this->container->get(PostRepository::class)->pageOfPost($threadId, $postId, $perPage, $includeDeleted);
         if ($page > 1) {
             $query = ['page' => $page] + $query;
         }

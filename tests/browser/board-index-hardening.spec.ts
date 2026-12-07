@@ -90,6 +90,7 @@ function contrastRatio(foreground: string, background: string): number {
 
 /** The actual rendered controls must remain legible, bounded and distinguishable. */
 async function expectForumViewbar(page: Page, selector: string) {
+  await expect(page.locator(selector).locator('[data-directory-sort-option]').first()).toHaveCSS('border-top-style', 'solid');
   const controls = await page.locator(selector).evaluate(root => {
     const background = (element: Element | null): string => {
       for (let parent = element; parent; parent = parent.parentElement) {

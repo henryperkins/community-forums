@@ -601,3 +601,55 @@ test.describe('mobile', () => {
     await page.screenshot({ path: shot('12-thread-view-mobile.png'), fullPage: false });
   });
 });
+
+test('phone readers can see the accepted answer and only public participants', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 });
+  await page.goto(topicPath);
+  const head = page.locator('.thread-study-head');
+  await expect(head.locator('.thread-study-chips [data-thread-status="solved"]')).toBeVisible();
+  await expect(head.locator('.thread-study-chips').getByRole('link', { name: 'View answer' })).toBeVisible();
+  const participants = head.locator('.thread-participants-rule');
+  await participants.locator('summary').click();
+  const list = participants.getByRole('list', { name: 'Participants' });
+  await expect(list).toBeVisible();
+  await expect(list).toContainText('Erestor');
+  await expect(list).not.toContainText('Lindir');
+  const masked = page.locator('.post').filter({ has: page.getByText('Anonymous', { exact: true }) });
+  await expect(masked.locator('.post-author').first()).toHaveText('Anonymous');
+  await expect(masked.locator('a[href="/u/lindir"]')).toHaveCount(0);
+
+  // Save and restore both independent states on this seeded topic and its board.
+  const id = topicPath.match(/^\/t\/(\d+)-/)![1];
+  function availability(locked: boolean, archived: boolean): [boolean, boolean] {
+    const php = String.raw`
+require 'vendor/autoload.php';
+\App\Core\Env::load(getcwd() . '/.env');
+$db = new \App\Core\Database(\App\Core\Config::fromFile(getcwd() . '/config/config.php')->get('db'));
+$db->transaction(function () use ($db, $argv) {
+    $topic = $db->fetch('SELECT t.board_id, t.is_locked, b.is_archived FROM threads t JOIN boards b ON b.id = t.board_id WHERE t.id = ?', [$argv[1]]);
+    $db->run('UPDATE threads SET is_locked = ? WHERE id = ?', [$argv[2], $argv[1]]);
+    $db->run('UPDATE boards SET is_archived = ? WHERE id = ?', [$argv[3], $topic['board_id']]);
+    echo json_encode([(bool) $topic['is_locked'], (bool) $topic['is_archived']]);
+});
+`;
+    return JSON.parse(execFileSync('php', ['-r', php, id, locked ? '1' : '0', archived ? '1' : '0'], {
+      cwd: repoRoot, env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' },
+    }).toString());
+  }
+  const original = availability(true, false);
+  try {
+    await page.reload();
+    await expect(head.locator('.thread-study-chips .is-locked')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Log in to reply' })).toHaveCount(0);
+    availability(false, true);
+    await page.goto('/c/the-archive');
+    await expect(page.locator('[data-archived-banner]')).toBeVisible();
+    await expect(page.locator('[data-open-topic-composer]:visible, .fab:visible')).toHaveCount(0);
+    await signIn(page, 'elladan@retro.test');
+    await page.goto(topicPath);
+    await expect(page.getByText('This board is archived and is not accepting replies.')).toBeVisible();
+    await expect(page.locator('#reply')).toHaveCount(0);
+  } finally {
+    availability(...original);
+  }
+});

@@ -143,9 +143,9 @@ async function dismissTour(page: Page): Promise<void> {
   }
 }
 
-async function login(page: Page): Promise<void> {
+async function login(page: Page, email = TEST_EMAIL): Promise<void> {
   await page.goto('/login');
-  await page.fill('input[name="email"]', TEST_EMAIL);
+  await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', 'password123');
   await page.click('button[type="submit"]');
   await page.waitForURL((url) => !url.pathname.endsWith('/login'));
@@ -913,7 +913,8 @@ test.describe('native posting identity', () => {
   test.use({ javaScriptEnabled: false });
 
   test('checkbox changes the identity and both guest bylines agree', async ({ page, browser, baseURL }) => {
-    await login(page);
+    // The ordinary member and guest share the public post order on every page.
+    await login(page, 'bob@retro.test');
     await visit(page, '/c/general');
     await page.locator('#new-topic > summary').click();
     const boardForm = page.locator('#new-topic form');
@@ -930,9 +931,9 @@ test.describe('native posting identity', () => {
         const message = 'Identity check ' + Date.now() + (masked ? ' anonymous' : ' named');
         await input.fill(message);
         await form.getByLabel('Anonymous', { exact: true }).setChecked(masked);
-        await expect(form.locator('.composer-identity')).toHaveText(masked ? /Posting anonymously/ : /Posting as Alice Avery/, { useInnerText: true });
+        await expect(form.locator('.composer-identity')).toHaveText(masked ? /Posting anonymously/ : /Posting as Bob Brooks/, { useInnerText: true });
         if (masked) {
-          await expect(form.locator('.composer-identity')).not.toContainText('Alice Avery', { useInnerText: true });
+          await expect(form.locator('.composer-identity')).not.toContainText('Bob Brooks', { useInnerText: true });
           await input.fill('   ');
           await form.getByRole('button', { name: 'Reply', exact: true }).click();
           await expect(form.locator('[aria-invalid=true]')).toBeVisible();
@@ -944,8 +945,8 @@ test.describe('native posting identity', () => {
         await expect(page.locator('.post-body').filter({ hasText: message })).toBeVisible();
         await reader.goto(page.url());
         const post = reader.locator('.post').filter({ has: reader.locator('.post-body', { hasText: message }) });
-        await expect(post.locator('.post-author').first()).toHaveText(masked ? 'Anonymous' : 'Alice Avery');
-        await expect(post.locator('a[href="/u/alice"]')).toHaveCount(masked ? 0 : 1);
+        await expect(post.locator('.post-author').first()).toHaveText(masked ? 'Anonymous' : 'Bob Brooks');
+        await expect(post.locator('a[href="/u/bob"]')).toHaveCount(masked ? 0 : 1);
       }
     } finally {
       await guest.close();

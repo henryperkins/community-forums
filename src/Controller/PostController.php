@@ -100,7 +100,8 @@ final class PostController extends Controller
         if ($post !== null && (int) $post['is_pending'] === 1) {
             return $this->redirectWithFlash('/t/' . $threadId . '-' . $slug . ($origin ? '?' . http_build_query($origin) : ''), 'Your reply was submitted and is awaiting moderator approval.');
         }
-        return $this->redirect($this->postLocation($threadId, $slug, $postId, $origin));
+        $includeDeleted = $thread !== null && in_array(true, $this->postModerationPermissions($user, (int) $thread['board_id']), true);
+        return $this->redirect($this->postLocation($threadId, $slug, $postId, $origin, $includeDeleted));
     }
 
     /** Evaluate auto badges for a user after they post (community flag aware). */

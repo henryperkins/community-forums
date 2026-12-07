@@ -96,10 +96,7 @@ final class ThreadController extends Controller
         // this board read the staff variant that keeps soft-deleted rows in the
         // stream as restorable stubs. Computed before the page query because the
         // count (and so pagination) differs between the two views.
-        $canDeletePosts = $user !== null
-            && $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::POST_DELETE_ANY);
-        $canRestorePosts = $user !== null
-            && $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::POST_RESTORE);
+        ['delete' => $canDeletePosts, 'restore' => $canRestorePosts] = $this->postModerationPermissions($user, (int) $thread['board_id']);
         $includeDeleted = $canDeletePosts || $canRestorePosts;
 
         $total = $postRepo->countByThread((int) $thread['id'], $includeDeleted);
