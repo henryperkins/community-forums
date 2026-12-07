@@ -46,21 +46,21 @@ async function signIn(page: Page) {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
 }
 
-function setFixtureTopicStatus(status: string): string {
+function setFixtureTopicStatus(status: string, title = 'Retention windows for anonymised IPs'): string {
   const php = `
 require 'vendor/autoload.php';
 \\App\\Core\\Env::load(getcwd() . '/.env');
 $config = \\App\\Core\\Config::fromFile(getcwd() . '/config/config.php');
 $db = new \\App\\Core\\Database($config->get('db'));
-$title = 'Retention windows for anonymised IPs';
+$title = $argv[2];
 $previous = $db->fetchValue('SELECT status FROM threads WHERE title = ? LIMIT 1', [$title]);
 if ($previous === false) {
-    throw new RuntimeException('Missing archived topic fixture.');
+    throw new RuntimeException('Missing workflow status fixture topic.');
 }
 $db->run('UPDATE threads SET status = ? WHERE title = ?', [$argv[1], $title]);
 echo $previous;
 `;
-  return execFileSync('php', ['-r', php, status], {
+  return execFileSync('php', ['-r', php, status, title], {
     cwd: repoRoot,
     env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' },
   }).toString().trim();
@@ -218,17 +218,35 @@ test('a long board title wraps in compact density instead of collapsing into sin
   await page.locator('.board-topics-list').screenshot({ path: shot(info.project.name, 'board-compact') });
 });
 
-test('the default list names last activity the way the index and the queue do', async ({ page }, info) => {
+test('tag discussion rows retain last activity and workflow status', async ({ page }, info) => {
   await signIn(page);
   await page.goto('/tags/conduct');
   await register(page, 'comfortable');
 
-  const time = page.locator('.thread-list .thread-row .thread-meta time').first();
+  const list = page.getByRole('list', { name: 'Discussions' });
+  const title = 'Council conduct — read before posting';
+  const row = list.locator('.discussion-row').filter({ hasText: title });
+  await expect(row.locator('.discussion-title')).toHaveText(title);
+  await expect(row.locator('.discussion-board')).toHaveAttribute('href', '/c/announcements');
+  await expect(row.locator('.chip-locked')).toHaveText('Locked');
+  await expect(row.locator('.chip-pinned')).toHaveText('Pinned');
+  const time = row.locator('.discussion-activity time');
   await expect(time).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|\+00:00)$/);
   await expect(time).toHaveAttribute('title', / UTC$/);
   await expect(time).not.toHaveText(/ UTC$/);
 
-  await page.locator('.thread-list').screenshot({ path: shot(info.project.name, 'default-list') });
+  const previous = setFixtureTopicStatus('decision_made', title);
+  try {
+    await page.reload();
+    await expect(row.locator('.chip-decision_made')).toHaveText('Decision');
+    if (info.project.name === 'desktop') await list.screenshot({ path: shot(info.project.name, 'decision-tag-discussions') });
+    setFixtureTopicStatus('solved', title);
+    await page.reload();
+    await expect(row.locator('.chip-solved')).toHaveText('Solved');
+    if (info.project.name === 'mobile') await list.screenshot({ path: shot(info.project.name, 'solved-tag-discussions') });
+  } finally {
+    setFixtureTopicStatus(previous, title);
+  }
 });
 
 test('no surface prints a star character', async ({ page }) => {

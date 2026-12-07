@@ -10,6 +10,7 @@ These Chromium journeys start at Boards, follow the Accessibility subject across
 | Tag detail | [390 × 844](tag-390.png) | [1440 × 900](tag-1440.png) |
 | JavaScript disabled | [Filtered at 320](native-filter-320.png), [filtered at 390](native-filter-390.png), [Large catalogue at 320](native-catalogue-dark-large-320.png), [Large tag detail at 390](native-tag-dark-large-390.png), [six-tag validation at 390](native-composer-422.png) | |
 | Dark theme and Large text | [For You](for-you-dark-large-390.png), [keyboard tag picker](picker-dark-large-390.png) | [For You](for-you-dark-large.png), [filtered list](discussions-dark-large.png), [resumed draft](composer-dark-large.png) |
+| Workflow status on a pinned, locked topic | [Solved](mobile-solved-tag-discussions.png) | [Decision](desktop-decision-tag-discussions.png) |
 
 ## Verified behavior
 
@@ -34,6 +35,7 @@ $env:E2E_PORT = '8147'
 $env:RATELIMIT_PATH = Join-Path $env:TEMP ('tag-first-rates-' + [guid]::NewGuid())
 Set-Location tests/browser
 npx playwright test tag-first.spec.ts --project=desktop
+npx playwright test topic-row-consolidation.spec.ts --project=desktop --project=mobile
 ```
 
-The December 7, 2026 run against application commit `03c9b09b` recorded `13 passed (57.2s)`.
+The December 7, 2026 run against application commit `8bca0aa1` recorded `13 passed (54.5s)` for the tag-first journeys and `19 passed (45.8s)` for the topic-row suite across desktop and mobile. The desktop project skipped one phone-only touch-target check, which passed on mobile. The 18 journey screenshots and two workflow-status screenshots above come from these runs.
