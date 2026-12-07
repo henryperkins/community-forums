@@ -7,7 +7,10 @@ $member = ($current_user ?? null) !== null;
 if (!$member && trim($leading) === '') { return; }
 $path = (string) ($request_path ?? '/');
 $composeBoard = (string) ($compose_board ?? '');
-$composeHref = '/compose' . ($composeBoard !== '' ? '?board=' . rawurlencode($composeBoard) : '');
+$composeHref = $composeBoard === '' ? '/compose' : '/compose?' . http_build_query([
+    'board' => $composeBoard,
+    'return' => $compose_origin,
+], '', '&', PHP_QUERY_RFC3986);
 ?>
 <div class="forum-subheader" data-subheader>
     <div class="forum-subheader-leading"><?= $leading ?></div>

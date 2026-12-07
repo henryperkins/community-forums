@@ -1029,7 +1029,7 @@
             for (var oi = 0; oi < openers.length; oi++) { openers[oi].setAttribute('aria-expanded', 'true'); }
             var scrim = root.querySelector('[data-topic-tools-scrim]');
             if (scrim) { scrim.hidden = false; }
-            document.body.classList.add('topic-tools-open');
+            document.body.classList.add('topic-tools-visible');
             var first = tools.querySelector('[data-topic-tools-close]');
             if (first) { first.focus(); }
         } else {
@@ -1039,7 +1039,7 @@
             for (var ci = 0; ci < openers.length; ci++) { openers[ci].setAttribute('aria-expanded', 'false'); }
             var closeScrim = root.querySelector('[data-topic-tools-scrim]');
             if (closeScrim) { closeScrim.hidden = true; }
-            if (!document.querySelector('[data-topic-tools]:not([hidden])')) { document.body.classList.remove('topic-tools-open'); }
+            if (!document.querySelector('[data-topic-tools]:not([hidden])')) { document.body.classList.remove('topic-tools-visible'); }
             var restore = topicToolsFocus.get(root);
             if (restore && document.documentElement.contains(restore)) { restore.focus(); }
             topicToolsFocus.delete(root);
@@ -1349,19 +1349,27 @@
         var openClass = kind === 'reading' ? 'is-reading-open' : 'is-rail-open';
         var closedClass = kind === 'reading' ? 'is-reading-closed' : 'is-rail-closed';
         var attribute = kind === 'reading' ? 'data-inbox-reading-open' : 'data-rail-open';
+        var form = panelForms[kind];
+        var button = form && form.querySelector('button[type="submit"]');
+        var pane = !open && button && document.getElementById(button.getAttribute('aria-controls'));
+        var restoreFocus = pane && pane.contains(document.activeElement);
         document.body.classList.toggle(openClass, open);
         document.body.classList.toggle(closedClass, !open);
         document.body.setAttribute(attribute, open ? '1' : '0');
-        var form = panelForms[kind];
         if (!form) { return; }
         var field = form.querySelector('input[name="' + panelField(kind) + '"]');
-        var button = form.querySelector('button[type="submit"]');
         if (field) { field.value = open ? '0' : '1'; }
         if (button) {
             // The design's toggle: `.is-on` fills the glyph's band while the pane
             // is shown. Its name is fixed; aria-pressed alone carries the state.
             button.classList.toggle('is-on', open);
             button.setAttribute('aria-pressed', open ? 'true' : 'false');
+        }
+        if (restoreFocus) {
+            var preview = kind === 'reading' && pane.querySelector('[data-inbox-preview]');
+            var link = preview && rowForId && linkIn(rowForId(preview.getAttribute('data-inbox-preview')));
+            if (link) { link.focus(); }
+            if (!link || document.activeElement !== link) { button.focus(); }
         }
     };
     // A shortcut acts only while its toggle is drawn: behind the phone drawer
@@ -1630,7 +1638,7 @@
         var inboxList = inbox.querySelector('[data-inbox-list]');
         var threadList = inbox.querySelector('[data-inbox-thread-list]');
         var inboxBack = inbox.querySelector('[data-inbox-back]');
-        var emptyHtml = readingContent ? readingContent.innerHTML : '';
+        var emptyHtml;
         var selectedLink = null;
         var cursorRow = null;
         var inboxRequest = null;
@@ -2077,6 +2085,10 @@
                     }
                 }
             });
+            var previewPrompt = readingContent.querySelector('[data-inbox-preview-prompt]');
+            if (previewPrompt) { previewPrompt.textContent = previewPrompt.getAttribute('data-inbox-preview-prompt'); }
+            emptyHtml = readingContent.innerHTML;
+
             var initialId = initialUrl.searchParams.get('t');
             if (initialId) {
                 var initialRow = rowForId(initialId);
@@ -2093,6 +2105,7 @@
     if (composeSurface && window.history) {
         var composeSelect = composeSurface.querySelector('[data-compose-board-select]');
         var composeForm = composeSurface.querySelector('[data-composer-context="new_thread"]');
+        var composeReturn = composeForm && composeForm.querySelector('input[name="return"]');
         var composeName = composeSurface.querySelector('[data-compose-board-name]');
         var composeTitle = composeSurface.querySelector('[data-compose-title]');
         var composeBody = composeSurface.querySelector('.composer-input');
@@ -2135,7 +2148,11 @@
                 var checkbox = control.querySelector('input[type="checkbox"]');
                 if (checkbox) { checkbox.disabled = !anonymousAllowed; if (!anonymousAllowed) { checkbox.checked = false; } }
             });
-            if (replaceUrl && slug) { history.replaceState(history.state, '', '/compose?board=' + encodeURIComponent(slug)); }
+            if (replaceUrl && slug) {
+                var url = '/compose?board=' + encodeURIComponent(slug);
+                if (composeReturn) { url += '&return=' + encodeURIComponent(composeReturn.value); }
+                history.replaceState(history.state, '', url);
+            }
             // The rail and select are the same form edit, including draft sync.
             composeSelect.dispatchEvent(new Event('input', { bubbles: true }));
         };
@@ -2175,6 +2192,8 @@
     var navToggle = document.querySelector('[data-nav-toggle]');
     var navScrim = document.querySelector('[data-nav-scrim]');
     var sidebar = document.querySelector('[data-sidebar]');
+    var identityMenu = document.querySelector('details.identity-menu');
+    var identitySeat = identityMenu && identityMenu.querySelector(':scope > summary');
     if (navToggle && sidebar) {
         var navViewport = window.matchMedia('(max-width: 860px)');
         var navMain = document.getElementById('main');
@@ -2188,6 +2207,7 @@
         var setNav = function (open, restoreFocus) {
             open = !!open && navViewport.matches;
             var wasOpen = document.body.classList.contains('nav-open');
+            if (open && identityMenu) { identityMenu.open = false; }
             if (navMain && open && !wasOpen) {
                 navMainWasInert = navMain.inert;
                 navMain.inert = true;
@@ -2210,6 +2230,15 @@
         navToggle.addEventListener('click', function () {
             setNav(!document.body.classList.contains('nav-open'));
         });
+        if (identitySeat) {
+            identitySeat.addEventListener('click', function () {
+                if (!identityMenu.open && navViewport.matches) {
+                    // Release the drawer's Tab trap before the native summary opens.
+                    setNav(false, false);
+                    identitySeat.focus();
+                }
+            });
+        }
         if (navScrim) { navScrim.addEventListener('click', function () { setNav(false); }); }
         document.addEventListener('keydown', function (e) {
             if (!document.body.classList.contains('nav-open')) { return; }
@@ -3095,9 +3124,7 @@
     // closes with no JS. This adds the dismissal the DM menus below have: Escape
     // closes it and hands focus back to the seat, a click outside closes it, and
     // so does Tab-ing past its last item, so it never sits open over the page.
-    var identityMenu = document.querySelector('details.identity-menu');
     if (identityMenu) {
-        var identitySeat = identityMenu.querySelector(':scope > summary');
         document.addEventListener('click', function (e) {
             if (identityMenu.open && !identityMenu.contains(e.target)) { identityMenu.open = false; }
         });

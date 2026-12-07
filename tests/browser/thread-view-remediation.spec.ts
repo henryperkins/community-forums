@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +22,7 @@ import path from 'node:path';
  */
 
 const repoRoot = path.resolve(__dirname, '..', '..');
-const OUT = path.resolve(repoRoot, 'docs/evidence/imladris-thread-view-remediation');
+const OUT = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/imladris-thread-view-remediation');
 
 /** The design declares this once, as a custom property (ThreadView.dc.html:56). */
 const MEASURE = 646;
@@ -57,6 +58,98 @@ function shot(name: string) {
   return path.join(OUT, name);
 }
 
+test('the watch choices keep their keyboard outline inside the visible drawer', async ({ page }, info) => {
+  await signIn(page, 'elladan@retro.test');
+  await page.goto(topicPath);
+  const opener = page.locator('[data-topic-tools-open]');
+  const bodyStyle = () => page.locator('body').evaluate(body => {
+    const style = getComputedStyle(body);
+    return [style.fontWeight, style.color, style.backgroundColor, style.borderTopWidth];
+  });
+  const initial = await bodyStyle();
+  await opener.click();
+  await page.locator('.topic-tools').evaluate(async drawer => {
+    await Promise.all(drawer.getAnimations().map(animation => animation.finished));
+  });
+  expect(await bodyStyle()).toEqual(initial);
+  const watch = page.getByRole('group', { name: 'Watch this topic' });
+  const choices = watch.getByRole('button');
+  await expect(choices).toHaveCount(3);
+  for (const forcedColors of ['none', 'active'] as const) {
+    await page.emulateMedia({ forcedColors });
+    await page.locator('[data-topic-tools-section="watch"] > summary').focus();
+    for (const button of await choices.all()) {
+      await page.keyboard.press('Tab');
+      await expect(button).toBeFocused();
+      await expect(button).toHaveCSS('outline-width', '3px');
+      await expect(button).toHaveCSS('outline-style', 'solid');
+      const clippedBy = await button.evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const outer = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+        for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+          const clip = parent.getBoundingClientRect();
+          const css = getComputedStyle(parent);
+          if (css.overflowX !== 'visible' && (bounds.left - outer < clip.left || bounds.right + outer > clip.right)) return parent.tagName + '.' + parent.className;
+          if (css.overflowY !== 'visible' && (bounds.top - outer < clip.top || bounds.bottom + outer > clip.bottom)) return parent.tagName + '.' + parent.className;
+        }
+        return null;
+      });
+      expect(clippedBy, await button.innerText()).toBeNull();
+      const size = await button.boundingBox();
+      expect(size!.width).toBeGreaterThanOrEqual(44);
+      expect(size!.height).toBeGreaterThanOrEqual(44);
+      await expect(button).toHaveCSS('outline-offset', '3px');
+    }
+    await page.locator('.topic-tools').screenshot({ path: info.outputPath('watch-focus-' + forcedColors + '.png') });
+  }
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
+test('topic facts, post metadata and cards remain readable at the Forum sizes', async ({ page, isMobile }, info) => {
+  await signIn(page, 'elladan@retro.test');
+  await page.goto(topicPath);
+  await expect(page.getByRole('group', { name: 'Referenced content' }).first()).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Link previews' }).first()).toBeVisible();
+  await expect(page.locator('.thread-study-chips').getByRole('link', { name: 'View answer' })).toBeVisible();
+  await expect(page.locator('script[src*="/passkeys-"]')).toHaveCount(0);
+  const op = page.locator('.post-op');
+  await expect(op.locator('.regard-n')).toHaveText('3,940');
+  await page.locator('html').evaluate(el => el.setAttribute('data-type-pairing', 'book'));
+  await expect(page.locator('h1')).toHaveCSS('font-weight', '700');
+  await expect(page.locator('h1')).toHaveCSS('letter-spacing', 'normal');
+  await expect(page.locator('h1')).toHaveCSS('font-family', /ui-serif/);
+  for (const selector of ['.post-author', '.regard-n', '.reference-card strong', '.link-preview-title']) {
+    await expect(page.locator('.post-stream').locator(selector).first()).toHaveCSS('font-family', /system-ui/);
+  }
+  for (const width of isMobile ? [320, 390] : [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: isMobile ? 844 : 900 });
+    const dateLines = await page.locator('.thread-byline time').evaluate(time => {
+      const range = document.createRange();
+      range.selectNodeContents(time);
+      return range.getClientRects().length;
+    });
+    expect(dateLines, 'date at ' + width).toBe(1);
+    const overlap = await op.evaluate(post => {
+      const count = post.querySelector('.regard-n')!.getBoundingClientRect();
+      const head = post.querySelector('.post-head')!.getBoundingClientRect();
+      const avatar = post.querySelector('.post-avatar')!.getBoundingClientRect();
+      return count.right > avatar.right + 1 || count.left < avatar.left - 1 || count.right > head.left;
+    });
+    expect(overlap, 'reputation at ' + width).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+  await page.locator('html').evaluate(el => el.removeAttribute('data-type-pairing'));
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    const audit = await new AxeBuilder({ page }).include('.thread-study')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(audit.violations.map(v => v.id)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('thread-' + colorScheme + '.png') });
+  }
+});
+
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
   await page.fill('input[name="email"]', email);
@@ -70,6 +163,17 @@ async function setAppearance(page: Page, field: 'theme' | 'density', value: stri
   await page.locator(`input[name="${field}"][value="${value}"]`).check({ force: true });
   await page.getByRole('button', { name: 'Save appearance' }).click();
   await page.waitForURL(/\/settings\/appearance/);
+}
+
+async function forumColor(page: Page, token: string): Promise<string> {
+  return page.evaluate(name => {
+    const sample = document.createElement('span');
+    sample.style.color = `var(${name})`;
+    document.body.append(sample);
+    const color = getComputedStyle(sample).color;
+    sample.remove();
+    return color;
+  }, token);
 }
 
 /** WCAG relative luminance / contrast, over the two rgb() strings the DOM gives back. */
@@ -191,11 +295,13 @@ test.describe('desktop', () => {
 
     // The facts row itself is one line, and the tags are not on it.
     const rowLines = await page.locator('.thread-facts').evaluate((el) => el.getBoundingClientRect().height);
-    expect(rowLines).toBeLessThan(40);
+    const actionHeight = await page.locator('[data-topic-tools-open]').evaluate(el => el.getBoundingClientRect().height);
+    expect(actionHeight).toBeGreaterThanOrEqual(44);
+    expect(rowLines).toBeCloseTo(actionHeight, 0);
     expect(await page.locator('.thread-facts .tag').count()).toBe(0);
     expect(await page.locator('.thread-study-tags .tag').count()).toBe(2);
     // The roster keeps its name without spending a line on it.
-    await expect(page.locator('.thread-participants')).toHaveAttribute('aria-label', 'In council');
+    await expect(page.locator('.thread-participants')).toHaveAttribute('aria-label', 'Participants');
 
     await page.locator('.thread-study-head').screenshot({ path: shot('01-topic-head.png') });
   });
@@ -246,15 +352,17 @@ test.describe('desktop', () => {
       return {
         card: getComputedStyle(card).backgroundColor,
         cardRadius: getComputedStyle(card).borderTopLeftRadius,
+        expectedRadius: getComputedStyle(card).getPropertyValue('--radius-md').trim(),
         option: getComputedStyle(opt).backgroundColor,
         eyebrowText: eyebrow.textContent!.replace(/\s+/g, ' ').trim(),
         eyebrowLines: Math.round(eyebrow.getBoundingClientRect().height / parseFloat(getComputedStyle(eyebrow).lineHeight)),
         statusPills: document.querySelectorAll('.poll-card .poll-status').length,
       };
     });
-    expect(seen.card).toBe('rgb(236, 228, 210)');   // --surface-sunken
-    expect(seen.option).toBe('rgb(250, 246, 236)'); // --surface-raised
-    expect(seen.cardRadius).toBe('7px');            // --radius-md
+    expect(seen.card).toBe(await forumColor(page, '--surface-sunken'));
+    expect(seen.option).toBe(await forumColor(page, '--surface-raised'));
+    expect(seen.card).not.toBe(seen.option);
+    expect(seen.cardRadius).toBe(seen.expectedRadius);
     expect(seen.eyebrowText).toBe('Poll· Choose one');
     expect(seen.eyebrowLines).toBe(1);
     expect(seen.statusPills, 'the eyebrow carries the state; no second pill').toBe(0);
@@ -269,7 +377,7 @@ test.describe('desktop', () => {
    * the three-sentence artifact a reader came for arrived wrapped in six lines
    * of bookkeeping, and the stamp was the only machine time on a reading page.
    */
-  test('the brief is a gold-edged panel whose provenance is one disclosure away', async ({ page }) => {
+  test('the brief uses the Forum border and discloses its sources', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1400 });
     await signIn(page, 'elladan@retro.test');
     await page.goto(topicPath);
@@ -277,10 +385,10 @@ test.describe('desktop', () => {
     const brief = page.locator('.living-brief');
     const frame = await brief.evaluate((el) => {
       const s = getComputedStyle(el);
-      return { border: s.borderTopColor, radius: s.borderTopLeftRadius, padding: s.padding };
+      return { border: s.borderTopColor, radius: s.borderTopLeftRadius, expectedRadius: s.getPropertyValue('--radius-md').trim(), padding: s.padding };
     });
-    expect(frame.border).toBe('rgb(234, 217, 168)'); // --gold-200
-    expect(frame.radius).toBe('7px');
+    expect(frame.border).toBe(await forumColor(page, '--border-hair'));
+    expect(frame.radius).toBe(frame.expectedRadius);
     expect(frame.padding).toBe('15px 17px');
 
     // Closed: no version, no stamp, no source list on screen. `toContainText`
@@ -380,11 +488,11 @@ test.describe('desktop', () => {
     const hostCase = await host.evaluate((el) => getComputedStyle(el).textTransform);
     expect(hostCase).toBe('none');
 
-    // The reference card is a quotation from the record, and is drawn as one.
+    // References use the same quiet, theme-aware border on all four sides.
     const ref = page.locator('.post-stream .reference-card').first();
     await expect(ref.locator('.ref-type')).toHaveText('#interpretability · referenced');
-    const rule = await ref.evaluate((el) => getComputedStyle(el).borderLeftColor);
-    expect(rule).toBe('rgb(194, 154, 68)'); // --gold-500
+    await expect(ref).toHaveCSS('border-left-width', '1px');
+    await expect(ref).toHaveCSS('border-left-color', await ref.evaluate(el => getComputedStyle(el).borderTopColor));
 
     await page.locator('.post-op').screenshot({ path: shot('07-opening-post.png') });
   });
@@ -414,8 +522,27 @@ test.describe('desktop', () => {
     const pin = page.getByRole('switch', { name: 'Pinned above the board' });
     await expect(pin).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('switch', { name: 'Locked to replies' })).toHaveAttribute('aria-checked', 'false');
-    await expect(page.locator('.topic-tools-foot')).toHaveText('Esc closes. Warden acts are recorded in the ledger.');
+    await expect(page.locator('.topic-tools-foot')).toHaveText('Moderator actions are recorded in the moderation log.');
     await page.locator('.topic-tools').screenshot({ path: shot('09-topic-tools-management.png') });
+
+    await pin.click();
+    try {
+      const pinned = page.locator('.thread-state-chip.is-pinned');
+      await expect(pinned).toHaveText('Pinned');
+      const colors: string[] = [];
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        const [text, ground] = await pinned.evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+        expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5);
+        colors.push(ground);
+      }
+      expect(colors[1]).not.toBe(colors[0]);
+    } finally {
+      await page.locator('[data-topic-tools-open]').click();
+      await page.locator('[data-topic-tools-section="management"] > summary').click();
+      await pin.click();
+      await expect(page.locator('.thread-state-chip.is-pinned')).toHaveCount(0);
+    }
   });
 
   /** The twilight register flips from the same tokens, so it is measured too. */

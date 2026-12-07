@@ -134,6 +134,14 @@ final class Request
         return $this->path;
     }
 
+    /** The URL path and query, with the routing path re-encoded for a URL. */
+    public function pathWithQuery(): string
+    {
+        $path = implode('/', array_map('rawurlencode', explode('/', $this->path)));
+        $query = $this->server['QUERY_STRING'] ?? http_build_query($this->query, '', '&', PHP_QUERY_RFC3986);
+        return $query === '' ? $path : $path . '?' . $query;
+    }
+
     /** POST value, falling back to query, with default. */
     public function input(string $key, mixed $default = null): mixed
     {

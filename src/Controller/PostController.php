@@ -226,17 +226,28 @@ final class PostController extends Controller
         }
         if ($missingDestination || empty($selected['allow_anonymous'])) { unset($old['is_anonymous']); }
 
-        return [
+        $composeReturn = $request->isPost()
+            ? $this->localReturn($request, '')
+            : self::localPath($request->query('return'), '');
+
+        $viewModel = [
             'errors' => $errors,
             'old' => $old,
             'boards' => $boards,
             'compose_boards' => $boards,
+            'compose_return' => $composeReturn,
             'selected_board' => $missingDestination ? 0 : (int) $selected['id'],
             'selected_board_row' => $selected,
             'draft_board_missing' => $missingDestination,
             'show_avatars' => (bool) $this->container->get(PreferenceService::class)
                 ->reading($user->id())['show_avatars'],
         ];
+        if ($request->isPost()) {
+            $query = ['board' => (string) $selected['slug']];
+            if ($composeReturn !== '') { $query['return'] = $composeReturn; }
+            $viewModel['request_return_url'] = '/compose?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+        }
+        return $viewModel;
     }
 
     /** @return list<array<string,mixed>> policy-listed boards annotated with can_post */

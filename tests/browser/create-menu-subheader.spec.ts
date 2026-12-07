@@ -56,6 +56,12 @@ function memberAppearance(theme: string, large: boolean) {
     php(`$id=(new \\App\\Repository\\UserRepository($db))->findByUsername('menu_member')['id'];
     (new \\App\\Repository\\UserPreferenceRepository($db))->merge((int)$id,['theme'=>'${theme}','font_size'=>'${large ? 'large' : 'medium'}']);`);
 }
+function disableMessages() {
+    const previous = php(`$s=new \\App\\Repository\\SettingRepository($db);echo json_encode($s->get('features',[]));$f=$s->get('features',[]);$f['dms']=false;$s->set('features',$f);`);
+    return () => {
+        php(`(new \\App\\Repository\\SettingRepository($db))->set('features',json_decode(base64_decode('${Buffer.from(previous).toString('base64')}'),true));`);
+    };
+}
 async function appearance(page: Page, theme: string, large: boolean, signedIn: boolean) {
     if (signedIn && await page.locator('header.forum-bar').count()) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -123,7 +129,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
         const trigger = page.locator('[data-create-trigger]');
         await expect(trigger, route).toBeVisible();
         await expect(page.locator('[data-create-menu]')).toHaveCount(dms ? 1 : 0);
-        await expect(row.locator('a[href^="/compose"]')).toHaveAttribute('href', route === '/c/general' || route === topic ? '/compose?board=general' : '/compose');
+        await expect(row.locator('a[href^="/compose"]')).toHaveAttribute('href',
+            route === '/c/general' || route === topic ? '/compose?board=general&return=' + encodeURIComponent(route) : '/compose');
         if (dms)
             await expect(row.locator('[data-new-message]')).toHaveAttribute('href', '/messages/new');
         const box = (await trigger.boundingBox())!;
@@ -144,6 +151,12 @@ async function contract(page: Page, route: string, width: number, theme: string,
     }
     else
         await expect(page.locator('[data-create-trigger]')).toHaveCount(0);
+    const expectedHeaderHeight = width <= 860 && signedIn ? 116 : 72;
+    const header = page.locator('header.forum-bar');
+    await expect.poll(async () => {
+        const height = await header.evaluate(el => el.getBoundingClientRect().height);
+        return Math.abs(height - expectedHeaderHeight);
+    }, { message: `${route}: header height near ${expectedHeaderHeight}px` }).toBeLessThanOrEqual(1);
     const g = await page.evaluate(() => {
         const send = document.querySelector('.dm-shell[data-dm-conversation] .dm-composer .composer-send')?.getBoundingClientRect();
         const sendVisibleIntersection = send
@@ -159,7 +172,6 @@ async function contract(page: Page, route: string, width: number, theme: string,
         send: send?.bottom, sendVisibleIntersection };
     });
     expect(g.sw, `${route}: horizontal overflow`).toBeLessThanOrEqual(g.w);
-    expect(g.bar, `${route}: header height`).toBe(width <= 860 && signedIn ? 108 : 62);
     if (signedIn || leading)
         expect(g.first, `${route}: skip destination starts at row`).toBe(true);
     let noPageScroll = true;
@@ -237,7 +249,7 @@ test('keyboard creation, shared menu dismissal and Messages focus/draft recovery
     await expect(page.locator('.create-menu-panel')).toBeVisible();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/compose\?board=general$/);
+    await expect(page).toHaveURL('/compose?board=general&return=%2Fc%2Fgeneral');
     await expect(page.locator('select[name=board_id] option:checked')).toContainText('General');
     await page.goto('/inbox');
     await page.locator('[data-create-trigger]').click();
@@ -286,7 +298,7 @@ for (const javaScriptEnabled of [true, false])
                             await contract(page, route, width, theme, large, false, true, javaScriptEnabled);
             }
             await member(page);
-            const previous = php(`$s=new \\App\\Repository\\SettingRepository($db);echo json_encode($s->get('features',[]));$f=$s->get('features',[]);$f['dms']=false;$s->set('features',$f);`);
+            const restoreMessages = disableMessages();
             try {
                 for (const width of projectWidths) {
                     await page.setViewportSize({ width, height: 844 });
@@ -297,16 +309,31 @@ for (const javaScriptEnabled of [true, false])
                                 await contract(page, route, width, theme, large, true, false, javaScriptEnabled);
                         }
                 }
+            }
+            finally {
+                restoreMessages();
+                await context.close();
+            }
+        });
+
+        test('direct New topic returns to General with Messages disabled', async ({ page }, info) => {
+            await member(page);
+            const restoreMessages = disableMessages();
+            try {
+                const width = info.project.name === 'mobile' ? 860 : 1440;
+                await page.setViewportSize({ width, height: 844 });
                 memberAppearance('dark', true);
                 await page.goto('/c/general');
                 await appearance(page, 'dark', true, true);
-                await capture(page, `dms-off-board-${page.viewportSize()!.width}-dark-large-${javaScriptEnabled ? 'js' : 'no-js'}`, info.project.name);
-                await page.locator('[data-create-trigger]').click();
-                await expect(page).toHaveURL(/\/compose\?board=general$/);
-            }
-            finally {
-                php(`(new \\App\\Repository\\SettingRepository($db))->set('features',json_decode(base64_decode('${Buffer.from(previous).toString('base64')}'),true));`);
-                await context.close();
+                await capture(page, `dms-off-board-${width}-dark-large-${javaScriptEnabled ? 'js' : 'no-js'}`, info.project.name);
+                const trigger = page.locator('a[data-create-trigger]');
+                await expect(trigger).toHaveAttribute('href', '/compose?board=general&return=%2Fc%2Fgeneral');
+                await trigger.click();
+                await expect(page).toHaveURL('/compose?board=general&return=%2Fc%2Fgeneral');
+                await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+                await expect(page).toHaveURL('/c/general');
+            } finally {
+                restoreMessages();
             }
         });
         test('representative page and open menu captures', async ({ page }, info) => {

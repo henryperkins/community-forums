@@ -87,6 +87,7 @@ final class InboxBulkController extends Controller
             );
         } catch (ValidationException $e) {
             return $this->view('inbox', [
+                'request_return_url' => $return,
                 'scope' => $state['scope'],
                 'order' => $state['order'],
                 'scopes' => $state['scopes'],

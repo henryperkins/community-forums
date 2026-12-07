@@ -38,6 +38,7 @@ foreach ($groups as $group) {
     foreach ($group['items'] as $item) {
         if ($active === $item['key'] && (!isset($item['feature']) || !empty($features[$item['feature']]))) {
             $activeLabel = $item['label'];
+            $this->section('page_url', $settings_page_url ?? $item['href']);
         }
     }
 }

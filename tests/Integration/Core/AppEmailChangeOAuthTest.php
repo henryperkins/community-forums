@@ -90,6 +90,8 @@ final class AppEmailChangeOAuthTest extends TestCase
         $response = $this->controller($request, $subject)->callback($request, ['provider' => 'fixture']);
         if ($response->status() !== 200) { return $response; }
         self::assertSame($before, $this->mail->count(), 'A provider GET return cannot issue a verification link.');
+        self::assertStringContainsString('name="return" value="/settings/account/email"', $response->body());
+        self::assertStringNotContainsString('verified-provider-code-', $response->body());
         $cookie = $this->stateCookie($response);
         $post = new Request('POST', '/auth/fixture/callback', [], ['state' => $payload['state'], 'code' => 'untrusted-post-code'], $this->cookies + ['rb_oauth' => $cookie]);
         return $this->controller($post, $subject)->callback($post, ['provider' => 'fixture']);

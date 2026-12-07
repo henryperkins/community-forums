@@ -35,7 +35,7 @@ $inboxUnread = !empty($t['is_inbox_unread']);
 $starred = !empty($t['is_starred']);
 $manualSnooze = !empty($t['snoozed_indefinitely']);
 $snoozed = \App\Support\InboxSnooze::hidden($t['snoozed_until'] ?? null, $manualSnooze);
-$snoozeLabel = $manualSnooze ? 'Until you turn it back on' : ($snoozed ? 'Til ' . human_date($t['snoozed_until']) : '');
+$snoozeLabel = $manualSnooze ? 'Until you turn it back on' : ($snoozed ? 'Until ' . human_date($t['snoozed_until']) : '');
 $pinned = (int) ($t['is_pinned'] ?? 0) === 1;
 $locked = (int) ($t['is_locked'] ?? 0) === 1;
 $status = (string) ($t['status'] ?? 'open');

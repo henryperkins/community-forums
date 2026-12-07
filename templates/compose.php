@@ -62,6 +62,7 @@ $composeWrapper = function () use ($boards, $selected_board, $draft_board_missin
             'draft_source' => $old['draft_source'] ?? '',
             'submit_label' => 'Create topic',
             'form_class' => 'compose-topic-form',
+            'hidden_fields' => $compose_return === '' ? [] : ['return' => $compose_return],
             'expanded' => true,
             'body_error' => (string) ($errors['body'] ?? ''),
             'body_error_focus' => array_key_first($errors) === 'body',
@@ -79,7 +80,7 @@ $composeWrapper = function () use ($boards, $selected_board, $draft_board_missin
         ]) ?>
 
         <footer class="compose-footer">
-            <a href="/" class="compose-cancel">Cancel</a>
+            <a href="<?= $e($compose_return !== '' ? $compose_return : '/') ?>" class="compose-cancel">Cancel</a>
             <span class="compose-draft-copy" data-compose-draft-copy hidden>Draft kept on this device.</span>
         </footer>
     </div>

@@ -11,11 +11,8 @@
           // It is deliberately outside the label row, which stays headingless. ?>
     <h2 class="sr-only">Living brief</h2>
     <p class="living-brief-label">
-        <?php // The four-point sparkle marks this region (ThreadView.dc.html:511).
-              // Regard and the accepted answer use the separate five-point
-              // commend star (ADR 0057). ?>
-        <span class="living-brief-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'sparkle']) ?></span>
         <?php if (!empty($living_brief['has_ai_lineage'])): ?>
+            <span class="living-brief-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'sparkle']) ?></span>
             <a href="/privacy#thread-intelligence"><?= $e($living_brief['label']) ?></a>
         <?php else: ?>
             <?= $e($living_brief['label']) ?>
@@ -60,7 +57,7 @@
     </details>
 
     <?php if (!empty($living_brief['reference_cards'])): ?>
-        <div class="reference-cards" aria-label="Referenced content">
+        <div class="reference-cards" role="group" aria-label="Referenced content">
             <?php foreach ($living_brief['reference_cards'] as $card): ?>
                 <a class="reference-card" href="<?= $e($card['url']) ?>">
                     <span class="badge badge-muted"><?= $e(label_text((string) $card['type'])) ?></span>

@@ -364,7 +364,7 @@ final class ThreadController extends Controller
             $statusHistory = $this->container->get(ThreadRepository::class)->statusHistory((int) $thread['id'], 5);
             foreach ($statusHistory as &$statusEvent) {
                 if ($statusEvent['actor_id'] === null) {
-                    $statusEvent['actor_label'] = 'system';
+                    $statusEvent['actor_label'] = 'System';
                     continue;
                 }
                 $actor = \mask_author(

@@ -27,7 +27,7 @@ $describedBy = $loginError !== '' ? ' aria-describedby="login-error"' : '';
         </label>
         <button class="btn" type="submit">Log in</button>
     </form>
-    <?php if (!empty($passkeys_usable)): ?>
+    <?php if (!empty($passkeys_usable)): $this->section('passkeys', '1'); ?>
         <div class="passkey-signin"
              data-passkey-signin
              data-challenge-url="/login/passkey/challenge"
@@ -50,6 +50,6 @@ $describedBy = $loginError !== '' ? ' aria-describedby="login-error"' : '';
     <?php endif; ?>
     <div class="auth-links">
         <p><a href="/forgot">Forgot your password?</a></p>
-        <p>New here? <a href="/register">Create an account</a>.</p>
+        <p>New here? <a href="/register<?= !empty($next) ? '?next=' . $e(rawurlencode($next)) : '' ?>">Create an account</a>.</p>
     </div>
 </div>

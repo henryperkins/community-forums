@@ -146,12 +146,12 @@ final class AppInboxRemediationTest extends TestCase
         self::assertMatchesRegularExpression('/\.composer-toolbar-action:not\(\.is-essential\),\s*\.composer-toolbar-sep \{ display: none; \}/', $query[1]);
         self::assertStringContainsString('.composer-more-wrap { display: inline-flex;', $query[1]);
         self::assertStringContainsString('.composer-meta-row { grid-template-columns: minmax(0, 1fr) auto; }', $query[1]);
-        // The phone rule clips the row; a desktop pane keeps the hover tips above it.
+        // A desktop pane keeps the hover tips above the row.
         self::assertStringNotContainsString('overflow', $query[1]);
 
         // The reply box's action bar wraps rather than clipping, on phones and in the pane alike.
-        self::assertSame(1, preg_match('/@media \(max-width: 640px\) \{\s*\.composer-toolbar \{ overflow: hidden; \}(.*?)\n\}/s', $css, $phone));
-        foreach ([$phone[1], $query[1]] as $narrow) {
+        self::assertGreaterThan(0, preg_match_all('/@media \(max-width: 640px\) \{(.*?)\n\}/s', $css, $phone));
+        foreach ([implode("\n", $phone[1]), $query[1]] as $narrow) {
             self::assertStringContainsString('.reply-composer .composer-actions-bar { flex-wrap: wrap;', $narrow);
             self::assertStringContainsString('.reply-composer .composer-actions-start { display: contents; }', $narrow);
             self::assertStringContainsString('.reply-composer .composer-anonymous-chip { flex: none; }', $narrow);

@@ -235,7 +235,12 @@ function normalizeSerializedMarkdown(markdown: string): string {
   return markdown.replace(/\n+$/, '');
 }
 
-function buildChipDecorations(doc: ProseMirrorNode): DecorationSet {
+function buildChipDecorations(doc: ProseMirrorNode, placeholder: string): DecorationSet {
+  const first = doc.firstChild;
+  if (placeholder && doc.childCount === 1 && first?.type.name === 'paragraph' && first.content.size === 0) {
+    return DecorationSet.create(doc, [Decoration.node(0, first.nodeSize, { 'data-placeholder': placeholder })]);
+  }
+
   const decorations: Decoration[] = [];
   let mentionCount = 0;
 
@@ -292,7 +297,7 @@ function richComposerPlugin(adapter: MilkdownComposerAdapter) {
     },
     props: {
       decorations(state) {
-        return buildChipDecorations(state.doc);
+        return buildChipDecorations(state.doc, adapter.ta.placeholder);
       },
       handleKeyDown(_view, event) {
         adapter.notePlainPasteIntent(event);
@@ -886,7 +891,14 @@ class MilkdownComposerAdapter {
     if (!editor) {
       return;
     }
-    editor.setAttribute('aria-label', 'Composer body');
+    editor.setAttribute('role', 'textbox');
+    editor.setAttribute('aria-label', this.textarea.getAttribute('aria-label') || this.textarea.placeholder || 'Composer body');
+    editor.setAttribute('aria-placeholder', this.textarea.placeholder);
+    editor.setAttribute('aria-required', String(this.wasRequired));
+    for (const name of ['aria-invalid', 'aria-describedby']) {
+      const value = this.textarea.getAttribute(name);
+      if (value) editor.setAttribute(name, value);
+    }
     editor.setAttribute('aria-multiline', 'true');
   }
 

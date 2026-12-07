@@ -28,6 +28,8 @@ $assetUrls = $asset_urls ?? (new \App\Support\AssetManifest(dirname(__DIR__)))->
 $assetUrl = static fn (string $name): string => $assetUrls[$name] ?? '/assets/' . $name . '?v=' . $assetVersion;
 $appUrl = rtrim((string) ($app_url ?? ''), '/');
 $canonical = $this->block('canonical', '');
+// A rejected POST can render a different GET page, including a later topic page.
+$returnUrl = $request_return_url ?? \App\Controller\Controller::localPath($this->block('page_url', $canonical), '/');
 $robots = $this->block('robots', '');
 $ogType = $this->block('og_type', 'website');
 $ogImage = $this->block('og_image', '');
@@ -64,9 +66,9 @@ $wysiwygComposerOn = $richComposerOn && !empty($features['wysiwyg_composer'])
     <script src="<?= $e($assetUrl('conversation-entry.js')) ?>"></script>
     <?php endif; ?>
     <?php /* Page first, community second, so tabs and history entries stay
-             distinguishable (ADR 0057). The home page is the community itself. */ ?>
-    <?php $pageTitle = $this->block('title', $brand['name']); ?>
-    <title><?= $e($pageTitle === $brand['name'] ? $pageTitle : $pageTitle . ' · ' . $brand['name']) ?></title>
+             distinguishable (ADR 0057). */ ?>
+    <?php $pageTitle = $this->block('title', ''); ?>
+    <title><?= $e($pageTitle !== '' ? $pageTitle . ' · ' . $brand['name'] : $brand['name']) ?></title>
     <meta name="description" content="<?= $e($desc) ?>">
     <?php if ($robots !== ''): ?><meta name="robots" content="<?= $e($robots) ?>"><?php endif; ?>
     <?php if ($canonical !== ''): ?><link rel="canonical" href="<?= $e($appUrl . $canonical) ?>"><?php endif; ?>
@@ -111,6 +113,8 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
 <?= $this->partial('partials/topbar', [
     'has_board_rail' => $variant === 'app',
     'has_reading_pane' => $variant === 'app' && $this->block('route', '') === 'inbox',
+    'request_return_url' => $returnUrl,
+    'login_return' => isset($login_return) ? $this->block('page_url', $login_return) : null,
     'home_pane' => $homePane,
     'active_thread_board_id' => str_starts_with($chromePath, '/t/')
         ? (int) ($thread['board_id'] ?? 0) : 0,
@@ -124,13 +128,17 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
         <div class="nav-scrim" data-nav-scrim hidden></div>
         <?= $this->partial('partials/sidebar', [
             'compose_boards' => $compose_boards ?? null,
+            'compose_return' => $compose_return ?? '',
             'selected_board' => $selected_board ?? null,
             'home_pane' => $homePane ?? null,
             'active_thread_board_id' => str_starts_with((string) ($request_path ?? ''), '/t/')
                 ? (int) ($thread['board_id'] ?? 0) : 0,
         ]) ?>
         <main class="main" id="main" tabindex="-1">
-            <?= $this->partial('partials/subheader', ['compose_board' => $composeBoard]) ?>
+            <?= $this->partial('partials/subheader', [
+                'compose_board' => $composeBoard,
+                'compose_origin' => $returnUrl,
+            ]) ?>
             <?= $this->partial('partials/flash') ?>
             <?= $content ?>
         </main>
@@ -176,7 +184,7 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
 <?php endif; ?>
 <script src="<?= $e($assetUrl('app.js')) ?>" defer></script>
 <?php if ($richComposerOn): ?><script src="<?= $e($assetUrl('composer.js')) ?>" defer></script><?php endif; ?>
-<?php if (!empty($features['passkeys']) && $this->block('passkeys', '1') !== '0'): ?><script src="<?= $e($assetUrl('passkeys.js')) ?>" defer></script><?php endif; ?>
+<?php if (!empty($features['passkeys']) && $this->block('passkeys') === '1'): ?><script src="<?= $e($assetUrl('passkeys.js')) ?>" defer></script><?php endif; ?>
 <?php if (!empty($features['product_tour']) && ($current_user ?? null) !== null): ?><script src="<?= $e($assetUrl('tour.js')) ?>" defer></script><?php endif; ?>
 </body>
 </html>

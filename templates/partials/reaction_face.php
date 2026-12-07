@@ -15,4 +15,4 @@ $reactionIcon = match ((string) ($emoji ?? '')) {
     default => null,
 };
 ?>
-<span class="reaction-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => $reactionIcon ?? 'commend-star']) ?></span><span class="reaction-name<?= $reactionIcon !== null && empty($show_label) ? ' sr-only' : '' ?>"><?= $e($reactionLabel) ?></span>
+<?php if ($reactionIcon !== null): ?><span class="reaction-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => $reactionIcon]) ?></span><?php endif; ?><span class="reaction-name<?= $reactionIcon !== null && empty($show_label) ? ' sr-only' : '' ?>"><?= $e($reactionLabel) ?></span>

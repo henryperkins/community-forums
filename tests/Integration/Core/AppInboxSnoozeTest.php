@@ -61,7 +61,7 @@ final class AppInboxSnoozeTest extends TestCase
         foreach ([
             ['until' => null, 'manual' => false, 'hidden' => false, 'label' => null],
             ['until' => null, 'manual' => true, 'hidden' => true, 'label' => 'Until you turn it back on'],
-            ['until' => '2030-01-02 03:04:05', 'manual' => false, 'hidden' => true, 'label' => 'Til Jan 2, 2030'],
+            ['until' => '2030-01-02 03:04:05', 'manual' => false, 'hidden' => true, 'label' => 'Until Jan 2, 2030'],
             ['until' => '2000-01-01 00:00:00', 'manual' => false, 'hidden' => false, 'label' => null],
         ] as $state) {
             $this->states()->setSnooze($userId, $threadId, $state['until'], $state['manual']);
@@ -98,7 +98,7 @@ final class AppInboxSnoozeTest extends TestCase
                 if ($state['label'] !== null) {
                     self::assertStringContainsString($state['label'], $response->body(), $surface . ' identifies the hidden state.');
                 } else {
-                    self::assertStringNotContainsString('Til Jan 1, 2000', $response->body());
+                    self::assertStringNotContainsString('Until Jan 1, 2000', $response->body());
                     self::assertStringNotContainsString('Until you turn it back on', $response->body());
                 }
                 if ($surface === 'Topic tools') {
@@ -107,7 +107,7 @@ final class AppInboxSnoozeTest extends TestCase
                     if ($state['label'] !== null) {
                         self::assertStringContainsString($state['label'], $byline->textContent, 'The topic byline carries the same personal hiding state.');
                     } else {
-                        self::assertStringNotContainsString('Til ', $byline->textContent);
+                        self::assertStringNotContainsString('Until ', $byline->textContent);
                         self::assertStringNotContainsString('Quiet until', $byline->textContent);
                         self::assertStringNotContainsString('Until you turn it back on', $byline->textContent);
                     }

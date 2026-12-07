@@ -38,6 +38,7 @@ use App\Controller\ComposerController;
 use App\Controller\CommunityMemoryController;
 use App\Controller\BoardController;
 use App\Controller\ConversationController;
+use App\Controller\Controller;
 use App\Controller\DraftController;
 use App\Controller\EngagementController;
 use App\Controller\FeedController;
@@ -645,7 +646,7 @@ final class App
     }
 
     /**
-     * Where the topbar's "Log in" brings a guest back to: the page they were
+     * Where the topbar's auth links bring a guest back to: the page they were
      * reading, re-encoded as a URL path (Request::path() is decoded, so a slug
      * with a space or an accent must not reach `next` raw). Only a GET is a
      * page to return to; `/` keeps the default landing (the inbox), and the
@@ -1002,6 +1003,7 @@ final class App
             'csrf_token' => static fn (): string => $container->get(Csrf::class)->token(),
             'flash' => $flash->current(),
             'request_path' => $request->path(),
+            'request_return_url' => $request->method() === 'GET' ? Controller::localPath($request->pathWithQuery(), '/') : null,
             'login_return' => $this->loginReturnPath($request, $session),
             'nav' => $nav,
             'inbox_unread_count' => $inboxUnreadCount,

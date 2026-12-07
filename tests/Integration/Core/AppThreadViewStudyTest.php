@@ -267,7 +267,7 @@ final class AppThreadViewStudyTest extends TestCase
         self::assertStringContainsString('aria-label="Add a reaction"><svg class="icon icon-emoji-add"', $member->body());
         self::assertStringContainsString('icon-quote', $member->body());
         self::assertStringContainsString('icon-more-horizontal', $member->body());
-        self::assertStringNotContainsString('Remove (warden)', $member->body());
+        self::assertStringNotContainsString('Remove post', $member->body());
     }
 
     public function test_quote_is_hidden_when_an_active_viewer_cannot_reply(): void

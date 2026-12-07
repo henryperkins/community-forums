@@ -23,7 +23,7 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
     <div class="topic-tools-body">
         <?php if ($showWatch): ?>
         <details data-topic-tools-section="watch" open>
-            <summary><span>Your watch</span><span><?= $e($subscription['frequency'] ?? 'off') ?></span></summary>
+            <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span><?= $e(label_text((string) ($subscription['frequency'] ?? 'off'))) ?></span><?php endif; ?></summary>
             <?php /* One click per choice, not a select and a Save
                      (ThreadView.dc.html:769-786). Three forms, each posting one
                      value, so the segmented control and the snooze pills work with
@@ -43,15 +43,15 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
                     <?php $frequency = (string) ($subscription['frequency'] ?? 'off'); ?>
                     <div class="watch-segmented" role="group" aria-label="Watch this topic">
                         <?php foreach ([
-                            'instant' => ['Instant', 'Every reply, as it lands'],
-                            'daily' => ['Daily', 'One evening summary'],
-                            'off' => ['Off', 'Only when named'],
-                        ] as $value => [$label, $hint]): ?>
+                            'instant' => 'Notify me about each reply',
+                            'daily' => 'Include replies in my daily digest',
+                            'off' => 'Turn off watch notifications for this topic',
+                        ] as $value => $hint): ?>
                             <form class="inline" method="post" action="/t/<?= (int) $thread['id'] ?>/subscribe">
                                 <?= $this->csrfField() ?>
                                 <input type="hidden" name="frequency" value="<?= $e($value) ?>">
                                 <input type="hidden" name="in_app" value="1"><input type="hidden" name="email" value="1">
-                                <button type="submit" class="watch-choice<?= $frequency === $value ? ' is-on' : '' ?>" title="<?= $e($hint) ?>" aria-pressed="<?= $frequency === $value ? 'true' : 'false' ?>"><?= $e($label) ?></button>
+                                <button type="submit" class="watch-choice<?= $frequency === $value ? ' is-on' : '' ?>" title="<?= $e($hint) ?>" aria-pressed="<?= $frequency === $value ? 'true' : 'false' ?>"><?= $e(label_text($value)) ?></button>
                             </form>
                         <?php endforeach; ?>
                     </div>
@@ -61,19 +61,18 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
                         <form class="inline" method="post" action="/t/<?= (int) $thread['id'] ?>/snooze">
                             <?= $this->csrfField() ?>
                             <input type="hidden" name="until" value="tomorrow">
-                            <button type="submit" class="snooze-choice">Til tomorrow</button>
+                            <button type="submit" class="snooze-choice">Snooze until tomorrow</button>
                         </form>
                         <?= $this->partial('partials/inbox_visibility', ['thread_id' => (int) $thread['id'], 'hidden' => $hiddenFromInbox, 'return_to' => '/t/' . (int) $thread['id'] . '-' . $thread['slug']]) ?>
-                        <?php if ($hiddenFromInbox): ?><p class="inbox-menu-note"><?= !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Til ' . $e(human_date($my_snooze)) ?></p><?php endif; ?>
+                        <?php if ($hiddenFromInbox): ?><p class="inbox-menu-note"><?= !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . $e(human_date($my_snooze)) ?></p><?php endif; ?>
                     </div>
                 <?php endif; ?>
-                <p class="topic-tools-note">Watching and snooze are yours alone.</p>
             </div>
         </details>
         <?php endif; ?>
         <?php if ($showStanding): ?>
         <details data-topic-tools-section="standing">
-            <summary><span>Standing</span><span><?= $e($status_labels[$thread['status'] ?? 'open'] ?? 'Open') ?></span></summary>
+            <summary><span>Status</span><span><?= $e($status_labels[$thread['status'] ?? 'open'] ?? label_text((string) ($thread['status'] ?? 'open'))) ?></span></summary>
             <div class="topic-tools-section-body">
                 <?php if (!empty($can_write) && !empty(array_filter($can_change_statuses ?? []))): ?>
                     <form method="post" action="/t/<?= (int) $thread['id'] ?>/status">
@@ -116,7 +115,7 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
         <?php endif; ?>
         <?php if ($showMemory): ?>
         <details data-topic-tools-section="memory">
-            <summary><span>Living Brief</span><span aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'sparkle']) ?></span></summary>
+            <summary><span>Living Brief</span></summary>
             <div class="topic-tools-section-body">
                 <p class="muted">Curator tools for this brief sit at the foot of the brief itself.</p>
                 <?php // With JS on this drawer is a modal (body scroll locked, scrim up), so the
@@ -129,10 +128,10 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
         <?php endif; ?>
         <?php if ($showManagement): ?>
         <details data-topic-tools-section="management"<?= $moveError !== '' ? ' open' : '' ?>>
-            <summary><span>Topic management</span><span><?= !empty($assignment) ? '@' . $e($assignment['assigned_username']) : 'unassigned' ?></span></summary>
+            <summary><span>Topic management</span><span><?= !empty($assignment) ? '@' . $e($assignment['assigned_username']) : 'Unassigned' ?></span></summary>
             <div class="topic-tools-section-body">
                 <?php if (!empty($can_self_assign) || !empty($can_staff_assign) || !empty($assignment)): ?>
-                    <p class="topic-tools-eyebrow">Tended by</p>
+                    <p class="topic-tools-eyebrow">Assigned to <?= !empty($assignment) ? '@' . $e($assignment['assigned_username']) : 'nobody' ?></p>
                     <form method="post" action="/t/<?= (int) $thread['id'] ?>/assign">
                         <?= $this->csrfField() ?>
                         <?php if (!empty($can_staff_assign)): ?>
@@ -217,12 +216,7 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
             </div>
         </details>
         <?php endif; ?>
-        <?php /* The drawer says how to leave it and what its acts cost
-                 (ThreadView.dc.html:920). A modal with a scrim and no stated exit
-                 is one a keyboard reader has to guess at. */ ?>
-        <p class="topic-tools-foot"><?= !empty($is_staff)
-            ? 'Esc closes. Warden acts are recorded in the ledger.'
-            : 'Esc closes. Your watch and your snooze are yours alone.' ?></p>
+        <?php if (!empty($is_staff)): ?><p class="topic-tools-foot">Moderator actions are recorded in the moderation log.</p><?php endif; ?>
     </div>
 </aside>
 <?php endif; ?>

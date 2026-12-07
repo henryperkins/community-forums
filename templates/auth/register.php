@@ -22,6 +22,7 @@ $registerFirstFocus = $errors === [] ? ' autofocus' : '';
     <?php if (empty($registration_blocked)): ?>
     <form method="post" action="/register" class="auth-form">
         <?= $this->csrfField() ?>
+        <?php if (!empty($next)): ?><input type="hidden" name="next" value="<?= $e($next) ?>"><?php endif; ?>
         <?php $inviteFieldValue = (string) (($invite_token ?? '') !== '' ? $invite_token : ($old['invite'] ?? '')); ?>
         <?php if ($inviteFieldValue !== ''): ?><input type="hidden" name="invite" value="<?= $e($inviteFieldValue) ?>"><?php endif; ?>
         <?php // field_error() emits a <p>, which cannot legally nest inside <label>,
@@ -55,5 +56,5 @@ $registerFirstFocus = $errors === [] ? ' autofocus' : '';
         <button class="btn" type="submit"><?= !empty($invite_valid) ? 'Accept invitation' : 'Sign up' ?></button>
     </form>
     <?php endif; ?>
-    <div class="auth-links"><p>Already have an account? <a href="/login">Log in</a>.</p></div>
+    <div class="auth-links"><p>Already have an account? <a href="/login<?= !empty($next) ? '?next=' . $e(rawurlencode($next)) : '' ?>">Log in</a>.</p></div>
 </div>

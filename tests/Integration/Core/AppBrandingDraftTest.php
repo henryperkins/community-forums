@@ -40,7 +40,7 @@ final class AppBrandingDraftTest extends TestCase
 
         // Drafts survive the session.
         $this->logoutClient();
-        self::assertStringContainsString('<title>Published Commons</title>', $this->get('/')->body());
+        self::assertStringContainsString('<title>Boards · Published Commons</title>', $this->get('/')->body());
         $this->actingAs($admin);
         self::assertStringContainsString('value="Draft Commons"', $this->get('/admin/branding')->body());
     }
@@ -75,7 +75,7 @@ final class AppBrandingDraftTest extends TestCase
         self::assertSame('private, no-store', $home->getHeader('cache-control'));
         self::assertStringContainsString('Previewing your branding draft.', $body);
         self::assertStringContainsString('<h1>Welcome to the draft</h1>', $body);
-        self::assertStringContainsString('<title>Previewed Commons</title>', $body);
+        self::assertStringContainsString('<title>Boards · Previewed Commons</title>', $body);
         self::assertSame(1, preg_match('#href="(/brand\.css\?v=4-draft-[a-f0-9]{16}-[^"]*&amp;draft=1)"#', $body, $link));
         $draftCss = $this->get('/brand.css', ['v' => 'x', 'draft' => '1']);
         self::assertSame('private, no-store', $draftCss->getHeader('cache-control'));
@@ -88,7 +88,7 @@ final class AppBrandingDraftTest extends TestCase
         $guestHome = $this->get('/')->body();
         self::assertStringNotContainsString('Previewing your branding draft.', $guestHome);
         self::assertStringNotContainsString('Welcome to the draft', $guestHome);
-        self::assertStringContainsString('<title>Published Commons</title>', $guestHome);
+        self::assertStringContainsString('<title>Boards · Published Commons</title>', $guestHome);
         $guestCss = $this->get('/brand.css', ['v' => 'x', 'draft' => '1']);
         self::assertSame('private, no-store', $guestCss->getHeader('cache-control'));
         self::assertStringNotContainsString('#b0611c', $guestCss->body());

@@ -1,11 +1,15 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php
 $this->layout('layout');
-$this->section('title', $site_name);
 $this->section('route', 'boards');
 $this->section('composer', '0');
-$this->section('passkeys', '0');
 $pane = (string) ($pane ?? 'boards');
+$this->section('title', match ($pane) {
+    'tags' => 'Tags',
+    'connections' => 'Connections',
+    'notices' => 'Notifications',
+    default => 'Boards',
+});
 $sort = (string) ($directory_sort ?? 'category');
 $peek = (int) ($directory_peek ?? 3);
 $groups = is_array($directory_groups ?? null) ? $directory_groups : [];
@@ -210,13 +214,13 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
     <?php else: ?>
         <section class="directory-light-pane directory-connections-pane" data-connection-mode="<?= $e((string) ($connection_mode ?? 'followers')) ?>">
             <?php if ($current_user === null): ?><h1>Connections</h1><?php endif; ?>
-            <p>Following a member brings their new topics into your inbox. It tells them nothing you would not say aloud.</p>
+            <p>Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
             <?php if ($current_user === null): ?>
                 <p class="directory-signin-state"><a href="/login?next=%2F%3Fpane%3Dconnections">Log in</a> to see your followers and the people you follow.</p>
             <?php else: ?>
                 <nav class="directory-connection-tabs" aria-label="Connection lists">
                     <a href="/?pane=connections&amp;connection=followers"<?= ($connection_mode ?? 'followers') === 'followers' ? ' aria-current="page"' : '' ?>>Followers <?= (int) ($follower_count ?? 0) ?></a>
-                    <a href="/?pane=connections&amp;connection=following"<?= ($connection_mode ?? 'followers') === 'following' ? ' aria-current="page"' : '' ?>>Following <?= (int) ($following_count ?? 0) ?></a>
+                    <a href="/?pane=connections&amp;connection=following"<?= ($connection_mode ?? 'followers') === 'following' ? ' aria-current="page"' : '' ?>>People you follow <?= (int) ($following_count ?? 0) ?></a>
                 </nav>
                 <?php if (empty($connections)): ?>
                     <p class="muted empty"><?= ($connection_mode ?? 'followers') === 'followers' ? 'No followers yet.' : 'Not following anyone yet.' ?></p>

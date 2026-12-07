@@ -20,14 +20,19 @@
   white-space: pre-wrap;
 }
 
+.wysiwyg-composer .ProseMirror > :first-child { margin-block-start: 0; }
+.wysiwyg-composer .ProseMirror > :last-child { margin-block-end: 0; }
+
+.wysiwyg-composer .ProseMirror p[data-placeholder]::before {
+  content: attr(data-placeholder) / "";
+  float: inline-start;
+  height: 0;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
 .composer-input.is-wysiwyg-source-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
+  display: none;
 }
 
 .composer-chip {

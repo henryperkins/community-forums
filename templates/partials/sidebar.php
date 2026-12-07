@@ -95,6 +95,7 @@ $unreadPill = static function (int $unread) use ($e): string {
                                 <?= $unreadPill($unread) ?>
                                 <?php if ($picked): ?><span class="board-rail-note">posting here</span><?php endif; ?>
                             </button>
+                            <?php if (!empty($compose_return)): ?><input type="hidden" name="return" value="<?= $e($compose_return) ?>"><?php endif; ?>
                         </form>
                     <?php else: ?>
                         <span class="board-rail-item is-locked" data-board-slug="<?= $e($board['slug']) ?>" data-compose-board-disabled="<?= $e($board['slug']) ?>" title="<?= $e($composeBoard['post_block_reason'] ?? 'You cannot open a topic here.') ?>">

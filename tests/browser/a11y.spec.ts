@@ -505,7 +505,7 @@ test('wysiwyg composer toolbar and reference picker have no serious axe violatio
     const form = page.locator('form.composer').first();
     const editor = form.locator('.wysiwyg-composer .ProseMirror');
     await expect(editor).toBeVisible();
-    await expect(editor).toHaveAttribute('aria-label', 'Composer body');
+    await expect(editor).toHaveAccessibleName(await form.locator('textarea.composer-input').getAttribute('placeholder') as string);
     await expect(editor).toHaveAttribute('aria-multiline', 'true');
     await expect(form.locator('.composer-toolbar')).toBeVisible();
 

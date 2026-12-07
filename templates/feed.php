@@ -1,7 +1,8 @@
 <?php /** @var \App\Core\View $this */ ?>
-<?php $this->layout('layout'); $this->section('title', $saved_feed['name'] ?? 'Following'); ?>
 <?php
+$this->layout('layout');
 $feedHeading = isset($saved_feed) ? (string) $saved_feed['name'] : (($feed_view ?? 'following') === 'latest' ? 'Latest' : 'Following');
+$this->section('title', $feedHeading);
 $this->start('feed_view_controls');
 ?>
     <?php if (isset($saved_feed)): ?>

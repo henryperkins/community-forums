@@ -3,7 +3,7 @@
 <div class="settings-screen">
     <header class="settings-head"><?= $this->partial('partials/page_heading', ['heading' => 'Change email address']) ?><?= $this->partial('partials/settings_intro') ?></header>
     <div class="settings">
-        <?= $this->partial('partials/settings_nav', ['active' => 'profile']) ?>
+        <?= $this->partial('partials/settings_nav', ['active' => 'profile', 'settings_page_url' => '/settings/account/email']) ?>
         <div class="settings-pane">
             <section class="stacked scribe-panel">
                 <h2 class="scribe-panel-head">Current email</h2>
@@ -31,7 +31,7 @@
                 <?php elseif (!$has_passkey && $providers === []): ?>
                     <p class="muted">Add a password in <a href="/settings/security#set-password">Security</a> before changing your email address.</p>
                 <?php endif; ?>
-                <?php if ($has_passkey): ?>
+                <?php if ($has_passkey): $this->section('passkeys', '1'); ?>
                     <input type="hidden" name="passkey_assertion" value="">
                     <button type="button" class="btn btn-secondary" data-passkey-stepup-btn hidden>Confirm with a passkey</button>
                     <p class="field-error" data-passkey-revoke-error role="alert" hidden></p>

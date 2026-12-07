@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // Uses the standard disposable browser fixture. Each case owns one page and
@@ -14,9 +15,9 @@ async function visit(page: Page, route: string): Promise<void> {
   expect(response?.status(), route).toBeLessThan(400);
 }
 
-async function login(page: Page): Promise<void> {
+async function login(page: Page, account = 'alice'): Promise<void> {
   await visit(page, '/login');
-  await page.getByLabel('Email', { exact: true }).fill('alice@retro.test');
+  await page.getByLabel('Email', { exact: true }).fill(`${account}@retro.test`);
   await page.getByLabel('Password', { exact: true }).fill('password123');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await page.waitForURL(url => url.pathname !== '/login');
@@ -32,6 +33,90 @@ async function expectKeyboardFocus(control: Locator): Promise<void> {
   });
   expect(outline.style).not.toBe('none');
   expect(outline.width).toBeGreaterThanOrEqual(2);
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`switching phone menus in ${theme} theme`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'Requires phone touch input.');
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page, 'carol');
+    await visit(page, '/inbox');
+    await expect(page.locator('body')).toHaveAttribute('data-nav-ready', '1');
+    await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
+
+    const opener = page.locator('[data-nav-toggle]');
+    const drawer = page.locator('[data-sidebar]');
+    const close = drawer.getByRole('link', { name: 'Close board rail', exact: true });
+    const scrim = page.locator('[data-nav-scrim]');
+    const main = page.locator('#main');
+    const account = page.locator('details.identity-menu');
+    const summary = account.locator(':scope > summary');
+    const panel = account.locator('.identity-menu-panel');
+    const profile = panel.getByRole('link', { name: 'Profile', exact: true });
+    const settings = panel.getByRole('link', { name: 'Settings', exact: true });
+    const wasInert = await main.evaluate(element => element.inert);
+
+    await opener.tap();
+    await expect(close).toBeFocused();
+    await expect(main).toHaveJSProperty('inert', true);
+    await summary.tap();
+    await expect(account).toHaveJSProperty('open', true);
+    await page.screenshot({ path: info.outputPath(`drawer-to-account-${theme}.png`) });
+    await expect(opener).toHaveAttribute('aria-expanded', 'false');
+    await expect(scrim).toBeHidden();
+    await expect(main).toHaveJSProperty('inert', wasInert);
+    await expect(summary).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expectKeyboardFocus(profile);
+
+    const actions = panel.getByRole('link').or(panel.getByRole('button'));
+    await expect(actions).toHaveCount(7);
+    for (const action of await actions.all()) {
+      await action.scrollIntoViewIfNeeded();
+      const hit = await action.evaluate(element => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      });
+      expect(hit, (await action.textContent())?.trim()).toBe(true);
+    }
+    await settings.tap();
+    await expect(page).toHaveURL(/\/settings\/account$/);
+
+    await visit(page, '/inbox');
+    await summary.tap();
+    await expect(account).toHaveJSProperty('open', true);
+    await expect(summary).toBeFocused();
+    await opener.tap();
+    await expect(account).toHaveJSProperty('open', false);
+    await expect(opener).toHaveAttribute('aria-expanded', 'true');
+    await expect(close).toBeFocused();
+    await page.screenshot({ path: info.outputPath(`account-to-drawer-${theme}.png`) });
+    await page.keyboard.press('Shift+Tab');
+    await expect(drawer.locator('a[href]:visible').last()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expectKeyboardFocus(close);
+    await page.keyboard.press('Escape');
+    await expectKeyboardFocus(opener);
+    await expect(opener).toHaveAttribute('aria-expanded', 'false');
+
+    for (const key of ['Enter', 'Space']) {
+      await opener.press(key);
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expectKeyboardFocus(opener);
+
+      await summary.press(key);
+      await expect(account).toHaveJSProperty('open', true);
+      await page.keyboard.press('Tab');
+      await expectKeyboardFocus(profile);
+      await page.keyboard.press('Escape');
+      await expect(account).toHaveJSProperty('open', false);
+      await expectKeyboardFocus(summary);
+    }
+    expect(errors).toEqual([]);
+  });
 }
 
 test('Forum account menu and mobile board drawer restore keyboard focus', async ({ page }, info) => {
@@ -84,6 +169,103 @@ test('Forum account menu and mobile board drawer restore keyboard focus', async 
   await page.keyboard.press('Escape');
   await expect(account).toHaveJSProperty('open', false);
   await expectKeyboardFocus(summary);
+});
+
+test('320px Large text keeps the primary navigation readable and header targets reachable', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'Requires a narrow phone viewport.');
+  await page.setViewportSize({ width: 320, height: 844 });
+  await login(page, 'carol');
+  await visit(page, '/settings/appearance');
+  await page.getByRole('combobox', { name: 'Font size', exact: true }).selectOption('large');
+  await page.getByRole('button', { name: 'Save appearance', exact: true }).click();
+  await visit(page, '/inbox');
+  await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
+  await expect(page.locator('body')).toHaveAttribute('data-nav-ready', '1');
+
+  const primary = page.getByRole('navigation', { name: 'Primary' });
+  await expect(primary).toBeVisible();
+  const labels = await primary.locator('[data-primary-route]').evaluateAll(links => links.map(link => {
+    const node = Array.from(link.childNodes).find(child => child.nodeType === Node.TEXT_NODE && child.textContent?.trim())!;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const text = range.getBoundingClientRect();
+    const target = link.getBoundingClientRect();
+    return { label: node.textContent!.trim(), text: text.toJSON(), target: target.toJSON() };
+  }));
+  expect(labels.map(({ label }) => label)).toEqual(['Boards', 'Inbox', 'Messages']);
+  for (const { label, text, target } of labels) {
+    expect(text.width, label).toBeGreaterThan(0);
+    expect(text.left, label).toBeGreaterThanOrEqual(target.left);
+    expect(text.right, label).toBeLessThanOrEqual(target.right);
+    expect(text.left, label).toBeGreaterThanOrEqual(0);
+    expect(text.right, label).toBeLessThanOrEqual(320);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  const controls = page.locator('[data-nav-toggle], .forum-bar-search, .forum-bar-bell, .identity-menu > summary, [data-primary-route], [data-create-trigger]');
+  await expect(controls).toHaveCount(8);
+  const targets = await controls.evaluateAll(elements => elements.map(element => ({
+    label: element.getAttribute('aria-label') || element.textContent?.trim(),
+    ...element.getBoundingClientRect().toJSON(),
+  })));
+  for (const target of targets) {
+    expect(target.width, target.label).toBeGreaterThanOrEqual(44);
+    expect(target.height, target.label).toBeGreaterThanOrEqual(44);
+  }
+  writeFileSync(info.outputPath('header-targets.json'), JSON.stringify(targets, null, 2));
+  await page.screenshot({ path: info.outputPath('large-text-320.png') });
+});
+
+test('the drawer takes over at 860px and restores focus on Escape', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'Checks the transition to the phone drawer.');
+  await page.setViewportSize({ width: 861, height: 844 });
+  await login(page, 'bob');
+  await visit(page, '/inbox');
+  const toggle = page.getByRole('button', { name: 'Board rail', exact: true });
+  if (await toggle.getAttribute('aria-pressed') === 'false') await toggle.click();
+  const rail = page.locator('[data-sidebar]');
+  const opener = page.locator('[data-nav-toggle]');
+  await expect(rail).toBeVisible();
+  await expect(opener).toBeHidden();
+
+  await page.setViewportSize({ width: 860, height: 844 });
+  await expect(opener).toBeVisible();
+  await expect(rail).toBeHidden();
+  await opener.press('Enter');
+  await expectKeyboardFocus(rail.getByRole('link', { name: 'Close board rail', exact: true }));
+  await page.keyboard.press('Escape');
+  await expectKeyboardFocus(opener);
+  await expect(rail).toBeHidden();
+
+  await page.setViewportSize({ width: 861, height: 844 });
+  await expect(opener).toBeHidden();
+  await expect(rail).toBeVisible();
+});
+
+test.describe('native phone header', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the phone rail and account disclosure work without JavaScript', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'Checks the native phone header.');
+    await login(page, 'carol');
+    await visit(page, '/inbox');
+    const rail = page.locator('[data-sidebar]');
+    await expect(rail).toBeVisible();
+    await expect(page.locator('[data-nav-toggle]')).toBeHidden();
+    await rail.getByRole('link', { name: 'Tags', exact: true }).tap();
+    await expect(page).toHaveURL('/?pane=tags');
+    await expect(page.getByRole('heading', { name: 'Tags', exact: true })).toBeVisible();
+
+    const menu = page.locator('details.identity-menu');
+    const summary = menu.locator(':scope > summary');
+    await summary.tap();
+    await expect(menu).toHaveJSProperty('open', true);
+    await summary.focus();
+    await page.keyboard.press('Tab');
+    await expectKeyboardFocus(menu.getByRole('link', { name: 'Profile', exact: true }));
+    await page.screenshot({ path: info.outputPath('native-account-disclosure.png') });
+    await menu.getByRole('link', { name: 'Settings', exact: true }).tap();
+    await expect(page).toHaveURL('/settings/account');
+  });
 });
 
 test('Forum emoji dialog contains keyboard focus and returns it to the right control', async ({ page }, info) => {

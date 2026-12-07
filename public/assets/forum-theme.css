@@ -40,6 +40,7 @@
     /* Smallest functional text. Retained-layer sizes are written as
        max(var(--text-floor), <size>) so they scale with the member preference. */
     --text-floor: .875rem;
+    --control-min-size: 44px;
     --measure-prose: 65ch;
     --measure-narrow: 60ch;
     --measure-wide: 75ch;
@@ -258,11 +259,11 @@ html[data-icon-size="large"] { --icon-size: 20px; }
 svg.icon { fill: currentColor; stroke: none; }
 body { font-family: var(--font-body); font-size: 1rem; line-height: 1.6; background-color: var(--surface-page); }
 button, input, select, textarea { font-family: var(--font-label); font-size: 1rem; }
-h1, h2, h3, h4, .page-title, .display { font-family: var(--font-display); font-weight: 600; line-height: 1.25; letter-spacing: -.015em; }
+h1, h2, h3, h4, h5, h6, .page-title, .display { font-family: var(--font-display); font-weight: var(--weight-bold); line-height: 1.25; letter-spacing: normal; }
 h1, .page-title { font-size: var(--text-display-lg); }
 h2 { font-size: var(--text-display-sm); }
 h3 { font-size: var(--text-title); }
-p { text-wrap: pretty; }
+p { text-wrap-style: pretty; }
 a { text-underline-offset: .18em; text-decoration-thickness: .08em; text-decoration-color: currentColor; }
 a:hover { text-decoration-color: currentColor; }
 :where(.prose, .post-body, .formatted-content, .page-content, .callout, .field-help, .form-help, .muted) a,
@@ -448,9 +449,20 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .profile-stats dt, .profile-cover .profile-stats dt, .profile-rep-label, .profile-badges-label,
 .profile-tier, .profile-meta, .profile-handle { font-size: .875rem; line-height: 1.5; letter-spacing: normal; text-transform: none; }
 .post-actions button, .post-actions a, .reaction-picker button,
-.reaction-chip, .react-pill, .composer-toolbar button { min-height: 44px; font-size: .875rem; }
-.composer-input, .composer-box textarea, .composer-rich-editor { font-family: var(--font-prose); font-size: 1.125rem; line-height: 1.65; }
+.composer-toolbar button { min-height: var(--control-min-size); font-size: .875rem; }
+.pagination a.page, button.reaction, .composer-send, .composer-toolbar-action, .composer-more-toggle,
+.composer-format-toggle, .composer-attach-toggle, .composer-emoji-toggle, .composer-minimize,
+.composer-mode-toggle, .composer-preview-toggle, .composer-emoji-close, .composer-emoji-cell {
+    min-width: var(--control-min-size); min-height: var(--control-min-size);
+}
+.pagination a.page { align-content: center; text-align: center; }
+.composer-input, .composer-box textarea, .wysiwyg-composer .ProseMirror { font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65; }
 .composer-box, .composer-shell, .scribe-panel { border-radius: var(--radius-lg); box-shadow: none; }
+.composer-box:focus-within {
+    border-color: var(--focus-ring); outline: 3px solid var(--focus-ring);
+    outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast);
+}
+.composer-box .composer-input:focus-visible { outline: none; box-shadow: none; }
 .composer-help, .composer-hint, .composer-status, .composer-footer { font-size: .875rem; }
 .compose-cancel { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; }
 .dm-name { font-size: 1rem; font-weight: 600; letter-spacing: normal; text-transform: none; }
@@ -533,6 +545,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 @media (max-width: 860px) {
     :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-h: 116px; --member-bar-min-h: 116px; }
     .forum-bar { min-height: var(--member-bar-min-h, 72px); padding-inline: .75rem; }
+    /* Leave room for both guest actions beside the drawer and search. */
+    .forum-bar:has(.forum-bar-signup) { column-gap: revert-layer; }
     .forum-bar-wordmark { font-size: 1rem; }
     .forum-bar-surface { font-size: .9375rem; padding-inline: .625rem; }
     .board-index[data-directory-pane="boards"] { padding: 1.25rem 1rem 2rem; }
@@ -564,7 +578,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 html[data-reduced-motion="1"] *, html[data-reduced-motion="1"] *::before,
 html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 @media (forced-colors: active) {
-    :focus-visible, .profile-cover :focus-visible { outline: 3px solid Highlight; box-shadow: none; }
+    :focus-visible, .profile-cover :focus-visible, .composer-box:focus-within { outline: 3px solid Highlight; box-shadow: none; }
     .switch { appearance: auto; width: 24px; height: 24px; border: 1px solid ButtonText; }
     .switch::before { display: none; }
     .btn, .create-trigger, .input, .input-engraved, select, textarea,

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const repoRoot = path.resolve(__dirname, '..', '..');
-const evidenceDir = path.join(repoRoot, 'docs', 'evidence', 'browser');
+const evidenceDir = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/browser');
 let threadPath = '';
 
 function contrastRatio(first: string, second: string): number {
@@ -73,7 +73,7 @@ test('grouped and removed replies keep their final presentation at every viewpor
   const removed = page.locator('.post-deleted');
   await expect(grouped).toHaveCount(1);
   await expect(removed).toHaveCount(1);
-  await expect(removed.getByText('Removed by a warden')).toBeVisible();
+  await expect(removed.getByText('Removed by a moderator')).toBeVisible();
   await expect(removed.getByRole('button', { name: /Restore removed reply/ })).toBeVisible();
   await expect(grouped).toHaveCSS('padding-top', '0px');
 

@@ -140,7 +140,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 }
 .tag {
     font-size: max(var(--text-floor), .68rem);
-    text-transform: uppercase;
     background: var(--surface-3);
     color: var(--text-muted);
     border-radius: var(--radius-sm);
@@ -736,9 +735,9 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .badge-row { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 8px 0 0; }
 .badge-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); font-size: max(var(--text-floor), .85rem); }
 .badge-icon { font-size: 1rem; }
-.badge-solved { background: var(--surface-raised); color: var(--on-done); border-color: var(--green-200); }
+.badge-solved { background: var(--surface-raised); color: var(--on-done); border-color: var(--border-hair); }
 .post-accepted {
-    border: 1px solid var(--green-200);
+    border: 1px solid var(--border-hair);
     border-left: 3px solid var(--success);
     background: var(--surface-done);
     box-shadow: var(--shadow-sm);
@@ -1073,7 +1072,7 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .composer-header > .input:focus { outline: 0; box-shadow: none; }
 .composer-header > .field-error { margin: 0; padding: 8px 12px 0; }
 
-.composer-format-slot { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px 8px 0; }
+.composer-format-slot { container: composer-tools / inline-size; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding: 7px 8px 0; }
 .composer-format-aside { order: 2; display: inline-flex; align-items: center; flex: 0 0 auto; gap: 4px; margin-left: auto; }
 /* Without JS the row holds only its empty slots; without a mode control or a
    usable minimise button it has nothing to show. */
@@ -1082,8 +1081,8 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .composer-toolbar {
     order: 1;
     display: flex;
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
+    flex: 1 1 max-content;
+    flex-wrap: wrap;
     align-items: center;
     gap: 3px;
     min-width: 0;
@@ -1142,7 +1141,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     color: var(--text-inverse);
     box-shadow: var(--shadow-md);
     font: max(var(--text-floor), .72rem)/1.3 var(--font-label);
-    letter-spacing: .01em;
     opacity: 0;
     pointer-events: none;
     transition: opacity 120ms var(--ease-calm), translate 120ms var(--ease-calm);
@@ -1276,7 +1274,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     background: transparent;
     color: var(--text-muted);
     font: max(var(--text-floor), .74rem)/1 var(--font-label);
-    letter-spacing: .02em;
     cursor: pointer;
 }
 .composer-minimize[hidden] { display: none; }
@@ -1295,9 +1292,8 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
+    width: var(--control-min-size);
+    height: var(--control-min-size);
     margin: 0;
     padding: 0;
     border-radius: 50%;
@@ -1467,7 +1463,7 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .composer-emoji-status:empty { display: none; }
 .composer-emoji-groups { display: grid; gap: 13px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .composer-emoji-group { display: grid; gap: 6px; min-width: 0; }
-.composer-emoji-group-title { font-size: max(var(--text-floor), .74rem); letter-spacing: .035em; text-transform: uppercase; }
+.composer-emoji-group-title { font-size: max(var(--text-floor), .74rem); }
 .composer-emoji-grid-cells {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
@@ -1494,11 +1490,13 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .composer-emoji-close:focus-visible,
 .composer-emoji-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-@media (max-width: 640px) {
-    .composer-toolbar { overflow: hidden; }
+/* More keeps all formats reachable when the editor has a narrow column. */
+@container composer-tools (max-width: 48rem) {
     .composer-toolbar-action:not(.is-essential),
     .composer-toolbar-sep { display: none; }
     .composer-more-wrap { display: inline-flex; flex: 0 0 auto; }
+}
+@media (max-width: 640px) {
     .composer-suggestion-popover {
         position: fixed;
         left: 8px;
@@ -1650,14 +1648,13 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 /* Chips (status / role) — lapidary Marcellus pills. */
 .badge, .chip {
     display: inline-flex; align-items: center; gap: 4px;
-    font-family: var(--font-label); font-size: max(var(--text-floor), .62rem); letter-spacing: .1em;
-    text-transform: uppercase; line-height: 1;
+    font-family: var(--font-label); font-size: max(var(--text-floor), .62rem); line-height: 1;
     padding: 3px 9px; border-radius: var(--radius-pill);
     background: var(--brand-subtle); color: var(--on-brand-subtle);
-    border: 1px solid var(--green-200); vertical-align: middle;
+    border: 1px solid var(--border-hair); vertical-align: middle;
 }
-.chip-solved  { color: var(--on-done);   background: var(--surface-done);   border-color: var(--green-200); }
-.chip-needs   { color: var(--on-review); background: var(--surface-review); border-color: var(--gold-200); }
+.chip-solved  { color: var(--on-done);   background: var(--surface-done);   border-color: var(--border-hair); }
+.chip-needs   { color: var(--on-review); background: var(--surface-review); border-color: var(--border-hair); }
 /* Pinned groups with Locked as a neutral marker (§10); the gold pinned cue is the
    card left-rule (.thread-pinned::before), not the chip. */
 .chip-pinned,
@@ -1669,12 +1666,11 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
    not the numbered primitives: --gold-700 on --gold-100 measured 3.55:1 and, because
    the dark register never remaps the numbered golds, shipped a light-register chip on
    a twilight page. --on-staff/--surface-staff flip and clear AA in both. */
-.badge-staff  { color: var(--on-staff); background: var(--surface-staff); border-color: var(--gold-200); }
+.badge-staff  { color: var(--on-staff); background: var(--surface-staff); border-color: var(--border-hair); }
 /* Accepted answer = outlined on the card surface, distinct from the filled Solved chip (§10). */
-.badge-solved { color: var(--on-done);   background: var(--surface-raised); border-color: var(--green-200); }
+.badge-solved { color: var(--on-done);   background: var(--surface-raised); border-color: var(--border-hair); }
 .tag {
-    font-family: var(--font-label); font-size: var(--text-chip); letter-spacing: .08em;
-    text-transform: uppercase; background: var(--surface-sunken); color: var(--text-muted);
+    font-family: var(--font-label); font-size: var(--text-chip); background: var(--surface-sunken); color: var(--text-muted);
     border-radius: var(--radius-pill); padding: 2px 8px; margin-left: 6px;
 }
 
@@ -1730,7 +1726,7 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     border: 1px solid var(--border-hair); border-radius: var(--radius-lg); padding: 16px 18px;
     box-shadow: var(--shadow-xs);
 }
-.post-author { font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: 1.05rem; color: var(--text-strong); }
+.post-author { font-family: var(--font-ui); font-weight: var(--weight-semibold); font-size: 1.05rem; color: var(--text-strong); }
 .post-time, .post-edited { font-family: var(--font-meta); font-size: max(var(--text-floor), .72rem); color: var(--text-faint); }
 /* .post-body carries the reading MEASURE only — family, size, leading, ink and
    every block-element rule come from the shared .formatted-content contract so
@@ -1754,10 +1750,10 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
        below records and restates the inset to avoid. */
     box-shadow: var(--shadow-inset), 0 0 0 3px var(--focus-ring);
 }
-.composer-label { font-family: var(--font-label); letter-spacing: .03em; color: var(--text-muted); }
+.composer-label { font-family: var(--font-label); color: var(--text-muted); }
 
 /* Guest join-bar — the open hall. */
-.joinbar { background: var(--brand-subtle); border: 1px solid var(--green-200); border-radius: var(--radius-lg); color: var(--text-body); }
+.joinbar { background: var(--brand-subtle); border: 1px solid var(--border-hair); border-radius: var(--radius-lg); color: var(--text-body); }
 .joinbar-archived { background: var(--surface-sunken); border-color: var(--border-hair); }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1951,7 +1947,9 @@ body[data-route="thread"] .thread-conversation {
 /* Budget the complete expanded dock, including preview, sync status and meta.
    Formatting and submission stay outside the scrollable body regions. */
 .thread-dock {
+    --dock-end-space: max(var(--space-2), env(safe-area-inset-bottom));
     bottom: var(--keyboard-inset, 0px);
+    padding-block-end: var(--dock-end-space);
     z-index: calc(var(--z-chrome, 40) - 1);
     max-block-size: var(--thread-dock-available-height, calc(100dvh - var(--topbar-h) - 8px));
 }
@@ -1959,7 +1957,7 @@ body[data-route="thread"] .thread-conversation {
     display: flex;
     flex-direction: column;
     min-block-size: 0;
-    max-block-size: calc(var(--thread-dock-available-height, 100dvh - var(--topbar-h) - 8px) - var(--space-3) - env(safe-area-inset-bottom) - 1px);
+    max-block-size: calc(var(--thread-dock-available-height, 100dvh - var(--topbar-h) - 8px) - var(--space-3) - var(--dock-end-space) - 1px);
 }
 .thread-dock #reply.is-expanded .composer-box { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; }
 .thread-dock #reply.is-expanded .composer-input-wrap { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; }
@@ -2108,7 +2106,7 @@ body[data-route="thread"] .thread-conversation {
     }
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-send-mark { display: none; }
 }
-.thread-byline { font-family: var(--font-label); font-size: max(var(--text-floor), .78rem); letter-spacing: .02em; color: var(--text-muted); margin: 4px 0 0; }
+.thread-byline { font-family: var(--font-label); font-size: max(var(--text-floor), .78rem); color: var(--text-muted); margin: 4px 0 0; }
 .star-btn {
     font-family: var(--font-label); font-size: max(var(--text-floor), .78rem); letter-spacing: .03em;
     background: var(--surface-raised); color: var(--text-body);
@@ -2195,7 +2193,7 @@ body[data-route="thread"] .thread-conversation {
 .profile-badges-label { font-family: var(--font-label); text-transform: uppercase; letter-spacing: .16em; font-size: max(var(--text-floor), .62rem); color: var(--text-faint); margin: 0 4px 0 0; }
 .profile-badges .badge-row { margin: 0; }
 /* Marks of esteem use the supplied Imladris Commend Star, never seed emoji. */
-.badge-chip { border: 1px solid var(--border-hair); border-radius: var(--radius-pill); background: var(--surface-raised); font-family: var(--font-label); font-size: max(var(--text-floor), .74rem); letter-spacing: .03em; color: var(--text-body); gap: 6px; padding: 4px 11px; }
+.badge-chip { border: 1px solid var(--border-hair); border-radius: var(--radius-pill); background: var(--surface-raised); font-family: var(--font-label); font-size: max(var(--text-floor), .74rem); color: var(--text-body); gap: 6px; padding: 4px 11px; }
 .badge-chip .badge-star { width: 13px; height: 13px; color: var(--star); flex: 0 0 auto; }
 .badge-chip.is-locked { background: transparent; border: 1px dashed var(--border-strong); color: var(--text-muted); }
 .badge-row > li { min-width: 0; max-width: 100%; }
@@ -2377,7 +2375,7 @@ body[data-route="thread"] .thread-conversation {
 .thread-actions .linkbtn.danger:hover { border-color: var(--rust); color: var(--rust); }
 
 /* — Participant avatar stack on the topic header (§5.1) — */
-.thread-participants-label { display: block; font-family: var(--font-label); text-transform: uppercase; letter-spacing: .1em; font-size: var(--text-chip); color: var(--text-faint); margin: 10px 0 5px; }
+.thread-participants-label { display: block; font-family: var(--font-label); font-size: var(--text-chip); color: var(--text-faint); margin: 10px 0 5px; }
 .thread-participants { display: inline-flex; align-items: center; margin: 0; padding: 0; list-style: none; }
 .thread-participants .participant { display: inline-flex; margin-left: -8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface-page); }
 .thread-participants .participant:first-child { margin-left: 0; }
@@ -2390,11 +2388,10 @@ body[data-route="thread"] .thread-conversation {
 /* — Accepted answer: the green "plate" caption + gilt avatar (already set) (§5.1) — */
 .accepted-flag {
     display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px;
-    font-family: var(--font-label); text-transform: uppercase; letter-spacing: .09em;
+    font-family: var(--font-label);
     font-size: max(var(--text-floor), .64rem); color: var(--on-done);
 }
 .accepted-flag svg { width: 13px; height: 13px; }
-.accepted-flag .star-marker { color: var(--star); margin-left: 2px; }
 
 /* — Consecutive posts by one author drop the repeated avatar + name (§5.1).
    A 56px spacer keeps the body aligned under the author's earlier post. */
@@ -2411,13 +2408,14 @@ body[data-route="thread"] .thread-conversation {
 .post-avatar > .monogram, .post-avatar > .avatar-wrap > .monogram { width: 56px; height: 56px; font-size: 1.25rem; }
 .regard-block { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 8px; text-align: center; }
 .regard-block .regard-n {
-    font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: 1.1rem;
-    color: var(--text-strong); font-variant-numeric: tabular-nums; line-height: 1;
+    font-family: var(--font-meta); font-weight: var(--weight-regular); font-size: var(--text-meta);
+    color: var(--text-muted); font-variant-numeric: tabular-nums; line-height: 1.5;
+    max-width: 100%; overflow-wrap: anywhere;
     display: inline-flex; align-items: center; gap: 4px;
 }
-.regard-block .regard-n .star-marker { color: var(--star); font-size: .85rem; }
+.regard-block .regard-n .star-marker { color: var(--star); flex: none; margin: 0; }
 .regard-block .regard-label {
-    font-family: var(--font-label); text-transform: uppercase; letter-spacing: .1em;
+    font-family: var(--font-label);
     font-size: max(var(--text-floor), .53rem); color: var(--text-faint);
 }
 /* The timestamp sits at the trailing edge of the post head (the kit's right-aligned time). */
@@ -9096,7 +9094,6 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
     gap: 2px;
     text-decoration: none;
     border: 1px solid var(--border-hair);
-    border-left: 3px solid var(--dm-accent);
     border-radius: var(--radius-sm);
     padding: 8px 12px;
     background: var(--surface-raised);
@@ -9107,13 +9104,11 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 }
 .reference-card .ref-type {
     font-family: var(--font-label);
-    text-transform: uppercase;
-    letter-spacing: .08em;
     font-size: var(--text-chip);
-    color: var(--dm-accent-ink);
+    color: var(--text-muted);
 }
 .reference-card strong {
-    font-family: var(--font-display);
+    font-family: var(--font-ui);
     font-weight: var(--weight-medium);
     font-size: .98rem;
     color: var(--text-strong);
@@ -9992,8 +9987,6 @@ html:not(.has-js) .board-view .board-identity-sticky { display: none; }
     color: var(--gold-ink);
     font-family: var(--font-label);
     font-size: max(var(--text-floor), .66rem);
-    letter-spacing: .16em;
-    text-transform: uppercase;
 }
 
 .board-view .board-topics { margin-top: 22px; }
@@ -10183,7 +10176,6 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .board-view .thread-row-status .chip {
     padding: 2px 9px;
     font-size: var(--text-chip);
-    letter-spacing: .14em;
     white-space: nowrap;
 }
 .board-view .thread-row-status .chip .icon { width: 9px; height: 9px; }
@@ -10629,11 +10621,8 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     margin: 0 0 6px;
     font-family: var(--font-label);
     font-size: var(--text-chip);
-    letter-spacing: .16em;
-    text-transform: uppercase;
     color: var(--text-faint);
 }
-.poll-eyebrow-mode { letter-spacing: .12em; }
 .builder-hint {
     display: block;
     color: var(--text-muted);
@@ -10726,8 +10715,8 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     font-size: var(--text-eyebrow);
     font-variant-numeric: tabular-nums;
 }
-.poll-result-mine { flex: 0 0 auto; display: inline-flex; color: var(--star); }
-.poll-result-mine .icon-commend-star { width: 12px; height: 12px; }
+.poll-result-mine { flex: 0 0 auto; display: inline-flex; color: var(--success); }
+.poll-result-mine .icon-check { width: 12px; height: 12px; }
 .poll-result-bar {
     display: block;
     width: 100%;
@@ -10755,7 +10744,6 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .poll-meta {
     font-family: var(--font-label);
     font-size: var(--text-eyebrow);
-    letter-spacing: .03em;
     color: var(--text-faint);
 }
 .poll-foot .btn {
@@ -11331,8 +11319,6 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     color: var(--gold-ink);
     font-family: var(--font-label);
     font-size: var(--text-chip);
-    letter-spacing: .16em;
-    text-transform: uppercase;
 }
 .living-brief-label a { color: inherit; }
 .living-brief-mark { display: inline-flex; color: var(--star); }
@@ -11346,7 +11332,6 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     cursor: pointer;
     font-family: var(--font-label);
     font-size: var(--text-meta);
-    letter-spacing: .03em;
     color: var(--accent);
 }
 .living-brief-provenance > summary::-webkit-details-marker { display: none; }
@@ -11360,8 +11345,6 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     margin: 12px 0 4px;
     font-family: var(--font-label);
     font-size: var(--text-chip);
-    letter-spacing: .16em;
-    text-transform: uppercase;
     color: var(--text-faint);
 }
 .living-brief-sources {
@@ -11373,7 +11356,6 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     font-family: var(--font-label);
     font-size: var(--text-meta);
     line-height: 1.6;
-    letter-spacing: .02em;
     color: var(--text-muted);
 }
 .living-brief-source { display: inline-flex; align-items: baseline; gap: 5px; }
@@ -11440,17 +11422,15 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     /* --text-chip, the size the design sets every standing chip on this surface
        at (ThreadView.dc.html:148). .6rem rendered them at 9.6px against 11.2px. */
     font: 400 var(--text-chip)/1.2 var(--font-label);
-    letter-spacing: .14em;
-    text-transform: uppercase;
     white-space: nowrap;
 }
 .thread-status-chip.is-open { color: var(--on-pending); background: var(--surface-pending); }
-.thread-status-chip.is-needs_answer { color: var(--on-review); background: var(--surface-review); border-color: var(--gold-200); }
-.thread-status-chip.is-solved { color: var(--on-done); background: var(--surface-done); border-color: var(--green-200); }
-.thread-status-chip.is-decision_made { color: var(--on-done); background: var(--surface-done); border-color: var(--green-200); }
+.thread-status-chip.is-needs_answer { color: var(--on-review); background: var(--surface-review); border-color: var(--border-hair); }
+.thread-status-chip.is-solved { color: var(--on-done); background: var(--surface-done); border-color: var(--border-hair); }
+.thread-status-chip.is-decision_made { color: var(--on-done); background: var(--surface-done); border-color: var(--border-hair); }
 .thread-status-chip.is-archived,
 .thread-state-chip.is-locked { color: var(--text-muted); background: var(--surface-sunken); }
-.thread-state-chip.is-pinned { color: var(--gold-700); background: var(--gold-100); border-color: var(--gold-200); }
+.thread-state-chip.is-pinned { color: var(--on-brand-subtle); background: var(--brand-subtle); border-color: var(--border-hair); }
 /* nowrap, deliberately: a wrapping flex container breaks its lines from the items'
    CONTENT widths BEFORE flex-shrink is applied, so a shrinkable byline alone never
    gets the chance to give up its width — the Star pill widening to "Starred" pushed
@@ -11458,14 +11438,15 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
    controls never do. The row wraps again below 768px, where two lines are right. */
 .thread-facts { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px 16px; margin-top: 10px; }
 .thread-facts-identity { display: flex; align-items: center; flex-wrap: nowrap; gap: 12px; flex: 1 1 auto; min-width: 0; overflow: hidden; }
-.thread-facts-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; }
+.thread-facts-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); flex: 0 0 auto; min-width: 0; max-width: 100%; margin-left: auto; }
 .thread-facts-actions > * { min-width: 0; max-width: 100%; }
 .thread-facts-actions :is(.topic-tools-open, .star-btn) { white-space: normal; overflow-wrap: anywhere; }
 /* display: block, against imladris.css's `.thread-byline { display: flex }` —
    a flex container has no text-overflow, so the byline broke onto a second line
    at the first flex item (the opened-date <time>) instead of eliding. */
 .thread-facts .thread-byline { display: block; margin: 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.thread-facts .thread-byline time { display: inline; }
+.thread-facts .thread-byline time { white-space: nowrap; }
+.thread-answer-link { display: inline-flex; align-items: center; min-height: var(--control-min-size); font-size: var(--text-meta); }
 /* The roster is ruled off from the byline rather than pushed to the far edge: at
    the design's measure `margin-left: auto` put four monograms against the Star
    pill with the byline's ellipsis stranded in between. */
@@ -11504,15 +11485,13 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
     color: var(--gold-ink);
     font-family: var(--font-label);
     font-size: var(--text-chip);
-    letter-spacing: .16em;
-    text-transform: uppercase;
 }
 /* Asymmetric, as the design draws it: a 14px stub on the left and the long rule
    on the right, so the label reads as the head of what follows rather than as a
    caption centred over nothing. */
-.first-unread-divider::before { content: ""; height: 1px; background: var(--gold-200); flex: 0 0 14px; }
-.first-unread-divider::after { content: ""; height: 1px; background: var(--gold-200); flex: 1 1 auto; }
-.first-unread-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--gold-500); }
+.first-unread-divider::before { content: ""; height: 1px; background: var(--border-hair); flex: 0 0 14px; }
+.first-unread-divider::after { content: ""; height: 1px; background: var(--border-hair); flex: 1 1 auto; }
+.first-unread-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 /* The Study stream is deliberately flat — no cards. That leaves NOTHING marking
    where one person stops and the next begins, so the padding and the hairline
    below have to do it: 18px of air on each side of the rule puts a post break
@@ -11539,7 +11518,7 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 /* Posts that carry their own card need air around it instead of a shared rule. */
 .post-accepted,
 .post-deleted { margin-block: 10px; }
-.post-accepted { border-color: var(--green-200); background: var(--surface-done); }
+.post-accepted { border-color: var(--border-hair); background: var(--surface-done); }
 /* The earlier legacy stub rule is intentionally repeated at the final thread
    layer: the flat-stream .post reset otherwise erases the staff-only frame. */
 .post-deleted {
@@ -11550,7 +11529,8 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
     background: var(--surface-sunken);
 }
 .post-avatar,
-.post-avatar-spacer { width: 48px; flex-basis: 48px; }
+.post-avatar-spacer { width: max(48px, 7ch); flex-basis: max(48px, 7ch); }
+.post-avatar .regard-block { max-width: 100%; }
 .post-avatar > .monogram,
 .post-avatar > .avatar-wrap > .monogram { width: 44px; height: 44px; font-size: .95rem; }
 .post-title-chip {
@@ -11561,15 +11541,13 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
     background: var(--surface-sunken);
     color: var(--text-muted);
     font: max(var(--text-floor), .58rem)/1.4 var(--font-label);
-    letter-spacing: .1em;
-    text-transform: uppercase;
 }
 /* The reference keeps the post time inline in the byline in the label face, not
    the mono metadata face used by the breadcrumb and reference cards
    (ThreadView.dc.html:240-241). Mono is ~25% wider per character, which is what
    pushes an already-long stamp onto its own line on a narrow screen. */
 .post-head .post-time,
-.post-head .post-edited { font-family: var(--font-label); font-size: var(--text-eyebrow); letter-spacing: .04em; }
+.post-head .post-edited { font-family: var(--font-label); font-size: var(--text-eyebrow); }
 /* The stamp belongs to the byline it dates (ThreadView.dc.html:281). A general
    `margin-left: auto` inherited from the pre-Imladris post-bit sent it to the
    trailing edge of the head, which on this surface is 456px from the name it
@@ -11581,54 +11559,35 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 .regard-block .regard-label { font-size: max(var(--text-floor), .5rem); }
 .post-day-divider { display: flex; align-items: center; gap: 14px; margin: 26px 0 12px; }
 .post-day-divider span { flex: 1; height: 1px; background: var(--border-hair); }
-.post-day-divider time { color: var(--text-faint); font: max(var(--text-floor), .66rem) var(--font-label); letter-spacing: .18em; text-transform: uppercase; }
-/* The brief is a gold-EDGED panel, not a hairline card with a gold rule down one
-   side (ThreadView.dc.html:509). --border-hair made it a second post; the gold
-   edge is how this system marks the one region a topic did not write itself. */
+.post-day-divider time { color: var(--text-faint); font: max(var(--text-floor), .66rem) var(--font-label); }
 .study-living-brief {
     margin: 14px 0 6px;
     padding: 15px 17px;
-    border: 1px solid var(--gold-200);
+    border: 1px solid var(--border-hair);
     border-radius: var(--radius-md);
     box-shadow: none;
 }
-/* Nothing left to correct here: the base rule is now the design's own panel. */
 /* ── Reference and link cards in the post stream ──────────────────────────
    Scoped to .post-stream: the DM reading room and the brief keep the compact
    shared card, and this is the topic's own register. */
 .post-stream .reference-cards { gap: 8px; margin: 13px 0 0; }
 .post-stream .reference-card {
-    flex-direction: row;
-    gap: 12px;
-    align-items: flex-start;
     padding: 12px 14px;
     border: 1px solid var(--border-hair);
-    border-left: 3px solid var(--gold-500);
     border-radius: var(--radius-md);
     background: var(--surface-sunken);
     transition: border-color var(--dur-fast) var(--ease-calm), box-shadow var(--dur-fast) var(--ease-calm);
 }
-.post-stream .reference-card .ref-mark {
-    flex: 0 0 auto;
-    margin-top: 2px;
-    font-family: var(--font-display);
-    font-size: var(--text-thread);
-    line-height: .8;
-    color: var(--gold-ink);
-}
-.post-stream .reference-card .ref-body { flex: 1; min-width: 0; }
 .post-stream .reference-card .ref-type {
     display: block;
     font-family: var(--font-label);
     font-size: var(--text-chip);
-    letter-spacing: .12em;
-    text-transform: uppercase;
     color: var(--gold-ink);
 }
 .post-stream .reference-card strong {
     display: block;
     margin: 3px 0 2px;
-    font-family: var(--font-display);
+    font-family: var(--font-ui);
     font-weight: var(--weight-semibold);
     font-size: var(--text-size-body);
     line-height: 1.2;
@@ -11655,7 +11614,7 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
     text-decoration: none;
     transition: border-color var(--dur-fast) var(--ease-calm), background var(--dur-fast) var(--ease-calm);
 }
-a.link-preview:hover { border-color: var(--gold-200); background: var(--surface-raised); }
+a.link-preview:hover { border-color: var(--border-strong); background: var(--surface-raised); }
 .link-preview-host {
     display: flex;
     align-items: center;
@@ -11663,7 +11622,6 @@ a.link-preview:hover { border-color: var(--gold-200); background: var(--surface-
     min-width: 0;
     font-family: var(--font-meta);
     font-size: var(--text-chip);
-    letter-spacing: .02em;
     color: var(--text-faint);
 }
 .link-preview-host > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -11677,14 +11635,14 @@ a.link-preview:hover { border-color: var(--gold-200); background: var(--surface-
     border-radius: var(--radius-sm);
     background: var(--brand);
     color: var(--accent-contrast);
-    font-family: var(--font-display);
+    font-family: var(--font-ui);
     font-weight: 700;
     font-size: var(--text-chip);
 }
 .link-preview-title {
     display: block;
     margin: 5px 0 0;
-    font-family: var(--font-display);
+    font-family: var(--font-ui);
     font-weight: var(--weight-medium);
     font-size: var(--text-size-body);
     line-height: 1.3;
@@ -11703,12 +11661,11 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
 .link-preview-action { align-self: flex-start; padding: 0; border: 0; background: transparent; }
 /* Size de-emphasises this control; colour must not — --text-muted drops under
    4.5:1 on the post surface at this size, so it keeps the accent (WCAG 1.4.1). */
-.link-preview-action .linkbtn { font-family: var(--font-label); font-size: var(--text-eyebrow); letter-spacing: .03em; }
+.link-preview-action .linkbtn { font-family: var(--font-label); font-size: var(--text-eyebrow); }
 .link-preview-action .linkbtn.is-danger:hover { color: var(--danger); }
 .link-preview-hint {
     font-family: var(--font-label);
     font-size: var(--text-eyebrow);
-    letter-spacing: .03em;
     color: var(--text-faint);
 }
 .link-preview.is-removed {
@@ -11750,7 +11707,6 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     flex: 0 0 auto;
     font-family: var(--font-label);
     font-size: var(--text-meta);
-    letter-spacing: .03em;
     color: var(--text-strong);
     white-space: nowrap;
 }
@@ -11769,7 +11725,6 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     flex: 0 0 auto;
     font-family: var(--font-label);
     font-size: var(--text-eyebrow);
-    letter-spacing: .04em;
     color: var(--accent);
 }
 .catch-up .catch-up-toggle-close,
@@ -11798,7 +11753,7 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--gold-500);
+    background: var(--accent);
 }
 .catch-up-points > li > a {
     font-weight: var(--weight-semibold);
@@ -11821,8 +11776,6 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
 .thread-related-label {
     font-family: var(--font-label);
     font-size: var(--text-chip);
-    letter-spacing: .18em;
-    text-transform: uppercase;
     color: var(--text-faint);
 }
 .thread-related-chip {
@@ -11843,7 +11796,7 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     transition: border-color var(--dur-fast) var(--ease-calm), background var(--dur-fast) var(--ease-calm);
 }
 .thread-related-chip::before { content: "#"; color: var(--gold-ink); }
-.thread-related-chip:hover { border-color: var(--green-200); background: var(--brand-subtle); }
+.thread-related-chip:hover { border-color: var(--border-strong); background: var(--brand-subtle); }
 
 .thread-dock { background: linear-gradient(to top, var(--surface-page) 82%, transparent); padding-top: 14px; }
 .thread-composer-identity { display: flex; align-items: center; gap: 9px; padding-bottom: 8px; border-bottom: 1px solid var(--border-hair); }
@@ -11856,7 +11809,7 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
 }
-body.topic-tools-open,
+body.topic-tools-visible,
 body.thread-restructure-open { overflow: hidden; }
 @media (scripting: enabled) {
     .topic-tools:not([hidden]) {
@@ -11891,8 +11844,8 @@ body.thread-restructure-open { overflow: hidden; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: var(--control-min-size);
+    height: var(--control-min-size);
     margin-left: auto;
     padding: 0;
     border: 0;
@@ -11916,7 +11869,7 @@ body.thread-restructure-open { overflow: hidden; }
     font: max(var(--text-floor), .8rem) var(--font-label);
     cursor: pointer;
 }
-.topic-tools-body > details > summary span:last-child { margin-left: auto; color: var(--text-faint); font: max(var(--text-floor), .64rem) var(--font-meta); }
+.topic-tools-body > details > summary span + span { margin-left: auto; color: var(--text-faint); font: max(var(--text-floor), .64rem) var(--font-meta); }
 /* Topic tools — the drawer's own controls (ThreadView.dc.html:760-922). The
    section body is a grid, so a <form> holding one link-button stretched to the
    full 364px and centred its label: five management actions rendered as five
@@ -11949,11 +11902,8 @@ body.thread-restructure-open { overflow: hidden; }
     margin: 0;
     font-family: var(--font-label);
     font-size: var(--text-chip);
-    letter-spacing: .16em;
-    text-transform: uppercase;
     color: var(--text-faint);
 }
-.topic-tools-note,
 .topic-tools-foot {
     margin: 0;
     font-family: var(--font-meta);
@@ -11964,20 +11914,22 @@ body.thread-restructure-open { overflow: hidden; }
 /* Watch: one segmented control, one click per choice. */
 .watch-segmented {
     display: flex;
-    overflow: hidden;
     border: 1px solid var(--border-hair);
     border-radius: var(--radius-md);
 }
 .watch-segmented > form { flex: 1; display: flex; }
+.watch-segmented > form:first-child .watch-choice { border-start-start-radius: var(--radius-md); border-end-start-radius: var(--radius-md); }
+.watch-segmented > form:last-child .watch-choice { border-start-end-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
+.watch-choice:focus-visible { position: relative; z-index: 1; }
 .watch-choice {
     flex: 1;
+    min-height: var(--control-min-size);
     padding: 7px 0;
     border: 0;
     background: var(--surface-raised);
     color: var(--text-muted);
     font-family: var(--font-label);
     font-size: var(--text-eyebrow);
-    letter-spacing: .04em;
     cursor: pointer;
 }
 .watch-choice:hover { background: var(--surface-sunken); }
@@ -11989,7 +11941,6 @@ body.thread-restructure-open { overflow: hidden; }
     margin-right: 2px;
     font-family: var(--font-label);
     font-size: var(--text-eyebrow);
-    letter-spacing: .04em;
     color: var(--text-muted);
 }
 .snooze-choice {
@@ -12001,11 +11952,10 @@ body.thread-restructure-open { overflow: hidden; }
     color: var(--text-muted);
     font-family: var(--font-label);
     font-size: var(--text-eyebrow);
-    letter-spacing: .03em;
     cursor: pointer;
 }
-.snooze-choice:hover { border-color: var(--gold-200); color: var(--gold-ink); }
-.snooze-choice.is-on { border-color: var(--gold-200); background: var(--gold-100); color: var(--gold-ink); }
+.snooze-choice:hover { border-color: var(--border-strong); color: var(--accent); }
+.snooze-choice.is-on { border-color: var(--accent); background: var(--brand-subtle); color: var(--on-brand-subtle); }
 /* Pin and lock, as switches that state what is true. */
 .topic-tools-switches { display: flex; flex-direction: column; gap: 4px; }
 .tool-switch {
@@ -12042,13 +11992,13 @@ body.thread-restructure-open { overflow: hidden; }
     left: 2px;
     width: 13px;
     height: 13px;
-    border: 1px solid var(--gold-200);
+    border: 1px solid var(--border-strong);
     border-radius: 50%;
     background: var(--surface-raised);
     transition: transform var(--dur-base) var(--ease-calm), background var(--dur-base) var(--ease-calm);
 }
 .tool-switch.is-on .tool-switch-track { border-color: var(--accent); background: var(--accent); }
-.tool-switch.is-on .tool-switch-knob { transform: translateX(15px); border-color: var(--gold-500); background: var(--gold-200); }
+.tool-switch.is-on .tool-switch-knob { transform: translateX(15px); border-color: var(--accent); background: var(--accent-contrast); }
 @media (prefers-reduced-motion: reduce) {
     .tool-switch-track,
     .tool-switch-knob { transition: none; }
@@ -12056,7 +12006,8 @@ body.thread-restructure-open { overflow: hidden; }
 .topic-tools-section-body { display: grid; gap: 10px; padding: 2px 4px 14px; }
 .topic-tools-section-body form { display: grid; gap: 7px; margin: 0; }
 .tool-confirm { display: grid; gap: 8px; }
-.tool-confirm > summary { width: max-content; cursor: pointer; }
+.tool-confirm > summary, .thread-status-history > summary { display: inline-flex; align-items: center; width: fit-content; cursor: pointer; }
+.thread-status-history > summary { color: var(--accent); text-decoration: underline; }
 .tool-confirm > summary::-webkit-details-marker { display: none; }
 .tool-confirm-note {
     margin: 0;
@@ -12101,8 +12052,8 @@ body.thread-restructure-open { overflow: hidden; }
 [data-thread-enhanced="1"] .post:focus-within .post-toolbar > :not(.post-menu),
 [data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar > :not(.post-menu),
 [data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar > :not(.post-menu) {
-    width: 28px;
-    height: 28px;
+    width: var(--control-min-size);
+    height: var(--control-min-size);
     overflow: visible;
     opacity: 1;
     pointer-events: auto;
@@ -12111,8 +12062,8 @@ body.thread-restructure-open { overflow: hidden; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: var(--control-min-size);
+    height: var(--control-min-size);
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
@@ -12157,7 +12108,7 @@ body.thread-restructure-open { overflow: hidden; }
     background: transparent;
     color: var(--text-body);
     font-family: var(--font-label);
-    font-size: var(--text-meta);
+    font-size: var(--text-size-body);
     line-height: 1.35;
     text-align: left;
     text-decoration: none;
@@ -12227,7 +12178,7 @@ body.thread-restructure-open { overflow: hidden; }
        the controls the second, and nothing is ellipsised away to reach one line. */
     .thread-facts { flex-wrap: wrap; }
     .thread-facts-identity { flex: 1 1 100%; flex-wrap: wrap; overflow: visible; }
-    .thread-facts-actions { margin-left: 0; flex-basis: 100%; }
+    .thread-facts-actions { margin-left: 0; flex: 1 1 100%; }
     .thread-facts-actions :is(.topic-tools-open, .star-btn) { min-height: 44px; }
     .thread-facts .thread-byline { flex-basis: 100%; overflow: visible; white-space: normal; }
     .thread-facts .thread-participants-rule { padding-left: 0; border-left: 0; }
@@ -12270,7 +12221,6 @@ body.thread-restructure-open { overflow: hidden; }
         border-radius: 0;
         padding-bottom: max(24px, env(safe-area-inset-bottom));
     }
-    .thread-dock { padding-bottom: env(safe-area-inset-bottom); }
 }
 @keyframes study-sheet-in { from { transform: translateY(104%); } to { transform: translateY(0); } }
 
@@ -12336,10 +12286,10 @@ body.thread-restructure-open { overflow: hidden; }
 /* On a narrow reading pane, identity is a compact byline. Prose and attachments
    use the full measure below it rather than paying for an empty avatar rail. */
 @media (max-width: 860px) {
-    .post:not(.post-deleted) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-2); }
+    .post:not(.post-deleted) { display: grid; grid-template-columns: fit-content(35%) minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-2); }
     .post:not(.post-deleted) > .post-main { display: contents; }
     .post-main > * { grid-column: 1 / -1; min-width: 0; }
-    .post-avatar { grid-column: 1; grid-row: 1; }
+    .post-avatar { grid-column: 1; grid-row: 1; width: auto; min-width: 0; }
     .post-avatar-spacer { display: none; }
     .post-main > .post-head { grid-column: 2; grid-row: 1; align-self: center; margin: 0; padding-inline-end: 48px; }
     .post:not(:has(> .post-avatar)) .post-head { grid-column: 1 / -1; }
@@ -15604,8 +15554,6 @@ a.account-row-name:hover {
     color: var(--text-muted);
     font-family: var(--font-label);
     font-size: max(var(--text-floor), .78rem);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
 }
 .living-brief-empty-copy {
     margin: 0;
@@ -18763,20 +18711,6 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
 :root[data-rail="sunken"], .brand-preview[data-rail="sunken"] { --rail-ground: var(--surface-sunken); --rail-hover: var(--surface-page); }
 :root[data-rail="flush"], .brand-preview[data-rail="flush"] { --rail-ground: var(--surface-page); --rail-hover: var(--surface-sunken); }
 :root[data-rail="raised"], .brand-preview[data-rail="raised"] { --rail-ground: var(--surface-raised); --rail-hover: var(--surface-sunken); }
-
-/* Heading/body pairings from the four self-hosted families: text stays EB
-   Garamond, labels Marcellus, data JetBrains Mono. Marcellus ships one 400
-   face, so its pairing never synthesizes a heavier one. */
-:root[data-type-pairing="imladris"], .brand-preview[data-type-pairing="imladris"] {
-    --font-display: "Cormorant Garamond", "Hoefler Text", Garamond, Georgia, "Times New Roman", serif;
-}
-:root[data-type-pairing="book"], .brand-preview[data-type-pairing="book"] {
-    --font-display: "EB Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-}
-:root[data-type-pairing="lapidary"], .brand-preview[data-type-pairing="lapidary"] {
-    --font-display: "Marcellus", "Optima", "Palatino Linotype", Palatino, "Cormorant Garamond", serif;
-    font-synthesis-weight: none;
-}
 
 /* Corner scales. Content containers never exceed 12px (the Twelve-Max Rule);
    pills stay pills. */
