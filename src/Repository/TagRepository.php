@@ -119,13 +119,6 @@ final class TagRepository
         );
     }
 
-    public function followedPublic(int $viewerId): array
-    {
-        return $this->db->fetchAll("SELECT t.name, t.slug FROM follows f JOIN tags t ON t.id = f.target_id
-            WHERE f.user_id = ? AND f.target_type = 'tag' AND t.is_enabled = 1 AND t.visibility = 'public'
-            ORDER BY t.name, t.id", [$viewerId]);
-    }
-
     /** Fetch subject links for an already read-gated page in one query.
      * @param list<int> $threadIds
      */

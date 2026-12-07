@@ -59,11 +59,11 @@ $unreadPill = static function (int $unread) use ($e): string {
             <a class="board-rail-item<?= $directoryPane === $key ? ' is-active' : '' ?>" data-directory-link="<?= $e($key) ?>" href="<?= $key === 'discussions' ? '/discussions' : '/?pane=' . $e($key) ?>"<?= $directoryPane === $key ? ' aria-current="page"' : '' ?>><span class="board-rail-name"><?= $e($label) ?></span></a>
         <?php endforeach; ?>
     </div>
-    <?php $followedTags = isset($followed_tags_nav) ? $followed_tags_nav() : []; ?>
-    <?php if ($followedTags): ?>
+    <?php $shortcuts = isset($rail_shortcuts) ? $rail_shortcuts(!$composeMode) : []; ?>
+    <?php if (!empty($shortcuts['tags'])): ?>
         <div class="board-rail-directory followed-tags">
             <span class="board-rail-cat">Followed tags</span>
-            <?php foreach ($followedTags as $followedTag): ?>
+            <?php foreach ($shortcuts['tags'] as $followedTag): ?>
                 <a class="board-rail-item" href="/discussions?tag=<?= $e(rawurlencode($followedTag['slug'])) ?>"><?= $this->partial('partials/icon', ['name' => 'tag']) ?><span class="board-rail-name"><?= $e($followedTag['name']) ?></span></a>
             <?php endforeach; ?>
         </div>
@@ -79,9 +79,9 @@ $unreadPill = static function (int $unread) use ($e): string {
             ]) ?>
         <?php endforeach; ?>
     <?php endforeach; ?>
-    <?php if (!empty($organization['saved_feeds'])): ?>
+    <?php if (!empty($shortcuts['feeds'])): ?>
         <span class="board-rail-cat">Saved feeds</span>
-        <?php foreach ($organization['saved_feeds'] as $shortcut): ?>
+        <?php foreach ($shortcuts['feeds'] as $shortcut): ?>
             <a class="board-rail-item<?= $request_path === '/feeds/saved/' . $shortcut['id'] ? ' is-active' : '' ?>" href="/feeds/saved/<?= (int) $shortcut['id'] ?>"<?= $request_path === '/feeds/saved/' . $shortcut['id'] ? ' aria-current="page"' : '' ?>><span class="board-rail-name"><?= $e($shortcut['name']) ?></span></a>
         <?php endforeach; ?>
     <?php endif; ?>

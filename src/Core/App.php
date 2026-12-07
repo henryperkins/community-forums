@@ -1028,18 +1028,19 @@ final class App
                 }
             },
             'presence_snapshot' => $presenceSnapshot,
-            'followed_tags_nav' => static function () use ($container, $session, $features): array {
+            'rail_shortcuts' => static function (bool $includeSavedFeeds) use ($container, $session, $features): array {
                 try {
                     $viewer = $session->user();
-                    return $viewer === null || empty($features['tags']) ? []
-                        : $container->get(TagRepository::class)->followedPublic($viewer->id());
+                    return $viewer === null ? [] : $container->get(PersonalOrganizationService::class)->navigationShortcuts(
+                        $viewer->id(), !empty($features['tags']), $includeSavedFeeds && !empty($features['saved_feeds']),
+                    );
                 } catch (Throwable) { return []; }
             },
             'organization_nav' => static function () use ($container, $session, $features): array {
                 try {
                     $viewer = $session->user();
                     return $viewer === null ? [] : $container->get(PersonalOrganizationService::class)->overview($viewer, [
-                        'board_folders' => !empty($features['board_folders']), 'saved_feeds' => !empty($features['saved_feeds']),
+                        'board_folders' => !empty($features['board_folders']),
                     ]);
                 } catch (Throwable) { return []; }
             },

@@ -63,6 +63,41 @@ final class PersonalOrganizationService
         ];
     }
 
+    /** The rail needs only link labels and destinations, not saved-feed filters. */
+    public function navigationShortcuts(int $userId, bool $tags, bool $feeds): array
+    {
+        $queries = [];
+        if ($tags) {
+            $queries[] = "SELECT 'tags' AS kind, t.id, t.name, t.slug, 0 AS position, t.name AS sort_name
+                          FROM follows f JOIN tags t ON t.id = f.target_id
+                          WHERE f.user_id = ? AND f.target_type = 'tag' AND t.is_enabled = 1 AND t.visibility = 'public'";
+        }
+        if ($feeds) {
+            $queries[] = "SELECT 'feeds' AS kind, id, name, NULL AS slug, position, NULL AS sort_name
+                          FROM saved_feed_filters WHERE user_id = ?";
+        }
+        if ($queries === []) { return []; }
+
+        $order = ' ORDER BY kind, position, sort_name, id';
+        try {
+            $rows = $this->db->fetchAll(implode(' UNION ALL ', $queries) . $order, array_fill(0, count($queries), $userId));
+        } catch (\PDOException $e) {
+            // A partially migrated install may have only one of the rail tables.
+            if ($e->getCode() !== '42S02' || count($queries) === 1) { throw $e; }
+            $rows = [];
+            foreach ($queries as $query) {
+                try {
+                    $rows = array_merge($rows, $this->db->fetchAll($query . $order, [$userId]));
+                } catch (\PDOException $missing) {
+                    if ($missing->getCode() !== '42S02') { throw $missing; }
+                }
+            }
+        }
+        $groups = [];
+        foreach ($rows as $row) { $groups[$row['kind']][] = $row; }
+        return $groups;
+    }
+
     public function addBoardToFolder(User $user, int $folderId, int $boardId): void
     {
         $this->writeGate->assertCanWrite($user);
