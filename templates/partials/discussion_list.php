@@ -34,10 +34,11 @@ $discussionUrl = static fn (array $slugs): string => TagFilter::url('/discussion
         </details>
     <?php endif; ?>
     <?php foreach ($active_tags as $activeTag): ?>
-        <a class="discussion-chip" href="<?= $e($discussionUrl(array_diff($activeSlugs, [$activeTag['slug']]))) ?>" aria-label="Remove <?= $e($activeTag['name']) ?> filter"><?= $e($activeTag['name']) ?><?= $this->partial('partials/icon', ['name' => 'x']) ?></a>
+        <a class="discussion-chip" href="<?= $e($discussionUrl(array_diff($activeSlugs, [$activeTag['slug']]))) ?>" aria-label="Remove <?= $e($activeTag['name']) ?> filter"><span><?= $e($activeTag['name']) ?></span><?= $this->partial('partials/icon', ['name' => 'x']) ?></a>
     <?php endforeach; ?>
     <?php if ($search_href !== null): ?>
-        <a class="discussion-search" href="<?= $e($search_href) ?>">Search within <?= $e(implode(', ', array_column($active_tags, 'name'))) ?></a>
+        <?php $searchContext = count($active_tags) > 2 ? 'these ' . count($active_tags) . ' tags' : implode(', ', array_column($active_tags, 'name')); ?>
+        <a class="discussion-search" href="<?= $e($search_href) ?>">Search within <?= $e($searchContext) ?></a>
     <?php endif; ?>
 </div>
 <?php if ($related_tags !== []): ?>
@@ -46,7 +47,8 @@ $discussionUrl = static fn (array $slugs): string => TagFilter::url('/discussion
         <ul>
             <?php foreach ($related_tags as $related): ?>
                 <li><a class="discussion-related-tag" data-related-tag="<?= $e($related['slug']) ?>" href="<?= $e($discussionUrl([...$activeSlugs, $related['slug']])) ?>">
-                    <span><?= $e($related['name']) ?></span>
+                    <span aria-hidden="true">+</span><span class="sr-only">Add </span><span><?= $e($related['name']) ?></span>
+                    <span aria-hidden="true">·</span>
                     <span class="discussion-related-count"><?= (int) $related['thread_count'] ?> <?= (int) $related['thread_count'] === 1 ? 'topic' : 'topics' ?></span>
                 </a></li>
             <?php endforeach; ?>

@@ -2,6 +2,11 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Multi-tag discovery
+
+- Follow subject links from a board, narrow Discussions by up to five tags, and search topic titles and replies within that intersection. Related tags show how many matching topics the viewer can see. New topic carries the chosen tags into the composer.
+- Operators can add and remove tag aliases in the catalogue. Tag merges record the operator, source, destination and number of assignments in the moderation log. [Release 2 decisions](docs/adr/0062-multi-tag-discovery.md)
+
 ## [2026-12-07] - Tag-first Discussions
 
 - Browse discussions across listed boards from Explore, filter by a tag, and return to that list from a topic. The tag directory and search show counts for the current viewer. Former tag URLs redirect to the canonical subject.

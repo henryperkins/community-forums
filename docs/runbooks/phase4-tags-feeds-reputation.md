@@ -24,13 +24,14 @@ runtime/design ownership contract is `docs/design-system/imladris/PRODUCTION.md`
 
 - `GET /tags`
 - `GET /tags/{slug}`
-- The subject filter on `GET /discussions`, tag matches in search and the Followed tags rail
+- Subject links on board rows, intersections and related counts on `GET /discussions`, tag-scoped full-text search, and the Followed tags rail
 - Optional tags when creating a topic and named tag reasons in For You
 - `POST /tags/{slug}/follow` (also requires `expanded_feeds`)
 - `POST /t/{id}/tags`
 - `GET|POST /admin/tags`
 - `POST /admin/tags/{id}`
 - `POST /admin/tags/{id}/merge`
+- `POST /admin/tags/{id}/aliases` and `POST /admin/tags/{id}/aliases/remove`
 
 When disabled, the routes return `404`, thread tag controls disappear, and the
 admin catalogue is unreachable. Existing `tags`, `thread_tags`, `tag_aliases`,
@@ -42,6 +43,8 @@ listed for the current viewer. An unfiltered list also includes topics on boards
 with tagging switched off. Former public slugs redirect to their enabled public
 destination. The five-tag limit applies when creating a topic. See
 [ADR 0061](../adr/0061-tag-first-discussions.md).
+
+A single subject uses `?tag=slug`. Two to five use `?tags=first,second` in sorted canonical order. A related count includes every matching topic across all pages under the current sort filter. Tag-scoped search applies the same board and subject checks to topic titles and replies. In the admin tag catalogue, expand **Aliases** on the destination row to add or remove a spelling. Each merge writes a `tag.merge` moderation event with both tags and the number of assignments moved. [ADR 0062](../adr/0062-multi-tag-discovery.md)
 
 `expanded_feeds` gates:
 

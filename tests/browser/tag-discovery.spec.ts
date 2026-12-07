@@ -68,7 +68,7 @@ test.describe('390 px without JavaScript', () => {
     await page.locator('[name=password]').fill('password123');
     await page.locator('button[type=submit]').click();
     const composer = page.locator('form[data-composer-context=new_thread]');
-    expect(new URL(page.url()).searchParams.get('return')).toBe(intersection);
+    await expect(page).toHaveURL(url => url.pathname === '/compose' && url.searchParams.get('return') === intersection);
     await composer.locator('[name=board_id]').selectOption({ label: 'General' });
     await expect(composer.getByRole('checkbox', { name: 'Accessibility', exact: true })).toBeChecked();
     await expect(composer.getByRole('checkbox', { name: 'Keyboards', exact: true })).toBeChecked();
@@ -105,6 +105,7 @@ test.describe('320 px with Large text', () => {
     await page.locator('[name=email]').fill('alice@retro.test');
     await page.locator('[name=password]').fill('password123');
     await page.locator('button[type=submit]').click();
+    await expect(page).not.toHaveURL(/\/login/);
     await page.goto('/settings/appearance');
     await page.locator('[name=theme][value=dark]').check({ force: true });
     await page.locator('[name=font_size]').selectOption('large');
@@ -122,6 +123,8 @@ test.describe('320 px with Large text', () => {
     await expect(page.locator('#discussion-tag')).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Related tags' })).toHaveCount(0);
     const longChip = page.getByRole('link', { name: 'Remove ' + 'Navigation'.repeat(8) + ' filter' });
+    expect((await longChip.locator('.icon').boundingBox())!.width).toBeGreaterThanOrEqual(16);
+    await expect(page.getByRole('link', { name: 'Search within these 5 tags' })).toBeVisible();
     await longChip.scrollIntoViewIfNeeded();
     await capture(page, 'five-tags-320');
     await longChip.click();
