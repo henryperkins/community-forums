@@ -9,7 +9,7 @@ use App\Core\ValidationException;
 /** The permitted wrapper fields and canonical destinations of a composer draft. */
 final class ComposerDraft
 {
-    /** @return array{version:int,fields:array<string,string|bool>} */
+    /** @return array{version:int,fields:array<string,string|bool|list<string>>} */
     public static function state(mixed $state): array
     {
         if (!is_array($state) || ($state['version'] ?? null) !== 1 || !is_array($state['fields'] ?? null)) {
@@ -24,7 +24,27 @@ final class ComposerDraft
             if (!$valid) { throw new ValidationException(['draft_state' => 'The saved ' . str_replace('_', ' ', $name) . ' value is invalid.']); }
             $fields[$name] = $value;
         }
+        if (array_key_exists('tag_ids', $state['fields'])) {
+            if (!is_array($state['fields']['tag_ids'])) {
+                throw new ValidationException(['draft_state' => 'The saved tags are invalid.']);
+            }
+            $fields['tag_ids'] = self::tagIds($state['fields']['tag_ids']);
+        }
         return ['version' => 1, 'fields' => $fields];
+    }
+
+    /** @return list<string> */
+    public static function tagIds(mixed $values): array
+    {
+        $ids = [];
+        foreach (is_array($values) ? $values : [] as $value) {
+            if (!is_int($value) && !is_string($value)) { continue; }
+            $value = ltrim((string) $value, '0');
+            if (preg_match('/^[1-9][0-9]{0,18}$/D', $value)) { $ids[] = $value; }
+        }
+        $ids = array_unique($ids);
+        usort($ids, static fn (string $a, string $b): int => strlen($a) <=> strlen($b) ?: strcmp($a, $b));
+        return $ids;
     }
 
     public static function context(array $draft): ?string
@@ -53,7 +73,7 @@ final class ComposerDraft
         return $context !== null ? 'Direct-message reply' : 'Saved draft';
     }
 
-    /** @return array<string,string|bool> */
+    /** @return array<string,string|bool|list<string>> */
     public static function values(array $draft): array
     {
         $fields = [];
@@ -92,6 +112,7 @@ final class ComposerDraft
             $actual = $name === 'is_anonymous'
                 ? in_array($input[$name] ?? false, [true, 1, '1'], true)
                 : ($input[$name] ?? null);
+            if ($name === 'tag_ids') { $actual = self::tagIds($actual); }
             if ($actual !== $value) { return false; }
         }
         return true;

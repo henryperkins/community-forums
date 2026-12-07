@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Core;
+
+use App\Repository\TagRepository;
+use App\Support\ComposerDraft;
+use Tests\Support\TestCase;
+
+final class AppTopicComposerTagsTest extends TestCase
+{
+    public function test_six_distinct_eligible_tags_replay_the_form_and_retry_keeps_original_set(): void
+    {
+        $user = $this->makeAdmin();
+        $board = $this->makeBoard($this->makeCategory());
+        $repo = new TagRepository($this->db);
+        $ids = [];
+        foreach (range(1, 6) as $n) {
+            $ids[] = $repo->create("composer-tag-$n", "Composer Tag $n", "Description $n", (int) $user['id']);
+        }
+        $this->actingAs($user);
+        $input = ['board_id' => $board['id'], 'title' => 'My topic', 'body' => 'Preserve my text.', 'idempotency_key' => 'tag-retry'];
+        $invalid = $this->post('/threads', $input + ['tag_ids' => $ids]);
+        $this->assertStatus(422, $invalid);
+        foreach (['Choose up to five tags', 'My topic', 'Preserve my text.'] as $text) {
+            $this->assertSeeText($invalid, $text);
+        }
+        foreach ($ids as $id) {
+            $this->assertSeeText($invalid, 'name="tag_ids[]" value="' . $id . '" checked');
+        }
+
+        $repo->update($ids[5], 'composer-tag-6', 'Composer Tag 6', null, false);
+        $sent = $this->post('/threads', $input + ['tag_ids' => [...$ids, $ids[0], 'bad', 0]]);
+        $this->assertRedirectContains($sent, '/t/');
+        $this->assertRedirect($this->post('/threads', $input + ['tag_ids' => []]), $sent->getHeader('location'));
+        $thread = (int) $this->db->fetchValue('SELECT id FROM threads WHERE title = ?', [$input['title']]);
+        self::assertSame(5, count($repo->forThread($thread)));
+        self::assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM threads WHERE title = ?', [$input['title']]));
+    }
+
+    public function test_quick_and_full_composer_resolve_alias_and_disabled_board_ignores_tags(): void
+    {
+        $user = $this->makeAdmin();
+        $board = $this->makeBoard($this->makeCategory());
+        $repo = new TagRepository($this->db);
+        $id = $repo->create('early-name', 'Earlier', null, (int) $user['id']);
+        $repo->update($id, 'current-name', 'Current', 'Shown in picker', true);
+        $this->assertRedirect($this->get('/compose', ['tag' => 'early-name']), '/login?next=' . rawurlencode('/compose?tag=early-name'));
+        $this->actingAs($user);
+        foreach (['/compose', '/c/' . $board['slug']] as $path) {
+            $form = $this->get($path, ['tag' => 'early-name']);
+            $this->assertSeeText($form, 'name="tag_ids[]" value="' . $id . '" checked');
+            $this->assertSeeText($form, 'Shown in picker');
+        }
+        $this->db->run('UPDATE boards SET tags_enabled = 0 WHERE id = ?', [$board['id']]);
+        $this->assertSeeText($this->get('/compose'), 'data-board-tags-enabled="0"');
+        $this->assertRedirect($this->post('/threads', ['board_id' => $board['id'], 'title' => 'Untagged topic', 'body' => 'Content', 'tag_ids' => [$id]]));
+        self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM thread_tags WHERE tag_id = ?', [$id]));
+    }
+
+    public function test_pending_topics_keep_tags_but_archived_or_disabled_tagging_never_applies_them(): void
+    {
+        $admin = $this->makeAdmin();
+        $author = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $repo = new TagRepository($this->db);
+        $id = $repo->create('hold-tag', 'Held tag', null, (int) $admin['id']);
+        $this->db->run('UPDATE boards SET require_approval = 1 WHERE id = ?', [$board['id']]);
+        $this->actingAs($author);
+        $input = ['board_id' => $board['id'], 'title' => 'Held with tag', 'body' => 'Content', 'tag_ids' => [$id]];
+        $this->assertRedirect($this->post('/threads', $input), '/c/' . $board['slug']);
+        $thread = $this->db->fetch('SELECT * FROM threads WHERE title = ?', [$input['title']]);
+        self::assertSame(1, (int) $thread['is_pending']);
+        self::assertSame([$id], array_map('intval', array_column($repo->forThread((int) $thread['id']), 'id')));
+        self::assertSame(0, $repo->publicThreadCount($id));
+
+        $this->boards()->setArchived((int) $board['id'], true);
+        $this->assertStatus(403, $this->post('/threads', $input));
+        $this->boards()->setArchived((int) $board['id'], false);
+        (new \App\Repository\SettingRepository($this->db))->set('features', ['tags' => false]);
+        $this->assertDontSeeText($this->get('/compose'), 'name="tag_ids[]"');
+        $this->assertRedirect($this->post('/threads', ['title' => 'Feature off'] + $input));
+        $off = (int) $this->db->fetchValue('SELECT id FROM threads WHERE title = ?', ['Feature off']);
+        self::assertSame([], $repo->forThread($off));
+    }
+
+    public function test_server_draft_explicit_selection_wins_and_cleanup_compares_tag_sets(): void
+    {
+        $user = $this->makeAdmin();
+        $board = $this->makeBoard($this->makeCategory());
+        $repo = new TagRepository($this->db);
+        $id = $repo->create('draft-tag', 'Draft tag', null, (int) $user['id']);
+        $this->actingAs($user);
+        $fields = ['board_id' => (string) $board['id'], 'tag_ids' => []];
+        $save = $this->post('/api/drafts/~2Fthreads', [
+            'body' => '', 'metadata' => json_encode(['state' => ['version' => 1, 'fields' => $fields]]),
+        ]);
+        $this->assertStatus(200, $save);
+        $draft = json_decode($save->body(), true)['draft'];
+        $form = $this->get('/compose', ['draft' => $draft['id'], 'tag' => 'draft-tag']);
+        $this->assertStatus(200, $form);
+        $this->assertDontSeeText($form, 'name="tag_ids[]" value="' . $id . '" checked');
+        $draft['metadata']['state']['fields']['tag_ids'] = [10, '02', 2, 'x'];
+        self::assertSame(['2', '10'], ComposerDraft::values($draft)['tag_ids']);
+        self::assertTrue(ComposerDraft::matchesSubmission($draft, ['tag_ids' => [2, 10]] + $fields));
+        self::assertFalse(ComposerDraft::matchesSubmission($draft, $fields));
+    }
+}

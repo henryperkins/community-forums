@@ -97,6 +97,19 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .board-rail-item, .board-rail-route { min-height: 44px; padding: .625rem .75rem; color: var(--text-body); font-size: 1rem; line-height: 1.4; letter-spacing: normal; border-radius: var(--radius-md); }
 .board-rail-route-label { font-size: 1rem; letter-spacing: normal; }
 .board-rail-name { white-space: normal; overflow-wrap: break-word; min-width: 0; }
+.composer-tags { min-inline-size: 0; padding: var(--space-2); border: 1px solid var(--border-hair); border-radius: var(--radius-md); }
+.composer-tag-choice, .composer-tag-option { display: flex; align-items: center; gap: var(--space-2); min-block-size: 44px; overflow-wrap: anywhere; }
+.composer-tag-choice small { color: var(--text-muted); }
+.composer-tag-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.composer-tag-chips button, .composer-tags .input { min-block-size: 44px; max-inline-size: 100%; }
+.composer-tag-option { padding-inline: var(--space-2); cursor: pointer; }
+.composer-tag-option[aria-selected="true"] { background: var(--surface-soft); outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.composer-tags [role="listbox"] { max-block-size: 12rem; overflow: auto; }
+.composer-tags-unavailable { display: none; }
+.composer-tags.is-unavailable .composer-tags-unavailable,
+.compose-topic-form:not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-unavailable { display: block; }
+.compose-topic-form:not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-controls { display: none; }
+
 /* The composer's board picker states its choice beneath the name, so a name
    never breaks mid-word to make room for the note. */
 .compose-board-picker { flex-direction: column; align-items: flex-start; gap: .125rem; }

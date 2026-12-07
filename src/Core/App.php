@@ -2393,6 +2393,7 @@ final class App
             $c->get(AuthorityGate::class),
             $c->get(ThreadIntelligenceQueue::class),
             $c->get(BoardAuthority::class),
+            $c->get(FeatureFlags::class)->enabled('tags') ? $c->get(TagRepository::class) : null,
         ));
         $c->bind(BoardAuthority::class, fn (Container $c) => new BoardAuthority(
             $c->get(WriteGate::class),

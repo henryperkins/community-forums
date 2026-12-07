@@ -18,10 +18,12 @@ use App\Core\View;
 use App\Domain\User;
 use App\Repository\PostRepository;
 use App\Repository\ServerDraftRepository;
+use App\Repository\TagRepository;
 use App\Security\Cap;
 use App\Security\Session;
 use App\Service\ModerationService;
 use App\Service\PreferenceService;
+use App\Support\ComposerDraft;
 
 /**
  * Base controller: thin helpers for resolving services, rendering views,
@@ -196,6 +198,24 @@ abstract class Controller
         $draft = $this->container->get(ServerDraftRepository::class)->findForUser($request->int('draft', 0), $user->id());
         if ($draft === null || \App\Support\ComposerDraft::context($draft) !== $context) { throw new NotFoundException('Draft not found.'); }
         return \App\Support\ComposerDraft::values($draft);
+    }
+
+    /** Initial compose values may name either a current tag or a previous slug. */
+    protected function composerTags(Request $request, array $old = []): array
+    {
+        if (!$this->container->get(FeatureFlags::class)->enabled('tags')) { return []; }
+        $tags = $this->container->get(TagRepository::class);
+        $selected = ComposerDraft::tagIds($old['tag_ids'] ?? []);
+        $canonicalSlug = null;
+        $slug = $request->query('tag');
+        if (!$request->isPost() && !array_key_exists('tag_ids', $old) && is_string($slug) && $slug !== '') {
+            $tag = $tags->findBySlug($slug);
+            if ($tag !== null && $tag['visibility'] === 'public' && !empty($tag['is_enabled'])) {
+                $selected = [(string) $tag['id']];
+                $canonicalSlug = (string) $tag['slug'];
+            }
+        }
+        return ['options' => $tags->allEnabled(), 'selected' => $selected, 'slug' => $canonicalSlug];
     }
 
     /** Require an authenticated user, otherwise bounce to the login page. */

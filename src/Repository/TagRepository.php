@@ -222,18 +222,23 @@ final class TagRepository
         );
     }
 
+    /** @param list<int|string> $tagIds @return list<int> */
+    public function enabledPublicIds(array $tagIds): array
+    {
+        if ($tagIds === []) { return []; }
+        $placeholders = implode(',', array_fill(0, count($tagIds), '?'));
+        $rows = $this->db->fetchAll(
+            "SELECT id FROM tags WHERE is_enabled = 1 AND visibility = 'public' AND id IN ($placeholders)",
+            $tagIds,
+        );
+        return array_map(static fn (array $row): int => (int) $row['id'], $rows);
+    }
+
     /** @param list<int> $tagIds */
     public function setForThread(int $threadId, array $tagIds, int $actorId): void
     {
         $tagIds = array_values(array_unique(array_filter(array_map('intval', $tagIds), fn (int $id): bool => $id > 0)));
-        if ($tagIds !== []) {
-            $place = implode(',', array_fill(0, count($tagIds), '?'));
-            $rows = $this->db->fetchAll(
-                "SELECT id FROM tags WHERE is_enabled = 1 AND visibility = 'public' AND id IN ($place)",
-                $tagIds,
-            );
-            $tagIds = array_map(static fn (array $row): int => (int) $row['id'], $rows);
-        }
+        $tagIds = $this->enabledPublicIds($tagIds);
         $this->db->transaction(function () use ($threadId, $tagIds, $actorId): void {
             $this->db->run('DELETE FROM thread_tags WHERE thread_id = ?', [$threadId]);
             foreach ($tagIds as $tagId) {

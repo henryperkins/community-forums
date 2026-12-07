@@ -34,6 +34,18 @@ final class PostController extends Controller
 {
     public function compose(Request $request): Response
     {
+        if ($this->currentUser() === null) {
+            $query = [];
+            foreach (['board', 'tag', 'return'] as $key) {
+                $value = $request->query($key);
+                if (is_string($value) && $value !== '') {
+                    $query[$key] = $key === 'return' ? self::localPath($value, '/') : $value;
+                }
+            }
+            if ($query !== []) {
+                return $this->redirect('/login?next=' . rawurlencode('/compose?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986)));
+            }
+        }
         $user = $this->requireUser();
         $this->container->get(WriteGate::class)->assertCanWrite($user);
 
@@ -63,7 +75,9 @@ final class PostController extends Controller
             $dest = $board !== null ? '/c/' . $board['slug'] : '/';
             return $this->redirectWithFlash($dest, 'Your topic was submitted and is awaiting moderator approval.');
         }
-        return $this->redirect('/t/' . $result['thread_id'] . '-' . $result['slug']);
+        $return = $this->localReturn($request, '');
+        $topic = '/t/' . $result['thread_id'] . '-' . $result['slug'];
+        return $this->redirect($topic . ($return !== '' ? '?return=' . rawurlencode($return) : ''));
     }
 
     /** @param array<string,string> $params */
@@ -232,9 +246,12 @@ final class PostController extends Controller
             ? $this->localReturn($request, '')
             : self::localPath($request->query('return'), '');
 
+        $tags = $this->composerTags($request, $old);
         $viewModel = [
             'errors' => $errors,
             'old' => $old,
+            'composer_tags' => $tags,
+            'compose_tag' => $tags['slug'] ?? null,
             'boards' => $boards,
             'compose_boards' => $boards,
             'compose_return' => $composeReturn,
@@ -286,6 +303,10 @@ final class PostController extends Controller
                 Cap::THREAD_CREATE,
                 ['board_id' => (int) $board['id']],
                 'PostController::composeBoards',
+            );
+            $board['can_tag'] = $board['can_post'] && !empty($board['tags_enabled']) && $gate->allows(
+                fn (): bool => $policy->canPost($board, $user, $isMember),
+                $user, Cap::THREAD_TAG, ['board_id' => (int) $board['id']], 'PostController::composeBoards',
             );
             $board['post_block_reason'] = (int) ($board['is_archived'] ?? 0) === 1
                 ? 'This board is archived; new topics are closed.'

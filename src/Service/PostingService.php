@@ -16,6 +16,7 @@ use App\Repository\AttachmentRepository;
 use App\Repository\BoardRepository;
 use App\Repository\IdempotencyRepository;
 use App\Repository\PostRepository;
+use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
 use App\Repository\UserRepository;
 use App\Security\AuthorityGate;
@@ -25,6 +26,7 @@ use App\Security\Cap;
 use App\Security\WebhookEvents;
 use App\Security\WriteGate;
 use App\Service\ThreadIntelligence\ThreadIntelligenceQueue;
+use App\Support\ComposerDraft;
 use App\Support\Markdown;
 use App\Support\MentionParser;
 use App\Support\Str;
@@ -58,6 +60,7 @@ final class PostingService
         private ?AuthorityGate $authority = null,
         private ?ThreadIntelligenceQueue $threadIntelligence = null,
         private ?BoardAuthority $boardAuthority = null,
+        private ?TagRepository $tags = null,
     ) {
     }
 
@@ -148,6 +151,21 @@ final class PostingService
             }
         }
 
+        $tagIds = [];
+        $requestedTags = ComposerDraft::tagIds($input['tag_ids'] ?? []);
+        if ($requestedTags !== [] && $this->tags !== null && !empty($board['tags_enabled'])) {
+            if (!empty($board['is_archived']) || !$this->gate()->allows(
+                fn (): bool => $this->policy->canPost($board, $user, $this->isBoardMember($boardId, $user->id())),
+                $user, Cap::THREAD_TAG, ['board_id' => $boardId], 'PostingService::createThreadTags',
+            )) {
+                throw new ForbiddenException('You cannot tag this topic.');
+            }
+            $tagIds = $this->tags->enabledPublicIds($requestedTags);
+            if (count($tagIds) > 5) {
+                throw new ValidationException(['tag_ids' => 'Choose up to five tags'], $input);
+            }
+        }
+
         // Central anti-abuse evaluation (P3-05). block ⇒ reject (no content);
         // hold ⇒ create pending; flag/observe ⇒ create + audit only.
         $decision = $this->antiAbuse?->evaluate($user, 'thread', $body, $title);
@@ -163,7 +181,7 @@ final class PostingService
         $anon = $this->postAnonymously($input, $boardId, !empty($board['allow_anonymous']));
 
         try {
-            $result = $this->db->transaction(function () use ($user, $board, $boardId, $title, $body, $anon, $pending, $decision, $idemKey, $input): array {
+            $result = $this->db->transaction(function () use ($user, $board, $boardId, $title, $body, $anon, $pending, $decision, $idemKey, $input, $tagIds): array {
                 $now = gmdate('Y-m-d H:i:s');
                 $slug = Str::slug($title, 180);
                 $threadId = $this->threads->create($boardId, $user->id(), $title, $slug, $pending);
@@ -187,6 +205,7 @@ final class PostingService
                     throw new DuplicateSubmissionException();
                 }
 
+                if ($tagIds !== []) { $this->tags->setForThread($threadId, $tagIds, $user->id()); }
                 $this->finalizeAttachments($user->id(), $postId, $body, (string) ($board['visibility'] ?? 'public'));
                 $this->contentReferences?->capture('post', $postId, $body);
                 $this->linkPreviews?->queueFromBody('post', $postId, $body);

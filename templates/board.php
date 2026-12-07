@@ -110,6 +110,8 @@ $this->start('subheader_leading');
                 'board' => $board,
                 'errors' => [],
                 'old' => [],
+                'composer_tags' => $composer_tags,
+                'can_tag' => $can_tag,
                 'show_avatars' => $show_avatars ?? true,
             ]) ?>
         </details>

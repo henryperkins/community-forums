@@ -13,7 +13,7 @@ foreach ($boards as $option) {
         $anonymousBoards[] = (int) $option['id'];
     }
 }
-$composeWrapper = function () use ($boards, $selected_board, $draft_board_missing, $errors, $old, $e): void {
+$composeWrapper = function () use ($boards, $selected_board, $draft_board_missing, $errors, $old, $composer_tags, $e): void {
     ?>
     <label class="field compose-title-field">
         <span>Title</span>
@@ -32,6 +32,7 @@ $composeWrapper = function () use ($boards, $selected_board, $draft_board_missin
                     <option value="<?= (int) $board['id'] ?>"
                             data-board-slug="<?= $e($board['slug']) ?>"
                             data-board-name="<?= $e($board['name']) ?>"
+                            data-board-tags-enabled="<?= !empty($board['can_tag']) ? '1' : '0' ?>"
                             data-board-anonymous="<?= !empty($board['allow_anonymous']) ? '1' : '0' ?>"
                             <?= (int) $board['id'] === (int) $selected_board ? 'selected ' : '' ?><?= empty($board['can_post']) ? 'disabled' : '' ?>><?= $e($board['name']) ?></option>
                 <?php endforeach; ?>
@@ -40,11 +41,12 @@ $composeWrapper = function () use ($boards, $selected_board, $draft_board_missin
         </span>
     </label>
     <?= field_error($errors, 'board_id') ?>
+    <?= $this->partial('partials/composer_tags', ['tags' => $composer_tags, 'fixed_disabled' => false, 'errors' => $errors]) ?>
     <?php if ($draft_board_missing): ?><p class="field-hint" role="status">The original board was not saved. Choose a board before posting.</p><?php endif; ?>
     <?php
 };
 ?>
-<div class="compose-surface" data-compose data-compose-selected-board="<?= $e($composeSelectedSlug) ?>">
+<div class="compose-surface" data-compose<?= $errors !== [] ? ' data-compose-rejected' : '' ?><?= !empty($compose_tag) ? ' data-compose-prefilled-tag' : '' ?> data-compose-selected-board="<?= $e($composeSelectedSlug) ?>">
     <div class="compose-column">
         <p class="compose-eyebrow" data-compose-board-name><?= $draft_board_missing ? 'Choose a board' : 'Posting to ' . $e($composeSelectedName) ?></p>
         <?= $this->partial('partials/page_heading', ['heading' => 'Open a topic']) ?>

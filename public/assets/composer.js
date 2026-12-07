@@ -723,13 +723,24 @@
     function draftKeyFor(who, context) {
         return 'rb-draft:' + who + ':' + context;
     }
-    var draftFieldNames = ['title', 'board_id', 'is_anonymous', 'to'];
+    var draftFieldNames = ['title', 'board_id', 'is_anonymous', 'to', 'tag_ids'];
     function draftStateKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-state:'); }
-    function draftControl(form, name) { return form.querySelector('[name="' + name + '"]'); }
+    function draftControl(form, name) { return name === 'tag_ids' ? form.querySelector('[data-tag-checkboxes]') : form.querySelector('[name="' + name + '"]'); }
+    function normalizedTags(values) {
+        return Array.from(new Set(values.filter(function (v) { return typeof v === 'string' || Number.isSafeInteger(v); })
+            .map(function (v) { return String(v).replace(/^0+/, ''); })
+            .filter(function (v) { return /^[1-9][0-9]{0,18}$/.test(v); })))
+            .sort(function (a, b) { return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0); });
+    }
+    function selectedTags(form) {
+        return normalizedTags(Array.from(form.querySelectorAll('[name="tag_ids[]"]:checked:not(:disabled)'), function (box) { return box.value; }));
+    }
+    function draftName(target) { return target.name === 'tag_ids[]' ? 'tag_ids' : target.name; }
     function draftSnapshot(form, body) {
         var fields = {};
         draftFieldNames.forEach(function (name) {
             var control = draftControl(form, name);
+            if (name === 'tag_ids' && control) { fields[name] = selectedTags(form); return; }
             if (!control || control.disabled || control.closest('[hidden]')) { return; }
             fields[name] = name === 'is_anonymous' ? control.checked
                 : name === 'board_id' && control._rbUnavailableDraftBoard ? control._rbUnavailableDraftBoard : control.value;
@@ -744,6 +755,10 @@
             var fields = {};
             draftFieldNames.forEach(function (name) {
                 var v = value.fields[name];
+                if (name === 'tag_ids') {
+                    if (Array.isArray(v)) { fields[name] = normalizedTags(v); }
+                    return;
+                }
                 if (name === 'is_anonymous' ? typeof v === 'boolean' : typeof v === 'string') { fields[name] = v; }
             });
             return { version: 1, body: value.body, fields: fields };
@@ -756,7 +771,7 @@
         return body ? { version: 0, body: body, fields: {} } : null;
     }
     function draftHasContent(state) {
-        return state && (state.body !== '' || !!state.fields.title || !!state.fields.to || state.fields.is_anonymous === true);
+        return state && (state.body !== '' || !!state.fields.title || !!state.fields.to || state.fields.is_anonymous === true || (state.fields.tag_ids || []).length > 0);
     }
     function removeLocalDraft(key) {
         try { localStorage.removeItem(key); localStorage.removeItem(draftStateKey(key)); } catch (e) {}
@@ -775,6 +790,7 @@
             // Legacy rows cannot contradict a field they never recorded.
             if (left.version === 0 && !Object.prototype.hasOwnProperty.call(left.fields, name)
                 || right.version === 0 && !Object.prototype.hasOwnProperty.call(right.fields, name)) { return true; }
+            if (name === 'tag_ids') { return JSON.stringify(left.fields[name] || []) === JSON.stringify(right.fields[name] || []); }
             return left.fields[name] === right.fields[name];
         });
     }
@@ -788,12 +804,16 @@
     }
     function applyDraftFields(form, state, preserveEarlyEdits) {
         // Board changes update the anonymity gate before its saved choice is read.
-        var order = ['board_id', 'to', 'title', 'is_anonymous'];
+        var order = ['board_id', 'to', 'title', 'is_anonymous', 'tag_ids'];
         order.forEach(function (name) {
             if (!Object.prototype.hasOwnProperty.call(state.fields, name)) { return; }
             if (preserveEarlyEdits && form._rbEarlyDraftEdits && form._rbEarlyDraftEdits[name]) { return; }
             var control = draftControl(form, name);
             if (!control || control.disabled) { return; }
+            if (name === 'tag_ids') {
+                control.querySelectorAll('input').forEach(function (box) { box.checked = state.fields.tag_ids.includes(box.value); });
+                return;
+            }
             if (name === 'board_id') {
                 if (control.tagName !== 'SELECT') { return; } // A board-bound form keeps its declared destination.
                 var option = Array.prototype.find.call(control.options, function (o) { return o.value === state.fields[name] && (!o.disabled || o.value === ''); });
@@ -904,7 +924,7 @@
         function acceptServer(server) { acceptedServer = server; setDraftSource(form, server); }
         var touchedFields = Object.assign({}, form._rbEarlyDraftEdits || {});
         function rememberFieldEdit(event) {
-            if (!form._rbApplyingDraft && draftFieldNames.indexOf(event.target.name) !== -1) { touchedFields[event.target.name] = true; }
+            if (!form._rbApplyingDraft && draftFieldNames.indexOf(draftName(event.target)) !== -1) { touchedFields[draftName(event.target)] = true; }
         }
         listenWithCleanup(form, form, 'input', rememberFieldEdit);
         listenWithCleanup(form, form, 'change', rememberFieldEdit);
@@ -924,6 +944,7 @@
         function applicable(name, state) {
             var control = draftControl(form, name);
             if (!control) { return false; }
+            if (name === 'tag_ids') { return true; }
             if (name === 'title' && control.closest('[data-dm-group-title]') && !control.disabled) {
                 return !!state.fields.title || String(state.fields.to || '').split(/[\s,]+/).filter(Boolean).length > 1;
             }
@@ -946,12 +967,18 @@
             });
             return sameDraftState(a, b);
         }
-        var labels = { title: 'Title', board_id: 'Board', is_anonymous: 'Anonymous', to: 'To', body: 'Body' };
+        var labels = { title: 'Title', board_id: 'Board', is_anonymous: 'Anonymous', to: 'To', tag_ids: 'Tags', body: 'Body' };
         function display(name, state) {
             if (name === 'body') { return state.body || '(empty)'; }
             if (!applicable(name, state)) { return 'Not available in this form'; }
             if (!Object.prototype.hasOwnProperty.call(state.fields, name)) { return 'Not stored in this older draft; your current choice is retained'; }
             var value = state.fields[name];
+            if (name === 'tag_ids') {
+                return value.map(function (id) {
+                    var box = form.querySelector('[name="tag_ids[]"][value="' + id + '"]');
+                    return box ? box.closest('label').querySelector('strong').textContent : 'Unavailable tag #' + id;
+                }).join(', ') || '(none)';
+            }
             if (name === 'is_anonymous') { return value ? 'Yes' : 'No'; }
             if (name === 'board_id') {
                 var board = draftControl(form, name);
@@ -1112,12 +1139,14 @@
                 return;
             }
             var remote = serverDraftState(server), local = current();
-            if (!draftHasContent(local) && !editedSinceOpen) {
+            var prefilledOnly = !localAtOpen && form.closest('[data-compose-prefilled-tag]') && !local.body
+                && !local.fields.title && !local.fields.is_anonymous;
+            if ((!draftHasContent(local) || prefilledOnly) && !editedSinceOpen && !form.closest('[data-compose-rejected]')) {
                 applyDraftSnapshot(form, form._rbComposerAdapter || adapter, remote);
             } else if (localAtOpen && localAtOpen.version === 0 && sameDraftBody(local.body, remote.body)) {
                 var missing = {};
                 draftFieldNames.forEach(function (name) {
-                    if (!touchedFields[name] && local.fields[name] === initial.fields[name] && Object.prototype.hasOwnProperty.call(remote.fields, name)) { missing[name] = remote.fields[name]; }
+                    if (!touchedFields[name] && JSON.stringify(local.fields[name]) === JSON.stringify(initial.fields[name]) && Object.prototype.hasOwnProperty.call(remote.fields, name)) { missing[name] = remote.fields[name]; }
                 });
                 form._rbApplyingDraft = true; applyDraftFields(form, {fields:missing}); form._rbApplyingDraft = false;
             }
@@ -1253,7 +1282,7 @@
         var earlyEdit = form._rbEditedBeforeEnhance || form._rbEarlyDraftEdits && Object.keys(form._rbEarlyDraftEdits).length > 0;
         // An explicit server Resume must still offer a divergent browser copy,
         // while a 422 re-render keeps its authoritative rejected input intact.
-        var restoredLocal = saved && (!adapter.getMarkdown() || earlyEdit || new URLSearchParams(location.search).has('draft'));
+        var restoredLocal = saved && !form.closest('[data-compose-rejected]') && (!adapter.getMarkdown() || earlyEdit || new URLSearchParams(location.search).has('draft'));
         if (restoredLocal) { applyDraftSnapshot(form, adapter, saved, true); }
         // A reload can lose its history token while a lazy rich editor loads.
         // Reuse only the latest unresolved attempt whose complete saved copy
@@ -1269,7 +1298,7 @@
         if (earlyEdit) { writeLocalDraft(key, lastState); }
         var remoteDiscard = null;
         var updateDiscard = buildDiscard(form, adapter, key, function () {
-            applyDraftSnapshot(form, form._rbComposerAdapter || adapter, { body: '', fields: {title:'',to:'',is_anonymous:false} });
+            applyDraftSnapshot(form, form._rbComposerAdapter || adapter, { body: '', fields: {title:'',to:'',is_anonymous:false,tag_ids:[]} });
             removeLocalDraft(key);
             lastState = draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown());
             if (remoteDiscard) { remoteDiscard(); }
@@ -1362,7 +1391,7 @@
                 if (matches) {
                     form._rbRestoringCompletedDraft = true;
                     form._rbCompletedDraftClear = true;
-                    applyDraftSnapshot(form, active, {body:'',fields:{title:'',to:'',is_anonymous:false}});
+                    applyDraftSnapshot(form, active, {body:'',fields:{title:'',to:'',is_anonymous:false,tag_ids:[]}});
                     form._rbRestoringCompletedDraft = false;
                     stampIdempotency(form, true);
                 } else { stampIdempotency(form, true); }
@@ -3659,6 +3688,104 @@
         });
     }
 
+    function enhanceComposerTags(form) {
+        var native = draftControl(form, 'tag_ids');
+        if (!native || native.hidden) { return; }
+        var boxes = Array.from(native.querySelectorAll('input'));
+        if (!boxes.length) { return; }
+        var search = document.createElement('input');
+        var list = document.createElement('div');
+        var chips = document.createElement('div');
+        var board = form.querySelector('[data-compose-board-select]');
+        var active = -1;
+        var matches = [];
+        var listId = 'topic-tag-options-' + (++tagPickerCount);
+        search.className = 'input';
+        search.type = 'search';
+        search.placeholder = 'Search tags';
+        search.setAttribute('aria-label', 'Search tags');
+        search.setAttribute('role', 'combobox');
+        search.setAttribute('aria-autocomplete', 'list');
+        search.setAttribute('aria-controls', listId);
+        list.id = listId;
+        list.setAttribute('role', 'listbox');
+        chips.className = 'composer-tag-chips';
+        native.before(chips, search, list);
+        native.hidden = true;
+        function label(box) { return box.closest('label').querySelector('strong').textContent; }
+        function open(show) {
+            list.hidden = !show;
+            search.setAttribute('aria-expanded', String(show));
+            if (!show) { active = -1; search.removeAttribute('aria-activedescendant'); }
+        }
+        function change(box, checked) {
+            box.checked = checked;
+            box.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        function draw(show) {
+            var query = search.value.trim().toLowerCase();
+            matches = boxes.filter(function (box) { return !box.checked && !box.disabled && box.closest('label').textContent.toLowerCase().includes(query); });
+            active = -1;
+            search.removeAttribute('aria-activedescendant');
+            list.replaceChildren();
+            matches.forEach(function (box, i) {
+                var option = document.createElement('div');
+                option.id = listId + '-' + i;
+                option.setAttribute('role', 'option');
+                option.className = 'composer-tag-option';
+                option.textContent = box.closest('label').textContent.trim();
+                option.addEventListener('mousedown', function (event) { event.preventDefault(); });
+                option.addEventListener('click', function () { choose(i); });
+                list.appendChild(option);
+            });
+            chips.replaceChildren();
+            boxes.filter(function (box) { return box.checked && !box.disabled; }).forEach(function (box) {
+                var chip = document.createElement('button');
+                chip.type = 'button'; chip.className = 'chip';
+                chip.textContent = label(box) + ' ×';
+                chip.setAttribute('aria-label', 'Remove ' + label(box));
+                chip.addEventListener('click', function () { change(box, false); search.focus(); });
+                chips.appendChild(chip);
+            });
+            open(show && matches.length > 0);
+        }
+        function choose(i) {
+            if (!matches[i]) { return; }
+            search.value = '';
+            change(matches[i], true);
+            search.focus();
+            draw(false);
+        }
+        function boardChanged() {
+            var enabled = !board || board.selectedOptions[0]?.dataset.boardTagsEnabled === '1';
+            boxes.forEach(function (box) { box.disabled = !enabled; });
+            search.disabled = !enabled;
+            draw(false);
+        }
+        search.addEventListener('input', function () { draw(true); });
+        search.addEventListener('focus', function () { draw(true); });
+        search.addEventListener('blur', function () { open(false); });
+        search.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !list.hidden) { event.preventDefault(); event.stopPropagation(); open(false); return; }
+            if (event.key === 'Enter') { event.preventDefault(); if (!list.hidden) { choose(active < 0 ? 0 : active); } return; }
+            if (!['ArrowDown', 'ArrowUp'].includes(event.key) || !matches.length) { return; }
+            event.preventDefault();
+            open(true);
+            active = event.key === 'ArrowDown' ? (active + 1) % matches.length : (active <= 0 ? matches.length - 1 : active - 1);
+            Array.from(list.children).forEach(function (option, i) { option.setAttribute('aria-selected', String(i === active)); });
+            search.setAttribute('aria-activedescendant', list.children[active].id);
+            list.children[active].scrollIntoView({ block: 'nearest' });
+        });
+        native.addEventListener('change', function () { draw(false); });
+        if (board) {
+            board.addEventListener('change', boardChanged);
+            board.addEventListener('input', boardChanged);
+        }
+        form.addEventListener('rb:draft-fields-restored', boardChanged);
+        boardChanged();
+    }
+    var tagPickerCount = 0;
+
     function enhance(form, prefs) {
         var ta = form.querySelector('.composer-input');
         if (!ta) { return; }
@@ -3666,7 +3793,7 @@
             form._rbEarlyDraftEdits = {};
             form._rbPendingDraftFields = function (event) {
                 if (form._rbApplyingDraft) { return; }
-                if (draftFieldNames.indexOf(event.target.name) !== -1) { form._rbEarlyDraftEdits[event.target.name] = true; }
+                if (draftFieldNames.indexOf(draftName(event.target)) !== -1) { form._rbEarlyDraftEdits[draftName(event.target)] = true; }
             };
             form.addEventListener('input', form._rbPendingDraftFields);
             form.addEventListener('change', form._rbPendingDraftFields);
@@ -3704,6 +3831,7 @@
             form.removeEventListener('change', form._rbPendingDraftFields);
             form._rbPendingDraftFields = null;
         }
+        enhanceComposerTags(form);
         stampIdempotency(form);
         if (draftsEnabled() && !form.hasAttribute('data-no-draft')) {
             var context = draftContext(form);
