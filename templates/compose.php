@@ -46,7 +46,7 @@ $composeWrapper = function () use ($boards, $selected_board, $draft_board_missin
     <?php
 };
 ?>
-<div class="compose-surface" data-compose<?= $errors !== [] ? ' data-compose-rejected' : '' ?><?= !empty($compose_tag) ? ' data-compose-prefilled-tag' : '' ?> data-compose-selected-board="<?= $e($composeSelectedSlug) ?>">
+<div class="compose-surface" data-compose<?= $errors !== [] ? ' data-compose-rejected' : '' ?> data-compose-selected-board="<?= $e($composeSelectedSlug) ?>">
     <div class="compose-column">
         <p class="compose-eyebrow" data-compose-board-name><?= $draft_board_missing ? 'Choose a board' : 'Posting to ' . $e($composeSelectedName) ?></p>
         <?= $this->partial('partials/page_heading', ['heading' => 'Open a topic']) ?>

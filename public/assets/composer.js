@@ -1139,11 +1139,12 @@
                 return;
             }
             var remote = serverDraftState(server), local = current();
-            var prefilledOnly = !localAtOpen && form.closest('[data-compose-prefilled-tag]') && !local.body
+            var prefilledOnly = !localAtOpen && form.querySelector('[data-compose-prefilled-tag]') && !local.body
                 && !local.fields.title && !local.fields.is_anonymous;
-            if ((!draftHasContent(local) || prefilledOnly) && !editedSinceOpen && !form.closest('[data-compose-rejected]')) {
+            var rejected = !!form.closest('[data-compose-rejected]');
+            if (!rejected && (!draftHasContent(local) || prefilledOnly) && !editedSinceOpen) {
                 applyDraftSnapshot(form, form._rbComposerAdapter || adapter, remote);
-            } else if (localAtOpen && localAtOpen.version === 0 && sameDraftBody(local.body, remote.body)) {
+            } else if (!rejected && localAtOpen && localAtOpen.version === 0 && sameDraftBody(local.body, remote.body)) {
                 var missing = {};
                 draftFieldNames.forEach(function (name) {
                     if (!touchedFields[name] && JSON.stringify(local.fields[name]) === JSON.stringify(initial.fields[name]) && Object.prototype.hasOwnProperty.call(remote.fields, name)) { missing[name] = remote.fields[name]; }

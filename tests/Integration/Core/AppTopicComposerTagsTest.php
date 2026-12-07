@@ -52,11 +52,37 @@ final class AppTopicComposerTagsTest extends TestCase
             $form = $this->get($path, ['tag' => 'early-name']);
             $this->assertSeeText($form, 'name="tag_ids[]" value="' . $id . '" checked');
             $this->assertSeeText($form, 'Shown in picker');
+            $this->assertSeeText($form, 'data-composer-tags data-compose-prefilled-tag');
         }
         $this->db->run('UPDATE boards SET tags_enabled = 0 WHERE id = ?', [$board['id']]);
         $this->assertSeeText($this->get('/compose'), 'data-board-tags-enabled="0"');
         $this->assertRedirect($this->post('/threads', ['board_id' => $board['id'], 'title' => 'Untagged topic', 'body' => 'Content', 'tag_ids' => [$id]]));
         self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM thread_tags WHERE tag_id = ?', [$id]));
+    }
+
+    public function test_native_form_can_create_untagged_when_only_tagging_permission_is_missing(): void
+    {
+        $admin = $this->makeAdmin();
+        $member = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $repo = new TagRepository($this->db);
+        $id = $repo->create('requested-tag', 'Requested tag', null, (int) $admin['id']);
+        $this->db->run(
+            'DELETE rc FROM role_capabilities rc JOIN capabilities c ON c.id = rc.capability_id WHERE c.capability_key = ?',
+            ['core.thread.tag'],
+        );
+        $this->withCapabilitiesEnforced();
+        $this->actingAs($member);
+        $form = $this->get('/compose', ['tag' => 'requested-tag', 'board' => $board['slug']]);
+        $this->assertStatus(200, $form);
+        $this->assertSeeText($form, 'data-board-tags-enabled="0"');
+        $this->assertSeeText($form, 'name="tag_ids[]" value="' . $id . '" checked');
+        $this->assertRedirectContains($this->post('/threads', [
+            'board_id' => $board['id'], 'title' => 'Authorized topic', 'body' => 'Body', 'tag_ids' => [$id],
+        ]), '/t/');
+        $thread = (int) $this->db->fetchValue('SELECT id FROM threads WHERE title = ?', ['Authorized topic']);
+        self::assertGreaterThan(0, $thread);
+        self::assertSame([], $repo->forThread($thread));
     }
 
     public function test_pending_topics_keep_tags_but_archived_or_disabled_tagging_never_applies_them(): void

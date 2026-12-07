@@ -153,13 +153,13 @@ final class PostingService
 
         $tagIds = [];
         $requestedTags = ComposerDraft::tagIds($input['tag_ids'] ?? []);
-        if ($requestedTags !== [] && $this->tags !== null && !empty($board['tags_enabled'])) {
-            if (!empty($board['is_archived']) || !$this->gate()->allows(
+        // A native board change can leave hidden, checked inputs in the POST.
+        // The destination independently controls whether those tags may be applied.
+        if ($requestedTags !== [] && $this->tags !== null && !empty($board['tags_enabled'])
+            && empty($board['is_archived']) && $this->gate()->allows(
                 fn (): bool => $this->policy->canPost($board, $user, $this->isBoardMember($boardId, $user->id())),
                 $user, Cap::THREAD_TAG, ['board_id' => $boardId], 'PostingService::createThreadTags',
             )) {
-                throw new ForbiddenException('You cannot tag this topic.');
-            }
             $tagIds = $this->tags->enabledPublicIds($requestedTags);
             if (count($tagIds) > 5) {
                 throw new ValidationException(['tag_ids' => 'Choose up to five tags'], $input);
