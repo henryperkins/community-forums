@@ -161,8 +161,10 @@ final class PostingService
                 $user, Cap::THREAD_TAG, ['board_id' => $boardId], 'PostingService::createThreadTags',
             )) {
             $tagIds = $this->tags->enabledPublicIds($requestedTags);
-            if (count($tagIds) > 5) {
-                throw new ValidationException(['tag_ids' => 'Choose up to five tags'], $input);
+            $excess = count($tagIds) - 5;
+            if ($excess > 0) {
+                $remove = $excess === 1 ? 'one tag' : $excess . ' tags';
+                throw new ValidationException(['tag_ids' => "Remove $remove to create this topic."], $input);
             }
         }
 

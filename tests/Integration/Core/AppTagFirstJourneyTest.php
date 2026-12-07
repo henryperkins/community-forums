@@ -77,6 +77,22 @@ final class AppTagFirstJourneyTest extends TestCase
 
         $this->actingAs($member);
         $this->assertRedirect($this->post('/tags/accessibility/follow'), '/tags/accessibility');
+        $currentRail = '//*[@id="sidebar-nav"]//a[@aria-current="page"]';
+        foreach (['/discussions' => ['tag' => 'accessibility', 'sort' => 'newest'], '/tags/accessibility' => []] as $path => $query) {
+            $dom = $this->dom($this->get($path, $query));
+            $current = $dom->query($currentRail);
+            self::assertCount(1, $current);
+            self::assertSame($route, $current->item(0)->getAttribute('href'));
+            self::assertStringContainsString('is-active', $current->item(0)->getAttribute('class'));
+            self::assertCount(1, $dom->query('//*[@data-subheader]//h1'));
+            self::assertCount(0, $dom->query('//*[@data-subheader]//a[contains(@class,"discussion-create")]'));
+            self::assertCount(1, $dom->query('//*[@data-subheader]/following-sibling::*//a[contains(@class,"discussion-create")]'));
+        }
+        foreach ([[], ['tag' => 'accessibility-reviews']] as $query) {
+            $dom = $this->dom($this->get('/discussions', $query));
+            self::assertCount(1, $dom->query($currentRail . '[@data-directory-link="discussions"]'));
+            self::assertCount(1, $dom->query($currentRail));
+        }
         $this->assertSeeText($this->get('/inbox', ['scope' => 'for_you']), 'Because you follow Accessibility');
         $this->assertSeeText($this->get('/tags'), 'class="tag-followed">Followed');
         $checked = 'name="tag_ids[]" value="' . $subject . '" checked';

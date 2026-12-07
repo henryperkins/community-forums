@@ -38,6 +38,11 @@ $composeSelectedId = (int) ($selected_board ?? 0);
 $railPath = (string) ($request_path ?? '');
 $directoryPane = $railPath === '/' ? ($home_pane ?? 'boards')
     : ($railPath === '/tags' || str_starts_with($railPath, '/tags/') ? 'tags' : ($railPath === '/discussions' ? 'discussions' : null));
+$shortcuts = isset($rail_shortcuts) ? $rail_shortcuts(!$composeMode) : [];
+$followedTags = $shortcuts['tags'] ?? [];
+if (in_array($active_tag_slug ?? null, array_column($followedTags, 'slug'), true)) {
+    $directoryPane = null;
+}
 $directoryLinks = ['discussions' => 'Discussions', 'boards' => 'Boards'];
 if (!empty($features['tags'])) { $directoryLinks['tags'] = 'Tags'; }
 if (!empty($features['community'])) { $directoryLinks['connections'] = 'Connections'; }
@@ -59,12 +64,12 @@ $unreadPill = static function (int $unread) use ($e): string {
             <a class="board-rail-item<?= $directoryPane === $key ? ' is-active' : '' ?>" data-directory-link="<?= $e($key) ?>" href="<?= $key === 'discussions' ? '/discussions' : '/?pane=' . $e($key) ?>"<?= $directoryPane === $key ? ' aria-current="page"' : '' ?>><span class="board-rail-name"><?= $e($label) ?></span></a>
         <?php endforeach; ?>
     </div>
-    <?php $shortcuts = isset($rail_shortcuts) ? $rail_shortcuts(!$composeMode) : []; ?>
-    <?php if (!empty($shortcuts['tags'])): ?>
+    <?php if ($followedTags): ?>
         <div class="board-rail-directory followed-tags">
             <span class="board-rail-cat">Followed tags</span>
-            <?php foreach ($shortcuts['tags'] as $followedTag): ?>
-                <a class="board-rail-item" href="/discussions?tag=<?= $e(rawurlencode($followedTag['slug'])) ?>"><?= $this->partial('partials/icon', ['name' => 'tag']) ?><span class="board-rail-name"><?= $e($followedTag['name']) ?></span></a>
+            <?php foreach ($followedTags as $followedTag): ?>
+                <?php $active = ($active_tag_slug ?? null) === $followedTag['slug']; ?>
+                <a class="board-rail-item<?= $active ? ' is-active' : '' ?>" href="/discussions?tag=<?= $e(rawurlencode($followedTag['slug'])) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'tag']) ?><span class="board-rail-name"><?= $e($followedTag['name']) ?></span></a>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>

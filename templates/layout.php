@@ -132,6 +132,7 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
             'compose_tag' => $compose_tag ?? '',
             'selected_board' => $selected_board ?? null,
             'home_pane' => $homePane ?? null,
+            'active_tag_slug' => $listing['tag']['slug'] ?? null,
             'active_thread_board_id' => str_starts_with((string) ($request_path ?? ''), '/t/')
                 ? (int) ($thread['board_id'] ?? 0) : 0,
         ]) ?>

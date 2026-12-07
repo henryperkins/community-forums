@@ -23,12 +23,16 @@ final class AppTopicComposerTagsTest extends TestCase
         $input = ['board_id' => $board['id'], 'title' => 'My topic', 'body' => 'Preserve my text.', 'idempotency_key' => 'tag-retry'];
         $invalid = $this->post('/threads', $input + ['tag_ids' => $ids]);
         $this->assertStatus(422, $invalid);
-        foreach (['Choose up to five tags', 'My topic', 'Preserve my text.'] as $text) {
+        foreach (['Choose up to five tags.', 'Remove one tag to create this topic.', 'My topic', 'Preserve my text.'] as $text) {
             $this->assertSeeText($invalid, $text);
         }
         foreach ($ids as $id) {
             $this->assertSeeText($invalid, 'name="tag_ids[]" value="' . $id . '" checked');
         }
+        $seventh = $repo->create('composer-tag-7', 'Composer Tag 7', null, (int) $user['id']);
+        $invalid = $this->post('/threads', $input + ['tag_ids' => [...$ids, $seventh, $ids[0]]]);
+        $this->assertStatus(422, $invalid);
+        $this->assertSeeText($invalid, 'Remove 2 tags to create this topic.');
 
         $repo->update($ids[5], 'composer-tag-6', 'Composer Tag 6', null, false);
         $sent = $this->post('/threads', $input + ['tag_ids' => [...$ids, $ids[0], 'bad', 0]]);

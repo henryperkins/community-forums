@@ -158,6 +158,16 @@ for (const width of [390, 1440]) {
   });
 }
 
+async function checkMemberDiscussionActions(page: Page) {
+  const toolbar = page.locator('[data-subheader]');
+  await expect(toolbar.getByRole('heading', { name: 'Discussions' })).toBeVisible();
+  const action = page.locator('.discussion-create');
+  await expect(toolbar.locator('.discussion-create')).toHaveCount(0);
+  await targets(page, '.discussion-create, [data-create-trigger]');
+  const toolbarBox = (await toolbar.boundingBox())!;
+  expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
+}
+
 test('follow a subject and use its personalized rail shortcut', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
@@ -172,16 +182,25 @@ test('follow a subject and use its personalized rail shortcut', async ({ page })
   if (await unfollow.count()) await unfollow.click();
   await page.getByRole('button', { name: 'Follow tag' }).click();
   await expect(unfollow).toBeVisible();
+  const shortcut = page.locator('.followed-tags').getByRole('link', { name: 'Accessibility' });
+  await expect(shortcut).toHaveAttribute('aria-current', 'page');
+  await expect(shortcut).toHaveClass(/\bis-active\b/);
   await page.locator('.tag-view').getByRole('link', { name: 'For You' }).click();
   await expect(page.getByText('Because you follow Accessibility', { exact: true }).first()).toBeVisible();
   await inspect(page, 'for-you-dark-large');
   await page.setViewportSize({ width: 390, height: 844 });
   await inspect(page, 'for-you-dark-large-390');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.locator('.followed-tags').getByRole('link', { name: 'Accessibility' }).click();
+  await shortcut.click();
   await expect(page).toHaveURL(/discussions\?tag=accessibility/);
+  await expect(shortcut).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('[data-sidebar] a[aria-current="page"]')).toHaveCount(1);
   await expect(page.locator('.discussion-title', { hasText: topic })).toBeVisible();
+  await checkMemberDiscussionActions(page);
   await inspect(page, 'discussions-dark-large');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await checkMemberDiscussionActions(page);
+  await inspect(page, 'member-discussions-dark-large-390');
 });
 
 const draftEndpoint = '/api/drafts/~2Fthreads';
@@ -261,6 +280,7 @@ test.describe('Native tag submission', () => {
     const rejected = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/threads');
     await form.getByRole('button', { name: 'Create topic' }).click();
     expect((await rejected).status()).toBe(422);
+    await expect(form.locator('#err-tag_ids')).toHaveText('Remove one tag to create this topic.');
     await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(6);
     await expect(form.locator('[name=title]')).toHaveValue('Native six-tag selection');
     await expect(form.locator('[name=body]')).toHaveValue('Retain the selected subjects after validation.');
@@ -359,6 +379,13 @@ for (const width of [320, 390]) {
       const follow = page.getByRole('button', { name: 'Follow tag', exact: true });
       if (await follow.count()) await follow.click();
       await inspect(page, width === 390 ? 'native-tag-dark-large-390' : undefined, false);
+      const shortcut = page.locator('.followed-tags').getByRole('link', { name: 'Accessibility' });
+      await expect(shortcut).toHaveAttribute('aria-current', 'page');
+      await shortcut.click();
+      await expect(shortcut).toHaveAttribute('aria-current', 'page');
+      await checkMemberDiscussionActions(page);
+      await inspect(page, width === 320 ? 'native-member-discussions-320' : undefined, false);
+      await page.goto('/tags/accessibility');
       await page.locator('.tag-view').getByRole('link', { name: 'For You' }).click();
       await expect(page.getByText('Because you follow Accessibility', { exact: true }).first()).toBeVisible();
       await inspect(page, undefined, false);
