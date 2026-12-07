@@ -33,20 +33,12 @@
       "sha256": "7c3443595620042b731c70787871e941d370c592009de7be983cfb70c1c9823a",
       "immutable": true
     },
-    "/assets/dist/app-9b906acd1f6f64c8.js": {
-      "sha256": "9b906acd1f6f64c80fd84bbebdb7c73ec03f5868b6f5d16647d39e3c893810e3",
-      "immutable": true
-    },
     "/assets/dist/app-a2d3e92b2f2c4575.js": {
       "sha256": "a2d3e92b2f2c4575bc44a25fa6c401796165c62ccce7b719e7b7d82aec68de07",
       "immutable": true
     },
     "/assets/dist/app-style-7Zlzpt0V.css": {
       "sha256": "dc745b8566bf897e57258f44c6b1e272ddb783e1be72859194b8ab496a4ade93",
-      "immutable": true
-    },
-    "/assets/dist/app-style-B5K1UCji.css": {
-      "sha256": "28ee1e5315bfaea44c935403a02567088aa448b6fb05ac6912135c4cc580315b",
       "immutable": true
     },
     "/assets/dist/composer-65891cff6a3c7052.js": {
@@ -65,16 +57,8 @@
       "sha256": "74964ff3b56c482d0398a495f859da1170743588baebb4d610107cc90b05d841",
       "immutable": true
     },
-    "/assets/dist/forum-base-style-BwRGUC0Y.css": {
-      "sha256": "55251524de0f42d06c6ac768a5d1bd5d4b7015e864ec237332bc4739308ba9f7",
-      "immutable": true
-    },
     "/assets/dist/forum-base-style-DsKiFxjv.css": {
       "sha256": "e12ad155c1e364630558c23f8ae6b9cb86c7b922c1ff40c9d9130fb442302df7",
-      "immutable": true
-    },
-    "/assets/dist/forum-theme-style-1LYCuXs-.css": {
-      "sha256": "09a958acc63b84874947a979ae774f93473046a0ff7d640aa76a08d36fa07ed5",
       "immutable": true
     },
     "/assets/dist/forum-theme-style-CXD6x8Nx.css": {
@@ -87,10 +71,6 @@
     },
     "/assets/dist/forum-theme-style-UHl3jumn.css": {
       "sha256": "d9be6be98de71e39dff890aa0faa43a7813351e19ec6859b09a808c0342971e6",
-      "immutable": true
-    },
-    "/assets/dist/milkdown-adapter-DXUybFX0.js": {
-      "sha256": "14cb2e8d2e98bd8db7adf8674c941f25d796854f1b23ea098e8e0926c064856e",
       "immutable": true
     },
     "/assets/dist/milkdown-adapter-gHKkEJEI.js": {
@@ -109,16 +89,8 @@
       "sha256": "03e4ba9f0575f86a883ba2928fe3bf323a320dba3e77d65c6734f1adef136c80",
       "immutable": true
     },
-    "/assets/dist/wysiwyg-composer-BRAFF38E.css": {
-      "sha256": "bcf34ca15fd583c4b8b99fee2b8b803d41ce5b009ac6f7fa2600f35d9d22f644",
-      "immutable": true
-    },
     "/assets/dist/wysiwyg-composer-D07Zadpx.js": {
       "sha256": "b1d713d463fe9edf22faac2804bf6c711f8ff6591e5c1a87ed3077d020f6e2e6",
-      "immutable": true
-    },
-    "/assets/dist/wysiwyg-composer-XlKwRXnh.js": {
-      "sha256": "5695624172f4209d6686552645ed60e69ba4cbf9d8ef61c8f32fa140c08d7369",
       "immutable": true
     },
     "/assets/forum-base.css": {
@@ -186,25 +158,25 @@
         "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
         "/assets/dist/wysiwyg-composer-D07Zadpx.js"
       ]
-    },
-    {
-      "version": "857e839d00bf1bf2",
-      "files": [
-        "/assets/dist/app-9b906acd1f6f64c8.js",
-        "/assets/dist/app-style-B5K1UCji.css",
-        "/assets/dist/composer-a2829c45dcb052bd.js",
-        "/assets/dist/conversation-entry-74964ff3b56c482d.js",
-        "/assets/dist/forum-base-style-BwRGUC0Y.css",
-        "/assets/dist/forum-theme-style-1LYCuXs-.css",
-        "/assets/dist/milkdown-adapter-DXUybFX0.js",
-        "/assets/dist/passkeys-abc14d1e680e3beb.js",
-        "/assets/dist/tour-4573ee743ebaf07c.js",
-        "/assets/dist/wysiwyg-composer-BRAFF38E.css",
-        "/assets/dist/wysiwyg-composer-XlKwRXnh.js"
-      ]
     }
   ],
   "deployedReleases": [
+    {
+      "version": "059c6563d72c58be",
+      "files": [
+        "/assets/dist/app-a2d3e92b2f2c4575.js",
+        "/assets/dist/app-style-7Zlzpt0V.css",
+        "/assets/dist/composer-a8c90dc4cc452483.js",
+        "/assets/dist/conversation-entry-74964ff3b56c482d.js",
+        "/assets/dist/forum-base-style-DsKiFxjv.css",
+        "/assets/dist/forum-theme-style-CXD6x8Nx.css",
+        "/assets/dist/milkdown-adapter-gHKkEJEI.js",
+        "/assets/dist/passkeys-abc14d1e680e3beb.js",
+        "/assets/dist/tour-4573ee743ebaf07c.js",
+        "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
+        "/assets/dist/wysiwyg-composer-D07Zadpx.js"
+      ]
+    },
     {
       "version": "82d6280ead066125",
       "files": [
@@ -235,22 +207,6 @@
         "/assets/dist/tour-4573ee743ebaf07c.js",
         "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
         "/assets/dist/wysiwyg-composer-D07Zadpx.js"
-      ]
-    },
-    {
-      "version": "857e839d00bf1bf2",
-      "files": [
-        "/assets/dist/app-9b906acd1f6f64c8.js",
-        "/assets/dist/app-style-B5K1UCji.css",
-        "/assets/dist/composer-a2829c45dcb052bd.js",
-        "/assets/dist/conversation-entry-74964ff3b56c482d.js",
-        "/assets/dist/forum-base-style-BwRGUC0Y.css",
-        "/assets/dist/forum-theme-style-1LYCuXs-.css",
-        "/assets/dist/milkdown-adapter-DXUybFX0.js",
-        "/assets/dist/passkeys-abc14d1e680e3beb.js",
-        "/assets/dist/tour-4573ee743ebaf07c.js",
-        "/assets/dist/wysiwyg-composer-BRAFF38E.css",
-        "/assets/dist/wysiwyg-composer-XlKwRXnh.js"
       ]
     }
   ]
