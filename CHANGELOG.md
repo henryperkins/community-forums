@@ -5,7 +5,7 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 ## [Unreleased] - Tag-powered saved feeds and daily digests
 
 - Save up to five tags from Discussions or a tag page. Boards settings lets members edit the intersection, limit it to selected boards and include it in their daily digest.
-- Tagged digest sources remember which posts qualified when scheduled. Delivery rechecks access and current filters, excludes anonymous posts and counts overlapping sources once. [Release 3 decisions](docs/adr/0064-tag-saved-feeds-and-digests.md)
+- Tagged digest sources remember which posts qualified when scheduled. Delivery rechecks access and current filters, excludes anonymous posts and counts overlapping sources once. [Release 3 decisions](docs/adr/0064-tag-saved-feeds-and-digests.md) · [Verification and screenshots](docs/evidence/tag-saved-feeds-r3/README.md)
 
 ## [2026-12-07] - Multi-tag discovery and the compact desktop header
 
