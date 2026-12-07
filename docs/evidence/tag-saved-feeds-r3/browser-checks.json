@@ -1,0 +1,232 @@
+{
+  "asset_generation": "17de8c4c429c7bb8",
+  "saved_feed_application_revision": "6a926c729889ef2c88d29ff39c4ed394e529e673",
+  "runner": {
+    "playwright": "1.61.1",
+    "platform": "win32"
+  },
+  "suites": {
+    "tag-saved-feeds.spec.ts": "4 native 390×844, 1 native dark/Large 320×844, 2 enhanced 1440×900",
+    "tag-discovery.spec.ts": "4 cases at their native and enhanced viewports",
+    "account-settings-repairs.spec.ts": "27 native workflow cases and 6 enhanced light/dark axe cases per project"
+  },
+  "engines": {
+    "chromium": {
+      "version": "149.0.7827.55",
+      "runs": [
+        {
+          "spec": "tag-saved-feeds.spec.ts",
+          "project": "desktop",
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "completed_utc": "2026-12-07T16:30:44.709Z",
+          "raw_report": "browser/chromium/tag-saved-feeds/desktop-verified/results.json"
+        },
+        {
+          "spec": "tag-discovery.spec.ts",
+          "project": "desktop",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "completed_utc": "2026-12-07T16:27:55.936Z",
+          "raw_report": "browser/chromium/tag-discovery/desktop-final/results.json"
+        },
+        {
+          "spec": "account-settings-repairs.spec.ts",
+          "project": "desktop",
+          "passed": 33,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "completed_utc": "2026-12-07T16:29:46.238Z",
+          "raw_report": "browser/chromium/account-settings-repairs/desktop-final/results.json"
+        },
+        {
+          "spec": "account-settings-repairs.spec.ts",
+          "project": "mobile",
+          "passed": 33,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "completed_utc": "2026-12-07T16:32:06.612Z",
+          "raw_report": "browser/chromium/account-settings-repairs/mobile-final/results.json"
+        }
+      ],
+      "native_320_dark_large": {
+        "viewport": {
+          "width": 320,
+          "height": 844
+        },
+        "document_width": 320,
+        "label_lines": 4,
+        "saved_summary_lines": 3,
+        "measured_checkbox_rows": 8,
+        "minimum_target_dimension": 44
+      }
+    },
+    "webkit": {
+      "version": "26.5",
+      "runs": [
+        {
+          "spec": "tag-saved-feeds.spec.ts",
+          "project": "desktop",
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "completed_utc": "2026-12-07T16:30:54.349Z",
+          "raw_report": "browser/webkit/tag-saved-feeds/desktop-verified/results.json"
+        },
+        {
+          "spec": "tag-discovery.spec.ts",
+          "project": "desktop",
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "completed_utc": "2026-12-07T16:28:09.530Z",
+          "raw_report": "browser/webkit/tag-discovery/desktop-final/results.json"
+        },
+        {
+          "spec": "account-settings-repairs.spec.ts",
+          "project": "desktop",
+          "passed": 33,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "completed_utc": "2026-12-07T16:30:39.709Z",
+          "raw_report": "browser/webkit/account-settings-repairs/desktop-final/results.json"
+        },
+        {
+          "spec": "account-settings-repairs.spec.ts",
+          "project": "mobile",
+          "passed": 33,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "completed_utc": "2026-12-07T16:48:48.535Z",
+          "raw_report": "browser/webkit/account-settings-repairs/mobile-screen-document-full/results.json"
+        }
+      ],
+      "native_320_dark_large": {
+        "viewport": {
+          "width": 320,
+          "height": 844
+        },
+        "document_width": 320,
+        "label_lines": 3,
+        "saved_summary_lines": 3,
+        "measured_checkbox_rows": 8,
+        "minimum_target_dimension": 44
+      }
+    }
+  },
+  "totals": {
+    "passed": 154,
+    "failed": 0,
+    "skipped": 0,
+    "retries": 0
+  },
+  "captures": {
+    "discussions-390.png": "chromium",
+    "prefill-390.png": "webkit",
+    "validation-390.png": "chromium",
+    "rail-390.png": "webkit",
+    "saved-feed-390.png": "chromium",
+    "unavailable-tag-390.png": "webkit",
+    "private-revoked-390.png": "chromium",
+    "long-tag-dark-large-320.png": "chromium",
+    "long-summary-dark-large-320.png": "webkit",
+    "detail-1440.png": "webkit",
+    "settings-1440.png": "chromium",
+    "unavailable-summary-390.png": "chromium",
+    "webkit-email-dark-390.png": "webkit"
+  },
+  "email_log_screen_media": {
+    "case": "account settings accessibility / delivery log remains accessible with terminal and replayable outcomes in both themes",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "hasTouch": true,
+      "isMobile": true
+    },
+    "axe_rule": "color-contrast",
+    "baseline_revision": "1e9acdaf5b0267928c16627e7a3838927c32e496",
+    "windows_axe_target_counts": {
+      "baseline": {
+        "light": 0,
+        "dark": 33
+      },
+      "candidate": {
+        "light": 0,
+        "dark": 33
+      }
+    },
+    "original_linux_mobile_scan": {
+      "status": "failed",
+      "targets": 33
+    },
+    "final_linux_mobile_scan": {
+      "engine": "WebKit 26.5",
+      "playwright": "1.61.1",
+      "platform": "Ubuntu Noble",
+      "status": "passed",
+      "completed_utc": "2026-12-07T16:45:32.920Z",
+      "raw_report": "browser/linux-webkit/account-settings-repairs/mobile-final/results.json"
+    },
+    "windows_same_touch_viewport_with_isMobile_false": "passed",
+    "original_cssom_card_background": "rgba(0, 0, 0, 0)",
+    "original_background_used_by_axe": "#ffffff",
+    "explicit_screen_cssom_card_background": "#1f2937",
+    "windows_png_sha256_before_and_after_explicit_screen": "0966b88b9825eac54155b05ac797232d7a4c986245c41fd426cf4b09398ffae7",
+    "rendered_screenshot": "webkit-email-dark-390.png",
+    "sampled_contrast": [
+      {
+        "target": "Delivery log heading",
+        "foreground": "#f8fafc",
+        "painted_background": "#1f2937",
+        "painted_ratio": 14.03,
+        "axe_ratio": 1.04
+      },
+      {
+        "target": "Status filter label",
+        "foreground": "#b6c2d1",
+        "painted_background": "#1f2937",
+        "painted_ratio": 8.13,
+        "axe_ratio": 1.8
+      }
+    ],
+    "sample_method": "Direct screenshot pixels at device scale 2. The two text crops had identical solid foreground and background pixels and counts on both revisions.",
+    "reproduction": "The default mobile emulation exposed transparent ancestors to axe on Windows and Linux. Font loading, scrolling and pending animations were ruled out. The original Linux full-document and legacy axe modes also reported 33 targets. Clearing the media override before each navigation and choosing screen on the loaded document restored the actual colors to CSSOM. The original axe rules and assertions were retained.",
+    "amended_case_rechecks": [
+      {
+        "engine": "chromium",
+        "project": "desktop",
+        "status": "passed",
+        "completed_utc": "2026-12-07T16:46:03.825Z"
+      },
+      {
+        "engine": "chromium",
+        "project": "mobile",
+        "status": "passed",
+        "completed_utc": "2026-12-07T16:46:09.163Z"
+      },
+      {
+        "engine": "webkit",
+        "project": "desktop",
+        "status": "passed",
+        "completed_utc": "2026-12-07T16:46:15.119Z"
+      },
+      {
+        "engine": "webkit",
+        "project": "mobile",
+        "status": "passed",
+        "completed_utc": "2026-12-07T16:46:21.157Z"
+      }
+    ]
+  }
+}
