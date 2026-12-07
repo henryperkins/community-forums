@@ -1,0 +1,34 @@
+[
+  {
+    "browser": "chromium",
+    "version": "149.0.7827.55",
+    "javaScriptEnabled": true,
+    "loginReturn": "/t/32-following-a-discussion-over-two-pages?page=2&from_board=3&board_page=1",
+    "boardReturn": "/c/feedback?page=1#board-topic-32",
+    "visiblePost": "Community update suggestion number 20."
+  },
+  {
+    "browser": "chromium",
+    "version": "149.0.7827.55",
+    "javaScriptEnabled": false,
+    "loginReturn": "/t/32-following-a-discussion-over-two-pages?page=2&from_board=3&board_page=1",
+    "boardReturn": "/c/feedback?page=1#board-topic-32",
+    "visiblePost": "Community update suggestion number 20."
+  },
+  {
+    "browser": "webkit",
+    "version": "26.5",
+    "javaScriptEnabled": true,
+    "loginReturn": "/t/32-following-a-discussion-over-two-pages?page=2&from_board=3&board_page=1",
+    "boardReturn": "/c/feedback?page=1#board-topic-32",
+    "visiblePost": "Community update suggestion number 20."
+  },
+  {
+    "browser": "webkit",
+    "version": "26.5",
+    "javaScriptEnabled": false,
+    "loginReturn": "/t/32-following-a-discussion-over-two-pages?page=2&from_board=3&board_page=1",
+    "boardReturn": "/c/feedback?page=1#board-topic-32",
+    "visiblePost": "Community update suggestion number 20."
+  }
+]
