@@ -522,6 +522,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 @media (max-width: 860px) {
     :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-h: 116px; --member-bar-min-h: 116px; }
     .forum-bar { min-height: var(--member-bar-min-h, 72px); padding-inline: .75rem; }
+    /* Leave room for both guest actions beside the drawer and search. */
+    .forum-bar:has(.forum-bar-signup) { column-gap: revert-layer; }
     .forum-bar-wordmark { font-size: 1rem; }
     .forum-bar-surface { font-size: .9375rem; padding-inline: .625rem; }
     .board-index[data-directory-pane="boards"] { padding: 1.25rem 1rem 2rem; }

@@ -318,7 +318,7 @@ test('wysiwyg assets load under strict CSP without violations', async ({ page })
 
 test('pages without a composer do not fetch Milkdown, including a later inbox insertion', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'inbox insertion is a desktop reading-pane interaction');
-  setWysiwygComposer(true);
+  setWysiwygComposer(null);
   const chunks: string[] = [];
   const errors: string[] = [];
   page.on('request', (request) => {
@@ -343,6 +343,14 @@ test('pages without a composer do not fetch Milkdown, including a later inbox in
   expect(chunks.filter((url) => url.includes('/wysiwyg-composer-'))).toHaveLength(1);
   const reply = `Lazy inbox editor ${Date.now()}`;
   await editor.fill(reply);
+  const rail = page.getByRole('button', { name: 'Board rail', exact: true });
+  const reading = page.getByRole('button', { name: 'Reading pane', exact: true });
+  for (const shortcut of ['Control+b', 'Control+j', 'Meta+b', 'Meta+j']) {
+    await page.keyboard.press(shortcut);
+    await expect(editor).toBeFocused();
+    await expect(rail).toHaveAttribute('aria-pressed', 'true');
+    await expect(reading).toHaveAttribute('aria-pressed', 'true');
+  }
   await page.screenshot({ path: info.outputPath('lazy-inbox-composer.png') });
   await form.locator('button[type="submit"]').click();
   await page.waitForURL(/\/t\/\d+-/);

@@ -122,6 +122,7 @@ final class AppEmailChangeTest extends TestCase
         $response = $this->get('/settings/account/email/confirm', ['token' => $token]);
         self::assertStringNotContainsString('next@example.test', $response->body());
         self::assertStringNotContainsString($token, $response->body());
+        self::assertStringContainsString('name="return" value="/settings/account/email"', $response->body());
         $this->assertStatus(422, $this->post('/settings/account/email/confirm', ['token' => $token]));
         self::assertSame('original@example.test', $this->users()->find((int) $owner['id'])['email']);
     }

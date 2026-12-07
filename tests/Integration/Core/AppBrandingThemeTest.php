@@ -414,7 +414,7 @@ final class AppBrandingThemeTest extends TestCase
 
         $home = $this->get('/');
         $this->assertSeeText($home, 'CoolCommunity');
-        $this->assertSeeText($home, '<title>CoolCommunity</title>');
+        $this->assertSeeText($home, '<title>Boards · CoolCommunity</title>');
     }
 
     public function test_reset_restores_defaults(): void

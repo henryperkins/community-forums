@@ -138,7 +138,7 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
             <div class="inbox-empty">
                 <?= $this->partial('partials/icon', ['name' => 'inbox', 'class' => 'inbox-empty-star']) ?>
                 <p class="inbox-empty-title">Choose a topic</p>
-                <p class="muted">Choose a topic to read it here. Your place in the list is kept.</p>
+                <p class="muted" data-inbox-preview-prompt="Choose a topic to read it here. Your place in the list is kept.">Open a topic to read the full discussion.</p>
             </div>
         </div>
     </section>

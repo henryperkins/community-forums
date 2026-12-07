@@ -31,8 +31,8 @@ final class AppContentApprovalTest extends TestCase
         $author = $this->makeUser(['username' => 'holder']);
         $this->actingAs($author);
 
-        $res = $this->post('/threads', ['board_id' => (int) $board['id'], 'title' => 'Held topic', 'body' => 'Please review me.']);
-        $this->assertRedirectContains($res, '/c/modqueue');
+        $res = $this->post('/threads', ['board_id' => (int) $board['id'], 'title' => 'Held topic', 'body' => 'Please review me.', 'return' => '/inbox']);
+        $this->assertRedirect($res, '/c/modqueue');
 
         // Held: pending flag set, hidden from the board list, board counters untouched.
         $thread = $this->db->fetch('SELECT * FROM threads WHERE board_id = ?', [(int) $board['id']]);

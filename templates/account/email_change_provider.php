@@ -3,7 +3,7 @@
 <div class="settings-screen">
     <header class="settings-head"><?= $this->partial('partials/page_heading', ['heading' => 'Confirm your account']) ?><?= $this->partial('partials/settings_intro') ?></header>
     <div class="settings">
-        <?= $this->partial('partials/settings_nav', ['active' => 'profile']) ?>
+        <?= $this->partial('partials/settings_nav', ['active' => 'profile', 'settings_page_url' => '/settings/account/email']) ?>
         <div class="settings-pane">
             <section class="stacked scribe-panel">
                 <h2 class="scribe-panel-head">Continue with <?= $e($provider_label) ?></h2>

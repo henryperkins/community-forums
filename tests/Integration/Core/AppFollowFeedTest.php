@@ -8,6 +8,7 @@ use App\Repository\BlockRepository;
 use App\Repository\BoardMemberRepository;
 use App\Repository\FollowRepository;
 use App\Repository\NotificationRepository;
+use App\Repository\SettingRepository;
 use Tests\Support\TestCase;
 
 /**
@@ -110,5 +111,41 @@ final class AppFollowFeedTest extends TestCase
         $this->assertSeeText($res, 'Visible Topic');
         $this->assertDontSeeText($res, 'Deleted Topic');
         $this->assertDontSeeText($res, 'Secret Topic');
+    }
+
+    public function test_connections_links_to_following_activity_while_inbox_keeps_the_watched_topic(): void
+    {
+        $category = $this->makeCategory();
+        $general = $this->makeBoard($category, ['slug' => 'general']);
+        $feedback = $this->makeBoard($category, ['slug' => 'feedback']);
+        $bob = $this->makeUser(['username' => 'bob']);
+        $alice = $this->makeUser(['username' => 'alice', 'display_name' => 'Alice Avery']);
+        $watched = $this->makeThread($general, $this->makeUser(), 'A topic that Bob watches');
+
+        $this->actingAs($bob);
+        $this->assertRedirect($this->post('/t/' . $watched['thread_id'] . '/subscribe', [
+            'frequency' => 'instant',
+            'in_app' => '1',
+        ]), '/t/' . $watched['thread_id'] . '-' . $watched['slug']);
+        $this->assertRedirect($this->post('/u/alice/follow'), '/u/alice');
+        $this->makeThread($feedback, $alice, 'Alice shared a new idea');
+
+        $connections = $this->get('/', ['pane' => 'connections', 'connection' => 'following']);
+        $this->assertSeeText($connections, 'aria-current="page">People you follow 1</a>');
+        $this->assertSeeText($connections, 'href="/u/alice">Alice Avery</a>');
+        $this->assertSeeText($connections, 'in the <a href="/feed">Following feed</a>');
+        $this->assertSeeText($this->get('/feed'), 'Alice shared a new idea');
+        $inbox = $this->get('/inbox', ['scope' => 'for_you']);
+        self::assertSame(1, substr_count($inbox->body(), 'data-inbox-row data-thread-id='));
+        $this->assertSeeText($inbox, 'A topic that Bob watches');
+        $this->assertDontSeeText($inbox, 'Alice shared a new idea');
+    }
+
+    public function test_latest_feed_title_uses_the_available_view(): void
+    {
+        $this->actingAs($this->makeUser());
+        $this->assertSeeText($this->get('/feed', ['view' => 'latest']), '<title>Latest · RetroBoards</title>');
+        (new SettingRepository($this->db))->set('features', ['expanded_feeds' => false]);
+        $this->assertSeeText($this->get('/feed', ['view' => 'latest']), '<title>Following · RetroBoards</title>');
     }
 }

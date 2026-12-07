@@ -270,6 +270,7 @@ final class OAuthController extends Controller
     private function emailChangeHandoff(array $payload, string $label, bool $writeCookie): Response
     {
         $response = $this->noindex($this->view('account/email_change_provider_return', [
+            'request_return_url' => '/settings/account/email',
             'provider_label' => $label,
             'callback_path' => '/auth/' . $payload['p'] . '/callback',
             'state' => $payload['state'],

@@ -67,7 +67,7 @@ final class InboxController extends Controller
             $mentionsEnabled,
         );
 
-        return $this->view('inbox', [
+        $view = [
             'scope' => $state['scope'],
             'order' => $state['order'],
             'scopes' => $state['scopes'],
@@ -78,7 +78,11 @@ final class InboxController extends Controller
             'pages' => $pages,
             'unread_count' => $unreadCount,
             'show_avatars' => (bool) $this->container->get(PreferenceService::class)->reading($user->id())['show_avatars'],
-        ]);
+        ];
+        if ($request->query('scope', $state['scope']) !== $state['scope']) {
+            $view['request_return_url'] = InboxView::query($state['scope'], $state['order'], $page);
+        }
+        return $this->view('inbox', $view);
     }
 
     private function cutover(): string

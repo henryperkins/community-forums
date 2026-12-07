@@ -1088,6 +1088,7 @@ final class AppFeatureFlagTest extends TestCase
         $disabledFilter = $this->get('/inbox', ['scope' => 'snoozed', 'order' => 'active']);
         $this->assertStatus(200, $disabledFilter);
         self::assertStringNotContainsString('scope=snoozed', $disabledFilter->body());
+        self::assertStringContainsString('name="return" value="/inbox?scope=for_you&amp;order=active"', $disabledFilter->body());
     }
 
     public function test_oauth_off_hides_connections(): void

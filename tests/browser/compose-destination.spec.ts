@@ -68,13 +68,14 @@ for (const javaScriptEnabled of [true, false]) {
       const boardResponse = await page.goto('/c/' + destination.slug);
       expect(boardResponse?.status()).toBe(200);
       const newTopic = page.locator('[data-subheader] a[href^="/compose"]');
-      await expect(newTopic).toHaveAttribute('href', '/compose?board=' + destination.slug);
+      const composeUrl = '/compose?board=' + destination.slug + '&return=' + encodeURIComponent('/c/' + destination.slug);
+      await expect(newTopic).toHaveAttribute('href', composeUrl);
       await page.locator('[data-create-trigger]').click();
       await expect(newTopic).toHaveAccessibleName('New topic');
 
       await newTopic.click();
 
-      await expect(page).toHaveURL(new RegExp('/compose\\?board=' + destination.slug + '$'));
+      await expect(page).toHaveURL(composeUrl);
       await expect(page.locator('select[name="board_id"]')).toHaveValue(String(destination.id));
       await expect(page.locator('select[name="board_id"] option:checked')).toHaveText(destination.name);
       await expect(page.locator('[data-compose-board-name]')).toHaveText('Posting to ' + destination.name);

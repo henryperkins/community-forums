@@ -6,8 +6,10 @@ $this->section('route', 'thread');
 // SEO (P3-10): canonical URL + description for public threads; threads in a
 // private/hidden board are excluded from indexing (defence in depth — the read
 // gate already blocks crawlers).
-$this->section('canonical', '/t/' . (int) $thread['id'] . '-' . $thread['slug']);
-$threadPageUrl = '/t/' . (int) $thread['id'] . '-' . $thread['slug'] . '?page=' . max(1, (int) $page);
+$threadUrl = '/t/' . (int) $thread['id'] . '-' . rawurlencode((string) $thread['slug']);
+$this->section('canonical', $threadUrl);
+$threadPageUrl = $threadUrl . '?page=' . max(1, (int) $page);
+$this->section('page_url', $page > 1 ? $threadPageUrl : $threadUrl);
 $hiddenFromInbox = ($workflow_on ?? false) && \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($my_snooze_indefinitely));
 $inboxVisibilityLabel = !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . human_date($my_snooze ?? null);
 $this->section('og_type', 'article');
@@ -333,7 +335,7 @@ $this->start('subheader_leading');
                 'show_avatars' => $show_avatars ?? true,
             ]) ?>
         <?php elseif ($current_user === null): ?>
-            <div class="joinbar"><span>You're browsing as a guest — <em>log in to reply.</em></span><a class="btn" href="/login?next=/t/<?= (int) $thread['id'] ?>-<?= $e($thread['slug']) ?>">Log in</a></div>
+            <div class="joinbar"><span>You're browsing as a guest — <em>log in to reply.</em></span><a class="btn" href="/login?next=<?= $e(rawurlencode($this->block('page_url'))) ?>">Log in</a></div>
         <?php elseif ($current_user !== null && !$current_user->isActive()): ?>
             <div class="joinbar">Your account cannot post right now.</div>
         <?php elseif ($current_user !== null): ?>

@@ -136,7 +136,7 @@ final class AppMemberShellTest extends TestCase
         foreach (['/c/harbour-watch', '/t/' . $thread['thread_id'] . '-' . $thread['slug']] as $path) {
             $response = $this->get($path);
             $this->assertStatus(200, $response);
-            self::assertStringContainsString('href="/compose?board=harbour-watch"', $this->subheader($response->body()), $path);
+            self::assertStringContainsString('href="/compose?board=harbour-watch&amp;return=' . rawurlencode($path) . '"', $this->subheader($response->body()), $path);
         }
 
         $denied = $this->get('/c/' . $private['slug']);
@@ -420,6 +420,81 @@ final class AppMemberShellTest extends TestCase
         self::assertStringContainsString('data-rail-open="0"', $home);
         self::assertStringContainsString('data-inbox-reading-open="1"', $home);
         self::assertStringContainsString('class="variant-app is-rail-closed is-reading-open"', $home);
+    }
+
+    public function test_native_pane_forms_submit_the_current_get_destination(): void
+    {
+        $this->actingAs($this->makeUser());
+        foreach ([
+            ['/search', ['q' => 'keyboard shortcuts', 'scope' => 'topics'], '/search?q=keyboard%20shortcuts&scope=topics', ['rail' => 'rail_open']],
+            ['/', ['pane' => 'tags'], '/?pane=tags', ['rail' => 'rail_open']],
+            ['/inbox', ['scope' => 'watching', 'order' => 'newest'], '/inbox?scope=watching&order=newest', ['rail' => 'rail_open', 'reading' => 'inbox_reading_open']],
+        ] as [$path, $query, $destination, $panes]) {
+            $dom = $this->dom($this->get($path, $query)->body());
+            foreach ($panes as $pane => $field) {
+                $form = '//form[@data-panel-form="' . $pane . '"]';
+                $return = $dom->evaluate('string(' . $form . '/input[@name="return"]/@value)');
+                self::assertSame($destination, $return);
+                $action = $dom->evaluate('string(' . $form . '/@action)');
+                $value = $dom->evaluate('string(' . $form . '/input[@name="' . $field . '"]/@value)');
+                $this->assertRedirect($this->post($action, [$field => $value, 'return' => $return]), $destination);
+            }
+        }
+    }
+
+    public function test_pane_form_preserves_the_original_query_encoding(): void
+    {
+        $this->actingAs($this->makeUser());
+        $query = 'q=keyboard+shortcuts&filter=C%2b%2b';
+        $page = $this->requestWithServer('GET', '/search', [], ['q' => 'keyboard shortcuts', 'filter' => 'C++'], [
+            'QUERY_STRING' => $query,
+        ]);
+        $dom = $this->dom($page->body());
+        self::assertSame('/search?' . $query, $dom->evaluate('string(//form[@data-panel-form="rail"]/input[@name="return"]/@value)'));
+    }
+
+    public function test_pane_form_on_a_reply_error_returns_to_the_canonical_topic(): void
+    {
+        $user = $this->makeUser();
+        $thread = $this->makeThread($this->makeBoard($this->makeCategory()), $user);
+        $id = $thread['thread_id'];
+        $this->actingAs($user);
+
+        $page = $this->post('/t/' . $id . '/reply', ['body' => '']);
+        $this->assertStatus(422, $page);
+        $dom = $this->dom($page->body());
+        self::assertSame('/t/' . $id . '-' . $thread['slug'], $dom->evaluate('string(//form[@data-panel-form="rail"]/input[@name="return"]/@value)'));
+    }
+
+    public function test_native_rail_returns_to_the_rendered_settings_page_after_validation(): void
+    {
+        $this->actingAs($this->makeUser());
+        foreach ([
+            ['/settings/account', ['website' => 'ftp://example.test']],
+            ['/settings/security', ['current_password' => 'incorrect']],
+            ['/settings/account/email', ['new_email' => 'invalid']],
+        ] as [$path, $input]) {
+            $page = $this->post($path, $input);
+            $this->assertStatus(422, $page);
+            $dom = $this->dom($page->body());
+            $rail = '//form[@data-panel-form="rail"]';
+            $return = $dom->evaluate('string(' . $rail . '/input[@name="return"]/@value)');
+            $toggle = $dom->evaluate('string(' . $rail . '/input[@name="rail_open"]/@value)');
+            $action = $dom->evaluate('string(' . $rail . '/@action)');
+            $this->assertRedirect($this->post($action, ['rail_open' => $toggle, 'return' => $return]), $path);
+        }
+    }
+
+    public function test_pane_forms_on_an_inbox_validation_error_keep_the_resolved_filters(): void
+    {
+        $this->actingAs($this->makeUser());
+        $page = $this->post('/inbox/bulk', ['scope' => 'watching', 'order' => 'newest', 'action' => 'hide']);
+        $this->assertStatus(422, $page);
+        $dom = $this->dom($page->body());
+        foreach (['rail', 'reading'] as $pane) {
+            $return = $dom->evaluate('string(//form[@data-panel-form="' . $pane . '"]/input[@name="return"]/@value)');
+            self::assertSame('/inbox?scope=watching&order=newest', $return);
+        }
     }
 
     public function test_surface_preference_rejects_unknown_values_and_external_returns(): void

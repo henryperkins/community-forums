@@ -121,7 +121,7 @@ final class AppComposeMemberSurfaceTest extends TestCase
         foreach (['/c/' . $slugBoard['slug'], '/t/' . $thread['thread_id'] . '-' . $thread['slug']] as $path) {
             $page = $this->get($path);
             $this->assertStatus(200, $page);
-            self::assertStringContainsString('href="/compose?board=' . $slugBoard['slug'] . '"', $page->body());
+            self::assertStringContainsString('href="/compose?board=' . $slugBoard['slug'] . '&amp;return=' . rawurlencode($path) . '"', $page->body());
         }
 
         foreach ([[$idBoard['id'], $slugBoard['id']], [$slugBoard['id'], $idBoard['id']]] as $order) {
@@ -184,6 +184,46 @@ final class AppComposeMemberSurfaceTest extends TestCase
         self::assertStringContainsString('This rejected draft stays in its intended board.', $failed->body());
         self::assertMatchesRegularExpression('/<input\b[^>]*name="is_anonymous"[^>]*\bchecked\b/', $failed->body());
         $this->assertSeeText($failed, 'Give the topic a title before you open it.');
+    }
+
+    public function test_cancel_and_board_picker_keep_the_local_compose_origin_on_retry(): void
+    {
+        $category = $this->makeCategory();
+        $this->makeBoard($category, ['slug' => 'original']);
+        $destination = $this->makeBoard($category, ['slug' => 'destination']);
+        $this->actingAs($this->makeUser());
+        $origin = '/c/original?order=newest';
+
+        $form = $this->get('/compose', ['board' => 'original', 'return' => $origin]);
+        $this->assertSeeText($form, 'href="' . $origin . '" class="compose-cancel"');
+        self::assertMatchesRegularExpression('~<form class="compose-board-picker-form"[^>]*>[^<]*<button.*?</button>\s*<input[^>]+name="return" value="/c/original\?order=newest"~s', $form->body());
+        $changed = $this->get('/compose', ['board' => 'destination', 'return' => $origin]);
+        $this->assertSelectedComposeBoard($changed->body(), $destination);
+        $this->assertSeeText($changed, 'name="return" value="' . $origin . '"');
+        $this->assertSeeText($changed, 'href="' . $origin . '" class="compose-cancel"');
+
+        $draft = ['board_id' => (int) $destination['id'], 'title' => 'Hi', 'body' => 'Keep this draft text.'];
+        $retry = $this->post('/threads', $draft + ['return' => $origin]);
+        $this->assertStatus(422, $retry);
+        $this->assertSelectedComposeBoard($retry->body(), $destination);
+        $this->assertSeeText($retry, 'Keep this draft text.');
+        $this->assertSeeText($retry, 'name="return" value="' . $origin . '"');
+        $this->assertSeeText($retry, 'href="' . $origin . '" class="compose-cancel"');
+        $this->assertSeeText($retry, 'name="return" value="/compose?board=destination&amp;return=' . rawurlencode($origin) . '"');
+
+        foreach ([
+            $this->get('/compose'),
+            $this->get('/compose', ['return' => 'https://example.test']),
+            $this->post('/threads', $draft + ['return' => 'https://example.test']),
+        ] as $page) {
+            $this->assertSeeText($page, 'href="/" class="compose-cancel"');
+            $this->assertDontSeeText($page, 'https://example.test');
+        }
+
+        $this->assertRedirectContains($this->post('/threads', [
+            'title' => 'A valid topic',
+            'return' => $origin,
+        ] + $draft), '/t/');
     }
 
     public function test_unpostable_numeric_slug_falls_back_instead_of_selecting_its_colliding_id(): void

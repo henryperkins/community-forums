@@ -210,6 +210,7 @@ final class AuthController extends Controller
         if ($this->currentUser() !== null) {
             return $this->redirect($this->authenticatedHome());
         }
+        $next = self::localPath($request->query('next'), '');
         $mode = $this->container->get(RegistrationPolicy::class)->effectiveMode();
         $raw = $request->query('invite', '');
         $rawToken = is_string($raw) ? trim($raw) : ''; // ?invite[]=x must not warn/coerce to 'Array'
@@ -225,7 +226,7 @@ final class AuthController extends Controller
             } catch (HttpException) {
                 return $this->registerView($mode, ['token' => $token, 'valid' => true],
                     ['invite' => 'Too many invitation attempts. Please try again later.'],
-                    ['invite' => $token], 429, true);
+                    ['invite' => $token], $next, 429, true);
             }
         }
 
@@ -233,7 +234,7 @@ final class AuthController extends Controller
         $errors = $token !== '' && !$invite['valid']
             ? ['invite' => InvitationService::INVALID_MESSAGE]
             : [];
-        return $this->registerView($mode, $invite, $errors, [], 200, $rawToken !== '');
+        return $this->registerView($mode, $invite, $errors, [], $next, 200, $rawToken !== '');
     }
 
     /**
@@ -257,6 +258,7 @@ final class AuthController extends Controller
             return $this->redirect($this->authenticatedHome());
         }
 
+        $next = self::localPath($request->post('next'), '');
         $mode = $this->container->get(RegistrationPolicy::class)->effectiveMode();
         $raw = $request->post('invite', '');
         $rawToken = is_string($raw) ? trim($raw) : ''; // array-shaped input = no token
@@ -269,10 +271,10 @@ final class AuthController extends Controller
         // it). Blocked notices come from the template's own state chain; a
         // typed draft still re-renders inside the form (anti-draft-loss).
         if ($mode !== 'open' && $mode !== 'invite') {
-            return $this->registerView($mode, ['token' => '', 'valid' => false], [], $this->oldRegister($request), 403, $tokenInRequest);
+            return $this->registerView($mode, ['token' => '', 'valid' => false], [], $this->oldRegister($request), $next, 403, $tokenInRequest);
         }
         if ($mode === 'invite' && $inviteToken === '') {
-            return $this->registerView($mode, ['token' => '', 'valid' => false], [], $this->oldRegister($request), 403, $tokenInRequest);
+            return $this->registerView($mode, ['token' => '', 'valid' => false], [], $this->oldRegister($request), $next, 403, $tokenInRequest);
         }
 
         $limiter = $this->container->get(RateLimitService::class);
@@ -289,7 +291,7 @@ final class AuthController extends Controller
                 // both the draft and the token survive for the retry.
                 return $this->registerView($mode, ['token' => $inviteToken, 'valid' => true],
                     ['invite' => 'Too many invitation attempts. Please try again later.'],
-                    $this->oldRegister($request) + ['invite' => $inviteToken], 429, true);
+                    $this->oldRegister($request) + ['invite' => $inviteToken], $next, 429, true);
             }
         } else {
             try {
@@ -297,7 +299,7 @@ final class AuthController extends Controller
             } catch (HttpException) {
                 return $this->registerView($mode, ['token' => '', 'valid' => false],
                     ['email' => 'Too many sign-up attempts from your network. Please try again later.'],
-                    $this->oldRegister($request), 429, $tokenInRequest);
+                    $this->oldRegister($request), $next, 429, $tokenInRequest);
             }
         }
 
@@ -318,12 +320,12 @@ final class AuthController extends Controller
                 // so the token is still live — keep it without re-probing.
                 $invite = ['token' => $inviteToken, 'valid' => $inviteToken !== ''];
             }
-            return $this->registerView($mode, $invite, $e->errors, $old, 422, $tokenInRequest);
+            return $this->registerView($mode, $invite, $e->errors, $old, $next, 422, $tokenInRequest);
         }
 
         $this->session()->login($user);
         $this->container->get(EmailVerificationService::class)->issue($user->id(), $user->email());
-        return $this->redirectWithFlash($this->authenticatedHome(), 'Welcome to the community, ' . $user->displayName() . '! Please check your email to verify your address.');
+        return $this->redirectWithFlash($next !== '' ? $next : $this->authenticatedHome(), 'Welcome to the community, ' . $user->displayName() . '! Please check your email to verify your address.');
     }
 
     private function gateInvitations(): void
@@ -358,13 +360,14 @@ final class AuthController extends Controller
      * @param array<string,string> $errors
      * @param array<string,mixed> $old
      */
-    private function registerView(string $mode, array $invite, array $errors, array $old, int $status = 200, bool $tokenInRequest = false): Response
+    private function registerView(string $mode, array $invite, array $errors, array $old, string $next, int $status = 200, bool $tokenInRequest = false): Response
     {
         $hasDraft = trim((string) ($old['username'] ?? '')) !== ''
             || trim((string) ($old['email'] ?? '')) !== ''
             || trim((string) ($old['display_name'] ?? '')) !== '';
         $blocked = ($mode === 'closed' || ($mode === 'invite' && !$invite['valid'])) && !$hasDraft;
         $response = $this->view('auth/register', [
+            'next' => $next,
             'errors' => $errors,
             'old' => $old,
             'registration_mode' => $mode,

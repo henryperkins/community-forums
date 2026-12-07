@@ -240,7 +240,8 @@ final class AppPollTest extends TestCase
         self::assertStringContainsString('In the hall', $html);
         self::assertStringContainsString('In the archive', $html);
         self::assertStringContainsString('Log in to vote', $html);
-        self::assertStringContainsString('href="/login?next=/t/' . $thread['thread_id'] . '-' . $thread['slug'] . '"', $html);
+        $next = rawurlencode('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
+        self::assertStringContainsString('href="/login?next=' . $next . '">Log in to vote</a>', $html);
         self::assertStringNotContainsString('poll-result', $html);
         self::assertStringNotContainsString('name="option_ids[]"', $html);
     }

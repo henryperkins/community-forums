@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Controller;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestCase;
 
 final class AuthControllerTest extends TestCase
@@ -48,6 +49,94 @@ final class AuthControllerTest extends TestCase
         $this->assertStatus(422, $response);
         $this->assertSeeText($response, 'passwords do not match');
         $this->assertSeeText($response, 'value="ok_name"'); // old input kept
+    }
+
+    public static function topicSignupPaths(): array
+    {
+        return ['Sign up' => [false], 'Log in then sign up' => [true]];
+    }
+
+    #[DataProvider('topicSignupPaths')]
+    public function test_topic_registration_preserves_the_destination_through_a_retry(bool $viaLogin): void
+    {
+        $title = 'Share your favourite keyboard shortcuts';
+        $thread = $this->makeThread($this->makeBoard($this->makeCategory()), $this->makeUser(), $title);
+        $origin = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $query = '?next=' . rawurlencode($origin);
+        $topic = $this->get($origin);
+
+        if ($viaLogin) {
+            $this->assertSeeText($topic, 'href="/login' . $query . '">Log in</a>');
+            $topic = $this->get('/login', ['next' => $origin]);
+            $this->assertSeeText($topic, 'href="/register' . $query . '">Create an account</a>');
+        } else {
+            $this->assertSeeText($topic, 'href="/register' . $query . '">Sign up</a>');
+        }
+
+        $form = $this->get('/register', ['next' => $origin]);
+        $hidden = 'name="next" value="' . $origin . '"';
+        $this->assertSeeText($form, $hidden);
+        $this->assertSeeText($form, 'href="/login' . $query . '">Log in</a>');
+
+        $registration = [
+            'username' => 'topic_reader',
+            'email' => 'topic-reader@example.test',
+            'password' => 'password123',
+            'password_confirm' => 'different',
+            'next' => $origin,
+        ];
+        $retry = $this->post('/register', $registration);
+        $this->assertStatus(422, $retry);
+        $this->assertSeeText($retry, $hidden);
+        $this->assertSeeText($retry, 'href="/login' . $query . '">Log in</a>');
+        $this->assertSeeText($retry, 'value="topic_reader"');
+
+        $registration['password_confirm'] = $registration['password'];
+        $this->assertRedirect($this->post('/register', $registration), $origin);
+        $back = $this->get($origin);
+        $this->assertSeeText($back, $title);
+        $this->assertSeeText($back, 'Welcome to the community, topic_reader!');
+    }
+
+    public function test_registration_uses_the_inbox_for_an_unsafe_next_destination(): void
+    {
+        $next = 'https://example.test';
+        $form = $this->get('/register', ['next' => $next]);
+        $this->assertDontSeeText($form, $next);
+        $this->assertRedirect($this->post('/register', [
+            'username' => 'new_reader',
+            'email' => 'new-reader@example.test',
+            'password' => 'password123',
+            'password_confirm' => 'password123',
+            'next' => $next,
+        ]), '/inbox');
+    }
+
+    public function test_topic_auth_links_return_to_the_rendered_page_after_registration(): void
+    {
+        $author = $this->makeUser();
+        $thread = $this->makeThread($this->makeBoard($this->makeCategory()), $author);
+        $path = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $posting = $this->posting();
+        for ($i = 1; $i <= 20; $i++) {
+            $posting->reply($this->userEntity($author), $thread['thread_id'], ['body' => 'Navigation reply ' . $i]);
+        }
+
+        $return = $path . '?page=2';
+        $suffix = '?next=' . rawurlencode($return);
+        foreach ([2, 99] as $requestedPage) {
+            $page = $this->get($path, ['page' => $requestedPage, 'from' => 'unrelated']);
+            $this->assertSeeText($page, 'Navigation reply 20');
+            $this->assertSeeText($page, 'href="/register' . $suffix . '">Sign up</a>');
+            $this->assertSeeText($page, 'class="forum-bar-signin" href="/login' . $suffix . '"');
+            $this->assertSeeText($page, 'class="btn" href="/login' . $suffix . '">Log in</a>');
+        }
+        $this->assertSeeText($this->get('/register', ['next' => $return]), 'name="next" value="' . $return . '"');
+        $this->assertRedirect($this->post('/register', [
+            'username' => 'paged_reader', 'email' => 'paged@example.test',
+            'password' => 'password123', 'password_confirm' => 'password123', 'next' => $return,
+        ]), $return);
+        $this->assertSeeText($this->get($path, ['page' => 2]), 'Navigation reply 20');
     }
 
     public function test_valid_credentials_log_in(): void
@@ -202,9 +291,11 @@ final class AuthControllerTest extends TestCase
             'email' => 'user6@example.test',
             'password' => 'password123',
             'password_confirm' => 'WRONG',
+            'next' => '/t/123-example',
         ]);
         $this->assertStatus(429, $blocked);
         $this->assertSeeText($blocked, 'Too many sign-up attempts');
+        $this->assertSeeText($blocked, 'name="next" value="/t/123-example"');
     }
 
     public function test_banned_account_cannot_sign_in(): void

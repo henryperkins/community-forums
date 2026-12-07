@@ -60,7 +60,7 @@ $pollMode = (string) ($poll['mode'] ?? 'single') === 'multiple' ? 'Choose any' :
         </ul>
         <div class="poll-foot">
             <span class="poll-meta">Results stay hidden until you vote, or until the poll closes.</span>
-            <a class="btn btn-small" href="/login?next=<?= $e((string) ($request_path ?? '/')) ?>">Log in to vote</a>
+            <a class="btn btn-small" href="/login?next=<?= $e(rawurlencode($this->block('page_url', '/'))) ?>">Log in to vote</a>
         </div>
     <?php endif; ?>
 </section>

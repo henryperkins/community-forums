@@ -192,16 +192,19 @@ final class AppForumIndexViewingTest extends TestCase
         );
 
         $tags = $this->get('/', ['pane' => 'tags'])->body();
+        self::assertStringContainsString('<title>Tags · RetroBoards</title>', $tags);
         $this->assertDirectoryPane($tags, 'tags');
         self::assertStringContainsString('data-directory-tag="evidence"', $tags);
         self::assertStringContainsString('1 topic', $tags);
 
         $guestNotices = $this->get('/', ['pane' => 'notices'])->body();
+        self::assertStringContainsString('<title>Notifications · RetroBoards</title>', $guestNotices);
         $this->assertDirectoryPane($guestNotices, 'notices');
         self::assertStringContainsString('href="/login?next=%2F%3Fpane%3Dnotices">Log in</a>', $guestNotices);
         self::assertStringContainsString('to see notifications about your account.', $guestNotices);
 
         $guestConnections = $this->get('/', ['pane' => 'connections'])->body();
+        self::assertStringContainsString('<title>Connections · RetroBoards</title>', $guestConnections);
         $this->assertDirectoryPane($guestConnections, 'connections');
         self::assertStringContainsString('href="/login?next=%2F%3Fpane%3Dconnections">Log in</a>', $guestConnections);
         self::assertStringContainsString('to see your followers and the people you follow.', $guestConnections);
@@ -240,6 +243,7 @@ final class AppForumIndexViewingTest extends TestCase
         ]);
         foreach (['tags', 'notices', 'connections'] as $pane) {
             $dark = $this->get('/', ['pane' => $pane])->body();
+            self::assertStringContainsString('<title>Boards · RetroBoards</title>', $dark);
             $this->assertDirectoryPane($dark, 'boards');
             self::assertStringNotContainsString('href="/?pane=' . $pane . '"', $dark);
         }

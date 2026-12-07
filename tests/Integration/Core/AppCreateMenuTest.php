@@ -43,7 +43,7 @@ final class AppCreateMenuTest extends TestCase
             $topicLinks = $dom->query('//*[@data-subheader]//a[starts-with(@href,"/compose")]');
             self::assertSame(1, $topicLinks->length, $path);
             $expected = str_starts_with($path, '/c/') || str_starts_with($path, '/t/')
-                ? '/compose?board=create-room' : '/compose';
+                ? '/compose?board=create-room&return=' . rawurlencode($path) : '/compose';
             self::assertSame($expected, $topicLinks->item(0)->getAttribute('href'), $path);
             $messageLinks = $dom->query('//*[@data-subheader]//a[@href="/messages/new"]');
             self::assertSame(1, $messageLinks->length, $path);
@@ -127,7 +127,7 @@ final class AppCreateMenuTest extends TestCase
             self::assertSame(0, $dom->query('//*[@data-create-menu] | //*[@data-subheader]//a[@href="/messages/new"]')->length, $path);
             $link = $dom->query('//*[@data-subheader]//a[@data-create-trigger]');
             self::assertSame(1, $link->length, $path);
-            self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only' : '/compose', $link->item(0)->getAttribute('href'));
+            self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only&return=%2Fc%2Ftopic-only' : '/compose', $link->item(0)->getAttribute('href'));
         }
         self::assertGreaterThan(0, $board['id']);
     }

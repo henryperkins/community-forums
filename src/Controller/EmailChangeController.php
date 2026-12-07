@@ -165,6 +165,7 @@ final class EmailChangeController extends Controller
     {
         $verification = $this->container->get(EmailChangeService::class)->findConfirmation($user, $token);
         return $this->privateResponse($this->view('account/email_change_confirm', [
+            'request_return_url' => '/settings/account/email',
             'verification' => $verification,
             'token' => $verification !== null ? $token : '',
             'email' => $user->email(),

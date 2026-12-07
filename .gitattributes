@@ -3,8 +3,16 @@
 *.sh text eol=lf
 bin/console text eol=lf
 public/assets/dist/** -text
+# The asset builder hashes the raw sources and compares the manifest byte for byte.
+config/assets.json text eol=lf
 public/assets/app.css text eol=lf
 public/assets/app.js text eol=lf
+public/assets/composer.js text eol=lf
+public/assets/conversation-entry.js text eol=lf
+public/assets/forum-base.css text eol=lf
+public/assets/forum-theme.css text eol=lf
+public/assets/passkeys.js text eol=lf
+public/assets/tour.js text eol=lf
 docs/design-system/imladris/components.css text eol=lf
 docs/evidence/thread-mobile-followup-2026-10-22/** -text
 # Preserve captured settings evidence byte-for-byte, including raw tool output.

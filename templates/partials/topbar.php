@@ -154,7 +154,7 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
             <form class="inline forum-bar-panel-form" method="post" action="/settings/member-surfaces" data-panel-form="rail">
                 <?= $this->csrfField() ?>
                 <input type="hidden" name="rail_open" value="<?= $railOpen ? '0' : '1' ?>">
-                <input type="hidden" name="return" value="<?= $e($path) ?>">
+                <input type="hidden" name="return" value="<?= $e($request_return_url) ?>">
                 <button class="forum-bar-railtoggle<?= $railOpen ? ' is-on' : '' ?>" type="submit" aria-controls="sidebar-nav" aria-pressed="<?= $railOpen ? 'true' : 'false' ?>" aria-label="Board rail" title="Board rail" data-shortcut="b">
                     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.6" width="12.8" height="10.8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><rect class="forum-bar-toggle-band" x="2.2" y="3.2" width="4" height="9.6" rx="1" fill="currentColor" opacity=".5"/></svg>
                 </button>
@@ -165,7 +165,7 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
                 <form class="inline forum-bar-panel-form" method="post" action="/settings/member-surfaces" data-panel-form="reading">
                     <?= $this->csrfField() ?>
                     <input type="hidden" name="inbox_reading_open" value="<?= $readingOpen ? '0' : '1' ?>">
-                    <input type="hidden" name="return" value="<?= $e($path) ?>">
+                    <input type="hidden" name="return" value="<?= $e($request_return_url) ?>">
                     <button class="forum-bar-railtoggle<?= $readingOpen ? ' is-on' : '' ?>" type="submit" aria-controls="inbox-reading-pane" aria-pressed="<?= $readingOpen ? 'true' : 'false' ?>" aria-label="Reading pane" title="Reading pane" data-shortcut="j">
                         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.6" width="12.8" height="10.8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><rect class="forum-bar-toggle-band" x="9.8" y="3.2" width="4" height="9.6" rx="1" fill="currentColor" opacity=".5"/></svg>
                     </button>
@@ -220,7 +220,7 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
                     <?php endif; ?>
                     <?php if (!empty($features['drafts'])): ?><a href="/drafts"><?= $this->partial('partials/icon', ['name' => 'file']) ?><span>Drafts</span></a><?php endif; ?>
                     <?php if (!empty($features['community'])): ?>
-                        <a href="/feed"><?= $this->partial('partials/icon', ['name' => 'users']) ?><span>Following</span></a>
+                        <a href="/feed"><?= $this->partial('partials/icon', ['name' => 'users']) ?><span>Following feed</span></a>
                         <a href="/leaderboard"><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?><span>Top contributors</span></a>
                     <?php endif; ?>
                     <a class="identity-menu-break" href="/settings/account"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Settings</span></a>
@@ -236,9 +236,9 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
                 </div>
             </details>
         <?php else: ?>
-            <a class="forum-bar-signup" href="/register">Sign up</a>
-            <?php /* A guest who signs in from here comes back to the page they were reading (App::loginReturnPath). */ ?>
-            <a class="forum-bar-signin" href="/login<?= !empty($login_return) ? '?next=' . $e(rawurlencode((string) $login_return)) : '' ?>">Log in</a>
+            <?php $authReturn = !empty($login_return) ? '?next=' . $e(rawurlencode((string) $login_return)) : ''; ?>
+            <a class="forum-bar-signup" href="/register<?= $authReturn ?>">Sign up</a>
+            <a class="forum-bar-signin" href="/login<?= $authReturn ?>">Log in</a>
         <?php endif; ?>
     </span>
 </header>

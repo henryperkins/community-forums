@@ -50,6 +50,6 @@ $describedBy = $loginError !== '' ? ' aria-describedby="login-error"' : '';
     <?php endif; ?>
     <div class="auth-links">
         <p><a href="/forgot">Forgot your password?</a></p>
-        <p>New here? <a href="/register">Create an account</a>.</p>
+        <p>New here? <a href="/register<?= !empty($next) ? '?next=' . $e(rawurlencode($next)) : '' ?>">Create an account</a>.</p>
     </div>
 </div>
