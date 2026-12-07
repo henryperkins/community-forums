@@ -2,6 +2,20 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [2026-12-07] - Usable emoji sheet on phones
+
+- On phones, the composer's emoji sheet rests on the software keyboard that its
+  search field raises and fits the space still visible above it. The title,
+  search and emoji grid stay on screen and can be tapped. Before, the sheet stayed
+  fixed to the bottom of the screen, behind the keyboard, and ran past the
+  visible area.
+- The open sheet is shown in the browser's top layer. The New Topic modal no
+  longer pushes it off the top of the screen, and the sticky top bar no longer
+  covers its header and search in a topic's reply dock.
+- Record verified live asset release `059c6563d72c58be` before rebuilding;
+  retain its files and retire `857e839d00bf1bf2`'s seven exclusive files.
+- Verification: [phone emoji sheet evidence](docs/evidence/phone-emoji-sheet-2026-12-07/README.md).
+
 ## [2026-12-07] - Tag-first Discussions
 
 - Browse discussions across listed boards from Explore, filter by a tag, and return to that list from a topic. The tag directory and search show counts for the current viewer. Former tag URLs redirect to the canonical subject.

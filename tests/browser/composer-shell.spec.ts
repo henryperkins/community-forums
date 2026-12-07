@@ -753,6 +753,97 @@ test('emoji dialog traps focus, remembers the caret, persists capped recents, an
   await expect(trigger).toBeFocused();
 });
 
+// Headless Chromium has no software keyboard. A phone's keyboard shrinks only
+// the visual viewport: the layout viewport, 100dvh and every `bottom` offset
+// stay where they were, so a fixed bottom sheet stays behind it. This double
+// reproduces exactly that while a text control has focus, and fires the same
+// visualViewport resize a phone does; app.js and the stylesheet respond to it
+// as they would on a device.
+async function emulateSoftwareKeyboard(page: Page, keyboardHeight: number): Promise<void> {
+  await page.addInitScript((height: number) => {
+    const layoutHeight = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!;
+    let raised = false;
+    Object.defineProperty(VisualViewport.prototype, 'height', {
+      configurable: true,
+      get(this: VisualViewport) {
+        const full = layoutHeight.call(this) as number;
+        return raised ? Math.max(0, full - height) : full;
+      },
+    });
+    const takesText = (node: Element | null): boolean => !!node && (
+      node.matches('textarea, input:not([type="button"], [type="checkbox"], [type="radio"], [type="submit"], [type="hidden"])')
+      || (node as HTMLElement).isContentEditable
+    );
+    const sync = (): void => {
+      const next = takesText(document.activeElement);
+      if (next === raised) return;
+      raised = next;
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    };
+    // A focus move settles before the keyboard reacts to it.
+    document.addEventListener('focusin', () => window.setTimeout(sync, 0), true);
+    document.addEventListener('focusout', () => window.setTimeout(sync, 0), true);
+  }, keyboardHeight);
+}
+
+const PHONE_KEYBOARD_HEIGHT = 336; // an iPhone's portrait keyboard with its suggestion bar
+
+for (const scenario of [
+  { mount: 'reply dock', rich: false },
+  { mount: 'reply dock', rich: true },
+  { mount: 'New Topic modal', rich: false },
+] as const) {
+  test(`phone emoji sheet stays usable above the software keyboard (${scenario.mount}, ${scenario.rich ? 'rich' : 'textarea'})`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the bottom sheet is the phone layout');
+    setWysiwygComposer(scenario.rich);
+    await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+    await login(page);
+    const form = scenario.mount === 'reply dock' ? await openReplyComposer(page) : await openBoardComposer(page);
+    const editor = scenario.rich ? form.locator('.wysiwyg-composer .ProseMirror') : form.locator('textarea.composer-input');
+    await editor.tap();
+
+    await form.getByRole('button', { name: 'Emoji', exact: true }).tap();
+    const dialog = form.getByRole('dialog', { name: 'Emoji' });
+    await expect(dialog).toBeVisible();
+    // Opening the sheet puts the caret in its search field, which raises the keyboard.
+    await expect(dialog.getByRole('searchbox', { name: 'Search emoji' })).toBeFocused();
+
+    // 844 - 336: everything below this line is keyboard.
+    const keyboardTop = page.viewportSize()!.height - PHONE_KEYBOARD_HEIGHT;
+    await expect.poll(() => dialog.evaluate((element, keyboardLine) => {
+      const rect = element.getBoundingClientRect();
+      // A part under something else (the sticky top bar, say) loses its taps to it.
+      const unusable = ['.composer-emoji-title', '.composer-emoji-close', '.composer-emoji-search', '.composer-emoji-cell']
+        .filter((selector) => {
+          const part = element.querySelector(selector);
+          if (!part) return true;
+          const box = part.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return !hit || !part.contains(hit);
+        });
+      return {
+        keyboardRaised: Math.round(window.visualViewport!.offsetTop + window.visualViewport!.height) === keyboardLine,
+        sheet: [Math.round(rect.top), Math.round(rect.bottom)],
+        onScreenAboveKeyboard: rect.top >= 0 && rect.bottom <= keyboardLine,
+        unusable,
+      };
+    }, keyboardTop), 'the whole sheet sits between the top of the screen and the keyboard, under nothing')
+      .toEqual({ keyboardRaised: true, sheet: [expect.any(Number), expect.any(Number)], onScreenAboveKeyboard: true, unusable: [] });
+    const grid = await dialog.locator('.composer-emoji-groups').boundingBox();
+    expect(grid!.height, 'the grid keeps room for three rows of 44px emoji').toBeGreaterThanOrEqual(3 * 44);
+    if (scenario.mount === 'reply dock') {
+      // An empty dock folds once focus leaves its form. The sheet is drawn in
+      // the top layer but stays in the form, so focusing its search is not
+      // leaving.
+      await expect(form, 'opening the sheet must not fold the reply dock').toHaveClass(/\bis-expanded\b/);
+    }
+
+    await dialog.getByRole('gridcell', { name: 'Smiling face with open mouth' }).tap();
+    await expect(dialog).toBeHidden();
+    await expect(form.locator('textarea.composer-input')).toHaveValue(/😄/);
+  });
+}
+
 test('Attach images uses the upload pipeline and renders one accessible compact chip', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'file chooser contract is verified once');
   setWysiwygComposer(false);

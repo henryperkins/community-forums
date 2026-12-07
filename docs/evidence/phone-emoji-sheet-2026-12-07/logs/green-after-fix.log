@@ -1,0 +1,11 @@
+
+Running 3 tests using 1 worker
+
+
+  ✓  1 [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (reply dock, textarea) (1.5s)
+
+  ✓  2 [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (reply dock, rich) (1.4s)
+
+  ✓  3 [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (New Topic modal, textarea) (1.5s)
+
+  3 passed (5.2s)
