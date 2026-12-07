@@ -23,7 +23,8 @@ final class ThreadRepository
         if ($tagIds !== []) {
             $where .= ' AND b.tags_enabled = 1';
             foreach ($tagIds as $tagId) {
-                $where .= ' AND EXISTS (SELECT 1 FROM thread_tags tt WHERE tt.thread_id = t.id AND tt.tag_id = ?)';
+                $where .= " AND EXISTS (SELECT 1 FROM thread_tags tt JOIN tags subject ON subject.id = tt.tag_id
+                    WHERE tt.thread_id = t.id AND tt.tag_id = ? AND subject.is_enabled = 1 AND subject.visibility = 'public')";
                 $params[] = $tagId;
             }
         }

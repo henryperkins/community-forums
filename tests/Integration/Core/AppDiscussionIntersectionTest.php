@@ -10,6 +10,7 @@ use App\Core\Response;
 use App\Repository\BoardMemberRepository;
 use App\Repository\SettingRepository;
 use App\Repository\TagRepository;
+use App\Support\TagFilter;
 use DOMDocument;
 use DOMXPath;
 use Tests\Support\TestCase;
@@ -83,6 +84,7 @@ final class AppDiscussionIntersectionTest extends TestCase
             $expected = $prefix . (str_contains($prefix, '?') ? '&' : '?') . 'sort=newest&page=3';
             $this->assertStatus(301, $response);
             self::assertSame($expected, $response->getHeader('Location'));
+            self::assertSame('no-store', $response->getHeader('Cache-Control'));
         }
         $this->assertStatus(400, $this->get('/discussions', ['tags' => 'alpha,beta,gamma,delta,epsilon,zeta']));
         $this->assertStatus(400, $this->get('/discussions', ['tags' => ['alpha', 'beta']]));
@@ -91,6 +93,39 @@ final class AppDiscussionIntersectionTest extends TestCase
         foreach ([[true, 'hidden'], [false, 'public']] as [$enabled, $visibility]) {
             $this->tags->update($ids['former'], 'alpha', 'Alpha', null, $enabled, $visibility);
             $this->assertStatus(404, $this->get('/discussions', ['tags' => 'former,beta']));
+        }
+    }
+
+    public function test_removed_aliases_and_previously_resolved_unavailable_tags_stop_matching(): void
+    {
+        $ids = $this->createTags('alpha', 'beta', 'gamma');
+        $board = $this->makeBoard($this->makeCategory());
+        $this->topic($board, 'First joint topic', array_values($ids));
+        $this->topic($board, 'Second joint topic', array_values($ids));
+        $this->tags->addAlias($ids['beta'], 'shortcut');
+        $filter = TagFilter::resolve($this->tags, '', 'alpha,shortcut');
+        $list = fn (): array => $this->threads()->discussions(0, false, $filter->ids(), 'active', 2, 1, true);
+        $available = $list();
+        self::assertCount(1, $available['threads']);
+        self::assertSame(2, $available['pages']);
+        self::assertSame(['gamma'], array_column($available['related_tags'], 'slug'));
+        self::assertSame(2, (int) $available['related_tags'][0]['thread_count']);
+
+        $alias = $this->get('/tags/shortcut');
+        $this->assertRedirect($alias, '/tags/beta');
+        self::assertSame('no-store', $alias->getHeader('Cache-Control'));
+        $this->tags->removeAlias($ids['beta'], 'shortcut');
+        $this->assertStatus(404, $this->get('/tags/shortcut'));
+        $this->assertStatus(404, $this->get('/discussions', ['tags' => 'alpha,shortcut']));
+        $this->assertStatus(200, $this->get('/discussions', ['tags' => 'alpha,beta']));
+
+        // The filter holds the IDs a request resolved while both tags were public.
+        foreach ([[true, 'hidden'], [false, 'public']] as [$enabled, $visibility]) {
+            $this->tags->update($ids['beta'], 'beta', 'Beta', null, $enabled, $visibility);
+            $unavailable = $list();
+            self::assertSame([], $unavailable['threads']);
+            self::assertSame(1, $unavailable['pages']);
+            self::assertSame([], $unavailable['related_tags']);
         }
     }
 

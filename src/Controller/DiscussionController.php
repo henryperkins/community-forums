@@ -55,7 +55,8 @@ final class DiscussionController extends Controller
         $requestedPage = max(1, $request->int('page', 1));
         if ($requestedTags !== $tagQuery || ($tagPageSlug !== null && $request->path() !== $path)) {
             $pageQuery = $requestedPage > 1 ? ['page' => $requestedPage] : [];
-            return $this->redirect(TagFilter::url($path, $query + $pageQuery), 301);
+            // An operator can remove or reassign an alias before the next visit.
+            return $this->redirect(TagFilter::url($path, $query + $pageQuery), 301)->header('Cache-Control', 'no-store');
         }
 
         $user = $this->currentUser();
