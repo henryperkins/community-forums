@@ -33,6 +33,26 @@ final class AppTagFirstJourneyTest extends TestCase
         return $ids;
     }
 
+    public function test_tag_help_only_links_to_available_follow_destinations(): void
+    {
+        $owner = $this->makeAdmin();
+        $this->actingAs($this->makeUser());
+        (new TagRepository($this->db))->create('follow-help', 'Follow help', null, (int) $owner['id']);
+        $settings = new SettingRepository($this->db);
+        foreach ([false, true] as $expanded) {
+            foreach ([false, true] as $engagement) {
+                foreach ([false, true] as $community) {
+                    $settings->set('features', ['expanded_feeds' => $expanded, 'engagement' => $engagement, 'community' => $community]);
+                    $dom = $this->dom($this->get('/tags/follow-help'));
+                    self::assertCount((int) $expanded, $dom->query('//form[@action="/tags/follow-help/follow"]'));
+                    self::assertCount((int) $expanded, $dom->query('//*[@data-tag-follow-help and contains(.,"Followed tags")]'));
+                    self::assertCount((int) ($expanded && $engagement), $dom->query('//*[@data-tag-follow-help]//a[@href="/inbox?scope=for_you"]'));
+                    self::assertCount((int) ($expanded && $community), $dom->query('//*[@data-tag-follow-help]//a[@href="/feed"]'));
+                }
+            }
+        }
+    }
+
     public function test_guest_discovery_member_follow_draft_retry_and_return_to_filtered_list(): void
     {
         $owner = $this->makeAdmin();

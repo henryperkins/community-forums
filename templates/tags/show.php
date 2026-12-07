@@ -19,20 +19,25 @@ $this->section('route', 'tag');
             </form>
         </div>
         <?php endif; ?>
-        <?= $this->partial('partials/discussion_create', ['href' => $compose_href]) ?>
     </div>
 <?php $this->stop(); endif; ?>
 <div class="read-main read-pad tag-view discussion-view">
-    <?php if ($current_user === null || !empty($tag['description']) || !empty($expanded_feeds)): ?>
     <header class="board-header">
         <?php if ($current_user === null): ?>
             <p class="breadcrumb"><a href="/tags">Tags</a></p>
             <div class="discussion-heading"><h1><?= $e($tag['name']) ?></h1><?= $this->partial('partials/discussion_create', ['href' => $compose_href]) ?></div>
+        <?php else: ?>
+            <?= $this->partial('partials/discussion_create', ['href' => $compose_href]) ?>
         <?php endif; ?>
         <?php if (!empty($tag['description'])): ?><p class="muted"><?= $e($tag['description']) ?></p><?php endif; ?>
-        <?php if ($current_user !== null && $expanded_feeds): ?><p class="muted">Shows topics in <a href="/inbox?scope=for_you">For You</a> and activity in <a href="/feed">Following</a>.</p><?php endif; ?>
+        <?php if ($current_user !== null && $expanded_feeds): ?>
+            <p class="muted" data-tag-follow-help>
+                Following this tag adds it to Followed tags in your navigation.
+                <?php if (!empty($features['engagement'])): ?>See its topics in <a href="/inbox?scope=for_you">For You</a>.<?php endif; ?>
+                <?php if (!empty($features['community'])): ?>See its activity in <a href="/feed">Following</a>.<?php endif; ?>
+            </p>
+        <?php endif; ?>
     </header>
-    <?php endif; ?>
 
     <?= $this->partial('partials/discussion_list', $listing) ?>
 </div>

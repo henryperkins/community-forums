@@ -728,7 +728,6 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     margin: 0; min-inline-size: 0; color: var(--text-strong);
     font-size: clamp(var(--text-title), 3vw, var(--text-display-lg)); font-weight: var(--weight-bold); overflow-wrap: anywhere;
 }
-.tag-toolbar { flex-wrap: wrap; }
 .discussion-create, .discussion-chip, .discussion-return, .discussion-control > summary {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: 44px;
 }
