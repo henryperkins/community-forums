@@ -1,10 +1,10 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php
 /**
- * One topic row, three presentations (first drawn in the retired Imladris thread-row card).
+ * Shared topic row presentations.
  *
  *   t                 array   the topic, joined with its board, its author and the viewer's state
- *   presentation      'default' a topic list inside a page (tags)
+ *   presentation      'default' a topic list inside a page
  *                     'discussion' cross-board discovery and tag lists
  *                     'board'   the canonical index at /c/{slug}; activity sits in a right-hand rail
  *                     'inbox'   the personal queue at /inbox; selection, a star toggle and a row menu are slots

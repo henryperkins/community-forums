@@ -393,7 +393,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         );
     }
 
-    public function test_tag_route_keeps_the_default_shared_thread_row_contract(): void
+    public function test_tag_and_filtered_discussions_share_subject_rows_and_keep_their_own_return_links(): void
     {
         $member = $this->makeUser(['username' => 'board_identity_tag_member']);
         $board = $this->makeBoard($this->makeCategory('Shared rows'), ['slug' => 'shared-row-board']);
@@ -403,13 +403,16 @@ final class AppBoardIdentityDesignTest extends TestCase
         $tags->setForThread((int) $thread['thread_id'], [$tagId], (int) $member['id']);
         $this->actingAs($member);
 
-        $response = $this->get('/tags/shared-row');
-        $body = $response->body();
-
-        $this->assertStatus(200, $response);
-        self::assertStringContainsString('class="thread-row', $body);
-        self::assertStringContainsString('<a class="thread-title"', $body);
-        self::assertStringNotContainsString('thread-row-board', $body);
+        foreach (['/tags/shared-row' => [], '/discussions' => ['tag' => 'shared-row']] as $path => $query) {
+            $response = $this->get($path, $query);
+            $this->assertStatus(200, $response);
+            $body = $response->body();
+            $origin = $path . ($query ? '?' . http_build_query($query) : '');
+            $href = '/t/' . $thread['thread_id'] . '-' . $thread['slug'] . '?' . http_build_query(['return' => $origin]);
+            self::assertSame(1, substr_count($body, 'data-discussion-id="' . $thread['thread_id'] . '"'));
+            self::assertStringContainsString('href="' . $href . '">Shared row topic</a>', $body);
+            self::assertStringNotContainsString('thread-row-board', $body);
+        }
     }
 
     /** @param array<string,bool> $flags */

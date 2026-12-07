@@ -110,7 +110,7 @@ final class AppAvatarDisplayTest extends TestCase
         $this->assertDontSeeText($preview, '/media/9002');
     }
 
-    public function test_topic_rows_show_the_starters_avatar_on_the_board_the_tag_and_the_inbox(): void
+    public function test_board_and_inbox_rows_show_the_starter_and_discovery_rows_show_the_subject(): void
     {
         $board = $this->makeBoard($this->makeCategory(), ['slug' => 'avatar-rows']);
         $this->db->run('UPDATE boards SET tags_enabled = 1 WHERE id = ?', [(int) $board['id']]);
@@ -126,7 +126,6 @@ final class AppAvatarDisplayTest extends TestCase
 
         $pages = [
             'board' => ['/c/' . $board['slug'], []],
-            'tag' => ['/tags/avatar-rows', []],
             'inbox' => ['/inbox', ['scope' => 'starred', 'order' => 'active']],
         ];
         foreach ($pages as $surface => [$path, $query]) {
@@ -134,6 +133,15 @@ final class AppAvatarDisplayTest extends TestCase
             $this->assertStatus(200, $res);
             $rows = $this->xpath($res)->query('//li[contains(concat(" ", @class, " "), " thread-row ")]/' . self::avatar('/media/9003'));
             self::assertSame(1, $rows->length, "The {$surface} row draws the starter's avatar.");
+        }
+
+        foreach (['/tags/avatar-rows', '/discussions'] as $path) {
+            $res = $this->get($path);
+            $this->assertStatus(200, $res);
+            $xp = $this->xpath($res);
+            $row = '//li[@data-discussion-id="' . $t['thread_id'] . '"]';
+            self::assertSame(1, $xp->query($row . '//a[@href="/tags/avatar-rows"]')->length);
+            self::assertSame(0, $xp->query($row . '//' . self::avatar('/media/9003'))->length);
         }
 
         $preview = $this->xpath($this->get('/inbox/preview/' . $t['thread_id']));
