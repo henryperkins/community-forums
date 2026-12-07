@@ -19,12 +19,14 @@ async function prepareTag(page: Page, slug: string, name: string, visibility: st
     await add.getByLabel('Name', { exact: true }).fill(name);
     await add.getByLabel('Slug', { exact: true }).fill(slug);
     await add.getByRole('button', { name: 'Add tag' }).click();
+    await expect(page.getByText('Tag created.', { exact: true })).toBeVisible();
     await page.goto(filtered);
   }
   const update = tag.locator('.content-tag-update');
   await update.getByLabel('Tag visibility').selectOption(visibility);
   await update.getByLabel('Enabled').setChecked(enabled);
   await update.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Tag updated.', { exact: true })).toBeVisible();
 }
 
 test.use({
@@ -60,6 +62,7 @@ test('operator manages aliases with the keyboard and keeps the filtered form on 
   await openAliases();
   if (await remove.count()) {
     await remove.click();
+    await expect(page.getByText('Alias removed.', { exact: true })).toBeVisible();
     await openAliases();
   }
   await page.keyboard.press('Tab');
@@ -68,6 +71,7 @@ test('operator manages aliases with the keyboard and keeps the filtered form on 
   await field.press('Tab');
   await expect(add).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(page.getByText('Alias added.', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(url => url.pathname === catalog && url.searchParams.get('q') === canonical);
   const guest = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin, javaScriptEnabled: false });
   const publicTab = await guest.newPage();
@@ -106,6 +110,7 @@ test('operator manages aliases with the keyboard and keeps the filtered form on 
   }
   await remove.focus();
   await page.keyboard.press('Enter');
+  await expect(page.getByText('Alias removed.', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(url => url.pathname === catalog && url.searchParams.get('sort') === 'name');
   await openAliases();
   await expect(remove).toHaveCount(0);

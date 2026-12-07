@@ -11,6 +11,8 @@ At 390 CSS pixels with JavaScript disabled, a guest opened Accessibility from a 
 
 ## Browser checks
 
+The combined release refined the alias controls and catalogue search spacing. [Updated admin screenshot and qualification](../release-2/README.md)
+
 - Three member and guest cases passed in Chromium and in WebKit. They exercise the native phone journey, aliases and URL normalization, individual removal, and the five-filter limit. The board subject links and title remain independently operable on a phone. [Member and guest cases](../../../tests/browser/tag-discovery.spec.ts)
 - The keyboard-only admin case passed in each engine at 1280 × 860 with JavaScript disabled. It checks alias creation, collisions, form recovery and removal. A guest who has already followed the alias sees a 404 immediately after removal. [Admin case](../../../tests/browser/tag-synonyms.spec.ts)
 - All 13 Release 1 tag-first browser cases passed in Chromium, including draft recovery, followed tags, phone touch targets, forced colors and keyboard focus. [Release 1 cases](../../../tests/browser/tag-first.spec.ts)

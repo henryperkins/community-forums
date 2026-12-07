@@ -6,7 +6,7 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 
 - Follow subject links from a board, narrow Discussions by up to five tags, and search topic titles and replies within that intersection. Related tags show how many matching topics the viewer can see. New topic carries the chosen tags into the composer.
 - Operators can add and remove tag aliases in the catalogue. Tag merges record the operator, source, destination and number of assignments in the moderation log. [Release 2 decisions](docs/adr/0062-multi-tag-discovery.md) · [Verification and screenshots](docs/evidence/tag-discovery-r2/README.md)
-- On desktop, open New in the global header. On phones, use the plus beside the page heading or breadcrumb. Messages keeps Send in view at 320 px with Large text and JavaScript disabled. [Header decision](docs/adr/0063-responsive-create-control.md) · [Browser evidence](docs/evidence/compact-header-r2/README.md)
+- On desktop, open New in the global header. On phones, use the plus beside the page heading or breadcrumb. Messages keeps Send in view at 320 px with Large text and JavaScript disabled. [Header decision](docs/adr/0063-responsive-create-control.md) · [Combined release checks](docs/evidence/release-2/README.md)
 
 ## [2026-12-07] - Tag-first Discussions
 

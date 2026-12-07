@@ -155,6 +155,7 @@ test.describe('320 px with Large text', () => {
     await page.locator('[name=theme][value=dark]').check({ force: true });
     await page.locator('[name=font_size]').selectOption('large');
     await page.getByRole('button', { name: 'Save appearance' }).click();
+    await expect(page.getByText('Your appearance settings were saved.', { exact: true })).toBeVisible();
     await page.goto('/c/general');
     await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
     const longLink = page.locator('.board-topic-tags a[href="/tags/long-navigation-subject"]');
