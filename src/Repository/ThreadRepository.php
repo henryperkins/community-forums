@@ -35,8 +35,11 @@ final class ThreadRepository
         $pages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($requestedPage, $pages));
         $order = $sort === 'newest' ? 't.created_at' : 't.last_post_at';
-        $rows = $this->db->fetchAll("SELECT t.*, b.name AS board_name, b.slug AS board_slug,
-            b.tags_enabled AS board_tags_enabled, ($solved) AS is_solved" . $from .
+        $workflowStatus = $workflow ? 't.status' : "'open'";
+        $rows = $this->db->fetchAll("SELECT t.id, t.title, t.slug, t.is_locked, t.is_pinned,
+            t.created_at, t.last_post_at, t.reply_count, b.name AS board_name,
+            b.slug AS board_slug, b.tags_enabled AS board_tags_enabled,
+            CASE WHEN $solved THEN 'solved' ELSE $workflowStatus END AS status" . $from .
             " ORDER BY $order DESC, t.id DESC LIMIT " . $perPage . ' OFFSET ' . (($page - 1) * $perPage), $params);
         return [
             'threads' => $rows, 'page' => $page, 'pages' => $pages,

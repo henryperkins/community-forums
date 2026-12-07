@@ -112,6 +112,7 @@ final class AppTopicRowConsolidationTest extends TestCase
 
         $surfaces = [
             'list' => $this->get('/tags/row-facts')->body(),
+            'discussions' => $this->get('/discussions')->body(),
             'index' => $this->get('/c/row-facts')->body(),
             'queue' => $this->get('/inbox', ['scope' => 'starred', 'order' => 'active'])->body(),
         ];

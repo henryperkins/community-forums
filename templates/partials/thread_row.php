@@ -57,7 +57,7 @@ if ($presentation === 'discussion'): ?>
 <li class="discussion-row" data-discussion-id="<?= $threadId ?>">
     <div class="discussion-subject">
         <a class="discussion-title" id="discussion-<?= $threadId ?>" href="<?= $e($topicUrl . '?' . http_build_query(['return' => $return_to])) ?>"><?= $e($title) ?></a>
-        <?php if (!empty($t['is_solved'])): ?><span class="chip chip-solved">Solved</span><?php endif; ?>
+        <?php if ($statusChip !== null): ?><span class="chip <?= $e($statusChip[0]) ?>"><?= $e($statusChip[1]) ?></span><?php endif; ?>
         <?php if ($locked): ?><span class="chip chip-locked">Locked</span><?php endif; ?>
         <?php if ($pinned): ?><span class="chip chip-pinned">Pinned</span><?php endif; ?>
         <?php if ($show_board || $tags): ?>
@@ -71,7 +71,7 @@ if ($presentation === 'discussion'): ?>
         <?php endif; ?>
     </div>
     <span class="discussion-replies"><?= $replyCount ?> <span><?= $replyNoun ?></span></span>
-    <time class="discussion-activity" datetime="<?= $e(iso_datetime($activityAt)) ?>" title="<?= $e(human_datetime($activityAt)) ?>"><span class="sr-only">Last activity </span><?= $e(relative_datetime($activityAt)) ?></time>
+    <span class="discussion-activity"><span class="sr-only">Last activity </span><time datetime="<?= $e(iso_datetime($activityAt)) ?>" title="<?= $e(human_datetime($activityAt)) ?>"><?= $e(relative_datetime($activityAt)) ?></time></span>
 </li>
 <?php return; endif;
 $rowClasses = 'thread-row' . ($presentation === 'default' ? '' : ' thread-row-' . $presentation);
