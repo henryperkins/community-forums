@@ -1625,7 +1625,13 @@
             if (!helpDialog.open) { helpDialog.show(); }
             helpClose.focus();
         });
-        helpClose.addEventListener('click', function () { helpDialog.close(); });
+        var dismissHelp = function () {
+            helpDialog.close();
+            // WebKit may restore the main skip destination when the menu that
+            // opened Help is already closed. Return to its visible summary.
+            helpReturn.focus();
+        };
+        helpClose.addEventListener('click', dismissHelp);
         helpDialog.addEventListener('close', function () {
             // The close event is queued: preserve focus if the user has already
             // moved to another control before it arrives.
@@ -1635,7 +1641,7 @@
             }
         });
         helpDialog.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') { event.preventDefault(); helpDialog.close(); }
+            if (event.key === 'Escape') { event.preventDefault(); dismissHelp(); }
         });
     }
 

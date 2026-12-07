@@ -247,11 +247,13 @@ test('long topic and board breadcrumbs wrap inside the shared row for guests and
             await page.goto(route);
             await appearance(page, theme, large);
             const crumb = page.locator('[data-subheader] .breadcrumb');
-            await expect(crumb).toContainText(board.name);
+            const boardName = crumb.locator('.breadcrumb-board, [aria-current="page"]');
+            await expect(boardName).toBeVisible();
+            await expect(boardName).toContainText(board.name);
             const bounds = await crumb.evaluate(el => {
               const leading = el.closest('.forum-subheader-leading')!.getBoundingClientRect();
               return { leading: { left: leading.left, right: leading.right },
-                children: Array.from(el.children).map(child => ({ left: child.getBoundingClientRect().left, right: child.getBoundingClientRect().right, width: child.clientWidth, scrollWidth: child.scrollWidth })),
+                children: Array.from(el.children).filter(child => child.getClientRects().length > 0).map(child => ({ left: child.getBoundingClientRect().left, right: child.getBoundingClientRect().right, width: child.clientWidth, scrollWidth: child.scrollWidth })),
                 pageWidth: document.documentElement.scrollWidth, viewportWidth: document.documentElement.clientWidth };
             });
             for (const child of bounds.children) {

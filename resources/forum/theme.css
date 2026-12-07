@@ -136,6 +136,29 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 }
 .forum-page-title { font-size: 1rem; font-weight: 600; }
 
+/* Native rooms share the viewport with the actual heading, including wrapped
+   Messages text. The conversation keeps its readable message-history floor. */
+@media (width > 860px) and (scripting: none) {
+    .main:has(> :is(.dm-shell, .inbox-shell)) {
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - var(--topbar-h));
+    }
+    .main > :is(.dm-shell, .inbox-shell) { flex: 1; height: auto; min-height: 0; }
+    .main > .dm-shell[data-dm-conversation] { flex: 1 0 auto; min-height: 0; }
+}
+@media (max-width: 860px) and (scripting: none) {
+    /* Contain the rail's screen-reader labels inside its scroll area. Let it
+       give up height when the conversation composer needs an additional line. */
+    .app-shell:has(> .main > :is(.dm-shell, .inbox-shell)) > .board-rail {
+        position: relative;
+        inset: auto;
+        flex-shrink: 1;
+        min-height: 44px;
+    }
+    .main:has(> .dm-shell[data-dm-conversation]) { min-height: min-content; }
+}
+
 /* Board directory: labels above descriptions, with quiet topic previews. */
 .board-index[data-directory-pane="boards"] { width: 100%; max-width: none; padding: 1.5rem 2rem 3rem; }
 .forum-directory { max-inline-size: 1120px; margin-inline: auto; }

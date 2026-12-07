@@ -147,7 +147,16 @@ async function contract(page: Page, route: string, width: number, theme: string,
                 await expect(trigger.locator('.icon').last()).toBeHidden();
             if (route === '/inbox') {
                 const firstRow = page.locator('.forum-bar :is(.nav-toggle, .forum-bar-brand, .forum-bar-search, .forum-bar-bell, .identity-menu > summary):visible');
-                await expect(firstRow).toHaveCount(5);
+                await expect(firstRow).toHaveCount(javaScriptEnabled ? 5 : 4);
+                if (!javaScriptEnabled) {
+                    // The native rail is stacked above the page, so it has no drawer opener.
+                    await expect(page.locator('.forum-bar .nav-toggle:visible')).toHaveCount(0);
+                    await expect(page.locator('#sidebar-nav')).toBeVisible();
+                    const rail = (await page.locator('#sidebar-nav').boundingBox())!;
+                    const subheader = (await row.boundingBox())!;
+                    expect(rail.height).toBeGreaterThanOrEqual(44);
+                    expect(rail.y + rail.height).toBeLessThanOrEqual(subheader.y + 1);
+                }
                 const positions = await firstRow.evaluateAll(controls => controls.map(el => el.getBoundingClientRect().toJSON()));
                 for (const [index, control] of positions.entries()) {
                     expect(control.height).toBeGreaterThanOrEqual(44);
@@ -312,7 +321,9 @@ test('keyboard creation, shared menu dismissal and Messages focus/draft recovery
     await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
     await expect(page.locator('[data-dm-compose]')).toBeHidden();
     await page.goto('/messages');
-    expect((await new AxeBuilder({ page }).include('[data-subheader]').analyze()).violations).toEqual([]);
+    await page.locator('[data-create-trigger]:visible').click();
+    await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
+    expect((await new AxeBuilder({ page }).include('.forum-bar').include('[data-subheader]').analyze()).violations).toEqual([]);
 });
 test('classic scrollbar and Large text fit 320px', async ({ page }, info) => { test.skip(info.project.name !== 'desktop'); await member(page); memberAppearance('dark', true); await page.setViewportSize({ width: 320, height: 844 }); await contract(page, '/inbox', 320, 'dark', true, true); await capture(page, 'classic-scrollbar-320-dark-large-js', info.project.name); });
 for (const javaScriptEnabled of [true, false])

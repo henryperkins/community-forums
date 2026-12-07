@@ -65,18 +65,23 @@ async function largeAppearance(page: Page, theme: string) {
   await page.goto('/settings/appearance');
   await page.locator(`input[name="theme"][value="${theme}"]`).check({ force: true });
   await page.locator('select[name="font_size"]').selectOption('large');
+  const saved = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/settings/appearance');
   await page.getByRole('button', { name: 'Save appearance' }).click();
-  await page.waitForURL(/\/settings\/appearance/);
+  expect([302, 303]).toContain((await saved).status());
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
 }
 
 async function expectTarget(target: Locator) {
   await expect(target).toBeVisible();
   const box = (await target.boundingBox())!;
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width, target.toString()).toBeGreaterThanOrEqual(44);
+  expect(box.height, target.toString()).toBeGreaterThanOrEqual(44);
 }
 
 async function expectLongContext(page: Page, action: Locator) {
+  await page.waitForLoadState('load');
+  await page.evaluate(() => document.fonts.ready);
   const row = page.locator('[data-subheader]');
   await expect(row).toHaveCount(1);
   await expect(page.locator('main h1')).toHaveCount(1);
@@ -139,7 +144,7 @@ for (const javaScriptEnabled of [true, false]) {
       await login(page);
       for (const theme of ['light', 'dark']) {
         await largeAppearance(page, theme);
-        for (const width of info.project.name === 'mobile' ? [320, 390, 860] : [861, 1440]) {
+        for (const width of info.project.name === 'mobile' ? [320, 390, 860] : [320, 390, 861, 1440]) {
           await page.setViewportSize({ width, height: 844 });
           await page.goto(TAG_PATH);
           await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
@@ -187,7 +192,7 @@ for (const javaScriptEnabled of [true, false]) {
       await login(page);
       for (const theme of ['light', 'dark']) {
         await largeAppearance(page, theme);
-        for (const width of info.project.name === 'mobile' ? [320, 390, 860] : [861, 1440]) {
+        for (const width of info.project.name === 'mobile' ? [320, 390, 860] : [320, 390, 861, 1440]) {
           await page.setViewportSize({ width, height: 844 });
           await page.goto(`/feeds/saved/${fixture.feed}`);
           await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
