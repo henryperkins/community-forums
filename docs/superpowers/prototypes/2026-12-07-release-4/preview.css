@@ -1,0 +1,153 @@
+/* Design study overrides. The application candidate assigns each rule to its owning layer. */
+:root {
+    --subject-dot-size: var(--space-3);
+    --subject-dot-radius: 3px;
+    --subject-pill-block: .125rem;
+}
+
+.subject-entry,
+.subject-shortcuts {
+    display: none;
+}
+
+.subject-title .primary-tag-dot {
+    display: inline-block;
+    margin-inline-end: var(--space-2);
+    inline-size: var(--subject-dot-size);
+    block-size: var(--subject-dot-size);
+    border-radius: var(--subject-dot-radius);
+    vertical-align: .08em;
+}
+
+#first-primary-tag {
+    scroll-margin-block-start: calc(var(--topbar-h) + 3em);
+}
+
+.discussion-list {
+    background: var(--surface-raised);
+}
+
+.discussion-replies,
+.discussion-activity {
+    align-self: center;
+}
+
+.discussion-list .discussion-tag[data-tag-kind="primary"] {
+    border: 0;
+    padding: 0;
+    background: transparent;
+}
+
+.subject-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-inline-size: 100%;
+    padding: var(--subject-pill-block) var(--space-2);
+    border: 1px solid var(--tag-border);
+    border-radius: var(--radius-sm);
+    background: var(--tag-fill);
+    color: var(--tag-ink);
+}
+
+.discussion-tag:hover .subject-pill {
+    border-color: var(--tag-ink);
+}
+
+@media (max-width: 767px) {
+    .discussion-row {
+        column-gap: var(--space-2);
+    }
+
+    .discussion-activity {
+        border-inline-start: 1px solid var(--border-hair);
+        padding-inline-start: var(--space-2);
+    }
+}
+
+@media (max-width: 860px) {
+    .subject-entry,
+    .subject-shortcuts a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--control-min-size);
+        overflow-wrap: anywhere;
+        color: var(--accent);
+    }
+
+    .subject-entry {
+        font-weight: var(--weight-semibold);
+        text-decoration: underline;
+    }
+
+    .subject-shortcuts {
+        display: block;
+        margin-block: var(--space-3);
+        padding: var(--space-2) var(--space-3);
+        background: var(--surface-soft);
+        border-block: 1px solid var(--border-hair);
+    }
+
+    .subject-shortcuts > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+
+    .subject-shortcuts h2 {
+        margin: 0;
+        font: var(--weight-semibold) var(--text-size-body)/1.45 var(--font-ui);
+    }
+
+    .subject-shortcuts > div > a {
+        font-size: max(var(--text-floor), var(--text-meta));
+        text-decoration: underline;
+    }
+
+    .subject-shortcuts ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-3);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .subject-shortcuts li {
+        min-inline-size: 0;
+        max-inline-size: 100%;
+    }
+
+    .subject-shortcuts li a {
+        gap: var(--space-2);
+        min-inline-size: var(--control-min-size);
+        max-inline-size: 100%;
+        font-size: max(var(--text-floor), var(--text-meta));
+        font-weight: var(--weight-medium);
+        text-decoration: underline;
+        text-underline-offset: .16em;
+    }
+
+    .discussion-list .discussion-tag {
+        min-block-size: var(--control-min-size);
+    }
+}
+
+@media (forced-colors: active) {
+    .subject-shortcuts {
+        border-color: CanvasText;
+    }
+
+    .subject-shortcuts a,
+    .subject-entry {
+        color: LinkText;
+    }
+
+    .subject-pill {
+        border-color: LinkText;
+        color: LinkText;
+        background: Canvas;
+    }
+}

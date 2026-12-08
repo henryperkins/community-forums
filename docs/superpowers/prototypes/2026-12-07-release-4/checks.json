@@ -1,0 +1,158 @@
+{
+  "scope": "Local guest template prototype with synthetic data",
+  "template_revision": "5044c328598ecc4789fe6be1d044e2dee640593b",
+  "playwright": "1.61.1",
+  "coordinate_unit": "CSS pixels from viewport origin",
+  "phone_height": 844,
+  "desktop_height": 900,
+  "screenshot_engine": "chromium",
+  "source_sha256_lf": {
+    "preview.php": "3732a5056d47246d9626eb0ad8745c44da3123799e9a9cc4bd16e5735de0a1f6",
+    "preview.css": "0cc72b0f1d2d85822ab3368b90045df6fe8c3b9b7bc4bdc459d963a774df1ceb"
+  },
+  "screenshot_sha256": {
+    "boards-320-nojs-dark.png": "a64d3195105698c7e8f8fad8a69050fd07c4612c97d638fbf6acb489a546b3e8",
+    "catalogue-320-nojs-dark.png": "ffe80f1382e7aa5bdc05f59448f925024499f07a38992c1b2f41793cdcb0c760",
+    "discussions-390.png": "e07f72cd155ef6c4f944d1019357d5f549273804f4bfd49e44df92dc15afc3a5",
+    "subject-390.png": "8a4e7fa312632ebb46429fd708d893a8da6823512eaf67b33cb4ca00708386e3"
+  },
+  "verified_traversal": [
+    "Phone Boards entry to focused catalogue link via Enter and on to the Primary subject via Enter",
+    "Phone Discussions subject shortcut or desktop rail to the canonical subject",
+    "Topic and composer links carry the subject return URL",
+    "Remove active tag and restore three discussion rows",
+    "No page exceeded its viewport width"
+  ],
+  "cases": [
+    {
+      "engine": "chromium",
+      "browser": "149.0.7827.55",
+      "width": 320,
+      "javascript": false,
+      "large": true,
+      "baseline": {
+        "rail": {
+          "x": 0,
+          "y": 72,
+          "width": 310,
+          "height": 176,
+          "top": 72,
+          "bottom": 248
+        },
+        "firstPrimary": {
+          "x": 13.5,
+          "y": 409.625,
+          "width": 272,
+          "height": 47.6875,
+          "top": 409.625,
+          "bottom": 457.3125
+        },
+        "scrollTop": 0
+      },
+      "entry": {
+        "top": 307.0625,
+        "bottom": 351.0625
+      },
+      "catalogue": {
+        "headingTop": 171.984375,
+        "firstLinkTop": 210.109375,
+        "firstLinkBottom": 352.46875,
+        "focus": true
+      },
+      "firstTitleTop": 693.421875,
+      "result": "passed"
+    },
+    {
+      "engine": "chromium",
+      "browser": "149.0.7827.55",
+      "width": 390,
+      "javascript": true,
+      "large": false,
+      "entry": {
+        "top": 124.5,
+        "bottom": 168.5
+      },
+      "catalogue": {
+        "headingTop": 177.5,
+        "firstLinkTop": 211.5,
+        "firstLinkBottom": 315.875,
+        "focus": true
+      },
+      "firstTitleTop": 375,
+      "result": "passed"
+    },
+    {
+      "engine": "chromium",
+      "browser": "149.0.7827.55",
+      "width": 1440,
+      "javascript": true,
+      "large": false,
+      "result": "passed"
+    },
+    {
+      "engine": "webkit",
+      "browser": "26.5",
+      "width": 320,
+      "javascript": false,
+      "large": true,
+      "baseline": {
+        "rail": {
+          "x": 0,
+          "y": 72,
+          "width": 320,
+          "height": 176,
+          "top": 72,
+          "bottom": 248
+        },
+        "firstPrimary": {
+          "x": 13.5,
+          "y": 409.625,
+          "width": 292,
+          "height": 47.6875,
+          "top": 409.625,
+          "bottom": 457.3125
+        },
+        "scrollTop": 0
+      },
+      "entry": {
+        "top": 307.0625,
+        "bottom": 351.0625
+      },
+      "catalogue": {
+        "headingTop": 172.1875,
+        "firstLinkTop": 210.3125,
+        "firstLinkBottom": 352.671875,
+        "focus": true
+      },
+      "firstTitleTop": 656.9921875,
+      "result": "passed"
+    },
+    {
+      "engine": "webkit",
+      "browser": "26.5",
+      "width": 390,
+      "javascript": true,
+      "large": false,
+      "entry": {
+        "top": 124.5,
+        "bottom": 168.5
+      },
+      "catalogue": {
+        "headingTop": 177.5,
+        "firstLinkTop": 211.5,
+        "firstLinkBottom": 315.875,
+        "focus": true
+      },
+      "firstTitleTop": 375.3984375,
+      "result": "passed"
+    },
+    {
+      "engine": "webkit",
+      "browser": "26.5",
+      "width": 1440,
+      "javascript": true,
+      "large": false,
+      "result": "passed"
+    }
+  ]
+}
