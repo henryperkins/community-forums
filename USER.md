@@ -264,6 +264,14 @@ tags are Secondary) and retains exact/prefix match priority on search.
 Discussion rows, board rows and topic headers order Primary subjects ahead of
 alphabetical Secondary subjects using an accessible eight-tone palette.
 
+At 860 px and narrower, **Browse by subject** follows the welcome heading on
+Boards. It opens the catalogue at the first curated Primary tag. Press Enter
+on that link to open the subject. On the first page of **Latest activity** in
+unfiltered Discussions, the same heading offers up to three Primary subjects
+and **All tags**. Choosing a subject opens its page. Filtering still combines
+tags. Open a matching topic and use **Back to tag** to return to its row.
+These links work with the drawer closed and with JavaScript disabled.
+
 **On a board page**, the member also controls their own read state directly:
 
 - The **gutter marker** on each row toggles that topic between read and unread

@@ -128,8 +128,12 @@ use system colors for the pill and dot borders and keep the keyboard focus
 outline visible.
 
 Allow long subject names to wrap within their links at Large text. On phones,
-keep rail links, catalogue links and board-row subject links at least 44 by
-44 CSS pixels. [Palette source](resources/forum/tokens.css) · [Browser examples](docs/evidence/tag-taxonomy-r4/README.md)
+keep rail links, catalogue links, subject shortcuts and row tag links at least
+44 by 44 CSS pixels. A discussion row paints its Primary pill inside the
+larger link target. Secondary links are underlined. The title leads each
+row, with replies and activity together below it through 767 px and aligned
+in columns from 768 px. Primary subject headings carry a dot in both the
+guest page and member context bar. [Palette source](resources/forum/tokens.css) · [Phone examples](docs/evidence/release-4-discovery/README.md)
 
 ## Layout and components
 
@@ -174,8 +178,10 @@ the assembled interface.
    The generator wraps these in `forum.components` in `forum-base.css`.
 2. The ordered sources in `resources/forum/application/` generate
    `public/assets/app.css`, which holds feature layout in the `application` layer.
-3. `resources/forum/tokens.css` and `resources/forum/theme.css` generate the
-   unlayered `forum-theme.css`, which owns the active presentation.
+3. The builder assembles `tokens.css`, `theme.css` and `discovery.css` from
+   `resources/forum/` into the unlayered `forum-theme.css`. Both dark modes
+   include the same private tag palette from `tag-tones-dark.css`. Discovery
+   grid layout and the phone navigation breakpoint live in `application/discovery.css`.
 4. Editor styles, declarative theme packages and operator branding retain their
    existing later precedence and validation rules.
 

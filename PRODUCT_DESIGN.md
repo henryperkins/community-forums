@@ -132,6 +132,14 @@ board rail. The centre and optional reading pane belong to the current route:
 
 Below 1280px the Inbox split-pane preview yields to the queue. On screens ≤860px the board rail becomes a slide-in drawer and the active surface becomes one column. The top bar places its primary route links on a second row so their labels remain visible beside the persistent controls. Canonical links and forms remain complete with JavaScript disabled.
 
+At 860 px and below, the Boards introduction links to the first Primary
+subject in the public catalogue (`/tags#first-primary-tag`). The first page
+of unfiltered Latest activity in Discussions offers up to three curated
+subjects and the full catalogue. Both use the rail’s ordered, request-local
+public subjects and appear as soon as one qualifies. A subject’s link opens
+its canonical page, and the topic’s return link restores focus to its list
+row. Boards is the default signed-out home. [Release 4 scope](docs/superpowers/specs/2026-12-07-release-4-discovery-and-css-modernization.md)
+
 ### 5.3 URL structure (server-rendered, SEO-friendly)
 
 Even though the UI feels like a single-page app, every view has a real, shareable, crawlable URL rendered by the server. JavaScript enhances navigation but is not required.

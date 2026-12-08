@@ -2,6 +2,11 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Release 4 phone discovery
+
+- Boards links directly to the first curated Primary subject on phones. Unfiltered Discussions offers up to three subjects and **All tags**. The links work with JavaScript off. Boards remains the default public home.
+- Primary subject pages show a tone dot. Discussion rows pair compact subject pills with full-size touch targets and keep replies and activity aligned as the viewport grows. [Candidate evidence](docs/evidence/release-4-discovery/README.md)
+
 ## [2026-12-08] - Optional public home
 
 - Operators can choose Boards or Discussions as the signed-out landing page in General settings. Boards is the default, and the Boards links always open the directory. Sign-in still returns members to the requested page or their Inbox. [Operator steps](docs/runbooks/phase4-tags-feeds-reputation.md#choose-the-public-home) · [Browser evidence](docs/evidence/public-home/README.md)

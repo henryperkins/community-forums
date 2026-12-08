@@ -18,6 +18,7 @@ use App\Support\TagTaxonomy;
 
 const TAXONOMY_RESTORE_KEY = 'e2e_tag_taxonomy_restore';
 const TAXONOMY_TONES_KEY = 'e2e_tag_taxonomy_tones';
+const DISCOVERY_BRAND_KEY = 'e2e_discovery_brand_restore';
 
 $action = $argv[1] ?? 'setup';
 // Reuse the guarded browser database, member and public discussion fixtures on setup.
@@ -72,7 +73,9 @@ if ($action === 'setup') {
         $settings->set('brand_version', bin2hex(random_bytes(8)));
 
         $reader = $users->findByUsername('tagreader');
+        $readerPrefs = null;
         if ($reader !== null) {
+            $readerPrefs = $db->fetch('SELECT prefs, updated_at FROM user_preferences WHERE user_id = ?', [(int) $reader['id']]);
             $db->run("DELETE FROM follows WHERE user_id = ? AND target_type = 'tag'", [(int) $reader['id']]);
             (new UserPreferenceRepository($db))->merge((int) $reader['id'], ['theme' => 'system', 'font_size' => 'medium']);
         }
@@ -120,7 +123,16 @@ if ($action === 'setup') {
         }
         // Keep the original state across separate PHP processes and interrupted/repeated setup.
         if (!$settings->has(TAXONOMY_RESTORE_KEY)) {
-            $settings->set(TAXONOMY_RESTORE_KEY, ['tags' => $originalTags, 'topic' => $topicId, 'added' => $addedTagIds]);
+            // The long-label topic also exercises the independent, underlined Secondary link.
+            $longTopic = (int) $db->fetchValue("SELECT id FROM threads WHERE title = 'Share your favourite keyboard shortcuts' ORDER BY id LIMIT 1");
+            $secondary = (int) $db->fetchValue("SELECT id FROM tags WHERE slug = 'switches'");
+            $added = $db->run('INSERT IGNORE INTO thread_tags (thread_id, tag_id, added_by, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())',
+                [$longTopic, $secondary, $adminId]);
+            $settings->set(TAXONOMY_RESTORE_KEY, [
+                'tags' => $originalTags, 'topic' => $topicId, 'added' => $addedTagIds,
+                'readerId' => $reader['id'] ?? null, 'readerPrefs' => $readerPrefs,
+                'longTopicTag' => $added->rowCount() === 1 ? [$longTopic, $secondary] : null,
+            ]);
         }
     });
 } elseif ($action === 'all-tones') {
@@ -148,6 +160,18 @@ if ($action === 'setup') {
     });
 } elseif ($action === 'clear-tones') {
     $db->transaction(fn () => clearToneSamples($db));
+} elseif ($action === 'discovery-brand') {
+    $db->transaction(function () use ($db): void {
+        $settings = new SettingRepository($db);
+        if (!$settings->has(DISCOVERY_BRAND_KEY)) {
+            $settings->set(DISCOVERY_BRAND_KEY, $db->fetchAll(
+                "SELECT `key`, `value`, updated_at FROM settings WHERE `key` IN ('brand_color_primary_light', 'brand_color_primary_dark')",
+            ));
+        }
+        $settings->set('brand_color_primary_light', '#154c79');
+        $settings->set('brand_color_primary_dark', '#9ddcff');
+        $settings->set('brand_version', bin2hex(random_bytes(8)));
+    });
 } elseif ($action === 'activate-package') {
     $uid = $argv[2] ?? '';
     $themes = new PackageThemeRepository($db);
@@ -195,6 +219,13 @@ if ($action === 'setup') {
     $db->transaction(function () use ($db): void {
         (new PackageThemeRepository($db))->setState(null, null, null);
         (new SettingRepository($db))->set('brand_version', bin2hex(random_bytes(8)));
+        $brand = (new SettingRepository($db))->get(DISCOVERY_BRAND_KEY);
+        if ($brand !== null) {
+            $db->run("DELETE FROM settings WHERE `key` IN ('brand_color_primary_light', 'brand_color_primary_dark', ?)", [DISCOVERY_BRAND_KEY]);
+            foreach ($brand as $row) {
+                $db->run('INSERT INTO settings (`key`, `value`, updated_at) VALUES (?, ?, ?)', [$row['key'], $row['value'], $row['updated_at']]);
+            }
+        }
         clearToneSamples($db);
         $db->run("DELETE FROM tags WHERE slug IN ('curation-zero-tag', 'curation-invalid-tag')");
         $original = (new SettingRepository($db))->get(TAXONOMY_RESTORE_KEY);
@@ -204,6 +235,17 @@ if ($action === 'setup') {
             }
             foreach ($original['added'] as $tagId) {
                 $db->run('DELETE FROM thread_tags WHERE thread_id = ? AND tag_id = ?', [$original['topic'], $tagId]);
+            }
+            if (isset($original['longTopicTag'])) {
+                $db->run('DELETE FROM thread_tags WHERE thread_id = ? AND tag_id = ?', $original['longTopicTag']);
+            }
+            if (isset($original['readerId'])) {
+                $db->run('DELETE FROM user_preferences WHERE user_id = ?', [$original['readerId']]);
+                if ($original['readerPrefs'] !== null) {
+                    $db->run('INSERT INTO user_preferences (user_id, prefs, updated_at) VALUES (?, ?, ?)', [
+                        $original['readerId'], $original['readerPrefs']['prefs'], $original['readerPrefs']['updated_at'],
+                    ]);
+                }
             }
             $db->run('DELETE FROM settings WHERE `key` = ?', [TAXONOMY_RESTORE_KEY]);
         }

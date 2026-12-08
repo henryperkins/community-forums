@@ -69,6 +69,9 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
                 <p class="forum-directory__tagline"><?= $e($welcomeTagline) ?></p>
                 <?php endif; ?>
                 <h1><?= $e($welcomeHeading) ?></h1>
+                <?php if (is_callable($primary_tags ?? null) && $primary_tags() !== []): ?>
+                <a class="subject-entry" href="/tags#first-primary-tag">Browse by subject</a>
+                <?php endif; ?>
                 <?php foreach ($welcomeIntro as $i => $paragraph): ?>
                 <p><?= $e($paragraph) ?><?php if ($i === $welcomeLast): ?> Follow your topics in the <a href="/inbox">inbox</a>.<?php endif; ?></p>
                 <?php endforeach; ?>

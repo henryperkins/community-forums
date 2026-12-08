@@ -18,6 +18,11 @@ Both entry points use the existing request-local `primary_tags` result, already 
 
 ## Phone prototype
 
+The prototype below runs against the templates in the scope commit
+`33c91a82`. Use that revision to reproduce the historical baseline and
+proposal. The [application evidence](../../evidence/release-4-discovery/README.md)
+exercises the real routes and database on the implementation branch.
+
 A local study rendered the baseline PHP templates with one synthetic public board, three Primary tags, two Secondary tags and three topics. It tested the proposed markup and CSS without a database. Each engine ran at 320 × 844 in system dark with Large text and scripting disabled, 390 × 844 in light with scripting enabled, and 1440 × 900 with the desktop rail. Chromium and WebKit both completed all three layouts. [Measurements and capture hashes](../prototypes/2026-12-07-release-4/checks.json)
 
 | Question | Observed result |

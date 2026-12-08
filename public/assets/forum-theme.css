@@ -105,6 +105,12 @@
     --surface-staff: #e8efff;
     --on-staff: #1e3a8a;
     /* Private Forum tag-taxonomy tones (ADR 0065); intentionally outside ThemeTokenPolicy. */
+    --tag-dot-size: var(--space-3);
+    --tag-dot-radius: 3px;
+    --tag-dot-stroke: 1.5px;
+    --tag-pill-inset: .125rem var(--space-2);
+    --tag-board-pill-inset: .0625rem .45rem;
+    --tag-topic-pill-inset: .1875rem .5625rem;
     --tag-tone-neutral-ink: #334155; --tag-tone-neutral-fill: #f1f5f9; --tag-tone-neutral-border: #64748b;
     --tag-tone-blue-ink: #1e40af; --tag-tone-blue-fill: #eff6ff; --tag-tone-blue-border: #2563eb;
     --tag-tone-indigo-ink: #3730a3; --tag-tone-indigo-fill: #eef2ff; --tag-tone-indigo-border: #4f46e5;
@@ -790,6 +796,16 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 }
 
 /* Cross-board discovery. Subject links and factual state have separate visual roles. */
+.subject-entry, .subject-shortcuts a { color: var(--accent); text-decoration: underline; text-underline-offset: .16em; }
+.subject-entry { font-weight: var(--weight-semibold); }
+.subject-shortcuts { background: var(--surface-soft); border-block: 1px solid var(--border-hair); }
+.subject-shortcuts h2 { margin: 0; font: var(--weight-semibold) var(--text-size-body)/1.45 var(--font-ui); }
+.subject-shortcuts a { font-size: max(var(--text-floor), var(--text-meta)); }
+.subject-shortcuts li a { font-weight: var(--weight-medium); }
+.discussion-list { background: var(--surface-raised); }
+@media (max-width: 767px) {
+    .discussion-activity { border-inline-start: 1px solid var(--border-hair); }
+}
 .discussion-view { max-inline-size: none; min-inline-size: 0; }
 .discussion-heading, .discussion-controls, .tag-catalogue-filter {
     display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3);
@@ -840,25 +856,17 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 }
 .discussion-chip > span { min-inline-size: 0; }
 .discussion-chip > .icon { flex: none; }
-.discussion-columns { display: none; }
 .discussion-list, .tag-catalogue-list { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--border-hair); }
-.discussion-row {
-    display: grid; grid-template-columns: auto 1fr; align-items: baseline;
-    gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-1); border-block-end: 1px solid var(--border-hair);
-}
-[data-density="compact"] .discussion-row { padding-block: var(--space-2); }
-.discussion-subject { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
+.discussion-row { border-block-end: 1px solid var(--border-hair); }
 .discussion-title { font-size: var(--text-thread); font-weight: var(--weight-bold); color: var(--text-strong); text-decoration: none; }
 .discussion-title:hover, .discussion-meta a:hover, .tag-catalogue-list a:hover strong { text-decoration: underline; }
 .discussion-title:target { scroll-margin-block-start: calc(var(--topbar-h) + var(--space-3)); }
-.discussion-meta, .discussion-tag, .followed-tags .board-rail-item {
+.followed-tags .board-rail-item {
     display: flex; align-items: center; gap: var(--space-1);
 }
 .discussion-meta {
-    flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1);
     color: var(--text-muted); font: max(var(--text-floor), var(--text-meta))/1.45 var(--font-meta);
 }
-.discussion-meta > a { min-inline-size: 0; }
 .discussion-board { color: var(--text-muted); }
 .discussion-tag { color: var(--accent); }
 .discussion-tag .icon { inline-size: 16px; block-size: 16px; flex: none; }
@@ -880,13 +888,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .tag-followed { color: var(--on-brand-subtle); background: var(--brand-subtle); padding-inline: var(--space-2); border-radius: var(--radius-sm); }
 .followed-tags .board-rail-item { gap: var(--space-2); }
 @media (min-width: 768px) {
-    .discussion-row, .discussion-columns {
-        grid-template-columns: minmax(0, 1fr) 5.5rem 6rem; align-items: center; column-gap: var(--space-3); padding-inline: var(--space-3);
-    }
-    .discussion-columns { display: grid; padding-block: var(--space-2); border-block-start: 1px solid var(--border-hair); font-weight: var(--weight-semibold); }
-    .discussion-columns > :not(:first-child), .discussion-replies, .discussion-activity { text-align: end; }
-    .discussion-subject { grid-column: auto; }
-    .discussion-replies > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .discussion-columns { border-block-start: 1px solid var(--border-hair); font-weight: var(--weight-semibold); }
 }
 @media (max-width: 767px) and (scripting: none) {
     .discussion-control[open] { flex-basis: 100%; }
@@ -940,20 +942,22 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 }
 .primary-tag-dot {
     flex: none;
-    inline-size: .75rem;
-    block-size: .75rem;
-    border-radius: 3px;
+    inline-size: var(--tag-dot-size);
+    block-size: var(--tag-dot-size);
+    border-radius: var(--tag-dot-radius);
     background: var(--tag-ink);
-    border: 1.5px solid var(--tag-fill);
+    border: var(--tag-dot-stroke) solid var(--tag-fill);
 }
 .discussion-tag[data-tag-kind="primary"] {
-    display: inline-flex; align-items: center; gap: var(--space-1);
-    max-inline-size: 100%; padding: .125rem .5rem;
-    border: 1px solid var(--tag-border); border-radius: var(--radius-sm);
-    background: var(--tag-fill); color: var(--tag-ink);
+    max-inline-size: 100%; color: var(--tag-ink);
     font-weight: var(--weight-semibold); text-decoration: none; overflow-wrap: anywhere;
 }
-.discussion-tag[data-tag-kind="primary"]:hover {
+.subject-pill {
+    padding: var(--tag-pill-inset);
+    border: 1px solid var(--tag-border); border-radius: var(--radius-sm);
+    background: var(--tag-fill); color: var(--tag-ink);
+}
+.discussion-tag:hover .subject-pill {
     border-color: var(--tag-ink); text-decoration: underline;
 }
 .discussion-tag[data-tag-kind="secondary"] {
@@ -962,7 +966,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .board-topic-tags { align-items: center; gap: var(--space-1) var(--space-2); }
 .board-topic-tags a[data-tag-kind="primary"] {
     display: inline-flex; align-items: center; gap: var(--space-1);
-    padding: .0625rem .45rem; border: 1px solid var(--tag-border);
+    padding: var(--tag-board-pill-inset); border: 1px solid var(--tag-border);
     border-radius: var(--radius-sm); background: var(--tag-fill);
     color: var(--tag-ink); font-weight: var(--weight-semibold);
     text-decoration: none;
@@ -972,7 +976,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 }
 .thread-study-tags .tag {
     display: inline-flex; align-items: center; gap: var(--space-1);
-    margin-inline-start: 0; max-inline-size: 100%; padding: .1875rem .5625rem;
+    margin-inline-start: 0; max-inline-size: 100%; padding: var(--tag-topic-pill-inset);
     border: 1px solid var(--border-hair); border-radius: var(--radius-sm);
     background: transparent; color: var(--text-body);
     text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere;
@@ -991,7 +995,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 }
 .tag-catalogue-list a[data-tag-kind="primary"] > .primary-tag-dot { margin-block-start: .45em; }
 .tag-catalogue-list a[data-tag-kind="primary"] .tag-card-copy > strong {
-    justify-self: start; max-inline-size: 100%; padding: .125rem .5rem;
+    justify-self: start; max-inline-size: 100%; padding: var(--tag-pill-inset);
     border: 1px solid var(--tag-border); border-radius: var(--radius-sm);
     background: var(--tag-fill); color: var(--tag-ink); font-weight: var(--weight-semibold);
 }
@@ -1031,9 +1035,11 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     }
 }
 @media (forced-colors: active) {
+    .subject-entry, .subject-shortcuts a { color: LinkText; }
+    .subject-shortcuts { border-color: CanvasText; }
     .discussion-chip, .tag-followed, .discussion-create { border: 1px solid ButtonText; }
     .primary-tag-dot { background: Canvas; border: 2px solid currentColor; forced-color-adjust: auto; }
-    [data-tag-kind="primary"]:is(.discussion-tag, .tag),
+    .subject-pill, .tag[data-tag-kind="primary"],
     .board-topic-tags a[data-tag-kind="primary"],
     .tag-catalogue-list a[data-tag-kind="primary"] .tag-card-copy > strong {
         border: 1px solid LinkText; background: Canvas; color: LinkText;

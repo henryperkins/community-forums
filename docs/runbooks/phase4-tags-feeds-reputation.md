@@ -95,6 +95,13 @@ order and retains its tone and position for later promotion. These edits keep
 tag IDs, assignments and follows. A merge keeps the destination tag's own
 kind, tone and position. [Admin behavior](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Phone and desktop evidence](../evidence/tag-taxonomy-r4/README.md)
 
+To check curation on a phone, open Boards signed out with the drawer closed.
+Follow **Browse by subject**, open the first Primary tag, open a topic, then
+use **Back to tag** to return to its row. In unfiltered Discussions, check
+the first three subjects against **Primary / Order**. Changing the display
+order updates both entries. Demoting the last public Primary removes them.
+The catalogue itself still opens from a bookmarked fragment.
+
 ## Choose the public home
 
 In **Admin → Settings → General & registration** (`/admin/settings`), set **Guest landing page** under **Public home** and select **Save public home**. Boards is the default. With Discussions selected, open `/` in a signed-out window and check that it lands on `/discussions`. Follow **Boards** to reach `/?pane=boards`. The unfiltered Discussions page also works with the `tags` flag off.
@@ -102,6 +109,10 @@ In **Admin → Settings → General & registration** (`/admin/settings`), set **
 To switch back, choose **Boards** and save. The next signed-out visit to `/` serves the directory. Each save records the operator and both values under `update_setting` with reason `public_home`. The setting uses the existing settings table. [Decision](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Browser evidence](../evidence/public-home/README.md)
 
 ## Roll back / re-enable
+
+The Release 4 presentation uses the existing schema and home setting. To
+roll it back, restore the prior application revision, matching Worker assets
+and job images using the ordinary release procedure. [Release verification](../evidence/release-4-discovery/README.md) · [Cloud Run runbook](deployment-cloud-run.md)
 
 For an application rollback to Release 3, switch traffic to its known-good
 revision, pin all four cron jobs to that image and leave migration 0088 in

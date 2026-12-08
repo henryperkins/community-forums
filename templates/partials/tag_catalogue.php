@@ -21,7 +21,7 @@
     <?php if ($q === '' && $primaryTags !== []): ?>
         <section class="tag-catalogue-group" aria-labelledby="tag-catalogue-primary">
             <h2 id="tag-catalogue-primary">Primary tags</h2>
-            <?= $this->partial('partials/tag_cards', ['tags' => $primaryTags]) ?>
+            <?= $this->partial('partials/tag_cards', ['tags' => $primaryTags, 'anchorFirst' => true]) ?>
         </section>
         <?php if ($secondaryTags !== []): ?>
             <section class="tag-catalogue-group" aria-labelledby="tag-catalogue-secondary">
