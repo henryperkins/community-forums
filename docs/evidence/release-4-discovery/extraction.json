@@ -1,0 +1,15 @@
+{
+  "baseline": "33c91a82b41a439a5ca5cae9f17f07173a93b02d",
+  "sourceLineEndings": [
+    "LF",
+    "CRLF"
+  ],
+  "identicalSha256": {
+    "public/assets/app.css": "7a90fc6acd997123870ee402f5ba24c762c95a70f7de04b89a8fa204ac5317d8",
+    "public/assets/forum-base.css": "8533235f65e8177184acf68164beeb0392aea06e21a1daa0af0974889814a374",
+    "public/assets/forum-theme.css": "fb1c608e1b159a622d4f382ce60edb9b4ab70673a29d041e08603e838b365795",
+    "config/assets.json": "93bf696d71800329c9fc5186db78108d04df7b55cfa161ea203b3fd755b4b449"
+  },
+  "boardDirectoryLines": 276,
+  "boardDirectoryBytes": 9560
+}

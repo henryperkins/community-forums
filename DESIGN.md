@@ -172,7 +172,8 @@ the assembled interface.
 
 1. `resources/forum/components.css` retains compatible structural components.
    The generator wraps these in `forum.components` in `forum-base.css`.
-2. `public/assets/app.css` holds feature/layout rules in the `application` layer.
+2. The ordered sources in `resources/forum/application/` generate
+   `public/assets/app.css`, which holds feature layout in the `application` layer.
 3. `resources/forum/tokens.css` and `resources/forum/theme.css` generate the
    unlayered `forum-theme.css`, which owns the active presentation.
 4. Editor styles, declarative theme packages and operator branding retain their
