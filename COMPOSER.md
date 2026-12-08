@@ -1,6 +1,6 @@
 # RetroBoards — Composer (Unified Input) Design
 
-**Status:** v0.14 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-11-07
+**Status:** v0.16 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-07
 **Companion to [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md), [ADMIN.md](ADMIN.md), [USER.md](USER.md).** This doc owns **the composer** — the single text-input component used to write content. Same conventions (P0/P1/P2; PHP/MySQL, server-rendered + progressive enhancement).
 
 ## Scope
@@ -318,7 +318,9 @@ Safety notes: the rich surface **never** stores HTML — Markdown only, rendered
 - **Toolbar:** an essential set + a **“+”** overflow; tap targets ≥44px; formatting is toolbar-driven (no reliance on shortcuts).
 - **Send vs Enter on mobile:** soft-keyboard `Enter` inserts a newline; sending is the explicit button (override of the desktop Enter-to-send default).
 - **Attachments:** camera / photo-library picker; clipboard image paste supported.
-- **Pickers** (mention, emoji) present as **bottom sheets** on mobile.
+- At 640 CSS px and below, the emoji picker and inline suggestions for mentions, references, emoji, and slash commands open as bottom sheets. Both sheets sit above the software keyboard and fit within the visible viewport as it resizes. The emoji picker's search field can raise the keyboard when it receives focus.
+- When available, the browser's top layer keeps the sheets clear of the composer mount and sticky header. Browsers without the Popover API use the keyboard-aware positioning inside the mount. At wider widths, the menus open beside their editor or toolbar control.
+- Changing the reference query clears its old options before the next result arrives. Moving focus outside the editor and reference sheet dismisses both visible options and pending results. Closing New Topic also closes its emoji picker.
 
 ## 14. Architecture & Implementation
 
@@ -423,6 +425,7 @@ This surface specification has no separate decision backlog.
 
 | Version | Date | Notes |
 |---|---|---|
+| v0.16 | 2026-12-07 | §13: the phone emoji sheet rests on the software keyboard that its search field raises (`--keyboard-inset`) and fits the space still visible (`--visual-viewport-height`). It had stayed fixed to the layout viewport's bottom, behind the keyboard, and ran past the visible area. While open, the sheet is a manual popover in the top layer: the New Topic modal's transform had made the modal its containing block, and the reply dock's stacking context had left the sticky top bar over its header and search. Without the Popover API it stays in its mount. [Evidence](docs/evidence/phone-emoji-sheet-2026-12-07/README.md). |
 | v0.15 | 2026-11-07 | The Inbox reading pane's reply box is the shared resting dock: one line with a 44px Reply until someone answers, opened by focus or a draft, and folded again by Minimize at 860px and below, which had changed nothing there. Beside the 410px queue the pane is now about 600px with the board rail open, so its reply box shows the whole formatting row; the 30rem pane rule (v0.14) still applies to any narrower pane. The Emoji trigger draws a stroked glyph instead of printing a colour emoji into the chrome (PRODUCT.md, Emoji). ADR 0029 follow-up (2026-11-07, critique). |
 | v0.14 | 2026-11-07 | §4 responsive overflow also applies inside the Inbox reading pane when it is narrower than 30rem — about 340px with the board rail open in the shared 1280px frame — so its reply box keeps Link and the named overflow instead of clipping Spoiler and Link. On phones and in that pane the reply box's action bar wraps instead of clipping the identity and the Anonymous label, and the anonymity notice takes its own line at every width instead of covering Discard. ADR 0029 follow-up (2026-11-07). |
 | v0.13 | 2026-09-25 | Reconciled with the shipped composer. The DM submit target is `POST /messages` / `POST /messages/{id}` (§2). Local drafts use `rb-draft:{username}:{form action}` keys, edit forms keep none, drafts clear on the next loaded page, and signed-out drafts migrate automatically at sign-in (§8). The Drafts list is the `/drafts` page. The §14.1 mount context is `new_thread`, carried as `data-composer-*` attributes. §16.2 points to SCHEMA.md for the `attachments` shape instead of repeating the superseded `path`-column DDL. |

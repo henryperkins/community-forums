@@ -1,0 +1,205 @@
+{
+  "sourceCommit": "ac5ea1710aac50f03c78204be0c041fbb455d6de",
+  "baselineCommit": "5044c328598ecc4789fe6be1d044e2dee640593b",
+  "extractionCommit": "2505d2fb52179e3c3a3c16d5a048964c68531dac",
+  "verification": "Local application on isolated databases",
+  "defaultPublicHome": "boards",
+  "assets": {
+    "version": "8469117e4912e7e8",
+    "forumDrift": "passed",
+    "viteDrift": "passed",
+    "workerTestsPassed": 35,
+    "manifestFilesVerifiedBySha256": 23,
+    "deployedPinsRetained": [
+      "1e681a122124a9bc",
+      "17de8c4c429c7bb8",
+      "4ec0a2b1fb9003c1"
+    ]
+  },
+  "phpunit": {
+    "php": "8.3.37",
+    "phpunit": "11.5.56",
+    "database": "MariaDB 11.4.14",
+    "platform": "Linux",
+    "tests": 3790,
+    "assertions": 39481,
+    "failures": 0,
+    "warnings": 0,
+    "skipped": 1,
+    "fixtureFree0077": {
+      "tests": 1,
+      "assertions": 26,
+      "passed": true
+    },
+    "linuxExport": {
+      "tree": "caf00a547a8a2197da766efc745fa32abc90fdc5",
+      "files": 10858,
+      "mismatches": []
+    },
+    "changesAfterExport": [
+      "docs/runbooks/phase4-tags-feeds-reputation.md",
+      "tests/browser/release-4-discovery.spec.ts",
+      "tests/browser/tag-taxonomy-fixture.php"
+    ]
+  },
+  "playwright": "1.61.1",
+  "browsers": {
+    "chromium": {
+      "version": "149.0.7827.55",
+      "suites": {
+        "release-4-discovery": {
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "tag-taxonomy": {
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "public-home": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "tag-first": {
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "tag-discovery": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "tag-saved-feeds": {
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        }
+      }
+    },
+    "webkit": {
+      "version": "26.5",
+      "suites": {
+        "release-4-discovery": {
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "tag-taxonomy": {
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "public-home": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "tag-first": {
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "tag-discovery": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        },
+        "tag-saved-feeds": {
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0,
+          "retries": 0
+        }
+      }
+    }
+  },
+  "additionalWebKitRuns": {
+    "journey": "Signed-out 390 px with JavaScript",
+    "repeatEach": 5,
+    "passed": 5,
+    "retries": 0
+  },
+  "existingBrandingRegression": {
+    "spec": "tests/browser/branding-palettes.spec.ts",
+    "case": "package: extreme and cleared per-mode colours match fresh public pages",
+    "comparison": "Light selected header background versus the selected-state preview. RGB 0,0,0 versus 219,219,219.",
+    "engines": {
+      "chromium": {
+        "baseline": "failed",
+        "candidate": "failed",
+        "sameFailure": true
+      },
+      "webkit": {
+        "baseline": "failed",
+        "candidate": "failed",
+        "sameFailure": true
+      }
+    }
+  },
+  "gitSourceSha256": {
+    "tests/browser/release-4-discovery.spec.ts": "ee272051e91ae039a84197ccbb6420cec49fe12bd9b0053664e01152d901b17c",
+    "tests/browser/tag-taxonomy.spec.ts": "0272d4fcc1fadc1d65ee34db51e241ed98bec313dd09d6df52aafb9344b8fe65",
+    "tests/browser/public-home.spec.ts": "88171558d005ba9fd4fca81e2dffcbf24586bff7b4fa16c9aa650e22749395bb",
+    "tests/browser/tag-first.spec.ts": "bf81623d9e7910106534f934fa456c2685088d186f51b977ec52740c8bae6f2f",
+    "tests/browser/tag-discovery.spec.ts": "e1aae0e20009cb6a6aeaf04d0fbef2e09f13bbe36e74719892e03e14a224a7fa",
+    "tests/browser/tag-saved-feeds.spec.ts": "963784df836f91382726e84933f0cedb609c66db78a39aa59dd20a22272cdd65",
+    "tests/browser/tag-taxonomy-fixture.php": "ac7036d254815ac11e8310ef287abc2088377219000e76bffd1d0628c17ae3f1",
+    "tests/Integration/Core/AppTagTaxonomyTest.php": "ed2d1d1bf766fd916a7f31932e295728ffd12179057fe072de9ffd75152092e4",
+    "bin/build-forum-css.php": "ba3fded0e12b95d8a409cbbabe4fcf69c1194475b2bc24457e85c19d0aa24890",
+    "config/assets.json": "9c4e7076361370c4ade744b69e67d5d372d8e042260aec9fa9cef3078f7b9866"
+  },
+  "artifactSha256": {
+    "chromium/boards-320.png": "8cdff3ea8bdd6677fc2880c6a838378504709c3441f9e48309472d5d2ebe5ae2",
+    "chromium/boards-390.png": "3be5fb30801be270eea4da37d49dde6b30c6a4f407c1f477d60ff81fd417d6f8",
+    "chromium/branded-package-subject-390.png": "8614ed56d9ffe8208692aa1e3efdbff2b2b4f8fbdf6134a757d6da5f888fd2b0",
+    "chromium/catalogue-focus-320.png": "d11684b2d355e6f994862000f4ddb9180f636a993fc7213c07ab060518ec4c2c",
+    "chromium/catalogue-focus-390.png": "e4b413e722e30109b454e124ec374b121f4e59941b9b8a1db026f426494d1a9b",
+    "chromium/discussions-320.png": "1e044df7d49d46b5de3f5ee6cb036beb42f9ea5bbd9acca914d6ee90e0fef1cd",
+    "chromium/discussions-390.png": "d732aaf5cb780547f08872939c6c8396c66806c597bd7f48a7f83b7250bfb161",
+    "chromium/discussions-desktop.png": "70a82d6b9e2583473095c6f5251087af8a0005aeee3da88045c69d18d20aa51e",
+    "chromium/forced-colors-row-320.png": "59bed71cf8e914ab79cad7abec24db8ffa1be080da44f95c8ff1f3fddd03eeff",
+    "chromium/row-large-compact-320.png": "cba643f36c6c9e493dde4dabb8d7a9f3c09470cc6ce930be85edb25810926899",
+    "chromium/subject-320.png": "e1bb17e9fadc5323215ed02614ebcf9353bdb86090e557d3af0e7b0c15450e6e",
+    "chromium/subject-390.png": "d1df934ae921d5e23307d1d49ff6ba6eaf3747982c3911458b555abf75359866",
+    "chromium/contrast.json": "dfd617ef1d26f2b92943a6a0c1ed4db7e5839b56bba6974d4a308c6d1446c635",
+    "webkit/boards-320.png": "b7ff19d0002b993271a91cb3cf3d7c8731943632200e113132e34108a6338b65",
+    "webkit/boards-390.png": "f214cacb9258174c770822dbb09677dadaf6dea6c079ad446d961b82d425d301",
+    "webkit/branded-package-subject-390.png": "38d0a21ac2c4f73a544d0907c62049a82dcb09c46c13ff25162cf2e70e572d64",
+    "webkit/catalogue-focus-320.png": "01dd28b15c4e37fa0814f11952dd78e158d09ed8d81c723f2ae009dd40708470",
+    "webkit/catalogue-focus-390.png": "f1a40d2104fadb67e1804894012e20cf10038d02f12c66547d4bbfe420f4c762",
+    "webkit/discussions-320.png": "8ccba2390d2483b6a9560c1edaf24b767825d067e28e3936603fc1bf9d169240",
+    "webkit/discussions-390.png": "4d41ccdd23b6f44ebc70354bd5ed5e221a4bf999e2eb3bac36b702e166af58e4",
+    "webkit/discussions-desktop.png": "1ba3d8bd22353c9e43c92bb87c41c30a5036c2292043c9ab8620c53c4154cc4f",
+    "webkit/forced-colors-row-320.png": "5a16c8fb968e9152372fcdd4e8e7eb511ad817779da6f03debd1b41e3c0a0080",
+    "webkit/row-large-compact-320.png": "fd732a4de87dc73b48f57325675ea0073e64b71c351e5286fb84b4f29ecfdcc1",
+    "webkit/subject-320.png": "178ebda23f4d7df277090fade5b19e3430e6b64bfcc0b15ce7fa7db5f55cc662",
+    "webkit/subject-390.png": "c8b28a67c40a90ac8e7d75e3a5992f434f75168c89d890b6876fed7c52eb7670",
+    "webkit/contrast.json": "dfd617ef1d26f2b92943a6a0c1ed4db7e5839b56bba6974d4a308c6d1446c635"
+  }
+}

@@ -68,7 +68,13 @@ if ($presentation === 'discussion'): ?>
                     $subjectKind = \App\Support\TagTaxonomy::normalizeKind($subject['kind'] ?? null);
                     $subjectTone = \App\Support\TagTaxonomy::normalizeTone($subject['tone'] ?? null);
                     ?>
-                    <a class="discussion-tag" href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>"><?php if ($subjectKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php else: ?><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?php endif; ?><?= $e($subject['name']) ?></a>
+                    <a class="discussion-tag" href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>">
+                        <?php if ($subjectKind === 'primary'): ?>
+                            <span class="subject-pill"><span class="primary-tag-dot" aria-hidden="true"></span><span><?= $e($subject['name']) ?></span></span>
+                        <?php else: ?>
+                            <?= $this->partial('partials/icon', ['name' => 'tag']) ?><span><?= $e($subject['name']) ?></span>
+                        <?php endif; ?>
+                    </a>
                 <?php endforeach; ?>
                 <?php if (count($tags) > 2): ?><span>+<?= count($tags) - 2 ?><span class="sr-only"> more tags</span></span><?php endif; ?>
             </div>

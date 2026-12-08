@@ -120,5 +120,7 @@ JS (`app.js`, `composer.js`, `tour.js`) is **strictly progressive enhancement** 
 
 **CSS/visual changes are regression-sensitive** (ADRs 0033, 0036, 0037): state the intended rules in your response before editing styles, keep new styling token-first, and pin UI-visible changes with browser evidence per PRODUCT_DESIGN §13.
 
+The Forum builder owns all three runtime stylesheets. Edit the ordered files in `resources/forum/application/` for feature layout and the unlayered `resources/forum/discovery.css` for subject presentation. Run `composer build:forum` before `npm run build`.
+
 ### Testing (`tests/`, `tests/Support/TestCase.php`)
 Integration tests extend `Tests\Support\TestCase`, which drives the real kernel in-process via `App::handle()` as a cookie-jar HTTP client (`get`/`post`/`postFile`/`actingAs`), with seeding helpers (`makeUser`/`makeAdmin`/`makeBoard`/`makeThread`) and CSRF handled automatically. **Per-test isolation is one DB transaction rolled back in tearDown — there are no savepoints, so code that "rolls back" inside its own transaction does NOT undo rows in tests; assert observable HTTP behavior, not row counts.** Unit tests extend PHPUnit's `TestCase` directly. PHPUnit is **strict** (`failOnWarning`, `failOnRisky`, `beStrictAboutOutputDuringTests`): every test needs ≥1 assertion, no stray `echo`/`var_dump`, no PHP warnings — any of these turns a green run red. Repositories are `final`; exercise the real test DB rather than mocking. **Before writing or debugging a test, read `tests/CLAUDE.md`.**

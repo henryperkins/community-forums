@@ -2,6 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Release 4 phone discovery and CSS modernization
+
+- At 860 px and below, **Browse by subject** on Boards opens the tag catalogue with the first Primary tag focused. Press Enter to open that subject. The first page of unfiltered Latest activity in Discussions offers direct links to as many as three curated subjects, plus **All tags**. These links work with JavaScript off. Boards remains the default public home.
+- Primary subject pages show a tone dot. Discussion rows pair compact subject pills with full-size touch targets and keep replies and activity aligned as the viewport grows. [Candidate evidence](docs/evidence/release-4-discovery/README.md)
+- The Forum build now generates `app.css` from ordered layout sources in `resources/forum/application/`. Discovery presentation has its own stylesheet source, and both dark modes share one tag palette. The initial extraction reproduced the previous assets byte for byte before the visual changes. [CSS ownership](DESIGN.md#runtime-ownership) · [Extraction receipt](docs/evidence/release-4-discovery/extraction.json)
+
 ## [2026-12-08] - Optional public home
 
 - Operators can choose Boards or Discussions as the signed-out landing page in General settings. Boards is the default, and the Boards links always open the directory. Sign-in still returns members to the requested page or their Inbox. [Operator steps](docs/runbooks/phase4-tags-feeds-reputation.md#choose-the-public-home) · [Browser evidence](docs/evidence/public-home/README.md)
@@ -23,6 +29,21 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 - Follow subject links from a board, narrow Discussions by up to five tags, and search topic titles and replies within that intersection. Related tags show how many matching topics the viewer can see. New topic carries the chosen tags into the composer.
 - Operators can add and remove tag aliases in the catalogue. Tag merges record the operator, source, destination and number of assignments in the moderation log. [Release 2 decisions](docs/adr/0062-multi-tag-discovery.md) · [Verification and screenshots](docs/evidence/tag-discovery-r2/README.md)
 - On desktop, open New in the global header. On phones, use the plus beside the page heading or breadcrumb. Messages keeps Send in view at 320 px with Large text and JavaScript disabled. [Header decision](docs/adr/0063-responsive-create-control.md) · [Combined release checks](docs/evidence/release-2/README.md)
+
+## [2026-12-07] - Usable emoji sheet on phones
+
+- On phones, the composer's emoji sheet rests on the software keyboard that its
+  search field raises and fits the space still visible above it. The title,
+  search and emoji grid stay on screen and can be tapped. Before, the sheet stayed
+  fixed to the bottom of the screen, behind the keyboard, and ran past the
+  visible area.
+- The open sheet is shown in the browser's top layer. The New Topic modal no
+  longer pushes it off the top of the screen, and the sticky top bar no longer
+  covers its header and search in a topic's reply dock.
+- Inline mention, reference, emoji and slash-command suggestions also fit above
+  the keyboard. Reference options clear when the query changes. Late responses
+  stay dismissed after focus leaves the editor and picker.
+- Verification: [phone emoji sheet evidence](docs/evidence/phone-emoji-sheet-2026-12-07/README.md).
 
 ## [2026-12-07] - Tag-first Discussions
 

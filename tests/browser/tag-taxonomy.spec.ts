@@ -496,7 +496,7 @@ test('forced colors retain visible Primary borders, swatch dot, and focus outlin
   const forced = await activeRail.evaluate(el => {
     const style = getComputedStyle(el);
     const dot = getComputedStyle(el.querySelector('.primary-tag-dot')!);
-    const rowPill = document.querySelector('.discussion-tag[data-tag-kind="primary"]');
+    const rowPill = document.querySelector('.discussion-tag[data-tag-kind="primary"] .subject-pill');
     const pillStyle = rowPill ? getComputedStyle(rowPill) : null;
     return {
       active: matchMedia('(forced-colors: active)').matches,

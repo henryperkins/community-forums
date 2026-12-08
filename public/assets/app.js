@@ -1309,6 +1309,9 @@
         var viewport = window.visualViewport;
         var inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
         document.documentElement.style.setProperty('--keyboard-inset', inset + 'px');
+        // What stays visible above the keyboard: phone bottom sheets fit it.
+        document.documentElement.style.setProperty('--visual-viewport-height',
+            (viewport ? viewport.height : window.innerHeight) + 'px');
     }
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncKeyboardInset);

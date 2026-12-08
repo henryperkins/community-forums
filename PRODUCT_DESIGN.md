@@ -132,6 +132,15 @@ board rail. The centre and optional reading pane belong to the current route:
 
 Below 1280px the Inbox split-pane preview yields to the queue. On screens ≤860px the board rail becomes a slide-in drawer and the active surface becomes one column. The top bar places its primary route links on a second row so their labels remain visible beside the persistent controls. Canonical links and forms remain complete with JavaScript disabled.
 
+At 860 px and below, **Browse by subject** on Boards opens the public catalogue
+at `/tags#first-primary-tag` with the first Primary tag link focused. Pressing
+Enter opens that subject. The first page of unfiltered Latest activity in
+Discussions offers up to three curated
+subjects and the full catalogue. Both use the rail’s ordered, request-local
+public subjects and appear as soon as one qualifies. A subject’s link opens
+its canonical page, and the topic’s return link restores focus to its list
+row. Boards is the default signed-out home. [Release 4 scope](docs/superpowers/specs/2026-12-07-release-4-discovery-and-css-modernization.md)
+
 ### 5.3 URL structure (server-rendered, SEO-friendly)
 
 Even though the UI feels like a single-page app, every view has a real, shareable, crawlable URL rendered by the server. JavaScript enhances navigation but is not required.
@@ -353,7 +362,13 @@ Completing this repair does not mark those larger requirements complete.
 
 **Design system: a custom tokenised productivity UI.** Inspired by Fluent/Outlook density, Slack-style conversational affordances, and the *behaviour* of accessible primitives (dialogs, menus, popovers, comboboxes, command menus) — we adopt the **ideas** (tokens, density, accessible interaction patterns), **not** any React UI kit. Everything renders from CSS variables on our server-rendered, progressively-enhanced stack. Visual language: compact density, soft neutral surfaces, 1px dividers, clear unread/mention/status states, strong hover/focus, restrained rounded cards, sticky command bars, status chips, subtle motion — beauty from clarity and rhythm, not gradients or toy-like social UI.
 
-**Forum runtime ownership (ADR 0056).** The active sources live in `resources/forum/`. `composer build:forum` generates `/assets/forum-base.css` (retained structural components in the `forum.components` layer) and `/assets/forum-theme.css` (unlayered semantic tokens and presentation). `/assets/app.css` occupies the intermediate `application` layer, followed by the active theme, editor CSS, theme packages and operator branding. The default theme uses system fonts and has no font preload. ADR 0057 deleted the Imladris builder, generated CSS, web fonts and marks; the authoring archive in `docs/design-system/imladris/` is history, not a runtime input. Existing PHP templates, progressive enhancement, feature flags and package safeguards remain authoritative. `composer check:forum` detects generated drift; focused browser evidence verifies visible behavior.
+**Forum runtime ownership.** `composer build:forum` generates three stylesheets from `resources/forum/`, loaded in this order.
+
+1. `/assets/forum-base.css` wraps the retained structural components from `components.css` in the `forum.components` layer.
+2. `/assets/app.css` places the ordered feature and layout sources in `application/` in the intermediate `application` layer.
+3. `/assets/forum-theme.css` combines the unlayered tokens and presentation from `tokens.css`, `theme.css` and `discovery.css`. Explicit and system dark share the tag palette in `tag-tones-dark.css`.
+
+Editor CSS, theme packages and operator branding load after these stylesheets. The default theme uses system fonts and has no font preload. ADR 0057 retired the Imladris builder, generated CSS, web fonts and marks. Its authoring archive lives in `docs/design-system/imladris/`. Existing PHP templates, progressive enhancement, feature flags and package safeguards remain authoritative. `composer check:forum` detects generated drift. Focused browser evidence verifies visible behavior. [Forum cascade](docs/adr/0056-conventional-accessible-forum-theme.md) · [Release 4 source ownership](docs/adr/0066-release-4-discovery-and-css-ownership.md)
 
 Beyond the base palette, the token system carries **forum-state families** so unread, mention, solved, moderation, and decision states read clearly without noise:
 

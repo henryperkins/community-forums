@@ -2112,6 +2112,57 @@
         var placeholder = (el.getAttribute('placeholder') || '').trim();
         el.setAttribute('aria-label', placeholder !== '' ? placeholder : 'Message composer');
     }
+
+    // Suggestions stay in the form and retain editor focus. On phones only,
+    // escape the modal's fixed containing block and the dock's stacking context.
+    function wireSuggestionSheet(form, menu, dismiss) {
+        var phone = typeof window.matchMedia === 'function'
+            ? window.matchMedia('(max-width: 640px)') : null;
+        var modal = form.closest('details.composer-details');
+        var supported = typeof menu.showPopover === 'function' && typeof menu.hidePopover === 'function';
+        function setTopLayer(on) {
+            if (!supported) { return; }
+            if (on && menu.isConnected) {
+                if (!menu.hasAttribute('popover')) { menu.setAttribute('popover', 'manual'); }
+                try {
+                    if (!menu.matches(':popover-open')) { menu.showPopover(); }
+                    return;
+                } catch (e) {
+                    // A hidden/disconnected mount can make promotion invalid.
+                    // Keep the keyboard-aware CSS fallback rather than a UA-hidden menu.
+                }
+            }
+            if (menu.hasAttribute('popover')) {
+                try {
+                    if (menu.matches(':popover-open')) { menu.hidePopover(); }
+                } catch (e) {} finally {
+                    menu.removeAttribute('popover');
+                }
+            }
+        }
+        function sync() {
+            setTopLayer(!!phone && phone.matches && !menu.hidden && !form._rbComposerDestroyed);
+        }
+        if (supported && phone) { listenWithCleanup(form, phone, 'change', sync); }
+        if (modal) {
+            listenWithCleanup(form, modal, 'toggle', function () {
+                if (!modal.open) { dismiss(); }
+            });
+        }
+        return {
+            open: function () {
+                if (form._rbComposerDestroyed || (modal && !modal.open)) { dismiss(); return false; }
+                menu.hidden = false;
+                sync();
+                return true;
+            },
+            close: function () {
+                setTopLayer(false);
+                menu.hidden = true;
+            }
+        };
+    }
+
     var slashMenuSeq = 0;
     // Keep the textarea's native multiline textbox semantics. It controls a
     // listbox of suggestions through aria-controls/aria-activedescendant while
@@ -2135,19 +2186,22 @@
         var options = [];
         var activeIndex = -1;
         var lastRenderKey = null;
+        var giphySeq = 0;
+        var sheet = wireSuggestionSheet(form, menu, hide);
 
         function ownsPopup() { return ta.getAttribute('aria-controls') === menuId; }
         function openMenu() {
-            menu.hidden = false;
+            if (!sheet.open()) { return; }
             if (!ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
             ta.setAttribute('aria-controls', menuId);
         }
         function hide() {
+            giphySeq++;
             activeState = null;
             options = [];
             activeIndex = -1;
             lastRenderKey = null;
-            menu.hidden = true;
+            sheet.close();
             menu.innerHTML = '';
             if (ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
         }
@@ -2224,7 +2278,7 @@
             collectOptions();
         }
         function render() {
-            if (!ready || config === null) { return; }
+            if (form._rbComposerDestroyed || !ready || config === null) { return; }
             var state = currentSlashState(adapter, ta);
             if (!state) { hide(); return; }
             activeState = state;
@@ -2234,10 +2288,12 @@
             // Preserve the active option while only the caret moves (Arrow keys
             // also fire keyup); rebuild only when the slash query itself changes.
             if (key === lastRenderKey && !menu.hidden) { return; }
+            giphySeq++;
             lastRenderKey = key;
             renderButtons(commands);
         }
         function searchGiphy(state, term) {
+            var seq = ++giphySeq;
             lastRenderKey = state.query + '|giphy';
             if (!term) { showStatus('Type a search after /gif.'); return; }
             showStatus('Searching GIPHY...');
@@ -2249,7 +2305,7 @@
             composerFetch(form, url).then(function (r) {
                 return r.ok ? r.json() : null;
             }).then(function (j) {
-                if (form._rbComposerDestroyed) { return; }
+                if (form._rbComposerDestroyed || seq !== giphySeq) { return; }
                 var items = j && Array.isArray(j.data) ? j.data : [];
                 menu.innerHTML = '';
                 if (items.length === 0) { showStatus('No GIFs found.'); return; }
@@ -2284,6 +2340,7 @@
                 openMenu();
                 collectOptions();
             }).catch(function () {
+                if (form._rbComposerDestroyed || seq !== giphySeq) { return; }
                 showStatus('GIPHY search is unavailable.');
             });
         }
@@ -2350,6 +2407,14 @@
                 }
             }, target !== ta);
         });
+        menu.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                hide();
+                adapter.focus();
+            }
+        });
         listenWithCleanup(form, document, 'click', function (e) {
             if (menu.contains(e.target)) { return; }
             for (var i = 0; i < targets.length; i++) {
@@ -2357,6 +2422,7 @@
             }
             hide();
         });
+        addCleanup(form, hide);
     }
 
     var referenceMenuSeq = 0;
@@ -2712,10 +2778,17 @@
         if (!ta.hasAttribute('aria-controls')) { ta.setAttribute('aria-controls', menuId); }
         ta.setAttribute('aria-haspopup', 'listbox');
         ta.setAttribute('aria-autocomplete', 'list');
+        var sheet = wireSuggestionSheet(form, menu, hide);
 
+        function ownsReferenceFocus(node) {
+            return menu.contains(node) || targets.some(function (target) { return target.contains(node); });
+        }
+        function dismissOnFocusOut(event) {
+            if (activeState && !ownsReferenceFocus(event.relatedTarget)) { hide(); }
+        }
         function ownsPopup() { return ta.getAttribute('aria-controls') === menuId; }
         function openMenu() {
-            menu.hidden = false;
+            if (!sheet.open()) { return; }
             if (!ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
             ta.setAttribute('aria-controls', menuId);
         }
@@ -2725,7 +2798,7 @@
             options = [];
             activeIndex = -1;
             lastRenderKey = null;
-            menu.hidden = true;
+            sheet.close();
             menu.innerHTML = '';
             if (ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
         }
@@ -2750,9 +2823,10 @@
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
                 highlight(activeIndex + (event.key === 'ArrowDown' ? 1 : -1));
-                options[activeIndex].focus();
+                if (options[activeIndex]) { options[activeIndex].focus(); }
             } else if (event.key === 'Escape') {
                 event.preventDefault();
+                event.stopPropagation();
                 hide();
                 adapter.focus();
             }
@@ -2839,7 +2913,7 @@
             highlight(0);
         }
         function render() {
-            if (accepting) { return; }
+            if (form._rbComposerDestroyed || accepting || !ownsReferenceFocus(document.activeElement)) { return; }
             var state = currentReferenceState(adapter, ta);
             if (state && acceptedState && state.trigger === acceptedState.trigger
                 && state.query === acceptedState.query && state.start === acceptedState.start && state.end === acceptedState.end) { return; }
@@ -2849,10 +2923,15 @@
             var key = state.trigger + '|' + state.query + '|'
                 + (form.getAttribute('data-composer-context') || '') + '|'
                 + (form.getAttribute('data-composer-target-id') || '0');
+            if (key === lastRenderKey) {
+                activeState = state;
+                return;
+            }
+            // Options from the previous query must not replace this new range.
+            hide();
             activeState = state;
-            if (key === lastRenderKey) { return; }
             lastRenderKey = key;
-            var seq = ++requestSeq;
+            var seq = requestSeq;
             composerFetch(form, suggestionUrl(form, state), {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin'
@@ -2868,6 +2947,7 @@
         }
 
         targets.forEach(function (target) {
+            listenWithCleanup(form, target, 'focusout', dismissOnFocusOut);
             target.addEventListener('input', render);
             target.addEventListener('keyup', function (e) {
                 if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter'
@@ -2877,6 +2957,9 @@
             target.addEventListener('click', render);
             target.addEventListener('keydown', function (e) {
                 if (menu.hidden) {
+                    // Escape also invalidates a request that has not painted yet;
+                    // wireKeys still owns the normal editor blur in this case.
+                    if (e.key === 'Escape') { hide(); }
                     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && currentReferenceState(adapter, ta)) {
                         lastRenderKey = null;
                         render();
@@ -2902,13 +2985,11 @@
                 }
             }, target !== ta);
         });
+        listenWithCleanup(form, menu, 'focusout', dismissOnFocusOut);
         listenWithCleanup(form, document, 'click', function (e) {
-            if (menu.contains(e.target)) { return; }
-            for (var i = 0; i < targets.length; i++) {
-                if (e.target === targets[i] || (targets[i].contains && targets[i].contains(e.target))) { return; }
-            }
-            hide();
+            if (!ownsReferenceFocus(e.target)) { hide(); }
         });
+        addCleanup(form, hide);
     }
 
     // ---- Server-backed emoji picker --------------------------------------
@@ -2982,6 +3063,7 @@
         var actionSlot = shellPart(form, '[data-composer-actions-start-slot]');
         var box = shellPart(form, '.composer-box');
         if (!actionSlot || !box) { return; }
+        var modal = form.closest('details.composer-details');
 
         var id = ++emojiPickerSeq;
         var trigger = document.createElement('button');
@@ -3058,6 +3140,7 @@
             }
             requestSeq++;
             dialog.hidden = true;
+            setTopLayer(false);
             watchPlacement(false);
             trigger.setAttribute('aria-expanded', 'false');
             if (destination === 'trigger') {
@@ -3210,10 +3293,13 @@
         // — so the side is chosen by available room AND the height is capped to
         // it, otherwise a shell sitting high in the viewport pushes the dialog
         // off the top edge. Below the breakpoint the dialog is a fixed bottom
-        // sheet that sizes itself, so the inline cap is cleared.
+        // sheet that rests on the software keyboard and sizes itself, so the
+        // inline cap is cleared and the sheet moves to the top layer (see
+        // setTopLayer).
         function placeDialog() {
             if (dialog.hidden) { return; }
             var anchored = window.innerWidth > 640;
+            setTopLayer(!anchored);
             var boxRect = box.getBoundingClientRect();
             var margin = 15;   // the 7px offset plus an 8px viewport gutter
             var roomAbove = boxRect.top - margin;
@@ -3223,6 +3309,28 @@
             dialog.style.maxHeight = anchored
                 ? Math.max(160, Math.min(440, window.innerHeight * 0.3, below ? roomBelow : roomAbove)) + 'px'
                 : '';
+        }
+        // A phone sheet positioned against the viewport is still held by its
+        // mount: the New Topic modal's transform makes the modal the sheet's
+        // containing block, and the reply dock's stacking context leaves the
+        // sticky top bar painted over the sheet's header and search once the
+        // keyboard lifts it. The open sheet is therefore shown as a manual
+        // popover, whose top layer neither reaches. It stays in the form, so
+        // focus containment and outside-tap closing are unchanged. The
+        // attribute exists only while promoted: the browser's [popover]
+        // defaults, such as inset: 0 and margin: auto, apply whenever the
+        // attribute is present, shown or not, and would move the anchored
+        // dialog. Without the Popover API the sheet stays in its mount.
+        var topLayer = typeof dialog.showPopover === 'function';
+        function setTopLayer(on) {
+            if (!topLayer) { return; }
+            if (on) {
+                if (!dialog.hasAttribute('popover')) { dialog.setAttribute('popover', 'manual'); }
+                if (!dialog.matches(':popover-open')) { dialog.showPopover(); }
+            } else if (dialog.hasAttribute('popover')) {
+                if (dialog.matches(':popover-open')) { dialog.hidePopover(); }
+                dialog.removeAttribute('popover');
+            }
         }
         // The shell keeps moving under an open dialog: the New Topic modal is
         // centred, so anything that changes its height — the :has() switch to
@@ -3298,6 +3406,11 @@
             if (dialog.hidden || dialog.contains(event.target) || trigger.contains(event.target)) { return; }
             closeDialog('trigger');
         });
+        if (modal) {
+            listenWithCleanup(form, modal, 'toggle', function () {
+                if (!modal.open && !dialog.hidden) { closeDialog(); }
+            });
+        }
         addCleanup(form, function () {
             requestSeq++;
             if (searchTimer !== null) {
@@ -3305,6 +3418,7 @@
                 searchTimer = null;
             }
             dialog.hidden = true;
+            setTopLayer(false);
         });
     }
 

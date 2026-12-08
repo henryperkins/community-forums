@@ -1499,22 +1499,39 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 @media (max-width: 640px) {
     .composer-suggestion-popover {
         position: fixed;
+        top: auto;
         left: 8px;
         right: 8px;
-        bottom: max(8px, env(safe-area-inset-bottom));
+        bottom: max(8px, env(safe-area-inset-bottom), calc(var(--keyboard-inset, 0px) + 8px));
         z-index: 90;
-        max-height: 50dvh;
+        width: auto;
+        height: auto;
+        max-height: min(50dvh, max(0px, calc(var(--visual-viewport-height, 100dvh) - 16px)));
+        margin: 0;
+        box-sizing: border-box;
         border-radius: var(--radius-lg);
+        color: inherit;
+        overscroll-behavior: contain;
     }
+    /* Opening the sheet focuses its search field, which raises the phone's
+       keyboard. The keyboard shrinks only the visual viewport, so the sheet
+       rests on it (--keyboard-inset) and fits what stays visible
+       (--visual-viewport-height); 100dvh and the layout bottom ignore it.
+       composer.js shows the open sheet in the top layer, so the resets undo
+       the browser's popover defaults. */
     .composer-emoji-dialog {
         position: fixed;
         z-index: 95;
+        top: auto;
         left: 8px;
         right: 8px;
-        bottom: max(8px, env(safe-area-inset-bottom));
+        bottom: max(8px, env(safe-area-inset-bottom), calc(var(--keyboard-inset, 0px) + 8px));
         width: auto;
-        max-height: min(70dvh, 620px);
+        height: auto;
+        max-height: min(70dvh, 620px, calc(var(--visual-viewport-height, 100dvh) - 16px));
+        margin: 0;
         border-radius: var(--radius-lg);
+        color: inherit;
     }
     .composer-emoji-dialog.is-below { top: auto; }
     .composer-meta-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -18720,4 +18737,51 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
 /* The sample resolves its own card radius from its own scale. */
 .brand-preview[data-corners] { --radius: var(--radius-md); }
 
+
+/* Subject navigation sits in the main pane when the permanent rail is unavailable. */
+.subject-entry, .subject-shortcuts { display: none; }
+#first-primary-tag { scroll-margin-block-start: calc(var(--topbar-h) + 3em); }
+.subject-title .primary-tag-dot { display: inline-block; margin-inline-end: var(--space-2); vertical-align: .08em; }
+.discussion-columns { display: none; }
+.discussion-row {
+    display: grid; grid-template-columns: auto 1fr; align-items: baseline;
+    gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-1);
+}
+[data-density="compact"] .discussion-row { padding-block: var(--space-2); }
+.discussion-subject { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
+.discussion-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
+.discussion-meta > a { min-inline-size: 0; }
+.discussion-tag, .subject-pill { display: inline-flex; align-items: center; gap: var(--space-1); }
+.subject-pill { min-inline-size: 0; max-inline-size: 100%; }
+.subject-pill > span:last-child { min-inline-size: 0; overflow-wrap: anywhere; }
+.discussion-replies, .discussion-activity { align-self: center; }
+
+@media (max-width: 767px) {
+    .discussion-activity { padding-inline-start: var(--space-2); }
+}
+@media (min-width: 768px) {
+    .discussion-row, .discussion-columns {
+        grid-template-columns: minmax(0, 1fr) 5.5rem 6rem; align-items: center; column-gap: var(--space-3); padding-inline: var(--space-3);
+    }
+    .discussion-columns { display: grid; padding-block: var(--space-2); }
+    .discussion-columns > :not(:first-child), .discussion-replies, .discussion-activity { text-align: end; }
+    .discussion-subject { grid-column: auto; }
+    .discussion-replies > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 860px) {
+    .subject-entry, .subject-shortcuts a {
+        display: inline-flex; align-items: center; min-block-size: var(--control-min-size);
+        min-inline-size: var(--control-min-size); max-inline-size: 100%; overflow-wrap: anywhere;
+    }
+    .subject-shortcuts { display: block; margin-block: var(--space-3); padding: var(--space-2) var(--space-3); }
+    .subject-shortcuts > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+    .subject-shortcuts ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; padding: 0; list-style: none; }
+    .subject-shortcuts li { min-inline-size: 0; max-inline-size: 100%; }
+    .subject-shortcuts li a { gap: var(--space-2); }
+    .subject-shortcuts li a > span:last-child { min-inline-size: 0; }
+    .discussion-meta > .discussion-tag {
+        min-inline-size: var(--control-min-size); min-block-size: var(--control-min-size);
+        max-inline-size: 100%; overflow-wrap: anywhere;
+    }
+}
 }

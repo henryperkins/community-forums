@@ -14,6 +14,8 @@ public/assets/forum-theme.css text eol=lf
 public/assets/passkeys.js text eol=lf
 public/assets/tour.js text eol=lf
 docs/design-system/imladris/components.css text eol=lf
+# Release 4's browser receipt verifies the captured JSON bytes on every checkout.
+docs/evidence/release-4-discovery/**/*.json text eol=lf
 docs/evidence/thread-mobile-followup-2026-10-22/** -text
 # Preserve captured settings evidence byte-for-byte, including raw tool output.
 docs/evidence/settings-hardening-2026-10-22/** -text -whitespace

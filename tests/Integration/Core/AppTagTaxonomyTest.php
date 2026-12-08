@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Core;
 
+use App\Core\App;
+use App\Core\Config;
 use App\Core\Database;
 use App\Core\Response;
 use App\Repository\BoardMemberRepository;
@@ -324,6 +326,56 @@ final class AppTagTaxonomyTest extends TestCase
         $off = $this->dom($this->get('/discussions'));
         self::assertSame(0, $off->query('//*[@data-primary-tags]')->length);
         self::assertSame(0, $off->query('//*[contains(@class,"followed-tags")]')->length);
+    }
+
+    public function test_phone_subject_entries_follow_public_curation_and_only_appear_on_the_first_unfiltered_list(): void
+    {
+        $config = $this->config->all();
+        $config['pagination']['threads_per_page'] = 1;
+        $this->app = new App(new Config($config), $this->db, $this->rateLimiter);
+        $owner = $this->makeAdmin();
+        $ownerId = (int) $owner['id'];
+        $board = $this->makeBoard($this->makeCategory());
+        $this->makeThread($board, $owner, 'First topic');
+        $this->makeThread($board, $owner, 'Second topic');
+        $repo = new TagRepository($this->db);
+        $boardsLink = '//a[@href="/tags#first-primary-tag"]';
+        $navigation = '//nav[@aria-labelledby="discussion-subjects"]';
+        $anchor = '//a[@id="first-primary-tag"]';
+        $repo->create('secondary', 'Secondary', null, $ownerId);
+        self::assertCount(0, $this->dom($this->get('/'))->query($boardsLink));
+        self::assertCount(0, $this->dom($this->get('/discussions'))->query($navigation));
+        self::assertCount(0, $this->dom($this->get('/tags'))->query($anchor));
+        self::assertCount(0, $this->dom($this->get('/tags/secondary'))->query('//h1//span[@data-tag-kind]'));
+
+        $one = $repo->create('only', 'Only', 'A public subject.', $ownerId, 'primary', 'teal', 9);
+        self::assertCount(1, $this->dom($this->get('/'))->query('//h1/following-sibling::*[1][@href="/tags#first-primary-tag"]'));
+        self::assertCount(1, $this->dom($this->get('/discussions'))->query($navigation . '//li/a[@href="/tags/only"]'));
+        $detail = $this->dom($this->get('/tags/only'));
+        self::assertCount(1, $detail->query('//h1[normalize-space(.)="Only"]//span[@data-tag-tone="teal" and @aria-hidden="true"]'));
+        self::assertCount(1, $detail->query('//p[normalize-space(.)="A public subject."]'));
+        $repo->create('zulu', 'Zulu', null, $ownerId, 'primary', 'amber', 1);
+        $repo->create('alpha-one', 'Alpha', null, $ownerId, 'primary', 'rose', 1);
+        $repo->create('alpha-two', 'Alpha', null, $ownerId, 'primary', 'indigo', 1);
+        $links = $this->dom($this->get('/discussions'))->query($navigation . '//li/a/@href');
+        self::assertSame(['/tags/alpha-one', '/tags/alpha-two', '/tags/zulu'], array_map(
+            static fn ($node) => $node->nodeValue, iterator_to_array($links),
+        ));
+        foreach ([['/tags', []], ['/', ['pane' => 'tags']]] as [$path, $query]) {
+            self::assertCount(1, $this->dom($this->get($path, $query))->query($anchor . '[@href="/tags/alpha-one"]'));
+            self::assertCount(0, $this->dom($this->get($path, $query + ['q' => 'Alpha']))->query($anchor));
+        }
+        $repo->update($one, 'only', 'Only', null, true, 'public', 'primary', 'teal', 0);
+        self::assertCount(1, $this->dom($this->get('/tags'))->query($anchor . '[@href="/tags/only"]'));
+        foreach ([['page' => '2'], ['sort' => 'newest'], ['tag' => 'only'], ['tags' => 'alpha-one,zulu']] as $query) {
+            self::assertCount(0, $this->dom($this->get('/discussions', $query))->query($navigation));
+        }
+        $this->actingAs($this->makeUser());
+        self::assertCount(1, $this->dom($this->get('/'))->query($boardsLink));
+        self::assertCount(1, $this->dom($this->get('/tags/only'))->query('//h1//span[@data-tag-tone="teal"]'));
+        (new SettingRepository($this->db))->set('features', ['tags' => false]);
+        self::assertCount(0, $this->dom($this->get('/'))->query($boardsLink));
+        self::assertCount(0, $this->dom($this->get('/discussions'))->query($navigation));
     }
 
     public function test_topic_ordering_catalogue_and_viewer_scoped_counts_across_roles(): void

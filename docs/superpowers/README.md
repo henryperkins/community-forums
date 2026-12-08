@@ -1,6 +1,6 @@
 # Superpowers design archive
 
-This directory is the **design-decision archive** for RetroBoards: the brainstorming design specs and implementation plans behind shipped work. It is historical — the authoritative product/technical source of truth remains the spec chain (`DECISIONS.md` > `PRODUCT_DESIGN.md` > `SCHEMA.md` > the surface specs); current state is `FeatureFlags::DEFAULTS`, the runbooks, and the ADRs. ADRs and the archived `docs/history/PHASE_5_STATUS.md` cite entries here as the rationale record.
+This directory archives RetroBoards design specifications, approved release scopes and implementation plans. The authoritative product and technical sources are `DECISIONS.md`, `PRODUCT_DESIGN.md`, `SCHEMA.md` and the surface specs, in that order. For current availability and decisions, see `FeatureFlags::DEFAULTS`, the runbooks and the ADRs. ADRs and the archived `docs/history/PHASE_5_STATUS.md` cite entries here for their rationale.
 
 **Consolidated 2026-07-09:** the *then-existing* `plans/` + `specs/` split was collapsed — each design spec was merged into its paired implementation plan (the doc now carries an *Archived design record* note and holds design + plan + review in one file), the five WYSIWYG docs merged into one, and `specs/` was emptied. **Entries dated 2026-07-09 and later returned to the paired layout** — an implementation plan in `plans/` with its design spec as a sibling in `specs/` (the table's last column says which). Archived entries retain their original internal references (to since-moved status docs, etc.) as historical records; they are not repointed.
 
@@ -8,6 +8,9 @@ Plans in this index are frozen design/implementation records, not a live task bo
 
 | Date | Document | Title | Spec merged in |
 |---|---|---|:--:|
+| 2026-12-08 | [Release 4 and phone composer merge](plans/2026-12-08-merge-release-4-and-phone-composer.md) | Combined verification and publication through PR #102 | [Release 4 scope](specs/2026-12-07-release-4-discovery-and-css-modernization.md) · [Composer](../../COMPOSER.md#13-responsive--mobile) |
+| 2026-12-07 | [Release 4 discovery and CSS modernization](specs/2026-12-07-release-4-discovery-and-css-modernization.md) | Phone discovery on Boards and Discussions, and Forum stylesheet ownership | [ADR 0066](../adr/0066-release-4-discovery-and-css-ownership.md) · [Candidate evidence](../evidence/release-4-discovery/README.md) |
+| 2026-12-07 | [Tag taxonomy and visual hierarchy](specs/2026-12-07-tag-taxonomy-and-visual-hierarchy.md) | Primary tag curation and the optional public home | [ADR 0065](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Drop 1](../evidence/tag-taxonomy-r4/README.md) · [Drop 2](../evidence/public-home/README.md) |
 | 2026-12-06 | [Member navigation](plans/2026-12-06-member-navigation.md) | Phone menus, return destinations and keyboard focus | [Baseline review](../evidence/member-navigation-2026-12-06/README.md) |
 | 2026-11-01 | [`2026-11-01-verified-email-change.md`](plans/2026-11-01-verified-email-change.md) | Verified email changes, connected-provider confirmation and serialized recovery | [Design](specs/2026-11-01-verified-email-change-design.md), ADR 0055 |
 | 2026-06-28 | [`2026-06-28-api-tokens.md`](plans/2026-06-28-api-tokens.md) | API Tokens (read-only slice) — design spec + implementation plan | ✓ |

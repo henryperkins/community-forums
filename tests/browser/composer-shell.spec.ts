@@ -586,32 +586,26 @@ test('slash and reference popovers do not reflow the composer box', async ({ pag
   await textarea.fill('/task');
   const slash = form.locator('.composer-slash-menu');
   await expect(slash).toBeVisible();
-  const slashDelta = await box.evaluate((element) => {
-    const menu = element.querySelector<HTMLElement>('.composer-slash-menu')!;
-    const openHeight = element.getBoundingClientRect().height;
-    menu.hidden = true;
-    const closedHeight = element.getBoundingClientRect().height;
-    menu.hidden = false;
-    return Math.abs(openHeight - closedHeight);
-  });
-  expect(slashDelta).toBeLessThanOrEqual(1);
+  // Measure layout height independently of the New Topic opening animation.
+  const slashHeight = await box.evaluate(element => (element as HTMLElement).offsetHeight);
   await expect(slash).toHaveCSS('position', info.project.name === 'mobile' ? 'fixed' : 'absolute');
+  if (info.project.name === 'desktop') { expect(await slash.getAttribute('popover')).toBeNull(); }
   await expectNoSeriousA11yViolations(page, `[data-composer-instance="${await form.getAttribute('data-composer-instance')}"]`);
 
   await page.keyboard.press('Escape');
+  await expect(slash).toBeHidden();
+  expect(await slash.getAttribute('popover')).toBeNull();
+  await expect.poll(async () => Math.abs(slashHeight - await box.evaluate(element => (element as HTMLElement).offsetHeight))).toBeLessThanOrEqual(1);
   await textarea.fill('@ali');
   const reference = form.locator('.composer-reference-menu');
   await expect(reference).toBeVisible();
-  const referenceDelta = await box.evaluate((element) => {
-    const menu = element.querySelector<HTMLElement>('.composer-reference-menu')!;
-    const openHeight = element.getBoundingClientRect().height;
-    menu.hidden = true;
-    const closedHeight = element.getBoundingClientRect().height;
-    menu.hidden = false;
-    return Math.abs(openHeight - closedHeight);
-  });
-  expect(referenceDelta).toBeLessThanOrEqual(1);
+  const referenceHeight = await box.evaluate(element => (element as HTMLElement).offsetHeight);
   await expect(reference).toHaveCSS('position', info.project.name === 'mobile' ? 'fixed' : 'absolute');
+  if (info.project.name === 'desktop') { expect(await reference.getAttribute('popover')).toBeNull(); }
+  await page.keyboard.press('Escape');
+  await expect(reference).toBeHidden();
+  expect(await reference.getAttribute('popover')).toBeNull();
+  await expect.poll(async () => Math.abs(referenceHeight - await box.evaluate(element => (element as HTMLElement).offsetHeight))).toBeLessThanOrEqual(1);
 });
 
 test('textarea colon autocomplete respects boundaries and inserts unicode and custom emoji', async ({ page }, info) => {
@@ -752,6 +746,449 @@ test('emoji dialog traps focus, remembers the caret, persists capped recents, an
   await dialog.press('Escape');
   await expect(trigger).toBeFocused();
 });
+
+// Headless Chromium has no software keyboard. A phone's keyboard shrinks only
+// the visual viewport: the layout viewport, 100dvh and every `bottom` offset
+// stay where they were, so a fixed bottom sheet stays behind it. This double
+// reproduces exactly that while a text control has focus, and fires the same
+// visualViewport resize a phone does; app.js and the stylesheet respond to it
+// as they would on a device.
+async function emulateSoftwareKeyboard(page: Page, keyboardHeight: number): Promise<void> {
+  await page.addInitScript((height: number) => {
+    const layoutHeight = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!;
+    let raised = false;
+    Object.defineProperty(VisualViewport.prototype, 'height', {
+      configurable: true,
+      get(this: VisualViewport) {
+        const full = layoutHeight.call(this) as number;
+        return raised ? Math.max(0, full - height) : full;
+      },
+    });
+    const takesText = (node: Element | null): boolean => !!node && (
+      node.matches('textarea, input:not([type="button"], [type="checkbox"], [type="radio"], [type="submit"], [type="hidden"])')
+      || (node as HTMLElement).isContentEditable
+    );
+    const sync = (): void => {
+      const next = takesText(document.activeElement);
+      if (next === raised) return;
+      raised = next;
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    };
+    // A focus move settles before the keyboard reacts to it.
+    document.addEventListener('focusin', () => window.setTimeout(sync, 0), true);
+    document.addEventListener('focusout', () => window.setTimeout(sync, 0), true);
+  }, keyboardHeight);
+}
+
+const PHONE_KEYBOARD_HEIGHT = 336; // an iPhone's portrait keyboard with its suggestion bar
+
+// Use the existing keyboard double: a visible Playwright locator alone does not
+// prove a member could see or tap it through the software keyboard.
+async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+  await expect(menu).toBeVisible();
+  await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+    const vv = window.visualViewport!;
+    const rect = element.getBoundingClientRect();
+    return {
+      raised: Math.round(window.innerHeight - vv.height - vv.offsetTop) === keyboardHeight,
+      fits: rect.top >= vv.offsetTop + 7 && rect.bottom <= vv.offsetTop + vv.height - 7,
+      bounds: [Math.round(rect.top), Math.round(rect.bottom)],
+      topLayer: element.matches(':popover-open'),
+      inForm: !!element.closest('form.composer'),
+    };
+  }, keyboardHeight), 'the suggestion sheet fits above the keyboard').toMatchObject({
+    raised: true, fits: true, topLayer: true, inForm: true,
+  });
+  await expect(menu).toHaveAttribute('popover', 'manual');
+  await expect.poll(() => option.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const vv = window.visualViewport!;
+    return rect.top >= vv.offsetTop && rect.bottom <= vv.offsetTop + vv.height && !!hit && element.contains(hit);
+  }), 'option must be visible and hit-testable above the keyboard').toBe(true);
+}
+
+async function expectSuggestionClosed(menu: Locator): Promise<void> {
+  await expect(menu).toBeHidden();
+  await expect.poll(() => menu.getAttribute('popover')).toBeNull();
+  expect(await menu.evaluate(element => element.matches(':popover-open'))).toBe(false);
+}
+
+for (const mount of ['reply dock', 'New Topic modal'] as const) {
+  for (const rich of [false, true]) {
+    test(`phone suggestions stay above the keyboard (${mount}, ${rich ? 'rich' : 'textarea'})`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'mobile', 'phone bottom-sheet geometry');
+      setWysiwygComposer(rich);
+      seedComposerCustomEmoji();
+      // Do not depend on a real provider credential for snippet coverage.
+      await page.route('**/composer/giphy-config', route => route.fulfill({ json: {
+        ok: true, enabled: true, public_key: 'test-only', rating: 'pg',
+        allowed_inserts: ['table', 'task_list', 'poll', 'custom_emoji', 'giphy'],
+      } }));
+      await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+      await login(page);
+      const form = mount === 'reply dock' ? await openReplyComposer(page) : await openBoardComposer(page);
+      const editor = rich ? form.locator('.wysiwyg-composer .ProseMirror') : form.locator('textarea.composer-input');
+      const textarea = form.locator('textarea.composer-input');
+      const reference = form.locator('.composer-reference-menu');
+      const slash = form.locator('.composer-slash-menu');
+      await editor.tap();
+
+      await editor.fill('@bo');
+      const bob = reference.getByRole('option').filter({ hasText: '@bob' });
+      await expectPhoneSuggestion(reference, bob);
+      await expect(editor).toBeFocused();
+      await bob.tap();
+      await expectSuggestionClosed(reference);
+      await expect(textarea).toHaveValue(/^@bob(?:\s|$)/);
+      await expect(editor).toBeFocused();
+
+      await editor.fill(':thumbs');
+      const thumbs = reference.getByRole('option', { name: /thumbs up/i });
+      await expectPhoneSuggestion(reference, thumbs);
+      await thumbs.tap();
+      await expectSuggestionClosed(reference);
+      await expect(textarea).toHaveValue(/👍/);
+      await expect(editor).toBeFocused();
+
+      if (!rich) {
+        await editor.fill(':party_blob');
+        const custom = reference.getByRole('option', { name: /Party Blob/i });
+        await expectPhoneSuggestion(reference, custom);
+        await custom.tap();
+        await expectSuggestionClosed(reference);
+        await expect(textarea).toHaveValue(':party_blob:');
+      }
+
+      // The December 7 probe found a long list as well as short, hidden lists.
+      await editor.fill(':smi');
+      const options = reference.getByRole('option');
+      await expectPhoneSuggestion(reference, options.first());
+      expect(await reference.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+      await reference.evaluate(element => { element.scrollTop = element.scrollHeight; });
+      await expectPhoneSuggestion(reference, options.last());
+      await editor.press('Escape');
+      await expectSuggestionClosed(reference);
+      await expect(editor).toBeFocused();
+
+      await editor.fill('/table');
+      const table = slash.getByRole('option', { name: 'Insert table' });
+      await expectPhoneSuggestion(slash, table);
+      await table.tap();
+      await expectSuggestionClosed(slash);
+      await expect(textarea).toHaveValue(/\| Heading \| Heading \|/);
+      await expect(editor).toBeFocused();
+      if (mount === 'reply dock') { await expect(form).toHaveClass(/\bis-expanded\b/); }
+
+      if (!rich) {
+        for (const [query, name, expected] of [
+          ['/task', 'Insert task list', '- [ ] Task'],
+          ['/poll', 'Insert poll outline', 'Poll: Question?\n- Option A\n- Option B'],
+          ['/emoji', 'Insert custom emoji shortcode', ':shortcode:'],
+        ]) {
+          await editor.fill(query);
+          const option = slash.getByRole('option', { name, exact: true });
+          await expectPhoneSuggestion(slash, option);
+          await option.tap();
+          await expectSuggestionClosed(slash);
+          await expect(textarea).toHaveValue(expected);
+        }
+      }
+    });
+  }
+}
+
+test('phone suggestion height follows live visual viewport changes', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'phone visual viewport cap');
+  setWysiwygComposer(false);
+  await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+  await login(page);
+  const form = await openReplyComposer(page);
+  const editor = form.locator('textarea.composer-input');
+  const menu = form.locator('.composer-reference-menu');
+  await editor.fill(':smi');
+  const first = menu.getByRole('option').first();
+  await expectPhoneSuggestion(menu, first);
+  const active = await editor.getAttribute('aria-activedescendant');
+  const setInset = async (inset: number) => page.evaluate(value => {
+    const vv = window.visualViewport!;
+    Object.defineProperty(vv, 'height', {
+      configurable: true,
+      get: () => window.innerHeight - vv.offsetTop - value,
+    });
+    vv.dispatchEvent(new Event('resize'));
+  }, inset);
+  // A 500px keyboard leaves 344px. The old 50dvh cap would be 422px.
+  await setInset(500);
+  await expectPhoneSuggestion(menu, first, 500);
+  await expect.poll(() => menu.evaluate(element => element.getBoundingClientRect().height)).toBeLessThanOrEqual(328);
+  await setInset(0);
+  await expectPhoneSuggestion(menu, first, 0);
+  await page.evaluate(() => {
+    const vv = window.visualViewport!;
+    Reflect.deleteProperty(vv, 'height');
+    vv.dispatchEvent(new Event('resize'));
+  });
+  await expectPhoneSuggestion(menu, first);
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveAttribute('aria-activedescendant', active!);
+  await editor.press('Escape');
+  await expectSuggestionClosed(menu);
+});
+
+test('phone suggestions retain keyboard-aware CSS without the Popover API', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'legacy phone fallback');
+  setWysiwygComposer(false);
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, value: undefined });
+  });
+  await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+  await login(page);
+  const form = await openReplyComposer(page);
+  const editor = form.locator('textarea.composer-input');
+  const menu = form.locator('.composer-reference-menu');
+  await editor.fill('@bo');
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveCSS('position', 'fixed');
+  await expect.poll(() => menu.evaluate(element => parseFloat(getComputedStyle(element).bottom))).toBeGreaterThanOrEqual(PHONE_KEYBOARD_HEIGHT + 8);
+  expect(await menu.getAttribute('popover')).toBeNull();
+  await editor.press('Escape');
+  await expectSuggestionClosed(menu);
+});
+
+async function holdReferenceResponse(page: Page, trigger: string, query: string) {
+  let release = () => {};
+  let started = () => {};
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const requested = new Promise<void>(resolve => { started = resolve; });
+  await page.route('**/composer/suggest?**', async route => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('trigger') === trigger && url.searchParams.get('q') === query) {
+      started();
+      await pending;
+    }
+    await route.continue();
+  });
+  return { requested, release };
+}
+
+for (const [key, rich] of [['Escape', false], ['Tab', false], ['Tab', true]] as const) {
+  test(`phone reference request dismissed with ${key} cannot reopen (${rich ? 'rich' : 'textarea'})`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'pending phone reference lifecycle');
+    setWysiwygComposer(rich);
+    await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+    const { requested, release } = await holdReferenceResponse(page, '@', 'bo');
+    await login(page);
+    const form = key === 'Escape' ? await openReplyComposer(page) : await openBoardComposer(page);
+    const textarea = form.locator('textarea.composer-input');
+    const editor = rich ? form.locator('.wysiwyg-composer .ProseMirror') : textarea;
+    const menu = form.locator('.composer-reference-menu');
+    await editor.fill('@bo');
+    await requested;
+    await expectSuggestionClosed(menu);
+    await editor.press(key);
+    if (key === 'Tab') { await expect(editor).not.toBeFocused(); }
+    const response = page.waitForResponse(r => {
+      const url = new URL(r.url());
+      return url.pathname === '/composer/suggest' && url.searchParams.get('q') === 'bo';
+    });
+    release();
+    await (await response).finished();
+    await page.waitForTimeout(200);
+    await expectSuggestionClosed(menu);
+    expect(await textarea.getAttribute('aria-activedescendant')).toBeNull();
+  });
+}
+
+test('phone reference request makes previous options unavailable while a new query loads', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'pending phone reference replacement');
+  setWysiwygComposer(false);
+  const { requested, release } = await holdReferenceResponse(page, ':', 'smi');
+  await login(page);
+  const form = await openBoardComposer(page);
+  const editor = form.locator('textarea.composer-input');
+  const menu = form.locator('.composer-reference-menu');
+  await editor.fill('@bo');
+  await expect(menu.getByRole('option').filter({ hasText: '@bob' })).toBeVisible();
+  try {
+    await editor.fill(':smi');
+    await requested;
+    await editor.press('Enter');
+    await expect(editor).toHaveValue(/^:smi/);
+    await expectSuggestionClosed(menu);
+  } finally {
+    release();
+  }
+});
+
+test('phone suggestion lifecycle demotes on resize and closes on modal dismissal and teardown', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'phone promotion lifecycle');
+  setWysiwygComposer(false);
+  await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+  await login(page);
+  const form = await openBoardComposer(page);
+  const editor = form.locator('textarea.composer-input');
+  const menu = form.locator('.composer-reference-menu');
+  await editor.fill('@bo');
+  const option = menu.getByRole('option').filter({ hasText: '@bob' });
+  await expectPhoneSuggestion(menu, option);
+  const active = await editor.getAttribute('aria-activedescendant');
+  expect(active).toBeTruthy();
+  await page.setViewportSize({ width: 800, height: 844 });
+  await expect(menu).toHaveCSS('position', 'absolute');
+  await expect.poll(() => menu.getAttribute('popover')).toBeNull();
+  await expect(menu).toBeVisible();
+  await expect(editor).toHaveAttribute('aria-activedescendant', active!);
+  await expect(editor).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectPhoneSuggestion(menu, option);
+
+  // Focus inside a listbox option is also internal to the form. Escape must
+  // peel this popup, not the surrounding New Topic disclosure.
+  await option.focus();
+  await option.press('Escape');
+  await expectSuggestionClosed(menu);
+  await expect(editor).toBeFocused();
+  await expect(page.locator('details.composer-details')).toHaveAttribute('open', '');
+  expect(await editor.getAttribute('aria-activedescendant')).toBeNull();
+
+  await editor.fill('@bo');
+  await expectPhoneSuggestion(menu, option);
+  await form.locator('input[name="title"]').tap();
+  await expectSuggestionClosed(menu);
+  await editor.fill(':thumbs');
+  await expectPhoneSuggestion(menu, menu.getByRole('option', { name: /thumbs up/i }));
+  await page.locator('details.composer-details').evaluate((element: HTMLDetailsElement) => { element.open = false; });
+  await expectSuggestionClosed(menu);
+  await openEnhancedBoardComposer(page);
+  await editor.fill('@bo');
+  await expectPhoneSuggestion(menu, option);
+  await form.evaluate(element => {
+    const composer = (window as unknown as { RetroBoardsComposer: { destroyWithin(root: Element): void } }).RetroBoardsComposer;
+    composer.destroyWithin(element);
+  });
+  await expectSuggestionClosed(menu);
+  expect(await editor.getAttribute('aria-activedescendant')).toBeNull();
+});
+
+test('phone slash GIPHY status and results fit; dismissed requests cannot reopen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'phone slash lifecycle');
+  setWysiwygComposer(false);
+  await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+  // Use the browser suite's seeded GIPHY config (and matching CSP) and
+  // intercept provider traffic; never contact GIPHY or use a real key.
+  let release = () => {};
+  let started = () => {};
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const requested = new Promise<void>(resolve => { started = resolve; });
+  const result = { data: [{ title: 'Evidence cat', images: {
+    original: { url: 'https://media4.giphy.com/media/cat/giphy.gif' },
+    fixed_height_small: { url: 'https://media4.giphy.com/media/cat/100.gif' },
+  } }] };
+  await page.route('https://api.giphy.com/v1/gifs/search**', async route => {
+    started();
+    await pending;
+    await route.fulfill({ json: result, headers: { 'access-control-allow-origin': '*' } });
+  });
+  await page.route('https://media4.giphy.com/**', route => route.fulfill({
+    contentType: 'image/png', body: Buffer.from(PNG_1X1, 'base64'),
+  }));
+  await login(page);
+  const form = await openReplyComposer(page);
+  const editor = form.locator('textarea.composer-input');
+  const menu = form.locator('.composer-slash-menu');
+  await editor.fill('/gif cat');
+  const search = menu.getByRole('option', { name: 'Search GIPHY' });
+  await expectPhoneSuggestion(menu, search);
+  await search.tap();
+  await requested;
+  await expectPhoneSuggestion(menu, menu.getByRole('option', { name: 'Searching GIPHY...' }));
+  await editor.press('Escape');
+  await expectSuggestionClosed(menu);
+  const response = page.waitForResponse(r => r.url().startsWith('https://api.giphy.com/v1/gifs/search'));
+  release();
+  await response;
+  // The response must have time to reach the fetch continuation; this is a
+  // negative assertion against a deliberately late response, not a setup wait.
+  await page.waitForTimeout(200);
+  await expectSuggestionClosed(menu);
+
+  await editor.fill('/gif cats');
+  await expectPhoneSuggestion(menu, search);
+  await search.tap();
+  const gif = menu.getByRole('option', { name: 'Insert GIF Evidence cat' });
+  await expectPhoneSuggestion(menu, gif);
+  await gif.tap();
+  await expectSuggestionClosed(menu);
+  await expect(editor).toHaveValue('![Evidence cat](https://media4.giphy.com/media/cat/giphy.gif)');
+});
+
+for (const scenario of [
+  { mount: 'reply dock', rich: false },
+  { mount: 'reply dock', rich: true },
+  { mount: 'New Topic modal', rich: false },
+] as const) {
+  test(`phone emoji sheet stays usable above the software keyboard (${scenario.mount}, ${scenario.rich ? 'rich' : 'textarea'})`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the bottom sheet is the phone layout');
+    setWysiwygComposer(scenario.rich);
+    await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+    await login(page);
+    const form = scenario.mount === 'reply dock' ? await openReplyComposer(page) : await openBoardComposer(page);
+    const editor = scenario.rich ? form.locator('.wysiwyg-composer .ProseMirror') : form.locator('textarea.composer-input');
+    await editor.tap();
+
+    await form.getByRole('button', { name: 'Emoji', exact: true }).tap();
+    const dialog = form.getByRole('dialog', { name: 'Emoji' });
+    await expect(dialog).toBeVisible();
+    // Opening the sheet puts the caret in its search field, which raises the keyboard.
+    await expect(dialog.getByRole('searchbox', { name: 'Search emoji' })).toBeFocused();
+
+    // 844 - 336: everything below this line is keyboard.
+    const keyboardTop = page.viewportSize()!.height - PHONE_KEYBOARD_HEIGHT;
+    await expect.poll(() => dialog.evaluate((element, keyboardLine) => {
+      const rect = element.getBoundingClientRect();
+      // A part under something else (the sticky top bar, say) loses its taps to it.
+      const unusable = ['.composer-emoji-title', '.composer-emoji-close', '.composer-emoji-search', '.composer-emoji-cell']
+        .filter((selector) => {
+          const part = element.querySelector(selector);
+          if (!part) return true;
+          const box = part.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return !hit || !part.contains(hit);
+        });
+      return {
+        keyboardRaised: Math.round(window.visualViewport!.offsetTop + window.visualViewport!.height) === keyboardLine,
+        sheet: [Math.round(rect.top), Math.round(rect.bottom)],
+        onScreenAboveKeyboard: rect.top >= 0 && rect.bottom <= keyboardLine,
+        unusable,
+      };
+    }, keyboardTop), 'the whole sheet sits between the top of the screen and the keyboard, under nothing')
+      .toEqual({ keyboardRaised: true, sheet: [expect.any(Number), expect.any(Number)], onScreenAboveKeyboard: true, unusable: [] });
+    const grid = await dialog.locator('.composer-emoji-groups').boundingBox();
+    expect(grid!.height, 'the grid keeps room for three rows of 44px emoji').toBeGreaterThanOrEqual(3 * 44);
+    if (scenario.mount === 'reply dock') {
+      // An empty dock folds once focus leaves its form. The sheet is drawn in
+      // the top layer but stays in the form, so focusing its search is not
+      // leaving.
+      await expect(form, 'opening the sheet must not fold the reply dock').toHaveClass(/\bis-expanded\b/);
+    }
+
+    await dialog.getByRole('gridcell', { name: 'Smiling face with open mouth' }).tap();
+    await expect(dialog).toBeHidden();
+    await expect(form.locator('textarea.composer-input')).toHaveValue(/😄/);
+    if (scenario.mount === 'New Topic modal') {
+      const trigger = form.getByRole('button', { name: 'Emoji', exact: true });
+      const sheet = form.locator('.composer-emoji-dialog');
+      await trigger.tap();
+      await expect(sheet).toHaveAttribute('popover', 'manual');
+      await page.locator('details.composer-details').evaluate((element: HTMLDetailsElement) => { element.open = false; });
+      await expectSuggestionClosed(sheet);
+      await openEnhancedBoardComposer(page);
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      await expectSuggestionClosed(sheet);
+    }
+  });
+}
 
 test('Attach images uses the upload pipeline and renders one accessible compact chip', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'file chooser contract is verified once');
