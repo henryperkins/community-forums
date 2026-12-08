@@ -118,8 +118,16 @@ final class AppPollTest extends TestCase
         self::assertStringContainsString('poll-option', $before->body());
         self::assertStringContainsString('Open to members', $before->body());
 
-        $this->assertRedirectContains($this->post('/polls/' . $pollId . '/vote', ['option_ids' => [$firstOption]]), '/t/' . $thread['thread_id']);
-        $after = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $vote = '/polls/' . $pollId . '/vote';
+        $return = $topic . '?from_board=' . $board['id'] . '&board_page=2';
+        $this->assertRedirect($this->post($vote, ['return' => $return]), $return . '#poll-' . $pollId);
+        $invalid = $this->get($topic, ['from_board' => (string) $board['id'], 'board_page' => '2'])->body();
+        self::assertMatchesRegularExpression('~id="poll-feedback-' . $pollId . '"[^>]*>\s*<div[^>]+role="alert"[^>]*>Choose an option\.</div>~', $invalid);
+        self::assertStringContainsString('aria-describedby="poll-feedback-' . $pollId . '"', $invalid);
+        $this->assertRedirect($this->post($vote, ['option_ids' => [$firstOption], 'return' => '//example.test/']), $topic . '#poll-' . $pollId);
+        $after = $this->get($topic);
+        self::assertMatchesRegularExpression('~id="poll-feedback-' . $pollId . '"[^>]*>\s*<div[^>]+role="status"[^>]*>Vote recorded\.</div>~', $after->body());
         self::assertStringContainsString('poll-result', $after->body());
         self::assertStringContainsString('poll-result-bar', $after->body());
         self::assertStringContainsString('class="poll-result-progress"', $after->body());

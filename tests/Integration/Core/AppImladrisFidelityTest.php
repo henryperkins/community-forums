@@ -735,9 +735,10 @@ final class AppImladrisFidelityTest extends TestCase
         self::assertStringContainsString('@thread_tender', $res->body());
         $this->assertSeeText($res, 'star-btn');
         $this->assertSeeText($res, 'data-topic-tools-section="watch"');
-        // Three one-click forms, one per frequency (ADR 0030): the select and
-        // its Save button charged two interactions for one setting.
-        self::assertSame(3, substr_count($res->body(), 'action="/t/' . (int) $thread['thread_id'] . '/subscribe"'));
+        // Three one-click frequency forms and one explicit channel editor.
+        self::assertSame(3, substr_count($res->body(), 'name="intent" value="frequency"'));
+        self::assertSame(4, substr_count($res->body(), 'action="/t/' . (int) $thread['thread_id'] . '/subscribe"'));
+        self::assertSame(1, substr_count($res->body(), 'Edit delivery channels'));
         self::assertStringContainsString('class="watch-segmented"', $res->body());
     }
 

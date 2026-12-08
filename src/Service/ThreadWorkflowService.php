@@ -151,7 +151,7 @@ final class ThreadWorkflowService
             return;
         }
         $assignedUserId = (int) $current['assigned_user_id'];
-        if ($assignedUserId !== $actor->id() && !$this->canStaffAssign($actor, (int) $thread['board_id'])) {
+        if (!$this->canUnassign($actor, $thread, $current)) {
             throw new ForbiddenException('You cannot unassign this topic.');
         }
         $reason = $this->cleanReason($reason);
@@ -200,6 +200,14 @@ final class ThreadWorkflowService
     {
         $mode = (string) ($thread['assignment_mode'] ?? $thread['board_assignment_mode'] ?? 'off');
         return $mode === 'staff' && $this->canStaffAssign($actor, (int) $thread['board_id']);
+    }
+
+    public function canUnassign(User $actor, array $thread, array $assignment): bool
+    {
+        return empty($thread['board_is_archived']) && (
+            (int) $assignment['assigned_user_id'] === $actor->id()
+            || $this->canStaffAssign($actor, (int) $thread['board_id'])
+        );
     }
 
     /** @return array<string,mixed> */

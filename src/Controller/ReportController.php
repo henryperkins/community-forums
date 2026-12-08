@@ -24,15 +24,24 @@ final class ReportController extends Controller
     {
         $user = $this->requireModeration();
         $postId = (int) ($params['id'] ?? 0);
-        $reasonCode = (string) $request->post('reason_code', '');
+        $reasonCode = $request->str('reason_code');
         $notify = $request->post('notify_reporter') !== null;
 
         $this->container->get(ReportService::class)
             ->submitPostReport($user, $postId, $reasonCode, (string) $request->str('reason'), $notify);
 
         $post = $this->container->get(PostRepository::class)->findWithContext($postId);
-        $url = $post !== null ? '/t/' . (int) $post['thread_id'] . '-' . $post['thread_slug'] . '#p' . $postId : '/';
-        return $this->redirectWithFlash($url, 'Thanks — our moderators will review this.');
+        if ($post === null) {
+            return $this->redirectWithFlash('/', 'Thanks — our moderators will review this.');
+        }
+        $boardId = (int) $post['board_id'];
+        $includeDeleted = in_array(true, $this->postModerationPermissions($user, $boardId), true);
+        $feedback = 'post-report-feedback-' . $postId;
+        $url = $this->postLocation(
+            (int) $post['thread_id'], (string) $post['thread_slug'], $postId,
+            $this->boardOrigin($request, $boardId), $includeDeleted, anchor: $feedback,
+        );
+        return $this->redirectWithFlash($url, 'Thanks — our moderators will review this.', $feedback);
     }
 
     public function queue(Request $request): Response

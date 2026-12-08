@@ -524,7 +524,7 @@ through an explicit `features.<flag>=false` override.
 
 1. **First visit (guest).** Land on a board (deep link from search or home) → read threads and posts freely → top bar shows Guest + Log in/Sign up; conversation shows a join-bar instead of a composer → clicking reply/react/New Topic prompts sign-up.
 2. **Register & first post.** Sign up (email + password) → logged in immediately → identity appears top-right, composer replaces the join-bar → type a reply → Enter sends → post appears, post count increments.
-3. **Reply with quote.** Hover a post → Quote → composer pre-fills a quote block referencing that post (`parent_post_id`) → send.
+3. **Reply with quote.** Choose Quote on a post to insert an attributed excerpt and a link to the source. The Markdown keeps the link in drafts. When a reply is published or edited, its first live quote source in the same topic becomes `parent_post_id`. Removing the quote clears that reference. The source link resolves the reader's current page through the ordinary topic read gate.
 4. **Start a topic.** New Topic → title + body editor → choose board (defaults to current) → submit → new thread created, becomes the OP, lands in the inbox at top.
 5. **Moderate a report.** Member reports a post with a reason → it enters the reports queue → a board moderator reviews → deletes the post (soft) and/or locks the thread → action recorded in the moderation log; reporter optionally notified.
 

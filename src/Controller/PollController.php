@@ -36,12 +36,15 @@ final class PollController extends Controller
         $poll = $this->container->get(PollService::class)->pollOrFail($pollId);
         $raw = $request->post('option_ids', []);
         $optionIds = is_array($raw) ? array_map('intval', $raw) : [(int) $raw];
+        $anchor = 'poll-' . $pollId;
         try {
             $this->container->get(PollService::class)->vote($user, $pollId, $optionIds);
         } catch (ValidationException $e) {
-            return $this->redirectWithFlash($this->threadUrl((int) $poll['thread_id']), $e->first());
+            $url = $this->threadActionReturn($request, $this->threadUrl((int) $poll['thread_id']), $anchor);
+            return $this->redirectWithFlash($url, $e->first(), $anchor, error: true);
         }
-        return $this->redirectWithFlash($this->threadUrl((int) $poll['thread_id']), 'Vote recorded.');
+        $url = $this->threadActionReturn($request, $this->threadUrl((int) $poll['thread_id']), $anchor);
+        return $this->redirectWithFlash($url, 'Vote recorded.', $anchor);
     }
 
     /** @param array<string,string> $params */

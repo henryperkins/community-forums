@@ -16,6 +16,8 @@ use App\Security\BoardPolicy;
 /** Owner-only delivery reductions are available independently of content access. */
 final class SubscriptionService
 {
+    private const FREQUENCIES = ['instant', 'daily', 'off'];
+
     public function __construct(
         private Database $db,
         private SubscriptionRepository $subscriptions,
@@ -49,6 +51,34 @@ final class SubscriptionService
         });
     }
 
+    public function updateThreadFrequency(User $viewer, int $threadId, mixed $frequency): void
+    {
+        if (!in_array($frequency, self::FREQUENCIES, true)) {
+            throw new ValidationException(['frequency' => 'Choose Instant, Daily, or Off.']);
+        }
+
+        $this->db->transaction(function () use ($viewer, $threadId, $frequency): void {
+            $channels = $this->subscriptions->get($viewer->id(), 'thread', $threadId, true);
+            // Pausing an owned watch is always allowed, even if the topic is now inaccessible.
+            if ($channels === null || $frequency !== 'off') {
+                $thread = $this->readThread($viewer, $threadId);
+                $this->writeGate->assertCanWrite($viewer);
+                $channels ??= $this->subscriptions->get($viewer->id(), 'board', (int) $thread['board_id'], true);
+            }
+
+            $inApp = (bool) ($channels['in_app_enabled'] ?? true);
+            $email = (bool) ($channels['email_enabled'] ?? false);
+            if ($frequency !== 'off' && !$inApp && !$email) {
+                throw new ValidationException(
+                    ['channels' => 'Choose at least one delivery channel to turn on this watch.'],
+                    ['frequency' => $frequency, 'in_app' => '0', 'email' => '0'],
+                );
+            }
+
+            $this->subscriptions->setThreadFrequency($viewer->id(), $threadId, $frequency, $inApp, $email);
+        });
+    }
+
     private function apply(User $viewer, string $type, int $id, array $input, ?array $old): void
     {
         $errors = [];
@@ -57,7 +87,7 @@ final class SubscriptionService
             $draft[$key] = is_scalar($input[$key] ?? null) ? (string) $input[$key] : '';
         }
         $frequency = $draft['frequency'];
-        if (!in_array($frequency, ['instant', 'daily', 'off'], true)) {
+        if (!in_array($frequency, self::FREQUENCIES, true)) {
             $errors['frequency'] = 'Choose Instant, Daily, or Off.';
         }
         foreach (['in_app', 'email'] as $key) {
@@ -68,7 +98,7 @@ final class SubscriptionService
         if ($errors !== []) { throw new ValidationException($errors, $draft); }
         $inApp = $draft['in_app'] === '1';
         $email = $draft['email'] === '1';
-        if ($frequency === 'off' || (!$inApp && !$email)) { $frequency = 'off'; $inApp = $email = false; }
+        if (!$inApp && !$email) { $frequency = 'off'; }
         $reduction = $old !== null && ($frequency === 'off' || (
             $frequency === $old['frequency']
             && (!$inApp || (bool) $old['in_app_enabled'])
@@ -85,8 +115,7 @@ final class SubscriptionService
     public function targetUrl(User $viewer, string $type, int $id): string
     {
         if ($type === 'thread') {
-            $thread = $this->threads->loadForUser($viewer, $id);
-            if ((int) $thread['is_pending'] === 1) { throw new NotFoundException('Subscription not found.'); }
+            $thread = $this->readThread($viewer, $id);
             return '/t/' . $id . '-' . $thread['slug'];
         }
         if ($type !== 'board') { throw new NotFoundException('Subscription not found.'); }
@@ -96,5 +125,12 @@ final class SubscriptionService
             throw new NotFoundException('Subscription not found.');
         }
         return '/c/' . $board['slug'];
+    }
+
+    private function readThread(User $viewer, int $id): array
+    {
+        $thread = $this->threads->loadForUser($viewer, $id);
+        if ((int) $thread['is_pending'] === 1) { throw new NotFoundException('Subscription not found.'); }
+        return $thread;
     }
 }

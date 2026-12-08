@@ -443,7 +443,7 @@ final class AppThreadViewStudyTest extends TestCase
         // Every control in the remove/report forms carries an accessible name;
         // a placeholder alone is not one (audit follow-up).
         self::assertStringContainsString('aria-label="Reason for removal (required)"', $html);
-        self::assertStringContainsString('aria-label="Report reason"', $html);
+        self::assertMatchesRegularExpression('~<label class="field"><span>Report reason</span>\s*<select[^>]+name="reason_code"[^>]+required~', $html);
         self::assertStringContainsString('aria-label="Report details (optional)"', $html);
     }
 

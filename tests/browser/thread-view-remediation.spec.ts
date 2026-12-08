@@ -504,6 +504,11 @@ test.describe('desktop', () => {
   test('the drawer commits a watch in one press, and states pin and lock as states', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1200 });
     await signIn(page, 'elrond@retro.test');
+    await page.goto('/settings/notifications');
+    const subscription = page.locator('.account-subscription-row').filter({ has: page.getByRole('link', { name: /Where should ratified decisions live/ }) });
+    await subscription.getByRole('switch', { name: 'Email notifications' }).uncheck();
+    await subscription.getByRole('button', { name: /^Save subscription for / }).click();
+    await expect(subscription.getByRole('switch', { name: 'Email notifications' })).not.toBeChecked();
     await page.goto(topicPath);
     await page.click('[data-topic-tools-open]');
 
@@ -513,10 +518,10 @@ test.describe('desktop', () => {
     await page.locator('.topic-tools').screenshot({ path: shot('08-topic-tools-watch.png') });
 
     await watch.getByRole('button', { name: 'Daily' }).click();
-    await page.waitForURL(/\/t\//);
-    await page.click('[data-topic-tools-open]');
-    await expect(page.locator('.watch-segmented').getByRole('button', { name: 'Daily' }))
-      .toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('dialog', { name: 'Topic tools' })).toBeVisible();
+    await expect(watch.getByRole('button', { name: 'Daily' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('In-app on · Email off', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-topic-tools] [data-thread-feedback]')).toBeFocused();
 
     await page.locator('[data-topic-tools-section="management"] > summary').click();
     const pin = page.getByRole('switch', { name: 'Pinned above the board' });

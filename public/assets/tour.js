@@ -215,6 +215,8 @@
         // everywhere.
         var path = window.location.pathname;
         if (path.indexOf('/admin') === 0 || path.indexOf('/mod') === 0) { return; }
+        // Let the action that brought the member here announce its result first.
+        if (document.querySelector('[data-thread-feedback]')) { return; }
         if (document.body.getAttribute('data-tour') === '1') { run(); }
     });
 })();

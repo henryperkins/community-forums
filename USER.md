@@ -344,6 +344,8 @@ Plus: **email digest cadence** (off / daily), **quiet hours**, **per-thread mute
 
 **Per-subscription frequency & digests (v0.4).** Each subscription's frequency is **Instant / Daily / Off**, set per board or thread — a **thread overrides its board**, and "Off" silences that target. Daily activity rolls into a **timezone-aware daily digest** sent at the member's chosen **digest hour** (with their timezone, §4.2). `/settings/notifications` is specified to also offer a **digest preview** (what the next digest will include), a **test send** to verify deliverability, and — if an address was auto-suppressed after a bounce — a **re-enable** action once the inbox is working again; none of the three is built yet (see the boundary below). (Infra in ADMIN.md §7.6.)
 
+The frequency buttons in Topic tools preserve the configured channels, including when the watch is Off. A first topic watch inherits its board's channels when configured and otherwise starts with in-app delivery. If the saved or inherited preference has both channels off, choose a channel to activate the watch. Members can edit the channels in the drawer or in notification settings.
+
 **Repair scope and completion boundary (2026-09-20).** The implemented control
 set is subscription frequency and channel editing, global email pause, and daily
 digest settings. Off subscriptions remain visible so an explicit thread override

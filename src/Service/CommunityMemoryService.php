@@ -260,7 +260,8 @@ final class CommunityMemoryService
                     throw new DuplicateSubmissionException();
                 }
                 $this->recordRevision($postId, $actor->id(), $body, $html, $reason);
-                $this->posts->update($postId, $body, $html, $actor->id());
+                $parentId = $this->posts->firstLiveIdInThread($threadId, Markdown::quoteSourceIds($html, $postId));
+                $this->posts->update($postId, $body, $html, $actor->id(), $parentId);
                 if ($this->attachments !== null) {
                     $context = $this->posts->findWithContext($postId);
                     $this->attachments->finalizeForPost($actor->id(), $postId, AttachmentService::referencedIds($body),
@@ -296,7 +297,8 @@ final class CommunityMemoryService
         $threadId = (int) $post['thread_id'];
         $this->db->transaction(function () use ($actor, $postId, $body, $html, $revisionId, $threadId): void {
             $this->recordRevision($postId, $actor->id(), $body, $html, 'revert:' . $revisionId);
-            $this->posts->update($postId, $body, $html, $actor->id());
+            $parentId = $this->posts->firstLiveIdInThread($threadId, Markdown::quoteSourceIds($html, $postId));
+            $this->posts->update($postId, $body, $html, $actor->id(), $parentId);
             $this->threadIntelligence?->markStale($threadId, ThreadIntelligenceQueue::TRIGGER_WIKI_REVERTED);
         });
     }

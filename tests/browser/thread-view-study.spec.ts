@@ -101,6 +101,23 @@ async function openSeedTopic(page: Page): Promise<void> {
   await expect(page.locator('[data-thread-study]')).toBeVisible();
 }
 
+async function openLongFeedbackTopic(page: Page, label: string): Promise<void> {
+  await page.goto('/c/general');
+  const draft = page.locator('#new-topic form[action="/threads"]');
+  const response = await page.request.post('/threads', {
+    maxRedirects: 0,
+    form: {
+      _token: await draft.locator('[name="_token"]').inputValue(),
+      board_id: await draft.locator('[name="board_id"]').inputValue(),
+      idempotency_key: await draft.locator('[name="idempotency_key"]').inputValue(),
+      title: `Long post feedback ${label} ${Date.now()}`,
+      body: 'This paragraph makes the post taller than the reading viewport so the confirmation needs to be visible near the byline.\n\n'.repeat(24),
+    },
+  });
+  expect(response.status()).toBe(303);
+  await page.goto(response.headers().location);
+}
+
 /**
  * Quote a post the way the viewer's pointer type actually presents the control.
  * A fine pointer gets the reference's floating toolbar pill; a coarse pointer
@@ -291,8 +308,12 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   await posts.nth(0).hover();
   await firstMenu.locator(':scope > summary').click();
   await expect(firstMenu).toHaveAttribute('open', '');
-  await posts.nth(1).hover();
-  await secondMenu.locator(':scope > summary').click();
+  if (info.project.name === 'mobile') {
+    await secondMenu.locator(':scope > summary').press('Enter');
+  } else {
+    await posts.nth(1).hover();
+    await secondMenu.locator(':scope > summary').click();
+  }
   await expect(firstMenu).not.toHaveAttribute('open', '');
   await expect(secondMenu).toHaveAttribute('open', '');
   await page.keyboard.press('Escape');
@@ -318,6 +339,9 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   await secondMenu.getByRole('button', { name: 'Report' }).click();
   const reportDisclosure = posts.nth(1).locator('.post-native-disclosure[id^="post-report-"]');
   await expect(reportDisclosure).toHaveAttribute('open', '');
+  const reportReason = reportDisclosure.getByRole('combobox', { name: 'Report reason' });
+  await expect(reportReason).toBeFocused();
+  await expect(reportReason).toBeInViewport();
   const reportClose = reportDisclosure.getByRole('button', { name: 'Close report form' });
   if (info.project.name === 'mobile') {
     const closeBox = await reportClose.boundingBox();
@@ -328,6 +352,15 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   await reportClose.click();
   await expect(reportDisclosure).not.toHaveAttribute('open', '');
   await expect(secondMenu.locator(':scope > summary')).toBeFocused();
+
+  await secondMenu.locator(':scope > summary').click();
+  await secondMenu.getByRole('button', { name: 'Report', exact: true }).click();
+  await reportReason.selectOption('other');
+  await reportDisclosure.getByRole('button', { name: 'Submit report', exact: true }).click();
+  const reportStatus = posts.nth(1).locator('[data-thread-feedback]');
+  await expect(reportStatus).toHaveText('Thanks — our moderators will review this.');
+  await expect(reportStatus).toBeFocused();
+  await expect(reportStatus).toBeInViewport();
 
   await page.context().clearCookies();
   await login(page, 'admin@retro.test');
@@ -355,7 +388,7 @@ test('copy link keeps anchor navigation when Clipboard is absent or rejects', as
   const post = page.locator('article[data-post]').nth(1);
   await post.hover();
   await post.locator('[data-post-menu] > summary').click();
-  const copy = post.getByRole('link', { name: 'Copy link' });
+  const copy = post.getByRole('link', { name: 'Open post link' });
   const href = await copy.getAttribute('href');
   expect(href).toMatch(/#p\d+$/);
   await copy.click();
@@ -370,11 +403,88 @@ test('copy link keeps anchor navigation when Clipboard is absent or rejects', as
   const firstPost = page.locator('article[data-post].post-op');
   await firstPost.hover();
   await firstPost.locator('[data-post-menu] > summary').click();
-  const rejectedCopy = firstPost.getByRole('link', { name: 'Copy link' });
+  const rejectedCopy = firstPost.locator('[data-copy-post]');
   const rejectedHref = await rejectedCopy.getAttribute('href');
   expect(rejectedHref).toMatch(/#p\d+$/);
   await rejectedCopy.click();
   await expect(page).toHaveURL(new RegExp(`${rejectedHref!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+});
+
+test('copying a long post shows success in view and restores focus to its menu button', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } });
+  });
+  await login(page);
+  await openLongFeedbackTopic(page, `copy ${info.project.name}`);
+  const post = page.locator('article[data-post].post-op');
+  expect((await post.locator('.post-body').boundingBox())!.height).toBeGreaterThan(page.viewportSize()!.height);
+  const menu = post.locator('[data-post-menu]');
+  const trigger = menu.locator(':scope > summary');
+  await trigger.press('Enter');
+  await menu.getByRole('link', { name: 'Copy link' }).press('Enter');
+  await expect(menu).not.toHaveAttribute('open', '');
+  await expect(trigger).toBeFocused();
+  const confirmation = post.locator('[data-post-copy-status]');
+  await expect(confirmation).toHaveText('Link copied.');
+  await expect(confirmation).toBeInViewport();
+  await page.screenshot({ path: path.join(EVIDENCE_DIR, info.project.name, 'post-copy-confirmation.jpg') });
+});
+
+test('native reporting on a long phone post lands on the visible confirmation', async ({ page, browser, baseURL }, info) => {
+  test.skip(info.project.name !== 'mobile', 'the long-post native confirmation is exercised on the phone viewport');
+  await login(page, 'bob@retro.test');
+  await openLongFeedbackTopic(page, 'native report');
+  const context = await browser.newContext({
+    baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, javaScriptEnabled: false,
+  });
+  try {
+    const nativePage = await context.newPage();
+    await login(nativePage);
+    await nativePage.goto(page.url());
+    const post = nativePage.locator('article[data-post].post-op');
+    expect((await post.locator('.post-body').boundingBox())!.height).toBeGreaterThan(nativePage.viewportSize()!.height);
+    await post.locator('details.post-native-disclosure[id^="post-report-"] > summary').click();
+    await post.getByRole('combobox', { name: 'Report reason' }).selectOption('other');
+    await post.getByRole('button', { name: 'Submit report' }).click();
+    const confirmation = post.getByRole('status').filter({ hasText: 'Thanks — our moderators will review this.' });
+    await expect(confirmation).toBeInViewport();
+    await expect(confirmation).toBeFocused();
+    await nativePage.screenshot({ path: path.join(EVIDENCE_DIR, info.project.name, 'post-native-report-confirmation.jpg') });
+  } finally {
+    await context.close();
+  }
+});
+
+test('activating a watch with both channels off opens the channel editor', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'the channel recovery flow is exercised on the phone viewport');
+  await login(page);
+  await openLongFeedbackTopic(page, 'watch channels');
+  await page.locator('[data-topic-tools-open]').click();
+  const watch = page.locator('[data-topic-tools-section="watch"]');
+  const inApp = watch.getByRole('switch', { name: 'In-app notifications' });
+  const email = watch.getByRole('switch', { name: 'Email notifications' });
+  const save = watch.getByRole('button', { name: 'Save subscription' });
+
+  await watch.getByText('Edit delivery channels', { exact: true }).click();
+  await inApp.uncheck();
+  await email.uncheck();
+  await save.click();
+  await expect(watch.getByText('In-app off · Email off')).toBeVisible();
+
+  await watch.getByRole('button', { name: 'Instant', exact: true }).click();
+  const error = watch.getByRole('alert');
+  await expect(error).toHaveText('Choose at least one delivery channel to turn on this watch.');
+  await expect(error).toBeFocused();
+  await expect(watch.getByRole('button', { name: 'Off', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(watch.getByRole('combobox', { name: 'Frequency' })).toHaveValue('instant');
+  await expect(inApp).not.toBeChecked();
+  await expect(email).not.toBeChecked();
+  await page.screenshot({ path: path.join(EVIDENCE_DIR, info.project.name, 'watch-choose-delivery-channel.jpg') });
+
+  await inApp.check();
+  await save.click();
+  await expect(watch.getByRole('button', { name: 'Instant', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(watch.getByText('In-app on · Email off')).toBeVisible();
 });
 
 test('quote controls stay hidden when the rendered topic has no reply composer target', async ({ page }, info) => {
@@ -412,7 +522,8 @@ test('quote inserts through the active WYSIWYG adapter and survives submit synch
     await expect.poll(async () => form.evaluate((element) => {
       const adapter = (element as HTMLFormElement & { _rbComposerAdapter?: { getMarkdown?: () => string } })._rbComposerAdapter;
       return adapter?.getMarkdown?.() ?? '';
-    })).toMatch(/^My response\n+> [^\n]+$/);
+    })).toMatch(/^My response\n+> \[Quoted from [^\n]+\]\(\/posts\/\d+\)/);
+    await expect(editor.getByRole('link', { name: /^Quoted from / })).toHaveAttribute('href', /\/posts\/\d+$/);
 
     const adapterMarkdown = await form.evaluate((element) => {
       const adapter = (element as HTMLFormElement & { _rbComposerAdapter?: { getMarkdown?: () => string } })._rbComposerAdapter;
@@ -462,10 +573,10 @@ test('quote inserts exactly once through the source adapter', async ({ page }, i
     await page.evaluate(() => new Promise((resolve) => window.setTimeout(resolve, 0)));
     await expect(form).toHaveClass(/is-expanded/);
     await page.mouse.up();
-    await expect(reply).toHaveValue(/^> [^\n]+\n\n$/);
+    const sourceQuote = /^> \[Quoted from [^\n]+\]\(\/posts\/\d+\)\n>\n> [^\n]+\n\n$/;
+    await expect(reply).toHaveValue(sourceQuote);
     const quotedValue = await reply.inputValue();
-    expect(quotedValue.match(/^> /gm) ?? []).toHaveLength(1);
-    expect(quotedValue).toMatch(/^> [^\n]+\n\n$/);
+    expect(quotedValue.match(/\[Quoted from /g) ?? []).toHaveLength(1);
     await expect(reply).toBeFocused();
   } finally {
     setWysiwygComposer(previous);
@@ -627,10 +738,12 @@ test('coarse pointers keep post actions in the byline across the mobile shell br
       await expect(trigger).toBeInViewport();
       const box = (await trigger.boundingBox())!;
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      const touch = post.locator('.post-menu-touch');
-      await expect(touch).toBeVisible();
-      await expect(touch.locator('[data-quote-post]')).toBeVisible();
-      await expect(touch.locator('.post-menu-reactions .reaction').first()).toBeVisible();
+      await expect(post.locator('.post-menu-touch [data-quote-post]')).toBeInViewport();
+      await expect(post.locator('[data-copy-post]')).toBeInViewport();
+      const reactionPicker = post.locator('.post-menu-reaction-picker');
+      await expect(reactionPicker).not.toHaveAttribute('open', '');
+      await reactionPicker.locator('summary').tap();
+      await expect(reactionPicker.locator('.reaction').first()).toBeVisible();
     });
   }
 });
@@ -672,7 +785,7 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
     // parent still reports its own cascaded `display`, so filter on real boxes.
     const rows = [...element.querySelectorAll<HTMLElement>(
       ':scope > a, :scope > button, :scope > form > button,'
-      + ' :scope > .post-menu-touch > button, :scope > .post-menu-touch > form > button',
+      + ' :scope > .post-menu-touch > button, :scope > .post-menu-touch > form > button, :scope > .post-menu-reaction-picker > summary',
     )].filter((row) => row.getClientRects().length > 0);
     return {
       inner,
@@ -718,6 +831,7 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
     }
     const pill = pop.locator('.post-menu-reactions .reaction').first();
     if (await pill.count()) {
+      await pop.locator('.post-menu-reaction-picker > summary').click();
       const box = (await pill.boundingBox())!;
       expect(box.height, 'reaction pills clear the 44px touch target').toBeGreaterThanOrEqual(44);
     }

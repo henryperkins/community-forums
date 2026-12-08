@@ -90,8 +90,8 @@ async function openSettingsSections(page: Page): Promise<void> {
 
 async function openTopicTools(page: Page, section: 'watch' | 'standing' | 'tags' | 'memory' | 'management') {
   const trigger = page.getByRole('button', { name: /^Topic tools/ });
-  await trigger.click();
   const tools = page.locator('[data-topic-tools]');
+  if (!(await tools.isVisible())) await trigger.click();
   await expect(tools).toBeVisible();
   await tools.evaluate(async (element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
   const details = tools.locator(`[data-topic-tools-section="${section}"]`);
@@ -362,11 +362,23 @@ test('phase 4 poll vote works through the server-rendered thread flow', async ({
   await page.waitForURL(/\/t\//);
   await expect(page.getByText('Which shortcut do you reach for first?')).toBeVisible();
 
-  const option = page.locator('form[action^="/polls/"] input[name="option_ids[]"]').first();
-  await option.check();
-  await page.getByRole('button', { name: 'Vote' }).click();
+  const poll = page.locator('.poll-panel');
+  const vote = poll.getByRole('button', { name: 'Vote' });
+  await vote.click();
+  const validation = poll.getByRole('alert');
+  await expect(validation).toHaveText('Choose an option.');
+  await expect(validation).toBeFocused();
+  await expect(validation).toBeInViewport();
 
-  await expect(page.locator('.poll-panel .link-list')).toBeVisible();
+  const option = poll.locator('input[name="option_ids[]"]').first();
+  await option.check();
+  await vote.click();
+
+  const confirmation = poll.getByRole('status');
+  await expect(confirmation).toHaveText('Vote recorded.');
+  await expect(confirmation).toBeFocused();
+  await expect(confirmation).toBeInViewport();
+  await expect(poll.locator('.link-list')).toBeVisible();
   // ADR 0030 #16: a result is a line and a bar. The tally is a mono numeral
   // beside the option, and the word "votes" — with the total it is a share of —
   // is the bar's accessible name, as the design has it (ThreadView.dc.html:503).
@@ -380,8 +392,8 @@ test('phase 4 topic workflow: status, snooze, and assignment via the server-rend
   // topic_workflow graduated to default-on (GA 2026-07-01). Drive the enhanced
   // Study tools as alice — moderator of #general (staff), which #general opts
   // into assignment via assignment_mode=staff (seed). Each control is a plain
-  // form POST → PRG redirect back to the thread; reopen the fresh tools HTML
-  // after every mutation and verify the quiet thread facts reflect it.
+  // form POST → PRG redirect back to the thread; inspect the fresh tools HTML
+  // after each mutation and verify the quiet thread facts reflect it.
   await login(page, 'alice@retro.test');
 
   await visit(page, '/c/general');
@@ -417,6 +429,7 @@ test('phase 4 topic workflow: status, snooze, and assignment via the server-rend
   }
   await expect(watch.details.getByRole('switch', { name: 'Show in Inbox', exact: true })).toHaveAttribute('aria-checked', 'true');
   await watch.details.getByRole('button', { name: 'Snooze until tomorrow', exact: true }).click();
+  await expect(watch.tools.getByText('Topic snoozed til tomorrow.', { exact: true })).toBeFocused();
   const untilDate = /Until [A-Za-z]+ \d{1,2}, \d{4}/;
   const byline = page.locator('.thread-byline');
   await expect(byline).toContainText(untilDate);

@@ -82,6 +82,22 @@ final class PostController extends Controller
     }
 
     /** @param array<string,string> $params */
+    public function permalink(Request $request, array $params): Response
+    {
+        $postId = (int) ($params['id'] ?? 0);
+        $post = $this->container->get(PostRepository::class)->find($postId);
+        if ($post === null || !empty($post['is_deleted']) || !empty($post['is_pending'])) {
+            throw new NotFoundException('Post not found.');
+        }
+
+        $viewer = $this->currentUser();
+        $threadId = (int) $post['thread_id'];
+        $thread = $this->container->get(ThreadReadService::class)->loadForUser($viewer, $threadId);
+        $includeDeleted = in_array(true, $this->postModerationPermissions($viewer, (int) $thread['board_id']), true);
+        return $this->redirect($this->postLocation($threadId, (string) $thread['slug'], $postId, [], $includeDeleted));
+    }
+
+    /** @param array<string,string> $params */
     public function reply(Request $request, array $params): Response
     {
         $user = $this->requireUser();

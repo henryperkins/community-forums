@@ -12097,7 +12097,8 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-pop > button,
 .post-menu-pop > form > button,
 .post-menu-touch > button,
-.post-menu-touch > form > button {
+.post-menu-touch > form > button,
+.post-menu-reaction-picker > summary {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -12123,7 +12124,9 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-touch > button:hover,
 .post-menu-touch > button:focus-visible,
 .post-menu-touch > form > button:hover,
-.post-menu-touch > form > button:focus-visible {
+.post-menu-touch > form > button:focus-visible,
+.post-menu-reaction-picker > summary:hover,
+.post-menu-reaction-picker > summary:focus-visible {
     background: var(--surface-sunken);
     color: var(--text-strong);
     text-decoration: none;
@@ -12138,11 +12141,30 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-pop .icon { flex: 0 0 auto; color: var(--text-muted); }
 .post-menu-pop .danger,
 .post-menu-pop .danger .icon { color: var(--danger); }
+.post-menu-note {
+    padding: var(--space-1) var(--space-2);
+    margin: 0;
+    font-size: max(var(--text-floor), var(--text-sm));
+    color: var(--text-muted);
+}
+.post-copy-status { margin: var(--space-2) 0 0; color: var(--text-muted); }
+.post-copy-status:empty {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
 /* Fine-pointer default: the toolbar itself carries react/quote/accept, so the
    menu's touch duplicates stay out of the DOM's accessibility tree entirely. */
 .post-menu-touch { display: none; }
-.post-menu-reactions { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: var(--space-1); padding: var(--space-1); }
+.post-menu-reaction-picker > summary { list-style: none; }
+.post-menu-reaction-picker > summary::-webkit-details-marker { display: none; }
+.post-menu-reactions { display: grid; grid-template-columns: repeat(2, minmax(44px, 1fr)); gap: var(--space-1); padding: var(--space-1); }
+.post-menu-reactions .reaction-form:has(.reaction-name:not(.sr-only)) { grid-column: auto; }
 .post-menu-reactions .reaction { justify-content: center; width: 100%; min-width: 44px; min-height: 44px; border-radius: var(--radius-sm); }
+.post-menu-reactions .reaction-name { overflow-wrap: anywhere; }
 [data-thread-enhanced="1"] .post-native-disclosure > summary { display: none; }
 [data-thread-enhanced="1"] .post-native-disclosure:not([open]) { display: none; }
 .post-disclosure-close { min-width: 44px; margin: 0 0 8px auto; }
@@ -12260,14 +12282,18 @@ body.thread-restructure-open { overflow: hidden; }
     .post-toolbar > [data-quote-post],
     .post-toolbar > form { display: none; }
     .post-menu-touch { display: block; }
-    /* Only now is there a block to separate from. Unconditionally, this drew a
-       hairline over "Copy link" on a mouse, where .post-menu-touch is
-       display:none but is still the adjacent sibling. Needs the extra
-       specificity to beat the row's `border: 0`. */
-    .post-menu-pop > .post-menu-touch + a {
-        margin-top: 4px;
-        padding-top: 11px;
-        border-top: 1px solid var(--border-hair);
+    .post-menu-reaction-picker { border-block-start: 1px solid var(--border-hair); }
+    .post-menu-pop { max-block-size: 55dvh; overflow-y: auto; overscroll-behavior: contain; }
+    /* Keep the action list in the visible viewport. A large open draft can
+       yield space to the menu while it is open; ordinary docks sit below it. */
+    [data-thread-enhanced="1"] .post-toolbar:has(.post-menu[open]) { z-index: auto; }
+    [data-thread-enhanced="1"] .post-menu-pop {
+        --post-menu-space: calc(100dvh - var(--topbar-h) - var(--keyboard-inset) - 2 * var(--space-2));
+        --post-menu-dock: min(var(--thread-dock-height, 0px), max(0px, calc(var(--post-menu-space) - 12rem)));
+        position: fixed;
+        inset: auto max(var(--space-3), env(safe-area-inset-right)) calc(var(--post-menu-dock) + var(--keyboard-inset) + var(--space-2)) auto;
+        inline-size: min(18rem, calc(100% - 2 * var(--space-3)));
+        max-block-size: max(0px, calc(var(--post-menu-space) - var(--post-menu-dock)));
     }
     .post-toolbar-button,
     .post-toolbar > form > button,
@@ -12280,7 +12306,8 @@ body.thread-restructure-open { overflow: hidden; }
     .post-menu-pop > button,
     .post-menu-pop > form > button,
     .post-menu-touch > button,
-    .post-menu-touch > form > button { min-height: 44px; }
+    .post-menu-touch > form > button,
+    .post-menu-reaction-picker > summary { min-height: 44px; }
 }
 
 /* On a narrow reading pane, identity is a compact byline. Prose and attachments

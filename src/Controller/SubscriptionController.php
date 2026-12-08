@@ -42,13 +42,18 @@ final class SubscriptionController extends Controller
         $user = $this->requireNotifications();
         $service = $this->container->get(SubscriptionService::class);
         try {
-            $service->updateTarget($user, $type, $id, $request->allInput());
+            if ($type === 'thread' && $request->post('intent') === 'frequency') {
+                $service->updateThreadFrequency($user, $id, $request->post('frequency'));
+            } else {
+                $service->updateTarget($user, $type, $id, $request->allInput());
+            }
         } catch (ValidationException $e) {
             if ($type === 'thread') {
                 try {
                     $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $id);
                     return (new ThreadController($this->container))->renderThread($request, $thread, [
                         'subscription_errors' => $e->errors, 'subscription_old' => $e->old,
+                        'render_page' => max(1, $request->int('page', 1)),
                     ])->withStatus(422);
                 } catch (NotFoundException) { /* Retain the draft without leaking target details. */ }
             }
@@ -57,6 +62,10 @@ final class SubscriptionController extends Controller
         }
         try { $url = $service->targetUrl($user, $type, $id); }
         catch (NotFoundException) { $url = '/settings/notifications'; }
+        if ($type === 'thread' && $url !== '/settings/notifications' && $request->post('return') !== null) {
+            $target = 'topic-tools-' . $id;
+            return $this->redirectWithFlash($this->threadActionReturn($request, $url, $target), 'Subscription updated.', $target);
+        }
         return $this->redirectWithFlash($url, 'Subscription updated.');
     }
 
