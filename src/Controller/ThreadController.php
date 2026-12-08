@@ -215,10 +215,10 @@ final class ThreadController extends Controller
         $referenceCards = [];
         $linkPreviewCards = [];
         $sinceLastReadContext = null;
-        $allowedEmoji = ReactionService::ALLOWED;
-        if ($featureFlags->enabled('custom_emoji')) {
-            $allowedEmoji = array_merge($allowedEmoji, $this->container->get(CustomEmojiService::class)->reactionShortcodes());
-        }
+        $reactionImages = $featureFlags->enabled('custom_emoji')
+            ? $this->container->get(CustomEmojiService::class)->reactionImages()
+            : [];
+        $allowedEmoji = array_merge(ReactionService::ALLOWED, array_keys($reactionImages));
 
         if ($featureFlags->enabled('content_references')) {
             $referenceCards = $this->container->get(ContentReferenceService::class)->cardsForSources('post', $postIds, $user);
@@ -570,6 +570,7 @@ final class ThreadController extends Controller
             'my_reactions' => $myReactions,
             'reaction_reactors' => $reactionReactors,
             'allowed_emoji' => $allowedEmoji,
+            'reaction_images' => $reactionImages,
             'reference_cards' => $referenceCards,
             'link_preview_cards' => $linkPreviewCards,
             'since_last_read_context' => $sinceLastReadContext,

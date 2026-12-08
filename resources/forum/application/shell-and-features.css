@@ -672,6 +672,8 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .reaction-pick { font-weight: var(--weight-semibold); }
 .reaction-mark { display: inline-flex; flex: 0 0 auto; color: var(--star); }
 .reaction-mark .icon { width: 18px; height: 18px; }
+.reaction-mark-compact { display: none; }
+.reaction-mark-compact img { object-fit: contain; }
 .reaction-name { font-family: var(--font-label); letter-spacing: .02em; }
 .reaction-on .reaction-mark { color: inherit; }
 .reaction-menu {
@@ -682,8 +684,7 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     box-shadow: var(--shadow-lg);
 }
 .reaction-menu .reaction { justify-content: center; width: 100%; min-width: 44px; min-height: 44px; border-radius: var(--radius-sm); }
-/* Custom gestures keep their words until they have a distinct icon. */
-:is(.reaction-menu, .post-menu-reactions) .reaction-form:has(.reaction-name:not(.sr-only)) { grid-column: 1 / -1; }
+.reaction-menu .reaction-form:has(.reaction-name:not(.sr-only)) { grid-column: 1 / -1; }
 .reaction-form { margin: 0; }
 
 .star-btn { font-size: .9rem; }
@@ -12174,12 +12175,10 @@ body.thread-restructure-open { overflow: hidden; }
 /* Fine-pointer default: the toolbar itself carries react/quote/accept, so the
    menu's touch duplicates stay out of the DOM's accessibility tree entirely. */
 .post-menu-touch { display: none; }
-.post-menu-reaction-picker > summary { list-style: none; }
+.post-menu-reaction-picker > summary { list-style: none; padding: 0 var(--space-2); }
 .post-menu-reaction-picker > summary::-webkit-details-marker { display: none; }
-.post-menu-reactions { display: grid; grid-template-columns: repeat(2, minmax(44px, 1fr)); gap: var(--space-1); padding: var(--space-1); }
-.post-menu-reactions .reaction-form:has(.reaction-name:not(.sr-only)) { grid-column: auto; }
-.post-menu-reactions .reaction { justify-content: center; width: 100%; min-width: 44px; min-height: 44px; border-radius: var(--radius-sm); }
-.post-menu-reactions .reaction-name { overflow-wrap: anywhere; }
+.post-menu-reactions { display: grid; grid-template-columns: repeat(auto-fit, var(--control-min-size)); gap: var(--space-1); padding-block-end: var(--space-1); }
+.post-menu-reactions .reaction { justify-content: center; width: 100%; min-height: var(--control-min-size); padding: 0; border-radius: var(--radius-sm); }
 [data-thread-enhanced="1"] .post-native-disclosure > summary { display: none; }
 [data-thread-enhanced="1"] .post-native-disclosure:not([open]) { display: none; }
 .post-disclosure-close { min-width: 44px; margin: 0 0 8px auto; }
@@ -12298,6 +12297,19 @@ body.thread-restructure-open { overflow: hidden; }
     .post-toolbar > form { display: none; }
     .post-menu-touch { display: block; }
     .post-menu-reaction-picker { border-block-start: 1px solid var(--border-hair); }
+    .reactions button.reaction { justify-content: center; padding: 0 var(--space-1); }
+    /* Keep the names in the accessible button text, including chips cloned from the picker. */
+    :is(.post-menu-reactions, .reactions) button.reaction > .reaction-name {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    :is(.post-menu-reactions, .reactions) button.reaction > .reaction-mark-compact { display: inline-flex; }
     .post-menu-pop { max-block-size: 55dvh; overflow-y: auto; overscroll-behavior: contain; }
     /* Keep the action list in the visible viewport. A large open draft can
        yield space to the menu while it is open; ordinary docks sit below it. */

@@ -175,7 +175,11 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
                         <?= $this->csrfField() ?>
                         <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
                         <button type="submit" class="reaction<?= $on ? ' reaction-on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>" data-label="<?= $e($reactionLabel) ?>"
-                                <?php if ($reactorNames !== ''): ?>aria-describedby="<?= $e($reactionTipId) ?>"<?php else: ?>title="<?= $e($on ? 'Remove your ' . $reactionLabel : $reactionLabel) ?>"<?php endif; ?>><?= $this->partial('partials/reaction_face', ['emoji' => $emoji]) ?> <span class="reaction-n"><span class="reaction-n-val"><?= (int) $n ?></span></span><?php if ($reactorNames !== ''): ?><span id="<?= $e($reactionTipId) ?>" class="reaction-tip" aria-hidden="true"><span class="reaction-tip-label"><?= $e($reactionLabel) ?></span><span><?= $e($reactorNames) ?></span></span><?php endif; ?></button>
+                                <?php if ($reactorNames !== ''): ?>aria-describedby="<?= $e($reactionTipId) ?>"<?php else: ?>title="<?= $e($on ? 'Remove your ' . $reactionLabel : $reactionLabel) ?>"<?php endif; ?>><?= $this->partial('partials/reaction_face', [
+                                    'emoji' => $emoji,
+                                    'compact_icon' => true,
+                                    'reaction_image' => $reaction_images[$emoji] ?? null,
+                                ]) ?> <span class="reaction-n"><span class="reaction-n-val"><?= (int) $n ?></span></span><?php if ($reactorNames !== ''): ?><span id="<?= $e($reactionTipId) ?>" class="reaction-tip" aria-hidden="true"><span class="reaction-tip-label"><?= $e($reactionLabel) ?></span><span><?= $e($reactorNames) ?></span></span><?php endif; ?></button>
                     </form>
                 <?php else: ?>
                     <span class="reaction reaction-static"><?= $this->partial('partials/reaction_face', ['emoji' => $emoji, 'show_label' => true]) ?> <span class="reaction-n"><span class="reaction-n-val"><?= (int) $n ?></span></span></span>
@@ -197,6 +201,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'engagement' => $engagement,
             'show_reactions' => $show_reactions ?? true,
             'allowed' => $allowed,
+            'reaction_images' => $reaction_images ?? [],
             'mine' => $mine,
             'can_mark_solved' => $can_mark_solved ?? false,
             'can_reveal_anon' => $can_reveal_anon ?? false,

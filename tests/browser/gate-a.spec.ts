@@ -928,15 +928,27 @@ test('phase 4 custom emoji: admin catalogue, Markdown render, and reaction', asy
   await emojiPost.hover();
   const toolbar = emojiPost.locator('[data-post-toolbar]');
   const picker = toolbar.locator('.reaction-add > summary');
-  if (await picker.isVisible()) {
-    await picker.click();
-  } else {
+  const compact = !(await picker.isVisible());
+  if (compact) {
     await toolbar.locator('[data-post-menu] > summary').click();
+    await toolbar.locator('.post-menu-reaction-picker > summary').click();
+  } else {
+    await picker.click();
   }
-  await toolbar.getByRole('button', { name: reactionLabel, exact: true }).click();
+  const choice = toolbar.getByRole('button', { name: reactionLabel, exact: true });
+  if (compact) {
+    await expect(choice.locator(`img[src="${imagePath}"]`)).toBeVisible();
+    await expect(choice.locator('.reaction-name')).toHaveCSS('clip-path', 'inset(50%)');
+  }
+  await choice.click();
   const customReaction = emojiPost.locator(`.reactions form:has(input[name="emoji"][value="${token}"]) button.reaction-on`);
   await expect(customReaction).toBeVisible();
   await expect(customReaction).toHaveAttribute('aria-pressed', 'true');
+  if (compact) {
+    await expect(customReaction.locator(`img[src="${imagePath}"]`)).toBeVisible();
+    await expect(customReaction.locator('.reaction-name')).toHaveCSS('clip-path', 'inset(50%)');
+    await expect(customReaction).toHaveAccessibleName(new RegExp(reactionLabel));
+  }
   const postBody = page.locator('.post-body').first();
   const reactions = page.locator('.reactions').first();
   await postBody.scrollIntoViewIfNeeded();
@@ -955,6 +967,13 @@ test('phase 4 custom emoji: admin catalogue, Markdown render, and reaction', asy
     path: path.join(EVIDENCE_DIR, info.project.name, '49-custom-emoji-thread.png'),
     clip: { x, y, width: right - x, height: bottom - y },
   });
+
+  // The art route belongs to this browser context. Clear its picker entry before other tests open it.
+  await page.context().clearCookies();
+  await login(page, 'admin@retro.test');
+  await visit(page, '/admin/custom-emoji');
+  await panel.getByRole('button', { name: `Disable the ${token} emoji`, exact: true }).click();
+  await expect(panel.getByRole('button', { name: `Enable the ${token} emoji`, exact: true })).toBeVisible();
 });
 
 test('phase 4 slash menu inserts approved snippets and GIPHY media', async ({ page }, info) => {

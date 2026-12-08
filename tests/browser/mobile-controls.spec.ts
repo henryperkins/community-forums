@@ -183,7 +183,7 @@ $db->run('DELETE FROM server_drafts WHERE user_id=(SELECT id FROM users WHERE em
   });
 }
 
-test('mobile reaction choices show distinct icons and visible names in labelled rows', async ({ page }, info) => {
+test('mobile reaction choices show distinct icons with accessible names', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'mobile post menu');
   // This contract covers the nine built-in icons. Gate A's earlier journeys
   // leave custom reactions in the shared DB; preserve their catalogue and
@@ -197,7 +197,15 @@ $settings->set('features', $features);`);
     await login(page);
     await page.goto(topic());
     const post = page.locator('.post').first();
-    await post.locator('.post-menu > summary').click();
+    const menu = post.locator('.post-menu');
+    const picker = menu.locator('.post-menu-reaction-picker > summary');
+    const openChoices = async () => {
+      await menu.locator(':scope > summary').click();
+      await picker.click();
+    };
+    await openChoices();
+    await expect(picker).toHaveAccessibleName('Add a reaction');
+    expect((await picker.textContent())!.trim()).toBe('');
     const tray = post.locator('.post-menu-reactions');
     const heartButton = tray.getByRole('button', { name: 'Heart', exact: true });
     const wasOn = await heartButton.getAttribute('aria-pressed') === 'true';
@@ -205,6 +213,8 @@ $settings->set('features', $features);`);
       const removed = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/react'));
       await heartButton.click();
       expect((await removed).ok()).toBe(true);
+      await expect(menu).not.toHaveAttribute('open', '');
+      await openChoices();
       await expect(heartButton).toHaveAttribute('aria-pressed', 'false');
     }
     const buttons = tray.locator('button.reaction');
@@ -215,19 +225,17 @@ $settings->set('features', $features);`);
       const label = await button.getAttribute('data-label');
       await expect(button).toHaveAccessibleName(label!);
       const name = button.locator('.reaction-name');
-      await expect(name).toBeVisible();
       await expect(name).toHaveText(label!);
+      await expect(name).toHaveCSS('clip-path', 'inset(50%)');
       const box = (await button.boundingBox())!;
       const nameBox = (await name.boundingBox())!;
-      expect.soft(box.width).toBeGreaterThanOrEqual(44);
+      expect.soft(box.width).toBeCloseTo(44);
       expect.soft(box.height).toBeGreaterThanOrEqual(44);
-      expect.soft(nameBox.width).toBeGreaterThan(1);
-      expect.soft(nameBox.x).toBeGreaterThanOrEqual(box.x);
-      expect.soft(nameBox.x + nameBox.width).toBeLessThanOrEqual(box.x + box.width);
+      expect.soft(nameBox.width).toBeLessThanOrEqual(1);
       rows.add(Math.round(box.y));
       shapes.add(await button.locator('svg').innerHTML());
     }
-    expect.soft(rows.size).toBe(9);
+    expect.soft(rows.size).toBe(2);
     expect.soft(shapes.size).toBe(9);
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       await page.evaluate(() => document.documentElement.clientWidth),
@@ -240,11 +248,16 @@ $settings->set('features', $features);`);
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
     await expect(chip.locator('svg')).toHaveClass(/icon-heart/);
     await expect(chip).toHaveAccessibleName(/Heart/);
+    await expect(chip.locator('.reaction-name')).toHaveCSS('clip-path', 'inset(50%)');
+    await expect(chip).toHaveCSS('padding-inline-start', '4px');
+    const chipBox = (await chip.boundingBox())!;
+    expect(chipBox.width).toBeGreaterThanOrEqual(44);
+    expect(chipBox.height).toBeGreaterThanOrEqual(44);
     if (!wasOn) {
       const removed = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/react'));
-      await heartButton.click();
+      await chip.click();
       expect((await removed).ok()).toBe(true);
-      await expect(heartButton).toHaveAttribute('aria-pressed', 'false');
+      await expect(post.locator('.reactions button.reaction-on[data-label="Heart"]')).toHaveCount(0);
     }
   } finally {
     php(`$settings->set('features', json_decode(base64_decode('${encodedFeatures}'), true));`);
@@ -276,6 +289,7 @@ for (const javaScriptEnabled of [true, false]) {
             if (width <= 860) {
               await expect(post.locator('.reaction-add > summary')).toBeHidden();
               await post.locator('[data-post-menu] > summary').click();
+              await post.locator('.post-menu-reaction-picker > summary').click();
             } else {
               await post.hover({ position: { x: 80, y: 80 } });
               await post.locator('.reaction-add > summary').click();
@@ -298,7 +312,14 @@ for (const javaScriptEnabled of [true, false]) {
             if (width === 861) await screenshot(page, `reaction-picker-${theme}-${javaScriptEnabled ? 'enhanced' : 'native'}`);
           }
         }
-        const button = page.locator(`#p${fixture.post} .reaction-menu`).getByRole('button', { name: 'Seconded', exact: true });
+        const post = page.locator(`#p${fixture.post}`);
+        if (!javaScriptEnabled) {
+          await page.setViewportSize({ width: 820, height: 844 });
+          await page.goto(topic());
+          await post.locator('[data-post-menu] > summary').click();
+          await post.locator('.post-menu-reaction-picker > summary').click();
+        }
+        const button = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions').getByRole('button', { name: 'Seconded', exact: true });
         const response = page.waitForResponse(r => r.url().endsWith(`/posts/${fixture.post}/react`) && r.request().method() === 'POST');
         await button.click();
         expect((await response).status()).toBe(303);

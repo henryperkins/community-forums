@@ -99,13 +99,18 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
             <?php endif; ?>
             <?php if ($canReact): ?>
                 <details class="post-menu-touch post-menu-reaction-picker">
-                    <summary><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?><span>Add a reaction</span></summary>
+                    <summary aria-label="Add a reaction"><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?></summary>
                     <div class="post-menu-reactions" role="group" aria-label="Reactions">
                         <?php foreach ($allowed as $emoji): ?>
                             <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
                                 <?= $this->csrfField() ?>
                                 <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                                <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', ['emoji' => $emoji, 'show_label' => true]) ?></button>
+                                <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', [
+                                    'emoji' => $emoji,
+                                    'show_label' => true,
+                                    'compact_icon' => true,
+                                    'reaction_image' => $reaction_images[$emoji] ?? null,
+                                ]) ?></button>
                             </form>
                         <?php endforeach; ?>
                     </div>

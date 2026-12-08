@@ -289,6 +289,7 @@ $this->start('subheader_leading');
                     'mine' => ($my_reactions ?? [])[(int) $p['id']] ?? [],
                     'reactors' => ($reaction_reactors ?? [])[(int) $p['id']] ?? [],
                     'allowed_emoji' => $allowed_emoji ?? [],
+                    'reaction_images' => $reaction_images ?? [],
                     'reference_cards' => ($reference_cards ?? [])[(int) $p['id']] ?? [],
                     'link_preview_cards' => ($link_preview_cards ?? [])[(int) $p['id']] ?? [],
                     'accepted' => ($accepted_post_id ?? null) === (int) $p['id'],

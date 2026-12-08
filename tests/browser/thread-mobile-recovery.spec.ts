@@ -175,16 +175,27 @@ test('landscape preview leaves Minimize and Reply reachable below the header', a
   await expect(page.locator('#reply')).not.toHaveClass(/is-expanded/);
 });
 
-test('reaction choices have visible names before activation', async ({ page }, info) => {
+test('reaction choices keep their names available in both layouts', async ({ page }, info) => {
   await openThread(page);
   const post = page.locator('.post').first();
   if (info.project.name === 'desktop') await post.hover();
-  const menu = post.locator(info.project.name === 'desktop' ? '.post-toolbar-reactions' : '[data-post-menu]');
-  await menu.locator('summary').click();
+  const compact = info.project.name === 'mobile';
+  const menu = post.locator(compact ? '.post-menu-reactions' : '.reaction-menu');
+  if (compact) {
+    await post.locator('[data-post-menu] > summary').click();
+    await post.locator('.post-menu-reaction-picker > summary').click();
+  } else {
+    await post.locator('.post-toolbar-reactions > summary').click();
+  }
   for (const name of ['Commend', 'Heart', 'Laugh']) {
-    const label = menu.locator('.reaction-name').filter({ hasText: name }).first();
-    await expect(label).toBeVisible();
-    expect(await label.evaluate(element => element.classList.contains('sr-only'))).toBe(false);
+    const button = menu.getByRole('button', { name, exact: true });
+    await expect(button).toBeVisible();
+    const label = button.locator('.reaction-name');
+    if (compact) {
+      await expect(label).toHaveCSS('clip-path', 'inset(50%)');
+    } else {
+      expect((await label.boundingBox())!.width).toBeGreaterThan(1);
+    }
   }
   await capture(page, 'reaction-names-' + info.project.name);
 });

@@ -176,13 +176,17 @@ final class CustomEmojiService
         ) !== false;
     }
 
-    /** @return list<string> */
-    public function reactionShortcodes(): array
+    /** @return array<string,string> Reaction token to image path. */
+    public function reactionImages(): array
     {
         $rows = $this->db->fetchAll(
-            'SELECT shortcode FROM custom_emoji WHERE is_enabled = 1 AND allow_reactions = 1 ORDER BY shortcode ASC LIMIT 50',
+            'SELECT shortcode, image_path FROM custom_emoji WHERE is_enabled = 1 AND allow_reactions = 1 ORDER BY shortcode ASC LIMIT 50',
         );
-        return array_map(static fn (array $row): string => ':' . (string) $row['shortcode'] . ':', $rows);
+        $images = [];
+        foreach ($rows as $row) {
+            $images[':' . $row['shortcode'] . ':'] = (string) $row['image_path'];
+        }
+        return $images;
     }
 
     public function renderInto(\DOMDocument $doc): void
