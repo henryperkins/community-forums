@@ -2,10 +2,11 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
-## [Unreleased] - Release 4 phone discovery
+## [Unreleased] - Release 4 phone discovery and CSS modernization
 
-- Boards links directly to the first curated Primary subject on phones. Unfiltered Discussions offers up to three subjects and **All tags**. The links work with JavaScript off. Boards remains the default public home.
+- At 860 px and below, **Browse by subject** on Boards opens the tag catalogue with the first Primary tag focused. Press Enter to open that subject. The first page of unfiltered Latest activity in Discussions offers direct links to as many as three curated subjects, plus **All tags**. These links work with JavaScript off. Boards remains the default public home.
 - Primary subject pages show a tone dot. Discussion rows pair compact subject pills with full-size touch targets and keep replies and activity aligned as the viewport grows. [Candidate evidence](docs/evidence/release-4-discovery/README.md)
+- The Forum build now generates `app.css` from ordered layout sources in `resources/forum/application/`. Discovery presentation has its own stylesheet source, and both dark modes share one tag palette. The initial extraction reproduced the previous assets byte for byte before the visual changes. [CSS ownership](DESIGN.md#runtime-ownership) · [Extraction receipt](docs/evidence/release-4-discovery/extraction.json)
 
 ## [2026-12-08] - Optional public home
 

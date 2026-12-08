@@ -133,7 +133,9 @@ keep rail links, catalogue links, subject shortcuts and row tag links at least
 larger link target. Secondary links are underlined. The title leads each
 row, with replies and activity together below it through 767 px and aligned
 in columns from 768 px. Primary subject headings carry a dot in both the
-guest page and member context bar. [Palette source](resources/forum/tokens.css) · [Phone examples](docs/evidence/release-4-discovery/README.md)
+guest page and member context bar. Edit the light palette in `tokens.css` and
+the shared explicit-dark and system-dark palette in `tag-tones-dark.css`.
+[Light palette](resources/forum/tokens.css) · [Dark palette](resources/forum/tag-tones-dark.css) · [Phone examples](docs/evidence/release-4-discovery/README.md)
 
 ## Layout and components
 

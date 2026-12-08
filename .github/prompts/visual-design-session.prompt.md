@@ -14,9 +14,13 @@ Preserve unrelated work and existing functional, authorization and data contract
 
 - `DECISIONS.md` and `PRODUCT_DESIGN.md` own product and technical decisions.
 - `DESIGN.md` and `.impeccable/design.json` describe the active Forum presentation.
-- `resources/forum/tokens.css` and `theme.css` own its tokens and visual rules.
-- `resources/forum/components.css` retains compatible component structure.
-- `public/assets/app.css` owns feature/layout rules in the `application` layer.
+- Edit `resources/forum/components.css` for the structural components in `forum-base.css`.
+- Edit the ordered sources in `resources/forum/application/` for feature layout in
+  `app.css`. Its `discovery.css` owns the discussion grid and phone navigation breakpoint.
+- In `resources/forum/`, edit `tokens.css`, `theme.css` and `discovery.css` for
+  the tokens and presentation in `forum-theme.css`. Both dark modes draw their
+  tag colours from `tag-tones-dark.css` in the same directory.
+- `composer build:forum` writes all three stylesheets to `public/assets/`.
 - PHP templates and external JavaScript define actual markup and behavior.
 - `docs/design-system/forum-accessibility.md` separates WCAG requirements from
   reading-design choices and records the validation matrix.
@@ -41,8 +45,9 @@ forced colors. Do not infer accessibility from appearance alone.
 ## Verification
 
 Follow ADR 0051. Regenerate with `composer build:forum` and `npm run build` when
-inputs change. Check generated drift, run the final application suite and obtain
-focused rendered evidence at affected viewports/modes. Record what was actually
+inputs change. Check drift with `composer check:forum` and `npm run check:assets`,
+run the final application suite and obtain focused rendered evidence at the
+affected viewports and modes. Record what was actually
 run, concrete remaining failures and unverified assistive-technology behavior.
 Report implementation, merge and deployment as separate states. A screenshot,
 passing axe scan or plan is not a conformance certification.
