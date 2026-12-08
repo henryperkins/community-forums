@@ -3058,6 +3058,7 @@
             }
             requestSeq++;
             dialog.hidden = true;
+            setTopLayer(false);
             watchPlacement(false);
             trigger.setAttribute('aria-expanded', 'false');
             if (destination === 'trigger') {
@@ -3210,10 +3211,13 @@
         // — so the side is chosen by available room AND the height is capped to
         // it, otherwise a shell sitting high in the viewport pushes the dialog
         // off the top edge. Below the breakpoint the dialog is a fixed bottom
-        // sheet that sizes itself, so the inline cap is cleared.
+        // sheet that rests on the software keyboard and sizes itself, so the
+        // inline cap is cleared and the sheet moves to the top layer (see
+        // setTopLayer).
         function placeDialog() {
             if (dialog.hidden) { return; }
             var anchored = window.innerWidth > 640;
+            setTopLayer(!anchored);
             var boxRect = box.getBoundingClientRect();
             var margin = 15;   // the 7px offset plus an 8px viewport gutter
             var roomAbove = boxRect.top - margin;
@@ -3223,6 +3227,28 @@
             dialog.style.maxHeight = anchored
                 ? Math.max(160, Math.min(440, window.innerHeight * 0.3, below ? roomBelow : roomAbove)) + 'px'
                 : '';
+        }
+        // A phone sheet positioned against the viewport is still held by its
+        // mount: the New Topic modal's transform makes the modal the sheet's
+        // containing block, and the reply dock's stacking context leaves the
+        // sticky top bar painted over the sheet's header and search once the
+        // keyboard lifts it. The open sheet is therefore shown as a manual
+        // popover, whose top layer neither reaches. It stays in the form, so
+        // focus containment and outside-tap closing are unchanged. The
+        // attribute exists only while promoted: the browser's [popover]
+        // defaults, such as inset: 0 and margin: auto, apply whenever the
+        // attribute is present, shown or not, and would move the anchored
+        // dialog. Without the Popover API the sheet stays in its mount.
+        var topLayer = typeof dialog.showPopover === 'function';
+        function setTopLayer(on) {
+            if (!topLayer) { return; }
+            if (on) {
+                if (!dialog.hasAttribute('popover')) { dialog.setAttribute('popover', 'manual'); }
+                if (!dialog.matches(':popover-open')) { dialog.showPopover(); }
+            } else if (dialog.hasAttribute('popover')) {
+                if (dialog.matches(':popover-open')) { dialog.hidePopover(); }
+                dialog.removeAttribute('popover');
+            }
         }
         // The shell keeps moving under an open dialog: the New Topic modal is
         // centred, so anything that changes its height — the :has() switch to
@@ -3305,6 +3331,7 @@
                 searchTimer = null;
             }
             dialog.hidden = true;
+            setTopLayer(false);
         });
     }
 

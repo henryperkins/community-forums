@@ -1,0 +1,19 @@
+
+> check:assets
+> node bin/build-assets.mjs --check
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 866 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../tmp/retroboards-assets-zLFMyz/.vite/manifest.json               1.18 kB │ gzip:   0.34 kB
+../../../tmp/retroboards-assets-zLFMyz/wysiwyg-composer-6aYAJBzX.css     1.31 kB │ gzip:   0.54 kB
+../../../tmp/retroboards-assets-zLFMyz/forum-theme-style-CXD6x8Nx.css   40.59 kB │ gzip:   8.89 kB
+../../../tmp/retroboards-assets-zLFMyz/forum-base-style-5NWFD7GQ.css    98.06 kB │ gzip:  16.15 kB
+../../../tmp/retroboards-assets-zLFMyz/app-style-CdbAsJ9-.css          484.91 kB │ gzip:  73.71 kB
+../../../tmp/retroboards-assets-zLFMyz/wysiwyg-composer-D07Zadpx.js      1.66 kB │ gzip:   0.88 kB
+../../../tmp/retroboards-assets-zLFMyz/milkdown-adapter-gHKkEJEI.js    467.72 kB │ gzip: 140.40 kB
+
+✓ built in 647ms
+Generated assets and manifest are current.
