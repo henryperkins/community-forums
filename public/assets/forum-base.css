@@ -1168,22 +1168,39 @@
     .composer-more-wrap { display: inline-flex; flex: 0 0 auto; }
     .composer-suggestion-popover {
         position: fixed;
+        top: auto;
         left: 8px;
         right: 8px;
-        bottom: max(8px, env(safe-area-inset-bottom));
+        bottom: max(8px, env(safe-area-inset-bottom), calc(var(--keyboard-inset, 0px) + 8px));
         z-index: 90;
-        max-height: 50dvh;
+        width: auto;
+        height: auto;
+        max-height: min(50dvh, max(0px, calc(var(--visual-viewport-height, 100dvh) - 16px)));
+        margin: 0;
+        box-sizing: border-box;
         border-radius: var(--radius-lg);
+        color: inherit;
+        overscroll-behavior: contain;
     }
+    /* Opening the sheet focuses its search field, which raises the phone's
+       keyboard. The keyboard shrinks only the visual viewport, so the sheet
+       rests on it (--keyboard-inset) and fits what stays visible
+       (--visual-viewport-height); 100dvh and the layout bottom ignore it.
+       composer.js shows the open sheet in the top layer, so the resets undo
+       the browser's popover defaults. */
     .composer-emoji-dialog {
         position: fixed;
         z-index: 95;
+        top: auto;
         left: 8px;
         right: 8px;
-        bottom: max(8px, env(safe-area-inset-bottom));
+        bottom: max(8px, env(safe-area-inset-bottom), calc(var(--keyboard-inset, 0px) + 8px));
         width: auto;
-        max-height: min(70dvh, 620px);
+        height: auto;
+        max-height: min(70dvh, 620px, calc(var(--visual-viewport-height, 100dvh) - 16px));
+        margin: 0;
         border-radius: var(--radius-lg);
+        color: inherit;
     }
     .composer-emoji-dialog.is-below { top: auto; }
     .composer-meta-row { grid-template-columns: minmax(0, 1fr) auto; }

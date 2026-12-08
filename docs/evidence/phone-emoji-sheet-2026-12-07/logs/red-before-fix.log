@@ -1,0 +1,123 @@
+
+Running 3 tests using 1 worker
+
+
+  ✘  1 [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (reply dock, textarea) (5.5s)
+
+  ✘  2 [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (reply dock, rich) (5.6s)
+
+  ✘  3 [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (New Topic modal, textarea) (6.6s)
+
+
+  1) [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (reply dock, textarea) 
+
+    Error: the whole sheet sits between the top of the screen and the keyboard, under nothing
+
+    the whole sheet sits between the top of the screen and the keyboard, under nothing
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+    @@ -1,8 +1,8 @@
+      Object {
+        "keyboardRaised": true,
+    -   "onScreenAboveKeyboard": true,
+    +   "onScreenAboveKeyboard": false,
+        "sheet": Array [
+          Any<Number>,
+          Any<Number>,
+        ],
+        "unusable": Array [],
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      829 |       };
+      830 |     }, keyboardTop), 'the whole sheet sits between the top of the screen and the keyboard, under nothing')
+    > 831 |       .toEqual({ keyboardRaised: true, sheet: [expect.any(Number), expect.any(Number)], onScreenAboveKeyboard: true, unusable: [] });
+          |        ^
+      832 |     const grid = await dialog.locator('.composer-emoji-groups').boundingBox();
+      833 |     expect(grid!.height, 'the grid keeps room for three rows of 44px emoji').toBeGreaterThanOrEqual(3 * 44);
+      834 |     if (scenario.mount === 'reply dock') {
+        at /tmp/claude-0/s/020713846964/scratchpad/head-wt/tests/browser/composer-shell.spec.ts:831:8
+
+    Error Context: ../../../evidence-red/.artifacts/composer-shell-phone-emoji-65180-yboard-reply-dock-textarea--mobile/error-context.md
+
+  2) [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (reply dock, rich) 
+
+    Error: the whole sheet sits between the top of the screen and the keyboard, under nothing
+
+    the whole sheet sits between the top of the screen and the keyboard, under nothing
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+    @@ -1,8 +1,8 @@
+      Object {
+        "keyboardRaised": true,
+    -   "onScreenAboveKeyboard": true,
+    +   "onScreenAboveKeyboard": false,
+        "sheet": Array [
+          Any<Number>,
+          Any<Number>,
+        ],
+        "unusable": Array [],
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      829 |       };
+      830 |     }, keyboardTop), 'the whole sheet sits between the top of the screen and the keyboard, under nothing')
+    > 831 |       .toEqual({ keyboardRaised: true, sheet: [expect.any(Number), expect.any(Number)], onScreenAboveKeyboard: true, unusable: [] });
+          |        ^
+      832 |     const grid = await dialog.locator('.composer-emoji-groups').boundingBox();
+      833 |     expect(grid!.height, 'the grid keeps room for three rows of 44px emoji').toBeGreaterThanOrEqual(3 * 44);
+      834 |     if (scenario.mount === 'reply dock') {
+        at /tmp/claude-0/s/020713846964/scratchpad/head-wt/tests/browser/composer-shell.spec.ts:831:8
+
+    Error Context: ../../../evidence-red/.artifacts/composer-shell-phone-emoji-ece89-e-keyboard-reply-dock-rich--mobile/error-context.md
+
+  3) [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (New Topic modal, textarea) 
+
+    Error: the whole sheet sits between the top of the screen and the keyboard, under nothing
+
+    the whole sheet sits between the top of the screen and the keyboard, under nothing
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+    @@ -1,8 +1,8 @@
+      Object {
+        "keyboardRaised": true,
+    -   "onScreenAboveKeyboard": true,
+    +   "onScreenAboveKeyboard": false,
+        "sheet": Array [
+          Any<Number>,
+          Any<Number>,
+        ],
+        "unusable": Array [],
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      829 |       };
+      830 |     }, keyboardTop), 'the whole sheet sits between the top of the screen and the keyboard, under nothing')
+    > 831 |       .toEqual({ keyboardRaised: true, sheet: [expect.any(Number), expect.any(Number)], onScreenAboveKeyboard: true, unusable: [] });
+          |        ^
+      832 |     const grid = await dialog.locator('.composer-emoji-groups').boundingBox();
+      833 |     expect(grid!.height, 'the grid keeps room for three rows of 44px emoji').toBeGreaterThanOrEqual(3 * 44);
+      834 |     if (scenario.mount === 'reply dock') {
+        at /tmp/claude-0/s/020713846964/scratchpad/head-wt/tests/browser/composer-shell.spec.ts:831:8
+
+    Error Context: ../../../evidence-red/.artifacts/composer-shell-phone-emoji-4c8bc-d-New-Topic-modal-textarea--mobile/error-context.md
+
+  3 failed
+    [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (reply dock, textarea) 
+    [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (reply dock, rich) 
+    [mobile] › composer-shell.spec.ts:796:7 › phone emoji sheet stays usable above the software keyboard (New Topic modal, textarea) 

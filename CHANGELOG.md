@@ -30,6 +30,18 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 - Operators can add and remove tag aliases in the catalogue. Tag merges record the operator, source, destination and number of assignments in the moderation log. [Release 2 decisions](docs/adr/0062-multi-tag-discovery.md) · [Verification and screenshots](docs/evidence/tag-discovery-r2/README.md)
 - On desktop, open New in the global header. On phones, use the plus beside the page heading or breadcrumb. Messages keeps Send in view at 320 px with Large text and JavaScript disabled. [Header decision](docs/adr/0063-responsive-create-control.md) · [Combined release checks](docs/evidence/release-2/README.md)
 
+## [2026-12-07] - Usable emoji sheet on phones
+
+- On phones, the composer's emoji sheet rests on the software keyboard that its
+  search field raises and fits the space still visible above it. The title,
+  search and emoji grid stay on screen and can be tapped. Before, the sheet stayed
+  fixed to the bottom of the screen, behind the keyboard, and ran past the
+  visible area.
+- The open sheet is shown in the browser's top layer. The New Topic modal no
+  longer pushes it off the top of the screen, and the sticky top bar no longer
+  covers its header and search in a topic's reply dock.
+- Verification: [phone emoji sheet evidence](docs/evidence/phone-emoji-sheet-2026-12-07/README.md).
+
 ## [2026-12-07] - Tag-first Discussions
 
 - Browse discussions across listed boards from Explore, filter by a tag, and return to that list from a topic. The tag directory and search show counts for the current viewer. Former tag URLs redirect to the canonical subject.
