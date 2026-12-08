@@ -64,7 +64,7 @@ $colourDefaultText = static function (string $token, string $value) use ($brand_
                     <p class="branding-draft-stale">Branding was published after this draft was started. Publishing it will ask you to review those changes first.</p>
                 <?php endif; ?>
                 <?php if (!empty($branding_draft['previewing'])): ?>
-                    <p>This session shows the draft across the community. Check the <a href="/">board directory</a>, the <a href="/admin/branding/preview/sign-in">sign-in page</a> and <a href="/settings/appearance">appearance settings</a>.</p>
+                    <p>This session shows the draft across the community. Check the <a href="/?pane=boards">board directory</a>, the <a href="/admin/branding/preview/sign-in">sign-in page</a> and <a href="/settings/appearance">appearance settings</a>.</p>
                 <?php endif; ?>
                 <div class="branding-draft-actions">
                     <form method="post" action="/admin/branding/preview">

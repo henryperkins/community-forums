@@ -96,10 +96,9 @@ final class AppCouncilTopicFidelityTest extends TestCase
         $resp = $this->get('/t/' . $t['thread_id'] . '-' . $t['slug']);
 
         $this->assertStatus(200, $resp);
-        // First hop is the Forum index at /, labelled to match where it actually
-        // goes — not "Forum inbox", which is the distinct /inbox route.
+        // The first breadcrumb always opens the Boards directory.
         $this->assertSeeText($resp, '<nav class="breadcrumb" aria-label="Breadcrumb">');
-        $this->assertSeeText($resp, 'class="breadcrumb-back" href="/"');
+        $this->assertSeeText($resp, 'class="breadcrumb-back" href="/?pane=boards"');
         $this->assertSeeText($resp, 'Forum index</a>');
         $this->assertSeeText($resp, 'breadcrumb-board');
     }

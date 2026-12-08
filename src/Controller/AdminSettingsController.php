@@ -38,6 +38,19 @@ final class AdminSettingsController extends Controller
     }
 
     /** @param array<string,string> $params */
+    public function updatePublicHome(Request $request, array $params): Response
+    {
+        $admin = $this->requireAdmin();
+        try {
+            $this->container->get(AdminSettingsService::class)->updatePublicHome($admin, $request->post('public_home'));
+        } catch (ValidationException $e) {
+            return $this->generalView(['settings_errors' => $e->errors, 'settings_old' => $e->old], 422);
+        }
+
+        return $this->redirectWithFlash('/admin/settings', 'Public home updated.');
+    }
+
+    /** @param array<string,string> $params */
     public function updateRegistration(Request $request, array $params): Response
     {
         $admin = $this->requireAdmin();

@@ -70,7 +70,7 @@ final class AppForumIndexDesignTest extends TestCase
         self::assertStringContainsString('data-primary-route="inbox"', $inbox->body());
         self::assertStringContainsString('data-primary-route="messages"', $messages->body());
 
-        $this->assertActiveRoute($home->body(), '/');
+        $this->assertActiveRoute($home->body(), '/?pane=boards');
         $this->assertActiveRoute($inbox->body(), '/inbox');
         $this->assertActiveRoute($messages->body(), '/messages');
     }

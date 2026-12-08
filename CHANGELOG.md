@@ -2,7 +2,11 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
-## [Unreleased] - Tag taxonomy and visual hierarchy
+## [2026-12-08] - Optional public home
+
+- Operators can choose Boards or Discussions as the signed-out landing page in General settings. Boards is the default, and the Boards links always open the directory. Sign-in still returns members to the requested page or their Inbox. [Operator steps](docs/runbooks/phase4-tags-feeds-reputation.md#choose-the-public-home) · [Browser evidence](docs/evidence/public-home/README.md)
+
+## [2026-12-08] - Tag taxonomy and visual hierarchy
 
 - Add migration `0088_tag_taxonomy` (`kind`, `tone`, `position` on `tags` with separate `information_schema` guards and Secondary/neutral/0 defaults) and extend `/admin/tags` with **Kind**, **Tone**, **Display order**, and **Primary / Order** sorting before pagination.
 - Promote enabled public Primary tags immediately below Explore in the rail and phone drawer for guests and members, deduplicating followed Primary tags by ID and keeping one active rail destination.

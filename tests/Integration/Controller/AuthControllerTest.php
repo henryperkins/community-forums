@@ -190,7 +190,7 @@ final class AuthControllerTest extends TestCase
             $page = $this->get('/login', ['next' => $next]);
             $this->assertStatus(200, $page);
             $this->assertSeeText($page, $note);
-            $this->assertSeeText($page, '<a href="/">read the boards</a>');
+            $this->assertSeeText($page, '<a href="/?pane=boards">read the boards</a>');
             // The redirect target itself is still carried through the form.
             $this->assertSeeText($page, 'name="next" value="' . htmlspecialchars($next, ENT_QUOTES) . '"');
         }

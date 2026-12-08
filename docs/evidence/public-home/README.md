@@ -1,0 +1,16 @@
+# Public home
+
+On December 8, 2026 UTC, Chromium and WebKit each completed both phone journeys against a seeded MariaDB 11.4.14 database. All four passed on the first attempt. Each journey exercised the real admin form, a signed-out visitor and a member in separate browser sessions. [Scope](../../superpowers/specs/2026-12-07-tag-taxonomy-and-visual-hierarchy.md#3-optional-guest-landing-page) · [Run results and SHA-256 hashes](checks.json)
+
+| Viewport and mode | Chromium | WebKit |
+| --- | --- | --- |
+| 320 × 844, dark, JavaScript off | [Admin setting](chromium/admin-320-public-home.png) · [Guest Discussions](chromium/guest-320-discussions.png) · [Return to Boards](chromium/guest-320-boards.png) | [Admin setting](webkit/admin-320-public-home.png) · [Guest Discussions](webkit/guest-320-discussions.png) · [Return to Boards](webkit/guest-320-boards.png) |
+| 390 × 844, light, JavaScript on | [Admin setting](chromium/admin-390-public-home.png) · [Guest Discussions](chromium/guest-390-discussions.png) · [Return to Boards](chromium/guest-390-boards.png) | [Admin setting](webkit/admin-390-public-home.png) · [Guest Discussions](webkit/guest-390-discussions.png) · [Return to Boards](webkit/guest-390-boards.png) |
+
+Each guest first opened Boards at `/`. After the admin chose Discussions, the guest received a 302 with `Cache-Control: private, no-store`, opened a topic, followed its board breadcrumb, and used **Forum index** to return to `/?pane=boards`. The Inbox sign-in prompt offered the same route. The guest also opened a directory query and followed the brand to Discussions with tags disabled. Switching back to Boards took effect on the next visit. Members landed in Inbox on sign-in and saw the directory at `/` with either setting. Every captured page fit the viewport. [Playwright spec](../../../tests/browser/public-home.spec.ts)
+
+Six additional Chromium checks covered the General form’s 422 recovery, the active Boards link and the Inbox sign-in prompt on desktop and mobile. The General form test now checks the active Forum control sizing and radius for its fields, including the new select. [General form](../../../tests/browser/admin-remediation.spec.ts) · [Boards link](../../../tests/browser/chrome-consistency.spec.ts) · [Inbox prompt](../../../tests/browser/inbox-reading-hardening.spec.ts)
+
+Linux PHPUnit ran 3,789 tests and 39,439 assertions with zero failures or warnings. Its one skip was migration 0077’s fixture-free down/up rehearsal, which passed separately with 26 assertions. Public home coverage includes unrecognized stored values, invalid submissions, CSRF, admin write restrictions, audit entries in both directions, query handling and sign-in returns. The asset check reproduced version `1e681a122124a9bc` and all 35 Worker tests passed. [Integration coverage](../../../tests/Integration/Core/AppPublicHomeTest.php)
+
+To repeat the phone checks, prepare a dedicated browser database with the standard seed. From `tests/browser`, run `npx playwright test public-home.spec.ts --project=desktop --workers=1 --retries=0` once with `E2E_LAYOUT_BROWSER=chromium` and once with `E2E_LAYOUT_BROWSER=webkit`. The spec sets the phone viewport and JavaScript mode. Its fixture restores the original Public home and feature settings, including any absent rows. [Fixture](../../../tests/browser/public-home-fixture.php)

@@ -116,6 +116,7 @@ Auto-linking by email is only ever *offered*, never done without the user provin
 
 ### 2.8 Edge cases
 
+- **Returning after sign-in.** A local return link takes you back to the requested page. A normal sign-in opens your Inbox. On a community that opens Discussions for guests, **Boards** still opens the directory, including from the Inbox sign-in prompt. [Public home decision](docs/adr/0065-tag-taxonomy-and-visual-hierarchy.md)
 - **Provider returns no email** (possible with Apple/GitHub) → proceed with identity but prompt for an email to enable notifications/recovery; mark unverified until confirmed.
 - **Provider email later changes** → identity is keyed on `provider_user_id`, not email, so login still works; offer to update the contact email.
 - **Provider disabled by admin** → existing linked users fall back to other methods; show a clear message if it was their only method (prompt password reset via email).

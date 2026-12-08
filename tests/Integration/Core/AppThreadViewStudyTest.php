@@ -26,7 +26,7 @@ final class AppThreadViewStudyTest extends TestCase
 
         $this->assertStatus(200, $page);
         self::assertStringContainsString('<nav class="breadcrumb" aria-label="Breadcrumb">', $body);
-        self::assertStringContainsString('href="/">', $body);
+        self::assertStringContainsString('class="breadcrumb-back" href="/?pane=boards"', $body);
         self::assertStringContainsString('Forum index</a>', $body);
         self::assertStringContainsString('href="/c/' . $board['slug'] . '"', $body);
         self::assertStringContainsString('data-thread-study', $body);

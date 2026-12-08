@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Repository\BlockRepository;
 use App\Repository\FollowRepository;
+use App\Repository\SettingRepository;
 use App\Service\NotificationReadService;
 use App\Repository\TagRepository;
 use App\Service\NavigationService;
@@ -34,6 +35,11 @@ final class HomeController extends Controller
     public function index(Request $request, array $params): Response
     {
         $user = $this->currentUser();
+        if ($user === null && $request->pathWithQuery() === '/'
+            && $this->container->get(SettingRepository::class)->publicHome() === 'discussions') {
+            return Response::redirect('/discussions', 302)->header('Cache-Control', 'private, no-store');
+        }
+
         $flags = $this->container->get(FeatureFlags::class);
         $availablePanes = [
             'boards' => true,

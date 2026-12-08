@@ -89,9 +89,9 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
     ?>
     <nav class="forum-bar-surfaces" aria-label="Primary">
         <?php if ($isBoards): ?>
-            <a data-primary-route="boards" class="forum-bar-surface is-active" href="/" aria-current="page">Boards</a>
+            <a data-primary-route="boards" class="forum-bar-surface is-active" href="/?pane=boards" aria-current="page">Boards</a>
         <?php else: ?>
-            <a data-primary-route="boards" class="forum-bar-surface" href="/">Boards</a>
+            <a data-primary-route="boards" class="forum-bar-surface" href="/?pane=boards">Boards</a>
         <?php endif; ?>
         <?php
         // A count's words live on its link, as the bell's do: the link reads

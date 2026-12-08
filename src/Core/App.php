@@ -2762,6 +2762,7 @@ final class App
         $r->get('/admin', [AdminController::class, 'dashboard']);
         $r->get('/admin/settings', [AdminSettingsController::class, 'general']);
         $r->post('/admin/settings', [AdminSettingsController::class, 'obsoleteCombinedUpdate']);
+        $r->post('/admin/settings/public-home', [AdminSettingsController::class, 'updatePublicHome']);
         $r->post('/admin/settings/registration', [AdminSettingsController::class, 'updateRegistration']);
         $r->get('/admin/moderation', [AdminSettingsController::class, 'moderation']);
         $r->post('/admin/moderation', [AdminSettingsController::class, 'updateAntiAbuse']);

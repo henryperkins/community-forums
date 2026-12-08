@@ -595,6 +595,7 @@ CREATE TABLE username_history (
 
 ```sql
 -- Typed key/value site configuration (theming tokens, registration mode, site_announcement banner, toggles, ...)
+-- public_home stores the JSON string "boards" or "discussions". Missing or invalid values resolve to Boards.
 CREATE TABLE settings (
   `key`      VARCHAR(64) NOT NULL,
   `value`    JSON NULL,

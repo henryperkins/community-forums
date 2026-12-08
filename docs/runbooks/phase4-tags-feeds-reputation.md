@@ -95,6 +95,12 @@ order and retains its tone and position for later promotion. These edits keep
 tag IDs, assignments and follows. A merge keeps the destination tag's own
 kind, tone and position. [Admin behavior](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Phone and desktop evidence](../evidence/tag-taxonomy-r4/README.md)
 
+## Choose the public home
+
+In **Admin → Settings → General & registration** (`/admin/settings`), set **Guest landing page** under **Public home** and select **Save public home**. Boards is the default. With Discussions selected, open `/` in a signed-out window and check that it lands on `/discussions`. Follow **Boards** to reach `/?pane=boards`. The unfiltered Discussions page also works with the `tags` flag off.
+
+To switch back, choose **Boards** and save. The next signed-out visit to `/` serves the directory. Each save records the operator and both values under `update_setting` with reason `public_home`. The setting uses the existing settings table. [Decision](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Browser evidence](../evidence/public-home/README.md)
+
 ## Roll back / re-enable
 
 For an application rollback to Release 3, switch traffic to its known-good

@@ -1,0 +1,169 @@
+{
+  "asset_version": "1e681a122124a9bc",
+  "database": "MariaDB 11.4.14",
+  "phpunit": {
+    "platform": "Linux",
+    "php": "8.3.37",
+    "phpunit": "11.5.56",
+    "tests": 3789,
+    "assertions": 39439,
+    "failures": 0,
+    "warnings": 0,
+    "skipped": 1,
+    "dedicated_0077_rehearsal": {
+      "tests": 1,
+      "assertions": 26,
+      "passed": true
+    }
+  },
+  "assets_current": true,
+  "worker_tests_passed": 35,
+  "playwright": "1.61.1",
+  "workers": 1,
+  "max_retries": 0,
+  "source_sha256": {
+    "tests/browser/public-home.spec.ts": "88171558d005ba9fd4fca81e2dffcbf24586bff7b4fa16c9aa650e22749395bb",
+    "tests/browser/public-home-fixture.php": "a3203c83b0a9bcd1b1ba13799d3de6d5ac04a888c446ddb1341a564683eaab23",
+    "tests/Integration/Core/AppPublicHomeTest.php": "8ffc19d25e7acf2595a26995dcd01716858f8a948d49a7403248a47aee27d76b"
+  },
+  "engines": {
+    "chromium": {
+      "version": "149.0.7827.55",
+      "startTime": "2026-12-08T01:17:54.145Z",
+      "duration": 14067.821,
+      "expected": 2,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "project": "desktop",
+          "test": "switches guest home in both directions while members keep Boards and Inbox",
+          "line": 49,
+          "duration_ms": 6489,
+          "retries": 0,
+          "viewport": [
+            320,
+            844
+          ],
+          "javascript": false
+        },
+        {
+          "project": "desktop",
+          "test": "switches guest home in both directions while members keep Boards and Inbox",
+          "line": 49,
+          "duration_ms": 5254,
+          "retries": 0,
+          "viewport": [
+            390,
+            844
+          ],
+          "javascript": true
+        }
+      ],
+      "screenshots": {
+        "admin-320-public-home.png": "0d0089dba2deceb5e38c1d009a8347cfe12529a2d72cb2216164959f4d7a0601",
+        "admin-390-public-home.png": "fa9020339ea23d40b9288a6bb945fb809fa0e989bdcf6324c56ad31534d4bfc1",
+        "guest-320-boards.png": "3376c306c4058827220ae8d9bb4f8c46bb6a933dc00440ea0f09c676b046fab2",
+        "guest-320-discussions.png": "9d519b12874ff5a88817ca9565d6d0f385c517eb1abd18854750cfd96da6f895",
+        "guest-390-boards.png": "06c03826c2a5dab90b253504b7706962a52e37a9fd1679bf45c020c63dc5c59d",
+        "guest-390-discussions.png": "c14ce188dd2fc773711fe703948f7d1fd40e46a05ddc8b95058e81ae182cf724"
+      }
+    },
+    "webkit": {
+      "version": "26.5",
+      "startTime": "2026-12-08T01:18:26.936Z",
+      "duration": 14901.666000000001,
+      "expected": 2,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "project": "desktop",
+          "test": "switches guest home in both directions while members keep Boards and Inbox",
+          "line": 49,
+          "duration_ms": 6703,
+          "retries": 0,
+          "viewport": [
+            320,
+            844
+          ],
+          "javascript": false
+        },
+        {
+          "project": "desktop",
+          "test": "switches guest home in both directions while members keep Boards and Inbox",
+          "line": 49,
+          "duration_ms": 6795,
+          "retries": 0,
+          "viewport": [
+            390,
+            844
+          ],
+          "javascript": true
+        }
+      ],
+      "screenshots": {
+        "admin-320-public-home.png": "ecf3829109981c985d855972109012d430e2fec1610b633a0a76cf6bf6447363",
+        "admin-390-public-home.png": "ded77cf586326886bd1189aafd150dee4727cc535047a7e4c6bac472dd8b8644",
+        "guest-320-boards.png": "d5a37f9ee94e7b64ef943c14a8246dfce0c1a95032910c29088921b52bef7733",
+        "guest-320-discussions.png": "4877f4db7bd222df239cad12483f372d63286c1eafee87c9badc2a2ff609487a",
+        "guest-390-boards.png": "7644f6d1ddfeaac123f4f31d512df7a55d7705bfe96dbbe8c3dfaf61f213b6ca",
+        "guest-390-discussions.png": "d0eb4cdf0fa83968368fc49e52ab305e8ab8682fe0279c2db7325a02675c7798"
+      }
+    }
+  },
+  "chromium_regressions": {
+    "startTime": "2026-12-08T01:21:46.293Z",
+    "duration": 14368.325,
+    "expected": 6,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "project": "desktop",
+        "test": "general settings site-name 422 keeps the typed value on both viewports",
+        "line": 419,
+        "duration_ms": 1495,
+        "retries": 0
+      },
+      {
+        "project": "mobile",
+        "test": "general settings site-name 422 keeps the typed value on both viewports",
+        "line": 419,
+        "duration_ms": 1560,
+        "retries": 0
+      },
+      {
+        "project": "desktop",
+        "test": "Boards owns tag pages and canonical topics while folder rows share active and unread state",
+        "line": 231,
+        "duration_ms": 2642,
+        "retries": 0
+      },
+      {
+        "project": "mobile",
+        "test": "Boards owns tag pages and canonical topics while folder rows share active and unread state",
+        "line": 231,
+        "duration_ms": 2662,
+        "retries": 0
+      },
+      {
+        "project": "desktop",
+        "test": "a guest sent from the Inbox is told why, and the passkey stands apart",
+        "line": 371,
+        "duration_ms": 492,
+        "retries": 0
+      },
+      {
+        "project": "mobile",
+        "test": "a guest sent from the Inbox is told why, and the passkey stands apart",
+        "line": 371,
+        "duration_ms": 496,
+        "retries": 0
+      }
+    ]
+  }
+}

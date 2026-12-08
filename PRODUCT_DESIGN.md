@@ -119,6 +119,8 @@ Roles are cumulative in capability (Admin ⊇ Moderator ⊇ User ⊇ Guest). Mod
 
 ### 5.2 Layout (the hybrid shell)
 
+The site brand links to `/`. A signed-out visit there opens Boards by default. If an operator chooses Discussions for **Public home**, a guest visiting the bare root gets a temporary redirect to `/discussions` with `Cache-Control: private, no-store`. Root queries still open the directory, and explicit Boards links use `/?pane=boards`. Signed-in root visits open the directory. [ADR 0065](docs/adr/0065-tag-taxonomy-and-visual-hierarchy.md)
+
 A single, full-height application screen uses one route-aware top bar and one
 board rail. The centre and optional reading pane belong to the current route:
 

@@ -31,7 +31,7 @@ $returnTo = '/c/' . $board['slug'] . ($page > 1 ? '?page=' . (int) $page : '');
 $this->start('subheader_leading');
 ?>
     <nav class="breadcrumb board-identity-breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Forum index</a>
+        <a href="/?pane=boards">Forum index</a>
         <span class="breadcrumb-sep" aria-hidden="true">/</span>
         <span aria-current="page"><span class="hash">#</span><?= $e($board['name']) ?></span>
     </nav>

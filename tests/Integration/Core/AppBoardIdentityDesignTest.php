@@ -32,7 +32,7 @@ final class AppBoardIdentityDesignTest extends TestCase
 
         $this->assertStatus(200, $response);
         self::assertStringContainsString('aria-label="Breadcrumb"', $body);
-        self::assertStringContainsString('href="/">Forum index</a>', $body);
+        self::assertStringContainsString('href="/?pane=boards">Forum index</a>', $body);
         self::assertStringContainsString('data-board-identity', $body);
         // The eyebrow names the category the board files under, not the constant
         // word "Board".

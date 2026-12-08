@@ -58,7 +58,7 @@ $watchLabel = ($notifications_on ?? false) && $current_user !== null
 $relatedTopics = !empty($living_brief_related) ? $living_brief_related : ($related_fallback ?? []);
 $this->start('subheader_leading');
 ?>
-<nav class="breadcrumb" aria-label="Breadcrumb"><a class="breadcrumb-back" href="/"><?= $this->partial('partials/icon', ['name' => 'chevron-left', 'class' => 'breadcrumb-back-ic']) ?>Forum index</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="breadcrumb-board" href="<?= $e($boardUrl) ?>"><span class="breadcrumb-mobile-back">Back to </span><span class="hash">#</span><?= $e($thread['board_name']) ?></a></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><a class="breadcrumb-back" href="/?pane=boards"><?= $this->partial('partials/icon', ['name' => 'chevron-left', 'class' => 'breadcrumb-back-ic']) ?>Forum index</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="breadcrumb-board" href="<?= $e($boardUrl) ?>"><span class="breadcrumb-mobile-back">Back to </span><span class="hash">#</span><?= $e($thread['board_name']) ?></a></nav>
 <?php if (!empty($discussion_return)): ?>
     <a class="discussion-return" href="<?= $e($discussion_return) ?>#discussion-<?= (int) $thread['id'] ?>"><?= str_starts_with($discussion_return, '/tags/') ? 'Back to tag' : 'Back to Discussions' ?></a>
 <?php endif; ?>

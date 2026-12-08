@@ -60,6 +60,11 @@ final class SettingRepository
         return is_string($value) ? $value : $default;
     }
 
+    public function publicHome(): string
+    {
+        return $this->get('public_home') === 'discussions' ? 'discussions' : 'boards';
+    }
+
     public function set(string $key, mixed $value): void
     {
         $json = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

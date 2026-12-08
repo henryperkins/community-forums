@@ -233,7 +233,7 @@ test('Boards owns tag pages and canonical topics while folder rows share active 
   for (const route of ['/tags', '/tags/chrome-tag', fixture.topic]) {
     expect((await page.goto(route))!.status()).toBe(200);
     await expect(page.locator('[data-primary-route="boards"]')).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('[data-primary-route="boards"]')).toHaveAttribute('href', '/');
+    await expect(page.locator('[data-primary-route="boards"]')).toHaveAttribute('href', '/?pane=boards');
     // A current entry is still a link to its surface (ADR 0032 decision 1), so it
     // keeps the link cursor: Chromium computes `pointer`, WebKit `auto`.
     await expect(page.locator('[data-primary-route="boards"]')).not.toHaveCSS('cursor', 'default');

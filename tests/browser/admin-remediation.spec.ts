@@ -421,13 +421,14 @@ test('general settings site-name 422 keeps the typed value on both viewports', a
   await page.goto('/admin/settings');
   await expect(page.getByRole('heading', { level: 1, name: 'General & intelligence' })).toBeVisible();
   await expect(page.locator('span.admin-tab.is-active[aria-current="page"]')).toHaveText('General & registration');
-  await expect(page.locator('.settings-general-grid > .settings-general-card')).toHaveCount(2);
+  await expect(page.locator('.settings-general-grid > .settings-general-card')).toHaveCount(3);
+  await expect(page.getByRole('heading', { level: 2, name: 'Public home' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Identity' })).toBeVisible();
   await expect(page.getByText('The name this community goes by — in the topbar, in every email, and on the sign-in page.')).toBeVisible();
   await expect(page.locator('.admin-pane > .pane-intro')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save name', exact: true })).toBeVisible();
-  await expect(page.locator('.settings-field-label')).toHaveCount(2);
-  await expect(page.locator('.settings-actions')).toHaveCount(2);
+  await expect(page.locator('.settings-field-label')).toHaveCount(3);
+  await expect(page.locator('.settings-actions')).toHaveCount(3);
   await expect(page.getByText('Invitations feature is enabled')).toHaveCount(0);
 
   // Model the stale-form threat the server contract exists for (PR #44 §5): a
@@ -448,36 +449,22 @@ test('general settings site-name 422 keeps the typed value on both viewports', a
   await expect(nameInput).toHaveAttribute('maxlength', '80');
   await expect(nameInput).toHaveAttribute('required', '');
   await expect(nameInput).toHaveAttribute('aria-describedby', 'site-name-help');
-  expect(await nameInput.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      padding: style.padding,
-      fontSize: style.fontSize,
-      rootFontSize: getComputedStyle(document.documentElement).fontSize,
-      borderRadius: style.borderRadius,
-      boxShadow: style.boxShadow,
-    };
-  })).toMatchObject({ padding: '8px 11px', borderRadius: '7px', boxShadow: 'none' });
-  const controlType = await nameInput.evaluate((element) => ({
-    fontSize: parseFloat(getComputedStyle(element).fontSize),
-    rootFontSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
-  }));
-  expect(controlType.fontSize).toBeCloseTo(controlType.rootFontSize * .95, 1);
-  const buttonType = await siteForm.getByRole('button', { name: 'Save name', exact: true }).evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      padding: style.padding,
-      fontSize: parseFloat(style.fontSize),
-      rootFontSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
-      boxShadow: style.boxShadow,
-    };
-  });
-  expect(buttonType).toMatchObject({ padding: '9px 18px', boxShadow: 'none' });
-  expect(buttonType.fontSize).toBeCloseTo(buttonType.rootFontSize * .8, 1);
-  expect(await registrationMode.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { appearance: style.appearance, paddingRight: style.paddingRight, backgroundImage: style.backgroundImage };
-  })).toEqual({ appearance: 'auto', paddingRight: '11px', backgroundImage: 'none' });
+  const rootFont = await page.locator('html').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  const radius = await nameInput.evaluate(el => getComputedStyle(el).getPropertyValue('--radius-md').trim());
+  const saveName = siteForm.getByRole('button', { name: 'Save name', exact: true });
+  const publicHome = page.getByLabel('Guest landing page');
+  for (const control of [nameInput, registrationMode, publicHome, saveName]) {
+    await expect(control).toHaveCSS('font-size', rootFont + 'px');
+    await expect(control).toHaveCSS('border-radius', radius);
+    await expect(control).toHaveCSS('box-shadow', 'none');
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  for (const field of [nameInput, registrationMode, publicHome]) {
+    await expect(field).toHaveCSS('padding-block-start', rootFont * .625 + 'px');
+    await expect(field).toHaveCSS('padding-inline-end', rootFont * .75 + 'px');
+  }
+  await expect(registrationMode).toHaveCSS('appearance', 'auto');
+  await expect(registrationMode).toHaveCSS('background-image', 'none');
   await nameInput.evaluate((el) => el.removeAttribute('maxlength'));
   const typed = 'Overlong site name draft — '.repeat(4).trim();
   await nameInput.fill(typed);

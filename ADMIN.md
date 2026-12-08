@@ -700,6 +700,7 @@ with JavaScript disabled.
 
 ### 9.3 Key screens (wireframe-level)
 
+- **Public home** is an independent form in **Settings → General & registration**. Choose **Boards** or **Discussions** for signed-out visits to the site root. The default is Boards. Saving writes `settings.public_home` and records the prior and selected values in the moderation log. Choosing Boards again takes effect on the next guest visit. [Public home runbook](docs/runbooks/phase4-tags-feeds-reputation.md#choose-the-public-home)
 - **Dashboard** — metric cards + a "needs attention" list (the queues with counts) + recent audit feed. The operator's landing page.
 - **Reports queue** — per §3.2: list of grouped items, context preview, quick actions, filters, bulk.
 - **Board manager** — categories/boards list with drag-reorder, inline settings, "Add board", moderators picker; destructive actions need typed confirmation with impact stats.

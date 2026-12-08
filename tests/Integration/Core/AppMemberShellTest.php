@@ -212,7 +212,7 @@ final class AppMemberShellTest extends TestCase
             $response = $this->get($path);
             $this->assertStatus(200, $response);
             self::assertMatchesRegularExpression(
-                '/data-primary-route="boards"[^>]*href="\/"[^>]*aria-current="page"/',
+                '/data-primary-route="boards"[^>]*href="\/\?pane=boards"[^>]*aria-current="page"/',
                 $this->topbar($response->body()),
                 $path,
             );

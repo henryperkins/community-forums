@@ -373,7 +373,7 @@ test('a guest sent from the Inbox is told why, and the passkey stands apart', as
   await expect(page).toHaveURL(/\/login\?next=%2Finbox$/);
   const lede = page.locator('.auth-lede');
   await expect(lede).toHaveText('Your Inbox is personal to your account. Log in to see it, or read the boards without one.');
-  await expect(lede.getByRole('link', { name: 'read the boards' })).toHaveAttribute('href', '/');
+  await expect(lede.getByRole('link', { name: 'read the boards' })).toHaveAttribute('href', '/?pane=boards');
   const passkey = page.locator('.passkey-signin');
   if (await passkey.isVisible()) {
     const button = (await page.locator('.auth-form button[type="submit"]').boundingBox())!;

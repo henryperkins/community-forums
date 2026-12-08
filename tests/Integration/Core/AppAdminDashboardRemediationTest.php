@@ -217,10 +217,10 @@ final class AppAdminDashboardRemediationTest extends TestCase
             $body,
         );
         self::assertStringContainsString('<div class="settings-general-grid">', $body);
-        self::assertSame(2, substr_count($body, 'settings-general-card'));
-        self::assertSame(2, substr_count($body, 'settings-card-intro'));
-        self::assertSame(2, substr_count($body, 'settings-field-label'));
-        self::assertSame(2, substr_count($body, 'settings-actions'));
+        self::assertSame(3, substr_count($body, 'settings-general-card'));
+        self::assertSame(3, substr_count($body, 'settings-card-intro'));
+        self::assertSame(3, substr_count($body, 'settings-field-label'));
+        self::assertSame(3, substr_count($body, 'settings-actions'));
         self::assertStringContainsString('<h2 id="site-name-heading">Identity</h2>', $body);
         self::assertStringContainsString(
             'The name this community goes by — in the topbar, in every email, and on the sign-in page.',

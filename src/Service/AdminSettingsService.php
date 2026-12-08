@@ -21,6 +21,7 @@ use App\Security\WriteGate;
 final class AdminSettingsService
 {
     public const REGISTRATION_MODES = RegistrationPolicy::MODES;
+    private const PUBLIC_HOMES = ['boards', 'discussions'];
     public const ANTI_ABUSE_MODES = ['observe', 'flag', 'hold', 'block'];
 
     public function __construct(
@@ -42,6 +43,8 @@ final class AdminSettingsService
     {
         return array_replace([
             'site_name' => $this->settings->getString('site_name', 'RetroBoards'),
+            'public_home' => $this->settings->publicHome(),
+            'public_homes' => self::PUBLIC_HOMES,
             'registration_mode' => $this->settings->getString('registration_mode', 'open'),
             'registration_modes' => self::REGISTRATION_MODES,
             'invitations_flag_on' => $this->features->enabled('invitations'),
@@ -89,6 +92,23 @@ final class AdminSettingsService
             return;
         }
         $this->db->transaction($write);
+    }
+
+    public function updatePublicHome(User $admin, mixed $home): void
+    {
+        $this->assertAdmin($admin);
+        if (!in_array($home, self::PUBLIC_HOMES, true)) {
+            throw new ValidationException(
+                ['public_home' => 'Choose Boards or Discussions.'],
+                ['public_home' => is_string($home) ? $home : ''],
+            );
+        }
+
+        $this->db->transaction(function () use ($admin, $home): void {
+            $before = $this->settings->lockForUpdate('public_home', 'boards');
+            $this->settings->set('public_home', $home);
+            $this->audit($admin, 'public_home', ['public_home' => $before], ['public_home' => $home]);
+        });
     }
 
     /** Returns false when the restrictive save needs its explicit review step. */
