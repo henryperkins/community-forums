@@ -36,10 +36,10 @@ final class AppRequestPerformanceTest extends TestCase
         $thread = $this->makeThread($board, $author, 'Performance fixture', 'A **public** post.');
         $path = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
 
-        // Guest home still reads settings, categories, boards, directory topic
-        // signals, theme state and public presence. The thread also loads its
-        // enabled workflow/intelligence/poll surfaces, even for a guest.
-        foreach (['guest' => [6, 26], 'member' => [18, 51]] as $viewerType => [$homeBudget, $threadBudget]) {
+        // Guest home reads settings, categories, boards, directory topic signals,
+        // theme state, public presence and the enabled public Primary tags for the rail.
+        // The thread also loads its enabled workflow/intelligence/poll surfaces.
+        foreach (['guest' => [7, 27], 'member' => [19, 51]] as $viewerType => [$homeBudget, $threadBudget]) {
             if ($viewerType === 'member') {
                 $this->actingAs($viewer);
             }
@@ -109,8 +109,8 @@ final class AppRequestPerformanceTest extends TestCase
             ));
         }
         self::assertSame($counts[0], $counts[1], 'One and six unread items must use the same number of database exchanges.');
-        // The server-rendered Messages badge adds one query, never one per item.
-        self::assertLessThanOrEqual(54, $counts[1]);
+        // Both the Messages badge and Primary rail tags cost one query per page.
+        self::assertLessThanOrEqual(55, $counts[1]);
     }
 
     public function test_cookie_free_guest_reads_and_guest_forms_keep_csrf_protection(): void

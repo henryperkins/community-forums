@@ -703,6 +703,7 @@ with JavaScript disabled.
 - **Dashboard** — metric cards + a "needs attention" list (the queues with counts) + recent audit feed. The operator's landing page.
 - **Reports queue** — per §3.2: list of grouped items, context preview, quick actions, filters, bulk.
 - **Board manager** — categories/boards list with drag-reorder, inline settings, "Add board", moderators picker; destructive actions need typed confirmation with impact stats.
+- **Tag manager** (`/admin/tags`, ADRs 0062, 0065) — create, rename, enable/disable, hide/publish, add/remove aliases, merge with exact association impact, and curate **Kind** (`Primary` / `Secondary`), **Tone** (eight WCAG-AA palette entries), and **Display order** (`0`–`2,147,483,647`), with **Primary / Order** sorting applied before pagination and omitted-field preservation on edit.
 - **User manager** — directory + the per-user admin record (§5.2).
 - **Appearance** — live token/brand editor with a real-time preview pane and theme picker.
 - **Integrations** — installed plugins (enable/disable/configure with their permission prompts), webhook endpoints, API tokens.

@@ -253,6 +253,16 @@ edits the selection. The daily digest excludes anonymous posts and limits
 each tagged source to posts eligible when the digest was scheduled.
 See [ADR 0064](docs/adr/0064-tag-saved-feeds-and-digests.md).
 
+**Primary and Secondary tags (ADR 0065).** Enabled public Primary tags appear
+immediately below Explore in the rail and phone drawer for guests and members,
+ordered by display order, name and ID, linking to `/tags/{slug}`. A followed
+Primary tag renders once in Primary tags rather than repeating under Followed
+tags. The tag catalogue (`/tags` and `/?pane=tags`) groups ordered Primary tags
+ahead of alphabetical Secondary tags on browse (keeping a simple list when all
+tags are Secondary) and retains exact/prefix match priority on search.
+Discussion rows, board rows and topic headers order Primary subjects ahead of
+alphabetical Secondary subjects using an accessible eight-tone palette.
+
 **On a board page**, the member also controls their own read state directly:
 
 - The **gutter marker** on each row toggles that topic between read and unread

@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Core\Database;
 use App\Core\NotFoundException;
 use App\Core\ValidationException;
+use App\Support\TagTaxonomy;
 
 final class TagRepository
 {
@@ -92,6 +93,19 @@ final class TagRepository
         );
     }
 
+    /** Enabled public Primary tags for the global side rail and phone drawer (ADR 0065).
+     * @return list<array<string,mixed>>
+     */
+    public function primaryRail(): array
+    {
+        return $this->db->remember(__METHOD__, fn (): array => $this->db->fetchAll(
+            "SELECT id, slug, name, kind, tone, position
+             FROM tags
+             WHERE is_enabled = 1 AND visibility = 'public' AND kind = 'primary'
+             ORDER BY position ASC, name ASC, id ASC",
+        ));
+    }
+
     /** @return list<array{id:int,slug:string,name:string}> */
     public function publicLabelsForIds(array $ids): array
     {
@@ -131,8 +145,13 @@ final class TagRepository
             array_push($searchParams, $query, $query, $query, $query);
         }
 
+        $order = $query === ''
+            ? TagTaxonomy::subjectOrderSql('t')
+            : $rank . 't.name ASC, t.id ASC';
+
         return $this->db->fetchAll(
-            "SELECT t.id, t.name, t.slug, t.description, COALESCE(c.thread_count, 0) AS thread_count,
+            "SELECT t.id, t.name, t.slug, t.description, t.kind, t.tone, t.position,
+                    COALESCE(c.thread_count, 0) AS thread_count,
                     EXISTS (SELECT 1 FROM follows f WHERE f.user_id = ? AND f.target_type = 'tag' AND f.target_id = t.id) AS is_followed
              FROM tags t
              LEFT JOIN (
@@ -143,7 +162,7 @@ final class TagRepository
                  GROUP BY tt.tag_id
              ) c ON c.tag_id = t.id
              WHERE t.is_enabled = 1 AND t.visibility = 'public' AND $match
-             ORDER BY {$rank}t.name ASC, t.id ASC" . ($limit === null ? '' : ' LIMIT ' . max(1, $limit)),
+             ORDER BY {$order}" . ($limit === null ? '' : ' LIMIT ' . max(1, $limit)),
             [$viewerId, ...$params, ...$searchParams],
         );
     }
@@ -155,10 +174,11 @@ final class TagRepository
     {
         if ($threadIds === []) { return []; }
         $slots = implode(',', array_fill(0, count($threadIds), '?'));
-        $rows = $this->db->fetchAll("SELECT tt.thread_id, tg.name, tg.slug
+        $order = TagTaxonomy::subjectOrderSql('tg');
+        $rows = $this->db->fetchAll("SELECT tt.thread_id, tg.id, tg.name, tg.slug, tg.kind, tg.tone, tg.position
             FROM thread_tags tt JOIN tags tg ON tg.id = tt.tag_id
             WHERE tt.thread_id IN ($slots) AND tg.is_enabled = 1 AND tg.visibility = 'public'
-            ORDER BY tg.name, tg.id", $threadIds);
+            ORDER BY {$order}", $threadIds);
         $byThread = [];
         foreach ($rows as $row) { $byThread[(int) $row['thread_id']][] = $row; }
         return $byThread;
@@ -170,9 +190,11 @@ final class TagRepository
         $limit = max(1, min(200, $limit));
         $offset = max(0, $offset);
         [$where, $params] = $this->searchPredicate($query);
-        $order = $sort === 'name'
-            ? 't.name ASC, t.id ASC'
-            : 'usage_count DESC, t.name ASC, t.id ASC';
+        $order = match ($sort) {
+            'name' => 't.name ASC, t.id ASC',
+            'primary' => TagTaxonomy::subjectOrderSql('t'),
+            default => 'usage_count DESC, t.name ASC, t.id ASC',
+        };
 
         $rows = $this->db->fetchAll(
             "SELECT t.*, COALESCE(c.usage_count, 0) AS usage_count
@@ -208,31 +230,55 @@ final class TagRepository
         );
     }
 
-    public function create(string $slug, string $name, ?string $description, int $actorId): int
-    {
-        return $this->db->transaction(function () use ($slug, $name, $description, $actorId): int {
+    public function create(
+        string $slug,
+        string $name,
+        ?string $description,
+        int $actorId,
+        string $kind = TagTaxonomy::DEFAULT_KIND,
+        string $tone = TagTaxonomy::DEFAULT_TONE,
+        int $position = 0,
+    ): int {
+        $kind = TagTaxonomy::normalizeKind($kind);
+        $tone = TagTaxonomy::normalizeTone($tone);
+        $position = max(TagTaxonomy::MIN_POSITION, min(TagTaxonomy::MAX_POSITION, $position));
+        return $this->db->transaction(function () use ($slug, $name, $description, $actorId, $kind, $tone, $position): int {
             $this->lockSlugNamespace();
             $this->assertNotAlias($slug);
             return $this->db->insert(
-                'INSERT INTO tags (slug, name, description, created_by, created_at)
-             VALUES (?, ?, ?, ?, UTC_TIMESTAMP())',
-                [$slug, $name, $description, $actorId],
+                'INSERT INTO tags (slug, name, description, kind, tone, position, created_by, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())',
+                [$slug, $name, $description, $kind, $tone, $position, $actorId],
             );
         });
     }
 
-    public function update(int $id, string $slug, string $name, ?string $description, bool $enabled, string $visibility = 'public'): void
-    {
+    public function update(
+        int $id,
+        string $slug,
+        string $name,
+        ?string $description,
+        bool $enabled,
+        string $visibility = 'public',
+        ?string $kind = null,
+        ?string $tone = null,
+        ?int $position = null,
+    ): void {
         $visibility = in_array($visibility, ['public', 'hidden'], true) ? $visibility : 'public';
-        $this->db->transaction(function () use ($id, $slug, $name, $description, $visibility, $enabled): void {
+        $this->db->transaction(function () use ($id, $slug, $name, $description, $visibility, $enabled, $kind, $tone, $position): void {
             $this->lockSlugNamespace();
             $current = $this->findForUpdate($id);
             if ($current === null) { throw new NotFoundException('Tag not found.'); }
             if ($enabled || $slug !== $current['slug']) { $this->assertNotAlias($slug); }
             if ($slug !== $current['slug']) { $this->assertNotAlias((string) $current['slug']); }
+            $nextKind = $kind !== null ? TagTaxonomy::normalizeKind($kind) : TagTaxonomy::normalizeKind($current['kind'] ?? null);
+            $nextTone = $tone !== null ? TagTaxonomy::normalizeTone($tone) : TagTaxonomy::normalizeTone($current['tone'] ?? null);
+            $nextPosition = $position !== null
+                ? max(TagTaxonomy::MIN_POSITION, min(TagTaxonomy::MAX_POSITION, $position))
+                : max(TagTaxonomy::MIN_POSITION, (int) ($current['position'] ?? 0));
             $this->db->run(
-                'UPDATE tags SET slug = ?, name = ?, description = ?, visibility = ?, is_enabled = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?',
-                [$slug, $name, $description, $visibility, $enabled ? 1 : 0, $id],
+                'UPDATE tags SET slug = ?, name = ?, description = ?, visibility = ?, kind = ?, tone = ?, position = ?, is_enabled = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?',
+                [$slug, $name, $description, $visibility, $nextKind, $nextTone, $nextPosition, $enabled ? 1 : 0, $id],
             );
             if ($current['slug'] !== $slug) {
                 $this->recordAlias((string) $current['slug'], $id);
@@ -353,11 +399,12 @@ final class TagRepository
     /** @return array<int,array<string,mixed>> */
     public function forThread(int $threadId): array
     {
+        $order = TagTaxonomy::subjectOrderSql('t');
         return $this->db->fetchAll(
             "SELECT t.*
              FROM thread_tags tt JOIN tags t ON t.id = tt.tag_id
              WHERE tt.thread_id = ? AND t.is_enabled = 1 AND t.visibility = 'public'
-             ORDER BY t.name ASC",
+             ORDER BY {$order}",
             [$threadId],
         );
     }

@@ -8,6 +8,8 @@ const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/tag-first');
 const topic = 'Mobile layout looks great';
 
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium' });
+
 test.beforeAll(() => {
   execFileSync('php', ['tests/browser/tag-first-fixture.php'], {
     cwd: root, env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' },
@@ -81,6 +83,7 @@ async function filter(page: Page) {
   await page.getByText('Filter by tag', { exact: true }).click();
   await page.locator('#discussion-tag').selectOption('accessibility');
   await page.getByRole('button', { name: 'Apply filter' }).click();
+  await page.waitForURL(url => url.pathname === '/discussions' && url.searchParams.get('tag') === 'accessibility');
 }
 async function login(page: Page) {
   await page.goto('/login');
@@ -121,7 +124,10 @@ for (const width of [390, 1440]) {
       await filter(page);
       const filterMenu = page.locator('.discussion-control').last();
       await filterMenu.locator('summary').press('Enter');
-      await filterMenu.locator('select').focus();
+      const select = filterMenu.locator('select');
+      await expect(select).toBeVisible();
+      await select.focus();
+      await expect(select).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(filterMenu.locator('summary')).toBeFocused();
       await expect(filterMenu).not.toHaveAttribute('open', '');
@@ -402,18 +408,24 @@ for (const width of [320, 390]) {
   });
 }
 
-test('forced colors retain visible borders and keyboard focus', async ({ page }) => {
+test('forced colors retain visible borders and keyboard focus', async ({ page, browserName }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.goto('/discussions?tag=accessibility');
   const chip = page.locator('.discussion-chip');
-  await chip.focus();
-  await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
+  await chip.focus();
+  if (browserName === 'chromium') {
+    // Chromium includes links in its default Tab order. WebKit's default skips them.
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+  }
   await expect(chip).toBeFocused();
   expect(await chip.evaluate(el => {
     const style = getComputedStyle(el);
-    return matchMedia('(forced-colors: active)').matches && style.borderTopStyle === 'solid'
+    return matchMedia('(forced-colors: active)').matches && el.matches(':focus-visible') && style.borderTopStyle === 'solid'
       && parseFloat(style.borderTopWidth) >= 1 && style.outlineStyle !== 'none';
   })).toBe(true);
   await inspect(page);
+  await chip.press('Enter');
+  await expect(page).toHaveURL(/\/discussions$/);
 });

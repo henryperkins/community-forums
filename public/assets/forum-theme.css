@@ -104,6 +104,15 @@
     --on-danger: #912018;
     --surface-staff: #e8efff;
     --on-staff: #1e3a8a;
+    /* Private Forum tag-taxonomy tones (ADR 0065); intentionally outside ThemeTokenPolicy. */
+    --tag-tone-neutral-ink: #334155; --tag-tone-neutral-fill: #f1f5f9; --tag-tone-neutral-border: #64748b;
+    --tag-tone-blue-ink: #1e40af; --tag-tone-blue-fill: #eff6ff; --tag-tone-blue-border: #2563eb;
+    --tag-tone-indigo-ink: #3730a3; --tag-tone-indigo-fill: #eef2ff; --tag-tone-indigo-border: #4f46e5;
+    --tag-tone-violet-ink: #5b21b6; --tag-tone-violet-fill: #f5f3ff; --tag-tone-violet-border: #7c3aed;
+    --tag-tone-teal-ink: #115e59; --tag-tone-teal-fill: #f0fdfa; --tag-tone-teal-border: #0f766e;
+    --tag-tone-emerald-ink: #065f46; --tag-tone-emerald-fill: #ecfdf5; --tag-tone-emerald-border: #047857;
+    --tag-tone-amber-ink: #92400e; --tag-tone-amber-fill: #fffbeb; --tag-tone-amber-border: #b45309;
+    --tag-tone-rose-ink: #9f1239; --tag-tone-rose-fill: #fff1f2; --tag-tone-rose-border: #e11d48;
     --presence: #18723c;
     --presence-away: #925700;
     --presence-offline: #64748b;
@@ -214,6 +223,14 @@
     --info: #93c5fd; --surface-info: #243c60; --on-info: #dbeafe;
     --danger: #fda29b; --danger-contrast: #111827; --surface-danger: #472b30; --on-danger: #fecaca;
     --surface-staff: #243c60; --on-staff: #dbeafe;
+    --tag-tone-neutral-ink: #e2e8f0; --tag-tone-neutral-fill: #293548; --tag-tone-neutral-border: #94a3b8;
+    --tag-tone-blue-ink: #bfdbfe; --tag-tone-blue-fill: #1e3555; --tag-tone-blue-border: #60a5fa;
+    --tag-tone-indigo-ink: #c7d2fe; --tag-tone-indigo-fill: #2e3150; --tag-tone-indigo-border: #818cf8;
+    --tag-tone-violet-ink: #ddd6fe; --tag-tone-violet-fill: #382b50; --tag-tone-violet-border: #a78bfa;
+    --tag-tone-teal-ink: #99f6e4; --tag-tone-teal-fill: #183e3c; --tag-tone-teal-border: #2dd4bf;
+    --tag-tone-emerald-ink: #a7f3d0; --tag-tone-emerald-fill: #1b3c30; --tag-tone-emerald-border: #34d399;
+    --tag-tone-amber-ink: #fde68a; --tag-tone-amber-fill: #43351e; --tag-tone-amber-border: #fbbf24;
+    --tag-tone-rose-ink: #fecdd3; --tag-tone-rose-fill: #442938; --tag-tone-rose-border: #fb7185;
     --presence: #86efac; --presence-away: #fcd34d; --presence-offline: #94a3b8;
     --scrim: rgba(0, 0, 0, .65);
 }
@@ -241,6 +258,14 @@
         --info: #93c5fd; --surface-info: #243c60; --on-info: #dbeafe;
         --danger: #fda29b; --danger-contrast: #111827; --surface-danger: #472b30; --on-danger: #fecaca;
         --surface-staff: #243c60; --on-staff: #dbeafe;
+        --tag-tone-neutral-ink: #e2e8f0; --tag-tone-neutral-fill: #293548; --tag-tone-neutral-border: #94a3b8;
+        --tag-tone-blue-ink: #bfdbfe; --tag-tone-blue-fill: #1e3555; --tag-tone-blue-border: #60a5fa;
+        --tag-tone-indigo-ink: #c7d2fe; --tag-tone-indigo-fill: #2e3150; --tag-tone-indigo-border: #818cf8;
+        --tag-tone-violet-ink: #ddd6fe; --tag-tone-violet-fill: #382b50; --tag-tone-violet-border: #a78bfa;
+        --tag-tone-teal-ink: #99f6e4; --tag-tone-teal-fill: #183e3c; --tag-tone-teal-border: #2dd4bf;
+        --tag-tone-emerald-ink: #a7f3d0; --tag-tone-emerald-fill: #1b3c30; --tag-tone-emerald-border: #34d399;
+        --tag-tone-amber-ink: #fde68a; --tag-tone-amber-fill: #43351e; --tag-tone-amber-border: #fbbf24;
+        --tag-tone-rose-ink: #fecdd3; --tag-tone-rose-fill: #442938; --tag-tone-rose-border: #fb7185;
         --presence: #86efac; --presence-away: #fcd34d; --presence-offline: #94a3b8;
         --scrim: rgba(0, 0, 0, .65);
     }
@@ -867,6 +892,150 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .discussion-control[open] { flex-basis: 100%; }
     .discussion-control[open] > .inbox-menu-panel { position: static; inline-size: 100%; max-inline-size: 100%; margin-block-start: var(--space-1); }
 }
+
+/* Tag taxonomy and visual hierarchy (ADR 0065). Unrecognised kinds keep the
+   quiet Secondary look; unrecognised tones fall back to Neutral. */
+[data-tag-kind="primary"] {
+    --tag-ink: var(--tag-tone-neutral-ink);
+    --tag-fill: var(--tag-tone-neutral-fill);
+    --tag-border: var(--tag-tone-neutral-border);
+}
+[data-tag-kind="primary"][data-tag-tone="blue"] {
+    --tag-ink: var(--tag-tone-blue-ink);
+    --tag-fill: var(--tag-tone-blue-fill);
+    --tag-border: var(--tag-tone-blue-border);
+}
+[data-tag-kind="primary"][data-tag-tone="indigo"] {
+    --tag-ink: var(--tag-tone-indigo-ink);
+    --tag-fill: var(--tag-tone-indigo-fill);
+    --tag-border: var(--tag-tone-indigo-border);
+}
+[data-tag-kind="primary"][data-tag-tone="violet"] {
+    --tag-ink: var(--tag-tone-violet-ink);
+    --tag-fill: var(--tag-tone-violet-fill);
+    --tag-border: var(--tag-tone-violet-border);
+}
+[data-tag-kind="primary"][data-tag-tone="teal"] {
+    --tag-ink: var(--tag-tone-teal-ink);
+    --tag-fill: var(--tag-tone-teal-fill);
+    --tag-border: var(--tag-tone-teal-border);
+}
+[data-tag-kind="primary"][data-tag-tone="emerald"] {
+    --tag-ink: var(--tag-tone-emerald-ink);
+    --tag-fill: var(--tag-tone-emerald-fill);
+    --tag-border: var(--tag-tone-emerald-border);
+}
+[data-tag-kind="primary"][data-tag-tone="amber"] {
+    --tag-ink: var(--tag-tone-amber-ink);
+    --tag-fill: var(--tag-tone-amber-fill);
+    --tag-border: var(--tag-tone-amber-border);
+}
+[data-tag-kind="primary"][data-tag-tone="rose"] {
+    --tag-ink: var(--tag-tone-rose-ink);
+    --tag-fill: var(--tag-tone-rose-fill);
+    --tag-border: var(--tag-tone-rose-border);
+}
+.primary-tags .board-rail-item {
+    display: flex; align-items: center; gap: var(--space-2);
+}
+.primary-tag-dot {
+    flex: none;
+    inline-size: .75rem;
+    block-size: .75rem;
+    border-radius: 3px;
+    background: var(--tag-ink);
+    border: 1.5px solid var(--tag-fill);
+}
+.discussion-tag[data-tag-kind="primary"] {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    max-inline-size: 100%; padding: .125rem .5rem;
+    border: 1px solid var(--tag-border); border-radius: var(--radius-sm);
+    background: var(--tag-fill); color: var(--tag-ink);
+    font-weight: var(--weight-semibold); text-decoration: none; overflow-wrap: anywhere;
+}
+.discussion-tag[data-tag-kind="primary"]:hover {
+    border-color: var(--tag-ink); text-decoration: underline;
+}
+.discussion-tag[data-tag-kind="secondary"] {
+    color: var(--text-muted); text-decoration: underline; text-underline-offset: .15em;
+}
+.board-topic-tags { align-items: center; gap: var(--space-1) var(--space-2); }
+.board-topic-tags a[data-tag-kind="primary"] {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    padding: .0625rem .45rem; border: 1px solid var(--tag-border);
+    border-radius: var(--radius-sm); background: var(--tag-fill);
+    color: var(--tag-ink); font-weight: var(--weight-semibold);
+    text-decoration: none;
+}
+.board-topic-tags a[data-tag-kind="primary"]:hover {
+    border-color: var(--tag-ink); text-decoration: underline;
+}
+.thread-study-tags .tag {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    margin-inline-start: 0; max-inline-size: 100%; padding: .1875rem .5625rem;
+    border: 1px solid var(--border-hair); border-radius: var(--radius-sm);
+    background: transparent; color: var(--text-body);
+    text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere;
+}
+.thread-study-tags .tag[data-tag-kind="primary"] {
+    border-color: var(--tag-border); background: var(--tag-fill);
+    color: var(--tag-ink); font-weight: var(--weight-semibold); text-decoration: none;
+}
+.thread-study-tags .tag[data-tag-kind="primary"]:hover {
+    border-color: var(--tag-ink); text-decoration: underline;
+}
+.tag-catalogue-group { margin-block-start: var(--space-4); }
+.tag-catalogue-group > h2 {
+    margin: 0 0 var(--space-2); color: var(--text-strong);
+    font-size: var(--text-title); font-weight: var(--weight-semibold);
+}
+.tag-catalogue-list a[data-tag-kind="primary"] > .primary-tag-dot { margin-block-start: .45em; }
+.tag-catalogue-list a[data-tag-kind="primary"] .tag-card-copy > strong {
+    justify-self: start; max-inline-size: 100%; padding: .125rem .5rem;
+    border: 1px solid var(--tag-border); border-radius: var(--radius-sm);
+    background: var(--tag-fill); color: var(--tag-ink); font-weight: var(--weight-semibold);
+}
+.tag-catalogue-list a[data-tag-kind="primary"]:hover .tag-card-copy > strong {
+    border-color: var(--tag-ink);
+}
+.admin-console .admin-content .content-tag-create-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.admin-console .admin-content .content-tag-create-grid > .btn {
+    justify-self: start; align-self: end;
+}
+.admin-console .admin-content .content-tag-update .content-tag-kind,
+.admin-console .admin-content .content-tag-update .content-tag-tone {
+    flex: 0 1 auto;
+}
+.admin-console .admin-content .content-tag-update .content-tag-position {
+    flex: 0 0 5.5rem;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 719px) {
+    .admin-console .admin-content .content-tag-create-grid {
+        grid-template-columns: 1fr;
+    }
+    .admin-console .admin-content .content-tag-update .content-tag-kind,
+    .admin-console .admin-content .content-tag-update .content-tag-tone,
+    .admin-console .admin-content .content-tag-update .content-tag-position {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
+@media (max-width: 680px) {
+    .board-topic-tags a[data-tag-kind="primary"],
+    .thread-study-tags .tag {
+        min-block-size: 44px; padding-inline: var(--space-2);
+    }
+}
 @media (forced-colors: active) {
     .discussion-chip, .tag-followed, .discussion-create { border: 1px solid ButtonText; }
+    .primary-tag-dot { background: Canvas; border: 2px solid currentColor; forced-color-adjust: auto; }
+    [data-tag-kind="primary"]:is(.discussion-tag, .tag),
+    .board-topic-tags a[data-tag-kind="primary"],
+    .tag-catalogue-list a[data-tag-kind="primary"] .tag-card-copy > strong {
+        border: 1px solid LinkText; background: Canvas; color: LinkText;
+    }
 }

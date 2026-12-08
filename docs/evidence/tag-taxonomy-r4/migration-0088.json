@@ -1,0 +1,207 @@
+{
+    "rehearsed_at_utc": "2026-12-07T23:27:04Z",
+    "database": "11.4.14-MariaDB-ubu2404",
+    "php": "8.3.37 Windows",
+    "baseline_commit": "5040b05c400139d4ec906b4b966b078637c24383",
+    "baseline_last_migration": "0087_app_key_attribution",
+    "migration": "0088_tag_taxonomy",
+    "migration_sha256_lf": "144e25cf8cae20c134e494292799511d1f1d0b8d1955c8550ca90553eebbb7bc",
+    "runner": "App\\Core\\Migrator with Database::migrationPdo()",
+    "old_writer": "Release 3 TagRepository::create from the baseline commit",
+    "alter_measurement": "MariaDB session Com_alter_table delta during 0088 and during each replay",
+    "interruption": "For interrupted cases a separate PDO throws immediately after the specified real ALTER commits. The migration runner has yet to write its ledger entry. Recovery opens a regular migration connection.",
+    "final_columns_after_visibility": {
+        "kind": {
+            "type": "enum('primary','secondary')",
+            "nullable": false,
+            "default": "secondary"
+        },
+        "tone": {
+            "type": "varchar(24)",
+            "nullable": false,
+            "default": "neutral"
+        },
+        "position": {
+            "type": "int(11)",
+            "nullable": false,
+            "default": "0"
+        }
+    },
+    "cases": {
+        "fresh": {
+            "starting_schema": "empty",
+            "existing_0088_columns": [],
+            "runner_applied_migrations": 88,
+            "runner_0088_alters": 3,
+            "existing_assignment_preserved": null,
+            "existing_tag_defaults": null,
+            "curation_probe_after_upgrade": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "release_3_insert_after_0088": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "runner_replay": {
+                "migrations": 0,
+                "alters": 0
+            },
+            "direct_up_replay_alters": 0,
+            "curation_after_replay": {
+                "kind": "primary",
+                "tone": "amber",
+                "position": 12
+            },
+            "final_0088_ledger_rows": 1,
+            "final_ledger_synced": true
+        },
+        "release_3_upgrade": {
+            "starting_schema": "Release 3 with two tags and one topic assignment",
+            "existing_0088_columns": [],
+            "runner_applied_migrations": 1,
+            "runner_0088_alters": 3,
+            "existing_assignment_preserved": true,
+            "existing_tag_defaults": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "curation_probe_after_upgrade": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "release_3_insert_after_0088": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "runner_replay": {
+                "migrations": 0,
+                "alters": 0
+            },
+            "direct_up_replay_alters": 0,
+            "curation_after_replay": {
+                "kind": "primary",
+                "tone": "amber",
+                "position": 12
+            },
+            "final_0088_ledger_rows": 1,
+            "final_ledger_synced": true
+        },
+        "after_kind": {
+            "starting_schema": "Release 3 with two tags and one topic assignment",
+            "existing_0088_columns": [
+                "kind"
+            ],
+            "runner_applied_migrations": 1,
+            "runner_0088_alters": 2,
+            "existing_assignment_preserved": true,
+            "existing_tag_defaults": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "curation_probe_after_upgrade": {
+                "kind": "primary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "release_3_insert_after_0088": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "runner_replay": {
+                "migrations": 0,
+                "alters": 0
+            },
+            "direct_up_replay_alters": 0,
+            "curation_after_replay": {
+                "kind": "primary",
+                "tone": "amber",
+                "position": 12
+            },
+            "final_0088_ledger_rows": 1,
+            "final_ledger_synced": true
+        },
+        "after_kind_tone": {
+            "starting_schema": "Release 3 with two tags and one topic assignment",
+            "existing_0088_columns": [
+                "kind",
+                "tone"
+            ],
+            "runner_applied_migrations": 1,
+            "runner_0088_alters": 1,
+            "existing_assignment_preserved": true,
+            "existing_tag_defaults": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "curation_probe_after_upgrade": {
+                "kind": "primary",
+                "tone": "rose",
+                "position": 0
+            },
+            "release_3_insert_after_0088": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "runner_replay": {
+                "migrations": 0,
+                "alters": 0
+            },
+            "direct_up_replay_alters": 0,
+            "curation_after_replay": {
+                "kind": "primary",
+                "tone": "amber",
+                "position": 12
+            },
+            "final_0088_ledger_rows": 1,
+            "final_ledger_synced": true
+        },
+        "after_all_columns_before_ledger": {
+            "starting_schema": "Release 3 with two tags and one topic assignment",
+            "existing_0088_columns": [
+                "kind",
+                "tone",
+                "position"
+            ],
+            "runner_applied_migrations": 1,
+            "runner_0088_alters": 0,
+            "existing_assignment_preserved": true,
+            "existing_tag_defaults": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "curation_probe_after_upgrade": {
+                "kind": "primary",
+                "tone": "rose",
+                "position": 9
+            },
+            "release_3_insert_after_0088": {
+                "kind": "secondary",
+                "tone": "neutral",
+                "position": 0
+            },
+            "runner_replay": {
+                "migrations": 0,
+                "alters": 0
+            },
+            "direct_up_replay_alters": 0,
+            "curation_after_replay": {
+                "kind": "primary",
+                "tone": "amber",
+                "position": 12
+            },
+            "final_0088_ledger_rows": 1,
+            "final_ledger_synced": true
+        }
+    }
+}

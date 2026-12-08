@@ -2,7 +2,14 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
-## [Unreleased] - Tag-powered saved feeds and daily digests
+## [Unreleased] - Tag taxonomy and visual hierarchy
+
+- Add migration `0088_tag_taxonomy` (`kind`, `tone`, `position` on `tags` with separate `information_schema` guards and Secondary/neutral/0 defaults) and extend `/admin/tags` with **Kind**, **Tone**, **Display order**, and **Primary / Order** sorting before pagination.
+- Promote enabled public Primary tags immediately below Explore in the rail and phone drawer for guests and members, deduplicating followed Primary tags by ID and keeping one active rail destination.
+- With the existing `tags` flag enabled, Secondary links take their new styling on deploy. The Primary group appears after an operator promotes an enabled, public tag. [Curation and rollback](docs/runbooks/phase4-tags-feeds-reputation.md#curate-and-seed-primary-subjects)
+- Order Primary subjects ahead of alphabetical Secondary subjects across the tag catalogue, discussion rows, board rows, and topic headers with an eight-tone WCAG-AA Forum palette across light, explicit dark, system dark, forced colours, and active package themes. [Decisions](docs/adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Browser evidence](docs/evidence/tag-taxonomy-r4/README.md)
+
+## [2026-12-07] - Tag-powered saved feeds and daily digests
 
 - Save up to five tags from Discussions or a tag page. Boards settings lets members edit the intersection, limit it to selected boards and include it in their daily digest.
 - Tagged digest sources remember which posts qualified when scheduled. Delivery rechecks access and current filters, excludes anonymous posts and counts overlapping sources once. [Release 3 decisions](docs/adr/0064-tag-saved-feeds-and-digests.md) · [Verification and screenshots](docs/evidence/tag-saved-feeds-r3/README.md)

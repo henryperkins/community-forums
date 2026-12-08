@@ -107,6 +107,30 @@ surround; preserve the outline in forced colors. Use a 44px target for primary
 controls, navigation and icon buttons. WCAG 2.2 AA's 24px minimum and
 exceptions are documented separately.
 
+### Primary and Secondary tags
+
+A Primary tag pairs its subject name with a small rounded-square dot. In the
+board rail and phone drawer, the dot sits beside the label below **Explore**.
+On discussion rows, board rows, topic headers and catalogue cards, the label
+uses a semibold, tinted pill with a visible border. Primary subjects come
+first. Secondary subjects use quieter links on rows, underlined labels with a
+hairline border on topic headers, and the standard tag icon in the catalogue.
+The group heading, label treatment and order distinguish the two kinds even
+when their colors look alike.
+
+The eight tones are **neutral, blue, indigo, violet, teal, emerald, amber and
+rose**. Each has private Forum ink, fill and border tokens in light, explicit
+dark and system dark. Neutral is the fallback. These tokens sit outside the
+package theme API. Pill text must reach 4.5:1 against its fill, including on
+hover. The pill border and the rail dot need 3:1 against the adjacent surface,
+including a selected rail row under an active package theme. In forced colors,
+use system colors for the pill and dot borders and keep the keyboard focus
+outline visible.
+
+Allow long subject names to wrap within their links at Large text. On phones,
+keep rail links, catalogue links and board-row subject links at least 44 by
+44 CSS pixels. [Palette source](resources/forum/tokens.css) · [Browser examples](docs/evidence/tag-taxonomy-r4/README.md)
+
 ## Layout and components
 
 Preserve the existing Boards, Inbox and Messages routes and three-pane behavior.

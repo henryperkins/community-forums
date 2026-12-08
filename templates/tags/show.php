@@ -31,11 +31,14 @@ $this->section('route', 'tag');
         <?php endif; ?>
         <?php if (!empty($tag['description'])): ?><p class="muted"><?= $e($tag['description']) ?></p><?php endif; ?>
         <?php if ($current_user !== null && $expanded_feeds): ?>
+            <?php $isPrimaryTag = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null) === 'primary'; ?>
+            <?php if (!$isPrimaryTag || !empty($features['engagement']) || !empty($features['community'])): ?>
             <p class="muted" data-tag-follow-help>
-                Following this tag adds it to Followed tags in your navigation.
+                <?php if (!$isPrimaryTag): ?>Following this tag adds it to Followed tags in your navigation.<?php endif; ?>
                 <?php if (!empty($features['engagement'])): ?>See its topics in <a href="/inbox?scope=for_you">For You</a>.<?php endif; ?>
                 <?php if (!empty($features['community'])): ?>See its activity in <a href="/feed">Following</a>.<?php endif; ?>
             </p>
+            <?php endif; ?>
         <?php endif; ?>
     </header>
 

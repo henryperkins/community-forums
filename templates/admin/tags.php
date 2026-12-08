@@ -33,11 +33,17 @@ $pageQuery = static fn (int $value): array => array_replace($baseQuery, ['page' 
     <section class="card content-form-card content-tag-create">
         <h2>Add a tag</h2>
         <?php if (!empty($createErrors)): ?>
-            <?php $createErrorField = (string) array_key_first($createErrors); ?>
             <div class="content-alert content-alert-danger" role="alert">
-                <?= field_error($createErrors, $createErrorField, 'err-' . $createErrorField) ?>
+                <?php foreach (array_keys($createErrors) as $createErrorField): ?>
+                    <?= field_error($createErrors, (string) $createErrorField, 'err-' . (string) $createErrorField) ?>
+                <?php endforeach; ?>
             </div>
         <?php endif; ?>
+        <?php
+        $createKind = (string) ($createOld['kind'] ?? \App\Support\TagTaxonomy::DEFAULT_KIND);
+        $createTone = (string) ($createOld['tone'] ?? \App\Support\TagTaxonomy::DEFAULT_TONE);
+        $createPosition = array_key_exists('position', $createOld) ? (string) $createOld['position'] : '0';
+        ?>
         <form method="post" action="/admin/tags" class="stacked content-tag-create-grid">
             <?= $this->csrfField() ?>
             <input type="hidden" name="q" value="<?= $e($q) ?>">
@@ -46,6 +52,23 @@ $pageQuery = static fn (int $value): array => array_replace($baseQuery, ['page' 
             <label class="field"><span>Name</span><input class="input" type="text" name="name" maxlength="80" value="<?= $e($createOld['name'] ?? '') ?>"<?= field_attrs($createErrors, 'name') ?> required></label>
             <label class="field"><span>Slug</span><input class="input content-mono-input" type="text" name="slug" maxlength="64" placeholder="derived from the name" value="<?= $e($createOld['slug'] ?? '') ?>"<?= field_attrs($createErrors, 'slug') ?>></label>
             <label class="field"><span>Description</span><input class="input" type="text" name="description" maxlength="255" value="<?= $e($createOld['description'] ?? '') ?>"></label>
+            <label class="field"><span>Kind</span><select class="input" name="kind"<?= field_attrs($createErrors, 'kind') ?>>
+                <?php if (!\App\Support\TagTaxonomy::isValidKind($createKind)): ?>
+                    <option value="<?= $e($createKind) ?>" selected><?= $e($createKind) ?></option>
+                <?php endif; ?>
+                <?php foreach (\App\Support\TagTaxonomy::KIND_LABELS as $kindKey => $kindLabel): ?>
+                    <option value="<?= $e($kindKey) ?>"<?= $createKind === $kindKey ? ' selected' : '' ?>><?= $e($kindLabel) ?></option>
+                <?php endforeach; ?>
+            </select></label>
+            <label class="field"><span>Tone</span><select class="input" name="tone"<?= field_attrs($createErrors, 'tone') ?>>
+                <?php if (!\App\Support\TagTaxonomy::isValidTone($createTone)): ?>
+                    <option value="<?= $e($createTone) ?>" selected><?= $e($createTone) ?></option>
+                <?php endif; ?>
+                <?php foreach (\App\Support\TagTaxonomy::TONE_LABELS as $toneKey => $toneLabel): ?>
+                    <option value="<?= $e($toneKey) ?>"<?= $createTone === $toneKey ? ' selected' : '' ?>><?= $e($toneLabel) ?></option>
+                <?php endforeach; ?>
+            </select></label>
+            <label class="field"><span>Display order</span><input class="input content-mono-input" type="text" inputmode="numeric" name="position" value="<?= $e($createPosition) ?>"<?= field_attrs($createErrors, 'position') ?>></label>
             <button class="btn btn-small" type="submit">Add tag</button>
         </form>
     </section>
@@ -61,6 +84,7 @@ $pageQuery = static fn (int $value): array => array_replace($baseQuery, ['page' 
             <nav class="content-tag-sort" aria-label="Sort tags">
                 <a class="content-tag-sort-control<?= $sort === 'usage' ? ' is-active' : '' ?>" href="<?= $e($queryHref($sortQuery('usage'))) ?>"<?= $sort === 'usage' ? ' aria-current="page"' : '' ?>>Most used</a>
                 <a class="content-tag-sort-control<?= $sort === 'name' ? ' is-active' : '' ?>" href="<?= $e($queryHref($sortQuery('name'))) ?>"<?= $sort === 'name' ? ' aria-current="page"' : '' ?>>A–Z</a>
+                <a class="content-tag-sort-control<?= $sort === 'primary' ? ' is-active' : '' ?>" href="<?= $e($queryHref($sortQuery('primary'))) ?>"<?= $sort === 'primary' ? ' aria-current="page"' : '' ?>>Primary / Order</a>
             </nav>
             <span class="content-tag-result-count"><?= $total ?> tag<?= $total === 1 ? '' : 's' ?></span>
         </div>
@@ -89,6 +113,9 @@ $pageQuery = static fn (int $value): array => array_replace($baseQuery, ['page' 
                     $row = $isOldRow ? $old : $tag;
                     $rowErrors = $isOldRow ? $errors : [];
                     $rowVisibility = (string) ($row['visibility'] ?? 'public');
+                    $rowKind = (string) ($row['kind'] ?? \App\Support\TagTaxonomy::DEFAULT_KIND);
+                    $rowTone = (string) ($row['tone'] ?? \App\Support\TagTaxonomy::DEFAULT_TONE);
+                    $rowPosition = array_key_exists('position', $row) ? (string) $row['position'] : '0';
                     $rowEnabled = $isOldRow ? !empty($row['enabled']) : (int) ($tag['is_enabled'] ?? 1) === 1;
                     ?>
                     <li class="admin-board-row content-tag-row">
@@ -103,6 +130,26 @@ $pageQuery = static fn (int $value): array => array_replace($baseQuery, ['page' 
                             <input id="tag-slug-<?= $tagId ?>" class="input content-tag-slug" type="text" name="slug" maxlength="64" value="<?= $e($row['slug'] ?? '') ?>"<?= field_attrs($rowErrors, 'slug', 'err-tag-' . $tagId . '-slug') ?> required>
                             <label class="sr-only" for="tag-description-<?= $tagId ?>">Tag description</label>
                             <input id="tag-description-<?= $tagId ?>" class="input content-tag-description" type="text" name="description" maxlength="255" placeholder="Description" value="<?= $e($row['description'] ?? '') ?>">
+                            <label class="sr-only" for="tag-kind-<?= $tagId ?>">Tag kind</label>
+                            <select id="tag-kind-<?= $tagId ?>" class="input content-tag-kind" name="kind"<?= field_attrs($rowErrors, 'kind', 'err-tag-' . $tagId . '-kind') ?>>
+                                <?php if (!\App\Support\TagTaxonomy::isValidKind($rowKind)): ?>
+                                    <option value="<?= $e($rowKind) ?>" selected><?= $e($rowKind) ?></option>
+                                <?php endif; ?>
+                                <?php foreach (\App\Support\TagTaxonomy::KIND_LABELS as $kindKey => $kindLabel): ?>
+                                    <option value="<?= $e($kindKey) ?>"<?= $rowKind === $kindKey ? ' selected' : '' ?>><?= $e($kindLabel) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <label class="sr-only" for="tag-tone-<?= $tagId ?>">Tag tone</label>
+                            <select id="tag-tone-<?= $tagId ?>" class="input content-tag-tone" name="tone"<?= field_attrs($rowErrors, 'tone', 'err-tag-' . $tagId . '-tone') ?>>
+                                <?php if (!\App\Support\TagTaxonomy::isValidTone($rowTone)): ?>
+                                    <option value="<?= $e($rowTone) ?>" selected><?= $e($rowTone) ?></option>
+                                <?php endif; ?>
+                                <?php foreach (\App\Support\TagTaxonomy::TONE_LABELS as $toneKey => $toneLabel): ?>
+                                    <option value="<?= $e($toneKey) ?>"<?= $rowTone === $toneKey ? ' selected' : '' ?>><?= $e($toneLabel) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <label class="sr-only" for="tag-position-<?= $tagId ?>">Tag display order</label>
+                            <input id="tag-position-<?= $tagId ?>" class="input content-tag-position" type="text" inputmode="numeric" name="position" placeholder="Order" value="<?= $e($rowPosition) ?>"<?= field_attrs($rowErrors, 'position', 'err-tag-' . $tagId . '-position') ?>>
                             <label class="sr-only" for="tag-visibility-<?= $tagId ?>">Tag visibility</label>
                             <select id="tag-visibility-<?= $tagId ?>" class="input content-tag-visibility" name="visibility">
                                 <option value="public"<?= $rowVisibility === 'public' ? ' selected' : '' ?>>Public</option>

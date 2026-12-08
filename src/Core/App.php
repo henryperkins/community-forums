@@ -1028,6 +1028,16 @@ final class App
                 }
             },
             'presence_snapshot' => $presenceSnapshot,
+            'primary_tags' => static function () use ($container, $features): array {
+                static $loaded = null;
+                if ($loaded !== null) { return $loaded; }
+                if (empty($features['tags'])) { return $loaded = []; }
+                try {
+                    return $loaded = $container->get(TagRepository::class)->primaryRail();
+                } catch (Throwable) {
+                    return $loaded = [];
+                }
+            },
             'rail_shortcuts' => static function (bool $includeSavedFeeds) use ($container, $session, $features): array {
                 try {
                     $viewer = $session->user();

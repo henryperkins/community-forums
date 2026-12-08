@@ -10,9 +10,8 @@ default-on availability on 2026-07-01:
 - `reputation_ledger` - idempotent `reputation_events`, week/month/all-time
   leaderboard windows, and board-scoped leaderboard filtering.
 
-All three remain reversible through the `features` setting. Current Imladris
-surface ownership is mapped in `docs/design-system/imladris/github.md`; the
-runtime/design ownership contract is `docs/design-system/imladris/PRODUCTION.md`.
+All three remain reversible through the `features` setting. The Forum visual
+system defines the appearance of tag links, pills and rail dots. [Forum visual system](../../DESIGN.md#primary-and-secondary-tags)
 
 > Golden rule: for a logic defect, disable the smallest affected flag first,
 > confirm the rest of the forum still serves, then investigate. These rollbacks
@@ -24,7 +23,7 @@ runtime/design ownership contract is `docs/design-system/imladris/PRODUCTION.md`
 
 - `GET /tags`
 - `GET /tags/{slug}`
-- Subject links on board rows, intersections and related counts on `GET /discussions`, tag-scoped full-text search, and the Followed tags rail
+- Subject links on board rows, intersections and related counts on `GET /discussions`, tag-scoped full-text search, and the Primary and Followed tags in the rail
 - Optional tags when creating a topic and named tag reasons in For You
 - `POST /tags/{slug}/follow` (also requires `expanded_feeds`)
 - `POST /t/{id}/tags`
@@ -67,7 +66,43 @@ When disabled, `/leaderboard` remains available under `community`, but it uses
 the legacy all-time `users.reputation` ranking and ignores `window`/`board_id`.
 The ledger rows remain available for repair/re-enable.
 
+## Curate and seed Primary subjects
+
+Each new Cloud Run service revision applies migrations before taking traffic.
+Migration `0088_tag_taxonomy` gives existing tags and new Release 3 inserts the
+defaults **Secondary**, **Neutral** and **0**. The existing `tags` flag controls
+the hierarchy. When it is on, members and guests see the Secondary styling as
+soon as Drop 1 serves traffic. The Primary group appears when the first
+enabled, public Primary tag exists. [Rollout decision](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Migration rehearsal](../evidence/tag-taxonomy-r4/migration-0088.json)
+
+1. After the revision is verified, use the approved list of production subjects,
+   tones and display orders. Open **Admin → Tags** at `/admin/tags` and choose
+   **Primary / Order**. Find the existing tag by name or slug. Use **Add tag**
+   only for a new subject.
+2. Set **Kind** to **Primary**, choose its **Tone**, enter **Display order** and
+   save. A subject must be enabled and public to appear in guest navigation.
+   Zero is valid. A blank or a number outside 0–2,147,483,647 returns HTTP 422
+   and preserves the submitted form. Repeat for each approved subject.
+3. Check the order across the admin catalogue and the signed-out rail. Lower
+   positions come first, with ties resolved by name and then ID. A public
+   Primary with zero visible topics can still appear. Open its link and check
+   the topic list as a guest. On a member account that follows the subject, it
+   should appear once, under **Primary tags**.
+
+To move a subject, edit its display order. To remove it from Primary
+navigation, set **Kind** to **Secondary** and save. It resumes alphabetical
+order and retains its tone and position for later promotion. These edits keep
+tag IDs, assignments and follows. A merge keeps the destination tag's own
+kind, tone and position. [Admin behavior](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Phone and desktop evidence](../evidence/tag-taxonomy-r4/README.md)
+
 ## Roll back / re-enable
+
+For an application rollback to Release 3, switch traffic to its known-good
+revision, pin all four cron jobs to that image and leave migration 0088 in
+place. Release 3 can read and create tags with the extra columns present.
+The database keeps any existing curation, and
+tags created during rollback receive the defaults. When Drop 1 returns, check
+**Primary / Order** and the guest rail again. [Cloud Run recovery](deployment-cloud-run.md#10-recovery-after-container-retirement) · [Old-writer and replay results](../evidence/tag-taxonomy-r4/migration-0088.json)
 
 The flags live in the `features` setting (JSON `flag => bool`). Always merge
 with the existing object; do not clobber unrelated flags.
@@ -123,13 +158,9 @@ Expected behavior checks:
 - `reputation_ledger` on: `/leaderboard?window=week` renders Week/Month/All time
   tabs; off: the route still returns `200` but the window tabs are absent.
 
-Full release checks:
-
-```bash
-composer test
-cd tests/browser && npm run evidence
-cd tests/browser && npm run a11y
-```
+For a release candidate, run `composer test` and the focused browser checks
+for the affected surfaces. The Drop 1 evidence includes the two-engine tag
+taxonomy command, viewports and results. [Release contract](../adr/0051-simpler-release-contract.md) · [Taxonomy checks](../evidence/tag-taxonomy-r4/README.md)
 
 Run `php bin/console repair:reputation-ledger` or `php bin/console repair` after
 manual reputation-event manipulation or if `users.reputation` and

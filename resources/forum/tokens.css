@@ -103,6 +103,15 @@
     --on-danger: #912018;
     --surface-staff: #e8efff;
     --on-staff: #1e3a8a;
+    /* Private Forum tag-taxonomy tones (ADR 0065); intentionally outside ThemeTokenPolicy. */
+    --tag-tone-neutral-ink: #334155; --tag-tone-neutral-fill: #f1f5f9; --tag-tone-neutral-border: #64748b;
+    --tag-tone-blue-ink: #1e40af; --tag-tone-blue-fill: #eff6ff; --tag-tone-blue-border: #2563eb;
+    --tag-tone-indigo-ink: #3730a3; --tag-tone-indigo-fill: #eef2ff; --tag-tone-indigo-border: #4f46e5;
+    --tag-tone-violet-ink: #5b21b6; --tag-tone-violet-fill: #f5f3ff; --tag-tone-violet-border: #7c3aed;
+    --tag-tone-teal-ink: #115e59; --tag-tone-teal-fill: #f0fdfa; --tag-tone-teal-border: #0f766e;
+    --tag-tone-emerald-ink: #065f46; --tag-tone-emerald-fill: #ecfdf5; --tag-tone-emerald-border: #047857;
+    --tag-tone-amber-ink: #92400e; --tag-tone-amber-fill: #fffbeb; --tag-tone-amber-border: #b45309;
+    --tag-tone-rose-ink: #9f1239; --tag-tone-rose-fill: #fff1f2; --tag-tone-rose-border: #e11d48;
     --presence: #18723c;
     --presence-away: #925700;
     --presence-offline: #64748b;
@@ -213,6 +222,14 @@
     --info: #93c5fd; --surface-info: #243c60; --on-info: #dbeafe;
     --danger: #fda29b; --danger-contrast: #111827; --surface-danger: #472b30; --on-danger: #fecaca;
     --surface-staff: #243c60; --on-staff: #dbeafe;
+    --tag-tone-neutral-ink: #e2e8f0; --tag-tone-neutral-fill: #293548; --tag-tone-neutral-border: #94a3b8;
+    --tag-tone-blue-ink: #bfdbfe; --tag-tone-blue-fill: #1e3555; --tag-tone-blue-border: #60a5fa;
+    --tag-tone-indigo-ink: #c7d2fe; --tag-tone-indigo-fill: #2e3150; --tag-tone-indigo-border: #818cf8;
+    --tag-tone-violet-ink: #ddd6fe; --tag-tone-violet-fill: #382b50; --tag-tone-violet-border: #a78bfa;
+    --tag-tone-teal-ink: #99f6e4; --tag-tone-teal-fill: #183e3c; --tag-tone-teal-border: #2dd4bf;
+    --tag-tone-emerald-ink: #a7f3d0; --tag-tone-emerald-fill: #1b3c30; --tag-tone-emerald-border: #34d399;
+    --tag-tone-amber-ink: #fde68a; --tag-tone-amber-fill: #43351e; --tag-tone-amber-border: #fbbf24;
+    --tag-tone-rose-ink: #fecdd3; --tag-tone-rose-fill: #442938; --tag-tone-rose-border: #fb7185;
     --presence: #86efac; --presence-away: #fcd34d; --presence-offline: #94a3b8;
     --scrim: rgba(0, 0, 0, .65);
 }
@@ -240,6 +257,14 @@
         --info: #93c5fd; --surface-info: #243c60; --on-info: #dbeafe;
         --danger: #fda29b; --danger-contrast: #111827; --surface-danger: #472b30; --on-danger: #fecaca;
         --surface-staff: #243c60; --on-staff: #dbeafe;
+        --tag-tone-neutral-ink: #e2e8f0; --tag-tone-neutral-fill: #293548; --tag-tone-neutral-border: #94a3b8;
+        --tag-tone-blue-ink: #bfdbfe; --tag-tone-blue-fill: #1e3555; --tag-tone-blue-border: #60a5fa;
+        --tag-tone-indigo-ink: #c7d2fe; --tag-tone-indigo-fill: #2e3150; --tag-tone-indigo-border: #818cf8;
+        --tag-tone-violet-ink: #ddd6fe; --tag-tone-violet-fill: #382b50; --tag-tone-violet-border: #a78bfa;
+        --tag-tone-teal-ink: #99f6e4; --tag-tone-teal-fill: #183e3c; --tag-tone-teal-border: #2dd4bf;
+        --tag-tone-emerald-ink: #a7f3d0; --tag-tone-emerald-fill: #1b3c30; --tag-tone-emerald-border: #34d399;
+        --tag-tone-amber-ink: #fde68a; --tag-tone-amber-fill: #43351e; --tag-tone-amber-border: #fbbf24;
+        --tag-tone-rose-ink: #fecdd3; --tag-tone-rose-fill: #442938; --tag-tone-rose-border: #fb7185;
         --presence: #86efac; --presence-away: #fcd34d; --presence-offline: #94a3b8;
         --scrim: rgba(0, 0, 0, .65);
     }

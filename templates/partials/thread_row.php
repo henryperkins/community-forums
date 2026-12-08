@@ -64,7 +64,11 @@ if ($presentation === 'discussion'): ?>
             <div class="discussion-meta">
                 <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?= $e($boardName) ?></a><?php endif; ?>
                 <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
-                    <a class="discussion-tag" href="/tags/<?= $e($subject['slug']) ?>"><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?= $e($subject['name']) ?></a>
+                    <?php
+                    $subjectKind = \App\Support\TagTaxonomy::normalizeKind($subject['kind'] ?? null);
+                    $subjectTone = \App\Support\TagTaxonomy::normalizeTone($subject['tone'] ?? null);
+                    ?>
+                    <a class="discussion-tag" href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>"><?php if ($subjectKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php else: ?><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?php endif; ?><?= $e($subject['name']) ?></a>
                 <?php endforeach; ?>
                 <?php if (count($tags) > 2): ?><span>+<?= count($tags) - 2 ?><span class="sr-only"> more tags</span></span><?php endif; ?>
             </div>
@@ -135,7 +139,11 @@ if ($inboxPresentation) {
             <?php if (!empty($tags)): ?>
                 <span class="board-topic-tags">
                     <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
-                        <a href="/tags/<?= $e(rawurlencode($subject['slug'])) ?>"><?= $e($subject['name']) ?></a>
+                        <?php
+                        $subjectKind = \App\Support\TagTaxonomy::normalizeKind($subject['kind'] ?? null);
+                        $subjectTone = \App\Support\TagTaxonomy::normalizeTone($subject['tone'] ?? null);
+                        ?>
+                        <a href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>"><?php if ($subjectKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php endif; ?><?= $e($subject['name']) ?></a>
                     <?php endforeach; ?>
                 </span>
             <?php endif; ?>

@@ -38,9 +38,14 @@ $composeSelectedId = (int) ($selected_board ?? 0);
 $railPath = (string) ($request_path ?? '');
 $directoryPane = $railPath === '/' ? ($home_pane ?? 'boards')
     : ($railPath === '/tags' || str_starts_with($railPath, '/tags/') ? 'tags' : ($railPath === '/discussions' ? 'discussions' : null));
+$primaryTags = is_callable($primary_tags ?? null) ? ($primary_tags)() : [];
+$primaryTagIds = array_fill_keys(array_map(static fn (array $tag): int => (int) $tag['id'], $primaryTags), true);
 $shortcuts = isset($rail_shortcuts) ? $rail_shortcuts(!$composeMode) : [];
-$followedTags = $shortcuts['tags'] ?? [];
-if (in_array($active_tag_slug ?? null, array_column($followedTags, 'slug'), true)) {
+$followedTags = array_values(array_filter(
+    $shortcuts['tags'] ?? [],
+    static fn (array $tag): bool => !isset($primaryTagIds[(int) $tag['id']]),
+));
+if (in_array($active_tag_slug ?? null, array_merge(array_column($primaryTags, 'slug'), array_column($followedTags, 'slug')), true)) {
     $directoryPane = null;
 }
 $directoryLinks = ['discussions' => 'Discussions', 'boards' => 'Boards'];
@@ -64,6 +69,18 @@ $unreadPill = static function (int $unread) use ($e): string {
             <a class="board-rail-item<?= $directoryPane === $key ? ' is-active' : '' ?>" data-directory-link="<?= $e($key) ?>" href="<?= $key === 'discussions' ? '/discussions' : '/?pane=' . $e($key) ?>"<?= $directoryPane === $key ? ' aria-current="page"' : '' ?>><span class="board-rail-name"><?= $e($label) ?></span></a>
         <?php endforeach; ?>
     </div>
+    <?php if ($primaryTags): ?>
+        <div class="board-rail-directory primary-tags" data-primary-tags>
+            <span class="board-rail-cat">Primary tags</span>
+            <?php foreach ($primaryTags as $primaryTag): ?>
+                <?php
+                $primaryTone = \App\Support\TagTaxonomy::normalizeTone($primaryTag['tone'] ?? null);
+                $active = ($active_tag_slug ?? null) === $primaryTag['slug'];
+                ?>
+                <a class="board-rail-item primary-tag-link<?= $active ? ' is-active' : '' ?>" href="/tags/<?= $e(rawurlencode((string) $primaryTag['slug'])) ?>" data-primary-tag="<?= $e((string) $primaryTag['slug']) ?>" data-tag-kind="primary" data-tag-tone="<?= $e($primaryTone) ?>"<?= $active ? ' aria-current="page"' : '' ?>><span class="primary-tag-dot" aria-hidden="true"></span><span class="board-rail-name"><?= $e((string) $primaryTag['name']) ?></span></a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
     <?php if ($followedTags): ?>
         <div class="board-rail-directory followed-tags">
             <span class="board-rail-cat">Followed tags</span>

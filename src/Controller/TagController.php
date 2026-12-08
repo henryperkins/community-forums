@@ -20,10 +20,12 @@ use App\Security\Cap;
 use App\Security\WriteGate;
 use App\Service\FollowService;
 use App\Support\Str;
+use App\Support\TagTaxonomy;
 
 final class TagController extends Controller
 {
     private const ADMIN_PAGE_SIZE = 8;
+    private const ADMIN_SORTS = ['usage', 'name', 'primary'];
 
     public function index(Request $request): Response
     {
@@ -72,8 +74,16 @@ final class TagController extends Controller
         $this->container->get(WriteGate::class)->assertCanWrite($admin);
         $slug = '';
         try {
-            [$slug, $name, $description] = $this->validateTag($request);
-            $this->container->get(TagRepository::class)->create($slug, $name, $description, $admin->id());
+            [$slug, $name, $description, $kind, $tone, $position] = $this->validateTag($request, false);
+            $this->container->get(TagRepository::class)->create(
+                $slug,
+                $name,
+                $description,
+                $admin->id(),
+                $kind ?? TagTaxonomy::DEFAULT_KIND,
+                $tone ?? TagTaxonomy::DEFAULT_TONE,
+                $position ?? 0,
+            );
         } catch (ValidationException $e) {
             return $this->renderAdminTags($request, 422, $e->errors, $this->oldTagInput($request), 'create');
         } catch (\PDOException $e) {
@@ -88,7 +98,7 @@ final class TagController extends Controller
                 'create',
             );
         }
-        return $this->redirectWithFlash('/admin/tags', 'Tag created.');
+        return $this->redirectWithFlash($this->adminTagsUrl($request), 'Tag created.');
     }
 
     /** @param array<string,string> $params */
@@ -97,17 +107,28 @@ final class TagController extends Controller
         $this->requireTags();
         $this->container->get(WriteGate::class)->assertCanWrite($this->requireAdmin());
         $id = (int) ($params['id'] ?? 0);
-        if ($this->container->get(TagRepository::class)->find($id) === null) {
+        $existing = $this->container->get(TagRepository::class)->find($id);
+        if ($existing === null) {
             throw new NotFoundException('Tag not found.');
         }
         $slug = '';
         try {
-            [$slug, $name, $description] = $this->validateTag($request);
+            [$slug, $name, $description, $kind, $tone, $position] = $this->validateTag($request, true);
             $enabled = $request->post('enabled') !== null;
             $visibility = (string) $request->post('visibility', 'public');
-            $this->container->get(TagRepository::class)->update($id, $slug, $name, $description, $enabled, $visibility);
+            $this->container->get(TagRepository::class)->update(
+                $id,
+                $slug,
+                $name,
+                $description,
+                $enabled,
+                $visibility,
+                $kind,
+                $tone,
+                $position,
+            );
         } catch (ValidationException $e) {
-            return $this->renderAdminTags($request, 422, $e->errors, $this->oldTagInput($request, $id), 'update');
+            return $this->renderAdminTags($request, 422, $e->errors, $this->oldTagInput($request, $id, $existing), 'update');
         } catch (\PDOException $e) {
             if ((string) $e->getCode() !== '23000') {
                 throw $e;
@@ -116,11 +137,11 @@ final class TagController extends Controller
                 $request,
                 422,
                 ['slug' => $this->duplicateSlugMessage($slug)],
-                $this->oldTagInput($request, $id),
+                $this->oldTagInput($request, $id, $existing),
                 'update',
             );
         }
-        return $this->redirectWithFlash('/admin/tags', 'Tag updated.');
+        return $this->redirectWithFlash($this->adminTagsUrl($request), 'Tag updated.');
     }
 
     /**
@@ -181,8 +202,10 @@ final class TagController extends Controller
         } catch (ValidationException $e) {
             return $this->renderAdminTags($request, 422, $e->errors, ['id' => $id, 'alias_slug' => $alias], 'alias');
         }
+        $sort = $request->str('sort', 'usage');
+        $sort = in_array($sort, self::ADMIN_SORTS, true) ? $sort : 'usage';
         return $this->redirectWithFlash('/admin/tags?' . http_build_query([
-            'q' => $request->str('q'), 'sort' => $request->str('sort', 'usage'), 'page' => max(1, $request->int('page', 1)),
+            'q' => $request->str('q'), 'sort' => $sort, 'page' => max(1, $request->int('page', 1)),
         ]), $add ? 'Alias added.' : 'Alias removed.');
     }
 
@@ -253,7 +276,7 @@ final class TagController extends Controller
     {
         $query = $request->str('q');
         $sort = $request->str('sort', 'usage');
-        $sort = in_array($sort, ['usage', 'name'], true) ? $sort : 'usage';
+        $sort = in_array($sort, self::ADMIN_SORTS, true) ? $sort : 'usage';
         $requestedPage = max(1, $request->int('page', 1));
         $repo = $this->container->get(TagRepository::class);
         $total = $repo->countForAdmin($query);
@@ -281,39 +304,114 @@ final class TagController extends Controller
         ], $status);
     }
 
+    private function adminTagsUrl(Request $request): string
+    {
+        $query = $request->str('q');
+        $sort = $request->str('sort', 'usage');
+        $sort = in_array($sort, self::ADMIN_SORTS, true) ? $sort : 'usage';
+        $page = max(1, $request->int('page', 1));
+        $params = [];
+        if ($query !== '') {
+            $params['q'] = $query;
+        }
+        if ($sort !== 'usage') {
+            $params['sort'] = $sort;
+        }
+        if ($page > 1) {
+            $params['page'] = $page;
+        }
+        return $params === [] ? '/admin/tags' : '/admin/tags?' . http_build_query($params);
+    }
+
     private function duplicateSlugMessage(string $slug): string
     {
         return 'A tag with the slug “' . $slug . '” already exists. Merge into it rather than adding a twin.';
     }
 
-    /** @return array<string,mixed> */
-    private function oldTagInput(Request $request, ?int $id = null): array
+    /**
+     * @param array<string,mixed>|null $existing
+     * @return array<string,mixed>
+     */
+    private function oldTagInput(Request $request, ?int $id = null, ?array $existing = null): array
     {
+        $rawKind = $request->post('kind');
+        $rawTone = $request->post('tone');
+        $rawPosition = $request->post('position');
         return [
             'id' => $id,
             'name' => $request->str('name'),
             'slug' => $request->str('slug'),
             'description' => $request->str('description'),
-            'visibility' => $request->str('visibility') !== '' ? $request->str('visibility') : 'public',
+            'visibility' => $request->str('visibility') !== ''
+                ? $request->str('visibility')
+                : (string) ($existing['visibility'] ?? 'public'),
+            'kind' => is_string($rawKind)
+                ? trim($rawKind)
+                : TagTaxonomy::normalizeKind($existing['kind'] ?? null),
+            'tone' => is_string($rawTone)
+                ? trim($rawTone)
+                : TagTaxonomy::normalizeTone($existing['tone'] ?? null),
+            'position' => $rawPosition !== null
+                ? (is_scalar($rawPosition) ? trim((string) $rawPosition) : '')
+                : (string) ($existing['position'] ?? 0),
             'enabled' => $request->post('enabled') !== null,
         ];
     }
 
-    /** @return array{0:string,1:string,2:?string} */
-    private function validateTag(Request $request): array
+    /** @return array{0:string,1:string,2:?string,3:?string,4:?string,5:?int} */
+    private function validateTag(Request $request, bool $isUpdate): array
     {
+        $errors = [];
         $name = trim((string) $request->str('name'));
         if ($name === '' || mb_strlen($name) > 80) {
-            throw new ValidationException(['name' => 'Tag name must be 1-80 characters.']);
+            $errors['name'] = 'Tag name must be 1-80 characters.';
         }
         $rawSlug = trim((string) $request->str('slug'));
         // An explicitly typed over-length slug is an error, not a silent
         // truncation (round-2 audit finding 5) — name over-length already 422s.
         if ($rawSlug !== '' && mb_strlen($rawSlug) > 64) {
-            throw new ValidationException(['slug' => 'Tag slug must be 64 characters or fewer.']);
+            $errors['slug'] = 'Tag slug must be 64 characters or fewer.';
         }
+
+        $rawKind = $request->post('kind');
+        $kind = $isUpdate ? null : TagTaxonomy::DEFAULT_KIND;
+        if ($rawKind !== null) {
+            $candidateKind = is_string($rawKind) ? trim($rawKind) : '';
+            if (!TagTaxonomy::isValidKind($candidateKind)) {
+                $errors['kind'] = 'Choose Primary or Secondary for tag kind.';
+            } else {
+                $kind = $candidateKind;
+            }
+        }
+
+        $rawTone = $request->post('tone');
+        $tone = $isUpdate ? null : TagTaxonomy::DEFAULT_TONE;
+        if ($rawTone !== null) {
+            $candidateTone = is_string($rawTone) ? trim($rawTone) : '';
+            if (!TagTaxonomy::isValidTone($candidateTone)) {
+                $errors['tone'] = 'Choose a valid tag tone.';
+            } else {
+                $tone = $candidateTone;
+            }
+        }
+
+        $rawPosition = $request->post('position');
+        $position = $isUpdate ? null : 0;
+        if ($rawPosition !== null) {
+            $parsedPosition = TagTaxonomy::parsePosition($rawPosition);
+            if ($parsedPosition === null) {
+                $errors['position'] = 'Display order must be a whole number from 0 to 2,147,483,647.';
+            } else {
+                $position = $parsedPosition;
+            }
+        }
+
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+
         $slug = Str::slug($rawSlug !== '' ? $rawSlug : $name, 64);
         $description = trim((string) $request->str('description'));
-        return [$slug, $name, $description !== '' ? mb_substr($description, 0, 255) : null];
+        return [$slug, $name, $description !== '' ? mb_substr($description, 0, 255) : null, $kind, $tone, $position];
     }
 }

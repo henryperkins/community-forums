@@ -23,7 +23,14 @@ final class AppTopicComposerTagsTest extends TestCase
         $tags->setForThread($topic['thread_id'], array_values($ids), (int) $admin['id']);
         $boardUrl = '/c/' . $board['slug'];
         $page = $this->get($boardUrl);
-        self::assertMatchesRegularExpression('~class="board-topic-tags">\s*<a href="/tags/accessibility">Accessibility</a>\s*<a href="/tags/keyboards">Keyboards</a>\s*</span>~', $page->body());
+        $dom = new \DOMDocument();
+        $dom->loadHTML($page->body(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $links = (new \DOMXPath($dom))->query('//span[@class="board-topic-tags"]/a');
+        $subjects = [];
+        foreach ($links as $link) {
+            $subjects[] = [$link->getAttribute('href'), trim($link->textContent)];
+        }
+        self::assertSame([['/tags/accessibility', 'Accessibility'], ['/tags/keyboards', 'Keyboards']], $subjects);
         $origin = '/discussions?tags=accessibility,keyboards';
         $query = ['tags' => 'accessibility,keyboards', 'return' => $origin];
         $this->assertRedirect($this->get('/compose', $query), '/login?next=' . rawurlencode('/compose?tags=accessibility,keyboards&return=' . rawurlencode($origin)));

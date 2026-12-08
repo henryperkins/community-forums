@@ -1,6 +1,6 @@
 # RetroBoards — Consolidated Database Schema
 
-**Status:** v1.50 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-11-08
+**Status:** v1.51 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-07
 **This file is the single authoritative reference for the full database schema.** It consolidates the DDL that is otherwise scattered across [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md) §8, [USER.md](USER.md) §7, [ADMIN.md](ADMIN.md) §10, [COMPOSER.md](COMPOSER.md) §16, and [COMMUNITY.md](COMMUNITY.md) §11 into one place, with each doc's *"additions to existing tables"* folded directly into the table definition.
 
 Those source docs remain the narrative source of truth for *why* each field exists; this file is the source of truth for the *final shape* of each table. When the two disagree, the reconciliations in §7 below are authoritative (they were applied to fix genuine drift between the docs).
@@ -946,7 +946,7 @@ New tables:
 - `thread_assignments(thread_id, assigned_user_id, assigned_by, assigned_at)` with primary key `thread_id`, assignee index, and FKs to `threads`/`users`.
 - `thread_assignment_history(id, thread_id, previous_user_id, assigned_user_id, actor_id, action, reason, created_at)` with thread/actor indexes and FKs to `threads`/`users`.
 - `conversation_events(id, conversation_id, actor_id, event_type, subject_user_id, body, created_at)` with conversation index and FKs to `conversations`/`users`.
-- `tags(id, slug, name, description, visibility, is_enabled, created_by, created_at, updated_at)` with unique `slug`, enabled/name index, and creator FK.
+- `tags(id, slug, name, description, visibility, kind, tone, position, is_enabled, created_by, created_at, updated_at)` with unique `slug`, enabled/name index, and creator FK. Migration `0088_tag_taxonomy` (ADR 0065) added `kind ENUM('primary','secondary') NOT NULL DEFAULT 'secondary'`, `tone VARCHAR(24) NOT NULL DEFAULT 'neutral'`, and `position INT NOT NULL DEFAULT 0` with separate `information_schema.COLUMNS` guards.
 - `tag_aliases(alias_slug, tag_id, created_at)` with primary key `alias_slug` and FK to `tags`.
 - `thread_tags(thread_id, tag_id, added_by, created_at)` with primary key `(thread_id, tag_id)`, tag index, and FKs to `threads`/`tags`/`users`.
 - `badge_rules(id, badge_id, rule_type, threshold, board_id, repeatable, is_enabled, version, created_by, created_at, updated_at)` with badge index and FKs to `badges`/`boards`/`users`.
@@ -1389,6 +1389,7 @@ The following candidates remain unspecced/uncommitted as of 2026-09-23. A mentio
 
 | Version | Date | Notes |
 |---|---|---|
+| v1.51 | 2026-12-07 | Migration `0088_tag_taxonomy` (ADR 0065): added `kind ENUM('primary','secondary') NOT NULL DEFAULT 'secondary'`, `tone VARCHAR(24) NOT NULL DEFAULT 'neutral'`, and `position INT NOT NULL DEFAULT 0` to `tags` with separate `information_schema.COLUMNS` guards. Existing rows and Release 3 inserts retain Secondary/neutral/0 defaults; demoted tags keep their stored `tone` and `position` while sorting alphabetically among Secondary tags. Additive and rollback-safe. |
 | v1.50 | 2026-11-08 | Migration `0087_app_key_attribution` (ADR 0059, §5D): nullable `CHAR(16)` key ids on `user_totp_credentials.secret_key_id`, `service_secret_versions.key_id`, `user_recovery_codes.hmac_key_id`, `verifications.hmac_key_id` and `email_deliveries.unsubscribe_key_id`, plus `email_deliveries` index `idx_deliv_unsub_key (unsubscribe_key_id, sent_at)`. `NULL` = written before `0087`; legacy recovery codes stay unattributed until a verified code proves their key. `service_secret_versions.key_version` is unchanged and still unread. Guarded `ALTER`s; additive. |
 | v1.49 | 2026-11-07 | Migration `0086` sets `reactions.emoji` to `utf8mb4_bin`, preserving `VARCHAR(48) NOT NULL` and existing values while distinguishing supplementary-plane emoji in unique keys, toggles and grouped counts. The ALTER is guarded for safe replay; `down()` retains the correction because a lossy collation could collapse distinct reactions. Other emoji catalogue keys are normalized ASCII shortcodes, not Unicode reaction keys. |
 | v1.48 | 2026-10-31 | Added migration `0085`'s `branding_drafts` (table #118, §3): one private unpublished branding document per administrator with its base revision (ADR 0054 increment 2b). Draft uploads reuse `attachments` with `visibility = 'private'` until published; no attachment schema change. |

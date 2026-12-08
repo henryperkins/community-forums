@@ -1,0 +1,120 @@
+{
+  "spec": "tests/browser/tag-taxonomy.spec.ts",
+  "spec_sha256_lf": "8c069487ca59e59c6141d2e4a442ad2ab90f0744c1b93dd749d036d1696000ba",
+  "playwright": "1.61.1",
+  "platform": "Windows",
+  "database": "11.4.14-MariaDB-ubu2404",
+  "project": "desktop",
+  "workers": 1,
+  "retries": 0,
+  "runs": {
+    "chromium": {
+      "version": "149.0.7827.55",
+      "started_utc": "2026-12-07T23:29:05.133Z",
+      "duration_ms": 20684,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "tests": [
+        {
+          "name": "followed Primary deduplicates in the rail and keeps one active link",
+          "status": "passed",
+          "duration_ms": 2682
+        },
+        {
+          "name": "rendered contrast clears 4.5:1 text and 3:1 dots/borders across modes, hover, active row, and active package themes",
+          "status": "passed",
+          "duration_ms": 9142
+        },
+        {
+          "name": "forced colors retain visible Primary borders, swatch dot, and focus outlines",
+          "status": "passed",
+          "duration_ms": 359
+        },
+        {
+          "name": "Guest mobile Primary rail journey (guest-320-nojs-dark) / browses from the Primary rail to a matching topic and returns to Boards",
+          "status": "passed",
+          "duration_ms": 1382
+        },
+        {
+          "name": "Guest mobile Primary rail journey (guest-390-js-light) / browses from the Primary rail to a matching topic and returns to Boards",
+          "status": "passed",
+          "duration_ms": 1866
+        },
+        {
+          "name": "Admin curation and 320 px Large-text dark hierarchy (JavaScript off) / curates kind/tone/order with 422 recovery and renders 80-char Primary label cleanly",
+          "status": "passed",
+          "duration_ms": 3550
+        }
+      ],
+      "screenshot_sha256": {
+        "admin-curation-422-320.png": "66169da549dc9b1a5bf492fe2705d79518122469c2b19c71af4ee036f90633c5",
+        "all-tones-light-1440.png": "dae50abebcb65d17fae026dcbe48732b2711595830683f3db43ac003a6e03c28",
+        "all-tones-system-dark-1440.png": "66bae6109b0f56875da19fd4033bfd5a79028171ecb2177030da3680fa0c7592",
+        "board-dark-large-320.png": "a36b925d3d70be0c1fd0ea495e21995d39440c5448c3f9995fb3a3da12db0a32",
+        "catalogue-dark-large-320.png": "9ef832dfd4e68d9afc76e9c612ca58fd94134d5ef76520b807a74652deb0bef8",
+        "forced-colors-1440.png": "e34e3994ae4a562a6283d528966925e5117bfb7e140f0be2910ebea2d7ffd83f",
+        "guest-320-nojs-dark-rail.png": "71eea89f2ae59b02dff06615242d840e5458665f7dad1a11bfdc899f4b3eded4",
+        "guest-320-nojs-dark-topic.png": "8f139eb29454ae5f4aaefc9f6fe4efef5454a4a85db4b583d20e12b69cc51834",
+        "guest-390-js-light-rail.png": "39fdd3a3ec3e6667af4152c32449ac6efb047138eb6bfc2ffc81f4edfdbb7663",
+        "guest-390-js-light-topic.png": "3fb262c8a6dc764b2a564d98c620b08b419fbb9da0e196903aea7896ead3763d",
+        "member-primary-followed-1440.png": "c2b03c703a1baf8308a6d17f50eba56e24af0147ea992abab80030ec3ce2d3f3"
+      }
+    },
+    "webkit": {
+      "version": "26.5",
+      "started_utc": "2026-12-07T23:29:27.140Z",
+      "duration_ms": 31561,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "tests": [
+        {
+          "name": "followed Primary deduplicates in the rail and keeps one active link",
+          "status": "passed",
+          "duration_ms": 3234
+        },
+        {
+          "name": "rendered contrast clears 4.5:1 text and 3:1 dots/borders across modes, hover, active row, and active package themes",
+          "status": "passed",
+          "duration_ms": 16261
+        },
+        {
+          "name": "forced colors retain visible Primary borders, swatch dot, and focus outlines",
+          "status": "passed",
+          "duration_ms": 621
+        },
+        {
+          "name": "Guest mobile Primary rail journey (guest-320-nojs-dark) / browses from the Primary rail to a matching topic and returns to Boards",
+          "status": "passed",
+          "duration_ms": 2109
+        },
+        {
+          "name": "Guest mobile Primary rail journey (guest-390-js-light) / browses from the Primary rail to a matching topic and returns to Boards",
+          "status": "passed",
+          "duration_ms": 2819
+        },
+        {
+          "name": "Admin curation and 320 px Large-text dark hierarchy (JavaScript off) / curates kind/tone/order with 422 recovery and renders 80-char Primary label cleanly",
+          "status": "passed",
+          "duration_ms": 4965
+        }
+      ],
+      "screenshot_sha256": {
+        "admin-curation-422-320.png": "12b75b605296614656f17aad3bec28e0a14b4abfd84a963c1d95c55fc215c5f6",
+        "all-tones-light-1440.png": "bd86dc16bf91f05135ed53b587a08e9e0229fc401b9f2d4b5b8bf426d0b7433f",
+        "all-tones-system-dark-1440.png": "6e9e75ad1f2bc6e2a8fa1de66d86f14283ee9d9262eb30216fedc5e9f0540b7a",
+        "board-dark-large-320.png": "0ee1ae9e2a8300343f0ef7420382a818708dbd7e03432dfa48b65a157a6806da",
+        "catalogue-dark-large-320.png": "c7a058a4d2866fd055c26a00a8da5c0bb96751c3b863bd76339b27091142b21f",
+        "forced-colors-1440.png": "3ecbac3672eadcde167a01ff55689d7c141adafd159b650ee26d411973b9ec35",
+        "guest-320-nojs-dark-rail.png": "44b998502813393c9e54d2a272790bf462a6f31eed5725c4bd65a6bad774b775",
+        "guest-320-nojs-dark-topic.png": "d57495ced199e9e4316c3c73d54a7726954441c8fafe8d2e5bcaa564441e6813",
+        "guest-390-js-light-rail.png": "5ada41d58efd7f5a42125766fd1aeaf9ac52bed448bb9e3b4cd751e827dc28dc",
+        "guest-390-js-light-topic.png": "e3ed242f07b1a26ac39f567a3883691c2f8550019122cd91d4da68ce979f59b8",
+        "member-primary-followed-1440.png": "8895e3452839af0aae366a35474e8294b1241c917d011c5f28a949599a435236"
+      }
+    }
+  }
+}

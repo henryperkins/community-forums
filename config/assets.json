@@ -1,9 +1,9 @@
 {
-  "version": "17de8c4c429c7bb8",
+  "version": "1e681a122124a9bc",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-DsKiFxjv.css",
     "app.css": "/assets/dist/app-style-7Zlzpt0V.css",
-    "forum-theme.css": "/assets/dist/forum-theme-style-D3HZW3FG.css",
+    "forum-theme.css": "/assets/dist/forum-theme-style-DwCRgMSc.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-7dab39e781296ac1.js",
     "composer.js": "/assets/dist/composer-a8c90dc4cc452483.js",
@@ -65,6 +65,10 @@
       "sha256": "29eb7d078d3e75007b8f4103120709e269b36992834077d1c3c71bc394724f38",
       "immutable": true
     },
+    "/assets/dist/forum-theme-style-DwCRgMSc.css": {
+      "sha256": "5312d35656e40d63bbd6c5ad2c60b9d0a5188a6c0de039dae5e3f00875e50932",
+      "immutable": true
+    },
     "/assets/dist/milkdown-adapter-gHKkEJEI.js": {
       "sha256": "faaa9eba4c7775a033f66a1811859f4dff739eab8a8cb7c86bf0aeb8a9bc7de0",
       "immutable": true
@@ -90,7 +94,7 @@
       "immutable": false
     },
     "/assets/forum-theme.css": {
-      "sha256": "5dfec8ed5635509f000d42c742326adf372cc418a6f829cd91d8859215c8a64b",
+      "sha256": "fb1c608e1b159a622d4f382ce60edb9b4ab70673a29d041e08603e838b365795",
       "immutable": false
     },
     "/assets/passkeys.js": {
@@ -103,6 +107,22 @@
     }
   },
   "releases": [
+    {
+      "version": "1e681a122124a9bc",
+      "files": [
+        "/assets/dist/app-7dab39e781296ac1.js",
+        "/assets/dist/app-style-7Zlzpt0V.css",
+        "/assets/dist/composer-a8c90dc4cc452483.js",
+        "/assets/dist/conversation-entry-74964ff3b56c482d.js",
+        "/assets/dist/forum-base-style-DsKiFxjv.css",
+        "/assets/dist/forum-theme-style-DwCRgMSc.css",
+        "/assets/dist/milkdown-adapter-gHKkEJEI.js",
+        "/assets/dist/passkeys-abc14d1e680e3beb.js",
+        "/assets/dist/tour-4573ee743ebaf07c.js",
+        "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
+        "/assets/dist/wysiwyg-composer-D07Zadpx.js"
+      ]
+    },
     {
       "version": "17de8c4c429c7bb8",
       "files": [

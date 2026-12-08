@@ -131,7 +131,10 @@ $this->start('subheader_leading');
                  forum's cross-board taxonomy is crawled at all. They keep the head,
                  one line lower, where nothing has to give up width for them. */ ?>
         <?php if (!empty($thread_tags)): ?>
-        <div class="thread-study-tags"><?php foreach ($thread_tags as $tag): ?><a class="tag" href="/tags/<?= $e($tag['slug']) ?>"><?= $e($tag['name']) ?></a><?php endforeach; ?></div>
+        <div class="thread-study-tags"><?php foreach ($thread_tags as $tag): ?><?php
+            $tagKind = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null);
+            $tagTone = \App\Support\TagTaxonomy::normalizeTone($tag['tone'] ?? null);
+        ?><a class="tag" href="/tags/<?= $e(rawurlencode((string) $tag['slug'])) ?>" data-tag-kind="<?= $e($tagKind) ?>" data-tag-tone="<?= $e($tagTone) ?>"><?php if ($tagKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php endif; ?><?= $e($tag['name']) ?></a><?php endforeach; ?></div>
         <?php endif; ?>
         <?php if ($current_user === null): ?><?= $this->partial('partials/thread_status_history', compact('status_history', 'status_labels')) ?><?php endif; ?>
     </header>
