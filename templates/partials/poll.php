@@ -13,10 +13,13 @@
  */
 $pollClosed = (string) ($poll['status'] ?? '') === 'closed';
 $pollMode = (string) ($poll['mode'] ?? 'single') === 'multiple' ? 'Choose any' : 'Choose one';
+$pollId = (int) $poll['id'];
+$pollError = !empty($flash_error) && ($flash_target ?? null) === 'poll-' . $pollId;
 ?>
-<section class="poll-card poll-panel" aria-labelledby="poll-question-<?= (int) $poll['id'] ?>">
+<section class="poll-card poll-panel" id="poll-<?= $pollId ?>" aria-labelledby="poll-question-<?= $pollId ?>">
     <p class="poll-eyebrow">Poll<span class="poll-eyebrow-mode">· <?= $e($pollClosed ? 'Closed' : $pollMode) ?></span></p>
     <h2 class="poll-question" id="poll-question-<?= (int) $poll['id'] ?>"><?= $e($poll['question']) ?></h2>
+    <div id="poll-feedback-<?= $pollId ?>"><?= $this->partial('partials/flash', ['flash_at' => 'poll-' . $pollId]) ?></div>
     <?php if (!empty($poll['results_visible'])): ?>
         <?php $pollTotal = max(1, array_sum(array_map(static fn (array $option): int => (int) $option['vote_count'], $poll['options']))); ?>
         <ul class="poll-results link-list">
@@ -38,11 +41,12 @@ $pollMode = (string) ($poll['mode'] ?? 'single') === 'multiple' ? 'Choose any' :
             <?php endforeach; ?>
         </ul>
     <?php elseif (!empty($poll['can_vote'])): ?>
-        <form method="post" action="/polls/<?= (int) $poll['id'] ?>/vote" class="poll-options">
+        <form method="post" action="/polls/<?= $pollId ?>/vote" class="poll-options"<?= $pollError ? ' aria-describedby="poll-feedback-' . $pollId . '"' : '' ?>>
             <?= $this->csrfField() ?>
+            <input type="hidden" name="return" value="<?= $e($this->block('page_url')) ?>">
             <?php foreach ($poll['options'] as $option): ?>
                 <label class="poll-option">
-                    <input type="<?= ($poll['mode'] ?? 'single') === 'multiple' ? 'checkbox' : 'radio' ?>" name="option_ids[]" value="<?= (int) $option['id'] ?>">
+                    <input type="<?= ($poll['mode'] ?? 'single') === 'multiple' ? 'checkbox' : 'radio' ?>" name="option_ids[]" value="<?= (int) $option['id'] ?>"<?= $pollError ? ' aria-invalid="true"' : '' ?>>
                     <span class="poll-option-mark" aria-hidden="true"></span>
                     <?= $e($option['body']) ?>
                 </label>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Repository\BoardModeratorRepository;
+use App\Repository\ThreadAssignmentRepository;
 use App\Repository\UserPreferenceRepository;
 use Tests\Support\TestCase;
 
@@ -58,6 +59,9 @@ final class AppThreadUxAuditTest extends TestCase
         $this->posting()->reply($this->userEntity($other), $thread['thread_id'], ['body' => 'a reply from someone else']);
 
         $this->actingAs($author);
+        $page = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
+        $this->assertDontSeeText($page, 'action="/posts/' . $opId . '/delete"');
+        $this->assertSeeText($page, 'Ask a moderator to remove this topic.');
         $resp = $this->post('/posts/' . $opId . '/delete');
 
         // Refused: it would erase the other member's reply, so nothing is removed.
@@ -65,6 +69,54 @@ final class AppThreadUxAuditTest extends TestCase
         self::assertSame(0, (int) $this->threads()->find($thread['thread_id'])['is_deleted']);
         self::assertSame(0, (int) $this->posts()->find($opId)['is_deleted']);
         $this->assertSeeText($this->get('/c/general'), 'Shared topic');
+    }
+
+    public function test_expired_edit_is_explained_and_a_stale_submission_keeps_its_text(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser();
+        $thread = $this->makeThread($board, $author);
+        $opId = $this->opPostId($thread['thread_id']);
+        $this->db->run('UPDATE boards SET edit_window_seconds = 900 WHERE id = ?', [$board['id']]);
+        $this->db->run('UPDATE posts SET created_at = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE id = ?', [$opId]);
+        $this->actingAs($author);
+
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $action = '/posts/' . $opId . '/edit';
+        $this->assertDontSeeText($this->get($topic), 'action="' . $action . '"');
+        $denied = $this->post($action, ['body' => 'Preserve these edits.']);
+        $this->assertStatus(422, $denied);
+        $this->assertSeeText($denied, 'Preserve these edits.');
+        $this->assertSeeText($denied, 'The edit window for this board (15 minutes) has closed.');
+
+        (new BoardModeratorRepository($this->db))->assign((int) $board['id'], (int) $author['id']);
+        $this->assertSeeText($this->get($topic), 'action="' . $action . '"');
+    }
+
+    public function test_topic_tools_offer_unassign_only_to_the_assignee_or_staff(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $member = $this->makeUser();
+        $assignee = $this->makeUser();
+        $thread = $this->makeThread($board, $member);
+        $threadId = $thread['thread_id'];
+        $topic = '/t/' . $threadId . '-' . $thread['slug'];
+        $assignments = new ThreadAssignmentRepository($this->db);
+        $assignments->assign($threadId, (int) $assignee['id'], (int) $assignee['id']);
+        $this->db->run("UPDATE boards SET assignment_mode = 'self' WHERE id = ?", [$board['id']]);
+        $this->actingAs($member);
+
+        $page = $this->get($topic);
+        $this->assertSeeText($page, 'Assigned to @' . $assignee['username']);
+        $this->assertSeeText($page, 'Assign to me');
+        $this->assertSeeText($page, 'The assignee or board staff can unassign this topic.');
+        $this->assertDontSeeText($page, 'value="unassign"');
+        $this->assertStatus(403, $this->post('/t/' . $threadId . '/assign', ['action' => 'unassign']));
+
+        $this->actingAs($assignee);
+        $this->assertSeeText($this->get($topic), 'value="unassign"');
+        $this->assertRedirect($this->post('/t/' . $threadId . '/assign', ['action' => 'unassign']), $topic);
+        self::assertNull($assignments->current($threadId));
     }
 
     // ---- #2 board-moderator controls are visible (not admin-only) ---------
@@ -158,16 +210,76 @@ final class AppThreadUxAuditTest extends TestCase
         $react = $this->post('/posts/' . $lastReply . '/react', ['emoji' => '👍']);
         $this->assertRedirect($react, $threadUrl . '?page=2#p' . $lastReply);
 
+        $report = $this->post('/posts/' . $lastReply . '/report', ['reason_code' => 'spam']);
+        $this->assertRedirect($report, $threadUrl . '?page=2#post-report-feedback-' . $lastReply);
+        $afterReport = $this->get($threadUrl, ['page' => '2'])->body();
+        self::assertMatchesRegularExpression('~id="p' . $lastReply . '".+id="post-report-feedback-' . $lastReply . '"[^>]*data-thread-feedback[^>]*>Thanks — our moderators will review this\.</div>\s+<div class="post-body~s', $afterReport);
+
+        $return = $threadUrl . '?page=2#topic-tools-' . $thread['thread_id'];
+        $this->assertRedirect($this->post('/t/' . $thread['thread_id'] . '/snooze', ['until' => 'tomorrow', 'return' => $return]), $return);
+        $afterSnooze = $this->get($threadUrl, ['page' => '2'])->body();
+        self::assertMatchesRegularExpression('~<aside[^>]+data-topic-tools.+data-thread-feedback[^>]*>Topic snoozed til tomorrow\.</div>.+</aside>~s', $afterSnooze);
+
         // Reacting to the opening post stays on the canonical page-1 URL (no ?page).
         $reactOp = $this->post('/posts/' . $opId . '/react', ['emoji' => '👍']);
         $this->assertRedirect($reactOp, $threadUrl . '#p' . $opId);
 
         // A brand-new reply lands on the last page where the new post actually is.
+        $otherThread = $this->makeThread($board, $author, 'Other topic');
+        $otherPost = $this->opPostId($otherThread['thread_id']);
+        $body = "newest post\n\n> [Quoted from longthread](/posts/$otherPost)\n>\n> > [Quoted from longthread](/posts/$lastReply)\n> >\n> > reply 9";
         $reply = $this->post('/t/' . $thread['thread_id'] . '/reply', [
-            'body' => 'newest post',
+            'body' => $body,
             'idempotency_key' => bin2hex(random_bytes(16)),
         ]);
         $this->assertRedirectContains($reply, '?page=2#p');
+        self::assertSame($lastReply, (int) $this->db->fetchValue('SELECT parent_post_id FROM posts WHERE thread_id = ? AND body = ?', [$thread['thread_id'], $body]));
+        $this->assertRedirect($this->get('/posts/' . $lastReply), $threadUrl . '?page=2#p' . $lastReply);
+        $this->db->run("UPDATE boards SET visibility = 'private' WHERE id = ?", [$board['id']]);
+        $this->assertStatus(404, $this->get('/posts/' . $lastReply));
+    }
+
+    public function test_editing_a_reply_updates_and_clears_its_quote_source(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser();
+        $member = $this->makeUser();
+        $threadId = $this->makeThread($board, $author)['thread_id'];
+        $initialSource = $this->opPostId($threadId);
+        $newSource = $this->posting()->reply($this->userEntity($author), $threadId, ['body' => 'Another source.']);
+        $body = "> [Quoted from author](/posts/$initialSource)\n>\n> Opening post body.";
+        $replyId = $this->posting()->reply($this->userEntity($member), $threadId, ['body' => $body]);
+        $this->actingAs($member);
+        $path = '/posts/' . $replyId . '/edit';
+        self::assertSame($initialSource, (int) $this->db->fetchValue('SELECT parent_post_id FROM posts WHERE id = ?', [$replyId]));
+
+        $replacement = "> [Quoted from me](/posts/$replyId)\n\n> [Quoted from author](/posts/$newSource)\n>\n> Another source.";
+        $this->assertRedirect($this->post($path, ['body' => $replacement]));
+        self::assertSame($newSource, (int) $this->db->fetchValue('SELECT parent_post_id FROM posts WHERE id = ?', [$replyId]));
+
+        $this->assertRedirect($this->post($path, ['body' => 'The quote was removed.']));
+        self::assertSame('The quote was removed.', $this->db->fetchValue('SELECT body FROM posts WHERE id = ?', [$replyId]));
+        self::assertNull($this->db->fetchValue('SELECT parent_post_id FROM posts WHERE id = ?', [$replyId]));
+    }
+
+    public function test_wiki_edits_and_reverts_keep_a_reply_quote_source_in_sync(): void
+    {
+        $admin = $this->makeAdmin();
+        $board = $this->makeBoard($this->makeCategory());
+        $threadId = $this->makeThread($board, $admin)['thread_id'];
+        $opId = $this->opPostId($threadId);
+        $body = "> [Quoted from author](/posts/$opId)\n>\n> Opening post body.";
+        $replyId = $this->posting()->reply($this->userEntity($admin), $threadId, ['body' => $body]);
+        $this->db->run('UPDATE boards SET wiki_enabled = 1 WHERE id = ?', [$board['id']]);
+        $this->actingAs($admin);
+        $path = '/posts/' . $replyId . '/wiki';
+
+        $this->assertRedirect($this->post($path));
+        $revision = $this->db->fetchValue('SELECT id FROM post_revisions WHERE post_id = ?', [$replyId]);
+        $this->assertRedirect($this->post($path . '/edit', ['body' => 'Edited without the original quote.']));
+        self::assertNull($this->db->fetchValue('SELECT parent_post_id FROM posts WHERE id = ?', [$replyId]));
+        $this->assertRedirect($this->post($path . '/revert', ['revision_id' => $revision]));
+        self::assertSame($opId, (int) $this->db->fetchValue('SELECT parent_post_id FROM posts WHERE id = ?', [$replyId]));
     }
 
     // ---- #5 no-JS board composer is idempotent ----------------------------

@@ -25,7 +25,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
     <?php $unreadCount = (int) ($unread_count ?? 0); ?>
     <div class="first-unread-divider" data-first-unread-boundary role="separator"><span class="first-unread-dot" aria-hidden="true"></span><span>New since you last read<?= $unreadCount > 0 ? ' · ' . $unreadCount . ($unreadCount === 1 ? ' reply' : ' replies') : '' ?></span></div>
 <?php endif; ?>
-<article class="post<?= $accepted ? ' post-accepted' : '' ?><?= (int) $p['is_op'] === 1 ? ' post-op' : '' ?><?= $grouped ? ' post-grouped' : '' ?>" id="p<?= (int) $p['id'] ?>" data-post<?= !empty($p['is_first_unread']) ? ' data-first-unread="1"' : '' ?>>
+<article class="post<?= $accepted ? ' post-accepted' : '' ?><?= (int) $p['is_op'] === 1 ? ' post-op' : '' ?><?= $grouped ? ' post-grouped' : '' ?>" id="p<?= (int) $p['id'] ?>" data-post data-quote-url="/posts/<?= (int) $p['id'] ?>" data-quote-author="<?= $e($a['label']) ?>"<?= !empty($p['is_first_unread']) ? ' data-first-unread="1"' : '' ?>>
     <?php if ($show_avatars ?? true): ?>
         <?php if ($grouped): ?><span class="post-avatar-spacer" aria-hidden="true"></span>
         <?php else: ?>
@@ -72,6 +72,9 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             <time class="post-time" datetime="<?= $e(iso_datetime($p['created_at'])) ?>" title="<?= $e(human_datetime($p['created_at'])) ?>"><?= $e(post_datetime($p['created_at'])) ?></time>
             <?php if (!empty($p['edited_at'])): ?><time class="muted post-edited" datetime="<?= $e(iso_datetime($p['edited_at'])) ?>" title="<?= $e(human_datetime($p['edited_at'])) ?>">(edited)</time><?php endif; ?>
         </div>
+        <p class="post-copy-status" data-post-copy-status role="status" aria-atomic="true"></p>
+        <?php $reportFeedback = 'post-report-feedback-' . (int) $p['id']; ?>
+        <?= $this->partial('partials/flash', ['flash_at' => $reportFeedback, 'flash_id' => $reportFeedback]) ?>
         <div class="post-body formatted-content">
             <?= $p['body_html'] /* pre-sanitised at write time or rendered read fallback */ ?>
         </div>
@@ -184,6 +187,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'p' => $p,
             'thread' => $thread,
             'page' => $page,
+            'board_origin' => $board_origin ?? [],
             'can_write' => $canWrite,
             'can_reply' => $can_reply ?? false,
             'owner' => $owner,

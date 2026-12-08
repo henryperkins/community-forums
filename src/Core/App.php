@@ -1003,6 +1003,8 @@ final class App
             'composer_completion' => $session->consumeComposerCompletion(),
             'csrf_token' => static fn (): string => $container->get(Csrf::class)->token(),
             'flash' => $flash->current(),
+            'flash_target' => $flash->target(),
+            'flash_error' => $flash->isError(),
             'request_path' => $request->path(),
             'request_return_url' => $request->method() === 'GET' ? Controller::localPath($request->pathWithQuery(), '/') : null,
             'login_return' => $this->loginReturnPath($request, $session),
@@ -2711,6 +2713,7 @@ final class App
 
         $r->post('/threads', [PostController::class, 'createThread']);
         $r->post('/t/{id}/reply', [PostController::class, 'reply']);
+        $r->get('/posts/{id}', [PostController::class, 'permalink']);
         $r->post('/posts/{id}/edit', [PostController::class, 'edit']);
         $r->post('/posts/{id}/delete', [PostController::class, 'delete']);
         $r->post('/posts/{id}/wiki', [CommunityMemoryController::class, 'makeWiki']);

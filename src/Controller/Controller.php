@@ -89,9 +89,9 @@ abstract class Controller
         return $response->header('X-Robots-Tag', 'noindex');
     }
 
-    protected function redirectWithFlash(string $to, string $message): Response
+    protected function redirectWithFlash(string $to, string $message, ?string $target = null, bool $error = false): Response
     {
-        $this->flash()->add($message);
+        $this->flash()->add($message, $target, $error);
         return $this->redirect($to);
     }
 
@@ -99,6 +99,16 @@ abstract class Controller
     protected function localReturn(Request $request, string $default): string
     {
         return self::localPath($request->post('return'), $default);
+    }
+
+    /** Allow the originating page/query for this topic and supply the action's own anchor. */
+    protected function threadActionReturn(Request $request, string $topicUrl, string $anchor): string
+    {
+        $path = explode('#', $this->localReturn($request, $topicUrl), 2)[0];
+        if (explode('?', $path, 2)[0] !== $topicUrl) {
+            $path = $topicUrl;
+        }
+        return $path . '#' . $anchor;
     }
 
     /**
@@ -140,8 +150,14 @@ abstract class Controller
      * posts-per-page preference — the same pagination the thread render uses —
      * falling back to the site default for guests.
      */
-    protected function postLocation(int $threadId, string $slug, int $postId, array $query = [], bool $includeDeleted = false): string
-    {
+    protected function postLocation(
+        int $threadId,
+        string $slug,
+        int $postId,
+        array $query = [],
+        bool $includeDeleted = false,
+        ?string $anchor = null,
+    ): string {
         $user = $this->currentUser();
         $perPage = $user !== null
             ? $this->container->get(PreferenceService::class)->postsPerPage($user->id())
@@ -150,7 +166,7 @@ abstract class Controller
         if ($page > 1) {
             $query = ['page' => $page] + $query;
         }
-        return '/t/' . $threadId . '-' . $slug . ($query ? '?' . http_build_query($query) : '') . '#p' . $postId;
+        return '/t/' . $threadId . '-' . $slug . ($query ? '?' . http_build_query($query) : '') . '#' . ($anchor ?? 'p' . $postId);
     }
 
     /** @return array{from_board: int, board_page: int}|array{} */

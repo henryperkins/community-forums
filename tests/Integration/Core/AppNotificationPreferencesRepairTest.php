@@ -11,6 +11,129 @@ final class AppNotificationPreferencesRepairTest extends TestCase
 {
     protected function setUp(): void { parent::setUp(); $this->makeAdmin(); }
 
+    public function test_topic_watch_frequency_preserves_both_delivery_channels_even_through_off(): void
+    {
+        $author = $this->makeUser();
+        $member = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $thread = $this->makeThread($board, $author);
+        $threadId = $thread['thread_id'];
+        $memberId = (int) $member['id'];
+        $subscriptions = new SubscriptionRepository($this->db);
+        $subscriptions->set($memberId, 'thread', $threadId, true, false, 'daily');
+        $this->actingAs($member);
+
+        $page = $this->get('/t/' . $threadId . '-' . $thread['slug']);
+        self::assertStringContainsString('In-app on · Email off', $page->body());
+        self::assertStringContainsString('Edit delivery channels', $page->body());
+        self::assertSame(3, substr_count($page->body(), 'name="intent" value="frequency"'));
+        $path = '/t/' . $threadId . '/subscribe';
+        foreach (['instant', 'off', 'daily'] as $frequency) {
+            $this->assertStatus(303, $this->post($path, [
+                'intent' => 'frequency', 'frequency' => $frequency, 'in_app' => '0', 'email' => '1',
+            ]));
+            $row = $subscriptions->get($memberId, 'thread', $threadId);
+            self::assertSame($frequency, $row['frequency']);
+            self::assertSame(1, (int) $row['in_app_enabled']);
+            self::assertSame(0, (int) $row['email_enabled']);
+        }
+
+        $bad = $this->post($path, ['intent' => 'frequency', 'frequency' => ['instant']]);
+        $this->assertStatus(422, $bad);
+        self::assertSame('daily', $subscriptions->get($memberId, 'thread', $threadId)['frequency']);
+    }
+
+    public function test_new_topic_watch_uses_inherited_channels_or_defaults_to_in_app(): void
+    {
+        $member = $this->makeUser();
+        $author = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $boardId = (int) $board['id'];
+        $memberId = (int) $member['id'];
+        $subscriptions = new SubscriptionRepository($this->db);
+        $this->actingAs($member);
+
+        $first = $this->makeThread($board, $author)['thread_id'];
+        $second = $this->makeThread($board, $author)['thread_id'];
+        $input = ['intent' => 'frequency', 'frequency' => 'instant'];
+        $this->assertStatus(303, $this->post('/t/' . $first . '/subscribe', $input));
+        $default = $subscriptions->get($memberId, 'thread', $first);
+        self::assertSame(1, (int) $default['in_app_enabled']);
+        self::assertSame(0, (int) $default['email_enabled']);
+
+        $subscriptions->set($memberId, 'board', $boardId, false, true, 'daily');
+        $this->assertStatus(303, $this->post('/t/' . $second . '/subscribe', $input));
+        $inherited = $subscriptions->get($memberId, 'thread', $second);
+        self::assertSame(0, (int) $inherited['in_app_enabled']);
+        self::assertSame(1, (int) $inherited['email_enabled']);
+        self::assertSame('daily', $subscriptions->get($memberId, 'board', $boardId)['frequency']);
+    }
+
+    public function test_topic_watch_without_saved_channels_requires_an_explicit_choice(): void
+    {
+        $author = $this->makeUser();
+        $member = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $savedThread = $this->makeThread($board, $author)['thread_id'];
+        $inheritedThread = $this->makeThread($board, $author)['thread_id'];
+        $memberId = (int) $member['id'];
+        $subscriptions = new SubscriptionRepository($this->db);
+        $subscriptions->set($memberId, 'board', (int) $board['id'], false, false, 'off');
+        $subscriptions->set($memberId, 'thread', $savedThread, false, false, 'off');
+        $this->actingAs($member);
+
+        foreach ([$savedThread => 'instant', $inheritedThread => 'daily'] as $threadId => $frequency) {
+            $path = '/t/' . $threadId . '/subscribe';
+            $before = $subscriptions->get($memberId, 'thread', $threadId);
+            $response = $this->post($path, ['intent' => 'frequency', 'frequency' => $frequency, 'email' => '1']);
+            $this->assertStatus(422, $response);
+            self::assertStringContainsString('Choose at least one delivery channel to turn on this watch.', $response->body());
+            self::assertStringContainsString('<details class="tool-confirm" open>', $response->body());
+            self::assertStringContainsString('value="' . $frequency . '" selected', $response->body());
+            self::assertStringNotContainsString('name="email" value="1" checked', $response->body());
+            self::assertSame($before, $subscriptions->get($memberId, 'thread', $threadId));
+
+            $this->assertStatus(303, $this->post($path, ['frequency' => $frequency, 'in_app' => '1']));
+            $row = $subscriptions->get($memberId, 'thread', $threadId);
+            self::assertSame($frequency, $row['frequency']);
+            self::assertSame(1, (int) $row['in_app_enabled']);
+            self::assertSame(0, (int) $row['email_enabled']);
+        }
+    }
+
+    public function test_topic_watch_can_be_paused_from_a_drawer_opened_before_access_was_lost(): void
+    {
+        $author = $this->makeUser();
+        $member = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $thread = $this->makeThread($board, $author);
+        $threadId = $thread['thread_id'];
+        $memberId = (int) $member['id'];
+        $subscriptions = new SubscriptionRepository($this->db);
+        $subscriptions->set($memberId, 'thread', $threadId, true, false, 'daily');
+        $path = '/t/' . $threadId . '/subscribe';
+        $topic = '/t/' . $threadId . '-' . $thread['slug'];
+        $input = ['intent' => 'frequency', 'return' => $topic . '#topic-tools-' . $threadId];
+        $this->actingAs($member);
+
+        $this->assertStatus(200, $this->get($topic));
+        $this->db->run("UPDATE boards SET visibility = 'private' WHERE id = ?", [$board['id']]);
+        $this->assertStatus(404, $this->post($path, $input + ['frequency' => 'instant']));
+        $this->assertRedirect($this->post($path, $input + ['frequency' => 'off']), '/settings/notifications');
+        $row = $subscriptions->get($memberId, 'thread', $threadId);
+        self::assertSame('off', $row['frequency']);
+        self::assertSame(1, (int) $row['in_app_enabled']);
+        self::assertSame(0, (int) $row['email_enabled']);
+        $settings = $this->get('/settings/notifications')->body();
+        self::assertStringContainsString('Subscription updated.', $settings);
+        self::assertStringNotContainsString($topic, $settings);
+
+        $otherMember = $this->makeUser();
+        $this->actingAs($otherMember);
+        $this->assertStatus(404, $this->post($path, $input + ['frequency' => 'off']));
+        self::assertNull($subscriptions->get((int) $otherMember['id'], 'thread', $threadId));
+    }
+
     public function test_owned_reductions_and_atomic_escalation_for_every_restricted_state(): void
     {
         $author = $this->makeUser();

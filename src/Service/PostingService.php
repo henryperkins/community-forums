@@ -316,11 +316,13 @@ final class PostingService
         try {
             $postId = $this->db->transaction(function () use ($user, $thread, $threadId, $body, $anon, $pending, $decision, $idemKey, $input): int {
                 $now = gmdate('Y-m-d H:i:s');
+                $bodyHtml = $this->markdown->render($body, ['link_mentions' => true]);
                 $postId = $this->posts->create([
                     'thread_id' => $threadId,
                     'user_id' => $user->id(),
                     'body' => $body,
-                    'body_html' => $this->markdown->render($body, ['link_mentions' => true]),
+                    'body_html' => $bodyHtml,
+                    'parent_post_id' => $this->posts->firstLiveIdInThread($threadId, Markdown::quoteSourceIds($bodyHtml)),
                     'is_op' => false,
                     'is_anonymous' => $anon,
                     'is_pending' => $pending,
@@ -399,16 +401,9 @@ final class PostingService
         // scoped assignment, not the global role). 0 = no limit.
         // ValidationException (not Forbidden) so the thread re-render keeps the
         // typed edit on screen instead of a kernel error page dropping it.
-        $editWindow = (int) ($editBoard['edit_window_seconds'] ?? 0);
-        if ($editWindow > 0 && !$user->isModerator()
-            && !($this->boardAuthority?->canModerate($user, (int) $post['board_id']) ?? false)) {
-            $createdAt = strtotime(((string) $post['created_at']) . ' UTC');
-            if ($createdAt !== false && time() - $createdAt > $editWindow) {
-                throw new ValidationException(
-                    ['body' => 'The edit window for this board (' . intdiv($editWindow, 60) . ' minutes) has closed.'],
-                    ['body' => (string) ($input['body'] ?? '')],
-                );
-            }
+        $windowError = $this->editWindowError($user, (int) $post['board_id'], (int) ($editBoard['edit_window_seconds'] ?? 0), (string) $post['created_at']);
+        if ($windowError !== null) {
+            throw new ValidationException(['body' => $windowError], ['body' => (string) ($input['body'] ?? '')]);
         }
 
         $body = (string) ($input['body'] ?? '');
@@ -435,7 +430,9 @@ final class PostingService
                 if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'post_edit', 'post', $postId)) {
                     throw new DuplicateSubmissionException();
                 }
-                $this->posts->update($postId, $body, $this->markdown->render($body, ['link_mentions' => true]), $user->id());
+                $bodyHtml = $this->markdown->render($body, ['link_mentions' => true]);
+                $parentId = $this->posts->firstLiveIdInThread((int) $post['thread_id'], Markdown::quoteSourceIds($bodyHtml, $postId));
+                $this->posts->update($postId, $body, $bodyHtml, $user->id(), $parentId);
                 // Bind images the edit newly references. The edit composer uploads
                 // pasted/dropped images as temp attachments exactly like create/reply;
                 // without finalizing here they stay 'temp' (invisible to other readers)
@@ -477,6 +474,18 @@ final class PostingService
         }
 
         return $post;
+    }
+
+    public function editWindowError(User $user, int $boardId, int $seconds, string $createdAt): ?string
+    {
+        if ($seconds <= 0 || $user->isModerator()) {
+            return null;
+        }
+        $created = strtotime($createdAt . ' UTC');
+        if ($created === false || time() - $created <= $seconds || $this->boardAuthority?->canModerate($user, $boardId)) {
+            return null;
+        }
+        return 'The edit window for this board (' . intdiv($seconds, 60) . ' minutes) has closed.';
     }
 
     /**

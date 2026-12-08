@@ -259,6 +259,8 @@
                 btn.classList.toggle('reaction-on', on);
                 btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
+            var postMenu = form.closest('[data-post-menu]');
+            if (postMenu) { closePostMenu(postMenu, canRestoreReactionFocus()); }
         }).catch(function () {
             // A lost response may follow a committed toggle. Reposting here
             // could undo it, so let the reader reload to confirm the state.
@@ -951,7 +953,7 @@
             if (root.getAttribute('data-thread-enhanced') === '1') { continue; }
             var tools = root.querySelector('[data-topic-tools]');
             var openers = root.querySelectorAll('[data-topic-tools-open]');
-            var targetedTools = tools && window.location.hash === '#' + tools.id;
+            var targetedTools = tools && (window.location.hash === '#' + tools.id || tools.hasAttribute('data-topic-tools-error'));
             var previousFocus = document.activeElement;
             root.setAttribute('data-thread-enhanced', '1');
             if (tools && openers.length) {
@@ -971,11 +973,31 @@
             }
             var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-thread-restructure-open], [data-thread-restructure-close]');
             for (var j = 0; j < enhancedOnly.length; j++) { enhancedOnly[j].hidden = false; }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                var copyLabels = root.querySelectorAll('[data-post-copy-label]');
+                for (var l = 0; l < copyLabels.length; l++) { copyLabels[l].textContent = 'Copy link'; }
+            }
             if (root.querySelector('#reply textarea[name="body"]')) {
                 var quoteButtons = root.querySelectorAll('[data-quote-post]');
                 for (var q = 0; q < quoteButtons.length; q++) { quoteButtons[q].hidden = false; }
             }
+            var feedback = root.querySelector('[data-thread-feedback]');
+            if (feedback) { focusThreadFeedback(feedback); }
         }
+    }
+
+    function focusThreadFeedback(feedback) {
+        feedback.focus();
+        // Native fragment navigation can run after the deferred bundle and
+        // reset focus. Restore it after load if another control hasn't claimed it.
+        function afterNavigation() {
+            window.requestAnimationFrame(function () {
+                var active = document.activeElement;
+                if (feedback.isConnected && active && active.contains(feedback)) { feedback.focus(); }
+            });
+        }
+        if (document.readyState === 'complete') { afterNavigation(); }
+        else { window.addEventListener('load', afterNavigation, { once: true }); }
     }
 
     // On a wide full-topic header the facepile is already in view. The same
@@ -1091,6 +1113,13 @@
         }
     }
 
+    function closePostMenu(menu, restoreFocus) {
+        if (!menu) { return; }
+        menu.open = false;
+        var opener = menu.querySelector(':scope > summary');
+        if (restoreFocus && opener) { opener.focus({ preventScroll: true }); }
+    }
+
     function focusPostDisclosure(disclosure, state) {
         if (!disclosure.open) { return; }
         if (state.form && state.form._rbComposerAdapter && typeof state.form._rbComposerAdapter.focus === 'function') {
@@ -1107,6 +1136,10 @@
         var restore = disclosureOpeners.get(disclosure);
         if (restore && document.documentElement.contains(restore)) { restore.focus(); }
         disclosureOpeners.delete(disclosure);
+    }
+
+    function escapeQuoteMarkdown(text) {
+        return text.replace(/[\\`*_[\]{}()#+\-.!<>|~]/g, '\\$&');
     }
 
     document.addEventListener('click', function (event) {
@@ -1141,7 +1174,19 @@
                         }
                         return;
                     }
-                    if (clickedMenu) { clickedMenu.open = false; }
+                    var post = copy.closest('article.post');
+                    var copyStatus = post && post.querySelector('[data-post-copy-status]');
+                    var revealCopyStatus = clickedMenu && clickedMenu.open;
+                    closePostMenu(clickedMenu, document.activeElement === copy || clickedMenu && clickedMenu.contains(document.activeElement));
+                    if (copyStatus) {
+                        window.clearTimeout(copyStatus.rbCopiedTimer);
+                        copyStatus.textContent = '';
+                        window.setTimeout(function () {
+                            copyStatus.textContent = 'Link copied.';
+                            if (revealCopyStatus) { copyStatus.scrollIntoView({ block: 'nearest' }); }
+                        }, 30);
+                        copyStatus.rbCopiedTimer = window.setTimeout(function () { copyStatus.textContent = ''; }, 4000);
+                    }
                 }).catch(fallback);
             } catch (error) {
                 fallback();
@@ -1182,11 +1227,11 @@
             var disclosure = document.getElementById(disclosureOpen.getAttribute('data-post-disclosure-open'));
             if (disclosure && root.contains(disclosure)) {
                 var disclosureForm = disclosure.querySelector('form.composer');
-                var disclosureTarget = disclosure.querySelector('textarea, input, select') || disclosure.querySelector('button');
+                var disclosureTarget = disclosure.querySelector('textarea, input:not([type="hidden"]), select') || disclosure.querySelector('button');
                 var disclosureState = { form: disclosureForm, target: disclosureTarget };
                 var disclosureRestore = clickedMenu ? clickedMenu.querySelector(':scope > summary') : disclosureOpen;
                 disclosureOpeners.set(disclosure, disclosureRestore);
-                if (clickedMenu) { clickedMenu.open = false; }
+                closePostMenu(clickedMenu, false);
                 if (disclosure.open) {
                     focusPostDisclosure(disclosure, disclosureState);
                 } else {
@@ -1202,12 +1247,14 @@
             var textarea = root.querySelector('#reply textarea[name="body"]');
             if (post && textarea) {
                 var body = post.querySelector('.post-body');
-                var source = body ? body.textContent : '';
-                var line = source.trim().replace(/\s+/g, ' ').slice(0, 120);
+                var source = Array.from(body ? body.textContent.trim().replace(/\s+/g, ' ') : '');
+                var line = escapeQuoteMarkdown(source.slice(0, 120).join('')) + (source.length > 120 ? '…' : '');
+                var author = escapeQuoteMarkdown(post.getAttribute('data-quote-author') || 'this post');
                 var replyForm = textarea.closest('form.composer');
                 var adapter = replyForm && replyForm._rbComposerAdapter;
                 var existing = adapter && typeof adapter.getMarkdown === 'function' ? adapter.getMarkdown() : textarea.value;
-                var markdown = (existing ? '\n\n' : '') + '> ' + line + (source.trim().length > 120 ? '…' : '') + '\n\n';
+                var markdown = (existing ? '\n\n' : '') + '> [Quoted from ' + author + '](' + post.getAttribute('data-quote-url') + ')\n>\n> ' + line + '\n\n';
+                closePostMenu(clickedMenu, false);
                 if (adapter && typeof adapter.insertMarkdown === 'function') {
                     adapter.insertMarkdown(markdown);
                     if (typeof adapter.focus === 'function') { adapter.focus(); }
@@ -1223,6 +1270,10 @@
 
     document.addEventListener('toggle', function (event) {
         var opened = event.target;
+        if (opened.matches && opened.matches('[data-post-menu]:not([open])')) {
+            var reactions = opened.querySelector('.post-menu-reaction-picker');
+            if (reactions) { reactions.open = false; }
+        }
         var pendingDisclosure = disclosureFocus.get(opened);
         if (pendingDisclosure) {
             disclosureFocus.delete(opened);

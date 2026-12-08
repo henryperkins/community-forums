@@ -11,6 +11,8 @@ $canReact = $canWrite && !empty($engagement) && ($show_reactions ?? true) && $al
 $canAccept = $canWrite && !empty($can_mark_solved) && empty($accepted) && (int) $p['is_op'] === 0;
 $editingThis = ($edit_post_id ?? 0) === (int) $p['id'];
 $opRemoval = (int) $p['is_op'] === 1;
+$editBlock = $p['owner_edit_block'] ?? null;
+$deleteBlock = $p['owner_delete_block'] ?? null;
 $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     . ((int) $page > 1 ? '?page=' . (int) $page : '')
     . '#p' . (int) $p['id'];
@@ -48,18 +50,8 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                   // targets cost a whole band under every post. React / quote / accept are
                   // rendered a second time here; CSS shows exactly one set per pointer type,
                   // so only one is ever in the accessibility tree. ?>
+            <?php if ($canReply || $canAccept): ?>
             <div class="post-menu-touch">
-                <?php if ($canReact): ?>
-                    <div class="post-menu-reactions" role="group" aria-label="Add a reaction">
-                        <?php foreach ($allowed as $emoji): ?>
-                            <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
-                                <?= $this->csrfField() ?>
-                                <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                                <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', ['emoji' => $emoji, 'show_label' => true]) ?></button>
-                            </form>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
                 <?php if ($canReply): ?>
                     <button type="button" data-quote-post hidden><?= $this->partial('partials/icon', ['name' => 'quote']) ?><span>Quote in your reply</span></button>
                 <?php endif; ?>
@@ -70,13 +62,22 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                     </form>
                 <?php endif; ?>
             </div>
-            <a href="<?= $e($permalink) ?>" data-copy-post><?= $this->partial('partials/icon', ['name' => 'post-link']) ?><span>Copy link</span></a>
+            <?php endif; ?>
+            <a href="<?= $e($permalink) ?>" data-copy-post><?= $this->partial('partials/icon', ['name' => 'post-link']) ?><span data-post-copy-label>Open post link</span></a>
             <?php if ($canOwnerWrite): ?>
-                <button type="button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span>Edit</span></button>
-                <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete">
-                    <?= $this->csrfField() ?>
-                    <button class="danger" type="submit"><?= $this->partial('partials/icon', ['name' => 'delete']) ?><span><?= $opRemoval ? 'Delete topic' : 'Delete' ?></span></button>
-                </form>
+                <?php if ($editBlock === null): ?>
+                    <button type="button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span>Edit</span></button>
+                <?php else: ?>
+                    <p class="post-menu-note"><?= $e($editBlock) ?></p>
+                <?php endif; ?>
+                <?php if ($deleteBlock === null): ?>
+                    <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete">
+                        <?= $this->csrfField() ?>
+                        <button class="danger" type="submit"><?= $this->partial('partials/icon', ['name' => 'delete']) ?><span><?= $opRemoval ? 'Delete topic' : 'Delete' ?></span></button>
+                    </form>
+                <?php elseif ($deleteBlock !== $editBlock): ?>
+                    <p class="post-menu-note"><?= $e($deleteBlock) ?></p>
+                <?php endif; ?>
             <?php endif; ?>
             <?php if ($canRemove): ?>
                 <button type="button" class="danger" data-post-disclosure-open="post-remove-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span><?= $opRemoval ? 'Remove topic' : 'Remove post' ?></span></button>
@@ -96,11 +97,25 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
             <?php if ($canReport): ?>
                 <button type="button" data-post-disclosure-open="post-report-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span>Report</span></button>
             <?php endif; ?>
+            <?php if ($canReact): ?>
+                <details class="post-menu-touch post-menu-reaction-picker">
+                    <summary><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?><span>Add a reaction</span></summary>
+                    <div class="post-menu-reactions" role="group" aria-label="Reactions">
+                        <?php foreach ($allowed as $emoji): ?>
+                            <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
+                                <?= $this->csrfField() ?>
+                                <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
+                                <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', ['emoji' => $emoji, 'show_label' => true]) ?></button>
+                            </form>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
+            <?php endif; ?>
         </div>
     </details>
 </div>
 
-<?php if ($canOwnerWrite): ?>
+<?php if ($canOwnerWrite && ($editBlock === null || $editingThis)): ?>
     <div class="post-actions">
         <?php // Failed edits reopen with the rejected body and validation error. ?>
         <details class="post-native-disclosure post-edit" id="post-edit-<?= (int) $p['id'] ?>"<?= $editingThis ? ' open' : '' ?>>
@@ -183,11 +198,17 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
             <button type="button" class="post-disclosure-close linkbtn muted" data-post-disclosure-close hidden aria-label="Close report form">Close</button>
             <form method="post" action="/posts/<?= (int) $p['id'] ?>/report" class="composer">
                 <?= $this->csrfField() ?>
-                <select name="reason_code" class="input input-small" aria-label="Report reason">
-                    <?php foreach (['spam', 'harassment', 'off_topic', 'nsfw', 'illegal', 'other'] as $rc): ?>
-                        <option value="<?= $e($rc) ?>"><?= $rc === 'nsfw' ? 'NSFW' : $e(label_text($rc)) ?></option>
-                    <?php endforeach; ?>
-                </select>
+                <?php foreach (($board_origin ?? []) as $name => $value): ?>
+                    <input type="hidden" name="<?= $e($name) ?>" value="<?= (int) $value ?>">
+                <?php endforeach; ?>
+                <label class="field"><span>Report reason</span>
+                    <select name="reason_code" class="input input-small" data-report-reason required>
+                        <option value="">Choose a reason</option>
+                        <?php foreach (\App\Service\ReportService::REASONS as $rc): ?>
+                            <option value="<?= $e($rc) ?>"><?= $rc === 'nsfw' ? 'NSFW' : $e(label_text($rc)) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
                 <input type="text" name="reason" class="input" placeholder="Details (optional)" aria-label="Report details (optional)" maxlength="255">
                 <label class="checkline"><input type="checkbox" name="notify_reporter" value="1"> Notify me of the outcome</label>
                 <button class="btn btn-small" type="submit">Submit report</button>

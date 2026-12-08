@@ -10,10 +10,12 @@ $moveBoards = is_array($move_boards ?? null) ? $move_boards : [];
 $moveError = (string) ($move_error ?? '');
 $moveSelected = (int) ($move_selected ?? 0);
 $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($my_snooze_indefinitely));
+$toolsId = 'topic-tools-' . (int) $thread['id'];
+$returnToTools = $thread_page_url . '#' . $toolsId;
 ?>
 <?php if ($hasTools): ?>
 <div class="topic-tools-scrim" data-topic-tools-scrim hidden></div>
-<aside class="topic-tools" id="topic-tools-<?= (int) $thread['id'] ?>" data-topic-tools tabindex="-1" aria-labelledby="topic-tools-title-<?= (int) $thread['id'] ?>">
+<aside class="topic-tools" id="<?= $e($toolsId) ?>" data-topic-tools tabindex="-1" aria-labelledby="topic-tools-title-<?= (int) $thread['id'] ?>"<?= !empty($subscription_errors) ? ' data-topic-tools-error' : '' ?>>
     <header class="topic-tools-head">
         <span class="topic-tools-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'settings']) ?></span>
         <h2 id="topic-tools-title-<?= (int) $thread['id'] ?>">Topic tools</h2>
@@ -21,6 +23,7 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
         <button type="button" class="topic-tools-close" data-topic-tools-close hidden aria-label="Close Topic tools"><?= $this->partial('partials/icon', ['name' => 'x']) ?></button>
     </header>
     <div class="topic-tools-body">
+        <?= $this->partial('partials/flash', ['flash_at' => $toolsId]) ?>
         <?php if (!empty($topic_tool_sections['star'])): ?>
             <button class="btn btn-secondary topic-tools-star" type="submit" form="topic-star-<?= (int) $thread['id'] ?>" aria-pressed="<?= $is_starred ? 'true' : 'false' ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?> <?= $is_starred ? 'Starred' : 'Star' ?></button>
         <?php endif; ?>
@@ -35,15 +38,15 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
                      setting whose whole value is that it is quick to change. */ ?>
             <div class="topic-tools-section-body">
                 <?php if (($notifications_on ?? false)): ?>
-                    <?php if (!empty($subscription_errors)): ?>
-                        <form class="stacked" method="post" action="/t/<?= (int) $thread['id'] ?>/subscribe">
-                            <?= $this->csrfField() ?>
-                            <?php foreach ($subscription_errors as $error): ?><p class="field-error" role="alert"><?= $e($error) ?></p><?php endforeach; ?>
-                            <?= $this->partial('partials/subscription_controls', ['subscription' => $subscription ?? [], 'subscription_old' => $subscription_old ?? []]) ?>
-                            <button class="btn" type="submit">Save subscription</button>
-                        </form>
-                    <?php endif; ?>
-                    <?php $frequency = (string) ($subscription['frequency'] ?? 'off'); ?>
+                    <?php
+                    $frequency = (string) ($subscription['frequency'] ?? 'off');
+                    $watchChannels = $subscription ?? ['in_app_enabled' => true, 'email_enabled' => false];
+                    $watchErrors = $subscription_errors ?? [];
+                    $firstWatchError = array_key_first($watchErrors);
+                    ?>
+                    <?php foreach ($watchErrors as $key => $error): ?>
+                        <p class="field-error" role="alert" data-thread-feedback tabindex="-1"<?= $key === $firstWatchError ? ' autofocus' : '' ?>><?= $e($error) ?></p>
+                    <?php endforeach; ?>
                     <div class="watch-segmented" role="group" aria-label="Watch this topic">
                         <?php foreach ([
                             'instant' => 'Notify me about each reply',
@@ -52,21 +55,37 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
                         ] as $value => $hint): ?>
                             <form class="inline" method="post" action="/t/<?= (int) $thread['id'] ?>/subscribe">
                                 <?= $this->csrfField() ?>
+                                <input type="hidden" name="intent" value="frequency">
+                                <input type="hidden" name="return" value="<?= $e($returnToTools) ?>">
+                                <input type="hidden" name="page" value="<?= (int) $page ?>">
                                 <input type="hidden" name="frequency" value="<?= $e($value) ?>">
-                                <input type="hidden" name="in_app" value="1"><input type="hidden" name="email" value="1">
-                                <button type="submit" class="watch-choice<?= $frequency === $value ? ' is-on' : '' ?>" title="<?= $e($hint) ?>" aria-pressed="<?= $frequency === $value ? 'true' : 'false' ?>"><?= $e(label_text($value)) ?></button>
+                                <button type="submit" class="watch-choice<?= $frequency === $value ? ' is-on' : '' ?>" title="<?= $e($hint) ?>" aria-pressed="<?= $frequency === $value ? 'true' : 'false' ?>"<?= empty($can_write) && ($value !== 'off' || ($subscription['target_type'] ?? '') !== 'thread') ? ' disabled' : '' ?>><?= $e(label_text($value)) ?></button>
                             </form>
                         <?php endforeach; ?>
                     </div>
+                    <p class="inbox-menu-note">In-app <?= !empty($watchChannels['in_app_enabled']) ? 'on' : 'off' ?> · Email <?= !empty($watchChannels['email_enabled']) ? 'on' : 'off' ?></p>
+                    <?php if (!empty($can_write) || !empty($subscription_errors)): ?>
+                        <details class="tool-confirm"<?= !empty($subscription_errors) ? ' open' : '' ?>>
+                            <summary class="linkbtn">Edit delivery channels</summary>
+                            <form class="stacked" method="post" action="/t/<?= (int) $thread['id'] ?>/subscribe">
+                                <?= $this->csrfField() ?>
+                                <input type="hidden" name="return" value="<?= $e($returnToTools) ?>">
+                                <input type="hidden" name="page" value="<?= (int) $page ?>">
+                                <?= $this->partial('partials/subscription_controls', ['subscription' => $watchChannels, 'subscription_old' => $subscription_old ?? []]) ?>
+                                <button class="btn btn-small" type="submit">Save subscription</button>
+                            </form>
+                        </details>
+                    <?php endif; ?>
                 <?php endif; ?>
                 <?php if (($workflow_on ?? false) && !empty($can_write)): ?>
                     <div class="snooze-row" role="group" aria-label="Inbox visibility">
                         <form class="inline" method="post" action="/t/<?= (int) $thread['id'] ?>/snooze">
                             <?= $this->csrfField() ?>
+                            <input type="hidden" name="return" value="<?= $e($returnToTools) ?>">
                             <input type="hidden" name="until" value="tomorrow">
                             <button type="submit" class="snooze-choice">Snooze until tomorrow</button>
                         </form>
-                        <?= $this->partial('partials/inbox_visibility', ['thread_id' => (int) $thread['id'], 'hidden' => $hiddenFromInbox, 'return_to' => '/t/' . (int) $thread['id'] . '-' . $thread['slug']]) ?>
+                        <?= $this->partial('partials/inbox_visibility', ['thread_id' => (int) $thread['id'], 'hidden' => $hiddenFromInbox, 'return_to' => $returnToTools]) ?>
                         <?php if ($hiddenFromInbox): ?><p class="inbox-menu-note"><?= !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . $e(human_date($my_snooze)) ?></p><?php endif; ?>
                     </div>
                 <?php endif; ?>
@@ -135,6 +154,8 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
             <div class="topic-tools-section-body">
                 <?php if (!empty($can_self_assign) || !empty($can_staff_assign) || !empty($assignment)): ?>
                     <p class="topic-tools-eyebrow">Assigned to <?= !empty($assignment) ? '@' . $e($assignment['assigned_username']) : 'nobody' ?></p>
+                <?php endif; ?>
+                <?php if (empty($thread['board_is_archived']) && (!empty($can_self_assign) || !empty($can_staff_assign) || !empty($can_unassign))): ?>
                     <form method="post" action="/t/<?= (int) $thread['id'] ?>/assign">
                         <?= $this->csrfField() ?>
                         <?php if (!empty($can_staff_assign)): ?>
@@ -145,8 +166,11 @@ $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($
                             <input type="hidden" name="self" value="1">
                             <button class="btn btn-small" type="submit">Assign to me</button>
                         <?php endif; ?>
-                        <?php if (!empty($assignment)): ?><button class="linkbtn muted" type="submit" name="action" value="unassign">Unassign</button><?php endif; ?>
+                        <?php if (!empty($can_unassign)): ?><button class="linkbtn muted" type="submit" name="action" value="unassign">Unassign</button><?php endif; ?>
                     </form>
+                <?php endif; ?>
+                <?php if (!empty($assignment) && empty($can_unassign)): ?>
+                    <p class="muted"><?= !empty($thread['board_is_archived']) ? 'This board is archived and is read-only.' : 'The assignee or board staff can unassign this topic.' ?></p>
                 <?php endif; ?>
                 <?php if (!empty($can_move) && $moveBoards !== []): ?>
                     <form method="post" action="/mod/t/<?= (int) $thread['id'] ?>/move">

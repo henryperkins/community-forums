@@ -57,6 +57,21 @@ final class PostRepository
         return $this->db->fetch('SELECT * FROM posts WHERE id = ?', [$id]);
     }
 
+    /** @param list<int> $ids Candidate IDs in preference order. */
+    public function firstLiveIdInThread(int $threadId, array $ids): ?int
+    {
+        if ($ids === []) {
+            return null;
+        }
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $rows = $this->db->fetchAll(
+            "SELECT id FROM posts WHERE thread_id = ? AND id IN ($in) AND is_deleted = 0 AND is_pending = 0",
+            [$threadId, ...$ids],
+        );
+        $live = array_map('intval', array_column($rows, 'id'));
+        return array_values(array_intersect($ids, $live))[0] ?? null;
+    }
+
     /**
      * Lock the selected live posts in canonical render order.
      *
@@ -496,12 +511,13 @@ final class PostRepository
         return '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query) . '%';
     }
 
-    public function update(int $id, string $body, string $bodyHtml, int $editedBy): void
+    public function update(int $id, string $body, string $bodyHtml, int $editedBy, ?int $parentPostId): void
     {
         $this->db->run(
-            'UPDATE posts SET body = :body, body_html = :body_html, edited_at = UTC_TIMESTAMP(), edited_by = :editor
+            'UPDATE posts SET body = :body, body_html = :body_html, edited_at = UTC_TIMESTAMP(), edited_by = :editor,
+                    parent_post_id = CASE WHEN is_op = 1 THEN NULL ELSE :parent END
              WHERE id = :id',
-            ['body' => $body, 'body_html' => $bodyHtml, 'editor' => $editedBy, 'id' => $id],
+            ['body' => $body, 'body_html' => $bodyHtml, 'editor' => $editedBy, 'parent' => $parentPostId, 'id' => $id],
         );
     }
 

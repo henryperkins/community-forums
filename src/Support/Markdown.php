@@ -73,6 +73,29 @@ final class Markdown implements MarkdownRenderer
         return $html;
     }
 
+    /** @return list<int> Post links in quote order from rendered Markdown. */
+    public static function quoteSourceIds(string $html, ?int $editedPostId = null): array
+    {
+        if (!str_contains($html, 'href="/posts/')) {
+            return [];
+        }
+
+        $doc = new \DOMDocument();
+        $doc->loadHTML('<meta charset="UTF-8">' . $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($doc);
+        $ids = [];
+        foreach ($xpath->query('//blockquote//a') as $link) {
+            if ($link instanceof \DOMElement && str_starts_with($link->textContent, 'Quoted from ')
+                && preg_match('~^/posts/([1-9][0-9]*)$~D', $link->getAttribute('href'), $matches) === 1) {
+                $id = filter_var($matches[1], FILTER_VALIDATE_INT);
+                if ($id !== false && $id !== $editedPostId) {
+                    $ids[$id] = $id;
+                }
+            }
+        }
+        return array_values($ids);
+    }
+
     private function renderEmojiShortcodes(string $html): string
     {
         if (!str_contains($html, ':')) {

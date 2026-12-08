@@ -26,6 +26,7 @@ use App\Service\CustomEmojiService;
 use App\Service\LinkPreviewService;
 use App\Service\ModerationService;
 use App\Service\PollService;
+use App\Service\PostingService;
 use App\Service\ReactionService;
 use App\Service\SinceLastReadContextService;
 use App\Service\ThreadReadService;
@@ -288,6 +289,26 @@ final class ThreadController extends Controller
 
         $canWriteUser = $user !== null
             && $this->container->get(WriteGate::class)->canWrite($user);
+        if ($canWriteUser) {
+            $boardId = (int) $thread['board_id'];
+            $archiveMessage = !empty($thread['board_is_archived']) ? 'This board is archived and is read-only.' : null;
+            $editWindow = (int) ($thread['board_edit_window_seconds'] ?? 0);
+            foreach ($posts as &$post) {
+                if (!$user->owns((int) $post['user_id']) || !empty($post['is_deleted'])) {
+                    continue;
+                }
+                $post['owner_edit_block'] = $archiveMessage;
+                if ($archiveMessage === null && $editWindow > 0) {
+                    $post['owner_edit_block'] = $this->container->get(PostingService::class)
+                        ->editWindowError($user, $boardId, $editWindow, (string) $post['created_at']);
+                }
+                $post['owner_delete_block'] = $archiveMessage;
+                if ($archiveMessage === null && !empty($post['is_op']) && $postRepo->hasOtherParticipants((int) $thread['id'], $user->id())) {
+                    $post['owner_delete_block'] = 'Ask a moderator to remove this topic.';
+                }
+            }
+            unset($post);
+        }
         // The moderation TOOLBAR must never gate an individual button on a coarse
         // "is a moderator" flag (Phase 5 Inc 6 Task 4b): a custom role holding only
         // one capability key must still see only its own control. Each button below
@@ -364,6 +385,7 @@ final class ThreadController extends Controller
         $assignment = null;
         $canSelfAssign = false;
         $canStaffAssign = false;
+        $canUnassign = false;
         $canChangeStatuses = [];
         $mySnooze = null;
         $mySnoozeIndefinitely = false;
@@ -388,6 +410,7 @@ final class ThreadController extends Controller
             if ($user !== null) {
                 $canSelfAssign = $workflow->canSelfAssign($user, $thread);
                 $canStaffAssign = $workflow->canStaffAssignThread($user, $thread);
+                $canUnassign = $canWriteUser && $assignment !== null && $workflow->canUnassign($user, $thread, $assignment);
                 foreach (array_keys($statusLabels) as $status) {
                     $canChangeStatuses[$status] = $workflow->canChangeStatus($user, $thread, $status);
                 }
@@ -564,6 +587,7 @@ final class ThreadController extends Controller
             'assignment' => $assignment,
             'can_self_assign' => $canSelfAssign,
             'can_staff_assign' => $canStaffAssign,
+            'can_unassign' => $canUnassign,
             'can_change_statuses' => $canChangeStatuses,
             'my_snooze' => $mySnooze,
             'my_snooze_indefinitely' => $mySnoozeIndefinitely,

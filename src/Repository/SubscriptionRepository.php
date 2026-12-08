@@ -41,6 +41,16 @@ final class SubscriptionRepository
         );
     }
 
+    public function setThreadFrequency(int $userId, int $threadId, string $frequency, bool $initialInApp, bool $initialEmail): void
+    {
+        $this->db->run(
+            "INSERT INTO subscriptions (user_id, target_type, target_id, in_app_enabled, email_enabled, frequency, created_at)
+             VALUES (?, 'thread', ?, ?, ?, ?, UTC_TIMESTAMP())
+             ON DUPLICATE KEY UPDATE frequency = VALUES(frequency)",
+            [$userId, $threadId, (int) $initialInApp, (int) $initialEmail, $frequency],
+        );
+    }
+
     public function delete(int $userId, string $targetType, int $targetId): void
     {
         $this->db->run(

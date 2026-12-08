@@ -54,7 +54,13 @@ final class ThreadWorkflowController extends Controller
         $this->container->get(WriteGate::class)->assertCanWrite($user);
         $threadId = (int) ($params['id'] ?? 0);
         $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId);
-        $return = $this->localReturn($request, '/t/' . $threadId . '-' . (string) $thread['slug']);
+        $topicUrl = '/t/' . $threadId . '-' . (string) $thread['slug'];
+        $return = $this->localReturn($request, $topicUrl);
+        $toolsId = 'topic-tools-' . $threadId;
+        $target = str_ends_with($return, '#' . $toolsId) ? $toolsId : null;
+        if ($target !== null) {
+            $return = $this->threadActionReturn($request, $topicUrl, $toolsId);
+        }
 
         try {
             $intent = $request->post('until');
@@ -69,7 +75,7 @@ final class ThreadWorkflowController extends Controller
                 $state['indefinite'],
             );
         } catch (ValidationException $e) {
-            return $this->redirectWithFlash($return, $e->first());
+            return $this->redirectWithFlash($return, $e->first(), $target, error: true);
         }
 
         $message = match ($intent) {
@@ -77,7 +83,7 @@ final class ThreadWorkflowController extends Controller
             'tomorrow' => 'Topic snoozed til tomorrow.',
             default => 'Topic restored to Inbox.',
         };
-        return $this->redirectWithFlash($return, $message);
+        return $this->redirectWithFlash($return, $message, $target);
     }
 
     /** @param array<string,string> $params */
