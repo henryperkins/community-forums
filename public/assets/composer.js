@@ -2780,6 +2780,12 @@
         ta.setAttribute('aria-autocomplete', 'list');
         var sheet = wireSuggestionSheet(form, menu, hide);
 
+        function ownsReferenceFocus(node) {
+            return menu.contains(node) || targets.some(function (target) { return target.contains(node); });
+        }
+        function dismissOnFocusOut(event) {
+            if (activeState && !ownsReferenceFocus(event.relatedTarget)) { hide(); }
+        }
         function ownsPopup() { return ta.getAttribute('aria-controls') === menuId; }
         function openMenu() {
             if (!sheet.open()) { return; }
@@ -2907,7 +2913,7 @@
             highlight(0);
         }
         function render() {
-            if (form._rbComposerDestroyed || accepting) { return; }
+            if (form._rbComposerDestroyed || accepting || !ownsReferenceFocus(document.activeElement)) { return; }
             var state = currentReferenceState(adapter, ta);
             if (state && acceptedState && state.trigger === acceptedState.trigger
                 && state.query === acceptedState.query && state.start === acceptedState.start && state.end === acceptedState.end) { return; }
@@ -2917,10 +2923,15 @@
             var key = state.trigger + '|' + state.query + '|'
                 + (form.getAttribute('data-composer-context') || '') + '|'
                 + (form.getAttribute('data-composer-target-id') || '0');
+            if (key === lastRenderKey) {
+                activeState = state;
+                return;
+            }
+            // Options from the previous query must not replace this new range.
+            hide();
             activeState = state;
-            if (key === lastRenderKey) { return; }
             lastRenderKey = key;
-            var seq = ++requestSeq;
+            var seq = requestSeq;
             composerFetch(form, suggestionUrl(form, state), {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin'
@@ -2936,6 +2947,7 @@
         }
 
         targets.forEach(function (target) {
+            listenWithCleanup(form, target, 'focusout', dismissOnFocusOut);
             target.addEventListener('input', render);
             target.addEventListener('keyup', function (e) {
                 if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter'
@@ -2973,12 +2985,9 @@
                 }
             }, target !== ta);
         });
+        listenWithCleanup(form, menu, 'focusout', dismissOnFocusOut);
         listenWithCleanup(form, document, 'click', function (e) {
-            if (menu.contains(e.target)) { return; }
-            for (var i = 0; i < targets.length; i++) {
-                if (e.target === targets[i] || (targets[i].contains && targets[i].contains(e.target))) { return; }
-            }
-            hide();
+            if (!ownsReferenceFocus(e.target)) { hide(); }
         });
         addCleanup(form, hide);
     }
@@ -3054,6 +3063,7 @@
         var actionSlot = shellPart(form, '[data-composer-actions-start-slot]');
         var box = shellPart(form, '.composer-box');
         if (!actionSlot || !box) { return; }
+        var modal = form.closest('details.composer-details');
 
         var id = ++emojiPickerSeq;
         var trigger = document.createElement('button');
@@ -3396,6 +3406,11 @@
             if (dialog.hidden || dialog.contains(event.target) || trigger.contains(event.target)) { return; }
             closeDialog('trigger');
         });
+        if (modal) {
+            listenWithCleanup(form, modal, 'toggle', function () {
+                if (!modal.open && !dialog.hidden) { closeDialog(); }
+            });
+        }
         addCleanup(form, function () {
             requestSeq++;
             if (searchTimer !== null) {

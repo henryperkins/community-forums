@@ -40,6 +40,9 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 - The open sheet is shown in the browser's top layer. The New Topic modal no
   longer pushes it off the top of the screen, and the sticky top bar no longer
   covers its header and search in a topic's reply dock.
+- Inline mention, reference, emoji and slash-command suggestions also fit above
+  the keyboard. Reference options clear when the query changes. Late responses
+  stay dismissed after focus leaves the editor and picker.
 - Verification: [phone emoji sheet evidence](docs/evidence/phone-emoji-sheet-2026-12-07/README.md).
 
 ## [2026-12-07] - Tag-first Discussions

@@ -320,6 +320,7 @@ Safety notes: the rich surface **never** stores HTML — Markdown only, rendered
 - **Attachments:** camera / photo-library picker; clipboard image paste supported.
 - At 640 CSS px and below, the emoji picker and inline suggestions for mentions, references, emoji, and slash commands open as bottom sheets. Both sheets sit above the software keyboard and fit within the visible viewport as it resizes. The emoji picker's search field can raise the keyboard when it receives focus.
 - When available, the browser's top layer keeps the sheets clear of the composer mount and sticky header. Browsers without the Popover API use the keyboard-aware positioning inside the mount. At wider widths, the menus open beside their editor or toolbar control.
+- Changing the reference query clears its old options before the next result arrives. Moving focus outside the editor and reference sheet dismisses both visible options and pending results. Closing New Topic also closes its emoji picker.
 
 ## 14. Architecture & Implementation
 

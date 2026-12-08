@@ -810,7 +810,7 @@ async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHei
 
 async function expectSuggestionClosed(menu: Locator): Promise<void> {
   await expect(menu).toBeHidden();
-  expect(await menu.getAttribute('popover')).toBeNull();
+  await expect.poll(() => menu.getAttribute('popover')).toBeNull();
   expect(await menu.evaluate(element => element.matches(':popover-open'))).toBe(false);
 }
 
@@ -956,41 +956,69 @@ test('phone suggestions retain keyboard-aware CSS without the Popover API', asyn
   await expectSuggestionClosed(menu);
 });
 
-test('phone reference request dismissed before response cannot reopen', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile', 'pending phone reference lifecycle');
-  setWysiwygComposer(false);
-  await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+async function holdReferenceResponse(page: Page, trigger: string, query: string) {
   let release = () => {};
   let started = () => {};
   const pending = new Promise<void>(resolve => { release = resolve; });
   const requested = new Promise<void>(resolve => { started = resolve; });
   await page.route('**/composer/suggest?**', async route => {
     const url = new URL(route.request().url());
-    if (url.searchParams.get('trigger') !== '@' || url.searchParams.get('q') !== 'bo') {
-      await route.continue();
-      return;
+    if (url.searchParams.get('trigger') === trigger && url.searchParams.get('q') === query) {
+      started();
+      await pending;
     }
-    started();
-    await pending;
-    await route.fulfill({ json: { ok: true, items: [{ type: 'user', label: '@bob', token: '@bob', markdown: '@bob', initials: 'B' }] } });
+    await route.continue();
   });
+  return { requested, release };
+}
+
+for (const [key, rich] of [['Escape', false], ['Tab', false], ['Tab', true]] as const) {
+  test(`phone reference request dismissed with ${key} cannot reopen (${rich ? 'rich' : 'textarea'})`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'pending phone reference lifecycle');
+    setWysiwygComposer(rich);
+    await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+    const { requested, release } = await holdReferenceResponse(page, '@', 'bo');
+    await login(page);
+    const form = key === 'Escape' ? await openReplyComposer(page) : await openBoardComposer(page);
+    const textarea = form.locator('textarea.composer-input');
+    const editor = rich ? form.locator('.wysiwyg-composer .ProseMirror') : textarea;
+    const menu = form.locator('.composer-reference-menu');
+    await editor.fill('@bo');
+    await requested;
+    await expectSuggestionClosed(menu);
+    await editor.press(key);
+    if (key === 'Tab') { await expect(editor).not.toBeFocused(); }
+    const response = page.waitForResponse(r => {
+      const url = new URL(r.url());
+      return url.pathname === '/composer/suggest' && url.searchParams.get('q') === 'bo';
+    });
+    release();
+    await (await response).finished();
+    await page.waitForTimeout(200);
+    await expectSuggestionClosed(menu);
+    expect(await textarea.getAttribute('aria-activedescendant')).toBeNull();
+  });
+}
+
+test('phone reference request makes previous options unavailable while a new query loads', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'pending phone reference replacement');
+  setWysiwygComposer(false);
+  const { requested, release } = await holdReferenceResponse(page, ':', 'smi');
   await login(page);
-  const form = await openReplyComposer(page);
+  const form = await openBoardComposer(page);
   const editor = form.locator('textarea.composer-input');
   const menu = form.locator('.composer-reference-menu');
   await editor.fill('@bo');
-  await requested;
-  await expectSuggestionClosed(menu);
-  await editor.press('Escape');
-  const response = page.waitForResponse(r => {
-    const url = new URL(r.url());
-    return url.pathname === '/composer/suggest' && url.searchParams.get('q') === 'bo';
-  });
-  release();
-  await response;
-  await page.waitForTimeout(200);
-  await expectSuggestionClosed(menu);
-  expect(await editor.getAttribute('aria-activedescendant')).toBeNull();
+  await expect(menu.getByRole('option').filter({ hasText: '@bob' })).toBeVisible();
+  try {
+    await editor.fill(':smi');
+    await requested;
+    await editor.press('Enter');
+    await expect(editor).toHaveValue(/^:smi/);
+    await expectSuggestionClosed(menu);
+  } finally {
+    release();
+  }
 });
 
 test('phone suggestion lifecycle demotes on resize and closes on modal dismissal and teardown', async ({ page }, info) => {
@@ -1148,6 +1176,17 @@ for (const scenario of [
     await dialog.getByRole('gridcell', { name: 'Smiling face with open mouth' }).tap();
     await expect(dialog).toBeHidden();
     await expect(form.locator('textarea.composer-input')).toHaveValue(/😄/);
+    if (scenario.mount === 'New Topic modal') {
+      const trigger = form.getByRole('button', { name: 'Emoji', exact: true });
+      const sheet = form.locator('.composer-emoji-dialog');
+      await trigger.tap();
+      await expect(sheet).toHaveAttribute('popover', 'manual');
+      await page.locator('details.composer-details').evaluate((element: HTMLDetailsElement) => { element.open = false; });
+      await expectSuggestionClosed(sheet);
+      await openEnhancedBoardComposer(page);
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      await expectSuggestionClosed(sheet);
+    }
   });
 }
 
