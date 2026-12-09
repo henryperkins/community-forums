@@ -291,6 +291,86 @@ test('fixed board will not apply, submit or retire an off-board draft on a stale
   const restored=await row(page);
   expect(restored.body).toBe('Newer account version');
   expect(restored.metadata.state.fields.board_id).toBe(original.metadata.state.fields.board_id);
+  const restoredDevice = await page.evaluate(k => JSON.parse(localStorage.getItem(k)!),stateKey);
+  expect(restoredDevice.account_base).toBeUndefined();
+});
+
+for (const action of ['discard','receipt']) test('fixed-board Undo survives an older pending ' + action + ' at the same first revision', async ({page,context}) => {
+  await start(page);
+  const firstSave = latch(), deliverSave = latch(), submitted = latch(), deliverPost = latch();
+  let initial = true;
+  await page.route('**' + endpoint, async route => {
+    if (route.request().method() !== 'POST' || !initial) return route.continue();
+    initial = false;
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    firstSave.release();
+    await deliverSave.wait;
+    await route.fulfill({response}).catch(() => {});
+  });
+  const text = 'Restored as a new generation ' + action + ' ' + Date.now();
+  await title(page).fill('A new lifetime for this draft');
+  await body(page).fill(text);
+  await firstSave.wait;
+  const original = await row(page);
+  const firstDevice = await page.evaluate(k => JSON.parse(localStorage.getItem(k)!),stateKey);
+  expect(Number(original.revision)).toBe(1);
+  expect(original.metadata.save_token).toBeTruthy();
+  let navigation: Promise<void> | undefined;
+  try {
+    if (action === 'discard') {
+      await form(page).getByRole('button',{name:'Discard draft'}).click();
+      await expect(form(page).getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+    } else {
+      await page.route('**/threads', async route => {
+        submitted.release(); await deliverPost.wait; await route.continue();
+      });
+      navigation = form(page).getByRole('button',{name:'Create topic',exact:true}).click();
+      await submitted.wait;
+    }
+    const sibling = await context.newPage();
+    await open(sibling,'/compose?board=feedback&origin=board');
+    const recovery = sibling.getByRole('region',{name:'Topic draft recovery'});
+    await recovery.getByRole('button',{name:'Discard previous draft and start here'}).click();
+    const undo = recovery.getByRole('button',{name:'Undo',exact:true});
+    await expect(undo).toBeVisible();
+    expect(await row(sibling)).toBeNull();
+    await undo.click();
+    await expect(recovery).toContainText('Previous draft restored.');
+    const restored = await row(sibling);
+    const restoredDevice = await sibling.evaluate(k => JSON.parse(localStorage.getItem(k)!),stateKey);
+    expect(restored.id).not.toBe(original.id);
+    expect(Number(restored.revision)).toBe(1);
+    expect(restored.metadata.save_token).not.toBe(original.metadata.save_token);
+    expect(restored.metadata.submission).not.toBe(original.metadata.submission);
+    expect(restoredDevice.device_write).not.toBe(firstDevice.device_write);
+    expect(restoredDevice).toMatchObject({body:text,fields:firstDevice.fields,account_base:restored.id + ':1'});
+    const native = await sibling.evaluate(async id => {
+      const response = await fetch('/compose?draft=' + id);
+      const form = new DOMParser().parseFromString(await response.text(),'text/html').querySelector('#compose-topic-form')!;
+      return {status:response.status,source:form.querySelector<HTMLInputElement>('[name=draft_source]')?.value,
+        title:form.querySelector<HTMLInputElement>('[name=title]')?.value,body:form.querySelector<HTMLTextAreaElement>('[name=body]')?.value};
+    },restored.id);
+    expect(native).toEqual({status:200,source:restored.id + ':1',title:firstDevice.fields.title,body:text});
+    if (action === 'discard') {
+      // Navigation expires the original tab's Undo with the old save still in flight.
+      await page.reload({waitUntil:'domcontentloaded'});
+    } else {
+      deliverPost.release();
+      await navigation;
+      await expect(page.locator('.post-body').filter({hasText:text})).toHaveCount(1);
+      await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('rb-draft:pending-submits') || '[]')
+        .some((item:{completed:boolean}) => item.completed))).toBe(true);
+      await open(page);
+    }
+    deliverSave.release();
+    await expect(status(page)).toHaveText('Saved to your account');
+    await expect(body(page)).toHaveValue(text);
+    const remaining = await row(sibling);
+    expect([remaining.id,remaining.revision,remaining.metadata.save_token]).toEqual([restored.id,restored.revision,restored.metadata.save_token]);
+    expect(await sibling.evaluate(k => JSON.parse(localStorage.getItem(k)!).device_write,stateKey)).toBe(restoredDevice.device_write);
+    await sibling.close();
+  } finally { deliverSave.release(); deliverPost.release(); }
 });
 
 test('wrong user, context, row, revision, write token or returned contents cannot acknowledge a save', async ({page}) => {
