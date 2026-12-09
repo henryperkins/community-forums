@@ -138,6 +138,24 @@ final class AppPostingTest extends TestCase
         $this->assertDontSeeText($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']), 'zzz-reply-marker-xyz');
     }
 
+    public function test_owner_repeat_delete_is_neutral_and_does_not_repeat_accounting(): void
+    {
+        $thread = $this->makeThread($this->board, $this->author, 'Topic', 'OP');
+        $replier = $this->makeUser(['username' => 'repeatowner']);
+        $reply = $this->posting()->reply($this->userEntity($replier), $thread['thread_id'], ['body' => 'Delete once only.']);
+        $user = $this->userEntity($replier);
+
+        $first = $this->posting()->deleteOwnPost($user, $reply, true);
+        $second = $this->posting()->deleteOwnPost($user, $reply, true);
+
+        self::assertTrue($first['did_delete_reply']);
+        self::assertFalse($second['did_delete_reply']);
+        self::assertSame(0, (int) $this->threads()->find($thread['thread_id'])['reply_count']);
+        self::assertSame(1, (int) $this->boards()->find($this->boardId)['post_count']);
+        self::assertSame(0, (int) $this->users()->find((int) $replier['id'])['post_count']);
+        $this->assertDontSeeText($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']), 'Delete once only.');
+    }
+
     /**
      * WCAG 2.2 SC 3.3.4: deleting your own post is checked before it happens.
      * The menu's "Delete reply" button carries confirm=1; a POST without it —

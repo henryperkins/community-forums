@@ -505,7 +505,7 @@ final class PostingService
         $this->writeGate->assertCanWrite($user);
 
         $post = $this->posts->findWithContext($postId);
-        if ($post === null || (int) $post['is_deleted'] === 1) {
+        if ($post === null) {
             throw new NotFoundException('Post not found.');
         }
         if (!$user->owns((int) $post['user_id'])) {
@@ -514,6 +514,12 @@ final class PostingService
         $deleteBoard = $this->boards->find((int) $post['board_id']);
         if ($deleteBoard !== null && $this->policy->isArchived($deleteBoard)) {
             throw new ForbiddenException('This board is archived and is read-only.');
+        }
+        if ((int) $post['is_deleted'] === 1) {
+            if ((int) $post['is_op'] === 1) {
+                throw new NotFoundException('Post not found.');
+            }
+            return $post + ['did_delete_reply' => false];
         }
 
         // Deleting the opening post retracts the whole topic instead of leaving a

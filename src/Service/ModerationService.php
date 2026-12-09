@@ -157,7 +157,7 @@ final class ModerationService
         }
 
         $post = $this->posts->findWithContext($postId);
-        if ($post === null || (int) $post['is_deleted'] === 1) {
+        if ($post === null) {
             throw new NotFoundException('Post not found.');
         }
         // Read gate on the containing thread before authority (spec §1):
@@ -165,6 +165,12 @@ final class ModerationService
         $this->readService->loadForUser($mod, (int) $post['thread_id']);
         $this->assertCanModerate($mod, (int) $post['board_id'], Cap::POST_DELETE_ANY);
         $this->assertNotArchived((int) $post['board_id']);
+        if ((int) $post['is_deleted'] === 1) {
+            if ((int) $post['is_op'] === 1) {
+                throw new NotFoundException('Post not found.');
+            }
+            return $post + ['did_delete_reply' => false];
+        }
 
         // Removing the opening post removes the whole topic rather than orphaning
         // a headless, still-listed thread. Moderators legitimately remove abusive

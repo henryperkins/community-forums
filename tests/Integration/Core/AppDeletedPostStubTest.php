@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Core;
 
+use App\Repository\BoardMemberRepository;
 use App\Repository\BoardModeratorRepository;
+use App\Repository\BoardRepository;
+use App\Repository\ModerationLogRepository;
 use App\Repository\UserPreferenceRepository;
+use App\Security\BoardAuthority;
+use App\Security\BoardPolicy;
+use App\Security\WriteGate;
+use App\Service\ModerationService;
+use App\Service\ThreadReadService;
 use Tests\Support\TestCase;
 
 /**
@@ -28,6 +36,31 @@ final class AppDeletedPostStubTest extends TestCase
         $this->post('/posts/' . $reply . '/delete', ['reason' => 'cleanup']);
         self::assertSame(1, (int) $this->posts()->find($reply)['is_deleted']);
         return ['thread' => $t, 'reply' => $reply, 'board' => $board];
+    }
+
+    private function moderation(): ModerationService
+    {
+        $boards = new BoardRepository($this->db);
+        $moderators = new BoardModeratorRepository($this->db);
+        $authority = new BoardAuthority(new WriteGate(), $moderators, $boards);
+        return new ModerationService(
+            db: $this->db,
+            threads: $this->threads(),
+            posts: $this->posts(),
+            log: new ModerationLogRepository($this->db),
+            posting: $this->posting(),
+            writeGate: new WriteGate(),
+            boardMods: $moderators,
+            boards: $boards,
+            users: $this->users(),
+            boardAuthority: $authority,
+            readService: new ThreadReadService(
+                $this->threads(),
+                new BoardPolicy(),
+                new BoardMemberRepository($this->db),
+                $authority,
+            ),
+        );
     }
 
     public function test_admin_sees_deleted_reply_stub_with_restore_control(): void
@@ -87,6 +120,27 @@ final class AppDeletedPostStubTest extends TestCase
         $res = $this->get('/t/' . $seed['thread']['thread_id'] . '-' . $seed['thread']['slug']);
         self::assertStringContainsString('Recoverable reply body.', $res->body());
         self::assertStringNotContainsString('Removed by a moderator', $res->body());
+    }
+
+    public function test_moderator_repeat_delete_is_neutral_and_does_not_repeat_accounting_or_audit(): void
+    {
+        $admin = $this->makeAdmin(['username' => 'repeatmoderator']);
+        $board = $this->makeBoard($this->makeCategory('Repeat removal'));
+        $author = $this->makeUser(['username' => 'repeatauthor']);
+        $thread = $this->makeThread($board, $author, 'Repeat removal topic', 'Opening body.');
+        $reply = $this->posting()->reply($this->userEntity($author), $thread['thread_id'], ['body' => 'Remove once only.']);
+        $moderator = $this->userEntity($admin);
+        $moderation = $this->moderation();
+
+        $first = $moderation->deletePost($moderator, $reply, 'first removal');
+        $second = $moderation->deletePost($moderator, $reply, 'concurrent removal');
+
+        self::assertTrue($first['did_delete_reply']);
+        self::assertFalse($second['did_delete_reply']);
+        self::assertSame(0, (int) $this->threads()->find($thread['thread_id'])['reply_count']);
+        self::assertSame(1, (int) $this->boards()->find((int) $board['id'])['post_count']);
+        self::assertSame(1, (int) $this->users()->find((int) $author['id'])['post_count']);
+        self::assertSame(1, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'delete_post' AND target_id = ?", [$reply]));
     }
 
     public function test_remove_and_restore_stay_on_the_same_page_of_the_staff_stream(): void
