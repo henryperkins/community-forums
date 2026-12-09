@@ -182,6 +182,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(feedback).toHaveText('Reply removed. You can restore it.');
       await expect(feedback).toBeFocused();
       await expect(post.getByText('Removed by a moderator')).toBeVisible();
+      const deletedContent = post.locator('.post-deleted-disclosure');
+      const showDeleted = deletedContent.locator(':scope > summary');
+      await expect(showDeleted).toBeVisible();
+      await showDeleted.click();
+      await expect(deletedContent.locator('.post-deleted-body')).toBeVisible();
+      await expect(deletedContent.locator('.post-deleted-body')).toContainText('Ledger note 46 from Elladan');
       const restore = post.getByRole('button', { name: `Restore reply #p${target}` });
       await expect(restore).toBeVisible();
       await shot(page, info, `moderator-remove-${javaScriptEnabled ? 'enhanced' : 'native'}`);
