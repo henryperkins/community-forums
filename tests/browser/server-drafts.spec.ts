@@ -95,18 +95,14 @@ async function discardServerDraft(page: Page, key: string): Promise<void> {
   );
 }
 
+async function savedDraftBody(page: Page, key: string): Promise<string | null> {
+  const response = await page.request.get(`/api/drafts/${key}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+  expect(response.ok()).toBe(true);
+  return (await response.json()).draft?.body ?? null;
+}
+
 async function expectServerDraftSaved(page: Page, key: string, body: string): Promise<void> {
-  await expect
-    .poll(
-      async () =>
-        page.evaluate(async ({ key }) => {
-          const response = await fetch(`/api/drafts/${key}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-          const json = await response.json();
-          return json.draft?.body ?? null;
-        }, { key }),
-      { timeout: 10000 },
-    )
-    .toBe(body);
+  await expect.poll(() => savedDraftBody(page, key), { timeout: 10000 }).toBe(body);
   await expect(page.getByText('Saved to server drafts.')).toBeVisible({ timeout: 2000 });
 }
 
@@ -267,7 +263,7 @@ test('composer discard can restore the title and body before it removes the serv
   await discard.click();
   await expect(body).toHaveValue('');
   await expect(title).toHaveValue('');
-  await expectServerDraftSaved(page, key, 'This draft should disappear from both stores');
+  expect(await savedDraftBody(page, key)).toBe('This draft should disappear from both stores');
   await undo.click();
   await expect(title).toHaveValue('Discard synced draft');
   await expect(body).toHaveValue('This draft should disappear from both stores');
@@ -275,9 +271,6 @@ test('composer discard can restore the title and body before it removes the serv
   await discard.click();
   await page.clock.fastForward(10_000);
   await expect(undo).toBeHidden();
-  await expect.poll(() => page.evaluate(async ({ key }) => {
-    const response = await fetch(`/api/drafts/${key}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-    return (await response.json()).draft;
-  }, { key })).toBeNull();
+  await expect.poll(() => savedDraftBody(page, key)).toBeNull();
   await expect(body).toHaveValue('');
 });

@@ -336,3 +336,31 @@ test('D2 · Reload retries a discard when the first autosave response was interr
     allowResponse();
   }
 });
+
+test('D2 · A failed draft load keeps the discard retry for the next reload', async ({ page }) => {
+  setWysiwygComposer(false);
+  await signIn(page);
+  const reply = await openDraftReply(page, false);
+  const body = 'This draft should stay discarded across a temporary server error.';
+  await reply.editor.fill(body);
+  await expect.poll(reply.serverBody).toBe(body);
+  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+  const discardEndpoint = (url: URL) => url.pathname === `${reply.contextUrl}/discard`;
+  await page.route(discardEndpoint, route => route.abort());
+  await page.route(url => url.pathname === reply.contextUrl, async route => {
+    await route.fulfill({ status: 503, json: { error: 'unavailable' } });
+  }, { times: 1 });
+
+  await reply.discard.click();
+  await expect(reply.undo).toBeVisible();
+  const failedLoad = page.waitForResponse(response => new URL(response.url()).pathname === reply.contextUrl && response.status() === 503);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await failedLoad;
+  expect(await reply.serverBody()).toBe(body);
+  await expect(reply.markdown).toHaveValue('');
+
+  await page.unroute(discardEndpoint);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(reply.serverBody).toBeNull();
+  await expect(reply.markdown).toHaveValue('');
+});

@@ -1163,7 +1163,7 @@
         request('GET', '').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
             if (!alive && !discardRequested) { return; }
             var server = j && j.draft;
-            var retryDiscard = recoveringDiscard(server);
+            var retryDiscard = !!j && recoveringDiscard(server);
             if (!server) { acceptServer(null); if (localAtOpen && draftHasContent(current())) { queued = true; } return; }
             revision = parseInt(server.revision, 10) || 0;
             draftId = parseInt(server.id, 10) || 0;

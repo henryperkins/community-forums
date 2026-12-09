@@ -1,12 +1,12 @@
 {
-  "version": "446fb768d9caa94b",
+  "version": "60736c786de9e33a",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-DCQOne0Q.css",
     "app.css": "/assets/dist/app-style-BV0lrLbx.css",
     "forum-theme.css": "/assets/dist/forum-theme-style-53yTasPk.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-c08618e4627da27b.js",
-    "composer.js": "/assets/dist/composer-0cad067689c83d41.js",
+    "composer.js": "/assets/dist/composer-39111b0faa951e89.js",
     "passkeys.js": "/assets/dist/passkeys-abc14d1e680e3beb.js",
     "tour.js": "/assets/dist/tour-22625e758b3946b3.js",
     "wysiwyg-composer.js": "/assets/dist/wysiwyg-composer-D07Zadpx.js",
@@ -22,7 +22,7 @@
       "immutable": false
     },
     "/assets/composer.js": {
-      "sha256": "04fbb9ce6c4b58a2a7c88657465503196019e0838928d1ad124c6c4cb84be69b",
+      "sha256": "5ab7b2de0f13a3f3aef321cc2f543ad742b4c39d3d4dab5f3cd2fd805b0d25a5",
       "immutable": false
     },
     "/assets/conversation-entry.js": {
@@ -61,8 +61,8 @@
       "sha256": "548ad69a1a9778996bdbc8fc2d38d143bba94d2d461df4741b7167ac0522bff5",
       "immutable": true
     },
-    "/assets/dist/composer-0cad067689c83d41.js": {
-      "sha256": "0cad067689c83d418bd75401e4f8cf381040ce1c58dacd29ef1f5b90b0f36e56",
+    "/assets/dist/composer-39111b0faa951e89.js": {
+      "sha256": "39111b0faa951e8925e8e541ed63d904305bf4c7792d4b518f19d55d51ffedc1",
       "immutable": true
     },
     "/assets/dist/composer-8496f56c174e0a14.js": {
@@ -136,11 +136,11 @@
   },
   "releases": [
     {
-      "version": "446fb768d9caa94b",
+      "version": "60736c786de9e33a",
       "files": [
         "/assets/dist/app-c08618e4627da27b.js",
         "/assets/dist/app-style-BV0lrLbx.css",
-        "/assets/dist/composer-0cad067689c83d41.js",
+        "/assets/dist/composer-39111b0faa951e89.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-DCQOne0Q.css",
         "/assets/dist/forum-theme-style-53yTasPk.css",
