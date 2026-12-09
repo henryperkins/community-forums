@@ -292,9 +292,11 @@ final class ThreadController extends Controller
 
         $canWriteUser = $user !== null
             && $this->container->get(WriteGate::class)->canWrite($user);
+        $boardArchived = !empty($thread['board_is_archived']);
+        $canRestoreReplies = $canRestorePosts && $canWriteUser && !$boardArchived;
         if ($canWriteUser) {
             $boardId = (int) $thread['board_id'];
-            $archiveMessage = !empty($thread['board_is_archived']) ? 'This board is archived and is read-only.' : null;
+            $archiveMessage = $boardArchived ? 'This board is archived and is read-only.' : null;
             $editWindow = (int) ($thread['board_edit_window_seconds'] ?? 0);
             foreach ($posts as &$post) {
                 if (!$user->owns((int) $post['user_id']) || !empty($post['is_deleted'])) {
@@ -564,7 +566,8 @@ final class ThreadController extends Controller
             'can_move' => $canMove,
             'can_split_merge' => $canSplitMerge,
             'can_delete_posts' => $canDeletePosts,
-            'can_restore_posts' => $canRestorePosts,
+            'can_restore_posts' => $canRestoreReplies,
+            'reply_restore_notice' => ModerationService::replyRestoreNotice($canRestoreReplies, $boardArchived),
             'engagement' => $engagement,
             'show_signatures' => $reading['show_signatures'],
             'show_avatars' => $reading['show_avatars'],

@@ -161,7 +161,7 @@ final class AppPostingTest extends TestCase
 
     /**
      * D8: a member deleting their reply on page 3 lands back on page 3, where
-     * the post was, with a focusable "Reply deleted." in the scoped feedback
+     * the post was, with a focusable deletion notice in the scoped feedback
      * slot that now stands in the post's place.
      */
     public function test_owner_delete_returns_to_the_page_that_held_the_reply(): void
@@ -183,7 +183,7 @@ final class AppPostingTest extends TestCase
         self::assertSame(1, (int) $this->posts()->find($ids[42])['is_deleted']);
         $landing = $this->get($topic, ['page' => 3])->body();
         self::assertMatchesRegularExpression(
-            '~<div class="flash" role="status" id="post-delete-feedback" data-thread-feedback tabindex="-1" autofocus>Reply deleted\.</div>\s*<article[^>]+id="p' . $ids[43] . '"~',
+            '~<div class="flash" role="status" id="post-delete-feedback" data-thread-feedback tabindex="-1" autofocus>Reply deleted\. A moderator with permission can restore it\.</div>\s*<article[^>]+id="p' . $ids[43] . '"~',
             $landing,
             'the feedback stands where the deleted reply was, right before the reply that took its place',
         );
@@ -209,7 +209,7 @@ final class AppPostingTest extends TestCase
         $this->assertRedirect($response, $topic . '#post-delete-feedback');
         $landing = $this->get($topic)->body();
         self::assertMatchesRegularExpression(
-            '~</article>\s*(?:<div class="post-day-divider"[^>]*>.*?</div>\s*)?<div class="flash" role="status" id="post-delete-feedback" data-thread-feedback tabindex="-1" autofocus>Reply deleted\.</div>\s*</div>~s',
+            '~</article>\s*(?:<div class="post-day-divider"[^>]*>.*?</div>\s*)?<div class="flash" role="status" id="post-delete-feedback" data-thread-feedback tabindex="-1" autofocus>Reply deleted\. A moderator with permission can restore it\.</div>\s*</div>~s',
             $landing,
             'the feedback closes the stream when the deleted reply was the last post',
         );

@@ -260,6 +260,7 @@ $this->start('subheader_leading');
                     <?= $this->partial('partials/post_deleted', [
                         'p' => $p,
                         'can_restore_posts' => $can_restore_posts ?? false,
+                        'reply_restore_notice' => $reply_restore_notice,
                     ]) ?>
                     <?php // A soft-deleted opening post still opens the topic, so the poll
                           // and the brief still follow it — a warden reading the staff
@@ -304,6 +305,7 @@ $this->start('subheader_leading');
                     'can_mark_solved' => $can_mark_solved ?? false,
                     'can_reveal_anon' => $can_reveal_anon ?? false,
                     'can_delete_posts' => $can_delete_posts ?? false,
+                    'reply_restore_notice' => $reply_restore_notice,
                     'can_curate_memory' => $can_curate_memory ?? false,
                     'can_curate_wiki' => $can_curate_wiki ?? false,
                     'wiki_revisions' => ($wiki_revisions_by_post ?? [])[(int) $p['id']] ?? [],

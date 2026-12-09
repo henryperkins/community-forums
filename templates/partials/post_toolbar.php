@@ -76,14 +76,14 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                     <p class="post-menu-note"><?= $e($editBlock) ?></p>
                 <?php endif; ?>
                 <?php if ($deleteBlock === null): ?>
-                    <?php // Deleting cannot be undone, so it asks first (WCAG 2.2 SC 3.3.4).
+                    <?php // Confirm destructive actions (WCAG 2.2 SC 3.3.4).
                           // A native disclosure is the two-step without JavaScript; with it,
                           // Keep it and Escape close the menu and return focus to ⋯. The
                           // submit carries confirm=1, which PostingService requires. ?>
                     <details class="post-delete-confirm" data-post-delete>
                         <summary class="danger"><?= $this->partial('partials/icon', ['name' => 'delete']) ?><span><?= $opRemoval ? 'Delete topic' : 'Delete' ?></span></summary>
                         <div class="post-delete-panel">
-                            <p class="post-delete-question"><strong><?= $opRemoval ? 'Delete this topic?' : 'Delete this reply?' ?></strong> You can’t undo this.</p>
+                            <p class="post-delete-question"><strong><?= $opRemoval ? 'Delete this topic?' : 'Delete this reply?' ?></strong> <?= $opRemoval ? 'You can’t undo this.' : $e($reply_restore_notice) ?></p>
                             <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete" class="post-delete-actions">
                                 <?= $this->csrfField() ?>
                                 <button class="btn btn-small danger" type="submit" name="confirm" value="1"><?= $opRemoval ? 'Delete topic' : 'Delete reply' ?></button>
@@ -165,6 +165,9 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         <details class="post-native-disclosure post-edit" id="post-remove-<?= (int) $p['id'] ?>">
             <summary class="linkbtn danger"><?= $opRemoval ? 'Remove topic' : 'Remove post' ?></summary>
             <button type="button" class="post-disclosure-close linkbtn muted" data-post-disclosure-close hidden aria-label="Close remove form">Close</button>
+            <?php if (!$opRemoval): ?>
+                <p class="muted"><?= $e($reply_restore_notice) ?></p>
+            <?php endif; ?>
             <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete" class="composer">
                 <?= $this->csrfField() ?>
                 <input type="text" name="reason" class="input" placeholder="Reason (required)" aria-label="Reason for removal (required)" maxlength="255" required>
