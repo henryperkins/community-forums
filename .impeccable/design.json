@@ -1,12 +1,26 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-07T00:00:00Z",
+  "generatedAt": "2026-12-09T01:26:26Z",
   "title": "Design System: Forum",
   "extensions": {
     "navigationChrome": {
-      "memberRail": "Category boards, personal folders and saved feeds, with public presence in the footer. Folder and category board rows share active, unread and visibility state; direct messages and Inbox filters stay on their own surfaces.",
+      "memberRail": "Category boards, personal folders and saved feeds, with public presence in the footer. Explore links to the subject catalogue, followed by ordered Primary tags with a rounded-square dot beside each label. Folder and category board rows share active, unread and visibility state. Direct messages and Inbox filters stay on their own surfaces.",
       "memberDrawer": "At 860px and below, the enhanced drawer owns keyboard focus while the main page is covered and restores visible focus on dismissal or resize. Native fragment links and no-JavaScript navigation remain available.",
+      "discussionSubjects": "At 860px and below, Discussions also provides a subject catalogue link and Primary tag shortcuts in the main pane. Replies and activity sit below the discussion title through 767px and align in columns from 768px. Subject links and shortcuts use a minimum 44px target on phones.",
       "operatorAreas": "Horizontal area links above 860px; a native disclosure headed by the current area at 860px and below. Both presentations use the same ordered, role- and flag-gated destinations."
+    },
+    "primaryTags": {
+      "tones": ["neutral", "blue", "indigo", "violet", "teal", "emerald", "amber", "rose"],
+      "fallbackTone": "neutral",
+      "lightPaletteSource": "resources/forum/tokens.css",
+      "darkPaletteSource": "resources/forum/tag-tones-dark.css",
+      "treatment": "Private ink, fill and border tokens serve explicit and system themes. Primary tags have a rounded-square dot in navigation and a semibold bordered pill in discussion rows. Secondary row links are underlined and quieter."
+    },
+    "iconography": {
+      "family": "Fluent System Icons",
+      "defaultSize": "16px",
+      "largeSize": "20px",
+      "treatment": "Use Regular artwork by default and Filled for selected states. The member Appearance preference selects the matching artwork size. Row marks, reactions and empty-state icons retain their own sizes."
     },
     "colorMeta": {
       "action": {
@@ -93,6 +107,10 @@
         "value": "900px"
       },
       {
+        "name": "discussion-columns",
+        "value": "768px"
+      },
+      {
         "name": "pane-density",
         "value": "760px"
       },
@@ -120,15 +138,22 @@
       "kind": "button",
       "refersTo": "button-primary",
       "description": "Explicit action with a readable filled state and 44px target.",
-      "html": "<button class=\"btn btn-primary\" type=\"button\">Save changes</button>",
-      "css": ".btn-primary { background: var(--accent); color: var(--accent-contrast); min-height: 44px; border-radius: var(--radius-md); }"
+      "html": "<button class=\"ds-primary-button\" type=\"button\">Save changes</button>",
+      "css": ".ds-primary-button { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border: 1px solid transparent; border-radius: var(--radius-md, 6px); background: var(--accent, light-dark(#1d4ed8, #93c5fd)); color: var(--accent-contrast, light-dark(#ffffff, #111827)); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; } .ds-primary-button:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-primary-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
     },
     {
       "name": "Discussion prose",
       "kind": "custom",
       "description": "A readable measure, clear paragraph spacing and underlined links.",
-      "html": "<div class=\"prose\"><p>Read the <a href=\"/guidelines\">community guidelines</a>.</p></div>",
-      "css": ".prose { font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65; max-inline-size: var(--measure-prose); } .prose a { text-decoration: underline; }"
+      "html": "<div class=\"ds-discussion-prose\"><p>Read the <a href=\"/discussions\">latest discussions</a>.</p></div>",
+      "css": ".ds-discussion-prose { font: var(--text-prose, 1.125rem)/1.65 var(--font-prose, sans-serif); max-inline-size: var(--measure-prose, 65ch); text-align: start; overflow-wrap: anywhere; } .ds-discussion-prose p { margin-block: 0 1em; } .ds-discussion-prose a { color: var(--accent, light-dark(#1d4ed8, #93c5fd)); text-decoration: underline; } .ds-discussion-prose a:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; }"
+    },
+    {
+      "name": "Primary tag on a discussion row",
+      "kind": "chip",
+      "description": "A semibold subject link with a bordered pill and rounded-square dot. On phones the link target extends beyond the pill.",
+      "html": "<a class=\"ds-primary-tag\" href=\"/tags/local-history\"><span class=\"ds-primary-tag-pill\"><span class=\"ds-primary-tag-dot\" aria-hidden=\"true\"></span><span>Local history</span></span></a>",
+      "css": ".ds-primary-tag { --ds-tag-ink: var(--tag-tone-blue-ink, light-dark(#1e40af, #bfdbfe)); --ds-tag-fill: var(--tag-tone-blue-fill, light-dark(#eff6ff, #1e3555)); --ds-tag-border: var(--tag-tone-blue-border, light-dark(#2563eb, #60a5fa)); display: inline-flex; align-items: center; max-inline-size: 100%; color: var(--ds-tag-ink); font: var(--weight-semibold, 600) max(var(--text-floor, .875rem), var(--text-meta, .875rem))/1.45 var(--font-meta, system-ui, sans-serif); text-decoration: none; overflow-wrap: anywhere; } .ds-primary-tag-pill { display: inline-flex; align-items: center; gap: var(--space-1, .25rem); min-inline-size: 0; padding: var(--tag-pill-inset, .125rem .5rem); border: 1px solid var(--ds-tag-border); border-radius: var(--radius-sm, 4px); background: var(--ds-tag-fill); } .ds-primary-tag-dot { flex: none; box-sizing: border-box; inline-size: var(--tag-dot-size, .75rem); block-size: var(--tag-dot-size, .75rem); border-radius: var(--tag-dot-radius, 3px); background: var(--ds-tag-ink); border: var(--tag-dot-stroke, 1.5px) solid var(--ds-tag-fill); } .ds-primary-tag:hover .ds-primary-tag-pill { border-color: var(--ds-tag-ink); text-decoration: underline; } .ds-primary-tag:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (max-width: 860px) { .ds-primary-tag { min-inline-size: var(--control-min-size, 44px); min-block-size: var(--control-min-size, 44px); } } @media (forced-colors: active) { .ds-primary-tag-pill { border-color: LinkText; background: Canvas; color: LinkText; } .ds-primary-tag-dot { background: Canvas; border: 2px solid currentColor; } }"
     }
   ],
   "narrative": {
