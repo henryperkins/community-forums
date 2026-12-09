@@ -18374,7 +18374,7 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 .reply-expand-disclosure[open] .reply-expand-close-label { display: inline-flex; }
 .reply-expand-head { padding: var(--space-3) var(--space-2); }
 .reply-expand-heading, .reply-expand-context { margin: 0; }
-.reply-expand-heading { font: var(--weight-bold) var(--text-heading, 1.5rem)/1.25 var(--font-heading); }
+.reply-expand-heading { font: var(--weight-bold) var(--text-heading, 1.5rem)/1.25 var(--font-display); }
 .reply-expand-context { margin-block-start: var(--space-1); color: var(--text-muted); }
 .reply-expand-disclosure[open] + #reply .composer-input { min-block-size: min(34vh, 16rem); }
 .has-js .reply-composer-stage:has(.reply-expand-disclosure[open]) {
@@ -18396,8 +18396,8 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 .composer-discussion-tools .composer-tool-panel[hidden] { display: none; }
 @media (min-width: 641px) {
     .composer-discussion-tools .composer-suggestion-popover:not([hidden]) {
-        position: fixed; inset: var(--composer-suggest-top) auto auto var(--composer-suggest-left);
-        max-block-size: var(--composer-suggest-max-height); margin: 0;
+        position: fixed; inset: var(--composer-suggest-top, auto) auto auto var(--composer-suggest-left, auto);
+        max-block-size: var(--composer-suggest-max-height, 50dvh); margin: 0;
     }
 }
 .reply-expand-disclosure[open] + #reply .composer-box { flex: none; }
@@ -18495,8 +18495,8 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
         --result-space: 0px;
         position: fixed;
         inset-inline: 0;
-        inset-block: var(--visual-viewport-top) auto;
-        block-size: var(--visual-viewport-height);
+        inset-block: var(--visual-viewport-top, 0px) auto;
+        block-size: var(--visual-viewport-height, 100dvh);
         display: flex; flex-direction: column;
         overflow: auto; overscroll-behavior: contain;
         padding: 0 var(--space-2) calc(var(--result-space) + var(--space-1));
@@ -18512,7 +18512,7 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
         max-block-size: none; overflow: visible;
     }
     html[data-compact-writing]:not([data-keyboard-open]) .thread-dock .reply-composer-stage:has(#reply.is-expanded):not(:has(.reply-expand-disclosure[open])) {
-        --reply-writing-height: var(--thread-dock-available-height, var(--visual-viewport-height));
+        --reply-writing-height: var(--thread-dock-available-height, var(--visual-viewport-height, 100dvh));
         inset-block: auto 0;
         block-size: var(--reply-writing-height);
     }
@@ -18532,8 +18532,8 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
     }
     html[data-compact-writing] .reply-composer-stage #reply.is-expanded :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) {
         min-block-size: calc(2lh + var(--space-2));
-        block-size: clamp(calc(2lh + var(--space-2)), calc(var(--visual-viewport-height) - 205px - var(--result-space)), 18rem);
-        max-block-size: clamp(calc(2lh + var(--space-2)), calc(var(--reply-writing-height, var(--visual-viewport-height)) - 205px - var(--result-space)), 18rem);
+        block-size: clamp(calc(2lh + var(--space-2)), calc(var(--visual-viewport-height, 100dvh) - 205px - var(--result-space)), 18rem);
+        max-block-size: clamp(calc(2lh + var(--space-2)), calc(var(--reply-writing-height, var(--visual-viewport-height, 100dvh)) - 205px - var(--result-space)), 18rem);
         padding: var(--space-1) var(--space-2); overflow-y: auto;
     }
     html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-actions-bar {

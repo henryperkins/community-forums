@@ -1,8 +1,8 @@
 {
-  "version": "12200a6845222f9d",
+  "version": "a37942be54ee8ca7",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-DCQOne0Q.css",
-    "app.css": "/assets/dist/app-style-BRgS63SO.css",
+    "app.css": "/assets/dist/app-style-D2hk8ZEO.css",
     "forum-theme.css": "/assets/dist/forum-theme-style-BGXeYAlX.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-daac2ff9f51bf07a.js",
@@ -14,7 +14,7 @@
   },
   "files": {
     "/assets/app.css": {
-      "sha256": "2cdfdd0e0bbcea0b478fdc464ebbc42452effcf083fabbe6be7bf6ff3a7aece2",
+      "sha256": "741b3778e02b5163ffd9ffecb37727d01df3247a47b5db1b70e9fc88c4cbbc4e",
       "immutable": false
     },
     "/assets/app.js": {
@@ -49,16 +49,16 @@
       "sha256": "dc745b8566bf897e57258f44c6b1e272ddb783e1be72859194b8ab496a4ade93",
       "immutable": true
     },
-    "/assets/dist/app-style-BRgS63SO.css": {
-      "sha256": "c1aa7309bffe9de985b8e6001e96937a084e81a33f91fe0b2ed2665075a9f4b7",
-      "immutable": true
-    },
     "/assets/dist/app-style-C1qz9gHi.css": {
       "sha256": "9560d475c12fa2169423bed047363f06ffc20d5666c447a0fe5d4d005c3c398e",
       "immutable": true
     },
     "/assets/dist/app-style-D-vA2g-T.css": {
       "sha256": "548ad69a1a9778996bdbc8fc2d38d143bba94d2d461df4741b7167ac0522bff5",
+      "immutable": true
+    },
+    "/assets/dist/app-style-D2hk8ZEO.css": {
+      "sha256": "ecf95f1d7bdb45d24d6f441e250f0502c8b621c2cf14e08f34fdc40aa9aee871",
       "immutable": true
     },
     "/assets/dist/composer-8496f56c174e0a14.js": {
@@ -148,10 +148,10 @@
   },
   "releases": [
     {
-      "version": "12200a6845222f9d",
+      "version": "a37942be54ee8ca7",
       "files": [
         "/assets/dist/app-daac2ff9f51bf07a.js",
-        "/assets/dist/app-style-BRgS63SO.css",
+        "/assets/dist/app-style-D2hk8ZEO.css",
         "/assets/dist/composer-c4417d6081f58cb4.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-DCQOne0Q.css",

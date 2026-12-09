@@ -38,7 +38,7 @@ The composer is the most-used surface in the product — every thread, reply, an
 
 **Principles**
 
-1. **One surface, learned once.** Whatever you can do in a reply, you can do when starting a thread or DMing someone. No "this box is different."
+1. **Shared writing controls.** Topics, replies, direct messages and ordinary corrections use the same Markdown editor. Each form exposes the actions available for its destination.
 2. **Rich for the eye, Markdown for the record.** Formatting appears live as you type; what's stored is portable Markdown (PRODUCT_DESIGN.md §9.5 render/sanitise pipeline).
 3. **Fast for keyboards, discoverable for mice.** Every action has a shortcut *and* a visible control; the toolbar shows active state.
 4. **Describe the recoverable copy.** The editor reports which store has confirmed the current draft. An ordinary correction lives in its tab until the member saves. A completed discussion write clears only the submitted snapshot whose fingerprint matches its receipt.
@@ -52,9 +52,8 @@ Each form mounts the shared composer with a context, a target, a submission acti
 
 | Aspect | New Thread | Reply | Message User (DM) |
 |---|---|---|---|
-| **The input box & all its features** | **Identical** | **Identical** | **Identical** |
-| Wrapper adds | A **Title** field above + **board picker** | Sticky-to-bottom; optional "replying to" / quote chip | **Recipient** (to whom) + conversation header |
-| Placeholder | "Start a new topic in #board…" | "Reply to {thread}…" / "Message #board…" | "Message @user…" |
+| Wrapper adds | Title and destination, with optional tags and identity | Inline reply, Expand and quotes from this thread | Recipient and conversation header |
+| New composition placeholder | “Open with the strongest version of your question…” | “Reply to this topic…” | “Message @recipient…” |
 | Submit target | `POST /threads` (creates thread; first post = OP) | `POST /t/{id}/reply` | `POST /messages` (new conversation) · `POST /messages/{conversationId}` (reply) |
 | On success | Navigate to the new thread | Full navigation (optimistic insert **deferred** — ADR 0020) | Full navigation (optimistic insert **deferred** — ADR 0020) |
 | Who can use it | Members (board `post_min_role`); guests see join-bar | Members who can reply. Guests see “Log in to reply” after the posts on writable topics | Members; gated by recipient's "Allow DMs" + block list (USER.md §4.7) |
@@ -126,11 +125,11 @@ Discussion writers group marks and blocks under **Format**. **Insert** offers Li
 
 ## 5. Keyboard Shortcuts
 
-Identical in all four contexts. `Cmd` on macOS = `Ctrl` on Windows/Linux.
+These shortcuts operate on the active editor. Use `Cmd` on macOS and `Ctrl` on Windows or Linux.
 
 | Action | Shortcut |
 |---|---|
-| **Send** | Desktop: `Enter` outside list, blockquote, and code contexts when Enter-to-send is enabled; `Cmd/Ctrl+Enter` always sends. |
+| **Send** | With desktop Enter-to-send enabled, `Enter` sends outside lists, blockquotes and code. `Cmd/Ctrl+Enter` requests submission under either preference. The active suggestion or dialog owns its keystroke, and every send checks validation and pending images. |
 | New line | `Shift+Enter`; touch soft-`Enter` remains a newline. |
 | Blur / cancel focus | `Esc` (with unsaved text, `Esc` blurs but the draft is kept; an explicit **Discard** is required to delete) |
 | Bold / Italic / Strikethrough | `Cmd/Ctrl+B` · `Cmd/Ctrl+I` · `Cmd/Ctrl+Shift+X` |
@@ -363,16 +362,16 @@ Avoid heavy block-document editors — **the composer is an input system, not a 
 
 ### 14.4 The payoff
 
-Because all four contexts share one component and one server pipeline, there is **one validation module, one sanitiser, one renderer, one test suite**. A feature added to the composer is automatically present, and consistent, everywhere.
+All four contexts share the Markdown renderer and editor. Each form keeps its own permissions, destination, validation and recovery rules.
 
 ## 15. Unified Feature-Surface Matrix
 
-The contract: the **input** is identical everywhere. ✓ = present and behaves the same.
+A check marks an available shared capability. Each mount also applies its own feature flags and permissions.
 
 | Feature | New Thread | Reply | DM | Edit |
 |---|:--:|:--:|:--:|:--:|
 | WYSIWYG/source-mode Markdown editing | ✓ | ✓ | ✓ | ✓ |
-| Full toolbar + active states | ✓ | ✓ | ✓ | ✓ |
+| Formatting controls and active states | Format and Insert | Format and Insert | DM toolbar | Format and Insert for ordinary edits |
 | All keyboard shortcuts | ✓ | ✓ | ✓ | ✓ |
 | @mentions / emoji | ✓ | ✓ | ✓ | ✓ |
 | Image upload / paste / drag | ✓ | ✓ | ✓ | ✓ |
@@ -381,9 +380,9 @@ The contract: the **input** is identical everywhere. ✓ = present and behaves t
 | Validation / limits / filters | ✓ | ✓ | ✓ | ✓ |
 | Optimistic send + rollback *(deferred — ADR 0020; shipped: full navigation)* | n/a (navigates) | ✓ (target) | ✓ (target) | ✓ (target) |
 | Accessibility surface | ✓ | ✓ | ✓ | ✓ |
-| **Wrapper differences (not the input)** | + Title + board picker | sticky; quote chip | + recipient | "Save changes" + edit window |
+| Form-specific controls | Title and destination | Expand and quote | Recipient | Save changes and conflict review |
 
-If a future feature can't be offered identically in all four, that's a signal to reconsider it — the unified surface is a deliberate constraint, not an accident.
+Discussion-specific controls belong to topic, reply and ordinary edit forms. Direct messages and wiki edits retain their own submission and recovery contracts.
 
 ## 16. Cross-Doc Deltas & Schema
 
