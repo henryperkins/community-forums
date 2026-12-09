@@ -126,7 +126,7 @@ final class AppIconSizePreferenceTest extends TestCase
         $topic = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body();
         self::assertStringContainsString('aria-label="Add a reaction"><svg class="icon icon-emoji-add"', $topic);
         self::assertStringContainsString('data-copy-post><svg class="icon icon-post-link"', $topic);
-        self::assertMatchesRegularExpression('~<button class="danger" type="submit"><svg class="icon icon-delete"[^>]*>.*?</svg>\s*<span>Delete(?: topic)?</span>~s', $topic);
+        self::assertMatchesRegularExpression('~<summary class="danger"><svg class="icon icon-delete"[^>]*>.*?</svg>\s*<span>Delete(?: topic)?</span>\s*</summary>~s', $topic);
 
         $settings = $this->get('/settings/appearance')->body();
         self::assertStringContainsString('data-settings-key="boards" href="/settings/boards"><svg class="icon icon-boards"', $settings);
