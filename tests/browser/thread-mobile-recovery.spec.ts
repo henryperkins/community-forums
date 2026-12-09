@@ -321,21 +321,39 @@ test('rich history cleanup preserves a newer draft in another tab after settling
   await expect(editor).toHaveText('');
   const sibling = await context.newPage();
   await sibling.goto(topic);
-  await sibling.locator('#reply .ProseMirror').fill('Newer sibling rich draft');
-  await page.goBack();
-  await expect(editor).toHaveText('').catch(async error=>{
-    const debug=await page.locator('#reply').evaluate((form:HTMLElement)=>({history:history.state,
-      key:form.querySelector<HTMLInputElement>('[name=idempotency_key]')?.value, textarea:form.querySelector('textarea')?.value,
-      editor:form.querySelector('.ProseMirror')?.textContent,displayed:(form as any)._rbLastDeviceWrite,cleared:(form as any)._rbCompletedDraftClear,
-      journal:JSON.parse(sessionStorage.getItem('rb-draft:pending-submits')||'[]')}));
-    await info.attach('settled-history-draft',{body:JSON.stringify(debug,null,2),contentType:'application/json'});
-    throw new Error(String(error)+'\n'+JSON.stringify(debug));
+  const newer = 'Newer sibling rich draft';
+  const localKey = 'rb-draft:elladan:' + replyPath;
+  const stateKey = 'rb-draft-state:elladan:' + replyPath;
+  let started!: () => void, release!: () => void;
+  const writing = new Promise<void>(resolve => { started = resolve; });
+  const resume = new Promise<void>(resolve => { release = resolve; });
+  await sibling.route('**' + draftPath, async route => {
+    if (route.request().method() === 'POST') { started(); await resume; }
+    await route.continue();
   });
-  // A live server-draft acknowledgement observes editor debounce/settlement too.
-  await expect(sibling.locator('#reply [data-composer-draft-message]')).toHaveText('Saved to your account');
+  await sibling.locator('#reply .ProseMirror').fill(newer);
+  await expect.poll(() => sibling.evaluate(k => localStorage.getItem(k), localKey)).toBe(newer);
+  const device = await sibling.evaluate(k => JSON.parse(localStorage.getItem(k)!), stateKey);
+  expect(device.body).toBe(newer);
+  await writing;
+  try {
+    await page.goBack();
+    await expect(editor).toHaveText('').catch(async error=>{
+      const debug=await page.locator('#reply').evaluate((form:HTMLElement)=>({history:history.state,
+        key:form.querySelector<HTMLInputElement>('[name=idempotency_key]')?.value, textarea:form.querySelector('textarea')?.value,
+        editor:form.querySelector('.ProseMirror')?.textContent,displayed:(form as any)._rbLastDeviceWrite,cleared:(form as any)._rbCompletedDraftClear,
+        journal:JSON.parse(sessionStorage.getItem('rb-draft:pending-submits')||'[]')}));
+      await info.attach('settled-history-draft',{body:JSON.stringify(debug,null,2),contentType:'application/json'});
+      throw new Error(String(error)+'\n'+JSON.stringify(debug));
+    });
+    const preserved = await sibling.evaluate(k => JSON.parse(localStorage.getItem(k)!), stateKey);
+    expect(preserved).toMatchObject({body:newer,device_write:device.device_write});
+  } finally { release(); }
+  await expect(sibling.locator('#reply [data-composer-draft-message]')).toHaveText('Saved to your account', {timeout:15000});
+  expect((await currentRemoteDraft(sibling))?.body).toBe(newer);
   await page.goto('/c/the-archive');
   await page.goto(topic);
-  await expect(editor).toHaveText('Newer sibling rich draft');
+  await expect(editor).toHaveText(newer);
   await sibling.close();
 });
 

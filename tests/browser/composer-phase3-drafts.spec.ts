@@ -171,8 +171,17 @@ for (const rich of [false,true]) test('delayed initial lookup keeps early clears
     if (route.request().method() === 'GET') { requested.release(); await get.wait; }
     await route.continue();
   });
-  if (rich) await page.route('**/assets/dist/wysiwyg-composer-*.js', async route => { await bundle.wait; await route.continue(); });
+  const entry = '**/assets/dist/wysiwyg-composer-*.js';
+  const entryRequested = rich ? page.waitForRequest(entry) : null;
+  if (rich) await page.route(entry, async route => {
+    const script = await route.fetch();
+    expect(script.status()).toBe(200);
+    expect(script.headers()['content-type']).toMatch(/javascript/);
+    await bundle.wait;
+    await route.fulfill({response:script});
+  });
   await page.reload({waitUntil:'domcontentloaded'});
+  if (entryRequested) await entryRequested;
   await expect(status(page)).toHaveText('Checking draft…');
   await title(page).fill('Transient');
   await title(page).fill('');
@@ -183,7 +192,7 @@ for (const rich of [false,true]) test('delayed initial lookup keeps early clears
   await expect(title(page)).toHaveValue('');
   await expect(form(page).locator('[name=is_anonymous]')).not.toBeChecked();
   await expect(body(page)).toHaveValue('Unchanged base body');
-  if (rich) await expect(form(page).locator('.ProseMirror')).toHaveText('Unchanged base body');
+  if (rich) await expect(form(page).locator('.ProseMirror')).toHaveText('Unchanged base body', {timeout:15000});
   const current = await row(page);
   expect(Number(current.revision)).toBe(Number(base.revision) + 1);
   expect(current.metadata.state.fields).toMatchObject({title:'',is_anonymous:false});
