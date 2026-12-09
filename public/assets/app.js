@@ -1166,9 +1166,95 @@
         disclosureOpeners.delete(disclosure);
     }
 
+    // Quote (thread-view audit D3) puts the quoted author's own words under
+    // their name: the reader's selection when it lies inside that post's body,
+    // otherwise the body without the passages it quotes from others, cut at a
+    // sentence or word boundary. Markdown is escaped only where Markdown would
+    // read it, so the plain editor shows no stray backslashes.
+    var QUOTE_EXCERPT_LIMIT = 200;
+    var quoteSelection = null;
+
     function escapeQuoteMarkdown(text) {
-        return text.replace(/[\\`*_[\]{}()#+\-.!<>|~]/g, '\\$&');
+        return text.replace(/[\\`*_[\]<~]/g, '\\$&');
     }
+
+    function escapeQuoteLine(text) {
+        var line = escapeQuoteMarkdown(text);
+        // What Markdown reads at the start of a line: a heading, a quote, a
+        // list item or a rule.
+        if (/^(#{1,6}|>|[-+]|\d{1,9}[.)])(\s|$)/.test(line) || /^([-=])\1{2,}$/.test(line)) {
+            line = line.replace(/^(\d{1,9})([.)])/, '$1\\$2').replace(/^([#>+=-])/, '\\$1');
+        }
+        return line;
+    }
+
+    function quoteParagraphs(root) {
+        // A copy without the passages this post quotes from others, with each
+        // block's end marked so paragraphs survive textContent.
+        var copy = root.cloneNode(true);
+        Array.prototype.forEach.call(copy.querySelectorAll('blockquote'), function (quoted) { quoted.remove(); });
+        Array.prototype.forEach.call(copy.querySelectorAll('br'), function (lineBreak) {
+            lineBreak.replaceWith(document.createTextNode(' '));
+        });
+        Array.prototype.forEach.call(copy.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, pre, tr, dt, dd'), function (block) {
+            block.appendChild(document.createTextNode('\n\n'));
+        });
+        return copy.textContent.split(/\n\s*\n/).map(function (part) {
+            return part.replace(/\s+/g, ' ').trim();
+        }).filter(Boolean);
+    }
+
+    function quoteExcerpt(paragraphs) {
+        var text = paragraphs.join('\n\n');
+        var characters = Array.from(text);
+        if (characters.length <= QUOTE_EXCERPT_LIMIT) { return text; }
+        var limit = characters.slice(0, QUOTE_EXCERPT_LIMIT).join('').length;
+        var ellipsisLimit = characters.slice(0, QUOTE_EXCERPT_LIMIT - 1).join('').length;
+        // The last sentence or paragraph that ends inside the budget, when it
+        // keeps a fair share of it; otherwise the last whole word.
+        var best = -1;
+        var ends = /[.!?\u2026]['"\u201d\u2019)\]]*(?=\s)|\n\n/g;
+        var match;
+        while ((match = ends.exec(text)) !== null && match.index < limit) {
+            var paragraphBreak = match[0] === '\n\n';
+            var end = paragraphBreak ? match.index : match.index + match[0].length;
+            if (end <= (paragraphBreak ? ellipsisLimit : limit)) { best = end; }
+        }
+        var cut;
+        if (best >= QUOTE_EXCERPT_LIMIT * 0.4) {
+            cut = text.slice(0, best).trim();
+            return /[.!?\u2026]['"\u201d\u2019)\]]*$/.test(cut) ? cut : cut + '\u2026';
+        }
+        var at = /\s/.test(text.charAt(ellipsisLimit))
+            ? ellipsisLimit
+            : text.slice(0, ellipsisLimit).search(/\s+\S*$/);
+        if (at <= 0) { at = ellipsisLimit; }
+        return text.slice(0, at).replace(/[\s,;:\u2014\u2013-]+$/, '') + '\u2026';
+    }
+
+    function quotedSelection(body) {
+        var selection = window.getSelection ? window.getSelection() : null;
+        if (selection && !selection.isCollapsed && selection.rangeCount) {
+            var live = selection.getRangeAt(0);
+            if (body.contains(live.commonAncestorContainer)) { return live; }
+        }
+        return quoteSelection && quoteSelection.body === body ? quoteSelection.range : null;
+    }
+
+    // Opening a post's menu, or pressing the pill's Quote, can clear the
+    // reader's selection before the click lands (a tap does), so note it first.
+    document.addEventListener('pointerdown', function (event) {
+        var target = event.target;
+        if (!target || !target.closest || !target.closest('[data-post-menu] > summary, .post-toolbar > [data-quote-post]')) { return; }
+        quoteSelection = null;
+        var selection = window.getSelection ? window.getSelection() : null;
+        if (!selection || selection.isCollapsed || !selection.rangeCount) { return; }
+        var range = selection.getRangeAt(0);
+        var container = range.commonAncestorContainer;
+        var element = container.nodeType === 1 ? container : container.parentElement;
+        var body = element && element.closest('.post-body');
+        if (body) { quoteSelection = { body: body, range: range.cloneRange() }; }
+    }, true);
 
     document.addEventListener('click', function (event) {
         var target = event.target;
@@ -1287,13 +1373,23 @@
             var textarea = root.querySelector('#reply textarea[name="body"]');
             if (post && textarea) {
                 var body = post.querySelector('.post-body');
-                var source = Array.from(body ? body.textContent.trim().replace(/\s+/g, ' ') : '');
-                var line = escapeQuoteMarkdown(source.slice(0, 120).join('')) + (source.length > 120 ? '…' : '');
+                var chosen = body && quotedSelection(body);
+                var selected = chosen && chosen.commonAncestorContainer;
+                var selectedElement = selected && (selected.nodeType === 1 ? selected : selected.parentElement);
+                // cloneContents may omit a blockquote that contains the entire range.
+                var excerpt = selectedElement && !selectedElement.closest('blockquote')
+                    ? quoteParagraphs(chosen.cloneContents()).join('\n\n') : '';
+                if (!excerpt && body) { excerpt = quoteExcerpt(quoteParagraphs(body)); }
+                quoteSelection = null;
                 var author = escapeQuoteMarkdown(post.getAttribute('data-quote-author') || 'this post');
+                var quoteLines = ['> [Quoted from ' + author + '](' + post.getAttribute('data-quote-url') + ')'];
+                excerpt.split('\n\n').forEach(function (paragraph) {
+                    if (paragraph) { quoteLines.push('>', '> ' + escapeQuoteLine(paragraph)); }
+                });
                 var replyForm = textarea.closest('form.composer');
                 var adapter = replyForm && replyForm._rbComposerAdapter;
                 var existing = adapter && typeof adapter.getMarkdown === 'function' ? adapter.getMarkdown() : textarea.value;
-                var markdown = (existing ? '\n\n' : '') + '> [Quoted from ' + author + '](' + post.getAttribute('data-quote-url') + ')\n>\n> ' + line + '\n\n';
+                var markdown = (existing ? '\n\n' : '') + quoteLines.join('\n') + '\n\n';
                 closePostMenu(clickedMenu, false);
                 if (adapter && typeof adapter.insertMarkdown === 'function') {
                     adapter.insertMarkdown(markdown);

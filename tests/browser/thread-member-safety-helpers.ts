@@ -17,6 +17,8 @@ const OUT = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence
 const database = process.env.DB_DATABASE ?? 'retroboards_e2e';
 
 export type Safety = {
+  /** The shared thread-view fixture topic ("Where should ratified decisions live…"). */
+  study: string;
   ledger: string;
   ledger_id: number;
   elladan_posts: number[];
@@ -26,11 +28,12 @@ export type Safety = {
   last_word_post: number;
 };
 
-/** Reseeds the shared thread-view fixture and the member-safety topics; returns the latter's ids. */
+/** Reseeds the shared thread-view fixture and the member-safety topics; returns their paths and ids. */
 export function seed(): Safety {
   const env = { ...process.env, DB_DATABASE: database };
-  execFileSync('php', ['tests/browser/thread-view-fixture.php'], { cwd: repoRoot, env });
-  return JSON.parse(execFileSync('php', ['tests/browser/thread-member-safety-fixture.php'], { cwd: repoRoot, env }).toString().trim()) as Safety;
+  const study = execFileSync('php', ['tests/browser/thread-view-fixture.php'], { cwd: repoRoot, env }).toString().trim();
+  const safety = JSON.parse(execFileSync('php', ['tests/browser/thread-member-safety-fixture.php'], { cwd: repoRoot, env }).toString().trim());
+  return { study, ...safety } as Safety;
 }
 
 /** The browser seed pins the WYSIWYG composer off; production has it on. */

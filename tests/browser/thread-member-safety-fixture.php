@@ -18,8 +18,8 @@ declare(strict_types=1);
  *     ending in Elladan's one-line reply. That reply stands directly above the
  *     sticky reply box, so its menu runs down into the box.
  *
- * Idempotent: every run deletes and recreates every topic's posts and Elladan's
- * read state. Run after tests/browser/prepare.sh against the same database:
+ * Idempotent: every run deletes and recreates every topic's posts, Elladan's
+ * read state and his server drafts. Run after tests/browser/prepare.sh against the same database:
  *
  *   DB_DATABASE=retroboards_e2e php tests/browser/thread-member-safety-fixture.php
  *
@@ -83,6 +83,9 @@ foreach ($people as $username => $display) {
 }
 // The member's page size is a stored preference; the audit's pages assume 20.
 $db->run('DELETE FROM user_preferences WHERE user_id = ?', [$userIds['elladan']]);
+// Server drafts survive a new browser context: a quote or a discard left by one
+// test would otherwise reappear in the next test's reply box.
+$db->run('DELETE FROM server_drafts WHERE user_id = ?', [$userIds['elladan']]);
 
 $catId = $upsert($db, 'categories', ['name' => 'The Commons'], ['position' => 10]);
 $boardId = $upsert($db, 'boards', ['slug' => 'the-archive'], [
