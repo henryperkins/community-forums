@@ -255,6 +255,11 @@ for (const rich of [false, true]) {
     await expect(status).toContainText('Draft discarded');
     expect(await reply.localBody()).toBe(body);
     expect(await reply.serverBody()).toBe(body);
+    // Undo holds the countdown while it has focus, so only the preview's
+    // 350 ms render runs. The capture shows the cleared preview a member sees.
+    await page.clock.fastForward(400);
+    await expect(reply.undo).toBeFocused();
+    await expect(reply.form.locator('.composer-preview')).not.toContainText(body);
     await shot(page, info, `d2-discard-undo-${mode}`);
 
     await reply.undo.click();
