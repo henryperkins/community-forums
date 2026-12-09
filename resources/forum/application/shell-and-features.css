@@ -12086,6 +12086,9 @@ body.thread-restructure-open { overflow: hidden; }
     color: var(--text-muted);
 }
 .post-toolbar-button[hidden] { display: none; }
+/* An open menu belongs above the next post's resting toolbar, which comes later
+   in the stream and would otherwise paint over the popover. */
+.post-toolbar:has(.post-menu[open]) { z-index: 31; }
 .post-menu { position: relative; }
 .post-menu-pop {
     position: absolute;
@@ -12114,7 +12117,8 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-pop > form > button,
 .post-menu-touch > button,
 .post-menu-touch > form > button,
-.post-menu-reaction-picker > summary {
+.post-menu-reaction-picker > summary,
+.post-delete-confirm > summary {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -12142,7 +12146,9 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-touch > form > button:hover,
 .post-menu-touch > form > button:focus-visible,
 .post-menu-reaction-picker > summary:hover,
-.post-menu-reaction-picker > summary:focus-visible {
+.post-menu-reaction-picker > summary:focus-visible,
+.post-delete-confirm > summary:hover,
+.post-delete-confirm > summary:focus-visible {
     background: var(--surface-sunken);
     color: var(--text-strong);
     text-decoration: none;
@@ -12155,8 +12161,36 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-touch > button[hidden],
 .post-menu-touch > form > button[hidden] { display: none; }
 .post-menu-pop .icon { flex: 0 0 auto; color: var(--text-muted); }
-.post-menu-pop .danger,
-.post-menu-pop .danger .icon { color: var(--danger); }
+.post-menu-pop .danger:not(.btn),
+.post-menu-pop .danger:not(.btn) .icon { color: var(--danger); }
+/* Delete asks first (D1): a separator, then a native disclosure whose panel
+   states the consequence and carries the only delete form. */
+.post-delete-confirm {
+    margin-block-start: var(--space-1);
+    padding-block-start: var(--space-1);
+    border-block-start: 1px solid var(--border-hair);
+}
+.post-delete-confirm > summary { list-style: none; }
+/* The question and both buttons read on one measure rather than in the
+   188px column the menu's own rows need. */
+.post-menu-pop:has(> .post-delete-confirm[open]) { min-inline-size: min(18rem, calc(100vw - 2 * var(--space-3))); }
+.post-delete-confirm > summary::-webkit-details-marker { display: none; }
+.post-delete-panel {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: 16rem;
+    padding: var(--space-1) 10px var(--space-2);
+}
+.post-delete-question {
+    margin: 0;
+    color: var(--text-body);
+    font-size: max(var(--text-floor), var(--text-sm));
+    line-height: 1.45;
+}
+.post-delete-question strong { color: var(--text-strong); }
+.post-delete-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.post-delete-actions .btn { margin: 0; }
+.post-delete-actions [data-post-delete-keep][hidden] { display: none; }
 .post-menu-note {
     padding: var(--space-1) var(--space-2);
     margin: 0;

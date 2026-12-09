@@ -524,7 +524,7 @@ final class AppPhase4GateATest extends TestCase
         self::assertSame(1, (int) $this->db->fetchValue('SELECT reputation FROM users WHERE id = ?', [(int) $author['id']]));
 
         $this->actingAs($author);
-        $this->post('/posts/' . $replyId . '/delete');
+        $this->post('/posts/' . $replyId . '/delete', ['confirm' => '1']);
         self::assertSame(0, (int) $this->db->fetchValue('SELECT reputation FROM users WHERE id = ?', [(int) $author['id']]));
         self::assertSame(1, (int) $this->db->fetchValue(
             'SELECT COUNT(*) FROM reputation_events WHERE source_id = ? AND source_type = \'reaction\' AND reversed_at IS NOT NULL',

@@ -32,6 +32,10 @@ const rateLimitPath = process.env.RATELIMIT_PATH ?? path.join(repoRoot, 'storage
 const packagesPath = process.env.PACKAGES_STORAGE_PATH ?? path.join(repoRoot, 'storage', 'packages-e2e');
 const skipWebServer = process.env.E2E_SKIP_WEBSERVER === '1';
 const browserChannel = process.env.E2E_BROWSER_CHANNEL?.trim() || undefined;
+// Opt-in OS colour scheme for a whole run (RB_COLOR_SCHEME=dark). Members on the
+// default `system` theme follow it, so one run covers the dark register.
+const colorScheme = process.env.RB_COLOR_SCHEME === 'dark' ? 'dark' as const
+  : process.env.RB_COLOR_SCHEME === 'light' ? 'light' as const : undefined;
 const appKey = process.env.APP_KEY?.trim() || '0000000000000000000000000000000000000000000000000000000000000000';
 const openAiApiKey = process.env.OPENAI_API_KEY?.trim() || 'browser-thread-intelligence-dummy-credential';
 
@@ -54,6 +58,7 @@ export default defineConfig({
   use: {
     baseURL,
     channel: browserChannel,
+    colorScheme,
     // The spec writes its own named screenshots; disable Playwright's automatic ones.
     screenshot: 'off',
     trace: 'off',

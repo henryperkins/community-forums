@@ -971,7 +971,7 @@
                     openers[0].focus();
                 }
             }
-            var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-thread-restructure-open], [data-thread-restructure-close]');
+            var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-post-delete-keep], [data-thread-restructure-open], [data-thread-restructure-close]');
             for (var j = 0; j < enhancedOnly.length; j++) { enhancedOnly[j].hidden = false; }
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 var copyLabels = root.querySelectorAll('[data-post-copy-label]');
@@ -1148,6 +1148,16 @@
         var clickedMenu = target.closest('[data-post-menu]');
         closePostMenus(clickedMenu);
 
+        // Keep it cancels a delete: the confirmation and its menu close, and
+        // focus goes back to the menu's own button (D1).
+        var keep = target.closest('[data-post-delete-keep]');
+        if (keep) {
+            var keepConfirm = keep.closest('[data-post-delete]');
+            if (keepConfirm) { keepConfirm.open = false; }
+            closePostMenu(clickedMenu, true);
+            return;
+        }
+
         var copy = target.closest('[data-copy-post], [data-copy-link]');
         if (copy && navigator.clipboard && navigator.clipboard.writeText) {
             event.preventDefault();
@@ -1273,6 +1283,13 @@
         if (opened.matches && opened.matches('[data-post-menu]:not([open])')) {
             var reactions = opened.querySelector('.post-menu-reaction-picker');
             if (reactions) { reactions.open = false; }
+            // A menu that closes for any reason forgets a half-made delete.
+            var pendingDelete = opened.querySelector('[data-post-delete]');
+            if (pendingDelete) { pendingDelete.open = false; }
+        }
+        if (opened.matches && opened.matches('[data-post-delete][open]')) {
+            var deletePanel = opened.querySelector('.post-delete-panel');
+            if (deletePanel) { deletePanel.scrollIntoView({ block: 'nearest' }); }
         }
         var pendingDisclosure = disclosureFocus.get(opened);
         if (pendingDisclosure) {

@@ -71,10 +71,21 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                     <p class="post-menu-note"><?= $e($editBlock) ?></p>
                 <?php endif; ?>
                 <?php if ($deleteBlock === null): ?>
-                    <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete">
-                        <?= $this->csrfField() ?>
-                        <button class="danger" type="submit"><?= $this->partial('partials/icon', ['name' => 'delete']) ?><span><?= $opRemoval ? 'Delete topic' : 'Delete' ?></span></button>
-                    </form>
+                    <?php // Deleting cannot be undone, so it asks first (WCAG 2.2 SC 3.3.4).
+                          // A native disclosure is the two-step without JavaScript; with it,
+                          // Keep it and Escape close the menu and return focus to ⋯. The
+                          // submit carries confirm=1, which PostingService requires. ?>
+                    <details class="post-delete-confirm" data-post-delete>
+                        <summary class="danger"><?= $this->partial('partials/icon', ['name' => 'delete']) ?><span><?= $opRemoval ? 'Delete topic' : 'Delete' ?></span></summary>
+                        <div class="post-delete-panel">
+                            <p class="post-delete-question"><strong><?= $opRemoval ? 'Delete this topic?' : 'Delete this reply?' ?></strong> You can’t undo this.</p>
+                            <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete" class="post-delete-actions">
+                                <?= $this->csrfField() ?>
+                                <button class="btn btn-small danger" type="submit" name="confirm" value="1"><?= $opRemoval ? 'Delete topic' : 'Delete reply' ?></button>
+                                <button class="btn btn-small btn-secondary" type="button" data-post-delete-keep hidden>Keep it</button>
+                            </form>
+                        </div>
+                    </details>
                 <?php elseif ($deleteBlock !== $editBlock): ?>
                     <p class="post-menu-note"><?= $e($deleteBlock) ?></p>
                 <?php endif; ?>

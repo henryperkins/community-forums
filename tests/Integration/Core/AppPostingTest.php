@@ -125,7 +125,7 @@ final class AppPostingTest extends TestCase
 
         $this->actingAs($replier);
         $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
-        $response = $this->post('/posts/' . $reply . '/delete');
+        $response = $this->post('/posts/' . $reply . '/delete', ['confirm' => '1']);
         $this->assertRedirectContains($response, '/t/');
 
         $post = $this->posts()->find($reply);
@@ -136,6 +136,83 @@ final class AppPostingTest extends TestCase
 
         // Deleted post is hidden from the thread view.
         $this->assertDontSeeText($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']), 'zzz-reply-marker-xyz');
+    }
+
+    /**
+     * WCAG 2.2 SC 3.3.4: deleting your own post is checked before it happens.
+     * The menu's "Delete reply" button carries confirm=1; a POST without it —
+     * a stale one-click form, or a crafted request — deletes nothing.
+     */
+    public function test_owner_delete_without_confirmation_changes_nothing(): void
+    {
+        $thread = $this->makeThread($this->board, $this->author, 'Topic', 'OP');
+        $replier = $this->makeUser(['username' => 'unconfirmed']);
+        $reply = $this->posting()->reply($this->userEntity($replier), $thread['thread_id'], ['body' => 'still here']);
+
+        $this->actingAs($replier);
+        $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
+        $response = $this->post('/posts/' . $reply . '/delete');
+
+        $this->assertRedirectContains($response, '#p' . $reply);
+        self::assertSame(0, (int) $this->posts()->find($reply)['is_deleted']);
+        self::assertSame(1, (int) $this->threads()->find($thread['thread_id'])['reply_count']);
+        $this->assertSeeText($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']), 'Nothing was deleted.');
+    }
+
+    /**
+     * D8: a member deleting their reply on page 3 lands back on page 3, where
+     * the post was, with a focusable "Reply deleted." in the scoped feedback
+     * slot that now stands in the post's place.
+     */
+    public function test_owner_delete_returns_to_the_page_that_held_the_reply(): void
+    {
+        $thread = $this->makeThread($this->board, $this->author, 'A long topic', 'OP');
+        $replier = $this->makeUser(['username' => 'pagethree']);
+        $filler = $this->makeUser(['username' => 'filler']);
+        $ids = [];
+        for ($n = 1; $n <= 45; $n++) {
+            $ids[$n] = $this->posting()->reply($this->userEntity($n === 42 ? $replier : $filler), $thread['thread_id'], ['body' => 'reply number ' . $n]);
+        }
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+
+        $this->actingAs($replier);
+        $this->get($topic, ['page' => 3]);
+        $response = $this->post('/posts/' . $ids[42] . '/delete', ['confirm' => '1']);
+
+        $this->assertRedirect($response, $topic . '?page=3#post-delete-feedback');
+        self::assertSame(1, (int) $this->posts()->find($ids[42])['is_deleted']);
+        $landing = $this->get($topic, ['page' => 3])->body();
+        self::assertMatchesRegularExpression(
+            '~<div class="flash" role="status" id="post-delete-feedback" data-thread-feedback tabindex="-1" autofocus>Reply deleted\.</div>\s*<article[^>]+id="p' . $ids[43] . '"~',
+            $landing,
+            'the feedback stands where the deleted reply was, right before the reply that took its place',
+        );
+        self::assertSame(1, substr_count($landing, 'Reply deleted.'), 'the message is shown once, in its scoped slot');
+    }
+
+    public function test_deleting_the_only_reply_on_the_last_page_lands_on_the_new_last_page(): void
+    {
+        $thread = $this->makeThread($this->board, $this->author, 'Twenty-one posts', 'OP');
+        $replier = $this->makeUser(['username' => 'lastpage']);
+        $filler = $this->makeUser(['username' => 'filler2']);
+        $last = 0;
+        for ($n = 1; $n <= 20; $n++) {
+            $last = $this->posting()->reply($this->userEntity($n === 20 ? $replier : $filler), $thread['thread_id'], ['body' => 'reply number ' . $n]);
+        }
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+
+        $this->actingAs($replier);
+        $this->get($topic, ['page' => 2]);
+        $response = $this->post('/posts/' . $last . '/delete', ['confirm' => '1']);
+
+        // Page 2 held only this reply and no longer exists.
+        $this->assertRedirect($response, $topic . '#post-delete-feedback');
+        $landing = $this->get($topic)->body();
+        self::assertMatchesRegularExpression(
+            '~</article>\s*(?:<div class="post-day-divider"[^>]*>.*?</div>\s*)?<div class="flash" role="status" id="post-delete-feedback" data-thread-feedback tabindex="-1" autofocus>Reply deleted\.</div>\s*</div>~s',
+            $landing,
+            'the feedback closes the stream when the deleted reply was the last post',
+        );
     }
 
     public function test_xss_payload_in_post_is_sanitised_on_render(): void

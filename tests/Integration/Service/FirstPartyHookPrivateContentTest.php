@@ -272,7 +272,7 @@ final class FirstPartyHookPrivateContentTest extends TestCase
         $replyId = $this->latestPostId((int) $thread['thread_id']);
 
         $this->actingAs($replier);
-        $this->assertRedirectContains($this->post('/posts/' . $replyId . '/delete'), '/t/');
+        $this->assertRedirectContains($this->post('/posts/' . $replyId . '/delete', ['confirm' => '1']), '/t/');
 
         $data = json_decode($this->payloads($deleteHook, 'post.deleted')[0], true)['data'];
         self::assertNull($data['author_id']);

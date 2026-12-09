@@ -492,9 +492,15 @@ final class PostingService
      * Owner self-delete (no audit log — that is the moderation path). Returns
      * the post row for the controller's redirect.
      *
+     * $confirmed is the member's explicit second step (WCAG 2.2 SC 3.3.4): the
+     * post menu's Delete opens a confirmation whose submit carries it. Without
+     * it nothing is deleted, so a stale one-click form or a crafted request
+     * cannot remove a post. It is checked after every refusal that would stand
+     * anyway, so an unconfirmed request never hides the real reason.
+     *
      * @return array<string,mixed>
      */
-    public function deleteOwnPost(User $user, int $postId): array
+    public function deleteOwnPost(User $user, int $postId, bool $confirmed): array
     {
         $this->writeGate->assertCanWrite($user);
 
@@ -515,12 +521,18 @@ final class PostingService
         // not the OP). Allowed only while the opener is the sole participant, so
         // it can never erase another member's replies; once others have joined,
         // refuse and point them at a moderator who can remove the topic.
+        if ((int) $post['is_op'] === 1
+            && $this->posts->hasOtherParticipants((int) $post['thread_id'], (int) $post['user_id'])) {
+            throw new ValidationException([
+                'post' => 'You can’t delete the opening post once others have replied. Ask a moderator to remove the topic.',
+            ]);
+        }
+        if (!$confirmed) {
+            throw new ValidationException([
+                'confirm' => 'Nothing was deleted. Choose Delete in the post’s menu, then confirm.',
+            ]);
+        }
         if ((int) $post['is_op'] === 1) {
-            if ($this->posts->hasOtherParticipants((int) $post['thread_id'], (int) $post['user_id'])) {
-                throw new ValidationException([
-                    'post' => 'You can’t delete the opening post once others have replied. Ask a moderator to remove the topic.',
-                ]);
-            }
             $this->purgeThread((int) $post['thread_id'], (int) $post['board_id'], (int) $post['user_id']);
             return $post + ['topic_retracted' => true];
         }

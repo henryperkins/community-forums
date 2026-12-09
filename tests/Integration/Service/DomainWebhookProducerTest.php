@@ -58,7 +58,7 @@ final class DomainWebhookProducerTest extends TestCase
         $deleteHook = $this->registerEndpoint(['post.deleted']);
         $deleteId = $this->replyOverHttp($replier, (int) $thread['id'], 'Delete body should not ship');
         $this->actingAs($replier);
-        $this->assertRedirectContains($this->post('/posts/' . $deleteId . '/delete'), '/t/');
+        $this->assertRedirectContains($this->post('/posts/' . $deleteId . '/delete', ['confirm' => '1']), '/t/');
         $deletePayload = $this->assertOneDelivery($deleteHook, 'post.deleted', ['Delete body should not ship']);
         self::assertStringStartsWith('post:' . $deleteId . ':deleted:', $deletePayload['id']);
 

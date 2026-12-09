@@ -85,7 +85,7 @@ final class AppThreadViewStudyTest extends TestCase
         $posting = $this->posting();
         $writer = $this->userEntity($author);
         $deletedId = $posting->reply($writer, $id, ['body' => 'A reply later removed.']);
-        $posting->deleteOwnPost($writer, $deletedId);
+        $posting->deleteOwnPost($writer, $deletedId, true);
         for ($i = 0; $i < 18; ++$i) {
             $posting->reply($writer, $id, ['body' => 'Visible reply ' . $i]);
         }
@@ -607,6 +607,51 @@ final class AppThreadViewStudyTest extends TestCase
         self::assertStringContainsString('class="composer-send-word">Reply</span>', $html);
         self::assertDoesNotMatchRegularExpression(
             '#<form method="post" action="/t/' . $thread['thread_id'] . '/unaccept"><input[^>]*><button class="linkbtn" type="submit">Clear accepted answer</button></form>#',
+            $html,
+        );
+    }
+
+    /**
+     * D1: Delete in the post menu is a native two-step disclosure. Its only
+     * form sits inside the disclosure, and the submit names what it removes.
+     */
+    public function test_own_reply_delete_asks_before_its_form_is_reachable(): void
+    {
+        $author = $this->makeUser(['username' => 'study_delete_author']);
+        $replier = $this->makeUser(['username' => 'study_delete_replier']);
+        $board = $this->makeBoard($this->makeCategory('Study Delete'));
+        $thread = $this->makeThread($board, $author, 'A reply worth keeping', 'Opening record.');
+        $replyId = $this->posting()->reply($this->userEntity($replier), $thread['thread_id'], ['body' => 'Second thoughts.']);
+
+        $this->actingAs($replier);
+        $html = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body();
+
+        self::assertSame(1, substr_count($html, 'action="/posts/' . $replyId . '/delete"'), 'one delete form, and no one-click copy');
+        self::assertMatchesRegularExpression(
+            '~<details class="post-delete-confirm" data-post-delete>\s*<summary class="danger">.*?<span>Delete</span></summary>\s*'
+            . '<div class="post-delete-panel">\s*<p class="post-delete-question"><strong>Delete this reply\?</strong> You can’t undo this\.</p>\s*'
+            . '<form method="post" action="/posts/' . $replyId . '/delete" class="post-delete-actions">.*?'
+            . '<button class="btn btn-small danger" type="submit" name="confirm" value="1">Delete reply</button>\s*'
+            . '<button class="btn btn-small btn-secondary" type="button" data-post-delete-keep hidden>Keep it</button>~s',
+            $html,
+        );
+    }
+
+    public function test_own_unanswered_topic_delete_names_the_topic(): void
+    {
+        $author = $this->makeUser(['username' => 'study_delete_topic']);
+        $board = $this->makeBoard($this->makeCategory('Study Delete Topic'));
+        $thread = $this->makeThread($board, $author, 'Nobody has answered', 'Opening record.');
+        $opId = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND is_op = 1', [$thread['thread_id']]);
+
+        $this->actingAs($author);
+        $html = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body();
+
+        self::assertMatchesRegularExpression(
+            '~<summary class="danger">.*?<span>Delete topic</span></summary>\s*<div class="post-delete-panel">\s*'
+            . '<p class="post-delete-question"><strong>Delete this topic\?</strong> You can’t undo this\.</p>\s*'
+            . '<form method="post" action="/posts/' . $opId . '/delete" class="post-delete-actions">.*?'
+            . 'type="submit" name="confirm" value="1">Delete topic</button>~s',
             $html,
         );
     }

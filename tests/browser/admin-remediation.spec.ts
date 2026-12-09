@@ -597,6 +597,8 @@ test('board delete previews the authoritative count including hidden content', a
   const post = page.locator('article[data-post]').first();
   await post.hover();
   await post.locator('details.post-menu > summary').click();
+  // Delete asks first: open the confirmation, then confirm.
+  await post.locator('[data-post-delete] > summary').click();
   await post.locator('form[action$="/delete"] button[type="submit"]').click();
   await expect(page.getByRole('status')).toContainText('deleted');
 

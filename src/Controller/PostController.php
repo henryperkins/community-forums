@@ -186,18 +186,38 @@ final class PostController extends Controller
         $threadUrl = $this->threadUrl($post);
 
         if ($user->owns((int) $post['user_id'])) {
+            $threadId = (int) $post['thread_id'];
+            $includeDeleted = in_array(true, $this->postModerationPermissions($user, (int) $post['board_id']), true);
+            $posts = $this->container->get(PostRepository::class);
+            $perPage = $this->container->get(PreferenceService::class)->postsPerPage($user->id());
+            // Where the reply stands before it goes: its page, and the post that
+            // will take its place once it is gone.
+            $page = $posts->pageOfPost($threadId, $postId, $perPage, $includeDeleted);
+            $next = $posts->nextInStream($threadId, $postId, $includeDeleted);
             try {
-                $result = $this->container->get(PostingService::class)->deleteOwnPost($user, $postId);
+                $result = $this->container->get(PostingService::class)
+                    ->deleteOwnPost($user, $postId, $request->post('confirm') === '1');
             } catch (ValidationException $e) {
-                // Refusing to delete the opening post of a topic others have joined.
-                return $this->redirectWithFlash($threadUrl . '#p' . $postId, $e->first());
+                // Unconfirmed, or the opening post of a topic others have joined:
+                // nothing changed, so say so beside the post itself.
+                $url = $this->postLocation($threadId, (string) $post['thread_slug'], $postId, [], $includeDeleted);
+                return $this->redirectWithFlash($url, $e->first(), 'post-feedback-' . $postId, true);
             }
             // Deleting the opening post retracts the whole topic — send the author
             // back to the board rather than to a now-removed thread.
             if (!empty($result['topic_retracted'])) {
                 return $this->redirectWithFlash('/c/' . $post['board_slug'], 'Your topic was deleted.');
             }
-            return $this->redirectWithFlash($threadUrl, 'Your post was deleted.');
+            // Back to the page that held the reply — or the last page, when it
+            // was the only post on a page that no longer exists — with the
+            // feedback standing where the reply was (D8).
+            $pages = max(1, (int) ceil($posts->countByThread($threadId, $includeDeleted) / $perPage));
+            $page = min($page, $pages);
+            return $this->redirectWithFlash(
+                $threadUrl . ($page > 1 ? '?page=' . $page : '') . '#post-delete-feedback',
+                'Reply deleted.',
+                $next !== null ? 'post-gap-' . $next : 'post-gap-end',
+            );
         }
 
         $moderation = $this->container->get(ModerationService::class);

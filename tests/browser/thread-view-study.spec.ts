@@ -208,7 +208,9 @@ async function deleteOwnedRepliesWithText(page: Page, text: string): Promise<voi
     if (!(await menu.evaluate((element) => (element as HTMLDetailsElement).open))) {
       await menu.locator(':scope > summary').click();
     }
-    await menu.locator('form[action$="/delete"] button').click();
+    // Delete asks first (D1): open the confirmation, then confirm.
+    await menu.locator('[data-post-delete] > summary').click();
+    await menu.getByRole('button', { name: 'Delete reply' }).click();
     await expect(page.locator('[data-thread-study]')).toBeVisible();
   }
   throw new Error(`Could not clean every browser-evidence reply matching ${JSON.stringify(text)}`);

@@ -8,6 +8,7 @@ Plans in this index are frozen design/implementation records, not a live task bo
 
 | Date | Document | Title | Spec merged in |
 |---|---|---|:--:|
+| 2026-12-08 | [Thread view Stage 1 defects](plans/2026-12-08-thread-view-stage-1-defects.md) | Safety and correctness fixes D1–D10 from the member thread-view audit | Audit supplied to the session (not committed) |
 | 2026-12-08 | [Release 4 and phone composer merge](plans/2026-12-08-merge-release-4-and-phone-composer.md) | Combined verification and publication through PR #102 | [Release 4 scope](specs/2026-12-07-release-4-discovery-and-css-modernization.md) · [Composer](../../COMPOSER.md#13-responsive--mobile) |
 | 2026-12-07 | [Release 4 discovery and CSS modernization](specs/2026-12-07-release-4-discovery-and-css-modernization.md) | Phone discovery on Boards and Discussions, and Forum stylesheet ownership | [ADR 0066](../adr/0066-release-4-discovery-and-css-ownership.md) · [Candidate evidence](../evidence/release-4-discovery/README.md) |
 | 2026-12-07 | [Tag taxonomy and visual hierarchy](specs/2026-12-07-tag-taxonomy-and-visual-hierarchy.md) | Primary tag curation and the optional public home | [ADR 0065](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Drop 1](../evidence/tag-taxonomy-r4/README.md) · [Drop 2](../evidence/public-home/README.md) |

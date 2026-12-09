@@ -223,6 +223,28 @@ final class PostRepository
      * too). Lets a failed inline edit re-render the page that actually contains
      * the post. Returns 1 when the post is missing/hidden.
      */
+    /**
+     * The post that follows $postId in its topic's reading stream (oldest
+     * first, the order pageOfPost() ranks by), or null when $postId is last.
+     * Held posts never count; deleted ones only in the staff stream.
+     */
+    public function nextInStream(int $threadId, int $postId, bool $includeDeleted = false): ?int
+    {
+        $deletedClause = $includeDeleted ? '' : ' AND following.is_deleted = 0';
+        $next = $this->db->fetchValue(
+            'SELECT following.id FROM posts following
+             JOIN posts target ON target.id = ? AND target.thread_id = following.thread_id
+             WHERE following.thread_id = ?' . $deletedClause . '
+               AND following.is_pending = 0
+               AND (following.created_at > target.created_at
+                    OR (following.created_at = target.created_at AND following.id > target.id))
+             ORDER BY following.created_at ASC, following.id ASC
+             LIMIT 1',
+            [$postId, $threadId],
+        );
+        return $next === false || $next === null ? null : (int) $next;
+    }
+
     public function pageOfPost(int $threadId, int $postId, int $perPage, bool $includeDeleted = false): int
     {
         return $this->pagesOfPosts($threadId, [$postId], $perPage, $includeDeleted)[$postId];

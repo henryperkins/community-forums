@@ -275,6 +275,9 @@ $this->start('subheader_leading');
                 $prevAnon = $thisAnon;
                 $prevAt = $thisAt;
                 ?>
+                <?php // A reply deleted from this page leaves its feedback where it stood:
+                      // before the post that took its place (PostController::delete). ?>
+                <?php if (($flash_target ?? null) === 'post-gap-' . (int) $p['id']): ?><?= $this->partial('partials/flash', ['flash_at' => 'post-gap-' . (int) $p['id'], 'flash_id' => 'post-delete-feedback']) ?><?php endif; ?>
                 <?= $this->partial('partials/post', [
                     'p' => $p,
                     'grouped' => $grouped,
@@ -314,6 +317,7 @@ $this->start('subheader_leading');
                 ]) ?>
                 <?php if ((int) $p['is_op'] === 1): ?><?= $afterOpeningPost ?><?php $afterOpeningPost = ''; endif; ?>
             <?php endforeach; ?>
+            <?php if (($flash_target ?? null) === 'post-gap-end'): ?><?= $this->partial('partials/flash', ['flash_at' => 'post-gap-end', 'flash_id' => 'post-delete-feedback']) ?><?php endif; ?>
         </div>
         <?php /* Enhanced reaction failures write here: a live region inserted
                  together with its message is often never announced. */ ?>
