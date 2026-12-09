@@ -450,6 +450,60 @@ for (const rich of [false, true]) {
   });
 }
 
+test('T08 Source Undo and Redo preserve a newer edit in the title', async ({ page }) => {
+  const { form, input, title, send } = await topic(page, false);
+  const subject = 'Separate history fields ' + Date.now();
+  await title.fill(subject);
+  await input.fill('A linked word.');
+  await selectRange(input, 2, 8);
+  await input.press(shortcut + '+k');
+  const dialog = form.getByRole('dialog');
+  await dialog.getByLabel('Destination').fill('/guide');
+  await dialog.getByRole('button', { name: 'Insert link' }).click();
+  const linked = await input.inputValue();
+  await selectRange(input, 0, 1);
+  await input.press(shortcut + '+k');
+  await dialog.getByLabel('Link text').fill('Discarded label');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await title.press('End');
+  await title.press('x');
+  await expect(title).toHaveValue(subject + 'x');
+  await input.focus();
+  await input.press(shortcut + '+z');
+  await expect(title).toHaveValue(subject + 'x');
+  await input.press(shortcut + '+Shift+z');
+  await expect(title).toHaveValue(subject + 'x');
+  await expect(input).toHaveValue(linked);
+  const replaceFromDraft = (body: string) => input.evaluate((element, markdown) => {
+    (element as HTMLTextAreaElement).value = markdown;
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  }, body);
+  await replaceFromDraft(linked + ' restored');
+  await input.press(shortcut + '+z');
+  await expect(input).toHaveValue(linked + ' restored');
+  await expect(title).toHaveValue(subject + 'x');
+  await replaceFromDraft(linked);
+  await selectRange(input, linked.length);
+  await input.press('y');
+  await input.press('ArrowLeft');
+  await input.press('ArrowRight');
+  await input.press('Backspace');
+  await expect(input).toHaveValue(linked);
+  await input.press(shortcut + '+z');
+  await expect(input).toHaveValue(linked + 'y');
+  await input.press(shortcut + '+z');
+  await expect(input).toHaveValue(linked);
+  await input.press(shortcut + '+z');
+  await expect(title).toHaveValue(subject + 'x');
+  await input.press(shortcut + '+Shift+z');
+  await expect(input).toHaveValue(linked + 'y');
+  await input.press(shortcut + '+z');
+  await expect(input).toHaveValue(linked);
+  await send.click();
+  await page.waitForURL(/\/t\/\d+/);
+  expect(saved(subject + 'x').body_html).toContain('href="/guide"');
+});
+
 test('T06 disabled slash and upload settings remove their Insert paths', async ({ page }) => {
   configure(false);
   fixture("$flags = $settings->get('features', []); $flags['slash_giphy'] = false; $flags['uploads'] = false; $settings->set('features', $flags);");

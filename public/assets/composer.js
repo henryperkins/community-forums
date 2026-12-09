@@ -496,12 +496,31 @@
         actions.append(cancel, confirm);
         dialog.append(error, actions);
         var owner, selection, context;
-        var fieldEdits = 0, redoSteps = 0;
+        var fieldEdits = 0, redoSteps = 0, sourceBoundary = null;
         dialog.addEventListener('input', function () { fieldEdits++; });
+        listenWithCleanup(form, document, 'input', function (event) {
+            if (event.isTrusted && event.inputType && event.target !== ta && !dialog.contains(event.target)) {
+                // Chromium can undo another live field without a cancellable
+                // beforeinput. Source can undo its later edits up to this value.
+                sourceBoundary = { body: ta.value, nativeValue: null };
+                redoSteps = 0;
+            }
+        }, true);
         listenWithCleanup(form, ta, 'input', function (event) {
             if (event.inputType === 'historyUndo') { redoSteps++; }
             else if (event.inputType === 'historyRedo') { redoSteps = Math.max(0, redoSteps - 1); }
             else { redoSteps = 0; }
+            if (sourceBoundary) {
+                // A typed character followed by Backspace can produce the
+                // same text at a later undo position. Only a real Undo back
+                // to the boundary closes the source's native editing history.
+                if (!event.isTrusted || !event.inputType) {
+                    sourceBoundary.body = ta.value;
+                    sourceBoundary.nativeValue = null;
+                } else {
+                    sourceBoundary.nativeValue = event.inputType === 'historyUndo' && ta.value === sourceBoundary.body ? null : ta.value;
+                }
+            }
         });
         listenWithCleanup(form, ta, 'keydown', function (event) {
             if (!fieldEdits || event.defaultPrevented || event.isComposing || event.altKey
@@ -509,6 +528,7 @@
             var key = event.key.toLowerCase();
             var command = key === 'z' ? (event.shiftKey ? 'redo' : 'undo') : key === 'y' && !event.shiftKey ? 'redo' : '';
             if (!command) { return; }
+            if (command === 'undo' && sourceBoundary && sourceBoundary.nativeValue !== ta.value) { event.preventDefault(); return; }
             // WebKit can still enable native Redo after new text has replaced
             // an undone edit. Only replay source edits undone on this branch.
             if (command === 'redo' && !redoSteps) { event.preventDefault(); return; }
@@ -2120,13 +2140,16 @@
             var restore = Promise.resolve();
             if (held.server) {
                 var previous = held.server, data = new FormData();
+                var metadata = Object.assign({}, previous.metadata, {save_token:draftWriteToken(), submission:draftWriteToken()});
                 data.append('draft_id','0'); data.append('revision','0');
                 data.append('title',previous.title || ''); data.append('body',previous.body);
-                data.append('metadata',JSON.stringify(previous.metadata || {}));
+                data.append('metadata',JSON.stringify(metadata));
                 restore = post('', data).then(function (res) {
                     var row = res.json.draft;
                     if (res.status !== 200 || !row || String(row.user_id) !== document.body.dataset.userId
-                        || row.context_key !== serverDraftKey('/threads') || Number(row.revision) !== 1
+                        || row.context_key !== serverDraftKey('/threads') || !serverDraftSource(row)
+                        || String(row.id) === String(previous.id) || Number(row.revision) !== 1
+                        || row.metadata?.save_token !== metadata.save_token || row.metadata?.submission !== metadata.submission
                         || !sameDraftState(serverDraftState(row), serverDraftState(previous))) {
                         if (res.status === 409) { accountKnown = false; retryLookup(); }
                         throw new Error('The account draft could not be restored. Review the current draft.');
@@ -2135,7 +2158,13 @@
                 });
             }
             restore.then(function () {
-                if (held.local && !replaceLocalRecords(key, held.after, held.local)) { throw new Error('The device slot changed. Its current draft was kept.'); }
+                if (held.local) {
+                    var device = decodeLocalDraft(held.local);
+                    // Undo creates a new generation on each restored store. A
+                    // divergent device copy still needs a separate account review.
+                    var source = held.server && sameDraftState(device,serverDraftState(server)) ? serverDraftSource(server) : '';
+                    if (!writeLocalDraft(key,device,source,held.after,true)) { throw new Error('The device slot changed. Its current draft was kept.'); }
+                }
                 note = 'Previous draft restored.'; readLocal();
             }).catch(function (error) { note = error.message; }).finally(function () { busy = false; draw(); });
         }
