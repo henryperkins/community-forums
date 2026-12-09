@@ -192,7 +192,9 @@ final class ModerationService
             if ($this->posts->softDelete($postId, $mod->id()) === 0) {
                 return false; // already deleted concurrently — nothing to adjust or audit
             }
-            $this->posting->applyDeletionCounters($post);
+            if ((int) $post['is_pending'] === 0) {
+                $this->posting->applyDeletionCounters($post);
+            }
             $this->log->log([
                 'actor_id' => $mod->id(),
                 'action' => 'delete_post',
@@ -202,10 +204,12 @@ final class ModerationService
                 'before' => ['is_deleted' => 0],
                 'after' => ['is_deleted' => 1, 'deleted_by' => $mod->id()],
             ]);
-            $this->threadIntelligence?->markStale(
-                (int) $post['thread_id'],
-                ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
-            );
+            if ((int) $post['is_pending'] === 0) {
+                $this->threadIntelligence?->markStale(
+                    (int) $post['thread_id'],
+                    ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
+                );
+            }
             return true;
         });
 
@@ -237,7 +241,9 @@ final class ModerationService
             if ($this->posts->restore($postId) === 0) {
                 return;
             }
-            $this->posting->applyRestorationCounters($post);
+            if ((int) $post['is_pending'] === 0) {
+                $this->posting->applyRestorationCounters($post);
+            }
             $this->log->log([
                 'actor_id' => $mod->id(),
                 'action' => 'restore_post',
@@ -247,10 +253,12 @@ final class ModerationService
                 'before' => ['is_deleted' => 1],
                 'after' => ['is_deleted' => 0],
             ]);
-            $this->threadIntelligence?->markStale(
-                (int) $post['thread_id'],
-                ThreadIntelligenceQueue::TRIGGER_POST_RESTORED,
-            );
+            if ((int) $post['is_pending'] === 0) {
+                $this->threadIntelligence?->markStale(
+                    (int) $post['thread_id'],
+                    ThreadIntelligenceQueue::TRIGGER_POST_RESTORED,
+                );
+            }
         });
 
         return $post;
