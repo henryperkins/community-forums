@@ -1161,7 +1161,8 @@
         if (!disclosure) { return; }
         disclosure.open = false;
         disclosureFocus.delete(disclosure);
-        var restore = disclosureOpeners.get(disclosure);
+        var post = disclosure.closest('[data-post]');
+        var restore = disclosureOpeners.get(disclosure) || (post && post.querySelector('[data-post-menu] > summary'));
         if (restore && document.documentElement.contains(restore)) { restore.focus(); }
         disclosureOpeners.delete(disclosure);
     }

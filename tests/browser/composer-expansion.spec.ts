@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { seed, shot, signIn } from './thread-member-safety-helpers';
 
 /**
  * The inline reply dock's expand/minimize state model, and the single-surface
@@ -583,4 +584,75 @@ test('the reworked composer surfaces introduce no serious axe violations', async
 
   const newTopic = await openNewTopic(page);
   await expectNoSeriousA11yViolations(page, `[data-composer-instance="${await newTopic.getAttribute('data-composer-instance')}"]`);
+});
+
+for (const rich of [false, true]) {
+  const editor = rich ? 'rich' : 'textarea';
+  test(`inline edit spans its post and replaces the reply dock (${editor})`, async ({ page }, info) => {
+    setWysiwygComposer(rich);
+    const fixture = seed();
+    await signIn(page);
+    await page.goto(`${fixture.last_word}#p${fixture.last_word_post}`, { waitUntil: 'domcontentloaded' });
+    const post = page.locator(`#p${fixture.last_word_post}`);
+    const dock = page.locator('.thread-dock');
+    const more = post.locator('[data-post-menu] > summary');
+    await expect(dock).toBeVisible();
+    await more.click();
+    await post.getByRole('button', { name: 'Edit', exact: true }).click();
+
+    const disclosure = post.locator('details[id^="post-edit-"]');
+    const edit = disclosure.locator('form.composer-shell');
+    if (rich) {
+      const mode = edit.getByRole('button', { name: /^(Source|Rich text)$/ });
+      await expect(mode).toBeVisible();
+      // The lazy adapter preserves a textarea that already received focus.
+      if (await mode.textContent() === 'Rich text') await mode.click();
+    }
+    await expect(bodyOf(edit, rich)).toBeVisible();
+    await expect(dock).toBeHidden();
+    const postBox = (await post.locator('.post-body').boundingBox())!;
+    const editBox = (await edit.boundingBox())!;
+    expect(editBox.width).toBeGreaterThanOrEqual(postBox.width * 0.95);
+    expect(editBox.x + editBox.width).toBeLessThanOrEqual(postBox.x + postBox.width + 1);
+
+    const save = edit.getByRole('button', { name: 'Save changes' });
+    const label = save.getByText('Save changes');
+    const cancel = edit.getByRole('button', { name: 'Cancel', exact: true });
+    await expect(label).toBeVisible();
+    expect((await label.boundingBox())!.width).toBeGreaterThan(30);
+    await expect(cancel).toBeVisible();
+    expect(Math.abs((await cancel.boundingBox())!.y - (await save.boundingBox())!.y)).toBeLessThan(5);
+    await edit.scrollIntoViewIfNeeded();
+    await shot(page, info, `d7-inline-edit-${editor}`);
+
+    await cancel.click();
+    await expect(disclosure).not.toHaveAttribute('open', '');
+    await expect(more).toBeFocused();
+    await expect(dock).toBeVisible();
+  });
+}
+
+test.describe('native inline edit', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('Edit toggles the form and Save changes submits without JavaScript', async ({ page }) => {
+    const fixture = seed();
+    await signIn(page);
+    await page.goto(`${fixture.last_word}#p${fixture.last_word_post}`, { waitUntil: 'domcontentloaded' });
+    const post = page.locator(`#p${fixture.last_word_post}`);
+    const edit = post.locator('details[id^="post-edit-"]');
+    const summary = edit.locator('summary');
+    const dock = page.locator('.thread-dock');
+    await summary.click();
+    await expect(dock).toBeHidden();
+    await expect(edit.getByRole('button', { name: 'Cancel' })).toBeHidden();
+    await summary.click();
+    await expect(dock).toBeVisible();
+    await summary.click();
+
+    const body = 'The second copy is now in the east archive.';
+    await edit.locator('textarea.composer-input').fill(body);
+    await edit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(post.locator('.post-body')).toHaveText(body);
+  });
 });

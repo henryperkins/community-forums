@@ -141,7 +141,6 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         <?php // Failed edits reopen with the rejected body and validation error. ?>
         <details class="post-native-disclosure post-edit" id="post-edit-<?= (int) $p['id'] ?>"<?= $editingThis ? ' open' : '' ?>>
             <summary class="linkbtn">Edit</summary>
-            <button type="button" class="post-disclosure-close linkbtn muted" data-post-disclosure-close hidden aria-label="Close edit form">Close</button>
             <?= $this->partial('partials/composer_shell', [
                 'action' => '/posts/' . (int) $p['id'] . '/edit',
                 'context' => 'edit',
@@ -153,6 +152,9 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 'submit_label' => 'Save changes',
                 'body_error' => $editingThis ? (string) ($edit_error ?? '') : '',
                 'no_draft' => true,
+                'before_submit_slot' => static function (): void {
+                    ?><button type="button" class="btn btn-secondary composer-cancel" data-post-disclosure-close hidden>Cancel</button><?php
+                },
             ]) ?>
         </details>
     </div>

@@ -599,6 +599,8 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .formatted-content td[align="right"] { text-align: right; }
 .post-actions { margin-top: 8px; display: flex; gap: 14px; align-items: flex-start; }
 .post-edit { margin: 0; }
+.post-actions > .post-edit[open] { flex: 1 1 100%; min-inline-size: 0; }
+[data-thread-study]:has(.post-actions > .post-edit[open] .composer-shell) .thread-dock { display: none; }
 
 /* Composer */
 .composer { margin-top: 16px; }
@@ -1315,6 +1317,11 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     border: 0;
 }
 .composer-send-mark { display: inline-flex; }
+.post-edit .composer-send { width: auto; min-width: var(--control-min-size); padding-inline: var(--space-3); border-radius: var(--radius-md); }
+.post-edit .composer-send-word { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; }
+.post-edit .composer-send-mark,
+.composer-cancel[hidden] { display: none; }
+.post-edit .composer-cancel:not([hidden]) { display: inline-flex; align-items: center; margin-block-start: 0; }
 .composer-send:disabled { cursor: not-allowed; opacity: .48; }
 .composer-shell.is-submitting .composer-send-mark .icon { animation: composer-quill 700ms linear infinite; }
 @keyframes composer-quill { to { transform: rotate(360deg); } }
