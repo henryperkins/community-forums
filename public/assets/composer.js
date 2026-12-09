@@ -1135,6 +1135,7 @@
     }
     var draftFieldNames = ['title', 'board_id', 'is_anonymous', 'to', 'tag_ids'];
     function draftStateKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-state:'); }
+    function draftClearedKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-cleared:'); }
     function draftControl(form, name) { return name === 'tag_ids' ? form.querySelector('[data-tag-checkboxes]') : form.querySelector('[name="' + name + '"]'); }
     function hiddenDraftField(form, control) {
         var hidden = control.closest('[hidden]');
@@ -1294,8 +1295,44 @@
         });
         return false;
     }
+    function clearedDeviceWriteEntries(key) {
+        try {
+            var raw = localStorage.getItem(draftClearedKey(key));
+            var parsed = raw ? JSON.parse(raw) : null;
+            if (!Array.isArray(parsed)) { return []; }
+            return parsed.filter(function (entry) {
+                return entry && typeof entry === 'object'
+                    && typeof entry.token === 'string' && entry.token.length <= 64
+                    && typeof entry.seq === 'string' && entry.seq.length <= 64
+                    && (entry.phase === 'start' || entry.phase === 'done');
+            });
+        } catch (e) { return []; }
+    }
+    function doneClearedDeviceWriteSeqs(key) {
+        return clearedDeviceWriteEntries(key)
+            .filter(function (entry) { return entry.phase === 'done'; })
+            .map(function (entry) { return entry.seq; });
+    }
+    function markDeviceWriteClear(key, token, phase, seq) {
+        var id = seq || draftWriteToken();
+        try {
+            var items = clearedDeviceWriteEntries(key).filter(function (entry) { return entry.seq !== id; });
+            items.push({ token: token, seq: id, phase: phase, at: Date.now() });
+            localStorage.setItem(draftClearedKey(key), JSON.stringify(items.slice(-8)));
+            return id;
+        } catch (e) { return ''; }
+    }
     function removeLocalDraft(key, before) {
-        return replaceLocalRecords(key, before || storedDraft(key), {readable:true, body:null, state:null});
+        var target = before || storedDraft(key);
+        if (!sameLocalRecords(storedDraft(key), target)) { return false; }
+        var targetState = parseDraftState(target.state);
+        var token = targetState && targetState.device_write ? targetState.device_write : 'legacy';
+        var seq = markDeviceWriteClear(key, token, 'start');
+        try {
+            return replaceLocalRecords(key, target, {readable:true, body:null, state:null});
+        } finally {
+            if (seq) { markDeviceWriteClear(key, token, 'done', seq); }
+        }
     }
     function writeLocalDraft(key, state, base, before, fresh) {
         before = before || storedDraft(key);
@@ -1309,8 +1346,10 @@
         return replaceLocalRecords(key, before, {readable:true, body:state.body || null, state:JSON.stringify(value)});
     }
     function writeFormDraft(form, key, state, base, before, fresh) {
+        var doneBefore = doneClearedDeviceWriteSeqs(key);
         if (!writeLocalDraft(key,state,base,before,fresh)) { return; }
         form._rbLastDeviceWrite = storedDraft(key);
+        form._rbClearedDoneBeforeWrite = doneBefore;
     }
     function localConfirms(key, snapshot) {
         var records = storedDraft(key);
@@ -2244,6 +2283,7 @@
             && (!adapter.getMarkdown() || earlyEdit || matchesPendingLocal(context, historyAttempt, saved) || new URLSearchParams(location.search).has('draft'));
         if (restoredLocal) {
             form._rbLastDeviceWrite = openingRecords;
+            form._rbClearedDoneBeforeWrite = doneClearedDeviceWriteSeqs(key);
             var restore = saved;
             if (context === '/threads' && !('board_id' in saved.fields)) { restore = {body:saved.body, fields:Object.assign({board_id:''}, saved.fields)}; }
             applyDraftSnapshot(form, adapter, restore, true);
@@ -2357,8 +2397,35 @@
             explicitlyCleared = false;
         };
         var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, saved, updateDiscard, collision) : null;
+        var lastHealedWrite = '', healCount = 0;
+        function healDisplacedLocalWrite(event) {
+            if (!event || (event.key !== key && event.key !== draftStateKey(key) && event.key !== draftClearedKey(key))) { return; }
+            if (form._rbComposerDestroyed || pendingDiscard || form._rbApplyingDraft
+                || form._rbRestoringCompletedDraft || form._rbCompletedDraftClear
+                || healCount >= 4
+                || collision && (collision.blocked() || serverDrafts && !serverDrafts.known())) { return; }
+            var own = form._rbLastDeviceWrite && parseDraftState(form._rbLastDeviceWrite.state);
+            if (!own || !own.device_write || own.device_write === lastHealedWrite) { return; }
+            var snapshot = currentState();
+            if (!draftHasContent(snapshot) || !sameDraftState(own, snapshot)) { return; }
+            var current = storedDraft(key);
+            if (!current.readable) { return; }
+            var currentStateValue = parseDraftState(current.state);
+            if (currentStateValue && current.body === (currentStateValue.body || null)) { return; }
+            var entries = clearedDeviceWriteEntries(key);
+            if (entries.some(function (entry) { return entry.token === own.device_write; })) { return; }
+            var doneBefore = Array.isArray(form._rbClearedDoneBeforeWrite) ? form._rbClearedDoneBeforeWrite : [];
+            var displacedByStaleClear = entries.some(function (entry) {
+                return entry.token !== own.device_write && doneBefore.indexOf(entry.seq) === -1;
+            });
+            if (!displacedByStaleClear) { return; }
+            lastHealedWrite = own.device_write;
+            healCount++;
+            writeFormDraft(form, key, snapshot, form._rbDraftBase, current, true);
+        }
         listenWithCleanup(form, window, 'storage', function (event) {
-            if (event.storageArea !== localStorage || (event.key !== null && event.key !== key && event.key !== draftStateKey(key))) { return; }
+            if (event.storageArea !== localStorage || (event.key !== null && event.key !== key && event.key !== draftStateKey(key) && event.key !== draftClearedKey(key))) { return; }
+            healDisplacedLocalWrite(event);
             if (serverDrafts) { serverDrafts.storageChanged(); }
             if (collision) { collision.checkLocal(); }
             updateDiscard();
@@ -2432,6 +2499,7 @@
             explicitlyCleared = !draftHasContent(snapshot);
             if (explicitlyCleared) { snapshot.cleared = true; }
             lastState = snapshot;
+            healCount = 0;
             form._rbCompletedDraftClear = false;
             if (collision) { collision.edit(); }
             if (!(collision && serverDrafts && !serverDrafts.known())) { writeFormDraft(form,key,snapshot,form._rbDraftBase,null,true); }

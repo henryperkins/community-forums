@@ -181,6 +181,76 @@ final class AppComposerCommittedRaceTest extends TestCase
         });
     }
 
+    #[DataProvider('crossTargets')]
+    public function test_concurrent_distinct_users_and_keys_both_commit_without_idempotency_deadlock(string $operation): void
+    {
+        $this->committedFixture(function (array $board, array $firstUser, array $secondUser, int $category) use ($operation): void {
+            $otherBoard = $this->makeBoard($category);
+            $firstTopic = $this->makeThread($board, $firstUser, 'First concurrent topic', 'First original');
+            $secondTopic = $this->makeThread($otherBoard, $secondUser, 'Second concurrent topic', 'Second original');
+            $pairs = [
+                [$firstUser, $board, $firstTopic, 'distinct-key-one', 'First user simultaneous write'],
+                [$secondUser, $otherBoard, $secondTopic, 'distinct-key-two', 'Second user simultaneous write'],
+            ];
+            $children = [];
+            foreach ($pairs as [$actor, $targetBoard, $topic, $key, $body]) {
+                $payload = ['body' => $body, 'idempotency_key' => $key];
+                $path = match ($operation) {
+                    'topic' => '/threads',
+                    'reply' => '/t/' . $topic['thread_id'] . '/reply',
+                    'edit' => '/posts/' . $topic['post_id'] . '/edit',
+                };
+                if ($operation === 'topic') { $payload += ['board_id' => $targetBoard['id'], 'title' => 'Distinct ' . $key]; }
+                if ($operation === 'edit') { $payload['edit_base'] = $this->editBase($topic['post_id']); }
+                $children[] = $this->launch($actor, $path, $payload, 'idempotency_insert');
+            }
+            foreach ($children as $child) { $this->ready($child); }
+            foreach ($children as $child) { touch($child . '.go'); }
+            $responses = array_map($this->finish(...), $children);
+            self::assertSame([303, 303], array_column($responses, 'status'));
+            foreach ($pairs as [$actor, , , $key, $body]) {
+                self::assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM posts WHERE user_id = ? AND body = ?', [$actor['id'], $body]));
+                self::assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM submission_idempotency WHERE user_id = ? AND idem_key = ?', [$actor['id'], hash('sha256', $key)]));
+            }
+        });
+    }
+
+    public static function deleteActors(): array
+    {
+        return ['owner delete' => [true], 'moderator delete' => [false]];
+    }
+
+    #[DataProvider('deleteActors')]
+    public function test_edit_racing_delete_never_deadlocks_with_500(bool $ownerDeletes): void
+    {
+        $this->committedFixture(function (array $board, array $admin, array $member) use ($ownerDeletes): void {
+            $topic = $this->makeThread($board, $admin, 'Edit vs delete topic', 'Opening post');
+            $replyId = $this->posting()->reply($this->userEntity($member), (int) $topic['thread_id'], ['body' => 'Reply before race']);
+            $edit = $this->launch($member, '/posts/' . $replyId . '/edit', [
+                'body' => 'Reply edited during delete race',
+                'edit_base' => $this->editBase($replyId),
+                'idempotency_key' => 'edit-vs-delete-' . ($ownerDeletes ? 'owner' : 'mod'),
+            ], 'edit');
+            $delete = $this->launch(
+                $ownerDeletes ? $member : $admin,
+                '/posts/' . $replyId . '/delete',
+                $ownerDeletes ? ['confirm' => '1'] : ['reason' => 'Concurrent moderation removal'],
+                'edit',
+            );
+            $this->ready($edit);
+            $this->ready($delete);
+            touch($edit . '.go');
+            touch($delete . '.go');
+            $editResult = $this->finish($edit);
+            $deleteResult = $this->finish($delete);
+
+            self::assertSame(303, $deleteResult['status']);
+            self::assertContains($editResult['status'], [303, 404]);
+            self::assertSame(1, (int) $this->db->fetchValue('SELECT is_deleted FROM posts WHERE id = ?', [$replyId]));
+            self::assertSame(0, (int) $this->db->fetchValue('SELECT reply_count FROM threads WHERE id = ?', [$topic['thread_id']]));
+        });
+    }
+
 
     public function test_membership_withdrawn_before_the_edit_lock_prevents_the_write_and_comparison(): void
     {
@@ -335,6 +405,41 @@ final class AppComposerCommittedRaceTest extends TestCase
             self::assertSame($change === 'approval' ? 1 : 0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM submission_idempotency WHERE user_id = ?', [$actor['id']]));
             self::assertSame(1, (int) $this->db->fetchValue('SELECT thread_count FROM boards WHERE id = ?', [$target['id']]));
             self::assertSame(0, (int) $this->db->fetchValue('SELECT reply_count FROM threads WHERE id = ?', [$threadId]));
+        });
+    }
+
+    public static function publicRoleChangeOperations(): array
+    {
+        return ['topic' => ['topic'], 'reply' => ['reply']];
+    }
+
+    #[DataProvider('publicRoleChangeOperations')]
+    public function test_mid_write_role_change_on_still_writable_board_preserves_typed_text_in_422(string $operation): void
+    {
+        $this->committedFixture(function (array $board, array $admin) use ($operation): void {
+            $thread = $this->makeThread($board, $admin, 'Public discussion', 'Opening post');
+            $path = $operation === 'topic' ? '/threads' : '/t/' . $thread['thread_id'] . '/reply';
+            $typedBody = 'Preserved draft text across role change';
+            $typedTitle = 'Preserved topic title across role change';
+            $payload = ['body' => $typedBody, 'idempotency_key' => 'role-change-public-' . $operation];
+            if ($operation === 'topic') {
+                $payload += ['board_id' => $board['id'], 'title' => $typedTitle];
+            }
+            $child = $this->launch($admin, $path, $payload, $operation, 'enforce');
+            $this->ready($child);
+            $this->db->run("UPDATE users SET role = 'user' WHERE id = ?", [$admin['id']]);
+            touch($child . '.go');
+            $response = $this->finish($child);
+
+            self::assertSame(422, $response['status']);
+            self::assertStringContainsString('Your posting permissions changed. Please review your post again.', $response['body']);
+            self::assertStringContainsString($typedBody, $response['body']);
+            if ($operation === 'topic') {
+                self::assertStringContainsString($typedTitle, $response['body']);
+            }
+            self::assertFalse($response['staff_link']);
+            self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM posts WHERE user_id = ? AND body = ?', [$admin['id'], $typedBody]));
+            self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM submission_idempotency WHERE user_id = ?', [$admin['id']]));
         });
     }
 

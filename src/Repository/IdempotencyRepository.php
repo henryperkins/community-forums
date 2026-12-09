@@ -99,6 +99,7 @@ final class IdempotencyRepository
         string $resultType,
         int $resultId,
         ?string $requestFingerprint = null,
+        bool $rethrowLockContention = false,
     ): bool {
         try {
             $this->db->run(
@@ -113,9 +114,10 @@ final class IdempotencyRepository
             }
             // The dedup design relies on a blocking INSERT against the winner's
             // still-uncommitted unique-key row. Under contention that can surface
-            // as a lock-wait timeout / deadlock instead of a clean 1062 — treat it
-            // as a lost race too, so the caller replays the original instead of 500.
-            if ($this->isLockContention($e)) {
+            // as a lock-wait timeout / deadlock instead of a clean 1062. Callers
+            // with their own deadlock retry loop ask to rethrow so an unrelated
+            // deadlock retries as a fresh write instead of a lost duplicate race.
+            if (!$rethrowLockContention && $this->isLockContention($e)) {
                 return false;
             }
             throw $e;

@@ -123,10 +123,20 @@ final class ApprovalController extends Controller
         $ok = $approve ? $posting->approvePendingPost($postId) : $posting->rejectPendingPost($postId, $mod->id());
         if ($ok) {
             $this->audit($mod->id(), $approve ? 'approve' : 'reject', 'post', $postId);
+            $message = $approve ? 'Reply approved and published.' : 'Reply rejected.';
+        } elseif ($approve) {
+            $current = $this->container->get(PostRepository::class)->findWithContext($postId);
+            $parentPending = $current !== null
+                && (int) $current['is_pending'] === 1
+                && (int) $current['is_deleted'] === 0
+                && (int) ($current['thread_deleted'] ?? 0) === 0
+                && (int) ($current['thread_pending'] ?? 0) === 1;
+            $message = $parentPending
+                ? 'Approve the topic before approving its replies.'
+                : 'Reply was already handled.';
+        } else {
+            $message = 'Reply was already handled.';
         }
-        $message = $ok
-            ? ($approve ? 'Reply approved and published.' : 'Reply rejected.')
-            : 'Reply was already handled.';
         return $this->redirectWithFlash('/mod/approvals', $message);
     }
 

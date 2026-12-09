@@ -138,13 +138,12 @@ final class PostController extends Controller
             return $this->view('compose', $this->composeViewModel($this->requireUser(), $request, $e->errors, $e->old), 422);
         }
 
-        return $posting->withReadableThread($user, (int) $result['thread_id'], function (array $thread, array $board) use ($user, $request, $result, $input): Response {
+        $response = $posting->withReadableThread($user, (int) $result['thread_id'], function (array $thread, array $board) use ($user, $request, $result, $input): Response {
             if ((int) $board['id'] !== (int) $input['board_id']) {
                 throw new NotFoundException('Thread not found.');
             }
             $duplicate = !empty($result['duplicate']);
             $this->discardServerDraftFor($user, $request->path(), $result['request_fingerprint'], $duplicate);
-            if (!$duplicate) { $this->awardBadges($user->id()); }
             if (!empty($thread['is_pending'])) {
                 return $this->redirectWithFlash('/c/' . $board['slug'], 'Your topic was submitted and is awaiting moderator approval.');
             }
@@ -152,6 +151,10 @@ final class PostController extends Controller
             $topic = '/t/' . $thread['id'] . '-' . $thread['slug'];
             return $this->redirect($topic . ($return !== '' ? '?return=' . rawurlencode($return) : ''));
         });
+        if (empty($result['duplicate'])) {
+            $this->awardBadges($user->id());
+        }
+        return $response;
     }
 
     /** @param array<string,string> $params */
@@ -196,11 +199,10 @@ final class PostController extends Controller
             });
         }
 
-        return $posting->withReadablePost($user, $postId, function (array $thread, array $board, array $post, User $actor) use ($request, $threadId, $postId, $replyResult): Response {
+        $response = $posting->withReadablePost($user, $postId, function (array $thread, array $board, array $post, User $actor) use ($request, $threadId, $postId, $replyResult): Response {
             if ((int) $thread['id'] !== $threadId) { throw new NotFoundException('Post not found.'); }
             $duplicate = !empty($replyResult['duplicate']);
             $this->discardServerDraftFor($actor, $request->path(), $replyResult['request_fingerprint'], $duplicate);
-            if (!$duplicate) { $this->awardBadges($actor->id()); }
             $origin = $this->boardOrigin($request, (int) $board['id']);
             if (!empty($post['is_pending'])) {
                 $location = '/t/' . $threadId . '-' . $thread['slug'] . ($origin ? '?' . http_build_query($origin) : '');
@@ -209,6 +211,10 @@ final class PostController extends Controller
             $includeDeleted = in_array(true, $this->postModerationPermissions($actor, (int) $board['id']), true);
             return $this->redirect($this->postLocation($threadId, (string) $thread['slug'], $postId, $origin, $includeDeleted));
         });
+        if (empty($replyResult['duplicate'])) {
+            $this->awardBadges($user->id());
+        }
+        return $response;
     }
 
     /** A denial may follow a demotion during the write. Render its shell with the current account. */

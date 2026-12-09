@@ -611,3 +611,42 @@ test('T10 a held reply is acknowledged and stays out of the public thread', asyn
     await guest.close();
   }
 });
+
+test('T05 a post starting with a newline stays clean on load and keeps its newline on save', async ({ page }, info) => {
+  fixture(false);
+  const leadingBody = '\nLeading newline published post ' + Date.now();
+  await login(page);
+  await page.goto('/compose?board=general');
+  const form = page.locator('#compose-topic-form');
+  await form.getByLabel('Title', { exact: true }).fill('Leading newline topic ' + Date.now());
+  await form.locator('textarea[name=body]').fill(leadingBody);
+  const landed = await submit(page, form.getByRole('button', { name: 'Create topic', exact: true }), 303);
+  await readPage(page, new URL(landed!, page.url()).href);
+
+  // Navigating away must not fire a false beforeunload dirty prompt.
+  const beforeUnloadFired = await page.evaluate(() => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(beforeUnloadFired).toBe(false);
+
+  // Opening Edit preserves the leading newline and lets the author cancel cleanly without a dirty prompt.
+  const post = page.locator('article[data-post]').first();
+  const details = await openEdit(post, true);
+  const editForm = details.locator('form[data-edit-published-body]');
+  await expect(editForm.locator('textarea[name=body]')).toHaveValue(leadingBody);
+  await editForm.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(details.locator('[data-edit-dirty-confirm]')).toBeHidden();
+  await expect(details).toHaveJSProperty('open', false);
+
+  // Re-opening and saving preserves the leading newline on the server too.
+  const reopened = await openEdit(post, true);
+  await submit(page, reopened.getByRole('button', { name: 'Save changes', exact: true }), 303);
+  const stored = JSON.parse(outcomeFixture(String.raw`
+    $tid = (int) preg_replace('/^\/t\/(\d+).*$/', '$1', $argv[1]);
+    echo json_encode($db->fetchValue('SELECT body FROM posts WHERE thread_id = ? AND is_op = 1', [$tid]));
+  `, new URL(landed!, page.url()).pathname));
+  expect(stored.replace(/\r\n/g, '\n')).toBe(leadingBody);
+  record(info, 'leading-newline-clean', { beforeUnloadFired, preserved: true });
+});

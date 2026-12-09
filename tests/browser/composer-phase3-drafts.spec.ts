@@ -647,3 +647,47 @@ for (const visibility of ['hidden','private']) test('fixed recovery checks a '+v
     await expect(body(page)).toHaveValue(text); await expect(title(page)).toHaveValue(secret);
   }
 });
+
+test('a stale receipt clear for an older token self-heals a newer open-tab draft while deliberate discard stays cleared', async ({page,context}) => {
+  await start(page);
+  configure(false, false);
+  await open(page);
+  const olderBody = 'Older submitted draft ' + Date.now();
+  await body(page).fill(olderBody);
+  await expect(status(page)).toHaveText('Saved on this device');
+  const olderToken = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').device_write, stateKey);
+  expect(olderToken).toBeTruthy();
+
+  const newerBody = 'Newer simultaneous tab draft ' + Date.now();
+  await body(page).fill(newerBody);
+  await expect(status(page)).toHaveText('Saved on this device');
+  const newerToken = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').device_write, stateKey);
+  expect(newerToken).toBeTruthy();
+  expect(newerToken).not.toBe(olderToken);
+
+  // Simulate another tab holding a stale snapshot of olderToken clearing both
+  // storage keys right after this tab saved newerToken.
+  const sibling = await context.newPage();
+  await sibling.goto('/drafts');
+  await sibling.evaluate(({ clearedKey, sKey, dKey, staleToken }) => {
+    const seq = 'stale-clear-' + Date.now();
+    localStorage.setItem(clearedKey, JSON.stringify([{ token: staleToken, seq, phase: 'start', at: Date.now() }]));
+    localStorage.removeItem(sKey);
+    localStorage.removeItem(dKey);
+    localStorage.setItem(clearedKey, JSON.stringify([{ token: staleToken, seq, phase: 'done', at: Date.now() }]));
+  }, { clearedKey: 'rb-draft-cleared:carol:/threads', sKey: stateKey, dKey: deviceKey, staleToken: olderToken });
+
+  await expect.poll(() => page.evaluate(k => localStorage.getItem(k), deviceKey)).toBe(newerBody);
+  await expect(status(page)).toHaveText('Saved on this device');
+  const healedToken = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').device_write, stateKey);
+  expect(healedToken).toBeTruthy();
+  expect(healedToken).not.toBe(newerToken);
+
+  // Deliberately discarding the healed draft from /drafts records its exact token
+  // and must NOT be resurrected by the open tab.
+  await sibling.reload();
+  await sibling.getByRole('button', { name: 'Discard' }).first().click();
+  await expect.poll(() => page.evaluate(k => localStorage.getItem(k), deviceKey)).toBeNull();
+  await expect(status(page)).toHaveText('Unsaved in this tab');
+  await sibling.close();
+});

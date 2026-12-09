@@ -1,12 +1,12 @@
 {
-  "version": "803fe988bcbc1673",
+  "version": "525328f6189a0f31",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-DCQOne0Q.css",
     "app.css": "/assets/dist/app-style-BaT3mEHE.css",
     "forum-theme.css": "/assets/dist/forum-theme-style-CFhdPa5I.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-d408afe95449b1fd.js",
-    "composer.js": "/assets/dist/composer-5f5468840f3a24f8.js",
+    "composer.js": "/assets/dist/composer-b9beb9e6b80a6722.js",
     "passkeys.js": "/assets/dist/passkeys-abc14d1e680e3beb.js",
     "tour.js": "/assets/dist/tour-22625e758b3946b3.js",
     "wysiwyg-composer.js": "/assets/dist/wysiwyg-composer-CK2OX2zY.js",
@@ -22,7 +22,7 @@
       "immutable": false
     },
     "/assets/composer.js": {
-      "sha256": "fc9bafa79495a2ddb724e083d32f5eac449e34f2a22ac763c8221ad5afe97686",
+      "sha256": "b2e1f5d9794adcf0faba2f9fc20cd5d0883e9099e23f68335f9dc456b5238f98",
       "immutable": false
     },
     "/assets/conversation-entry.js": {
@@ -61,16 +61,16 @@
       "sha256": "548ad69a1a9778996bdbc8fc2d38d143bba94d2d461df4741b7167ac0522bff5",
       "immutable": true
     },
-    "/assets/dist/composer-5f5468840f3a24f8.js": {
-      "sha256": "5f5468840f3a24f88030c0360047fbc2bb14dbf7d6b7699c78b2ea8f8d1b86ac",
-      "immutable": true
-    },
     "/assets/dist/composer-8496f56c174e0a14.js": {
       "sha256": "8496f56c174e0a14ae06f3ffc3ab2ec623189648de36f323429df8ad63639c9c",
       "immutable": true
     },
     "/assets/dist/composer-a8c90dc4cc452483.js": {
       "sha256": "a8c90dc4cc4524836a6080ddf41f5568193221f4afcf54c7abbe5b200441be7b",
+      "immutable": true
+    },
+    "/assets/dist/composer-b9beb9e6b80a6722.js": {
+      "sha256": "b9beb9e6b80a6722643c068e31be2b37a9140c44200e3688479b799691001f2d",
       "immutable": true
     },
     "/assets/dist/conversation-entry-74964ff3b56c482d.js": {
@@ -148,11 +148,11 @@
   },
   "releases": [
     {
-      "version": "803fe988bcbc1673",
+      "version": "525328f6189a0f31",
       "files": [
         "/assets/dist/app-d408afe95449b1fd.js",
         "/assets/dist/app-style-BaT3mEHE.css",
-        "/assets/dist/composer-5f5468840f3a24f8.js",
+        "/assets/dist/composer-b9beb9e6b80a6722.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-DCQOne0Q.css",
         "/assets/dist/forum-theme-style-CFhdPa5I.css",

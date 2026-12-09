@@ -534,4 +534,52 @@ final class AppComposerIntegrityTest extends TestCase
             $this->assertSeeText($rejected, $bad['body']);
         }
     }
+
+    public function test_resent_edit_replays_after_edit_window_closes(): void
+    {
+        $this->db->run('UPDATE boards SET edit_window_seconds = 60 WHERE id = ?', [$this->board['id']]);
+        $postId = (int) $this->topic['post_id'];
+        $base = $this->editBase($postId);
+        $payload = ['body' => 'Corrected right before window close', 'edit_base' => $base, 'idempotency_key' => 'edit-window-replay'];
+        $first = $this->post('/posts/' . $postId . '/edit', $payload);
+        $this->assertRedirect($first);
+
+        // Age the post past the 60-second edit window before the retry arrives.
+        $this->db->run('UPDATE posts SET created_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 120 SECOND) WHERE id = ?', [$postId]);
+
+        $retry = $this->post('/posts/' . $postId . '/edit', $payload);
+        $this->assertRedirect($retry);
+        self::assertSame($first->getHeader('location'), $retry->getHeader('location'));
+        $page = $this->get($this->threadPath);
+        $this->assertSeeText($page, 'This correction was accepted earlier.');
+
+        // A genuinely new edit with a fresh key is still refused once the window closes.
+        $blocked = $this->post('/posts/' . $postId . '/edit', [
+            'body' => 'Too late for a new edit',
+            'edit_base' => $this->editBase($postId),
+            'idempotency_key' => 'edit-window-new-attempt',
+        ]);
+        $this->assertStatus(422, $blocked);
+        $this->assertSeeText($blocked, 'edit window');
+    }
+
+    public function test_leading_newline_post_body_is_preserved_in_edit_textarea(): void
+    {
+        $postId = (int) $this->topic['post_id'];
+        foreach (["\nStarts with LF", "\r\nStarts with CRLF"] as $body) {
+            $edit = $this->post('/posts/' . $postId . '/edit', [
+                'body' => $body,
+                'edit_base' => $this->editBase($postId),
+                'idempotency_key' => 'leading-newline-' . md5($body),
+            ]);
+            $this->assertRedirect($edit);
+            $page = $this->get($this->threadPath);
+            $this->assertStatus(200, $page);
+            $html = $page->body();
+            // HTML5 parsers strip one single newline immediately after <textarea>,
+            // so the rendered markup must include an extra leading LF to preserve $body.
+            $expectedEncoded = "\n" . htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            self::assertStringContainsString('>' . $expectedEncoded . '</textarea>', $html);
+        }
+    }
 }

@@ -141,15 +141,19 @@ final class PostingService
             if ($board === null) {
                 throw new ValidationException(['board_id' => 'Choose a board to post in.'], $input);
             }
+            $previousRole = $user->role();
             $user = $this->lockedWriter($user);
             $this->assertBoardPostable($user, $board, Cap::THREAD_CREATE, 'PostingService::createThread', true);
             $tagIds = $this->topicTagIds($user, $board, $input);
             $anon = $this->postAnonymously($input, $boardId, !empty($board['allow_anonymous']));
             $fingerprint = SubmissionFingerprint::forThread($boardId, $title, $body, $tagIds, $anon);
-            $claim = $idemKey === null ? null : $this->idempotency->findClaim($user->id(), $idemKey, forUpdate: true);
+            $claim = $idemKey === null ? null : $this->idempotency->findClaim($user->id(), $idemKey);
             if ($claim !== null || $known || $lostRace) {
                 $replay = $claim === null ? null : $this->replayThreadClaim($user, $boardId, $fingerprint, $claim);
                 return $replay ?? throw new ValidationException(['body' => 'This submission could not be confirmed for this topic. Review it before submitting again.'], $input);
+            }
+            if ($previousRole !== $user->role()) {
+                throw new ValidationException(['body' => 'Your posting permissions changed. Please review your post again.'], $input);
             }
             if ($decision !== null && $decision->blocks()) {
                 // Commit the rejection audit without committing a post.
@@ -176,7 +180,7 @@ final class PostingService
             // concurrent double-submit the unique-key INSERT blocks until the
             // winner commits, then collides here — we throw to roll the whole
             // transaction back (undoing this thread) and replay the original.
-            if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'thread', 'thread', $threadId, $fingerprint)) {
+            if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'thread', 'thread', $threadId, $fingerprint, rethrowLockContention: true)) {
                 throw new DuplicateSubmissionException();
             }
 
@@ -264,14 +268,18 @@ final class PostingService
             if ($thread === null || $board === null) {
                 throw new NotFoundException('Thread not found.');
             }
+            $previousRole = $user->role();
             $user = $this->lockedWriter($user);
             $this->assertReplyDestination($user, $thread, $board, true);
             $anon = $this->postAnonymously($input, (int) $board['id'], !empty($board['allow_anonymous']));
             $fingerprint = SubmissionFingerprint::forReply($threadId, $body, $anon);
-            $claim = $idemKey === null ? null : $this->idempotency->findClaim($user->id(), $idemKey, forUpdate: true);
+            $claim = $idemKey === null ? null : $this->idempotency->findClaim($user->id(), $idemKey);
             if ($claim !== null || $known || $lostRace) {
                 $replay = $claim === null ? null : $this->replayReplyClaim($threadId, $fingerprint, $claim);
                 return $replay ?? throw new ValidationException(['body' => 'This submission could not be confirmed for this reply. Review it before submitting again.'], $input);
+            }
+            if ($previousRole !== $user->role()) {
+                throw new ValidationException(['body' => 'Your posting permissions changed. Please review your post again.'], $input);
             }
             if ($decision !== null && $decision->blocks()) {
                 $this->antiAbuse->audit($decision, 'post', 0, (string) $board['visibility']);
@@ -293,7 +301,7 @@ final class PostingService
             ]);
 
             // Claim the idempotency key before side effects (see createThread).
-            if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'reply', 'post', $postId, $fingerprint)) {
+            if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'reply', 'post', $postId, $fingerprint, rethrowLockContention: true)) {
                 throw new DuplicateSubmissionException();
             }
 
@@ -342,11 +350,31 @@ final class PostingService
     /** A lost unique-key insert rolled back. Only a new authorized read may acknowledge the winner. */
     private function commitDiscussion(callable $attempt): array
     {
-        try {
-            return $this->db->transaction(fn () => $attempt(false));
-        } catch (DuplicateSubmissionException) {
-            return $this->db->transaction(fn () => $attempt(true));
+        $ownsTransaction = !$this->db->pdo()->inTransaction();
+        $lostRace = false;
+        $lockRetries = 0;
+        for (;;) {
+            try {
+                return $this->db->transaction(fn (): array => $attempt($lostRace));
+            } catch (DuplicateSubmissionException) {
+                if ($lostRace) {
+                    throw new \LogicException('Duplicate submission replay attempted a write.');
+                }
+                $lostRace = true;
+            } catch (\PDOException $e) {
+                if (!$ownsTransaction || $lockRetries >= 2 || $this->db->pdo()->inTransaction()
+                    || !$this->isRetryableLockError($e)) {
+                    throw $e;
+                }
+                $lockRetries++;
+            }
         }
+    }
+
+    /** Retryable MariaDB/MySQL concurrency errors: record changed (1020), lock wait (1205), deadlock (1213). */
+    private function isRetryableLockError(\PDOException $e): bool
+    {
+        return in_array((int) ($e->errorInfo[1] ?? 0), [1020, 1205, 1213], true);
     }
 
     private function lockedWriter(User $previous): User
@@ -355,9 +383,6 @@ final class PostingService
         if ($row === null) { throw new NotFoundException('Account not found.'); }
         $user = User::fromRow($row);
         $this->writeGate->assertCanWrite($user);
-        if ($previous->role() !== $user->role()) {
-            throw new ForbiddenException('Your posting permissions changed. Please review your post again.');
-        }
         $this->authority?->invalidate();
         return $user;
     }
@@ -429,23 +454,29 @@ final class PostingService
             ? SubmissionFingerprint::forPostEdit($postId, $rawEditBase, $body)
             : null;
 
-        $apply = function (array $thread, array $board, array $lockedPost, User $user, bool $afterCollision) use ($postId, $body, $rawEditBase, $idemKey, $fingerprint): array {
+        $ownsTransaction = !$this->db->pdo()->inTransaction();
+        $staleRechecked = false;
+        $apply = function (array $thread, array $board, array $lockedPost, User $user, bool $afterCollision) use ($postId, $body, $rawEditBase, $idemKey, $fingerprint, $ownsTransaction, &$staleRechecked): array {
             if (!$user->owns((int) $lockedPost['user_id'])) {
                 throw new ForbiddenException('You can only edit your own posts.');
             }
             if ($this->policy->isArchived($board)) {
                 throw new ForbiddenException('This board is archived and is read-only.');
             }
-            $windowError = $this->editWindowError($user, (int) $board['id'], (int) $board['edit_window_seconds'], (string) $lockedPost['created_at']);
-            if ($windowError !== null) {
-                throw new ValidationException(['body' => $windowError], ['body' => $body, 'edit_base' => $rawEditBase]);
-            }
 
-            // A locking read observes the winner even if this transaction took
-            // its ordinary read snapshot before waiting for the thread lock.
-            $claim = $idemKey === null ? null : $this->idempotency->findClaim($user->id(), $idemKey, forUpdate: true);
+            // Recognize an already-accepted edit before checking the edit window,
+            // without gap-locking submission_idempotency on ordinary writes.
+            $claim = $idemKey === null ? null : $this->idempotency->findClaim($user->id(), $idemKey);
             if ($claim !== null && $this->matchesPostEditClaim($claim, $postId, $fingerprint)) {
                 return $lockedPost + ['edit_replayed' => true, 'edit_changed' => false, 'request_fingerprint' => $fingerprint];
+            }
+            $windowError = $this->editWindowError($user, (int) $board['id'], (int) $board['edit_window_seconds'], (string) $lockedPost['created_at']);
+            if ($windowError !== null) {
+                if ($idemKey !== null && !$staleRechecked && $ownsTransaction) {
+                    $staleRechecked = true;
+                    return ['edit_recheck_claim' => true];
+                }
+                throw new ValidationException(['body' => $windowError], ['body' => $body, 'edit_base' => $rawEditBase]);
             }
             if ($claim !== null || $afterCollision) {
                 throw new EditConflictException(EditConflictException::REASON_KEY_MISMATCH);
@@ -459,9 +490,15 @@ final class PostingService
             // submitted later must still pass the predecessor comparison.
             $this->validate(null, $body, ['body' => $body, 'edit_base' => $rawEditBase], requireTitle: false);
             if (!hash_equals(SubmissionFingerprint::editBase($postId, $currentBody), $rawEditBase)) {
+                // If an earlier read view hid a same-key winner that committed while
+                // we waited for the thread lock, re-check once in a fresh transaction.
+                if ($idemKey !== null && !$staleRechecked && $ownsTransaction) {
+                    $staleRechecked = true;
+                    return ['edit_recheck_claim' => true];
+                }
                 throw new EditConflictException(EditConflictException::REASON_STALE_BASE);
             }
-            if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'post_edit', 'post', $postId, $fingerprint)) {
+            if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'post_edit', 'post', $postId, $fingerprint, rethrowLockContention: true)) {
                 throw new DuplicateSubmissionException();
             }
 
@@ -503,12 +540,29 @@ final class PostingService
                 'request_fingerprint' => $fingerprint,
             ];
         };
-        try {
-            $result = $this->withEditablePost($user, $postId, $apply, false);
-        } catch (DuplicateSubmissionException) {
-            // The losing insertion was rolled back. Recheck current access,
-            // target, base and fingerprint before acknowledging a committed row.
-            $result = $this->withEditablePost($user, $postId, $apply, true);
+        $afterCollision = false;
+        $lockRetries = 0;
+        for (;;) {
+            try {
+                $result = $this->withEditablePost($user, $postId, $apply, $afterCollision);
+                if (!empty($result['edit_recheck_claim'])) {
+                    continue;
+                }
+                break;
+            } catch (DuplicateSubmissionException) {
+                // The losing insertion was rolled back. Recheck current access,
+                // target, base and fingerprint before acknowledging a committed row.
+                if ($afterCollision) {
+                    throw new \LogicException('Duplicate edit replay attempted a write.');
+                }
+                $afterCollision = true;
+            } catch (\PDOException $e) {
+                if (!$ownsTransaction || $lockRetries >= 2 || $this->db->pdo()->inTransaction()
+                    || !$this->isRetryableLockError($e)) {
+                    throw $e;
+                }
+                $lockRetries++;
+            }
         }
 
         if (!empty($result['edit_changed']) && empty($result['edit_replayed'])) {
@@ -716,25 +770,59 @@ final class PostingService
             return $post + ['topic_retracted' => true];
         }
 
-        $deleted = $this->db->transaction(function () use ($post, $postId, $user): bool {
-            // Only adjust counters if this call actually performed the delete
-            // (guards against a concurrent/duplicate delete double-decrementing).
-            if ($this->posts->softDelete($postId, $user->id()) > 0) {
-                // Held replies never entered the public counters or intelligence
-                // queue; deleting them must not reverse work that never ran. The
-                // row this delete locked shows an approval that committed after
-                // $post was read, which has already counted the reply.
-                if ((int) ($this->posts->findForUpdate($postId)['is_pending'] ?? 1) === 0) {
-                    $this->applyDeletionCounters($post);
-                    $this->threadIntelligence?->markStale(
-                        (int) $post['thread_id'],
-                        ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
-                    );
-                }
-                return true;
+        $deleted = false;
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $hint = $attempt === 0 ? $post : $this->posts->find($postId);
+            if ($hint === null || (int) $hint['is_deleted'] === 1) {
+                $deleted = false;
+                break;
             }
-            return false;
-        });
+            $threadId = (int) $hint['thread_id'];
+            $outcome = $this->db->transaction(function () use ($threadId, $postId, $user): ?bool {
+                // Canonical mutation lock order (thread → board → post → user)
+                // matches editOwnPost() and approvePendingPost() so concurrent
+                // edit/delete/approval cannot invert locks and deadlock.
+                $thread = $this->threads->findForUpdate($threadId);
+                $board = $thread === null ? null : $this->boards->findForUpdate((int) $thread['board_id']);
+                $locked = $this->posts->findForUpdate($postId);
+                if ($locked === null || (int) $locked['is_deleted'] === 1) {
+                    return false;
+                }
+                if ((int) $locked['thread_id'] !== $threadId) {
+                    return null; // split/moved concurrently — retry against new thread
+                }
+                if ($thread === null || $board === null) {
+                    return false;
+                }
+                // Only adjust counters if this call actually performed the delete
+                // (guards against a concurrent/duplicate delete double-decrementing).
+                if ($this->posts->softDelete($postId, $user->id()) > 0) {
+                    // Held replies never entered the public counters or intelligence
+                    // queue; deleting them must not reverse work that never ran. The
+                    // locked row reflects any approval that committed before we locked it.
+                    if ((int) $locked['is_pending'] === 0) {
+                        $this->applyDeletionCounters([
+                            'id' => $postId,
+                            'user_id' => (int) $locked['user_id'],
+                            'is_op' => (int) $locked['is_op'],
+                            'thread_id' => $threadId,
+                            'board_id' => (int) $board['id'],
+                            'deleted_by' => $user->id(),
+                        ]);
+                        $this->threadIntelligence?->markStale(
+                            $threadId,
+                            ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
+                        );
+                    }
+                    return true;
+                }
+                return false;
+            });
+            if ($outcome !== null) {
+                $deleted = $outcome;
+                break;
+            }
+        }
 
         if ($deleted) {
             $deletedPost = $this->posts->findWithContext($postId);
@@ -757,26 +845,32 @@ final class PostingService
      */
     public function purgeThread(int $threadId, int $boardId, int $actorId): void
     {
-        $rows = $this->db->fetchAll(
-            'SELECT id, user_id, is_op, is_pending FROM posts WHERE thread_id = ? AND is_deleted = 0',
-            [$threadId],
-        );
+        $this->db->transaction(function () use ($threadId, $boardId, $actorId): void {
+            // Canonical mutation lock order: thread → board → posts → users.
+            $thread = $this->threads->findForUpdate($threadId);
+            if ($thread === null) {
+                return;
+            }
+            $currentBoardId = (int) $thread['board_id'];
+            $this->boards->findForUpdate($currentBoardId);
 
-        $this->db->transaction(function () use ($rows, $threadId, $boardId, $actorId): void {
+            $rows = $this->db->fetchAll(
+                'SELECT id, user_id, is_op, is_pending FROM posts WHERE thread_id = ? AND is_deleted = 0 ORDER BY id ASC FOR UPDATE',
+                [$threadId],
+            );
             foreach ($rows as $row) {
                 if ($this->posts->softDelete((int) $row['id'], $actorId) === 0) {
                     continue; // deleted concurrently — don't double-count
                 }
                 // Held (is_pending=1) posts never reached the denormalized counters,
-                // so only reverse accounting for the posts that actually did. Read
-                // the flag from the row this delete locked, not the list above.
-                if ((int) ($this->posts->findForUpdate((int) $row['id'])['is_pending'] ?? 1) === 0) {
+                // so only reverse accounting for the posts that actually did.
+                if ((int) $row['is_pending'] === 0) {
                     $this->applyDeletionCounters([
                         'id' => (int) $row['id'],
                         'user_id' => (int) $row['user_id'],
                         'is_op' => (int) $row['is_op'],
                         'thread_id' => $threadId,
-                        'board_id' => $boardId,
+                        'board_id' => $currentBoardId,
                         'deleted_by' => $actorId,
                     ]);
                 }
@@ -784,13 +878,11 @@ final class PostingService
             // Decide from the locked row, not an earlier read: when another
             // retraction commits first, this one sees the topic deleted and
             // the board tally drops once. Held topics never entered it.
-            $thread = $this->threads->findForUpdate($threadId);
-            $threadWasCounted = $thread !== null
-                && (int) $thread['is_deleted'] === 0
+            $threadWasCounted = (int) $thread['is_deleted'] === 0
                 && (int) $thread['is_pending'] === 0;
             $this->threads->softDelete($threadId, $actorId);
             if ($threadWasCounted) {
-                $this->boards->decrementThreadCount($boardId, 1);
+                $this->boards->decrementThreadCount($currentBoardId, 1);
             }
         });
     }
@@ -981,18 +1073,21 @@ final class PostingService
         return $approved;
     }
 
-    /** Reject a held thread: soft-delete it + its OP (no counters were applied). */
+    /** Reject a held thread: soft-delete it + its OP and any held replies (no counters were applied). */
     public function rejectPendingThread(int $threadId, int $byUserId): bool
     {
         return $this->db->transaction(function () use ($threadId, $byUserId): bool {
-            $thread = $this->threads->find($threadId);
+            $thread = $this->threads->findForUpdate($threadId);
             if ($thread === null || (int) $thread['is_pending'] !== 1 || (int) $thread['is_deleted'] === 1) {
                 return false;
             }
             $this->threads->softDelete($threadId, $byUserId);
-            $op = $this->db->fetch('SELECT id FROM posts WHERE thread_id = ? AND is_op = 1 LIMIT 1', [$threadId]);
-            if ($op !== null) {
-                $this->posts->softDelete((int) $op['id'], $byUserId);
+            $posts = $this->db->fetchAll(
+                'SELECT id FROM posts WHERE thread_id = ? AND is_deleted = 0 ORDER BY id ASC FOR UPDATE',
+                [$threadId],
+            );
+            foreach ($posts as $row) {
+                $this->posts->softDelete((int) $row['id'], $byUserId);
             }
             return true;
         });

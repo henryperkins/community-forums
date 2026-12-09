@@ -37,6 +37,8 @@ $pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [ComposerRaceStatement::class, [fu
     $atBarrier = match ($input['point']) {
         'edit', 'reply' => !$after && $threadLock,
         'topic' => !$after && str_starts_with($sql, 'SELECT * FROM boards WHERE id = ? FOR UPDATE'),
+        'idempotency_insert' => !$after && str_starts_with($sql, 'INSERT INTO submission_idempotency'),
+        'delete_post' => !$after && str_starts_with($sql, 'UPDATE posts SET is_deleted = 1'),
         'tag' => !$after && str_starts_with($sql, 'SELECT id FROM tags WHERE is_enabled = 1'),
         'membership' => !$after && str_starts_with($sql, 'SELECT 1 FROM board_members') && str_contains($sql, 'FOR UPDATE'),
         'response', 'after_response_hint' => $sawEditLock && $sql === 'SELECT * FROM posts WHERE id = ?'
@@ -62,6 +64,7 @@ $response = $app->handle(new Request('POST', $input['path'], [], $input['payload
 echo json_encode([
     'connection' => $id, 'barrier' => $released, 'status' => $response->status(),
     'location' => $response->getHeader('location'), 'writes' => $writes,
+    'body' => $response->body(),
     'disclosed' => str_contains($response->body(), 'Protected committed sentinel'),
     'staff_link' => str_contains($response->body(), 'href="/mod/reports"'),
 ], JSON_THROW_ON_ERROR);
