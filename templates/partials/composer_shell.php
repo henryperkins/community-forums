@@ -82,18 +82,15 @@ $shellAnonymousDisclosureId = 'composer-anonymous-disclosure-' . $shellInstance;
 $shellSubmitStatusId = 'composer-submit-status-' . $shellInstance;
 $shellUploadStatusId = 'composer-upload-summary-' . $shellInstance;
 $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
-$shellEnterToSend = array_key_exists('enter_to_send', $composing ?? []) ? !empty($composing['enter_to_send']) : true;
-$shellSendCue = $shellEnterToSend ? 'Enter sends · Shift+Enter adds a line' : 'Ctrl/⌘+Enter sends';
-$shellSendTitle = $shellSubmitLabel . ($shellEnterToSend ? ' (Enter)' : ' (Ctrl/⌘+Enter)');
 $shellDescribedBy = array_values(array_filter([
     $shellBodyError !== '' ? $shellBodyErrorId : '',
     trim((string) ($body_describedby ?? '')),
     $shellHintId,
 ], static fn (string $id): bool => $id !== ''));
 ?>
-<form class="<?= $e($shellClasses) ?>" method="post" action="<?= $e($shellAction) ?>" data-upload-max-bytes="<?= $shellUploadMax ?>" data-body-max="<?= $shellMaxlength ?>" data-composer-context="<?= $e($shellContext) ?>" data-composer-target-id="<?= $shellTargetId ?>" data-composer-instance="<?= $e($shellInstance) ?>"<?= $shellFormId !== '' ? ' id="' . $e($shellFormId) . '"' : '' ?><?= $shellNoDraft ? ' data-no-draft' : '' ?><?= $shellNoWysiwyg ? ' data-no-wysiwyg' : '' ?><?= $shellThreadComposer ? ' data-thread-composer' : '' ?><?php foreach ($shellFormAttrs as $attrName => $attrValue): ?> <?= $e((string) $attrName) ?>="<?= $e((string) $attrValue) ?>"<?php endforeach; ?>>
+<form class="<?= $e($shellClasses) ?>" method="post" action="<?= $e($shellAction) ?>" data-upload-max-bytes="<?= $shellUploadMax ?>" data-composer-uploads="<?= !empty($features['uploads']) ? '1' : '0' ?>" data-body-max="<?= $shellMaxlength ?>" data-composer-context="<?= $e($shellContext) ?>" data-composer-target-id="<?= $shellTargetId ?>" data-composer-instance="<?= $e($shellInstance) ?>"<?= $shellFormId !== '' ? ' id="' . $e($shellFormId) . '"' : '' ?><?= $shellNoDraft ? ' data-no-draft' : '' ?><?= $shellNoWysiwyg ? ' data-no-wysiwyg' : '' ?><?= $shellThreadComposer ? ' data-thread-composer' : '' ?><?php foreach ($shellFormAttrs as $attrName => $attrValue): ?> <?= $e((string) $attrName) ?>="<?= $e((string) $attrValue) ?>"<?php endforeach; ?>>
     <?= $this->csrfField() ?>
-    <input type="hidden" name="idempotency_key" value="<?= $e(bin2hex(random_bytes(16))) ?>">
+    <input type="hidden" name="idempotency_key" value="<?= $e($submission_key ?? bin2hex(random_bytes(16))) ?>">
     <?php if (!$shellNoDraft): ?><input type="hidden" name="draft_source" value="<?= $e(is_string($draft_source ?? null) ? $draft_source : '') ?>"><?php endif; ?>
     <?php if ($shellAllowAnonymous): ?><input type="hidden" name="anonymous_boards" value="<?= $e($anonymous_boards ?? 'fixed') ?>"><?php endif; ?>
     <?php foreach ($shellHiddenFields as $hiddenName => $hiddenValue): ?>
@@ -156,7 +153,7 @@ $shellDescribedBy = array_values(array_filter([
             <div class="composer-actions-end">
                 <span data-composer-actions-end-slot></span>
                 <?php if ($shellBeforeSubmitSlot !== null): ?><?php $shellBeforeSubmitSlot(); ?><?php endif; ?>
-                <button type="submit" class="btn composer-send" aria-label="<?= $e($shellSubmitLabel) ?>" title="<?= $e($shellSendTitle) ?>" aria-describedby="<?= $e($shellUploadStatusId) ?>">
+                <button type="submit" class="btn composer-send" aria-label="<?= $e($shellSubmitLabel) ?>" aria-describedby="<?= $e($shellUploadStatusId) ?>">
                     <span class="composer-send-word"><?= $e($shellSubmitLabel) ?></span>
                     <span class="composer-send-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'arrow-up']) ?></span>
                 </button>
@@ -167,7 +164,7 @@ $shellDescribedBy = array_values(array_filter([
         <span class="composer-upload-hint" data-composer-upload-hint hidden>Up to <?= $e(\App\Support\UploadLimits::label($shellUploadMax)) ?> per image</span>
         <span class="composer-meta-draft" data-composer-draft-slot hidden><?php if (!$shellNoDraft): ?><span role="status" data-composer-draft-message></span><span data-composer-undo-slot hidden> · <button type="button" class="linkbtn composer-discard">Undo</button></span><?php endif; ?></span>
         <?php if ($shellAllowAnonymous): ?><span class="composer-anonymous-disclosure" id="<?= $e($shellAnonymousDisclosureId) ?>" data-compose-anonymous><?= $e($shellAnonymousDisclosure) ?></span><?php endif; ?>
-        <span class="composer-send-cue" id="<?= $e($shellHintId) ?>" data-composer-send-cue><?= $e($shellSendCue) ?></span>
+        <span class="composer-send-cue" id="<?= $e($shellHintId) ?>" data-composer-send-cue hidden></span>
         <span class="composer-meta-count" data-composer-counter-slot></span>
         <?php if (!$shellNoDraft): ?>
             <span class="composer-discard-slot" data-composer-discard-slot hidden><button type="button" class="linkbtn composer-discard" aria-label="Discard draft">Discard</button></span>

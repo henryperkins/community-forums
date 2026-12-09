@@ -109,7 +109,7 @@ $this->start('subheader_leading');
     <?php if ($archived): ?>
         <div class="joinbar joinbar-archived" data-archived-banner>This board is retired and read-only. You can still read and search its topics, but new topics and replies are closed.</div>
     <?php elseif ($current_user === null): ?>
-        <div class="joinbar">You're browsing as a guest — <a href="/login?next=/c/<?= $e($board['slug']) ?>">log in</a> to start a topic.</div>
+        <div class="joinbar">You're browsing as a guest — <a href="/login?next=<?= $e(rawurlencode($newTopicHref)) ?>">log in</a> to start a topic.</div>
     <?php endif; ?>
 
     <section class="board-topics<?= ($show_avatars ?? true) ? '' : ' is-flat' ?>" data-board-topics aria-labelledby="board-topics-heading">

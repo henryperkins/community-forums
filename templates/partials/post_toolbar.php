@@ -187,6 +187,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         'form_attrs' => [
             'data-edit-post-id' => (string) $postIdInt,
             'data-edit-published-body' => $publishedBody,
+            'data-edit-published-base' => $currentEditBase,
             'data-edit-conflict-mode' => $postConflict !== null ? '1' : '0',
         ],
         'wrapper_slot' => $editWrapperSlot,

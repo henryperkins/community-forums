@@ -66,6 +66,7 @@ $composeWrapper = function () use (
     <?php if ($composeFixedBoard): ?>
         <input type="hidden" name="board_id" value="<?= (int) $selected_board ?>">
         <input type="hidden" name="origin" value="board">
+        <input type="hidden" name="origin_board_id" value="<?= (int) $selected_board ?>">
         <?= field_error($errors, 'board_id') ?>
         <?php if ($composeTagsPresent): ?>
             <details class="compose-details-section" data-compose-details<?= $composeDetailsOpen ? ' open' : '' ?>>
@@ -115,6 +116,8 @@ $composeWrapper = function () use (
 };
 $composeFormAttrs = [];
 if ($composeFixedBoard) {
+    $eligibleBoardNames = array_column(array_filter($boards, static fn (array $row): bool => !empty($row['can_post'])), 'name', 'id');
+    $composeFormAttrs['data-compose-eligible-boards'] = json_encode((object) $eligibleBoardNames, JSON_THROW_ON_ERROR);
     $composeFormAttrs['data-compose-fixed-board'] = (string) (int) $selected_board;
     $composeFormAttrs['data-compose-fixed-board-slug'] = $composeSelectedSlug;
     $composeFormAttrs['data-compose-fixed-board-name'] = $composeSelectedName;
@@ -142,7 +145,7 @@ if ($composeCrossBoard !== null) {
                 <p class="compose-cross-board-copy">That draft will not be copied into #<?= $e($composeSelectedName) ?>. Choose whether to resume it, go back, or discard it before starting a new draft here.</p>
                 <div class="compose-cross-board-actions">
                     <?php if (!empty($composeCrossBoard['eligible']) && !empty($composeCrossBoard['resume_url'])): ?>
-                        <a class="btn btn-secondary btn-small" href="<?= $e((string) $composeCrossBoard['resume_url']) ?>">Resume draft in <?= $e($otherBoardLabel) ?></a>
+                        <a class="btn btn-secondary btn-small" href="<?= $e((string) $composeCrossBoard['resume_url']) ?>"><?= (int) $composeCrossBoard['board_id'] === 0 ? 'Resume draft and choose a board' : 'Resume draft in ' . $e($otherBoardLabel) ?></a>
                     <?php endif; ?>
                     <a class="btn btn-secondary btn-small" href="<?= $e($composeBackHref) ?>">Go back</a>
                     <form method="post" action="/drafts/<?= (int) $composeCrossBoard['id'] ?>/discard" class="inline-form" data-compose-cross-board-discard-form>
@@ -158,11 +161,13 @@ if ($composeCrossBoard !== null) {
         <?php endif; ?>
         <div class="compose-cross-board-slot" data-compose-cross-board-slot hidden></div>
 
+        <?php if ($composeCrossBoard !== null): ?><fieldset class="compose-draft-gate" data-compose-draft-gate disabled><?php endif; ?>
         <?= $this->partial('partials/composer_shell', [
             'action' => '/threads',
             'context' => 'new_thread',
             'target_id' => (int) $selected_board,
             'instance_id' => 'new-thread-page',
+            'submission_key' => $compose_submission_key ?? null,
             'form_id' => 'compose-topic-form',
             'placeholder' => 'Open with the strongest version of your question…',
             'maxlength' => $composeBodyMax,
@@ -190,6 +195,7 @@ if ($composeCrossBoard !== null) {
             'wrapper_slot' => $composeWrapper,
         ]) ?>
 
+        <?php if ($composeCrossBoard !== null): ?></fieldset><?php endif; ?>
         <footer class="compose-footer">
             <a href="<?= $e($composeBackHref) ?>" class="compose-cancel" data-compose-cancel>Cancel</a>
             <span class="compose-draft-copy" data-compose-draft-copy hidden></span>

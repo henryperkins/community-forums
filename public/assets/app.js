@@ -992,7 +992,7 @@
                     openers[0].focus();
                 }
             }
-            var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-post-delete-keep], [data-thread-restructure-open], [data-thread-restructure-close]');
+            var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-post-delete-keep], [data-edit-copy-correction], [data-thread-restructure-open], [data-thread-restructure-close]');
             for (var j = 0; j < enhancedOnly.length; j++) { enhancedOnly[j].hidden = false; }
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 var copyLabels = root.querySelectorAll('[data-post-copy-label]');
@@ -1156,6 +1156,74 @@
             state.target.focus();
         }
     }
+
+    function editMarkdown(form) {
+        var adapter = form._rbComposerAdapter;
+        return adapter ? adapter.getMarkdown() : form.elements.body.value;
+    }
+
+    function dirtyCorrection(form) {
+        return editMarkdown(form).replace(/\r\n?/g, '\n') !== form.dataset.editPublishedBody.replace(/\r\n?/g, '\n')
+            || !!(form._rbUploadController && form._rbUploadController.blocksSubmit());
+    }
+
+    function confirmEditExit(disclosure) {
+        var form = disclosure && disclosure.querySelector('[data-edit-published-body]');
+        if (!form || !dirtyCorrection(form)) { return false; }
+        var prompt = disclosure.querySelector('[data-edit-dirty-confirm]');
+        prompt.hidden = false;
+        prompt.querySelector('[data-edit-keep-editing]').focus();
+        return true;
+    }
+
+    function focusCorrection(form) {
+        var reconcile = form.closest('[data-edit-reconcile]');
+        if (reconcile) { reconcile.open = true; }
+        if (form._rbComposerAdapter) { form._rbComposerAdapter.focus(); }
+        else { form.elements.body.focus(); }
+    }
+
+    function copyCorrection(disclosure, button) {
+        var form = disclosure.querySelector('[data-edit-published-body]');
+        var text = editMarkdown(form);
+        var status = button.parentElement.querySelector('[data-edit-copy-status]');
+        function selectForCopy() {
+            // A selected, read-only field also works on insecure origins.
+            var copy = document.createElement('textarea');
+            copy.readOnly = true;
+            copy.setAttribute('aria-label', 'Copy my correction');
+            copy.value = text;
+            button.after(copy);
+            copy.focus();
+            copy.select();
+            status.textContent = 'Use your device’s Copy command.';
+            copy.addEventListener('blur', function () { copy.remove(); }, { once: true });
+        }
+        if (!navigator.clipboard || !navigator.clipboard.writeText) { selectForCopy(); return; }
+        navigator.clipboard.writeText(text).then(function () { status.textContent = 'Correction copied.'; }, selectForCopy);
+    }
+
+    // A native navigation can destroy multiple ordinary corrections. Exempt only
+    // the form whose uncancelled Save is navigating, including after history Back.
+    var leavingForm = null;
+    window.addEventListener('submit', function (event) {
+        if (!event.defaultPrevented) { leavingForm = event.target; }
+    });
+    window.addEventListener('pageshow', function () { leavingForm = null; });
+    window.addEventListener('beforeunload', function (event) {
+        var dirty = Array.from(document.querySelectorAll('[data-edit-published-body]')).some(function (form) {
+            return form !== leavingForm && dirtyCorrection(form);
+        });
+        var topic = document.querySelector('[data-compose] form.composer');
+        if (!dirty && topic && topic !== leavingForm && topic._rbDraftController) {
+            dirty = !topic._rbDraftController.canLeave();
+        }
+        if (dirty) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+        leavingForm = null;
+    });
 
     function closePostDisclosure(disclosure) {
         if (!disclosure) { return; }
@@ -1347,9 +1415,40 @@
             setThreadRestructure(root, false);
             return;
         }
+        var editDisclosure = target.closest('[data-post-edit-disclosure]');
+        if (editDisclosure) {
+            var editForm = editDisclosure.querySelector('[data-edit-published-body]');
+            var editPrompt = editDisclosure.querySelector('[data-edit-dirty-confirm]');
+            var copyButton = target.closest('[data-edit-copy-correction]');
+            if (copyButton) { copyCorrection(editDisclosure, copyButton); return; }
+            if (target.closest('[data-edit-keep-editing]')) {
+                editPrompt.hidden = true;
+                focusCorrection(editForm);
+                return;
+            }
+            if (target.closest('[data-edit-discard-changes]')) {
+                if (editForm._rbUploadController) { editForm._rbUploadController.reset(); }
+                if (editForm._rbComposerAdapter) { editForm._rbComposerAdapter.setMarkdown(editForm.dataset.editPublishedBody); }
+                else { editForm.elements.body.value = editForm.dataset.editPublishedBody; }
+                editForm.elements.edit_base.value = editForm.dataset.editPublishedBase;
+                editForm.dataset.editConflictMode = '0';
+                var conflict = editDisclosure.querySelector('[data-edit-conflict]');
+                if (conflict) {
+                    conflict.before(editForm);
+                    conflict.remove();
+                    editDisclosure.removeAttribute('data-edit-has-conflict');
+                }
+                editPrompt.hidden = true;
+                closePostDisclosure(editDisclosure);
+                return;
+            }
+            if (editDisclosure.open && target.closest('summary') === editDisclosure.firstElementChild
+                && confirmEditExit(editDisclosure)) { event.preventDefault(); return; }
+        }
         var disclosureClose = target.closest('[data-post-disclosure-close]');
         if (disclosureClose) {
-            closePostDisclosure(disclosureClose.closest('.post-native-disclosure'));
+            var toClose = disclosureClose.closest('.post-native-disclosure');
+            if (!confirmEditExit(toClose)) { closePostDisclosure(toClose); }
             return;
         }
         var disclosureOpen = target.closest('[data-post-disclosure-open]');
@@ -1373,8 +1472,11 @@
         }
         var quote = target.closest('[data-quote-post]');
         if (quote) {
-            var post = quote.closest('[data-post]');
-            var textarea = root.querySelector('#reply textarea[name="body"]');
+            var post = quote.closest('article[data-post]');
+            var reply = root.querySelector('[data-reply-stage] > form#reply[data-composer-context="reply"]');
+            if (!reply || reply.closest('[data-thread-study]') !== root
+                || reply.dataset.composerTargetId !== root.dataset.threadId) { return; }
+            var textarea = reply.querySelector('textarea[name="body"]');
             if (post && textarea) {
                 var body = post.querySelector('.post-body');
                 var chosen = body && quotedSelection(body);
@@ -1434,6 +1536,7 @@
     }, true);
 
     document.addEventListener('keydown', function (event) {
+        if (event.defaultPrevented) { return; }
         if (event.key === 'Escape') {
             var pickers = document.querySelectorAll('[data-reaction-picker][open]');
             for (var pi = pickers.length - 1; pi >= 0; pi--) {
@@ -1456,7 +1559,7 @@
             var disclosures = document.querySelectorAll('[data-thread-study] .post-native-disclosure[open]');
             for (var di = disclosures.length - 1; di >= 0; di--) {
                 if (!visible(disclosures[di])) { continue; }
-                closePostDisclosure(disclosures[di]);
+                if (!confirmEditExit(disclosures[di])) { closePostDisclosure(disclosures[di]); }
                 event.preventDefault();
                 return;
             }
@@ -1515,7 +1618,13 @@
     function syncKeyboardInset() {
         var viewport = window.visualViewport;
         var inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-        document.documentElement.style.setProperty('--keyboard-inset', inset + 'px');
+        var root = document.documentElement;
+        root.style.setProperty('--keyboard-inset', inset + 'px');
+        root.style.setProperty('--visual-viewport-top', (viewport ? viewport.offsetTop : 0) + 'px');
+        // Zoom also shrinks visualViewport. Only the unzoomed soft-keyboard
+        // reduction should switch the dock into the compact writing layout.
+        root.toggleAttribute('data-keyboard-open', !!viewport && (viewport.scale || 1) <= 1.05
+            && window.innerHeight - viewport.height > 100);
         // What stays visible above the keyboard: phone bottom sheets fit it.
         document.documentElement.style.setProperty('--visual-viewport-height',
             (viewport ? viewport.height : window.innerHeight) + 'px');
@@ -1523,8 +1632,9 @@
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncKeyboardInset);
         window.visualViewport.addEventListener('scroll', syncKeyboardInset);
-        syncKeyboardInset();
     }
+    syncKeyboardInset();
+    window.addEventListener('resize', syncKeyboardInset);
 
     enhanceThreadViews(document);
 
@@ -1929,7 +2039,26 @@
             reading.classList.toggle('is-open', open);
             if (open && !panelIsOpen('reading')) { renderPanelState('reading', true); }
         };
+        function canReplaceReply() {
+            var form = readingContent.querySelector('[data-reply-stage] form');
+            if (!form) { return true; }
+            var pending = form._rbUploadController && form._rbUploadController.blocksSubmit();
+            var canLeave = form._rbDraftController ? form._rbDraftController.canLeave()
+                : !(form.elements.body && form.elements.body.value);
+            if (!pending && canLeave) { return true; }
+            setMobileReading(true);
+            setInboxFeedback(pending ? 'Finish or remove the pending image before leaving this reply.'
+                : 'Unsaved in this tab. Keep writing, copy the text, or discard this reply before opening another topic.');
+            var shown = readingContent.querySelector('[data-inbox-preview]');
+            if (shown) {
+                var url = new URL(window.location.href);
+                url.searchParams.set('t', shown.dataset.inboxPreview);
+                history.replaceState(history.state, '', url.toString());
+            }
+            return false;
+        }
         var showEmpty = function (restoreFocus) {
+            if (!canReplaceReply()) { return; }
             cancelInboxRequest();
             if (window.RetroBoardsComposer && typeof window.RetroBoardsComposer.destroyWithin === 'function') {
                 window.RetroBoardsComposer.destroyWithin(readingContent);
@@ -2035,6 +2164,7 @@
             }
         };
         var loadThread = function (link, push, focus, historyTarget) {
+            if (!canReplaceReply()) { return; }
             var canonical = link ? link.getAttribute('href') : historyTarget && historyTarget.href;
             var endpoint = link ? link.getAttribute('data-inbox-preview-url') : historyTarget && historyTarget.endpoint;
             if (!canonical || !endpoint) { canonicalFallback(canonical || '/inbox'); return; }
@@ -2078,6 +2208,11 @@
                 }
                 // A keyboard-initiated replacement keeps its place. A member
                 // who moved to another control while loading keeps that focus.
+                if (!canReplaceReply()) {
+                    clearInboxRequest(generation, request);
+                    reading.removeAttribute('aria-busy');
+                    return;
+                }
                 var restoreFocus = focus && document.activeElement === focusOrigin;
                 if (window.RetroBoardsComposer && typeof window.RetroBoardsComposer.destroyWithin === 'function') {
                     window.RetroBoardsComposer.destroyWithin(readingContent);
@@ -2326,16 +2461,14 @@
         }
     }
 
-    // Compose destination rail/select parity. Both controls remain real GET/select
-    // affordances; this keeps the visible destination, URL and form target aligned.
+    // Enhance the native board-change POST in place so the live draft follows the picker.
     var composeSurface = document.querySelector('[data-compose]');
     if (composeSurface && window.history) {
         var composeSelect = composeSurface.querySelector('[data-compose-board-select]');
         var composeForm = composeSurface.querySelector('[data-composer-context="new_thread"]');
         var composeReturn = composeForm && composeForm.querySelector('input[name="return"]');
         var composeName = composeSurface.querySelector('[data-compose-board-name]');
-        var composeTitle = composeSurface.querySelector('[data-compose-title]');
-        var composeBody = composeSurface.querySelector('.composer-input');
+        var composeDestination = composeSurface.querySelector('[data-compose-details-dest]');
         var composeDraft = composeSurface.querySelector('[data-compose-draft-copy]');
         var composePickers = document.querySelectorAll('[data-compose-board-picker]');
         var optionBySlug = function (slug) {
@@ -2352,6 +2485,7 @@
             composeSelect.value = option.value;
             composeSurface.setAttribute('data-compose-selected-board', slug);
             if (composeForm) { composeForm.setAttribute('data-composer-target-id', option.value); }
+            if (composeDestination) { composeDestination.textContent = option.value ? '#' + name : 'Choose a board'; }
             if (composeName) { composeName.textContent = option.value ? 'Posting to ' + name : 'Choose a board'; }
             Array.prototype.forEach.call(composePickers, function (picker) {
                 var active = picker.getAttribute('data-compose-board-picker') === slug;
@@ -2380,10 +2514,14 @@
                 if (composeReturn) { url += '&return=' + encodeURIComponent(composeReturn.value); }
                 history.replaceState(history.state, '', url);
             }
-            // The rail and select are the same form edit, including draft sync.
-            composeSelect.dispatchEvent(new Event('input', { bubbles: true }));
+            // A restore/initial render is never a member edit.
+            if (replaceUrl) { composeSelect.dispatchEvent(new Event('input', { bubbles: true })); }
         };
         if (composeSelect) {
+            composeSurface.querySelector('[data-compose-board-switch-native]').hidden = true;
+            composeForm.addEventListener('rb:draft-fields-restored', function () {
+                syncCompose(composeSelect.options[composeSelect.selectedIndex], false);
+            });
             composeSelect.addEventListener('change', function () { syncCompose(composeSelect.options[composeSelect.selectedIndex], true); });
             syncCompose(composeSelect.options[composeSelect.selectedIndex], false);
         }
@@ -2393,16 +2531,20 @@
                 var option = optionBySlug(picker.getAttribute('data-compose-board-picker'));
                 if (!option || option.disabled) { return; }
                 event.preventDefault();
-                syncCompose(option, true);
+                composeSelect.value = option.value;
+                composeSelect.dispatchEvent(new Event('change', { bubbles: true }));
             });
         });
-        var syncComposeDraft = function () {
+        function showComposeStatus(status) {
             if (!composeDraft) { return; }
-            composeDraft.hidden = !((composeTitle && composeTitle.value.trim()) || (composeBody && composeBody.value.trim()));
-        };
-        composeSurface.addEventListener('input', syncComposeDraft);
-        composeSurface.addEventListener('change', syncComposeDraft);
-        syncComposeDraft();
+            composeDraft.textContent = status && status.message || '';
+            composeDraft.hidden = !composeDraft.textContent;
+        }
+        composeSurface.addEventListener('rb:draft-status', function (event) {
+            if (event.target === composeForm) { showComposeStatus(event.detail); }
+        });
+        if (composeForm) { showComposeStatus(composeForm._rbDraftStatus); }
+
     }
 
     // The reply dock's expand/minimize state lives in composer.js: deciding
@@ -2658,101 +2800,13 @@
         window.requestAnimationFrame(updateOverflowCue);
     });
 
-    // New-Topic composer becomes a centred modal once JS is present (handoff §5.2).
-    // The overlay itself is CSS, gated on .has-js; here we add Esc, scrim-click, and
-    // a Cancel button to dismiss it, and focus the title on open. Without JS the
-    // native <details> stays an inline expand, so creating a topic never needs script.
-    var newTopic = document.querySelector('details.composer-details');
-    if (newTopic) {
-        var trigger = newTopic.querySelector('summary');
-        // A board page carries two promoted triggers now — the slab's and the
-        // condensed bar's duplicate — so this is a list. The slab's is the one
-        // that owns aria-expanded and the focus-restore fallback.
-        var promotedTriggers = document.querySelectorAll('[data-open-topic-composer]');
-        var promotedTrigger = document.querySelector('.board-identity-actions [data-open-topic-composer]')
-            || promotedTriggers[0]
-            || null;
-        var fabTrigger = document.querySelector('a.fab[href="#new-topic"]');
-        var topicReturnFocus = trigger;
-        var openTopic = function (opener) {
-            // The condensed bar is aria-hidden, so its button is not a legal
-            // place to send focus back to — fall back to the control it echoes.
-            topicReturnFocus = (opener && !opener.closest('[aria-hidden="true"]'))
-                ? opener
-                : (promotedTrigger || trigger);
-            newTopic.open = true;
-        };
-        if (promotedTriggers.length && trigger) {
-            trigger.classList.add('js-native-topic-trigger');
-            for (var promotedIndex = 0; promotedIndex < promotedTriggers.length; promotedIndex++) {
-                (function (promoted) {
-                    // The condensed duplicate is revealed by the scroll observer
-                    // below instead, so it stays hidden until the slab leaves.
-                    if (!promoted.closest('.board-identity-condensed')) { promoted.hidden = false; }
-                    promoted.addEventListener('click', function () { openTopic(promoted); });
-                }(promotedTriggers[promotedIndex]));
-            }
-        }
-        if (fabTrigger) {
-            fabTrigger.addEventListener('click', function (event) {
-                event.preventDefault();
-                openTopic(fabTrigger);
-            });
-        }
-        // focus() on a hidden element is a silent no-op that drops focus to the
-        // body, so the restore target is chosen from what is actually on screen —
-        // the slab button is display:none below 680px, where the FAB is the opener.
-        var canTakeFocus = function (el) {
-            return !!el && el.isConnected && !el.hidden
-                && !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
-        };
-        var closeTopic = function () {
-            if (!newTopic.open) { return; }
-            newTopic.open = false;
-            var candidates = [topicReturnFocus, promotedTrigger, fabTrigger, trigger];
-            for (var restoreIndex = 0; restoreIndex < candidates.length; restoreIndex++) {
-                if (canTakeFocus(candidates[restoreIndex])) {
-                    candidates[restoreIndex].focus();
-                    return;
-                }
-            }
-        };
-        newTopic.addEventListener('toggle', function () {
-            for (var expandedIndex = 0; expandedIndex < promotedTriggers.length; expandedIndex++) {
-                promotedTriggers[expandedIndex].setAttribute('aria-expanded', newTopic.open ? 'true' : 'false');
-            }
-            if (newTopic.open) {
-                var title = newTopic.querySelector('input[name="title"]');
-                if (title) { title.focus(); }
-            }
-        });
-        // A click on the backdrop (the open details' ::before fills the viewport and
-        // hit-tests to the details element itself) dismisses the modal.
-        newTopic.addEventListener('click', function (e) {
-            if (e.target === newTopic) { closeTopic(); }
-        });
-        document.addEventListener('keydown', function (e) {
-            if (e.key !== 'Escape' || !newTopic.open) { return; }
-            // Escape peels overlays outermost-first (same contract as the DM
-            // rail): an open composer popover — slash/reference menu, emoji or
-            // GIF dialog — owns this keypress, and the compose modal closes
-            // only when it is the topmost thing open. (With focus inside the
-            // composer the popover handler also stops propagation; this guard
-            // covers keypresses that reach the document directly.)
-            if (newTopic.querySelector('.composer-slash-menu:not([hidden]), .composer-reference-menu:not([hidden]), [role="dialog"]:not([hidden])')) { return; }
-            closeTopic();
-        });
-        var cancel = newTopic.querySelector('[data-close-composer]');
-        if (cancel) { cancel.addEventListener('click', closeTopic); }
-    }
-
     // Board identity condenses into a sticky bar once the slab scrolls under the
     // topbar. One observer on the slab toggles one class; the bar is pure CSS and
     // its wrapper is zero-height, so nothing here needs to know a bar height.
     var boardView = document.querySelector('.board-view');
     var boardSlab = document.querySelector('[data-board-identity]');
     if (boardView && boardSlab && typeof window.IntersectionObserver === 'function') {
-        var condensedTrigger = boardView.querySelector('.board-identity-condensed [data-open-topic-composer]');
+        var condensedTrigger = boardView.querySelector('[data-board-new-topic-sticky]');
         var topbarHeight = (window.getComputedStyle(document.documentElement)
             .getPropertyValue('--topbar-h') || '').trim() || '62px';
         new window.IntersectionObserver(function (entries) {

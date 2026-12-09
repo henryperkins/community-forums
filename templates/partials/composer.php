@@ -10,7 +10,7 @@ $replyHeadingId = 'reply-expand-heading-' . $replyThreadId;
     <details class="reply-expand-disclosure" data-reply-expand-disclosure>
         <summary class="reply-expand-bar">
             <span class="reply-stage-lead">
-                <span class="reply-stage-inline-label"><?= $this->partial('partials/icon', ['name' => 'quote']) ?><span>Your reply</span></span>
+                <span class="reply-stage-inline-label"><?= $this->partial('partials/icon', ['name' => 'quote']) ?><span>Your reply</span><span class="reply-stage-topic muted"><?= $e((string) $thread['title']) ?></span></span>
                 <span class="reply-expand-close-label"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span>Back to topic</span></span>
             </span>
             <span class="reply-expand-open-label" data-reply-expand-label><?= $this->partial('partials/icon', ['name' => 'panel-right']) ?><span>Expand</span></span>

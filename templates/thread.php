@@ -63,7 +63,7 @@ $this->start('subheader_leading');
     <a class="discussion-return" href="<?= $e($discussion_return) ?>#discussion-<?= (int) $thread['id'] ?>"><?= str_starts_with($discussion_return, '/tags/') ? 'Back to tag' : 'Back to Discussions' ?></a>
 <?php endif; ?>
 <?php $this->stop(); ?>
-<article class="thread thread-conversation thread-study" data-thread-study>
+<article class="thread thread-conversation thread-study" data-thread-study data-thread-id="<?= (int) $thread['id'] ?>">
     <div class="thread-scroll">
     <header class="thread-head thread-study-head">
         <?php /* Standing chips sit above the title, never inside it: an <h1> holding
