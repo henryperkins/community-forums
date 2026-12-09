@@ -101,7 +101,7 @@ $this->start('subheader_leading');
         <div class="board-identity-condensed">
             <h2><span class="hash">#</span><?= $e($board['name']) ?></h2>
             <?php if (!empty($can_post)): ?>
-                <a class="btn btn-accent" tabindex="-1" href="<?= $e($newTopicHref) ?>" data-board-new-topic-sticky><span>New topic</span></a>
+                <a class="btn btn-accent" tabindex="-1" href="<?= $e($newTopicHref) ?>" data-board-new-topic-sticky hidden><span>New topic</span></a>
             <?php endif; ?>
         </div>
     </div>

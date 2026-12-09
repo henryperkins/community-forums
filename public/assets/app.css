@@ -18355,6 +18355,8 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 
 /* Discussion writing views share the native form, editor and action. */
 .reply-composer-stage { min-inline-size: 0; }
+.inbox-preview-reply .composer-actions-start { flex-wrap: wrap; }
+.inbox-preview-reply .composer-anonymous-chip { flex: 0 0 auto; }
 .reply-expand-bar, .reply-expand-bar span, .compose-back-link {
     display: flex;
     align-items: center;

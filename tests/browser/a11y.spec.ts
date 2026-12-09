@@ -145,7 +145,8 @@ async function postServerDraft(page: Page, key: string, revision: number, body: 
       data.append('revision', String(revision));
       data.append('title', 'Remote draft');
       data.append('body', body);
-      data.append('metadata', JSON.stringify({ context: '/threads', source: 'playwright-a11y' }));
+      data.append('metadata', JSON.stringify({ context: '/threads', source: 'playwright-a11y',
+        state: { version: 1, fields: { board_id: document.querySelector<HTMLInputElement>('#compose-topic-form [name=board_id]')!.value } } }));
       const response = await fetch(`/api/drafts/${key}`, {
         method: 'POST',
         body: data,
@@ -427,7 +428,7 @@ test('server-draft conflict panel has no serious axe violations', async ({ page 
   await expect(body).toBeVisible();
 
   await body.fill('Local first draft for the a11y conflict scan');
-  await expect(page.getByText('Saved to your account')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('#compose-topic-form [data-composer-draft-message]')).toHaveText('Saved to your account', { timeout: 5000 });
   await postServerDraft(page, key, 1, 'Remote draft from another device');
   await body.fill('Local second draft that collides');
 

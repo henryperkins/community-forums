@@ -215,6 +215,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .directory-viewbar-mobile-settings { color: var(--accent); text-decoration: underline; font-family: var(--font-label); font-size: var(--text-fine); }
 
 /* Board headers use the same neutral surfaces as the directory. */
+.board-identity-condensed [data-board-new-topic-sticky][hidden] { display: none; }
 .board-view .board-identity, .board-view .board-identity-condensed {
     background: var(--surface-raised); color: var(--text); border-color: var(--border-hair); box-shadow: none;
 }

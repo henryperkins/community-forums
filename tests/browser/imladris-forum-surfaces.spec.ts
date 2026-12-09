@@ -336,14 +336,26 @@ test('board identity reaches the fixed topic form by pointer and keyboard and re
 
   const identity = page.locator('[data-board-identity]');
   const promoted = page.locator('.board-identity-actions [data-board-new-topic]');
-  const condensed = page.locator('.board-identity-condensed [data-board-new-topic]');
+  const condensed = page.locator('.board-identity-condensed [data-board-new-topic-sticky]');
   const fab = page.locator('a.fab[data-board-new-topic-fab]');
 
   await expect(identity).toBeVisible();
-  await expect(identity).toHaveCSS('background-color', 'rgb(46, 74, 58)');
-  await expect(identity).toHaveCSS('border-bottom-color', 'rgb(194, 154, 68)');
+  // The active Forum theme supplies the board’s palette over the base layout.
+  const colors = await identity.evaluate(el => {
+    const probe = document.createElement('span');
+    el.append(probe);
+    const resolve = (token: string) => {
+      probe.style.color = 'var(' + token + ')';
+      return getComputedStyle(probe).color;
+    };
+    const result = [resolve('--surface-raised'), resolve('--border-hair'), resolve('--text')];
+    probe.remove();
+    return result;
+  });
+  await expect(identity).toHaveCSS('background-color', colors[0]);
+  await expect(identity).toHaveCSS('border-bottom-color', colors[1]);
   await expect(identity).toHaveCSS('border-bottom-width', '3px');
-  await expect(identity).toHaveCSS('color', 'rgb(250, 246, 236)');
+  await expect(identity).toHaveCSS('color', colors[2]);
   await expect(page.locator('form[action="/threads"]')).toHaveCount(0);
   await expect(promoted).toHaveAttribute('href', /\/compose\?board=general&origin=board/);
 
@@ -511,7 +523,7 @@ test('the phone board keeps its activity column, its touch targets and its Follo
   await page.evaluate(() => window.scrollTo(0, 900));
   await expect(page.locator('.board-view')).toHaveClass(/is-condensed/);
 
-  const barTrigger = page.locator('.board-identity-condensed [data-board-new-topic]');
+  const barTrigger = page.locator('.board-identity-condensed [data-board-new-topic-sticky]');
   await expect(barTrigger).toBeVisible();
   const trigger = await barTrigger.boundingBox();
   expect(Math.round((trigger?.height ?? 0) * 100) / 100).toBeGreaterThanOrEqual(44);

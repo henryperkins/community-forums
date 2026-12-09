@@ -62,6 +62,8 @@ $features['wysiwyg_composer'] = false;
 $settings->set('features', $features);
 $userIds = $db->fetchAll("SELECT id FROM users WHERE email IN ('alice@retro.test', 'bob@retro.test')");
 $ids = array_map(static fn (array $row): int => (int) $row['id'], $userIds);
+$previewLimiter = new \\App\\Security\\FileRateLimiter($config->get('paths.ratelimit'));
+foreach ($ids as $uid) { $previewLimiter->clear('rl:composer_preview:u' . $uid); }
 if ($ids !== []) {
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
     $db->run('DELETE FROM server_drafts WHERE user_id IN (' . $placeholders . ')', $ids);

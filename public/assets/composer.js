@@ -496,14 +496,22 @@
         actions.append(cancel, confirm);
         dialog.append(error, actions);
         var owner, selection, context;
-        var fieldEdits = 0;
+        var fieldEdits = 0, redoSteps = 0;
         dialog.addEventListener('input', function () { fieldEdits++; });
+        listenWithCleanup(form, ta, 'input', function (event) {
+            if (event.inputType === 'historyUndo') { redoSteps++; }
+            else if (event.inputType === 'historyRedo') { redoSteps = Math.max(0, redoSteps - 1); }
+            else { redoSteps = 0; }
+        });
         listenWithCleanup(form, ta, 'keydown', function (event) {
             if (!fieldEdits || event.defaultPrevented || event.isComposing || event.altKey
                 || !(event.ctrlKey || event.metaKey) || !document.queryCommandEnabled || !document.execCommand) { return; }
             var key = event.key.toLowerCase();
             var command = key === 'z' ? (event.shiftKey ? 'redo' : 'undo') : key === 'y' && !event.shiftKey ? 'redo' : '';
             if (!command) { return; }
+            // WebKit can still enable native Redo after new text has replaced
+            // an undone edit. Only replay source edits undone on this branch.
+            if (command === 'redo' && !redoSteps) { event.preventDefault(); return; }
             // WebKit keeps detached dialog fields in the document's native
             // undo stack. Skip their silent steps until the first live edit.
             var reachedControl = false, handled = false, remaining = fieldEdits + 1;
@@ -1422,7 +1430,7 @@
         var who = draftUser(), userId = document.body.dataset.userId;
         var timer = null, revision = 0, draftId = 0, paused = false, loading = false, baseKnown = false, writing = false;
         var queued = false, alive = true, editedSinceOpen = false;
-        var heldDraft = null, discardRequested = false, savingToken = '', discardSource = '', discardWrite = '';
+        var heldDraft = null, discardRequested = false, discardSource = '', discardWrite = null;
         var activeSave = null;
         var discardKey = 'rb-draft:discard:' + localKey;
         var nativeSource = (form.querySelector('[name="draft_source"]') || {}).value;
@@ -1612,24 +1620,29 @@
         function forgetDiscard() {
             try { sessionStorage.removeItem(discardKey); } catch (e) {}
         }
+        function matchesDiscardWrite(server, write) {
+            return !!(server && write && write.token && server.metadata?.save_token === write.token
+                && Number(server.revision) === write.revision && (write.previous_id === '0' || write.previous_id === String(server.id))
+                && (!discussionContext(context) || write.fingerprint && write.fingerprint === snapshotFingerprint(context,serverDraftState(server))));
+        }
         function recoveringDiscard(server) {
             try {
                 var intent = JSON.parse(sessionStorage.getItem(discardKey));
                 if (!intent) { return false; }
-                if (server && (intent.source === serverDraftSource(server)
-                    || (intent.write && server.metadata && intent.write === server.metadata.save_token))) { return true; }
+                if (server && (intent.source === serverDraftSource(server) || matchesDiscardWrite(server,intent.write))) { return true; }
                 // A different server copy was never discarded here; load it normally.
                 if (server || !intent.write) { sessionStorage.removeItem(discardKey); }
             } catch (e) {}
             return false;
         }
-        function sendDiscard(explicit) {
+        function sendDiscard(explicit, source) {
             var failure = explicit ? 'Could not discard the server draft. It may still be in Drafts.'
                 : 'Account drafts unavailable.';
+            var target = source ? source.split(':') : [draftId, revision];
             writing = true;
-            return requestDiscard(draftId, revision, explicit).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
+            return requestDiscard(target[0], target[1], explicit).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
                 .then(function (res) {
-                    if (res.status === 409) { renderConflict(res.json.server); }
+                    if (res.status === 409) { forgetDiscard(); renderConflict(res.json.server); }
                     else if (res.status >= 200 && res.status < 300 && res.json.discarded === true) {
                         revision = 0; draftId = 0; acceptServer(null); showStatus('');
                         if (form._rbDraftClearConfirmed) { form._rbDraftClearConfirmed(); }
@@ -1643,8 +1656,9 @@
             if (discardRequested) {
                 discardRequested = false;
                 heldDraft = null;
-                if (acceptedServer && draftId && (discardSource === serverDraftSource(acceptedServer)
-                    || discardWrite && discardWrite === acceptedServer.metadata?.save_token)) { sendDiscard(true); return; }
+                var source = matchesDiscardWrite(acceptedServer,discardWrite)
+                    ? serverDraftSource(acceptedServer) : discardSource;
+                if (source) { sendDiscard(true, source); return; }
                 if (conflictServer) { renderConflict(conflictServer); }
                 else { showStatus(''); }
             }
@@ -1661,9 +1675,8 @@
             data.append('revision', String(revision)); data.append('title', Object.prototype.hasOwnProperty.call(snapshot.fields, 'title') ? snapshot.fields.title : draftLabel(context));
             data.append('body', snapshot.body);
             var submission = form.querySelector('input[name="idempotency_key"]');
-            savingToken = draftWriteToken();
-            data.append('metadata', JSON.stringify({ context: context, path: location.pathname, submission: submission ? submission.value : '', save_token: savingToken, state: { version: 1, fields: snapshot.fields } }));
-            var previousId = draftId, previousRevision = revision, writeToken = savingToken;
+            var previousId = draftId, previousRevision = revision, writeToken = draftWriteToken();
+            data.append('metadata', JSON.stringify({ context: context, path: location.pathname, submission: submission ? submission.value : '', save_token: writeToken, state: { version: 1, fields: snapshot.fields } }));
             activeSave = {token:writeToken, previous_id:String(previousId), revision:previousRevision + 1,
                 submission:submission ? submission.value : '', state:snapshot};
             writing = true;
@@ -1697,7 +1710,7 @@
                         if (!isCurrent && !heldDraft) { queued = true; }
                     } else { showStatus('Account drafts unavailable.'); }
                 }).catch(function () { showStatus('Account drafts unavailable.'); })
-                .then(function () { savingToken = ''; activeSave = null; finishWrite(); });
+                .then(function () { activeSave = null; finishWrite(); });
         }
         function saveCurrent() {
             if (paused || !baseKnown || form._rbApplyingDraft || form._rbSubmitting || !alive || (collision && collision.blocked())) { return; }
@@ -1841,11 +1854,10 @@
             storageChanged: function () {
                 if (!acceptedServer) { return; }
                 var observed = readLocalDraft(localKey), source = serverDraftSource(acceptedServer);
-                if (observed && observed.account_base && observed.account_base !== source) { acceptServer(null); }
-                else if (!observed) {
-                    // A sibling may have retired the matching account row too.
-                    // Preserve the optimistic-write base, revoke its old badge.
-                    acceptServer(null);
+                if (!observed || observed.account_base && observed.account_base !== source) {
+                    // Revoke the assurance and submission source, while retaining
+                    // this editor's original CAS base for a subsequent save or discard.
+                    acceptedServer = null; setDraftSource(form,null);
                 }
             },
             confirms: function (snapshot) {
@@ -1876,12 +1888,13 @@
             holdDiscard: function (snapshot) {
                 heldDraft = snapshot;
                 discardSource = serverDraftSource(acceptedServer) || form._rbDraftBase || nativeSource || '';
-                discardWrite = savingToken;
+                discardWrite = activeSave ? {token:activeSave.token, previous_id:activeSave.previous_id, revision:activeSave.revision,
+                    fingerprint:snapshotFingerprint(context,activeSave.state)} : null;
                 suspend();
                 if (panel) { panel.hidden = true; }
             },
             undoDiscard: function (snapshot) {
-                heldDraft = null; discardSource = ''; discardWrite = '';
+                heldDraft = null; discardSource = ''; discardWrite = null;
                 if (conflictServer) { renderConflict(conflictServer); }
                 else if (panel) { panel.hidden = panel.textContent === ''; }
                 if (!acceptedServer || !sameFormState(snapshot, serverDraftState(acceptedServer))) { scheduleSave(); }
@@ -2326,7 +2339,8 @@
                 var active = form._rbComposerAdapter || adapter;
                 var snapshot = draftSnapshot(form, active.getMarkdown());
                 var stored = storedDraft(key);
-                var local = sameDraftState(decodeLocalDraft(stored), snapshot) ? stored : null;
+                var local = form._rbLastDeviceWrite && sameLocalRecords(stored, form._rbLastDeviceWrite)
+                    && sameDraftState(decodeLocalDraft(stored), snapshot, true) ? stored : null;
                 pendingDiscard = { snapshot: snapshot, local: local, timer: null, remaining: 10000, deadline: 0, hovered: false };
                 if (serverDrafts) { serverDrafts.holdDiscard(snapshot); }
                 applyDraftSnapshot(form, active, { body: '', fields: {title:'',to:'',is_anonymous:false,tag_ids:[]} });

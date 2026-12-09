@@ -495,3 +495,92 @@ test('T04 T05 copying and resuming a correction publish only on explicit Save ch
   record(info, 'copy-and-review', { copiedExactly: true, statuses: [303, 409, 303] });
   await other.close();
 });
+
+function outcomeFixture(code: string, ...values: string[]): string {
+  return execFileSync('php', ['-r', String.raw`
+    require 'vendor/autoload.php';
+    \App\Core\Env::load('.env');
+    $config = \App\Core\Config::fromFile('config/config.php');
+    $db = new \App\Core\Database($config->get('db'));
+  ` + code, ...values], { cwd: root, env: process.env }).toString().trim();
+}
+
+test('T10 real rate refusal and expired session retain the unsent reply', async ({ page, context }, info) => {
+  const topic = fixture(false);
+  await login(page);
+  await readPage(page, topic);
+  const form = page.locator('#reply');
+  const proposed = 'Unsent during account recovery ' + Date.now();
+  await form.locator('textarea').fill(proposed);
+  await expect(form.locator('[data-composer-draft-message]')).toHaveText('Saved to your account', { timeout: 15000 });
+  const action = await form.getAttribute('action');
+  const key = 'rb-draft:bob:' + action;
+  const setLimit = (blocked: boolean) => outcomeFixture(String.raw`
+    $uid = (int) $db->fetchValue('SELECT id FROM users WHERE username = ?', ['bob']);
+    $limiter = new \App\Security\FileRateLimiter($config->get('paths.ratelimit'));
+    $key = 'rl:post:u' . $uid;
+    $limiter->clear($key);
+    if ($argv[1] === 'block') {
+      [$max, $decay] = $config->get('rate_limits')['post'];
+      for ($i = 0; $i < $max; $i++) $limiter->hit($key, $decay);
+    }
+  `, blocked ? 'block' : 'clear');
+  const published = () => Number(outcomeFixture("echo $db->fetchValue('SELECT COUNT(*) FROM posts WHERE body = ?', [$argv[1]]);", proposed));
+  setLimit(true);
+  try {
+    await submit(page, form.locator('.composer-send'), 429);
+    await expect(page.getByRole('main')).toContainText('too quickly');
+    expect(published()).toBe(0);
+    await expect(page.locator('[data-composer-completion]')).toHaveCount(0);
+    expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe(proposed);
+  } finally {
+    setLimit(false);
+  }
+  await readPage(page, topic);
+  await expect(form.locator('textarea')).toHaveValue(proposed);
+  await context.clearCookies({ name: 'rb_session' });
+  await submit(page, form.locator('.composer-send'), 403);
+  await expect(page.getByRole('main')).toContainText('That form has expired');
+  expect(published()).toBe(0);
+  await expect(page.locator('[data-composer-completion]')).toHaveCount(0);
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe(proposed);
+  await login(page);
+  await readPage(page, topic);
+  await expect(form.locator('textarea')).toHaveValue(proposed);
+  record(info, 'unsent-outcomes', { status: [429, 403], posts: published(), recovered: true });
+});
+
+test('T10 a held reply is acknowledged and stays out of the public thread', async ({ page, browser, baseURL }, info) => {
+  const topic = fixture(false);
+  const original = outcomeFixture("echo $db->fetchValue('SELECT require_approval FROM boards WHERE slug = ?', ['general']);");
+  const approval = (value: string) => outcomeFixture("$db->run('UPDATE boards SET require_approval = ? WHERE slug = ?', [(int) $argv[1], 'general']);", value);
+  const guest = await browser.newContext({ baseURL });
+  const proposed = 'Awaiting review ' + Date.now();
+  try {
+    approval('1');
+    await login(page);
+    await readPage(page, topic);
+    const form = page.locator('#reply');
+    await form.locator('textarea').fill(proposed);
+    const key = await form.locator('[name=idempotency_key]').inputValue();
+    const landed = await submit(page, form.locator('.composer-send'), 303);
+    await expect(page.getByRole('main')).toContainText('Your reply was submitted and is awaiting moderator approval.');
+    const rows = JSON.parse(outcomeFixture("echo json_encode($db->fetchAll('SELECT id, is_pending FROM posts WHERE body = ?', [$argv[1]]));", proposed));
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0].is_pending)).toBe(1);
+    const reader = await guest.newPage();
+    await readPage(reader, new URL(landed, page.url()).href);
+    await expect(reader.locator('article#p' + rows[0].id)).toHaveCount(0);
+    const receipt = JSON.parse(outcomeFixture(String.raw`
+      $uid = (int) $db->fetchValue('SELECT id FROM users WHERE username = ?', ['bob']);
+      $repo = new \App\Repository\IdempotencyRepository($db);
+      echo json_encode($repo->findClaim($uid, hash('sha256', $argv[1])));
+    `, key));
+    expect(receipt.request_fingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(Number(receipt.result_id)).toBe(Number(rows[0].id));
+    record(info, 'held-outcome', { response: 303, stored: rows.length, pending: true, guestVisible: false });
+  } finally {
+    approval(original);
+    await guest.close();
+  }
+});

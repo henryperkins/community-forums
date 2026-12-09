@@ -198,7 +198,8 @@ test('reply formatting respects saved choices and attachments disclose the file 
     await expect(reply.locator('[data-composer-tool="image"]')).toBeVisible();
     await expect(reply.locator('.composer-tool-help')).toContainText(/per image/i);
     await insert.click();
-    await editor.fill('Reply draft');
+    await expect(editor).toHaveValue('');
+    await editor.pressSequentially('Reply draft');
     await editor.press('Enter');
     await expect(reply.locator('textarea')).toHaveValue('Reply draft\n');
     await reply.getByLabel('Anonymous', { exact: true }).check();

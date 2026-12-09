@@ -464,6 +464,12 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   await login(page);
   let form = await openBoardComposer(page);
   let textarea = form.locator('textarea.composer-input');
+  let acknowledge!: () => void;
+  const accountResponse = new Promise<void>(resolve => { acknowledge = resolve; });
+  await page.route('**/api/drafts/*', async route => {
+    if (route.request().method() === 'POST') await accountResponse;
+    await route.continue();
+  });
   const initialHeight = await textarea.evaluate((element) => element.getBoundingClientRect().height);
   await textarea.fill('one\ntwo\nthree\nfour\nfive\nsix\nseven\neight');
   await expect.poll(() => textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight);
@@ -475,6 +481,7 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   await expect(draftMeta).toHaveText('Saved on this device', { useInnerText: true });
   const discard = form.locator('[data-composer-discard-slot]').getByRole('button', { name: 'Discard draft' });
   await expect(discard).toHaveText('Discard');
+  acknowledge();
   await expect(draftMeta).toHaveText('Saved to your account', { useInnerText: true, timeout: 5000 });
   expect(serverDraftCount()).toBeGreaterThan(0);
   await page.clock.install();

@@ -330,6 +330,11 @@ for (const rich of [false, true]) {
       await expect(wire).toHaveValue(linkedBody + 'y');
       await editor.press(shortcut + '+z');
       await expect(wire).toHaveValue(linkedBody);
+      await editor.press(shortcut + '+Shift+z');
+      await editor.press(shortcut + '+Shift+z');
+      await expect(wire).toHaveValue(linkedBody + 'y');
+      await editor.press(shortcut + '+z');
+      await expect(wire).toHaveValue(linkedBody);
     }
     const response = page.waitForResponse(r => new URL(r.url()).pathname === '/threads' && r.request().method() === 'POST');
     await send.click();
