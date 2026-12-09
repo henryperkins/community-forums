@@ -586,12 +586,8 @@ final class PostingService
             'SELECT id, user_id, is_op, is_pending FROM posts WHERE thread_id = ? AND is_deleted = 0',
             [$threadId],
         );
-        $thread = $this->threads->find($threadId);
-        $threadWasCounted = $thread !== null
-            && (int) $thread['is_deleted'] === 0
-            && (int) $thread['is_pending'] === 0;
 
-        $this->db->transaction(function () use ($rows, $threadId, $boardId, $actorId, $threadWasCounted): void {
+        $this->db->transaction(function () use ($rows, $threadId, $boardId, $actorId): void {
             foreach ($rows as $row) {
                 if ($this->posts->softDelete((int) $row['id'], $actorId) === 0) {
                     continue; // deleted concurrently — don't double-count
@@ -609,6 +605,13 @@ final class PostingService
                     ]);
                 }
             }
+            // Decide from the locked row, not an earlier read: when another
+            // retraction commits first, this one sees the topic deleted and
+            // the board tally drops once. Held topics never entered it.
+            $thread = $this->threads->findForUpdate($threadId);
+            $threadWasCounted = $thread !== null
+                && (int) $thread['is_deleted'] === 0
+                && (int) $thread['is_pending'] === 0;
             $this->threads->softDelete($threadId, $actorId);
             if ($threadWasCounted) {
                 $this->boards->decrementThreadCount($boardId, 1);
