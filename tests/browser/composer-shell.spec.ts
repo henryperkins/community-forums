@@ -1445,7 +1445,9 @@ async function quotePost(post: Locator, mobile: boolean): Promise<void> {
   if (mobile) {
     await post.locator('[data-post-menu] > summary').click();
   } else {
-    await post.hover();
+    const head = post.locator('.post-head');
+    await head.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await head.hover();
   }
   await post.getByRole('button', { name: 'Quote in your reply' }).click();
 }
@@ -1502,7 +1504,7 @@ for (const rich of [false, true]) {
     expect(shown).not.toContain('Nothing records which decision supersedes which');
     // The last whole sentence inside the budget: no cut mid-word, no ellipsis.
     expect(excerpt).toBe('This is the sharp end. The guard solved it years ago for watch-orders: every standing order carries the name of the order it replaces, and the replaced one is struck through within the hour.');
-    expect(shown, 'no Markdown escape shows in the reply').not.toMatch(/\[-.:,!()#]/);
+    expect(shown, 'no Markdown escape shows in the reply').not.toMatch(/\\[-.:,!()#]/);
   });
 
   test(`quote prefers the reader's selection inside the post (${editor})`, async ({ page }, info) => {
