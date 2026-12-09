@@ -602,7 +602,8 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .post-actions { margin-top: 8px; display: flex; gap: 14px; align-items: flex-start; }
 .post-edit { margin: 0; }
 .post-actions > .post-edit[open] { flex: 1 1 100%; min-inline-size: 0; }
-[data-thread-study]:has(.post-actions > .post-edit[open] .composer-shell) .thread-dock { display: none; }
+/* An explicit Quote opens the reply without discarding the in-place correction. */
+[data-thread-study]:has(.post-actions > .post-edit[open] .composer-shell):not(:has(.post-edit[open][data-edit-show-reply])) .thread-dock { display: none; }
 
 /* Composer */
 .composer { margin-top: 16px; }

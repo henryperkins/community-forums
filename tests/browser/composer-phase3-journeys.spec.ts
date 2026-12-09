@@ -55,6 +55,12 @@ async function submit(page: Page, button: Locator, status: number) {
   }
   return location;
 }
+async function readPage(page: Page, destination: string) {
+  // A post fragment on the current document can resolve without making a GET.
+  const response = await page.goto(destination) ?? await page.reload();
+  expect(response?.request().method()).toBe('GET');
+  expect(response?.status()).toBe(200);
+}
 async function openEdit(article: Locator, enhanced: boolean) {
   const details = article.locator('[data-post-edit-disclosure]');
   if (enhanced) {
@@ -93,12 +99,12 @@ test.describe('native discussion writes', () => {
     await submit(page, form.getByRole('button', { name: 'Create topic' }), 303);
     await page.waitForURL(/\/t\/\d+-/);
     const topic = page.url();
-    await page.goto(topic);
+    await readPage(page, topic);
     await expect(page.locator('article.post .post-body').first()).toHaveText('Initial published body.');
     const reply = page.locator('#reply');
     await reply.locator('textarea').fill('This reply was posted without JavaScript.');
     await submit(page, reply.getByRole('button', { name: 'Reply', exact: true }), 303);
-    await page.goto(topic);
+    await readPage(page, topic);
     await expect(page.locator('article.post .post-body').filter({ hasText: 'This reply was posted without JavaScript.' })).toHaveCount(1);
 
     const other = await context.newPage();
@@ -111,11 +117,11 @@ test.describe('native discussion writes', () => {
     await submit(other, second.getByRole('button', { name: 'Save changes' }), 409);
     await expect(second.locator('[data-edit-conflict-current]')).toContainText('First published correction.');
     await expect(second.locator('[data-edit-conflict-proposed]')).toContainText('Second reviewed correction.');
-    await page.goto(topic);
+    await readPage(page, topic);
     await expect(page.locator('.post-body').first()).toHaveText('First published correction.');
     await second.getByText('Resume my correction', { exact: true }).click();
     await submit(other, second.getByRole('button', { name: 'Save changes' }), 303);
-    await page.goto(topic);
+    await readPage(page, topic);
     await expect(page.locator('.post-body').first()).toHaveText('Second reviewed correction.');
     record(info, 'native-writes', { topic, statuses: [422, 200, 303, 303, 303, 409, 303], freshReads: ['initial body', 'one reply', 'first correction', 'reviewed correction'] });
   });
@@ -125,7 +131,7 @@ for (const rich of [false, true]) {
   test('T02 one ' + (rich ? 'rich' : 'source') + ' reply retains its selection, identity and origin through Expand', async ({ page }, info) => {
     const topic = fixture(rich);
     await login(page);
-    await page.goto(topic);
+    await readPage(page, topic);
     const form = page.locator('#reply');
     const editor = form.locator(rich ? '.ProseMirror' : 'textarea');
     const text = 'One writing view ' + Date.now();
@@ -164,7 +170,7 @@ for (const rich of [false, true]) {
     expect(after.focus).toBe(true);
     await expect(form.locator('[name=idempotency_key]')).toHaveValue(identity);
     const posted = await submit(page, form.locator('.composer-send'), 303);
-    await page.goto(posted);
+    await readPage(page, posted);
     await expect(page.locator('article.post .post-body').filter({ hasText: text })).toHaveCount(1);
     record(info, 'continuity-' + (rich ? 'rich' : 'source'), { before, after, action: await form.getAttribute('action'), persisted: text });
   });
@@ -173,12 +179,12 @@ for (const rich of [false, true]) {
 test('T05 dirty cancellation and reopen retain only the published correction', async ({ page }, info) => {
   const topic = fixture(false);
   await login(page);
-  await page.goto(topic);
+  await readPage(page, topic);
   const message = 'Edit lifetime ' + Date.now();
   const reply = page.locator('#reply');
   await reply.locator('textarea').fill(message);
   const postedPage = await submit(page, reply.locator('.composer-send'), 303);
-  await page.goto(postedPage);
+  await readPage(page, postedPage);
   const article = page.locator('article.post').filter({ has: page.locator('.post-body').filter({ hasText: message }) });
   const edit = await openEdit(article, true);
   await expect(edit.locator('[data-edit-lifetime-notice]')).toContainText('only in this tab');
@@ -193,7 +199,7 @@ test('T05 dirty cancellation and reopen retain only the published correction', a
   await expect(edit.locator('textarea')).toHaveValue(message);
   await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(edit).not.toHaveAttribute('open');
-  await page.goto(postedPage);
+  await readPage(page, postedPage);
   await expect(article.locator('.post-body')).toHaveText(message);
   record(info, 'edit-lifetime', { persisted: message });
 });
@@ -206,7 +212,7 @@ for (const [width, height, keyboard] of [[390, 844, 336], [320, 568, 260], [844,
     await emulateSoftwareKeyboard(page, keyboard);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await login(page);
-    await page.goto(topic);
+    await readPage(page, topic);
     const form = page.locator('#reply');
     const editor = form.locator('.ProseMirror');
     await editor.fill('First measured line');
@@ -225,6 +231,23 @@ for (const [width, height, keyboard] of [[390, 844, 336], [320, 568, 260], [844,
             top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom);
           }
         }
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const textNodes: Text[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.textContent?.length) textNodes.push(node as Text);
+        }
+        function glyphHit(node: Text, offset: number) {
+          const glyph = document.createRange();
+          glyph.setStart(node, offset);
+          glyph.setEnd(node, offset + 1);
+          const box = glyph.getBoundingClientRect();
+          const exposed = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return box.width > 0 && box.height > 0 && box.top >= top - 1 &&
+            box.bottom <= bottom + 1 && !!exposed && el.contains(exposed);
+        }
+        const first = textNodes[0], last = textNodes[textNodes.length - 1];
+        const firstGlyph = !!first && glyphHit(first, 0);
+        const lastGlyph = !!last && glyphHit(last, last.length - 1);
         const sel = getSelection()!;
         const range = sel.getRangeAt(0).cloneRange();
         if (range.startOffset > 0 && range.startContainer.nodeType === Node.TEXT_NODE) range.setStart(range.startContainer, range.startOffset - 1);
@@ -237,7 +260,7 @@ for (const [width, height, keyboard] of [[390, 844, 336], [320, 568, 260], [844,
         const button = el.closest('form')!.querySelector('.composer-send')!;
         const buttonRect = button.getBoundingClientRect();
         const sendHit = document.elementFromPoint(buttonRect.left + buttonRect.width / 2, buttonRect.top + buttonRect.height / 2);
-        return { editorHeight: rect.height, clipped: bottom - top, lineHeight: parseFloat(getComputedStyle(el).lineHeight),
+        return { firstGlyph, lastGlyph, editorHeight: rect.height, clipped: bottom - top, lineHeight: parseFloat(getComputedStyle(el).lineHeight),
           active: line.top >= top - 1 && line.bottom <= bottom + 1 && !!hit && el.contains(hit),
           send: buttonRect.bottom <= visualViewport!.offsetTop + visualViewport!.height + 1 && button.contains(sendHit),
           sendHeight: buttonRect.height, sendWidth: buttonRect.width, viewport: visualViewport!.height, offsetTop: visualViewport!.offsetTop, top, bottom,
@@ -252,6 +275,8 @@ for (const [width, height, keyboard] of [[390, 844, 336], [320, 568, 260], [844,
     const closed = await measure();
     record(info, 'geometry-' + width + '-closed', closed);
     expect(closed.clipped, JSON.stringify(closed)).toBeGreaterThanOrEqual(2 * closed.lineHeight);
+    expect(closed.firstGlyph, JSON.stringify(closed)).toBe(true);
+    expect(closed.lastGlyph, JSON.stringify(closed)).toBe(true);
     expect(closed.active).toBe(true);
     expect(closed.send).toBe(true);
     expect(Math.min(closed.sendWidth, closed.sendHeight)).toBeGreaterThanOrEqual(44);
@@ -371,14 +396,14 @@ test('T11 keyboard entry through publish at 200 percent and in forced colors', a
 test('T02 a masked quote and pending upload stay in the reply while an ordinary edit is open', async ({ page, isMobile }, info) => {
   const topic = fixture(false);
   await login(page);
-  await page.goto(topic);
+  await readPage(page, topic);
   const reply = page.locator('#reply');
   const original = 'Original masked passage ' + Date.now();
   await reply.locator('textarea').fill(original);
   await reply.getByLabel('Anonymous', { exact: true }).check();
   const acceptedPage = await submit(page, reply.locator('.composer-send'), 303);
   await expect(reply.locator('textarea')).toHaveValue('');
-  await page.goto(acceptedPage);
+  await readPage(page, acceptedPage);
   const postId = new URL(acceptedPage, page.url()).hash.match(/\d+/)![0];
   const own = page.locator('article.post#p' + postId);
   const edit = await openEdit(own, true);
@@ -387,6 +412,7 @@ test('T02 a masked quote and pending upload stay in the reply while an ordinary 
   if (isMobile) await own.locator('[data-post-menu] > summary').click();
   else await own.locator('.post-head').hover();
   await quote.click();
+  await expect(reply).toBeVisible();
   const source = reply.locator('textarea');
   await expect(source).toHaveValue(/Quoted from/);
   const markdown = await source.inputValue();
@@ -426,11 +452,11 @@ test('T02 a masked quote and pending upload stay in the reply while an ordinary 
   await reply.getByRole('button', { name: 'Remove queued.png' }).click();
   await expect(source).toHaveValue(markdown);
   const result = await submit(page, reply.locator('.composer-send'), 303);
-  await page.goto(result);
+  await readPage(page, result);
   const posted = page.locator('article.post .post-body').filter({ has: page.locator('blockquote') }).filter({ hasText: original });
   await expect(posted).toHaveCount(1);
   await expect(posted.locator('a[href="/posts/' + postId + '"]')).toHaveCount(1);
-  await page.goto(acceptedPage);
+  await readPage(page, acceptedPage);
   await expect(own.locator('.post-body')).toHaveText(original);
   record(info, 'pending-quote', { action, quoted: original, persistedOnce: true });
 });
@@ -444,7 +470,7 @@ test('T04 T05 copying and resuming a correction publish only on explicit Save ch
   const reply = page.locator('#reply');
   await reply.locator('textarea').fill('Correction review subject ' + Date.now());
   const posted = await submit(page, reply.locator('.composer-send'), 303);
-  await page.goto(posted);
+  await readPage(page, posted);
   const article = new URL(posted, page.url()).hash;
   const other = await context.newPage();
   await other.goto(posted);
@@ -461,10 +487,10 @@ test('T04 T05 copying and resuming a correction publish only on explicit Save ch
   await expect.poll(() => other.evaluate(() => navigator.clipboard.readText())).toBe('My correction from the second tab');
   await review.locator('[data-edit-reconcile] > summary').click();
   await expect(right.locator('textarea')).toHaveValue('My correction from the second tab');
-  await page.goto(posted);
+  await readPage(page, posted);
   await expect(page.locator(article + ' .post-body')).toHaveText('Published from the first tab');
   const updated = await submit(other, right.getByRole('button', { name: 'Save changes', exact: true }), 303);
-  await page.goto(updated);
+  await readPage(page, updated);
   await expect(page.locator(article + ' .post-body')).toHaveText('My correction from the second tab');
   record(info, 'copy-and-review', { copiedExactly: true, statuses: [303, 409, 303] });
   await other.close();

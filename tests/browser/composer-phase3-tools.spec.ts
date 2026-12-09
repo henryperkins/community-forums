@@ -141,7 +141,7 @@ for (const mode of ['native', 'source', 'rich'] as const) {
 }
 
 test('T09 effective send preference, touch, structured Enter and IME reach the correct POST once', async ({ page }, info) => {
-  const touch = info.project.name === 'mobile';
+  const touch = !!info.project.use.hasTouch;
   const controls = await topic(page, false, true);
   const posts = countPosts(page);
   await controls.title.fill('Input path ' + Date.now());
@@ -311,9 +311,26 @@ for (const rich of [false, true]) {
       ? el.value.slice(el.selectionStart, el.selectionEnd) : getSelection()!.toString())).toBe('Before');
     await editor.press(shortcut + '+z');
     const wire = form.locator('textarea.composer-input');
+    if (rich) await expect(editor.locator('a')).toHaveAttribute('href', '/guide(a)?x=1&y=2');
     await expect(wire).toHaveValue(/guide/);
     await editor.press(shortcut + '+Shift+z');
+    if (rich) await expect(editor.locator('a')).toHaveAttribute('href', '/manual(v2)?x=1&y=2');
     await expect(wire).toHaveValue(/manual/);
+    if (!rich) {
+      const linkedBody = await wire.inputValue();
+      await editor.press('End');
+      await editor.press('x');
+      await editor.press(shortcut + '+z');
+      await expect(wire).toHaveValue(linkedBody);
+      await editor.press(shortcut + '+Shift+z');
+      await expect(wire).toHaveValue(linkedBody + 'x');
+      await editor.press(shortcut + '+z');
+      await editor.press('y');
+      await editor.press(shortcut + '+Shift+z');
+      await expect(wire).toHaveValue(linkedBody + 'y');
+      await editor.press(shortcut + '+z');
+      await expect(wire).toHaveValue(linkedBody);
+    }
     const response = page.waitForResponse(r => new URL(r.url()).pathname === '/threads' && r.request().method() === 'POST');
     await send.click();
     expect((await response).status()).toBe(303);

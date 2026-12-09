@@ -462,7 +462,7 @@
         return href.replace(/[ <>]/g, encodeURIComponent);
     }
 
-    function buildLinkDialog(form, id) {
+    function buildLinkDialog(form, ta, id) {
         var dialog = document.createElement('dialog');
         dialog.className = 'composer-link-dialog';
         dialog.setAttribute('aria-labelledby', id + '-title');
@@ -496,6 +496,34 @@
         actions.append(cancel, confirm);
         dialog.append(error, actions);
         var owner, selection, context;
+        var fieldEdits = 0;
+        dialog.addEventListener('input', function () { fieldEdits++; });
+        listenWithCleanup(form, ta, 'keydown', function (event) {
+            if (!fieldEdits || event.defaultPrevented || event.isComposing || event.altKey
+                || !(event.ctrlKey || event.metaKey) || !document.queryCommandEnabled || !document.execCommand) { return; }
+            var key = event.key.toLowerCase();
+            var command = key === 'z' ? (event.shiftKey ? 'redo' : 'undo') : key === 'y' && !event.shiftKey ? 'redo' : '';
+            if (!command) { return; }
+            // WebKit keeps detached dialog fields in the document's native
+            // undo stack. Skip their silent steps until the first live edit.
+            var reachedControl = false, handled = false, remaining = fieldEdits + 1;
+            function reached(event) {
+                reachedControl = true;
+                if (event.type === 'beforeinput' && event.target !== ta) { event.preventDefault(); }
+            }
+            document.addEventListener('beforeinput', reached, true);
+            document.addEventListener('input', reached, true);
+            try {
+                while (!reachedControl && remaining-- > 0 && document.queryCommandEnabled(command)) {
+                    if (!document.execCommand(command)) { break; }
+                    handled = true;
+                }
+            } finally {
+                document.removeEventListener('beforeinput', reached, true);
+                document.removeEventListener('input', reached, true);
+            }
+            if (handled || reachedControl) { event.preventDefault(); }
+        });
         function close(restore) {
             if (dialog.open) { dialog.close(); }
             // Chromium scopes native undo to the most recently edited control.
@@ -561,7 +589,7 @@
         var slot = shellPart(form, '[data-composer-actions-start-slot]');
         var groups = [];
         form.classList.add('composer-discussion-tools');
-        buildLinkDialog(form, bar.id + '-link');
+        buildLinkDialog(form, ta, bar.id + '-link');
         function group(name) {
             var wrap = document.createElement('span');
             wrap.className = 'composer-tool-group';
@@ -576,6 +604,11 @@
             toggle.setAttribute('aria-expanded', 'false');
             wrap.append(toggle, panel);
             slot.appendChild(wrap);
+            panel.addEventListener('mousedown', function (event) {
+                // WebKit moves focus to main before a button's click. Keep
+                // the panel open until its action has received the release.
+                if (event.button === 0 && event.target.closest('button')) { event.preventDefault(); }
+            });
             function close(restoreToggle) {
                 if (panel.hidden) { return; }
                 panel.hidden = true;
@@ -2598,7 +2631,7 @@
         ta.focus();
         ta.setSelectionRange(start, end);
         // A native editing transaction keeps toolbar and picker changes undoable.
-        if (document.execCommand && document.execCommand('insertText', false, text)) { return; }
+        if (document.activeElement === ta && document.execCommand && document.execCommand('insertText', false, text)) { return; }
         ta.setRangeText(text, start, end, 'end');
         ta.dispatchEvent(new Event('input', { bubbles: true }));
     }

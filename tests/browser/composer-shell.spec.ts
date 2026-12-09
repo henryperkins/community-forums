@@ -1337,8 +1337,10 @@ test.describe('native posting identity', () => {
     const boardForm = await openBoardTopic(page);
     await boardForm.getByLabel('Anonymous', { exact: true }).check();
     await expect(boardForm.getByText('Posting anonymously', { exact: true })).toBeVisible();
-    const topic = seededThreadPath('Share your favourite keyboard shortcuts');
-    await visit(page, topic);
+    await boardForm.getByLabel('Title', { exact: true }).fill('Posting identities ' + Date.now());
+    await boardForm.locator('textarea').fill('An anonymous opening post starts a new byline group.');
+    await boardForm.getByRole('button', { name: 'Create topic' }).click();
+    await page.waitForURL(/\/t\/\d+-/);
     const form = page.locator('#reply');
     const input = form.locator('textarea');
     const guest = await browser.newContext({ baseURL, javaScriptEnabled: false });
@@ -1359,9 +1361,14 @@ test.describe('native posting identity', () => {
           await input.fill(message);
         }
         await form.getByRole('button', { name: 'Reply', exact: true }).click();
-        await expect(page.locator('.post-body').filter({ hasText: message })).toBeVisible();
-        await reader.goto(page.url());
-        const post = reader.locator('.post').filter({ has: reader.locator('.post-body', { hasText: message }) });
+        const accepted = page.locator('article.post').filter({ has: page.locator('.post-body', { hasText: message }) });
+        await expect(accepted).toBeVisible();
+        const id = (await accepted.getAttribute('id'))!.match(/^p(\d+)$/)![1];
+        // The guest's page length can differ from the author's. The post URL resolves both.
+        const read = await reader.goto('/posts/' + id);
+        expect(read?.status()).toBe(200);
+        const post = reader.locator('article#p' + id);
+        await expect(post.locator('.post-body')).toContainText(message);
         await expect(post.locator('.post-author').first()).toHaveText(masked ? 'Anonymous' : 'Bob Brooks');
         await expect(post.locator('a[href="/u/bob"]')).toHaveCount(masked ? 0 : 1);
       }

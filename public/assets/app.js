@@ -1497,6 +1497,10 @@
                 var existing = adapter && typeof adapter.getMarkdown === 'function' ? adapter.getMarkdown() : textarea.value;
                 var markdown = (existing ? '\n\n' : '') + quoteLines.join('\n') + '\n\n';
                 closePostMenu(clickedMenu, false);
+                root.querySelectorAll('[data-post-edit-disclosure][open]').forEach(function (edit) {
+                    edit.setAttribute('data-edit-show-reply', '');
+                });
+                if (replyForm._rbExpansion) { replyForm._rbExpansion.expand(false); }
                 if (adapter && typeof adapter.insertMarkdown === 'function') {
                     adapter.insertMarkdown(markdown);
                     if (typeof adapter.focus === 'function') { adapter.focus(); }
@@ -1512,6 +1516,9 @@
 
     document.addEventListener('toggle', function (event) {
         var opened = event.target;
+        if (opened.matches && opened.matches('[data-post-edit-disclosure]:not([open])')) {
+            opened.removeAttribute('data-edit-show-reply');
+        }
         if (opened.matches && opened.matches('[data-post-menu]:not([open])')) {
             var reactions = opened.querySelector('.post-menu-reaction-picker');
             if (reactions) { reactions.open = false; }

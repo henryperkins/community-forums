@@ -13,7 +13,7 @@ import {
 } from '@milkdown/preset-commonmark';
 import { extendListItemSchemaForTask, gfm, toggleStrikethroughCommand } from '@milkdown/preset-gfm';
 import { toggleMark } from '@milkdown/prose/commands';
-import { closeHistory } from '@milkdown/prose/history';
+import { closeHistory, isHistoryTransaction } from '@milkdown/prose/history';
 import { Slice, type Node as ProseMirrorNode } from '@milkdown/prose/model';
 import { Plugin, PluginKey, TextSelection } from '@milkdown/prose/state';
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/prose/view';
@@ -301,6 +301,14 @@ function buildChipDecorations(doc: ProseMirrorNode, placeholder: string): Decora
 function richComposerPlugin(adapter: MilkdownComposerAdapter) {
   return $prose(() => new Plugin({
     key: new PluginKey(chipPluginKey),
+    appendTransaction(transactions) {
+      // Undo can return to the listener's last document inside its debounce
+      // window. The canonical field must also undo the intervening edit.
+      if (transactions.some(tr => tr.docChanged && isHistoryTransaction(tr))) {
+        adapter.noteRichChange();
+      }
+      return null;
+    },
     view() {
       return {
         update(view, previousState) {
@@ -342,7 +350,7 @@ class MilkdownComposerAdapter {
   private suppressedMarkdown: string | null = null;
   private editSeq = 0;
   private sourceInput: () => void;
-  private richInput: () => void;
+  readonly noteRichChange: () => void;
   private host: HTMLDivElement;
   private toggle: HTMLButtonElement;
   private wasRequired: boolean;
@@ -386,7 +394,7 @@ class MilkdownComposerAdapter {
     }
     this.toggle.addEventListener('click', () => this.toggleSourceMode());
 
-    this.richInput = () => {
+    this.noteRichChange = () => {
       if (!this.richMode || this.failed || this.destroyed) {
         return;
       }
@@ -403,7 +411,7 @@ class MilkdownComposerAdapter {
       this.dirty = true;
       this.emit(this.textarea.value);
     };
-    this.host.addEventListener('input', this.richInput, true);
+    this.host.addEventListener('input', this.noteRichChange, true);
     textarea.addEventListener('input', this.sourceInput);
 
     this.ready = this.createEditor();
@@ -1073,7 +1081,7 @@ class MilkdownComposerAdapter {
     this.clearSuggestionAria(this.host.querySelector<HTMLElement>('.ProseMirror'));
     this.clearSuggestionAria(this.textarea);
     this.textarea.removeEventListener('input', this.sourceInput);
-    this.host.removeEventListener('input', this.richInput, true);
+    this.host.removeEventListener('input', this.noteRichChange, true);
     this.textarea.classList.remove('is-wysiwyg-source-hidden');
     this.textarea.required = this.wasRequired;
     this.host.remove();

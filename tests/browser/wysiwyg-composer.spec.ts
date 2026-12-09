@@ -1012,8 +1012,16 @@ test('no-op edit does not rewrite body', async ({ page }) => {
   await post.hover();
   await post.locator('[data-post-menu] > summary').click();
   await post.locator(`[data-post-disclosure-open="post-edit-${before.id}"]`).click();
+  const mode = post.locator('.wysiwyg-source-toggle');
+  await expect(mode).toBeVisible();
+  // Lazy enhancement preserves a focused native correction. Exercise this case in rich mode.
+  if (await mode.textContent() === 'Rich text') await mode.click();
   await expect(post.locator('.wysiwyg-composer .ProseMirror')).toBeVisible();
-  await post.locator(`form[action="/posts/${before.id}/edit"] button[type="submit"]`).click();
+  const [saved] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/posts/' + before.id + '/edit'),
+    post.locator(`form[action="/posts/${before.id}/edit"] button[type="submit"]`).click(),
+  ]);
+  expect(saved.status()).toBe(303);
   await page.waitForLoadState('domcontentloaded');
 
   expect(postByTitle(title).body).toBe(before.body);
