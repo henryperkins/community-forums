@@ -156,6 +156,25 @@ final class AppPostingTest extends TestCase
         $this->assertDontSeeText($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']), 'Delete once only.');
     }
 
+    public function test_owner_http_repeat_delete_gets_neutral_feedback_without_leaking_to_others(): void
+    {
+        $thread = $this->makeThread($this->board, $this->author, 'Topic', 'OP');
+        $replier = $this->makeUser(['username' => 'repeathttpowner']);
+        $reply = $this->posting()->reply($this->userEntity($replier), $thread['thread_id'], ['body' => 'Delete once only.']);
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+
+        $this->actingAs($replier);
+        $this->get($topic);
+        $this->post('/posts/' . $reply . '/delete', ['confirm' => '1']);
+        $repeat = $this->post('/posts/' . $reply . '/delete', ['confirm' => '1']);
+
+        $this->assertRedirect($repeat, $topic);
+        $this->assertSeeText($this->get($topic), 'This reply is already hidden. A moderator with permission can restore it.');
+
+        $this->actingAs($this->makeUser(['username' => 'repeathttpstranger']));
+        $this->assertStatus(404, $this->post('/posts/' . $reply . '/delete', ['confirm' => '1']));
+    }
+
     /**
      * WCAG 2.2 SC 3.3.4: deleting your own post is checked before it happens.
      * The menu's "Delete reply" button carries confirm=1; a POST without it —

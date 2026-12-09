@@ -73,6 +73,19 @@ final class AppDeletedPostStubTest extends TestCase
         self::assertStringContainsString('Recoverable reply body.', $res->body()); // preserved for accountability
     }
 
+    public function test_moderator_http_repeat_remove_returns_to_the_stub_with_neutral_feedback(): void
+    {
+        $seed = $this->seedDeletedReply();
+        $topic = '/t/' . $seed['thread']['thread_id'] . '-' . $seed['thread']['slug'];
+
+        $repeat = $this->post('/posts/' . $seed['reply'] . '/delete', ['reason' => 'concurrent cleanup']);
+
+        $this->assertRedirect($repeat, $topic . '#post-feedback-' . $seed['reply']);
+        $page = $this->get($topic);
+        $this->assertSeeText($page, 'This reply is already hidden. You can restore it.');
+        self::assertSame(1, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'delete_post' AND target_id = ?", [$seed['reply']]));
+    }
+
     public function test_members_see_no_stub_or_deleted_content(): void
     {
         $seed = $this->seedDeletedReply();

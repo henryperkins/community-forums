@@ -180,8 +180,20 @@ final class PostController extends Controller
         $postId = (int) ($params['id'] ?? 0);
 
         $post = $this->container->get(PostRepository::class)->findWithContext($postId);
-        if ($post === null || (int) $post['is_deleted'] === 1) {
+        if ($post === null) {
             throw new NotFoundException('Post not found.');
+        }
+        if ((int) $post['is_deleted'] === 1) {
+            // A deleted topic no longer has a read-gated thread to authorize
+            // against. For replies, retain the old 404 for unauthorized actors;
+            // owners and delete-capable staff may receive the neutral retry result.
+            if ((int) $post['is_op'] === 1) {
+                throw new NotFoundException('Post not found.');
+            }
+            if (!$user->owns((int) $post['user_id'])
+                && !$this->container->get(ModerationService::class)->canModerate($user, (int) $post['board_id'])) {
+                throw new NotFoundException('Post not found.');
+            }
         }
         $threadUrl = $this->threadUrl($post);
 
@@ -213,6 +225,11 @@ final class PostController extends Controller
             $notice = $action . ' ' . ModerationService::replyRestoreNotice($permissions['restore']);
             if ($includeDeleted && (int) $post['is_pending'] === 0) {
                 return $this->redirectToStaffPost($post, $notice);
+            }
+            if ((int) $post['is_deleted'] === 1) {
+                // A repeat from an ordinary author has no public stub or original
+                // page to rank. Keep the neutral notice rather than inventing one.
+                return $this->redirectWithFlash($threadUrl, $notice);
             }
             // Back to the page that held the reply — or the last page, when it
             // was the only post on a page that no longer exists — with the
