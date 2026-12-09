@@ -206,7 +206,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 $conflictReason = (string) ($postConflict['reason'] ?? 'stale_base');
                 $conflictHeading = match ($conflictReason) {
                     'missing_base', 'invalid_base' => 'Compare your correction before saving',
-                    'idempotency_mismatch', 'idempotency_legacy' => 'Review your correction before saving',
+                    'key_mismatch' => 'Review your correction before saving',
                     default => 'This post changed while you were editing',
                 };
                 ?>

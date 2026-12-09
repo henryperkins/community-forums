@@ -56,6 +56,16 @@ final class PostController extends Controller
         $user = $this->requireUser();
         $this->container->get(WriteGate::class)->assertCanWrite($user);
 
+        // A device may remember a directly visited hidden board. Resolve only
+        // that ID, without expanding the directory or disclosing an unreadable board.
+        if ($request->query('draft_destination') !== null) {
+            $board = $this->draftDestination([], $request->query('draft_destination'));
+            return Response::json([
+                'user_id' => $user->id(),
+                'board' => $board === null ? null : ['id' => (int) $board['id'], 'name' => (string) $board['name']],
+            ], $board === null ? 404 : 200);
+        }
+
         return $this->view('compose', $this->composeViewModel($user, $request, [], $this->resumedDraftValues($request, '/threads')));
     }
 
@@ -428,6 +438,13 @@ final class PostController extends Controller
         if ($fixedBoard) {
             $fixedId = $request->post('origin_board_id');
             $selected = $this->resolveFixedComposeBoard($boards, $fixedId ?? $requested, $fixedId === null && $preferSlug);
+        } elseif ($resuming && !$missingDestination) {
+            $selected = $this->draftDestination($boards, $requested, $preferSlug);
+            if ($selected !== null && !in_array((int) $selected['id'], array_map('intval', array_column($boards, 'id')), true)) {
+                // This member already knew the hidden destination. Keep it on
+                // their resumed form and out of every global board picker.
+                $fixedBoard = true;
+            }
         } else {
             $selected = $this->resolveComposeBoard($boards, $requested, $preferSlug);
         }
@@ -634,14 +651,8 @@ final class PostController extends Controller
         if (!$hasContent) {
             return null;
         }
-        $savedBoard = null;
-        foreach ($boards as $b) {
-            if ((int) $b['id'] === (int) $savedBoardId) {
-                $savedBoard = $b;
-                break;
-            }
-        }
-        $eligible = $savedBoardId === '' || ($savedBoard !== null && !empty($savedBoard['can_post']));
+        $savedBoard = $savedBoardId !== '' ? $this->draftDestination($boards, $savedBoardId) : null;
+        $eligible = $savedBoardId === '' || $savedBoard !== null;
         return [
             'id' => (int) $draft['id'],
             'revision' => (int) $draft['revision'],
@@ -653,6 +664,16 @@ final class PostController extends Controller
             'title' => $eligible ? trim((string) ($values['title'] ?? '')) : '',
             'snippet' => $eligible ? mb_strimwidth(trim((string) ($values['body'] ?? '')), 0, 140, '…') : '',
         ];
+    }
+
+    /** @param list<array<string,mixed>> $boards @return array<string,mixed>|null */
+    private function draftDestination(array $boards, mixed $requested, bool $preferSlug = false): ?array
+    {
+        try {
+            return $this->resolveFixedComposeBoard($boards, $requested, $preferSlug);
+        } catch (NotFoundException|ForbiddenException) {
+            return null;
+        }
     }
 
     /** @param list<array<string,mixed>> $boards @return array<string,mixed>|null */
