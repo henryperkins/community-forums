@@ -175,7 +175,7 @@ final class AppDeletedPostStubTest extends TestCase
         $this->db->run('UPDATE boards SET is_archived = 1 WHERE id = ?', [(int) $seed['board']['id']]);
 
         $page = $this->get('/t/' . $seed['thread']['thread_id'] . '-' . $seed['thread']['slug']);
-        $this->assertSeeText($page, 'This reply can be restored after the board is unarchived.');
+        $this->assertSeeText($page, 'You can restore it after the board is unarchived.');
         $this->assertDontSeeText($page, '/mod/p/' . $seed['reply'] . '/restore');
         $this->assertStatus(403, $this->post('/mod/p/' . $seed['reply'] . '/restore'));
     }

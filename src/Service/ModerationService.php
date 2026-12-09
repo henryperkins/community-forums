@@ -62,7 +62,8 @@ final class ModerationService
     public static function replyRestoreNotice(bool $canRestore, bool $boardArchived = false): string
     {
         if ($boardArchived) {
-            return 'This reply can be restored after the board is unarchived.';
+            return ($canRestore ? 'You' : 'A moderator with permission')
+                . ' can restore it after the board is unarchived.';
         }
         return $canRestore ? 'You can restore it.' : 'A moderator with permission can restore it.';
     }
@@ -150,6 +151,11 @@ final class ModerationService
     /** Soft-delete any post within scope; reason required. @return array<string,mixed> the post and reply delete result */
     public function deletePost(User $mod, int $postId, string $reason): array
     {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new ValidationException(['reason' => 'A reason is required to delete a post.']);
+        }
+
         $post = $this->posts->findWithContext($postId);
         if ($post === null || (int) $post['is_deleted'] === 1) {
             throw new NotFoundException('Post not found.');
@@ -159,11 +165,6 @@ final class ModerationService
         $this->readService->loadForUser($mod, (int) $post['thread_id']);
         $this->assertCanModerate($mod, (int) $post['board_id'], Cap::POST_DELETE_ANY);
         $this->assertNotArchived((int) $post['board_id']);
-
-        $reason = trim($reason);
-        if ($reason === '') {
-            throw new ValidationException(['reason' => 'A reason is required to delete a post.']);
-        }
 
         // Removing the opening post removes the whole topic rather than orphaning
         // a headless, still-listed thread. Moderators legitimately remove abusive
