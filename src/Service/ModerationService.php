@@ -198,7 +198,9 @@ final class ModerationService
             if ($this->posts->softDelete($postId, $mod->id()) === 0) {
                 return false; // already deleted concurrently — nothing to adjust or audit
             }
-            if ((int) $post['is_pending'] === 0) {
+            // The locked row shows an approval that committed after $post was read.
+            $counted = (int) ($this->posts->findForUpdate($postId)['is_pending'] ?? 1) === 0;
+            if ($counted) {
                 $this->posting->applyDeletionCounters($post);
             }
             $this->log->log([
@@ -210,7 +212,7 @@ final class ModerationService
                 'before' => ['is_deleted' => 0],
                 'after' => ['is_deleted' => 1, 'deleted_by' => $mod->id()],
             ]);
-            if ((int) $post['is_pending'] === 0) {
+            if ($counted) {
                 $this->threadIntelligence?->markStale(
                     (int) $post['thread_id'],
                     ThreadIntelligenceQueue::TRIGGER_POST_DELETED,

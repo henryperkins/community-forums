@@ -548,8 +548,10 @@ final class PostingService
             // (guards against a concurrent/duplicate delete double-decrementing).
             if ($this->posts->softDelete($postId, $user->id()) > 0) {
                 // Held replies never entered the public counters or intelligence
-                // queue; deleting them must not reverse work that never ran.
-                if ((int) $post['is_pending'] === 0) {
+                // queue; deleting them must not reverse work that never ran. The
+                // row this delete locked shows an approval that committed after
+                // $post was read, which has already counted the reply.
+                if ((int) ($this->posts->findForUpdate($postId)['is_pending'] ?? 1) === 0) {
                     $this->applyDeletionCounters($post);
                     $this->threadIntelligence?->markStale(
                         (int) $post['thread_id'],
@@ -593,8 +595,9 @@ final class PostingService
                     continue; // deleted concurrently — don't double-count
                 }
                 // Held (is_pending=1) posts never reached the denormalized counters,
-                // so only reverse accounting for the posts that actually did.
-                if ((int) $row['is_pending'] === 0) {
+                // so only reverse accounting for the posts that actually did. Read
+                // the flag from the row this delete locked, not the list above.
+                if ((int) ($this->posts->findForUpdate((int) $row['id'])['is_pending'] ?? 1) === 0) {
                     $this->applyDeletionCounters([
                         'id' => (int) $row['id'],
                         'user_id' => (int) $row['user_id'],
@@ -725,7 +728,9 @@ final class PostingService
     public function approvePendingThread(int $threadId): bool
     {
         $approved = $this->db->transaction(function () use ($threadId): bool {
-            $thread = $this->threads->find($threadId);
+            // Check the locked row: a retraction that commits after an unlocked
+            // read must not be approved into the board's tallies.
+            $thread = $this->threads->findForUpdate($threadId);
             if ($thread === null || (int) $thread['is_pending'] !== 1 || (int) $thread['is_deleted'] === 1) {
                 return false;
             }
@@ -768,7 +773,10 @@ final class PostingService
     {
         $approved = $this->db->transaction(function () use ($postId): bool {
             $post = $this->posts->findWithContext($postId);
-            if ($post === null || (int) $post['is_pending'] !== 1 || (int) $post['is_deleted'] === 1) {
+            // Check the locked row: a delete that commits after the read above
+            // must not be approved into the counters.
+            $locked = $post === null ? null : $this->posts->findForUpdate($postId);
+            if ($locked === null || (int) $locked['is_pending'] !== 1 || (int) $locked['is_deleted'] === 1) {
                 return false;
             }
             $threadId = (int) $post['thread_id'];

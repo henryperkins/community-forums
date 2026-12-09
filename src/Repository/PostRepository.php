@@ -57,6 +57,12 @@ final class PostRepository
         return $this->db->fetch('SELECT * FROM posts WHERE id = ?', [$id]);
     }
 
+    /** The post under an exclusive lock, for decisions that need its committed state. @return array<string,mixed>|null */
+    public function findForUpdate(int $id): ?array
+    {
+        return $this->db->fetch('SELECT * FROM posts WHERE id = ? FOR UPDATE', [$id]);
+    }
+
     /** @param list<int> $ids Candidate IDs in preference order. */
     public function firstLiveIdInThread(int $threadId, array $ids): ?int
     {
