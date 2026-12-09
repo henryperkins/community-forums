@@ -55,4 +55,6 @@ The Stage 1 safety spec ran 44 cases in each theme across the desktop and mobile
 
 The full `composer test` run used PHP 8.3.37, PHPUnit 11.5.55 and a disposable MariaDB database in the local Linux runner, with a throwaway 64-character hexadecimal `APP_KEY` and a placeholder OpenAI credential. Revision `7d015b84` ran 3,820 tests with 39,695 assertions, and `447ac831` ran 3,798 tests with 39,569 assertions in the same image and configuration. Each run had two skips and the same single failure: `AppEmailChangeTest::test_request_keeps_the_old_contact_and_shows_pending_address`. That test sends through the configured mail transport, and the runner kept the default sendmail driver with no sender address and no sendmail binary. With `MAIL_DRIVER=array`, the setting the [APP_KEY key-ring evidence](../app-key-keyring-2026-11-08/README.md#reproduce) uses, all 12 email-change tests passed on `7d015b84`.
 
+A test-only follow-up pins that a suspended board moderator gets no Restore control and that the restore route refuses them. All 11 deleted-stub tests passed with it, and the new test failed when both account-state checks were removed from moderation authority.
+
 `composer check:forum` and `npm run check:assets` verified the generated CSS and asset manifest, and all 35 `npm run test:assets` checks passed.

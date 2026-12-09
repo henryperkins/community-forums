@@ -107,6 +107,22 @@ final class AppDeletedPostStubTest extends TestCase
         self::assertStringContainsString('/mod/p/' . $seed['reply'] . '/restore', $res->body());
     }
 
+    /** State beats role: the page and the restore route refuse the same moderator. */
+    public function test_suspended_board_moderator_gets_no_restore_control_and_cannot_restore(): void
+    {
+        $seed = $this->seedDeletedReply();
+        $mod = $this->makeUser(['username' => 'stubsuspendedmod']);
+        (new BoardModeratorRepository($this->db))->assign((int) $seed['board']['id'], (int) $mod['id']);
+        $this->users()->setStatus((int) $mod['id'], 'suspended', null);
+        $this->actingAs($mod);
+
+        $page = $this->get('/t/' . $seed['thread']['thread_id'] . '-' . $seed['thread']['slug']);
+        $this->assertStatus(200, $page);
+        $this->assertDontSeeText($page, '/mod/p/' . $seed['reply'] . '/restore');
+        $this->assertStatus(403, $this->post('/mod/p/' . $seed['reply'] . '/restore', ['reason' => 'on reflection']));
+        self::assertSame(1, (int) $this->posts()->find($seed['reply'])['is_deleted']);
+    }
+
     public function test_page_of_post_matches_the_staff_stream_when_deleted_rows_precede(): void
     {
         // Review finding: staff paginate the with-deleted stream, so the failed
