@@ -62,7 +62,8 @@ final class AppThreadViewStudyTest extends TestCase
         $this->assertRedirect($this->post('/login', ['email' => $reader['email'], 'password' => 'password123', 'next' => $next]), $next);
         (new \App\Repository\ThreadUserRepository($this->db))->markRead((int) $reader['id'], $id, $topic['post_id']);
         $unread = $this->get($url, ['unread' => '1'] + $origin);
-        $this->assertRedirectContains($unread, '?page=1&' . $query . '#p');
+        // The unread jump lands on the divider (thread-view audit D5) and keeps the origin.
+        $this->assertRedirectContains($unread, '?page=1&' . $query . '#first-unread');
         $page = $this->get($url, $origin)->body();
         self::assertStringContainsString('href="' . $url . '?' . htmlspecialchars($query) . '&amp;page=2"', $page);
         self::assertStringContainsString('action="/t/' . $id . '/reply"', $page);
@@ -85,7 +86,7 @@ final class AppThreadViewStudyTest extends TestCase
         $posting = $this->posting();
         $writer = $this->userEntity($author);
         $deletedId = $posting->reply($writer, $id, ['body' => 'A reply later removed.']);
-        $posting->deleteOwnPost($writer, $deletedId);
+        $posting->deleteOwnPost($writer, $deletedId, true);
         for ($i = 0; $i < 18; ++$i) {
             $posting->reply($writer, $id, ['body' => 'Visible reply ' . $i]);
         }
@@ -607,6 +608,79 @@ final class AppThreadViewStudyTest extends TestCase
         self::assertStringContainsString('class="composer-send-word">Reply</span>', $html);
         self::assertDoesNotMatchRegularExpression(
             '#<form method="post" action="/t/' . $thread['thread_id'] . '/unaccept"><input[^>]*><button class="linkbtn" type="submit">Clear accepted answer</button></form>#',
+            $html,
+        );
+    }
+
+    /**
+     * D1: Delete in the post menu is a native two-step disclosure. Its only
+     * form sits inside the disclosure, and the submit names what it removes.
+     */
+    public function test_own_reply_delete_asks_before_its_form_is_reachable(): void
+    {
+        $author = $this->makeUser(['username' => 'study_delete_author']);
+        $replier = $this->makeUser(['username' => 'study_delete_replier']);
+        $board = $this->makeBoard($this->makeCategory('Study Delete'));
+        $thread = $this->makeThread($board, $author, 'A reply worth keeping', 'Opening record.');
+        $replyId = $this->posting()->reply($this->userEntity($replier), $thread['thread_id'], ['body' => 'Second thoughts.']);
+
+        $this->actingAs($replier);
+        $html = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body();
+
+        self::assertSame(1, substr_count($html, 'action="/posts/' . $replyId . '/delete"'), 'one delete form, and no one-click copy');
+        self::assertMatchesRegularExpression(
+            '~<details class="post-delete-confirm" data-post-delete>\s*<summary class="danger">.*?<span>Delete</span></summary>\s*'
+            . '<div class="post-delete-panel">\s*<p class="post-delete-question"><strong>Delete this reply\?</strong> A moderator with permission can restore it\.</p>\s*'
+            . '<form method="post" action="/posts/' . $replyId . '/delete" class="post-delete-actions">.*?'
+            . '<button class="btn btn-small danger" type="submit" name="confirm" value="1">Delete reply</button>\s*'
+            . '<button class="btn btn-small btn-secondary" type="button" data-post-delete-keep hidden>Keep it</button>~s',
+            $html,
+        );
+    }
+
+    /**
+     * D9 / ADR 0036: the head's Star pill draws the commend star in outline
+     * until the topic is starred, as the queue's icon toggle already does.
+     */
+    public function test_star_pill_draws_an_outline_star_until_the_topic_is_starred(): void
+    {
+        $author = $this->makeUser(['username' => 'study_star_author']);
+        $reader = $this->makeUser(['username' => 'study_star_reader']);
+        $board = $this->makeBoard($this->makeCategory('Study Star'));
+        $thread = $this->makeThread($board, $author, 'A topic worth keeping', 'Opening record.');
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+
+        $this->actingAs($reader);
+        $html = $this->get($topic)->body();
+        self::assertMatchesRegularExpression(
+            '~<button class="linkbtn star-btn" type="submit" aria-pressed="false"><svg class="icon icon-commend-star is-outline"~',
+            $html,
+        );
+
+        $this->assertRedirect($this->post('/t/' . $thread['thread_id'] . '/star', ['starred' => '1', 'return' => $topic]));
+        $html = $this->get($topic)->body();
+        self::assertMatchesRegularExpression(
+            '~<button class="linkbtn star-btn star-on" type="submit" aria-pressed="true"><svg class="icon icon-commend-star"~',
+            $html,
+        );
+        self::assertDoesNotMatchRegularExpression('~star-btn star-on"[^>]*><svg class="icon icon-commend-star is-outline"~', $html);
+    }
+
+    public function test_own_unanswered_topic_delete_names_the_topic(): void
+    {
+        $author = $this->makeUser(['username' => 'study_delete_topic']);
+        $board = $this->makeBoard($this->makeCategory('Study Delete Topic'));
+        $thread = $this->makeThread($board, $author, 'Nobody has answered', 'Opening record.');
+        $opId = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND is_op = 1', [$thread['thread_id']]);
+
+        $this->actingAs($author);
+        $html = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body();
+
+        self::assertMatchesRegularExpression(
+            '~<summary class="danger">.*?<span>Delete topic</span></summary>\s*<div class="post-delete-panel">\s*'
+            . '<p class="post-delete-question"><strong>Delete this topic\?</strong> You can’t undo this\.</p>\s*'
+            . '<form method="post" action="/posts/' . $opId . '/delete" class="post-delete-actions">.*?'
+            . 'type="submit" name="confirm" value="1">Delete topic</button>~s',
             $html,
         );
     }

@@ -238,7 +238,7 @@ final class AppBadgeSolvedTest extends TestCase
         // The answerer deletes their own accepted post: the bonus must come back
         // off and the thread is no longer solved (matches RepairService).
         $this->actingAs($answerer);
-        $this->post('/posts/' . $replyId . '/delete');
+        $this->post('/posts/' . $replyId . '/delete', ['confirm' => '1']);
 
         self::assertNull($this->threads()->find($t['thread_id'])['accepted_answer_post_id']);
         self::assertSame(0, (int) $this->users()->find((int) $answerer['id'])['reputation']);

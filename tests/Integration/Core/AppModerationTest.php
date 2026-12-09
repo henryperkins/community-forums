@@ -91,6 +91,21 @@ final class AppModerationTest extends TestCase
         self::assertSame(0, (int) $this->posts()->find($reply)['is_deleted']);
     }
 
+    public function test_admin_topic_removal_requires_a_reason(): void
+    {
+        $postId = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND is_op = 1', [$this->thread['thread_id']]);
+
+        $this->actingAs($this->admin);
+        $this->get($this->threadUrl());
+        $response = $this->post('/posts/' . $postId . '/delete', ['reason' => ' ']);
+
+        $this->assertRedirect($response, $this->threadUrl() . '#post-feedback-' . $postId);
+        $landing = $this->get($this->threadUrl());
+        $this->assertStatus(200, $landing);
+        $this->assertSeeText($landing, 'A reason is required to delete a post.');
+        $this->assertSeeText($landing, 'OP body');
+    }
+
     public function test_non_admin_cannot_moderate(): void
     {
         $this->actingAs($this->member);

@@ -138,7 +138,7 @@ final class AppReactionTest extends TestCase
 
         // Author deletes the reacted reply → reputation recomputes downward.
         $this->actingAs($s['author']);
-        $this->post('/posts/' . $replyId . '/delete');
+        $this->post('/posts/' . $replyId . '/delete', ['confirm' => '1']);
         self::assertSame(0, $this->reputation((int) $s['author']['id']));
     }
 

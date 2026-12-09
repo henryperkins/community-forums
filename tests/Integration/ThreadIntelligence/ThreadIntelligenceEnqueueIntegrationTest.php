@@ -152,7 +152,7 @@ final class ThreadIntelligenceEnqueueIntegrationTest extends TestCase
         $queue->markStale($seed['thread_id'], ThreadIntelligenceQueue::TRIGGER_POST_CREATED);
         $this->checkpoint($seed['thread_id']);
 
-        $posting->deleteOwnPost($this->userEntity($seed['author']), $seed['post_ids'][1]);
+        $posting->deleteOwnPost($this->userEntity($seed['author']), $seed['post_ids'][1], true);
         $ownDelete = $this->job($seed['thread_id']);
         self::assertSame(ThreadIntelligenceQueue::TRIGGER_POST_DELETED, $ownDelete['trigger_code']);
         self::assertSame(1, (int) $ownDelete['reconcile_required']);

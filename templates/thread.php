@@ -228,9 +228,14 @@ $this->start('subheader_leading');
     }
     ?>
 
-    <?php // Catch me up leads the stream — it is the answer to the question a
-          // returning reader arrives with, and it costs one line until asked. ?>
-    <?php if (!empty($since_last_read_context)): ?>
+    <?php // Catch me up answers the question a returning reader arrives with, and
+          // it costs one line until asked. When the first unread reply is on this
+          // page it stands at the "New since you last read" divider, where
+          // `?unread=1` lands (partials/post, thread-view audit D5); otherwise it
+          // leads the stream and its links name the pages that hold the replies. ?>
+    <?php $catchUpAtDivider = false; ?>
+    <?php foreach ($posts as $candidate) { if (!empty($candidate['is_first_unread']) && (int) ($candidate['is_deleted'] ?? 0) === 0) { $catchUpAtDivider = true; break; } } ?>
+    <?php if (!empty($since_last_read_context) && !$catchUpAtDivider): ?>
         <?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context]) ?>
     <?php endif; ?>
 
@@ -255,6 +260,7 @@ $this->start('subheader_leading');
                     <?= $this->partial('partials/post_deleted', [
                         'p' => $p,
                         'can_restore_posts' => $can_restore_posts ?? false,
+                        'reply_restore_notice' => $reply_restore_notice,
                     ]) ?>
                     <?php // A soft-deleted opening post still opens the topic, so the poll
                           // and the brief still follow it — a warden reading the staff
@@ -275,6 +281,9 @@ $this->start('subheader_leading');
                 $prevAnon = $thisAnon;
                 $prevAt = $thisAt;
                 ?>
+                <?php // A reply deleted from this page leaves its feedback where it stood:
+                      // before the post that took its place (PostController::delete). ?>
+                <?php if (($flash_target ?? null) === 'post-gap-' . (int) $p['id']): ?><?= $this->partial('partials/flash', ['flash_at' => 'post-gap-' . (int) $p['id'], 'flash_id' => 'post-delete-feedback']) ?><?php endif; ?>
                 <?= $this->partial('partials/post', [
                     'p' => $p,
                     'grouped' => $grouped,
@@ -296,6 +305,7 @@ $this->start('subheader_leading');
                     'can_mark_solved' => $can_mark_solved ?? false,
                     'can_reveal_anon' => $can_reveal_anon ?? false,
                     'can_delete_posts' => $can_delete_posts ?? false,
+                    'reply_restore_notice' => $reply_restore_notice,
                     'can_curate_memory' => $can_curate_memory ?? false,
                     'can_curate_wiki' => $can_curate_wiki ?? false,
                     'wiki_revisions' => ($wiki_revisions_by_post ?? [])[(int) $p['id']] ?? [],
@@ -311,9 +321,11 @@ $this->start('subheader_leading');
                     'wiki_edit_reason' => $wiki_edit_reason ?? '',
                     'wiki_edit_error' => $wiki_edit_error ?? '',
                     'unread_count' => (int) ($since_last_read_context['post_count'] ?? 0),
+                    'since_last_read_context' => $catchUpAtDivider ? ($since_last_read_context ?? null) : null,
                 ]) ?>
                 <?php if ((int) $p['is_op'] === 1): ?><?= $afterOpeningPost ?><?php $afterOpeningPost = ''; endif; ?>
             <?php endforeach; ?>
+            <?php if (($flash_target ?? null) === 'post-gap-end'): ?><?= $this->partial('partials/flash', ['flash_at' => 'post-gap-end', 'flash_id' => 'post-delete-feedback']) ?><?php endif; ?>
         </div>
         <?php /* Enhanced reaction failures write here: a live region inserted
                  together with its message is often never announced. */ ?>

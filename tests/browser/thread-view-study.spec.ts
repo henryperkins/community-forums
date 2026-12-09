@@ -208,7 +208,9 @@ async function deleteOwnedRepliesWithText(page: Page, text: string): Promise<voi
     if (!(await menu.evaluate((element) => (element as HTMLDetailsElement).open))) {
       await menu.locator(':scope > summary').click();
     }
-    await menu.locator('form[action$="/delete"] button').click();
+    // Delete asks first (D1): open the confirmation, then confirm.
+    await menu.locator('[data-post-delete] > summary').click();
+    await menu.getByRole('button', { name: 'Delete reply' }).click();
     await expect(page.locator('[data-thread-study]')).toBeVisible();
   }
   throw new Error(`Could not clean every browser-evidence reply matching ${JSON.stringify(text)}`);
@@ -600,8 +602,10 @@ test('Study layout matches desktop and mobile geometry', async ({ page }, info) 
   expect(box).not.toBeNull();
   expect(box!.width).toBeLessThanOrEqual(646);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  await expect(thread.locator('.thread-facts')).toHaveCSS('flex-wrap', info.project.name === 'desktop' ? 'nowrap' : 'wrap');
-  await expect(thread.locator('.thread-facts-identity')).toHaveCSS('flex-wrap', info.project.name === 'desktop' ? 'nowrap' : 'wrap');
+  // Thread-view audit D6: the facts row wraps at every width, so Star and Topic
+  // tools take a row of their own and the byline is never cut short.
+  await expect(thread.locator('.thread-facts')).toHaveCSS('flex-wrap', 'wrap');
+  await expect(thread.locator('.thread-facts-identity')).toHaveCSS('flex-wrap', 'wrap');
   await expect(thread.locator('#reply textarea.composer-input')).toHaveAttribute('data-rb-enhanced', '1');
   await expect(thread.locator('#reply .composer-toolbar')).toHaveCount(1);
   await expect(thread.locator('#reply .composer-attach-toggle')).toHaveCount(1);
@@ -1021,44 +1025,53 @@ test('standing chips sit above the title and state status as a word alone', asyn
 });
 
 /**
- * Starring and commends share the Fluent star (ADR 0060). The facts row still fits when
- * the action changes from "Star" to "Starred".
+ * Starring and commends share the Fluent star (ADR 0060). The pill draws it in
+ * outline until the topic is starred and filled once it is (ADR 0036; thread-view
+ * audit D9). Changing "Star" to "Starred" never moves the facts row: the controls
+ * have a row of their own (audit D6), so neither label can reflow the byline.
  */
-test('the star pill uses the commend star and never wraps the facts row', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the wrap this guards against is a desktop-width failure');
+test('the star pill draws the outline star until starred and keeps the facts row still', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the reflow this guards against is a desktop-width failure');
   await login(page);
   await openSeedTopic(page);
 
+  const FILLED = 'M9.1 2.9a1 1 0 0 1 1.8 0l1.93 3.91 4.31.63a1 1 0 0 1 .56 1.7l-3.12 3.05.73 4.3a1 1 0 0 1-1.45 1.05L10 15.51l-3.86 2.03a1 1 0 0 1-1.45-1.05l.74-4.3L2.3 9.14a1 1 0 0 1 .56-1.7l4.31-.63z';
   const star = page.locator('.star-btn');
   await expect(star).toHaveCount(1);
   // The SVG is decorative, so the accessible name is exactly the label.
   await expect(star).toHaveAccessibleName(/^Star(red)?$/);
   await expect(star.locator('svg.icon-commend-star')).toHaveCount(1);
   await expect(star.locator('svg')).toHaveAttribute('aria-hidden', 'true');
-  // Star Filled from the 20px artwork in both states: the pill's colour and
-  // label carry the state.
   await expect(star.locator('svg')).toHaveAttribute('viewBox', '0 0 20 20');
-  await expect(star.locator('svg path')).toHaveAttribute(
-    'd',
-    'M9.1 2.9a1 1 0 0 1 1.8 0l1.93 3.91 4.31.63a1 1 0 0 1 .56 1.7l-3.12 3.05.73 4.3a1 1 0 0 1-1.45 1.05L10 15.51l-3.86 2.03a1 1 0 0 1-1.45-1.05l.74-4.3L2.3 9.14a1 1 0 0 1 .56-1.7l4.31-.63z',
-  );
   // No second star glyph anywhere in the head.
   expect(await page.locator('.thread-study-head').innerText()).not.toMatch(/[★☆]/);
+
+  // One glyph, two shapes: Star Regular (the filled contour plus its inner
+  // cut-out) while unset, Star Filled once set.
+  const expectGlyphFor = async (starred: boolean): Promise<void> => {
+    const svg = page.locator('.star-btn svg');
+    if (starred) {
+      await expect(svg).not.toHaveClass(/(^|\s)is-outline(\s|$)/);
+      await expect(svg.locator('path')).toHaveAttribute('d', FILLED);
+      return;
+    }
+    await expect(svg).toHaveClass(/(^|\s)is-outline(\s|$)/);
+    const d = await svg.locator('path').getAttribute('d');
+    expect(d).not.toBe(FILLED);
+    expect(d?.startsWith(FILLED)).toBe(true);
+  };
 
   const rowHeight = async (): Promise<number> =>
     page.locator('.thread-facts').evaluate((el) => el.getBoundingClientRect().height);
   const before = await rowHeight();
   const labelBefore = (await star.innerText()).trim();
   const initiallyStarred = await star.getAttribute('aria-pressed') === 'true';
+  await expectGlyphFor(initiallyStarred);
 
   try {
-    // Toggle to the other label and prove the row is still one line. This is the
-    // layout half of B3: a wrapping flex container breaks its lines from content
-    // widths BEFORE flex-shrink applies, so a shrinkable byline on its own would
-    // not have saved it.
-    await expect(page.locator('.thread-facts')).toHaveCSS('flex-wrap', 'nowrap');
     await star.click();
     await expect(page.locator('.star-btn')).not.toHaveText(labelBefore);
+    await expectGlyphFor(!initiallyStarred);
     const after = await rowHeight();
     expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
 
@@ -1102,6 +1115,93 @@ test('a reaction chip names the gesture and separates the count', async ({ page 
 
     await shot(page, info, '91-thread-reaction-chip');
   } finally {
+    await setReactionState(post, emoji, initiallyOn);
+  }
+});
+
+/**
+ * Thread-view audit D4. The desktop picker listed nine labelled reactions in a
+ * 280px scrolling column (Surprise, Sorrow and Illuminating needed scrolling),
+ * ignored Escape and outside clicks, and posted the form: the page reloaded and
+ * focus fell to <body>. Now the nine show at once in a labelled grid (the names
+ * stay visible, as ADR 0050 keeps them on the phone), the picker dismisses like
+ * the ⋯ menu, and a pick lands in place with focus on the chip.
+ */
+test('the desktop reaction picker shows all nine, dismisses like a menu and adds in place', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'coarse pointers pick from the post menu');
+  await login(page);
+  await openSeedTopic(page);
+
+  const post = page.locator('article[data-post]').first();
+  const picker = post.locator('[data-post-toolbar] [data-reaction-picker]');
+  const summary = picker.locator(':scope > summary');
+  const menu = picker.locator('.reaction-menu');
+  const options = menu.locator('button.reaction');
+
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await post.scrollIntoViewIfNeeded();
+    await post.hover();
+    await summary.click();
+    await expect(picker).toHaveAttribute('open', '');
+    await expect(options).toHaveCount(9);
+    const fit = await menu.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return {
+        scrolls: element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1,
+        reachable: [...element.querySelectorAll('button.reaction')].every((button) => {
+          const r = button.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5 && r.bottom <= window.innerHeight
+            && r.height >= 44 && hit !== null && button.contains(hit);
+        }),
+      };
+    });
+    expect(fit.scrolls, `${width}px: the picker does not scroll`).toBe(false);
+    expect(fit.reachable, `${width}px: all nine options are on screen and take the pointer`).toBe(true);
+    for (let index = 0; index < 9; index += 1) {
+      await expect(options.nth(index).locator('.reaction-name')).toBeVisible();
+    }
+    if (width === 1440) await shot(page, info, '93-thread-reaction-picker');
+
+    // Escape closes it and gives focus back to Add a reaction.
+    await page.keyboard.press('Escape');
+    await expect(picker).not.toHaveAttribute('open', '');
+    await expect(summary).toBeFocused();
+  }
+
+  // A click outside closes it too.
+  await post.hover();
+  await summary.click();
+  await expect(picker).toHaveAttribute('open', '');
+  await post.locator('.post-body').click({ position: { x: 4, y: 4 } });
+  await expect(picker).not.toHaveAttribute('open', '');
+
+  // A pick lands in place: no navigation, the picker closes, focus is on the chip.
+  const form = menu.locator('form').nth(8);
+  const emoji = await form.locator('input[name="emoji"]').inputValue();
+  const label = (await form.locator('.reaction-name').textContent())!.trim();
+  const initiallyOn = (await activeReaction(post, emoji)) !== null;
+  await setReactionState(post, emoji, false);
+  await expect.poll(async () => (await activeReaction(post, emoji)) === null).toBe(true);
+  const navigations: string[] = [];
+  const onNavigate = (frame: import('@playwright/test').Frame) => {
+    if (frame === page.mainFrame()) navigations.push(frame.url());
+  };
+  page.on('framenavigated', onNavigate);
+  try {
+    await post.hover();
+    await summary.click();
+    await form.locator('button.reaction').click();
+    const chip = post.locator('.reactions button.reaction-on').filter({ has: page.locator('.reaction-name', { hasText: label }) });
+    await expect(chip).toBeFocused();
+    await expect(picker).not.toHaveAttribute('open', '');
+    await expect(chip.locator('.reaction-n-val')).toHaveText(/^\d+$/);
+    // Like the chips the server draws, the name is spoken, not shown.
+    await expect(chip.locator('.reaction-name')).toHaveClass(/(^|\s)sr-only(\s|$)/);
+    expect(navigations, 'the pick does not reload the page').toEqual([]);
+  } finally {
+    page.off('framenavigated', onNavigate);
     await setReactionState(post, emoji, initiallyOn);
   }
 });

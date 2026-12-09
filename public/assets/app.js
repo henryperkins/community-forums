@@ -171,7 +171,6 @@
         var related = reactionForms(post, input.value);
         var pending = related.some(function (candidate) { return candidate.hasAttribute('data-reaction-pending'); });
         if (pending) { e.preventDefault(); return; }
-        if (form.closest('.reaction-add')) { return; }
         e.preventDefault();
         var status = tray.querySelector('.reaction-status');
         if (status) { status.remove(); }
@@ -186,6 +185,7 @@
                 && (document.activeElement === document.body || document.activeElement === initiatingButton);
         }
         document.addEventListener('focusin', reactionFocusMoved);
+        var pickerFocus = null;
         // Keep the focused chip in the focus order while blocking duplicate
         // submits in every picker copy. Native disabled drops focus to body.
         related.forEach(function (candidate) {
@@ -232,6 +232,12 @@
                 if (!chipForm) {
                     chipForm = form.cloneNode(true);
                     chipForm.removeAttribute('data-reaction-pending');
+                    // A picker labels every option; a chip the server draws
+                    // speaks the name of a built-in reaction without showing it.
+                    var cloneName = chipForm.querySelector('.reaction-name');
+                    if (cloneName && chipForm.querySelector('.reaction-mark:not(.reaction-mark-compact)')) {
+                        cloneName.classList.add('sr-only');
+                    }
                     var countCell = document.createElement('span');
                     countCell.className = 'reaction-n';
                     var countValue = document.createElement('span');
@@ -261,6 +267,17 @@
             });
             var postMenu = form.closest('[data-post-menu]');
             if (postMenu) { closePostMenu(postMenu, canRestoreReactionFocus()); }
+            // The desktop picker closes after a pick and hands focus to the chip
+            // it changed, or to Add a reaction when that chip is gone (D4).
+            var picker = form.closest('[data-reaction-picker]');
+            if (picker) {
+                var focusFollows = picker.contains(document.activeElement) || document.activeElement === document.body;
+                picker.open = false;
+                if (focusFollows) {
+                    var chipButton = chipForm && chipForm.isConnected ? chipForm.querySelector('button') : null;
+                    pickerFocus = chipButton || picker.querySelector(':scope > summary');
+                }
+            }
         }).catch(function () {
             // A lost response may follow a committed toggle. Reposting here
             // could undo it, so let the reader reload to confirm the state.
@@ -272,7 +289,11 @@
                 candidate.querySelector('button').removeAttribute('aria-disabled');
             });
             document.removeEventListener('focusin', reactionFocusMoved);
-            if (initiatingButton.isConnected && canRestoreReactionFocus()) { initiatingButton.focus({ preventScroll: true }); }
+            if (pickerFocus) {
+                pickerFocus.focus({ preventScroll: true });
+                var landed = pickerFocus.getBoundingClientRect();
+                if (landed.top < 0 || landed.bottom > window.innerHeight) { pickerFocus.scrollIntoView({ block: 'nearest' }); }
+            } else if (initiatingButton.isConnected && canRestoreReactionFocus()) { initiatingButton.focus({ preventScroll: true }); }
         });
     });
 
@@ -971,7 +992,7 @@
                     openers[0].focus();
                 }
             }
-            var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-thread-restructure-open], [data-thread-restructure-close]');
+            var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-post-delete-keep], [data-thread-restructure-open], [data-thread-restructure-close]');
             for (var j = 0; j < enhancedOnly.length; j++) { enhancedOnly[j].hidden = false; }
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 var copyLabels = root.querySelectorAll('[data-post-copy-label]');
@@ -1113,6 +1134,13 @@
         }
     }
 
+    function closeReactionPickers(except) {
+        var pickers = document.querySelectorAll('[data-reaction-picker][open]');
+        for (var i = 0; i < pickers.length; i++) {
+            if (pickers[i] !== except) { pickers[i].open = false; }
+        }
+    }
+
     function closePostMenu(menu, restoreFocus) {
         if (!menu) { return; }
         menu.open = false;
@@ -1133,20 +1161,122 @@
         if (!disclosure) { return; }
         disclosure.open = false;
         disclosureFocus.delete(disclosure);
-        var restore = disclosureOpeners.get(disclosure);
+        var post = disclosure.closest('[data-post]');
+        var restore = disclosureOpeners.get(disclosure) || (post && post.querySelector('[data-post-menu] > summary'));
         if (restore && document.documentElement.contains(restore)) { restore.focus(); }
         disclosureOpeners.delete(disclosure);
     }
 
+    // Quote (thread-view audit D3) puts the quoted author's own words under
+    // their name: the reader's selection when it lies inside that post's body,
+    // otherwise the body without the passages it quotes from others, cut at a
+    // sentence or word boundary. Markdown is escaped only where Markdown would
+    // read it, so the plain editor shows no stray backslashes.
+    var QUOTE_EXCERPT_LIMIT = 200;
+    var QUOTE_SELECTION_LIMIT = 600;
+    var quoteSelection = null;
+
     function escapeQuoteMarkdown(text) {
-        return text.replace(/[\\`*_[\]{}()#+\-.!<>|~]/g, '\\$&');
+        return text.replace(/[\\`*_[\]<~]/g, '\\$&');
     }
+
+    function escapeQuoteLine(text) {
+        var line = escapeQuoteMarkdown(text);
+        // What Markdown reads at the start of a line: a heading, a quote, a
+        // list item or a rule.
+        if (/^(#{1,6}|>|[-+]|\d{1,9}[.)])(\s|$)/.test(line) || /^([-=])\1{2,}$/.test(line)) {
+            line = line.replace(/^(\d{1,9})([.)])/, '$1\\$2').replace(/^([#>+=-])/, '\\$1');
+        }
+        return line;
+    }
+
+    function quoteParagraphs(root) {
+        // A copy without the passages this post quotes from others, with each
+        // block's end marked so paragraphs survive textContent.
+        var copy = root.cloneNode(true);
+        Array.prototype.forEach.call(copy.querySelectorAll('blockquote'), function (quoted) { quoted.remove(); });
+        Array.prototype.forEach.call(copy.querySelectorAll('br'), function (lineBreak) {
+            lineBreak.replaceWith(document.createTextNode(' '));
+        });
+        Array.prototype.forEach.call(copy.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, pre, tr, dt, dd'), function (block) {
+            block.appendChild(document.createTextNode('\n\n'));
+        });
+        return copy.textContent.split(/\n\s*\n/).map(function (part) {
+            return part.replace(/\s+/g, ' ').trim();
+        }).filter(Boolean);
+    }
+
+    function quoteExcerpt(paragraphs, characterLimit) {
+        var text = paragraphs.join('\n\n');
+        var budget = characterLimit || QUOTE_EXCERPT_LIMIT;
+        var characters = Array.from(text);
+        if (characters.length <= budget) { return text; }
+        var limit = characters.slice(0, budget).join('').length;
+        var ellipsisLimit = characters.slice(0, budget - 1).join('').length;
+        // The last sentence or paragraph that ends inside the budget, when it
+        // keeps a fair share of it; otherwise the last whole word.
+        var best = -1;
+        var ends = /[.!?\u2026]['"\u201d\u2019)\]]*(?=\s)|\n\n/g;
+        var match;
+        while ((match = ends.exec(text)) !== null && match.index < limit) {
+            var paragraphBreak = match[0] === '\n\n';
+            var end = paragraphBreak ? match.index : match.index + match[0].length;
+            if (end <= (paragraphBreak ? ellipsisLimit : limit)) { best = end; }
+        }
+        var cut;
+        // best stays -1 without an end; slice(0, -1) would keep nearly everything.
+        if (best > 0 && Array.from(text.slice(0, best)).length >= budget * 0.4) {
+            cut = text.slice(0, best).trim();
+            return /[.!?\u2026]['"\u201d\u2019)\]]*$/.test(cut) ? cut : cut + '\u2026';
+        }
+        var at = /\s/.test(text.charAt(ellipsisLimit))
+            ? ellipsisLimit
+            : text.slice(0, ellipsisLimit).search(/\s+\S*$/);
+        if (at <= 0) { at = ellipsisLimit; }
+        return text.slice(0, at).replace(/[\s,;:\u2014\u2013-]+$/, '') + '\u2026';
+    }
+
+    function quotedSelection(body) {
+        var selection = window.getSelection ? window.getSelection() : null;
+        if (selection && !selection.isCollapsed && selection.rangeCount) {
+            var live = selection.getRangeAt(0);
+            if (body.contains(live.commonAncestorContainer)) { return live; }
+        }
+        return quoteSelection && quoteSelection.body === body ? quoteSelection.range : null;
+    }
+
+    // Opening a post's menu, or pressing the pill's Quote, can clear the
+    // reader's selection before the click lands (a tap does), so note it first.
+    document.addEventListener('pointerdown', function (event) {
+        var target = event.target;
+        if (!target || !target.closest || !target.closest('[data-post-menu] > summary, .post-toolbar > [data-quote-post]')) { return; }
+        quoteSelection = null;
+        var selection = window.getSelection ? window.getSelection() : null;
+        if (!selection || selection.isCollapsed || !selection.rangeCount) { return; }
+        var range = selection.getRangeAt(0);
+        var container = range.commonAncestorContainer;
+        var element = container.nodeType === 1 ? container : container.parentElement;
+        var body = element && element.closest('.post-body');
+        if (body) { quoteSelection = { body: body, range: range.cloneRange() }; }
+    }, true);
 
     document.addEventListener('click', function (event) {
         var target = event.target;
         if (!target || !target.closest) { return; }
         var clickedMenu = target.closest('[data-post-menu]');
         closePostMenus(clickedMenu);
+        // The desktop reaction picker dismisses like the menu (D4).
+        closeReactionPickers(target.closest('[data-reaction-picker]'));
+
+        // Keep it cancels a delete: the confirmation and its menu close, and
+        // focus goes back to the menu's own button (D1).
+        var keep = target.closest('[data-post-delete-keep]');
+        if (keep) {
+            var keepConfirm = keep.closest('[data-post-delete]');
+            if (keepConfirm) { keepConfirm.open = false; }
+            closePostMenu(clickedMenu, true);
+            return;
+        }
 
         var copy = target.closest('[data-copy-post], [data-copy-link]');
         if (copy && navigator.clipboard && navigator.clipboard.writeText) {
@@ -1247,13 +1377,23 @@
             var textarea = root.querySelector('#reply textarea[name="body"]');
             if (post && textarea) {
                 var body = post.querySelector('.post-body');
-                var source = Array.from(body ? body.textContent.trim().replace(/\s+/g, ' ') : '');
-                var line = escapeQuoteMarkdown(source.slice(0, 120).join('')) + (source.length > 120 ? '…' : '');
+                var chosen = body && quotedSelection(body);
+                var selected = chosen && chosen.commonAncestorContainer;
+                var selectedElement = selected && (selected.nodeType === 1 ? selected : selected.parentElement);
+                // cloneContents may omit a blockquote that contains the entire range.
+                var excerpt = selectedElement && !selectedElement.closest('blockquote')
+                    ? quoteExcerpt(quoteParagraphs(chosen.cloneContents()), QUOTE_SELECTION_LIMIT) : '';
+                if (!excerpt && body) { excerpt = quoteExcerpt(quoteParagraphs(body)); }
+                quoteSelection = null;
                 var author = escapeQuoteMarkdown(post.getAttribute('data-quote-author') || 'this post');
+                var quoteLines = ['> [Quoted from ' + author + '](' + post.getAttribute('data-quote-url') + ')'];
+                excerpt.split('\n\n').forEach(function (paragraph) {
+                    if (paragraph) { quoteLines.push('>', '> ' + escapeQuoteLine(paragraph)); }
+                });
                 var replyForm = textarea.closest('form.composer');
                 var adapter = replyForm && replyForm._rbComposerAdapter;
                 var existing = adapter && typeof adapter.getMarkdown === 'function' ? adapter.getMarkdown() : textarea.value;
-                var markdown = (existing ? '\n\n' : '') + '> [Quoted from ' + author + '](' + post.getAttribute('data-quote-url') + ')\n>\n> ' + line + '\n\n';
+                var markdown = (existing ? '\n\n' : '') + quoteLines.join('\n') + '\n\n';
                 closePostMenu(clickedMenu, false);
                 if (adapter && typeof adapter.insertMarkdown === 'function') {
                     adapter.insertMarkdown(markdown);
@@ -1273,6 +1413,13 @@
         if (opened.matches && opened.matches('[data-post-menu]:not([open])')) {
             var reactions = opened.querySelector('.post-menu-reaction-picker');
             if (reactions) { reactions.open = false; }
+            // A menu that closes for any reason forgets a half-made delete.
+            var pendingDelete = opened.querySelector('[data-post-delete]');
+            if (pendingDelete) { pendingDelete.open = false; }
+        }
+        if (opened.matches && opened.matches('[data-post-delete][open]')) {
+            var deletePanel = opened.querySelector('.post-delete-panel');
+            if (deletePanel) { deletePanel.scrollIntoView({ block: 'nearest' }); }
         }
         var pendingDisclosure = disclosureFocus.get(opened);
         if (pendingDisclosure) {
@@ -1288,6 +1435,15 @@
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
+            var pickers = document.querySelectorAll('[data-reaction-picker][open]');
+            for (var pi = pickers.length - 1; pi >= 0; pi--) {
+                if (!visible(pickers[pi])) { continue; }
+                var pickerTrigger = pickers[pi].querySelector(':scope > summary');
+                pickers[pi].open = false;
+                if (pickerTrigger) { pickerTrigger.focus(); }
+                event.preventDefault();
+                return;
+            }
             var menus = document.querySelectorAll('[data-post-menu][open]');
             for (var mi = menus.length - 1; mi >= 0; mi--) {
                 if (!visible(menus[mi])) { continue; }

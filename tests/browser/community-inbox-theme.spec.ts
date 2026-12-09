@@ -344,9 +344,10 @@ test('Inbox fragments receive one complete composer enhancement', async ({ page 
   await editor.fill(`Inbox draft ${Date.now()}`);
   await expect(form.locator('[data-composer-draft-slot]')).toContainText('Draft saved', { timeout: 5000 });
   await expectNoSeriousA11yViolations(page, '[data-inbox-preview] form.reply-composer');
-  const discard = form.getByRole('button', { name: 'Discard draft' });
+  const discard = form.locator('[data-composer-discard-slot]').getByRole('button', { name: 'Discard draft' });
   await expect(discard).toBeVisible();
   await discard.click();
+  await expect(form.getByRole('button', { name: 'Undo', exact: true })).toBeFocused();
 
   await page.goBack();
   await expect(page).toHaveURL(/\/inbox$/);
@@ -575,8 +576,7 @@ test('the Inbox reading pane reply box keeps its identity, Anonymous choice and 
   await expect(form.locator('.composer-anonymous-disclosure')).toBeVisible();
 
   expect(await replyControlsReadable(form)).toEqual({ identityWhole: true, anonymousWhole: true, actionsInside: true });
-  // The anonymity notice takes its own line, so nothing covers Discard.
-  const discard = form.getByRole('button', { name: 'Discard draft' });
+  const discard = form.locator('[data-composer-discard-slot]').getByRole('button', { name: 'Discard draft' });
   await discard.scrollIntoViewIfNeeded();
   expect(await discard.evaluate((button) => {
     const rect = button.getBoundingClientRect();
@@ -584,7 +584,7 @@ test('the Inbox reading pane reply box keeps its identity, Anonymous choice and 
     return hit === button || button.contains(hit);
   })).toBe(true);
   await discard.click();
-  await expect(form.locator('[data-composer-draft-slot]')).not.toContainText('Draft saved');
+  await expect(form.locator('[data-composer-draft-slot]')).toContainText('Draft discarded');
 });
 
 test('parchment and twilight preserve the Inbox layout', async ({ page }) => {

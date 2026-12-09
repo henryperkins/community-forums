@@ -38,7 +38,7 @@ final class AppThreadUxAuditTest extends TestCase
         $opId = $this->opPostId($thread['thread_id']);
 
         $this->actingAs($author);
-        $resp = $this->post('/posts/' . $opId . '/delete');
+        $resp = $this->post('/posts/' . $opId . '/delete', ['confirm' => '1']);
 
         // Sent back to the board, not to the now-removed thread.
         $this->assertRedirectContains($resp, '/c/general');
@@ -62,7 +62,7 @@ final class AppThreadUxAuditTest extends TestCase
         $page = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
         $this->assertDontSeeText($page, 'action="/posts/' . $opId . '/delete"');
         $this->assertSeeText($page, 'Ask a moderator to remove this topic.');
-        $resp = $this->post('/posts/' . $opId . '/delete');
+        $resp = $this->post('/posts/' . $opId . '/delete', ['confirm' => '1']);
 
         // Refused: it would erase the other member's reply, so nothing is removed.
         $this->assertRedirectContains($resp, '#p' . $opId);

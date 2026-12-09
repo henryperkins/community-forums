@@ -362,7 +362,10 @@ final class AppAutomatedContextTest extends TestCase
         $url = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
         $landing = $this->get($url, ['unread' => '1']);
 
-        $this->assertRedirect($landing, $url . '?page=2#p' . $replyIds[9]);
+        // Thread-view audit D5: the jump lands on the "New since you last read"
+        // divider, not on the post below it, so the html scroll padding sets the
+        // divider (rather than the post) clear of the sticky bar.
+        $this->assertRedirect($landing, $url . '?page=2#first-unread');
         self::assertSame($replyIds[8], (int) $this->db->fetchValue(
             'SELECT last_read_post_id FROM thread_user WHERE user_id = ? AND thread_id = ?',
             [(int) $viewer['id'], $thread['thread_id']],
@@ -375,6 +378,7 @@ final class AppAutomatedContextTest extends TestCase
             '#data-first-unread="1"[^>]*id="p' . $replyIds[9] . '"|id="p' . $replyIds[9] . '"[^>]*data-first-unread="1"#',
             $second->body(),
         );
+        self::assertSame(1, substr_count($second->body(), 'id="first-unread"'));
         self::assertStringNotContainsString('id="p' . $replyIds[0] . '"', $second->body());
 
         $reload = $this->get($url, ['page' => '2']);
@@ -415,13 +419,60 @@ final class AppAutomatedContextTest extends TestCase
             $response = $this->get($url, ['unread' => '1']);
 
             if ($shouldJump) {
-                $this->assertRedirect($response, $url . '?page=2#p' . $replyIds[9]);
+                $this->assertRedirect($response, $url . '?page=2#first-unread');
+                // The fragment names a real element on the page it lands on,
+                // whichever flag drew the divider.
+                $target = $this->get($url, ['page' => '2']);
+                $this->assertStatus(200, $target);
+                self::assertMatchesRegularExpression(
+                    '~<div class="first-unread-divider" id="first-unread"[^>]*>.*?</div>\s*(?:<details class="catch-up".*?</details>\s*)?<article class="post[^"]*" id="p' . $replyIds[9] . '"~s',
+                    $target->body(),
+                    $suffix,
+                );
             } else {
                 $this->assertStatus(200, $response);
                 self::assertStringContainsString('id="p' . $replyIds[0] . '"', $response->body());
                 self::assertStringNotContainsString('data-first-unread="1"', $response->body());
             }
         }
+    }
+
+    public function test_catch_me_up_stands_at_the_unread_divider_when_the_first_unread_reply_is_on_the_page(): void
+    {
+        ['viewer' => $viewer, 'thread' => $thread, 'reply_ids' => $replyIds] = $this->seedPagedUnreadThread('divider-strip');
+
+        $this->actingAs($viewer);
+        $url = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $page = $this->get($url, ['page' => '2']);
+
+        $this->assertStatus(200, $page);
+        $body = $page->body();
+        // Divider, then the strip, then the first unread reply: a reader who
+        // jumps to the divider meets the summary written for them (audit D5).
+        self::assertMatchesRegularExpression(
+            '~<div class="post-stream">.*<div class="first-unread-divider" id="first-unread"[^>]*>.*?</div>\s*<details class="catch-up"[^>]*>.*?</details>\s*<article class="post[^"]*" id="p' . $replyIds[9] . '"~s',
+            $body,
+        );
+        self::assertSame(1, substr_count($body, 'class="catch-up"'));
+    }
+
+    public function test_catch_me_up_leads_the_stream_when_the_unread_replies_are_on_another_page(): void
+    {
+        ['viewer' => $viewer, 'thread' => $thread] = $this->seedPagedUnreadThread('strip-elsewhere');
+
+        $this->actingAs($viewer);
+        $url = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $page = $this->get($url, ['page' => '1']);
+
+        $this->assertStatus(200, $page);
+        $body = $page->body();
+        self::assertStringNotContainsString('id="first-unread"', $body);
+        self::assertSame(1, substr_count($body, 'class="catch-up"'));
+        self::assertLessThan(
+            strpos($body, '<div class="post-stream">'),
+            strpos($body, 'class="catch-up"'),
+            'with no divider on this page the strip still leads the stream',
+        );
     }
 
     public function test_unread_thread_rows_use_explicit_unread_intent(): void

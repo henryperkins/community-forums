@@ -20,14 +20,19 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
 <?php if ($current_user !== null): ?>
 <div class="post-toolbar" data-post-toolbar>
     <?php if ($canReact): ?>
-        <details class="reaction-add post-toolbar-reactions">
+        <details class="reaction-add post-toolbar-reactions" data-reaction-picker>
             <summary class="post-toolbar-button" aria-label="Add a reaction"><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?></summary>
             <div class="reaction-menu">
                 <?php foreach ($allowed as $emoji): ?>
                     <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
                         <?= $this->csrfField() ?>
                         <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                        <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', ['emoji' => $emoji, 'show_label' => true]) ?></button>
+                        <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', [
+                            'emoji' => $emoji,
+                            'show_label' => true,
+                            'compact_icon' => true,
+                            'reaction_image' => $reaction_images[$emoji] ?? null,
+                        ]) ?></button>
                     </form>
                 <?php endforeach; ?>
             </div>
@@ -71,10 +76,21 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                     <p class="post-menu-note"><?= $e($editBlock) ?></p>
                 <?php endif; ?>
                 <?php if ($deleteBlock === null): ?>
-                    <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete">
-                        <?= $this->csrfField() ?>
-                        <button class="danger" type="submit"><?= $this->partial('partials/icon', ['name' => 'delete']) ?><span><?= $opRemoval ? 'Delete topic' : 'Delete' ?></span></button>
-                    </form>
+                    <?php // Confirm destructive actions (WCAG 2.2 SC 3.3.4).
+                          // A native disclosure is the two-step without JavaScript; with it,
+                          // Keep it and Escape close the menu and return focus to ⋯. The
+                          // submit carries confirm=1, which PostingService requires. ?>
+                    <details class="post-delete-confirm" data-post-delete>
+                        <summary class="danger"><?= $this->partial('partials/icon', ['name' => 'delete']) ?><span><?= $opRemoval ? 'Delete topic' : 'Delete' ?></span></summary>
+                        <div class="post-delete-panel">
+                            <p class="post-delete-question"><strong><?= $opRemoval ? 'Delete this topic?' : 'Delete this reply?' ?></strong> <?= $opRemoval ? 'You can’t undo this.' : $e($reply_restore_notice) ?></p>
+                            <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete" class="post-delete-actions">
+                                <?= $this->csrfField() ?>
+                                <button class="btn btn-small danger" type="submit" name="confirm" value="1"><?= $opRemoval ? 'Delete topic' : 'Delete reply' ?></button>
+                                <button class="btn btn-small btn-secondary" type="button" data-post-delete-keep hidden>Keep it</button>
+                            </form>
+                        </div>
+                    </details>
                 <?php elseif ($deleteBlock !== $editBlock): ?>
                     <p class="post-menu-note"><?= $e($deleteBlock) ?></p>
                 <?php endif; ?>
@@ -125,7 +141,6 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         <?php // Failed edits reopen with the rejected body and validation error. ?>
         <details class="post-native-disclosure post-edit" id="post-edit-<?= (int) $p['id'] ?>"<?= $editingThis ? ' open' : '' ?>>
             <summary class="linkbtn">Edit</summary>
-            <button type="button" class="post-disclosure-close linkbtn muted" data-post-disclosure-close hidden aria-label="Close edit form">Close</button>
             <?= $this->partial('partials/composer_shell', [
                 'action' => '/posts/' . (int) $p['id'] . '/edit',
                 'context' => 'edit',
@@ -137,6 +152,9 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 'submit_label' => 'Save changes',
                 'body_error' => $editingThis ? (string) ($edit_error ?? '') : '',
                 'no_draft' => true,
+                'before_submit_slot' => static function (): void {
+                    ?><button type="button" class="btn btn-secondary composer-cancel" data-post-disclosure-close hidden>Cancel</button><?php
+                },
             ]) ?>
         </details>
     </div>
@@ -147,6 +165,9 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         <details class="post-native-disclosure post-edit" id="post-remove-<?= (int) $p['id'] ?>">
             <summary class="linkbtn danger"><?= $opRemoval ? 'Remove topic' : 'Remove post' ?></summary>
             <button type="button" class="post-disclosure-close linkbtn muted" data-post-disclosure-close hidden aria-label="Close remove form">Close</button>
+            <?php if (!$opRemoval): ?>
+                <p class="muted"><?= $e($reply_restore_notice) ?></p>
+            <?php endif; ?>
             <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete" class="composer">
                 <?= $this->csrfField() ?>
                 <input type="text" name="reason" class="input" placeholder="Reason (required)" aria-label="Reason for removal (required)" maxlength="255" required>

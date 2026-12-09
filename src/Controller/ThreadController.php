@@ -134,9 +134,12 @@ final class ThreadController extends Controller
             && $request->query('page') === null
             && $firstUnread !== null
         ) {
+            // The divider above the first unread reply is the target, not the
+            // reply: html's scroll padding then sets the divider (and Catch me up
+            // after it) clear of the sticky bar instead of under it.
             return $this->redirect(
                 '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
-                . '?' . http_build_query(['page' => $firstUnread['page']] + $origin) . '#p' . $firstUnread['post_id'],
+                . '?' . http_build_query(['page' => $firstUnread['page']] + $origin) . '#first-unread',
             );
         }
 
@@ -289,9 +292,12 @@ final class ThreadController extends Controller
 
         $canWriteUser = $user !== null
             && $this->container->get(WriteGate::class)->canWrite($user);
+        $boardArchived = !empty($thread['board_is_archived']);
+        $canRestoreAfterUnarchive = $canRestorePosts && $canWriteUser;
+        $canRestoreReplies = $canRestoreAfterUnarchive && !$boardArchived;
         if ($canWriteUser) {
             $boardId = (int) $thread['board_id'];
-            $archiveMessage = !empty($thread['board_is_archived']) ? 'This board is archived and is read-only.' : null;
+            $archiveMessage = $boardArchived ? 'This board is archived and is read-only.' : null;
             $editWindow = (int) ($thread['board_edit_window_seconds'] ?? 0);
             foreach ($posts as &$post) {
                 if (!$user->owns((int) $post['user_id']) || !empty($post['is_deleted'])) {
@@ -561,7 +567,8 @@ final class ThreadController extends Controller
             'can_move' => $canMove,
             'can_split_merge' => $canSplitMerge,
             'can_delete_posts' => $canDeletePosts,
-            'can_restore_posts' => $canRestorePosts,
+            'can_restore_posts' => $canRestoreReplies,
+            'reply_restore_notice' => ModerationService::replyRestoreNotice($canRestoreAfterUnarchive, $boardArchived),
             'engagement' => $engagement,
             'show_signatures' => $reading['show_signatures'],
             'show_avatars' => $reading['show_avatars'],

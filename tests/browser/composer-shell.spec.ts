@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { seed as seedThreadFixtures } from './thread-member-safety-helpers';
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const EVIDENCE_DIR = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/browser');
@@ -476,13 +477,19 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   await expect(form.locator('.composer-count')).toBeVisible();
   await expect(form.locator('.composer-count')).toHaveText('18000 / 20000');
   const draftMeta = form.locator('[data-composer-draft-slot]');
-  await expect(draftMeta).toContainText('Draft saved ·');
-  const discard = draftMeta.getByRole('button', { name: 'Discard draft' });
+  await expect(draftMeta).toHaveText('Draft saved', { useInnerText: true });
+  const discard = form.locator('[data-composer-discard-slot]').getByRole('button', { name: 'Discard draft' });
   await expect(discard).toHaveText('Discard');
   await expect(form.locator('.composer-draft-sync')).toContainText('Saved to server drafts.', { timeout: 5000 });
   expect(serverDraftCount()).toBeGreaterThan(0);
+  await page.clock.install();
   await discard.click();
   await expect(textarea).toHaveValue('');
+  const undo = form.getByRole('button', { name: 'Undo', exact: true });
+  await expect(undo).toBeFocused();
+  expect(serverDraftCount()).toBeGreaterThan(0);
+  await textarea.focus();
+  await page.clock.fastForward(10_000);
   await expect.poll(serverDraftCount).toBe(0);
 
   const previewToggle = form.getByRole('button', { name: 'Preview' });
@@ -1426,3 +1433,198 @@ test('the Inbox reply shows the same posting identity as the full topic', async 
   await form.getByLabel('Anonymous', { exact: true }).uncheck();
   await expect(form.getByText('Posting as Alice Avery')).toBeVisible();
 });
+
+/**
+ * Quote — D3 of the 9 December 2026 thread-view audit. Under "Quoted from
+ * Glorfindel" the reply box received the line Glorfindel's reply quotes from
+ * Erestor, then Glorfindel's words, cut at 120 characters mid-word and studded
+ * with backslashes. The excerpt is now the quoted author's own words: the
+ * reader's selection when it lies inside that post, otherwise the post's text
+ * without the lines it quotes, cut at a sentence or word boundary, and escaped
+ * only where Markdown would read it.
+ */
+async function quotePost(post: Locator, mobile: boolean): Promise<void> {
+  if (mobile) {
+    await post.locator('[data-post-menu] > summary').click();
+  } else {
+    const head = post.locator('.post-head');
+    await head.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await head.hover();
+  }
+  await post.getByRole('button', { name: 'Quote in your reply' }).click();
+}
+
+async function replyQuote(page: Page, rich: boolean): Promise<{ markdown: string; shown: string; excerpt: string }> {
+  const form = page.locator('#reply');
+  const read = () => form.evaluate((element) =>
+    ((element as HTMLFormElement & { _rbComposerAdapter?: { getMarkdown?: () => string } })._rbComposerAdapter?.getMarkdown?.() ?? ''));
+  await expect.poll(read).toContain('Quoted from');
+  const markdown = await read();
+  const shown = rich
+    ? await form.locator('.wysiwyg-composer .ProseMirror').innerText()
+    : await form.locator('textarea[name="body"]').inputValue();
+  const excerpt = markdown.split('\n')
+    .filter((line) => line.startsWith('> ') && !line.includes('Quoted from'))
+    .map((line) => line.slice(2))
+    .join(' ');
+  return { markdown, shown, excerpt };
+}
+
+async function selectText(post: Locator, text: string): Promise<void> {
+  await post.evaluate((article, wanted) => {
+    const walker = document.createTreeWalker(article.querySelector('.post-body')!, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = (node.textContent ?? '').indexOf(wanted);
+      if (at < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + wanted.length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return;
+    }
+    throw new Error(`no text node holds ${JSON.stringify(wanted)}`);
+  }, text);
+}
+
+for (const rich of [false, true]) {
+  const editor = rich ? 'rich' : 'textarea';
+
+  test(`quote puts only the quoted author's own words under their name (${editor})`, async ({ page }, info) => {
+    setWysiwygComposer(rich);
+    const fixture = seedThreadFixtures();
+    await login(page, 'elladan@retro.test');
+    await visit(page, fixture.study);
+    const post = page.locator('article[data-quote-author="Glorfindel"]');
+    const url = await post.getAttribute('data-quote-url');
+    await quotePost(post, info.project.name === 'mobile');
+
+    const { markdown, shown, excerpt } = await replyQuote(page, rich);
+    expect(markdown).toContain(`[Quoted from Glorfindel](${url})`);
+    // Erestor's line, which Glorfindel quotes, is not Glorfindel's to be quoted.
+    expect(shown).not.toContain('Nothing records which decision supersedes which');
+    // The last whole sentence inside the budget: no cut mid-word, no ellipsis.
+    expect(excerpt).toBe('This is the sharp end. The guard solved it years ago for watch-orders: every standing order carries the name of the order it replaces, and the replaced one is struck through within the hour.');
+    expect(shown, 'no Markdown escape shows in the reply').not.toMatch(/\\[-.:,!()#]/);
+  });
+
+  test(`quote prefers the reader's selection inside the post (${editor})`, async ({ page }, info) => {
+    setWysiwygComposer(rich);
+    const fixture = seedThreadFixtures();
+    await login(page, 'elladan@retro.test');
+    await visit(page, fixture.study);
+    const mobile = info.project.name === 'mobile';
+    const post = page.locator('article[data-quote-author="Glorfindel"]');
+
+    await selectText(post, 'Two rules, kept forever.');
+    await quotePost(post, mobile);
+    const chosen = await replyQuote(page, rich);
+    expect(chosen.excerpt).toBe('Two rules, kept forever.');
+    expect(chosen.shown).not.toContain('This is the sharp end');
+
+    const clearQuote = () => page.locator('#reply').evaluate((element) =>
+      (element as HTMLFormElement & { _rbComposerAdapter: { setMarkdown: (value: string) => void } })._rbComposerAdapter.setMarkdown(''));
+
+    // A selection wholly inside a nested quote has no words of this author.
+    await clearQuote();
+    await selectText(post, 'Nothing records which decision supersedes which.');
+    await quotePost(post, mobile);
+    const nested = await replyQuote(page, rich);
+    expect(nested.excerpt).toMatch(/^This is the sharp end\./);
+    expect(nested.shown).not.toContain('Nothing records which decision supersedes which');
+
+    // A selection in another post says nothing about this one.
+    await clearQuote();
+    await selectText(page.locator('article[data-quote-author="Arwen"]'), 'Let the decision be an artifact, not a memory.');
+    await quotePost(post, mobile);
+    const elsewhere = await replyQuote(page, rich);
+    expect(elsewhere.excerpt).toMatch(/^This is the sharp end\./);
+    expect(elsewhere.shown).not.toContain('Let the decision be an artifact');
+  });
+
+  test(`quote cuts a long opening sentence at a word boundary (${editor})`, async ({ page }, info) => {
+    setWysiwygComposer(rich);
+    const fixture = seedThreadFixtures();
+    await login(page, 'elladan@retro.test');
+    await visit(page, fixture.last_word);
+    const opener = page.locator('article.post-op');
+    const own = (await opener.locator('.post-body').innerText()).replace(/\s+/g, ' ').trim();
+    await quotePost(opener, info.project.name === 'mobile');
+
+    const { excerpt } = await replyQuote(page, rich);
+    expect(excerpt.endsWith('…'), excerpt).toBe(true);
+    expect(Array.from(excerpt).length).toBeLessThanOrEqual(200);
+    const kept = excerpt.slice(0, -1);
+    expect(kept.length).toBeGreaterThanOrEqual(120);
+    expect(own.startsWith(kept), `${JSON.stringify(kept)} is where the post begins`).toBe(true);
+    expect(own.slice(kept.length), 'the cut falls between words').toMatch(/^[\s,;:.!?—–-]/);
+  });
+
+  test(`quote bounds a long multibyte selection across paragraphs at 600 characters (${editor})`, async ({ page }, info) => {
+    setWysiwygComposer(rich);
+    const fixture = seedThreadFixtures();
+    await login(page, 'elladan@retro.test');
+    await visit(page, fixture.last_word);
+    const opener = page.locator('article.post-op');
+    const continuation = Array.from({ length: 70 }, () => '東京🌒 lantern').join(' ');
+    const first = await opener.locator('.post-body').evaluate((body, continued) => {
+      const opening = Array.from({ length: 12 }, () => '🌒 council').join(' ');
+      const firstParagraph = document.createElement('p');
+      const secondParagraph = document.createElement('p');
+      firstParagraph.textContent = opening;
+      secondParagraph.textContent = continued;
+      body.replaceChildren(firstParagraph, secondParagraph);
+      const range = document.createRange();
+      range.setStart(firstParagraph.firstChild!, 0);
+      range.setEnd(secondParagraph.firstChild!, secondParagraph.textContent!.length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return opening;
+    }, continuation);
+
+    await quotePost(opener, info.project.name === 'mobile');
+    const { markdown, excerpt } = await replyQuote(page, rich);
+    expect(Array.from(excerpt).length).toBeGreaterThan(400);
+    expect(Array.from(excerpt).length).toBeLessThanOrEqual(600);
+    expect(excerpt.startsWith(first)).toBe(true);
+    expect(excerpt.endsWith('…'), excerpt).toBe(true);
+    const kept = excerpt.slice(0, -1);
+    const selected = `${first} ${continuation}`;
+    expect(selected.startsWith(kept)).toBe(true);
+    expect(selected.slice(kept.length), 'the cut falls between whole words').toMatch(/^\s/);
+    expect(markdown).toContain(`> ${first}\n>\n> 東京🌒 lantern`);
+    expect(() => encodeURIComponent(excerpt)).not.toThrow();
+  });
+
+  test(`quote bounds an unpunctuated selection at a word inside 600 characters (${editor})`, async ({ page }, info) => {
+    setWysiwygComposer(rich);
+    const fixture = seedThreadFixtures();
+    await login(page, 'elladan@retro.test');
+    await visit(page, fixture.last_word);
+    const opener = page.locator('article.post-op');
+    // No sentence or paragraph ends inside the budget, so only a word boundary can cut it.
+    const selected = Array.from({ length: 120 }, () => '東京🌒 lantern').join(' ');
+    await opener.locator('.post-body').evaluate((body, text) => {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = text;
+      body.replaceChildren(paragraph);
+      const range = document.createRange();
+      range.selectNodeContents(paragraph);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }, selected);
+
+    await quotePost(opener, info.project.name === 'mobile');
+    const { excerpt } = await replyQuote(page, rich);
+    expect(Array.from(excerpt).length).toBeLessThanOrEqual(600);
+    expect(Array.from(excerpt).length).toBeGreaterThan(550);
+    expect(excerpt.endsWith('…'), excerpt).toBe(true);
+    const kept = excerpt.slice(0, -1);
+    expect(selected.startsWith(kept)).toBe(true);
+    expect(selected.slice(kept.length), 'the cut falls between whole words').toMatch(/^\s/);
+    expect(() => encodeURIComponent(excerpt)).not.toThrow();
+  });
+}

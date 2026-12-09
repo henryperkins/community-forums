@@ -490,16 +490,22 @@ final class PostingService
 
     /**
      * Owner self-delete (no audit log — that is the moderation path). Returns
-     * the post row for the controller's redirect.
+     * the post row with the result of the guarded reply delete or topic retraction.
+     *
+     * $confirmed is the member's explicit second step (WCAG 2.2 SC 3.3.4): the
+     * post menu's Delete opens a confirmation whose submit carries it. Without
+     * it nothing is deleted, so a stale one-click form or a crafted request
+     * cannot remove a post. It is checked after every refusal that would stand
+     * anyway, so an unconfirmed request never hides the real reason.
      *
      * @return array<string,mixed>
      */
-    public function deleteOwnPost(User $user, int $postId): array
+    public function deleteOwnPost(User $user, int $postId, bool $confirmed): array
     {
         $this->writeGate->assertCanWrite($user);
 
         $post = $this->posts->findWithContext($postId);
-        if ($post === null || (int) $post['is_deleted'] === 1) {
+        if ($post === null) {
             throw new NotFoundException('Post not found.');
         }
         if (!$user->owns((int) $post['user_id'])) {
@@ -509,18 +515,30 @@ final class PostingService
         if ($deleteBoard !== null && $this->policy->isArchived($deleteBoard)) {
             throw new ForbiddenException('This board is archived and is read-only.');
         }
+        if ((int) $post['is_deleted'] === 1) {
+            if ((int) $post['is_op'] === 1) {
+                throw new NotFoundException('Post not found.');
+            }
+            return $post + ['did_delete_reply' => false];
+        }
 
         // Deleting the opening post retracts the whole topic instead of leaving a
         // headless, still-listed thread (the board list keys on the thread row,
         // not the OP). Allowed only while the opener is the sole participant, so
         // it can never erase another member's replies; once others have joined,
         // refuse and point them at a moderator who can remove the topic.
+        if ((int) $post['is_op'] === 1
+            && $this->posts->hasOtherParticipants((int) $post['thread_id'], (int) $post['user_id'])) {
+            throw new ValidationException([
+                'post' => 'You can’t delete the opening post once others have replied. Ask a moderator to remove the topic.',
+            ]);
+        }
+        if (!$confirmed) {
+            throw new ValidationException([
+                'confirm' => 'Nothing was deleted. Choose Delete in the post’s menu, then confirm.',
+            ]);
+        }
         if ((int) $post['is_op'] === 1) {
-            if ($this->posts->hasOtherParticipants((int) $post['thread_id'], (int) $post['user_id'])) {
-                throw new ValidationException([
-                    'post' => 'You can’t delete the opening post once others have replied. Ask a moderator to remove the topic.',
-                ]);
-            }
             $this->purgeThread((int) $post['thread_id'], (int) $post['board_id'], (int) $post['user_id']);
             return $post + ['topic_retracted' => true];
         }
@@ -529,11 +547,17 @@ final class PostingService
             // Only adjust counters if this call actually performed the delete
             // (guards against a concurrent/duplicate delete double-decrementing).
             if ($this->posts->softDelete($postId, $user->id()) > 0) {
-                $this->applyDeletionCounters($post);
-                $this->threadIntelligence?->markStale(
-                    (int) $post['thread_id'],
-                    ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
-                );
+                // Held replies never entered the public counters or intelligence
+                // queue; deleting them must not reverse work that never ran. The
+                // row this delete locked shows an approval that committed after
+                // $post was read, which has already counted the reply.
+                if ((int) ($this->posts->findForUpdate($postId)['is_pending'] ?? 1) === 0) {
+                    $this->applyDeletionCounters($post);
+                    $this->threadIntelligence?->markStale(
+                        (int) $post['thread_id'],
+                        ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
+                    );
+                }
                 return true;
             }
             return false;
@@ -546,7 +570,7 @@ final class PostingService
             }
         }
 
-        return $post;
+        return $post + ['did_delete_reply' => $deleted];
     }
 
     /**
@@ -571,8 +595,9 @@ final class PostingService
                     continue; // deleted concurrently — don't double-count
                 }
                 // Held (is_pending=1) posts never reached the denormalized counters,
-                // so only reverse accounting for the posts that actually did.
-                if ((int) $row['is_pending'] === 0) {
+                // so only reverse accounting for the posts that actually did. Read
+                // the flag from the row this delete locked, not the list above.
+                if ((int) ($this->posts->findForUpdate((int) $row['id'])['is_pending'] ?? 1) === 0) {
                     $this->applyDeletionCounters([
                         'id' => (int) $row['id'],
                         'user_id' => (int) $row['user_id'],
@@ -583,8 +608,17 @@ final class PostingService
                     ]);
                 }
             }
+            // Decide from the locked row, not an earlier read: when another
+            // retraction commits first, this one sees the topic deleted and
+            // the board tally drops once. Held topics never entered it.
+            $thread = $this->threads->findForUpdate($threadId);
+            $threadWasCounted = $thread !== null
+                && (int) $thread['is_deleted'] === 0
+                && (int) $thread['is_pending'] === 0;
             $this->threads->softDelete($threadId, $actorId);
-            $this->boards->decrementThreadCount($boardId, 1);
+            if ($threadWasCounted) {
+                $this->boards->decrementThreadCount($boardId, 1);
+            }
         });
     }
 
@@ -694,7 +728,9 @@ final class PostingService
     public function approvePendingThread(int $threadId): bool
     {
         $approved = $this->db->transaction(function () use ($threadId): bool {
-            $thread = $this->threads->find($threadId);
+            // Check the locked row: a retraction that commits after an unlocked
+            // read must not be approved into the board's tallies.
+            $thread = $this->threads->findForUpdate($threadId);
             if ($thread === null || (int) $thread['is_pending'] !== 1 || (int) $thread['is_deleted'] === 1) {
                 return false;
             }
@@ -737,7 +773,10 @@ final class PostingService
     {
         $approved = $this->db->transaction(function () use ($postId): bool {
             $post = $this->posts->findWithContext($postId);
-            if ($post === null || (int) $post['is_pending'] !== 1 || (int) $post['is_deleted'] === 1) {
+            // Check the locked row: a delete that commits after the read above
+            // must not be approved into the counters.
+            $locked = $post === null ? null : $this->posts->findForUpdate($postId);
+            if ($locked === null || (int) $locked['is_pending'] !== 1 || (int) $locked['is_deleted'] === 1) {
                 return false;
             }
             $threadId = (int) $post['thread_id'];

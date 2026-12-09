@@ -21,9 +21,13 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
 <?php // The boundary states how much is on the far side of it
       // (ThreadView.dc.html:231 `unreadLabel`). "First unread" alone names the rule
       // without answering the question a reader crossing it is holding. ?>
+<?php // `?unread=1` lands on the divider itself (#first-unread), and Catch me up
+      // stands right after it, so a returning reader meets the summary written
+      // for them where the new replies begin (thread-view audit D5). ?>
 <?php if (!empty($p['is_first_unread'])): ?>
     <?php $unreadCount = (int) ($unread_count ?? 0); ?>
-    <div class="first-unread-divider" data-first-unread-boundary role="separator"><span class="first-unread-dot" aria-hidden="true"></span><span>New since you last read<?= $unreadCount > 0 ? ' · ' . $unreadCount . ($unreadCount === 1 ? ' reply' : ' replies') : '' ?></span></div>
+    <div class="first-unread-divider" id="first-unread" data-first-unread-boundary role="separator"><span class="first-unread-dot" aria-hidden="true"></span><span>New since you last read<?= $unreadCount > 0 ? ' · ' . $unreadCount . ($unreadCount === 1 ? ' reply' : ' replies') : '' ?></span></div>
+    <?php if (!empty($since_last_read_context)): ?><?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context]) ?><?php endif; ?>
 <?php endif; ?>
 <article class="post<?= $accepted ? ' post-accepted' : '' ?><?= (int) $p['is_op'] === 1 ? ' post-op' : '' ?><?= $grouped ? ' post-grouped' : '' ?>" id="p<?= (int) $p['id'] ?>" data-post data-quote-url="/posts/<?= (int) $p['id'] ?>" data-quote-author="<?= $e($a['label']) ?>"<?= !empty($p['is_first_unread']) ? ' data-first-unread="1"' : '' ?>>
     <?php if ($show_avatars ?? true): ?>
@@ -75,6 +79,9 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
         <p class="post-copy-status" data-post-copy-status role="status" aria-atomic="true"></p>
         <?php $reportFeedback = 'post-report-feedback-' . (int) $p['id']; ?>
         <?= $this->partial('partials/flash', ['flash_at' => $reportFeedback, 'flash_id' => $reportFeedback]) ?>
+        <?php // A refused write on this post (an unconfirmed delete) answers here, beside it. ?>
+        <?php $postFeedback = 'post-feedback-' . (int) $p['id']; ?>
+        <?php if (($flash_target ?? null) === $postFeedback): ?><?= $this->partial('partials/flash', ['flash_at' => $postFeedback, 'flash_id' => $postFeedback]) ?><?php endif; ?>
         <div class="post-body formatted-content">
             <?= $p['body_html'] /* pre-sanitised at write time or rendered read fallback */ ?>
         </div>
@@ -194,6 +201,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'board_origin' => $board_origin ?? [],
             'can_write' => $canWrite,
             'can_reply' => $can_reply ?? false,
+            'reply_restore_notice' => $reply_restore_notice,
             'owner' => $owner,
             'canModerate' => $canModerate,
             'isAnon' => $isAnon,
