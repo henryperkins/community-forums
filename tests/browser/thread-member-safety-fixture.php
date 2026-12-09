@@ -156,7 +156,7 @@ for ($n = 1; $n <= 59; $n++) {
     $body = isset($elladanReplies[$n])
         ? "Ledger note {$n} from Elladan: the index should name the keeper who last touched each order, so a question has somewhere to go."
         : "Ledger note {$n}: a short line of keeping, long enough that a page has some height to read through before the next keeper speaks.";
-    // Minutes apart, and never inside another author's ten-minute grouping run.
+    // Hours apart, and never inside another author's ten-minute grouping run.
     $ledger[] = ['author' => $author, 'body' => $body, 'when' => '-' . (200 - $n) . ' hours'];
 }
 [$ledgerId, $ledgerPosts] = $writeTopic('keeping-the-ledger', 'The keeping of the ledger', 'erestor', $ledger);

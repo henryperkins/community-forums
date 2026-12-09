@@ -248,6 +248,33 @@ final class AppPostingTest extends TestCase
         self::assertSame(1, substr_count($landing, 'Reply deleted.'), 'the message is shown once, in its scoped slot');
     }
 
+    public function test_staff_self_delete_focuses_the_retained_stub_on_its_page(): void
+    {
+        $thread = $this->makeThread($this->board, $this->author, 'Staff deletion placement', 'OP');
+        $staff = $this->makeAdmin(['username' => 'staffselfdelete']);
+        $filler = $this->makeUser(['username' => 'stafffiller']);
+        for ($n = 1; $n <= 18; $n++) {
+            $this->posting()->reply($this->userEntity($filler), $thread['thread_id'], ['body' => 'Filler reply ' . $n]);
+        }
+        $target = $this->posting()->reply($this->userEntity($staff), $thread['thread_id'], ['body' => 'The staff reply on page one.']);
+        $next = $this->posting()->reply($this->userEntity($filler), $thread['thread_id'], ['body' => 'An already removed reply on page two.']);
+        $this->posting()->reply($this->userEntity($filler), $thread['thread_id'], ['body' => 'A live reply on page two.']);
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+
+        $this->actingAs($staff);
+        $this->get($topic);
+        $this->post('/posts/' . $next . '/delete', ['reason' => 'remove the successor']);
+        $response = $this->post('/posts/' . $target . '/delete', ['confirm' => '1']);
+
+        $feedback = 'post-feedback-' . $target;
+        $this->assertRedirect($response, $topic . '#' . $feedback);
+        $landing = $this->get($topic);
+        $this->assertStatus(200, $landing);
+        self::assertStringContainsString('id="' . $feedback . '" data-thread-feedback', $landing->body());
+        $this->assertSeeText($landing, 'Reply deleted.');
+        $this->assertSeeText($landing, 'The staff reply on page one.');
+    }
+
     public function test_deleting_the_only_reply_on_the_last_page_lands_on_the_new_last_page(): void
     {
         $thread = $this->makeThread($this->board, $this->author, 'Twenty-one posts', 'OP');
