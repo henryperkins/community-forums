@@ -16,6 +16,18 @@ async function login(page: Page) {
   if (await skip.isVisible()) await skip.click();
 }
 
+async function listedFixtureTopic(page: Page) {
+  const board = page.locator('.board-view');
+  const topic = board.getByRole('link', { name: title, exact: true });
+  const nextPage = board.locator('nav.pagination-board a[rel=next]');
+  // The draft families can publish enough topics to move this seed to page two.
+  while (!(await topic.count()) && await nextPage.count()) {
+    await nextPage.click();
+  }
+  await expect(topic).toBeVisible();
+  return topic;
+}
+
 function fixture(code: string, ...args: string[]): string {
   const bootstrap = String.raw`
 require 'vendor/autoload.php';
@@ -69,7 +81,7 @@ for (const [width, height] of [[320, 667], [360, 800], [390, 844], [430, 932]]) 
       await capture('board');
       const secondRow = (await page.locator('.thread-row-board').nth(1).boundingBox())!;
       const createButton = (await page.locator('.board-view .fab').boundingBox())!;
-      const topicUrl = new URL(await page.getByRole('link', { name: title, exact: true }).getAttribute('href') as string, page.url());
+      const topicUrl = new URL(await (await listedFixtureTopic(page)).getAttribute('href') as string, page.url());
       await page.goto(topicUrl.pathname);
       const reply = page.locator('#reply');
       await expect(reply.locator('.ProseMirror')).toBeAttached();
@@ -130,13 +142,22 @@ for (const javaScriptEnabled of [true, false]) {
 
     test('guest reply invitation follows the stream and opens login for this topic', async ({ page }) => {
       await page.goto('/c/general');
-      await page.getByRole('link', { name: title, exact: true }).click();
+      const topic = await listedFixtureTopic(page);
+      const boardPage = new URL(page.url()).searchParams.get('page') ?? '1';
+      const topicUrl = new URL((await topic.getAttribute('href'))!, page.url());
+      expect(topicUrl.searchParams.get('board_page')).toBe(boardPage);
+      await topic.click();
       const invite = page.getByRole('link', { name: 'Log in to reply', exact: true });
       await expect(invite).toHaveCount(1);
       expect(await invite.evaluate(a => !!(document.querySelector('.post-stream')!.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
       await expect(page.locator('.thread-dock')).toHaveCount(0);
       await invite.click();
-      await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('next')!.includes('board_page=1'));
+      await expect(page).toHaveURL(url => {
+        const next = url.searchParams.get('next');
+        if (url.pathname !== '/login' || !next) return false;
+        const destination = new URL(next, url);
+        return destination.pathname === topicUrl.pathname && destination.searchParams.get('board_page') === boardPage;
+      });
       const destination = new URL(page.url()).searchParams.get('next')!;
       await page.getByLabel('Email', { exact: true }).fill('bob@retro.test');
       await page.getByLabel('Password', { exact: true }).fill('password123');
@@ -149,7 +170,7 @@ for (const javaScriptEnabled of [true, false]) {
 test('phone tools contain the star and return focus to the opener', async ({ page }) => {
   await login(page);
   await page.goto('/c/general');
-  const href = await page.getByRole('link', { name: title, exact: true }).getAttribute('href');
+  const href = await (await listedFixtureTopic(page)).getAttribute('href');
   await page.goto(new URL(href!, page.url()).pathname);
   const participants = page.locator('details').filter({ has: page.locator('.thread-participants') });
   await expect(participants.locator('summary')).toBeVisible();
@@ -174,7 +195,7 @@ test('reply formatting respects saved choices and attachments disclose the file 
     await page.setViewportSize({ width: 320, height: 667 });
     await login(page);
     await page.goto('/c/general');
-    const href = (await page.getByRole('link', { name: title, exact: true }).getAttribute('href'))!;
+    const href = (await (await listedFixtureTopic(page)).getAttribute('href'))!;
     await page.goto(new URL(href, page.url()).pathname);
     const reply = page.locator('#reply');
     const editor = reply.locator('textarea[name=body]');
@@ -227,7 +248,7 @@ test.describe('native posting on a phone', () => {
     await expect(compose.locator('[name=is_anonymous]')).toBeHidden();
     await expect(compose.getByText(/Posting as Bob/)).toBeVisible();
     await page.goto('/c/general');
-    await page.getByRole('link', { name: title, exact: true }).click();
+    await (await listedFixtureTopic(page)).click();
     const form = page.locator('#reply');
     await expect(page.locator('.thread-dock')).toHaveCSS('position', 'static');
     await expect(form.getByText('Reply', { exact: true })).toBeVisible();
@@ -244,7 +265,10 @@ test.describe('native posting on a phone', () => {
       });
     });
     const directory = process.env.RB_EVIDENCE_DIR;
-    if (directory) fs.writeFileSync(path.join(directory, 'native-identity-' + test.info().project.name + '.json'), JSON.stringify(targets));
+    if (directory) {
+      fs.mkdirSync(directory, { recursive: true });
+      fs.writeFileSync(path.join(directory, 'native-identity-' + test.info().project.name + '.json'), JSON.stringify(targets));
+    }
     await label.click();
     await expect(anonymous).toBeChecked();
     await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
@@ -259,7 +283,7 @@ test.describe('native posting on a phone', () => {
 test('enlarged text and short landscape keep the editor controls reachable', async ({ page }) => {
   await login(page);
   await page.goto('/c/general');
-  await page.getByRole('link', { name: title, exact: true }).click();
+  await (await listedFixtureTopic(page)).click();
   const form = page.locator('#reply');
   const editor = form.locator('textarea:visible, .ProseMirror:visible').first();
   await page.setViewportSize({ width: 320, height: 667 });

@@ -17,3 +17,5 @@ Migration 0089 adds a nullable request fingerprint. Existing records stay readab
 ## Outstanding observations
 
 The local qualification uses browser engines, simulated viewports, DOM measurements and keyboard input. Physical iOS Safari and Android Chrome still need observations of the software keyboard, selection, rotation and touch reach. NVDA with a desktop browser and VoiceOver on iOS still need a listening pass through the focused textbox, active suggestion, result counts, conflict actions and focus return. Capture the device, operating system, browser and assistive technology versions with each observation.
+
+The candidate report records the executed server and browser evidence, six simulated viewport measurements and the outstanding device checks. [Phase 3 qualification](../evidence/discussion-composer-phase-3/README.md)
