@@ -207,7 +207,7 @@ abstract class Controller
             if (is_string($body)) {
                 $this->container->get(ServerDraftRepository::class)->discardSubmitted(
                     $user->id(), str_replace('%', '~', rawurlencode($contextKey)), $body, is_string($title) ? $title : null,
-                    $this->request()->allInput(),
+                    $this->request()->allInput(), $requestFingerprint,
                 );
             }
         } catch (ValidationException) {

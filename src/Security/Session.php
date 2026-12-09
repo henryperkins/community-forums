@@ -100,10 +100,7 @@ final class Session
         if ($this->user === null) {
             return;
         }
-        $fresh = $this->users->findEntity($this->user->id());
-        if ($fresh !== null) {
-            $this->user = $fresh;
-        }
+        $this->user = $this->users->findEntity($this->user->id());
     }
 
     public function check(): bool
@@ -179,7 +176,14 @@ final class Session
         if ($this->user === null || $normalized === null) {
             return;
         }
-        $data = ['context' => $context, 'submission' => $normalized];
+        $data = ['context' => $context];
+        if (mb_check_encoding($normalized, 'UTF-8')) {
+            $data['submission'] = $normalized;
+        } else {
+            // JSON strings cannot represent arbitrary bytes accepted by direct
+            // clients. A separate field cannot alias a first-party text key.
+            $data['submission_base64'] = base64_encode($normalized);
+        }
         if (is_string($fingerprint) && preg_match('/^[a-f0-9]{64}$/', $fingerprint) === 1) {
             $data['fingerprint'] = $fingerprint;
         }
@@ -190,7 +194,7 @@ final class Session
         ], JSON_THROW_ON_ERROR));
     }
 
-    /** @return array{context:string,submission:string,fingerprint?:string}|null */
+    /** @return array{context:string,submission?:string,submission_base64?:string,fingerprint?:string}|null */
     public function consumeComposerCompletion(): ?array
     {
         $raw = $this->get('composer_completed');
@@ -205,10 +209,17 @@ final class Session
             return null;
         }
         $payload = json_decode($receipt['payload'], true);
-        if (!is_array($payload) || !is_string($payload['context'] ?? null) || !is_string($payload['submission'] ?? null)) {
+        if (!is_array($payload) || !is_string($payload['context'] ?? null)) {
             return null;
         }
-        $result = ['context' => $payload['context'], 'submission' => $payload['submission']];
+        $result = ['context' => $payload['context']];
+        if (is_string($payload['submission'] ?? null)) {
+            $result['submission'] = $payload['submission'];
+        } elseif (is_string($payload['submission_base64'] ?? null)) {
+            $result['submission_base64'] = $payload['submission_base64'];
+        } else {
+            return null;
+        }
         if (is_string($payload['fingerprint'] ?? null) && preg_match('/^[a-f0-9]{64}$/', $payload['fingerprint']) === 1) {
             $result['fingerprint'] = $payload['fingerprint'];
         }

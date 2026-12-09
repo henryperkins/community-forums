@@ -17,8 +17,10 @@ final class ComposerRaceStatement extends PDOStatement
 
     public function execute(?array $params = null): bool
     {
-        ($this->onExecute)($this->queryString);
-        return parent::execute($params);
+        ($this->onExecute)($this->queryString, false);
+        $result = parent::execute($params);
+        ($this->onExecute)($this->queryString, true);
+        return $result;
     }
 }
 
@@ -29,14 +31,16 @@ $id = (int) $db->fetchValue('SELECT CONNECTION_ID()');
 $released = false;
 $sawEditLock = false;
 $writes = ['post_update' => 0, 'attachment_update' => 0];
-$pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [ComposerRaceStatement::class, [function (string $sql) use ($input, $id, &$released, &$sawEditLock, &$writes): void {
+$pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [ComposerRaceStatement::class, [function (string $sql, bool $after) use ($input, $id, &$released, &$sawEditLock, &$writes): void {
     $threadLock = str_starts_with($sql, 'SELECT * FROM threads WHERE id = ? FOR UPDATE');
     $sawEditLock = $sawEditLock || $threadLock;
     $atBarrier = match ($input['point']) {
-        'edit' => $threadLock,
-        'topic' => str_starts_with($sql, 'SELECT * FROM boards WHERE id = ? FOR UPDATE'),
-        'reply' => $threadLock,
-        'response' => $sawEditLock && $sql === 'SELECT * FROM posts WHERE id = ?',
+        'edit', 'reply' => !$after && $threadLock,
+        'topic' => !$after && str_starts_with($sql, 'SELECT * FROM boards WHERE id = ? FOR UPDATE'),
+        'tag' => !$after && str_starts_with($sql, 'SELECT id FROM tags WHERE is_enabled = 1'),
+        'membership' => !$after && str_starts_with($sql, 'SELECT 1 FROM board_members') && str_contains($sql, 'FOR UPDATE'),
+        'response', 'after_response_hint' => $sawEditLock && $sql === 'SELECT * FROM posts WHERE id = ?'
+            && $after === ($input['point'] === 'after_response_hint'),
     };
     if (!$released && $atBarrier) {
         file_put_contents($input['ready'], (string) $id);
@@ -47,6 +51,7 @@ $pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [ComposerRaceStatement::class, [fu
         }
         $released = true;
     }
+    if ($after) { return; }
     if (str_starts_with($sql, 'UPDATE posts SET body')) { $writes['post_update']++; }
     if (str_starts_with($sql, 'UPDATE attachments') && str_contains($sql, 'finalized_at')) { $writes['attachment_update']++; }
 }]]);
@@ -58,4 +63,5 @@ echo json_encode([
     'connection' => $id, 'barrier' => $released, 'status' => $response->status(),
     'location' => $response->getHeader('location'), 'writes' => $writes,
     'disclosed' => str_contains($response->body(), 'Protected committed sentinel'),
+    'staff_link' => str_contains($response->body(), 'href="/mod/reports"'),
 ], JSON_THROW_ON_ERROR);

@@ -159,10 +159,25 @@ final class ServerDraftRepository
     }
 
     /** A successful send must not discard a newer edit from another tab. */
-    public function discardSubmitted(int $userId, string $contextKey, string $body, ?string $title = null, ?array $input = null): void
+    public function discardSubmitted(int $userId, string $contextKey, string $body, ?string $title = null, ?array $input = null, ?string $acceptedFingerprint = null): void
     {
         $draft = $this->findByContext($userId, $this->normalizeContextKey($contextKey));
         if ($draft === null || !\App\Support\ComposerDraft::matchesSubmission($draft, $input ?? [])) { return; }
+        $metadata = is_array($draft['metadata'] ?? null) ? $draft['metadata'] : [];
+        if ($acceptedFingerprint !== null && isset($metadata['state'])) {
+            $fields = \App\Support\ComposerDraft::values($draft);
+            $context = \App\Support\ComposerDraft::context($draft);
+            $anon = !empty($fields['is_anonymous']);
+            $fingerprint = null;
+            if ($context === '/threads' && !empty($fields['board_id'])) {
+                $fingerprint = \App\Support\SubmissionFingerprint::forThread(
+                    (int) $fields['board_id'], (string) ($fields['title'] ?? ''), (string) $draft['body'], $fields['tag_ids'] ?? [], $anon,
+                );
+            } elseif (is_string($context) && preg_match('#^/t/([1-9][0-9]*)/reply$#D', $context, $match)) {
+                $fingerprint = \App\Support\SubmissionFingerprint::forReply((int) $match[1], (string) $draft['body'], $anon);
+            }
+            if ($fingerprint === null || !hash_equals($acceptedFingerprint, $fingerprint)) { return; }
+        }
         $storedBody = (string) $draft['body'];
         if (\App\Support\SubmissionFingerprint::normalizeText($storedBody) !== \App\Support\SubmissionFingerprint::normalizeText($body)) { return; }
         $sql = 'DELETE FROM server_drafts WHERE user_id = ? AND context_key = ? AND BINARY body = BINARY ? AND revision = ? AND id = ?';
@@ -170,7 +185,6 @@ final class ServerDraftRepository
         // Versioned drafts without a title field use title as a list label
         // (for example "New direct message"). A hidden, empty group-title
         // input must not prevent completion of that otherwise exact copy.
-        $metadata = is_array($draft['metadata'] ?? null) ? $draft['metadata'] : [];
         if ($title !== null && (!isset($metadata['state']) || array_key_exists('title', $metadata['state']['fields']))) {
             $sql .= ' AND BINARY COALESCE(title, \'\') = BINARY ?';
             $params[] = trim($title);

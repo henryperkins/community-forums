@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Core\EditConflictException;
 use App\Core\FeatureFlags;
 use App\Core\ForbiddenException;
+use App\Core\HttpException;
 use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
@@ -18,7 +19,6 @@ use App\Repository\IdempotencyRepository;
 use App\Repository\PostRepository;
 use App\Repository\ServerDraftRepository;
 use App\Repository\ThreadRepository;
-use App\Repository\UserRepository;
 use App\Security\AuthorityGate;
 use App\Security\BoardPolicy;
 use App\Security\Cap;
@@ -110,6 +110,11 @@ final class PostController extends Controller
     /** @param array<string,string> $params */
     public function createThread(Request $request, array $params): Response
     {
+        return $this->composerResponse(fn () => $this->submitTopic($request));
+    }
+
+    private function submitTopic(Request $request): Response
+    {
         $user = $this->requireUser();
         $this->container->get(\App\Service\RateLimitService::class)->enforce('post', $request, $user);
         $posting = $this->container->get(PostingService::class);
@@ -129,25 +134,24 @@ final class PostController extends Controller
         try {
             $result = $posting->createThread($user, $input + ['ip' => $request->ip()]);
         } catch (ValidationException $e) {
-            return $this->view('compose', $this->composeViewModel($user, $request, $e->errors, $e->old), 422);
+            $this->refreshComposerActor();
+            return $this->view('compose', $this->composeViewModel($this->requireUser(), $request, $e->errors, $e->old), 422);
         }
 
-        $duplicate = !empty($result['duplicate']);
-        $this->discardServerDraftFor($user, $request->path(), $result['request_fingerprint'], $duplicate);
-        if (!$duplicate) {
-            $this->awardBadges($user->id());
-        }
-
-        // A held thread is not yet visible; send the author back to the board with
-        // a clear status rather than to an empty (pending) thread page (P3-05).
-        if (!empty($result['pending'])) {
-            $board = $this->container->get(BoardRepository::class)->find((int) $request->int('board_id', 0));
-            $dest = $board !== null ? '/c/' . $board['slug'] : '/';
-            return $this->redirectWithFlash($dest, 'Your topic was submitted and is awaiting moderator approval.');
-        }
-        $return = $this->localReturn($request, '');
-        $topic = '/t/' . $result['thread_id'] . '-' . $result['slug'];
-        return $this->redirect($topic . ($return !== '' ? '?return=' . rawurlencode($return) : ''));
+        return $posting->withReadableThread($user, (int) $result['thread_id'], function (array $thread, array $board) use ($user, $request, $result, $input): Response {
+            if ((int) $board['id'] !== (int) $input['board_id']) {
+                throw new NotFoundException('Thread not found.');
+            }
+            $duplicate = !empty($result['duplicate']);
+            $this->discardServerDraftFor($user, $request->path(), $result['request_fingerprint'], $duplicate);
+            if (!$duplicate) { $this->awardBadges($user->id()); }
+            if (!empty($thread['is_pending'])) {
+                return $this->redirectWithFlash('/c/' . $board['slug'], 'Your topic was submitted and is awaiting moderator approval.');
+            }
+            $return = $this->localReturn($request, '');
+            $topic = '/t/' . $thread['id'] . '-' . $thread['slug'];
+            return $this->redirect($topic . ($return !== '' ? '?return=' . rawurlencode($return) : ''));
+        });
     }
 
     /** @param array<string,string> $params */
@@ -169,8 +173,12 @@ final class PostController extends Controller
     /** @param array<string,string> $params */
     public function reply(Request $request, array $params): Response
     {
+        return $this->composerResponse(fn () => $this->submitReply($request, (int) ($params['id'] ?? 0)));
+    }
+
+    private function submitReply(Request $request, int $threadId): Response
+    {
         $user = $this->requireUser();
-        $threadId = (int) ($params['id'] ?? 0);
         $this->container->get(\App\Service\RateLimitService::class)->enforce('post', $request, $user);
         $posting = $this->container->get(PostingService::class);
 
@@ -179,33 +187,45 @@ final class PostController extends Controller
             $replyResult = $posting->replyWithResult($user, $threadId, $input);
             $postId = $replyResult['post_id'];
         } catch (ValidationException $e) {
-            // Re-render through the shared read gate: a validation failure must
-            // not show (or confirm) a thread this user's GET would 404 — e.g. a
-            // held thread's title to a non-author (spec §1).
-            $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId);
-            return (new ThreadController($this->container))->renderThread($request, $thread, [
-                'reply_errors' => $e->errors,
-                'reply_old' => $e->old,
-                'render_page' => max(1, $request->int('page', 1)),
-            ])->withStatus(422);
+            return $posting->withReadableThread($user, $threadId, function () use ($request, $threadId, $e): Response {
+                $this->session()->refreshUser();
+                $thread = $this->container->get(ThreadRepository::class)->findWithBoard($threadId);
+                return (new ThreadController($this->container))->renderThread($request, $thread, [
+                    'reply_errors' => $e->errors, 'reply_old' => $e->old, 'render_page' => max(1, $request->int('page', 1)),
+                ])->withStatus(422);
+            });
         }
 
-        $duplicate = !empty($replyResult['duplicate']);
-        $this->discardServerDraftFor($user, $request->path(), $replyResult['request_fingerprint'], $duplicate);
-        if (!$duplicate) {
-            $this->awardBadges($user->id());
-        }
+        return $posting->withReadablePost($user, $postId, function (array $thread, array $board, array $post, User $actor) use ($request, $threadId, $postId, $replyResult): Response {
+            if ((int) $thread['id'] !== $threadId) { throw new NotFoundException('Post not found.'); }
+            $duplicate = !empty($replyResult['duplicate']);
+            $this->discardServerDraftFor($actor, $request->path(), $replyResult['request_fingerprint'], $duplicate);
+            if (!$duplicate) { $this->awardBadges($actor->id()); }
+            $origin = $this->boardOrigin($request, (int) $board['id']);
+            if (!empty($post['is_pending'])) {
+                $location = '/t/' . $threadId . '-' . $thread['slug'] . ($origin ? '?' . http_build_query($origin) : '');
+                return $this->redirectWithFlash($location, 'Your reply was submitted and is awaiting moderator approval.');
+            }
+            $includeDeleted = in_array(true, $this->postModerationPermissions($actor, (int) $board['id']), true);
+            return $this->redirect($this->postLocation($threadId, (string) $thread['slug'], $postId, $origin, $includeDeleted));
+        });
+    }
 
-        $thread = $this->container->get(ThreadRepository::class)->find($threadId);
-        $slug = $thread !== null ? $thread['slug'] : '';
-        $origin = $thread !== null ? $this->boardOrigin($request, (int) $thread['board_id']) : [];
-        // A held reply isn't shown yet; tell the author it awaits approval (P3-05).
-        $post = $this->container->get(PostRepository::class)->find($postId);
-        if ($post !== null && (int) $post['is_pending'] === 1) {
-            return $this->redirectWithFlash('/t/' . $threadId . '-' . $slug . ($origin ? '?' . http_build_query($origin) : ''), 'Your reply was submitted and is awaiting moderator approval.');
+    /** A denial may follow a demotion during the write. Render its shell with the current account. */
+    private function composerResponse(callable $operation): Response
+    {
+        try {
+            return $operation();
+        } catch (HttpException $denial) {
+            $this->refreshComposerActor();
+            throw $denial;
         }
-        $includeDeleted = $thread !== null && in_array(true, $this->postModerationPermissions($user, (int) $thread['board_id']), true);
-        return $this->redirect($this->postLocation($threadId, $slug, $postId, $origin, $includeDeleted));
+    }
+
+    private function refreshComposerActor(): void
+    {
+        $this->session()->refreshUser();
+        $this->container->get(AuthorityGate::class)->invalidate();
     }
 
     /** Evaluate auto badges for a user after they post (community flag aware). */
@@ -219,69 +239,51 @@ final class PostController extends Controller
     /** @param array<string,string> $params */
     public function edit(Request $request, array $params): Response
     {
-        $user = $this->requireUser();
-        $postId = (int) ($params['id'] ?? 0);
-        $posting = $this->container->get(PostingService::class);
-
-        try {
-            $post = $posting->editOwnPost($user, $postId, $request->allInput());
-        } catch (EditConflictException $e) {
-            [$current, $thread] = $this->readableEditTarget($user, $postId);
-            $proposed = (string) $request->post('body', '');
-            $base = SubmissionFingerprint::editBase($postId, (string) $current['body']);
-            return (new ThreadController($this->container))->renderThread($request, $thread, [
-                'edit_post_id' => $postId,
-                'edit_old' => $proposed,
-                'edit_base' => $base,
-                'edit_conflict' => [
-                    'post_id' => $postId,
-                    'reason' => $e->reason,
-                    'message' => $e->getMessage(),
-                    'proposed_body' => $proposed,
-                    'current_body' => $current['body'],
-                    'current_body_html' => $current['body_html'],
-                    'current_edit_base' => $base,
-                    'current_edited_at' => $current['edited_at'],
-                ],
-            ])->withStatus(409);
-        } catch (ValidationException $e) {
-            [, $thread] = $this->readableEditTarget($user, $postId);
-            return (new ThreadController($this->container))->renderThread($request, $thread, [
-                'edit_post_id' => $postId,
-                'edit_old' => (string) $request->post('body', ''),
-                'edit_error' => $e->first(),
-                'edit_base' => $e->old['edit_base'] ?? '',
-            ])->withStatus(422);
-        }
-
-        [, $thread] = $this->readableEditTarget($user, $postId);
-        $key = IdempotencyRepository::normalizeRawKey($request->post('idempotency_key'));
-        if ($key !== null) {
-            $this->session()->completeComposerSubmission($request->path(), $key, $post['request_fingerprint']);
-        }
-        $location = $this->postLocation((int) $thread['id'], (string) $thread['slug'], $postId);
-        if (!empty($post['edit_replayed'])) {
-            return $this->redirectWithFlash($location, 'This correction was accepted earlier.', 'post-feedback-' . $postId);
-        }
-        return $this->redirect($location);
+        return $this->composerResponse(fn () => $this->submitEdit($request, (int) ($params['id'] ?? 0)));
     }
 
-    /** Resolve the post's current location before returning comparison text or a permalink. */
-    private function readableEditTarget(User $user, int $postId): array
+    private function submitEdit(Request $request, int $postId): Response
     {
-        $post = $this->container->get(PostRepository::class)->find($postId);
-        if ($post === null || !empty($post['is_deleted'])) {
-            throw new NotFoundException('Post not found.');
+        $user = $this->requireUser();
+        $posting = $this->container->get(PostingService::class);
+        $input = $request->allInput();
+
+        try {
+            $post = $posting->editOwnPost($user, $postId, $input);
+        } catch (EditConflictException | ValidationException $e) {
+            return $posting->withReadablePost($user, $postId, function (array $thread, array $board, array $current) use ($request, $input, $postId, $e): Response {
+                $this->session()->refreshUser();
+                $threadView = $this->container->get(ThreadRepository::class)->findWithBoard((int) $thread['id']);
+                $proposed = (string) ($input['body'] ?? '');
+                $data = ['edit_post_id' => $postId, 'edit_old' => $proposed];
+                if ($e instanceof EditConflictException) {
+                    $base = SubmissionFingerprint::editBase($postId, (string) $current['body']);
+                    $data['edit_base'] = $base;
+                    $data['edit_conflict'] = [
+                        'post_id' => $postId, 'reason' => $e->reason, 'message' => $e->getMessage(),
+                        'proposed_body' => $proposed, 'current_body' => $current['body'], 'current_body_html' => $current['body_html'],
+                        'current_edit_base' => $base, 'current_edited_at' => $current['edited_at'],
+                    ];
+                    $status = 409;
+                } else {
+                    $data['edit_base'] = $e->old['edit_base'] ?? '';
+                    $data['edit_error'] = $e->first();
+                    $status = 422;
+                }
+                return (new ThreadController($this->container))->renderThread($request, $threadView, $data)->withStatus($status);
+            });
         }
-        $actor = $this->container->get(UserRepository::class)->findEntity($user->id());
-        $thread = $this->container->get(ThreadRepository::class)->findWithBoard((int) $post['thread_id']);
-        if ($actor === null || $thread === null) {
-            throw new NotFoundException('Post not found.');
-        }
-        $this->container->get(ThreadReadService::class)->assertReadableRows($actor, $thread, [
-            'id' => (int) $thread['board_id'], 'visibility' => $thread['board_visibility'],
-        ], lockAccess: true);
-        return [$post, $thread];
+
+        return $posting->withReadablePost($user, $postId, function (array $thread) use ($request, $input, $postId, $post): Response {
+            $key = IdempotencyRepository::normalizeRawKey($input['idempotency_key'] ?? null);
+            if ($key !== null) {
+                $this->session()->completeComposerSubmission($request->path(), $key, $post['request_fingerprint']);
+            }
+            $location = $this->postLocation((int) $thread['id'], (string) $thread['slug'], $postId);
+            return !empty($post['edit_replayed'])
+                ? $this->redirectWithFlash($location, 'This correction was accepted earlier.', 'post-feedback-' . $postId)
+                : $this->redirect($location);
+        });
     }
 
     /** @param array<string,string> $params */
@@ -483,7 +485,7 @@ final class PostController extends Controller
         // Carry the native form identity through field correction and board switches.
         // An already claimed identity can only acknowledge the original request.
         $keyRepo = $this->container->get(IdempotencyRepository::class);
-        $key = IdempotencyRepository::normalizeRawKey($request->post('idempotency_key'));
+        $key = $request->isPost() ? IdempotencyRepository::normalizeRawKey($request->input('idempotency_key')) : null;
         $claimed = $key !== null && $keyRepo->findClaim($user->id(), $keyRepo->hash($key)) !== null;
         $tags = $this->composerTags($request, $old);
         $viewModel = [

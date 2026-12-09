@@ -144,6 +144,7 @@ final class AppComposerIntegrityTest extends TestCase
         foreach ($cases as [$url, $payload]) {
             $response = $this->post($url, $payload);
             $this->assertStatus(409, $response);
+            self::assertSame('Review your correction before saving', $this->xpath($response)->evaluate('string(//*[@data-edit-conflict]//h3)'));
             self::assertNull($this->completion($response));
             self::assertNull($response->getHeader('location'));
         }
@@ -171,6 +172,53 @@ final class AppComposerIntegrityTest extends TestCase
             self::assertNull($this->completion($res));
         }
         self::assertSame('Protected version sentinel', $this->postBody());
+    }
+
+    public function test_fresh_replies_require_the_same_held_thread_read_access_as_replays(): void
+    {
+        $other = $this->makeUser();
+        $this->db->run('UPDATE boards SET require_approval = 1 WHERE id = ?', [$this->board['id']]);
+        $held = $this->makeThread($this->board, $other, 'Private pending topic marker');
+        $threadId = (int) $held['thread_id'];
+        $this->db->run('UPDATE boards SET require_approval = 0 WHERE id = ?', [$this->board['id']]);
+        $path = '/t/' . $threadId . '/reply';
+        $payload = ['body' => 'Hold this reply for @' . $this->member['username'], 'idempotency_key' => 'held-thread-key'];
+        $denied = $this->post($path, $payload);
+        $this->assertStatus(404, $denied);
+        $this->assertDontSeeText($denied, 'Private pending topic marker');
+        self::assertNull($denied->getHeader('location'));
+        self::assertNull($this->completion($denied));
+        self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM posts WHERE thread_id = ? AND is_op = 0', [$threadId]));
+        self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM submission_idempotency WHERE user_id = ?', [$this->member['id']]));
+
+        $this->actingAs($other);
+        $accepted = $this->post($path, $payload);
+        $this->assertRedirect($accepted);
+        $this->assertRedirect($this->post($path, $payload), $accepted->getHeader('location'));
+        $postId = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND is_op = 0 AND is_pending = 1', [$threadId]);
+        self::assertGreaterThan(0, $postId);
+        self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND post_id = ?', [$this->member['id'], $postId]));
+        self::assertSame(0, (int) $this->db->fetchValue('SELECT reply_count FROM threads WHERE id = ?', [$threadId]));
+        self::assertFalse($this->posting()->approvePendingPost($postId));
+        self::assertTrue($this->posting()->approvePendingThread($threadId));
+        self::assertTrue($this->posting()->approvePendingPost($postId));
+        self::assertSame(1, (int) $this->db->fetchValue('SELECT reply_count FROM threads WHERE id = ?', [$threadId]));
+    }
+
+    public function test_edit_uses_the_same_effective_request_values_for_the_claim_comparison_and_receipt(): void
+    {
+        $form = $this->editFields($this->get($this->threadPath));
+        $csrf = ['_token' => $this->csrfToken()];
+        $query = ['body' => 'Correction entered through the request query'] + $form;
+        $accepted = $this->request('POST', $this->editPath, $csrf, $query);
+        $this->assertRedirect($accepted);
+        self::assertSame($query['body'], $this->postBody());
+        self::assertSame($form['idempotency_key'], $this->completion($this->get($this->threadPath))['submission']);
+        $this->assertRedirect($this->request('POST', $this->editPath, $csrf, $query), $accepted->getHeader('location'));
+        $changed = ['body' => 'New proposal via query'] + $query;
+        $conflict = $this->request('POST', $this->editPath, $csrf, $changed);
+        $this->assertStatus(409, $conflict);
+        self::assertSame($changed['body'], $this->xpath($conflict)->evaluate('string(//*[@data-edit-proposed-text])'));
     }
 
     public function test_a_moved_and_then_deleted_target_uses_its_current_access_and_locked_topics_allow_owner_edits(): void
@@ -375,9 +423,37 @@ final class AppComposerIntegrityTest extends TestCase
         self::assertNull(json_decode($this->get($url)->body(), true, flags: JSON_THROW_ON_ERROR)['draft']);
     }
 
+    public function test_a_tag_removed_from_the_accepted_topic_cannot_retire_the_saved_tagged_version(): void
+    {
+        $tags = new TagRepository($this->db);
+        $tag = $tags->create('selected-before-disable', 'Originally selected', null, $this->member['id']);
+        $fields = ['board_id' => (string) $this->board['id'], 'title' => 'Preserve tagged draft', 'tag_ids' => [(string) $tag]];
+        $body = 'This native form still has the tag checked.';
+        $key = 'native-disabled-tag';
+        $url = '/api/drafts/~2Fthreads';
+        $saved = $this->post($url, ['title' => $fields['title'], 'body' => $body,
+            'metadata' => json_encode(['submission' => $key, 'state' => ['version' => 1, 'fields' => $fields]])]);
+        $this->assertStatus(200, $saved);
+        $draft = json_decode($saved->body(), true, flags: JSON_THROW_ON_ERROR)['draft'];
+        $tags->update($tag, 'selected-before-disable', 'Originally selected', null, false);
+        $submit = $fields + ['body' => $body, 'idempotency_key' => $key, 'draft_source' => $draft['id'] . ':' . $draft['revision']];
+        $accepted = $this->post('/threads', $submit);
+        $this->assertRedirect($accepted);
+        $claim = (new IdempotencyRepository($this->db))->findClaim($this->member['id'], hash('sha256', $key));
+        self::assertSame(SubmissionFingerprint::forThread($this->board['id'], $fields['title'], $body, [], false), $claim['request_fingerprint']);
+        self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM thread_tags WHERE thread_id = ?', [$claim['result_id']]));
+        $this->assertRedirect($this->post('/threads', $submit), $accepted->getHeader('location'));
+        $retained = json_decode($this->get($url)->body(), true, flags: JSON_THROW_ON_ERROR)['draft'];
+        self::assertSame($draft['id'], $retained['id']);
+        self::assertSame($draft['revision'], $retained['revision']);
+        self::assertSame([(string) $tag], $retained['metadata']['state']['fields']['tag_ids']);
+    }
+
     public static function keySizes(): array
     {
         return [
+            'one non-UTF-8 byte' => [chr(255), true],
+            '200 non-UTF-8 bytes' => [str_repeat(chr(255), 200), true],
             '191 bytes' => [str_repeat('a', 191), true],
             '192 bytes' => [str_repeat('a', 192), true],
             '200 UTF-8 bytes' => [str_repeat('🪴', 50), true],
@@ -401,7 +477,9 @@ final class AppComposerIntegrityTest extends TestCase
         $second = $this->post($context, $payload);
         $this->assertRedirect($second);
         if ($keyed) {
-            self::assertSame(['context' => $context, 'submission' => $key, 'fingerprint' => SubmissionFingerprint::forReply($this->topic['thread_id'], 'Wire body', false)], $receipt);
+            $keyField = mb_check_encoding($key, 'UTF-8') ? ['submission' => $key] : ['submission_base64' => base64_encode($key)];
+            self::assertSame(['context' => $context] + $keyField + ['fingerprint' => SubmissionFingerprint::forReply($this->topic['thread_id'], 'Wire body', false)], $receipt);
+            self::assertSame($receipt, $this->completion($this->get($this->threadPath)));
             self::assertSame($first->getHeader('location'), $second->getHeader('location'));
         } else {
             self::assertNull($receipt);
