@@ -630,7 +630,7 @@ final class AppThreadViewStudyTest extends TestCase
         self::assertSame(1, substr_count($html, 'action="/posts/' . $replyId . '/delete"'), 'one delete form, and no one-click copy');
         self::assertMatchesRegularExpression(
             '~<details class="post-delete-confirm" data-post-delete>\s*<summary class="danger">.*?<span>Delete</span></summary>\s*'
-            . '<div class="post-delete-panel">\s*<p class="post-delete-question"><strong>Delete this reply\?</strong> You can’t undo this\.</p>\s*'
+            . '<div class="post-delete-panel">\s*<p class="post-delete-question"><strong>Delete this reply\?</strong> A moderator with permission can restore it\.</p>\s*'
             . '<form method="post" action="/posts/' . $replyId . '/delete" class="post-delete-actions">.*?'
             . '<button class="btn btn-small danger" type="submit" name="confirm" value="1">Delete reply</button>\s*'
             . '<button class="btn btn-small btn-secondary" type="button" data-post-delete-keep hidden>Keep it</button>~s',

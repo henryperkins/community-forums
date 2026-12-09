@@ -36,8 +36,25 @@ The full `composer test` run on application revision `5363a9a7` used PHP 8.3.37,
 
 The focused suites passed 119 posting, thread view, draft and Forum runtime tests with 874 assertions. The follow-up shared composer contract suite passed four tests with 240 assertions. `composer check:forum` and `npm run check:assets` verified the generated CSS and asset manifest. All 35 `npm run test:assets` checks passed.
 
-## Moderator follow-ups
+## Moderator follow-up evidence
 
-- Moderator Remove returns to page 1.
-- Moderators who delete their own replies see “You can’t undo this” while they still have access to a restorable stub.
-- The stub reads “Removed by a moderator” after a member deletes their own reply.
+The follow-up keeps Remove and Restore on the reply's staff-stream page, distinguishes author deletion from moderator removal, and provides capability- and archive-aware restore guidance. The deleted stub's native content disclosure remains usable with JavaScript both enabled and disabled. Captures show the removed reply, focused feedback, preserved content, and Restore control:
+
+- Desktop light: [enhanced](desktop-light/moderator-remove-enhanced.png) · [native](desktop-light/moderator-remove-native.png)
+- Desktop dark: [enhanced](desktop-dark/moderator-remove-enhanced.png) · [native](desktop-dark/moderator-remove-native.png)
+- Phone light: [enhanced](mobile-light/moderator-remove-enhanced.png) · [native](mobile-light/moderator-remove-native.png)
+- Phone dark: [enhanced](mobile-dark/moderator-remove-enhanced.png) · [native](mobile-dark/moderator-remove-native.png)
+
+Integration coverage also pins repeat-removal neutrality, held-content counter invariants through delete/restore/approval, and solo-topic confirmation.
+
+## Combined candidate verification
+
+Application revision `7d015b84` carries both pull requests and their review follow-ups: moderator Remove and Restore, staff deletion feedback in the retained stub, held-content accounting, repeat-delete neutrality, the Undo pause, discard recovery across conflicts and interrupted loads, and the 600-character selection quote. The D1, D2 and D8 captures in the project and theme folders were refreshed from it, because Delete's confirmation and feedback now say who can restore a reply. The D2 captures let the live preview's 350 ms render finish before the shot, so they show the cleared preview a member sees. Undo holds its countdown while it has focus, so advancing the test clock does not end the window.
+
+The Stage 1 safety spec ran 44 cases in each theme across the desktop and mobile projects. In light and in dark, 40 passed and four were skipped by the spec as desktop-only or JavaScript-off cases. The spec covers the Undo pause, the conflict and interrupted-load recovery, and moderator Remove and Restore with JavaScript on and off. Thirty-six other cases that exercise Discard, Undo or Quote in the composer, Inbox, compose and thread-study specs passed 30 and skipped five by spec. The remaining case, the Inbox reading pane's Anonymous chip geometry check, fails the same way on `447ac831`. All ten server-draft cases passed. The two new regression checks each failed when their fix was reverted: the unpunctuated 600-character selection and the discarded words saved again.
+
+Follow-ups after the browser runs change no rendered output. A test pins that a suspended board moderator gets no Restore control and that the restore route refuses them. It failed when both account-state checks were removed from moderation authority. Deletes, topic removals and approvals now decide held-content accounting from locked rows. Each delete reads `is_pending` from the row it has just locked, approval checks the reply or topic under a lock, and a topic removal takes the board's topic tally from the locked thread row. `ContentAccountingRaceTest` runs six overlaps: a removal racing a retraction, owner and moderator deletes after an approval, reply and topic approvals after a delete, and a topic removal after a reply approval. Each case commits the competing write on a second connection at the boundary its race needs, then checks the topic, board and member tallies. Each case failed when its own locked read was replaced by the unlocked read it superseded. With the changes, 184 posting, moderation, approval, deleted-stub, archive, repair and anonymous-posting tests passed.
+
+The full `composer test` run used PHP 8.3.37, PHPUnit 11.5.55 and a disposable MariaDB database in the local Linux runner, with a throwaway 64-character hexadecimal `APP_KEY` and a placeholder OpenAI credential. The final application revision `d5e0214b` ran 3,827 tests with 39,733 assertions, and `447ac831` ran 3,798 tests with 39,569 assertions in the same image and configuration. Each run had two skips and the same single failure: `AppEmailChangeTest::test_request_keeps_the_old_contact_and_shows_pending_address`. That test sends through the configured mail transport, and the runner kept the default sendmail driver with no sender address and no sendmail binary. With `MAIL_DRIVER=array`, the setting the [APP_KEY key-ring evidence](../app-key-keyring-2026-11-08/README.md#reproduce) uses, all 12 email-change tests passed on `7d015b84`.
+
+`composer check:forum` and `npm run check:assets` verified the generated CSS and asset manifest, and all 35 `npm run test:assets` checks passed.

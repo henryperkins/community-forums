@@ -74,7 +74,7 @@ test('grouped and removed replies keep their final presentation at every viewpor
   await expect(grouped).toHaveCount(1);
   await expect(removed).toHaveCount(1);
   await expect(removed.getByText('Removed by a moderator')).toBeVisible();
-  await expect(removed.getByRole('button', { name: /Restore removed reply/ })).toBeVisible();
+  await expect(removed.getByRole('button', { name: /Restore reply/ })).toBeVisible();
   await expect(grouped).toHaveCSS('padding-top', '0px');
 
   for (const [theme, screenshot] of [

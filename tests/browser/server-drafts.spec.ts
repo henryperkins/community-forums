@@ -269,6 +269,7 @@ test('composer discard can restore the title and body before it removes the serv
   await expect(body).toHaveValue('This draft should disappear from both stores');
 
   await discard.click();
+  await body.focus();
   await page.clock.fastForward(10_000);
   await expect(undo).toBeHidden();
   await expect.poll(() => savedDraftBody(page, key)).toBeNull();

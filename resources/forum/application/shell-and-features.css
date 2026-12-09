@@ -12244,8 +12244,10 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-reaction-picker > summary::-webkit-details-marker { display: none; }
 .post-menu-reactions { display: grid; grid-template-columns: repeat(auto-fit, var(--control-min-size)); gap: var(--space-1); padding-block-end: var(--space-1); }
 .post-menu-reactions .reaction { justify-content: center; width: 100%; min-height: var(--control-min-size); padding: 0; border-radius: var(--radius-sm); }
-[data-thread-enhanced="1"] .post-native-disclosure > summary { display: none; }
-[data-thread-enhanced="1"] .post-native-disclosure:not([open]) { display: none; }
+/* Deleted stubs have no separate enhanced opener, so their native disclosure
+   remains available in both scripting modes. */
+[data-thread-enhanced="1"] .post-native-disclosure:not(.post-deleted-disclosure) > summary { display: none; }
+[data-thread-enhanced="1"] .post-native-disclosure:not(.post-deleted-disclosure):not([open]) { display: none; }
 .post-disclosure-close { min-width: 44px; margin: 0 0 8px auto; }
 .thread-restructure-scrim:not([hidden]) {
     position: fixed;

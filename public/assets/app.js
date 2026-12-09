@@ -1173,6 +1173,7 @@
     // sentence or word boundary. Markdown is escaped only where Markdown would
     // read it, so the plain editor shows no stray backslashes.
     var QUOTE_EXCERPT_LIMIT = 200;
+    var QUOTE_SELECTION_LIMIT = 600;
     var quoteSelection = null;
 
     function escapeQuoteMarkdown(text) {
@@ -1205,12 +1206,13 @@
         }).filter(Boolean);
     }
 
-    function quoteExcerpt(paragraphs) {
+    function quoteExcerpt(paragraphs, characterLimit) {
         var text = paragraphs.join('\n\n');
+        var budget = characterLimit || QUOTE_EXCERPT_LIMIT;
         var characters = Array.from(text);
-        if (characters.length <= QUOTE_EXCERPT_LIMIT) { return text; }
-        var limit = characters.slice(0, QUOTE_EXCERPT_LIMIT).join('').length;
-        var ellipsisLimit = characters.slice(0, QUOTE_EXCERPT_LIMIT - 1).join('').length;
+        if (characters.length <= budget) { return text; }
+        var limit = characters.slice(0, budget).join('').length;
+        var ellipsisLimit = characters.slice(0, budget - 1).join('').length;
         // The last sentence or paragraph that ends inside the budget, when it
         // keeps a fair share of it; otherwise the last whole word.
         var best = -1;
@@ -1222,7 +1224,8 @@
             if (end <= (paragraphBreak ? ellipsisLimit : limit)) { best = end; }
         }
         var cut;
-        if (best >= QUOTE_EXCERPT_LIMIT * 0.4) {
+        // best stays -1 without an end; slice(0, -1) would keep nearly everything.
+        if (best > 0 && Array.from(text.slice(0, best)).length >= budget * 0.4) {
             cut = text.slice(0, best).trim();
             return /[.!?\u2026]['"\u201d\u2019)\]]*$/.test(cut) ? cut : cut + '\u2026';
         }
@@ -1379,7 +1382,7 @@
                 var selectedElement = selected && (selected.nodeType === 1 ? selected : selected.parentElement);
                 // cloneContents may omit a blockquote that contains the entire range.
                 var excerpt = selectedElement && !selectedElement.closest('blockquote')
-                    ? quoteParagraphs(chosen.cloneContents()).join('\n\n') : '';
+                    ? quoteExcerpt(quoteParagraphs(chosen.cloneContents()), QUOTE_SELECTION_LIMIT) : '';
                 if (!excerpt && body) { excerpt = quoteExcerpt(quoteParagraphs(body)); }
                 quoteSelection = null;
                 var author = escapeQuoteMarkdown(post.getAttribute('data-quote-author') || 'this post');

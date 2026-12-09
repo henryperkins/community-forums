@@ -234,6 +234,27 @@ final class AppAdminArchiveTest extends TestCase
         self::assertSame(0, (int) $this->db->fetchValue('SELECT is_deleted FROM posts WHERE id = ?', [$replyId]));
     }
 
+    public function test_admin_delete_without_reason_keeps_validation_feedback_on_archived_board(): void
+    {
+        $author = $this->makeUser(['username' => 'delreasonauthor']);
+        $replier = $this->makeUser(['username' => 'delreasonreplier']);
+        $board = $this->makeBoard($this->categoryId, ['slug' => 'delreasonarc', 'name' => 'DelReasonArc']);
+        $thread = $this->makeThread($board, $author, 'Reason validation topic');
+        $this->actingAs($replier);
+        $this->post('/t/' . $thread['thread_id'] . '/reply', ['body' => 'The reply remains visible.']);
+        $replyId = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND is_op = 0 ORDER BY id DESC LIMIT 1', [$thread['thread_id']]);
+        $this->boards()->setArchived((int) $board['id'], true);
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+
+        $this->actingAs($this->admin);
+        $response = $this->post('/posts/' . $replyId . '/delete', ['reason' => ' ']);
+
+        $this->assertRedirect($response, $topic . '#post-feedback-' . $replyId);
+        $landing = $this->get($topic);
+        $this->assertSeeText($landing, 'A reason is required to delete a post.');
+        $this->assertSeeText($landing, 'The reply remains visible.');
+    }
+
     public function test_admin_restore_post_is_blocked_on_archived_board(): void
     {
         $author = $this->makeUser(['username' => 'resauthor']);

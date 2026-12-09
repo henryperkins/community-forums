@@ -59,6 +59,15 @@ final class ModerationService
         return $this->boardAuthority->canModerate($user, $boardId, $capability);
     }
 
+    public static function replyRestoreNotice(bool $canRestore, bool $boardArchived = false): string
+    {
+        if ($boardArchived) {
+            return ($canRestore ? 'You' : 'A moderator with permission')
+                . ' can restore it after the board is unarchived.';
+        }
+        return $canRestore ? 'You can restore it.' : 'A moderator with permission can restore it.';
+    }
+
     /**
      * Boards on which $user holds $capability — null for site-wide authority,
      * [] for none. Delegates to BoardAuthority (see there for the gate
@@ -139,7 +148,7 @@ final class ModerationService
         return ['thread' => $thread, 'locked' => $locked];
     }
 
-    /** Soft-delete any post within scope; reason required. @return array<string,mixed> the post */
+    /** Soft-delete any post within scope; reason required. @return array<string,mixed> the post and reply delete result */
     public function deletePost(User $mod, int $postId, string $reason): array
     {
         $reason = trim($reason);
@@ -148,7 +157,7 @@ final class ModerationService
         }
 
         $post = $this->posts->findWithContext($postId);
-        if ($post === null || (int) $post['is_deleted'] === 1) {
+        if ($post === null) {
             throw new NotFoundException('Post not found.');
         }
         // Read gate on the containing thread before authority (spec §1):
@@ -156,6 +165,12 @@ final class ModerationService
         $this->readService->loadForUser($mod, (int) $post['thread_id']);
         $this->assertCanModerate($mod, (int) $post['board_id'], Cap::POST_DELETE_ANY);
         $this->assertNotArchived((int) $post['board_id']);
+        if ((int) $post['is_deleted'] === 1) {
+            if ((int) $post['is_op'] === 1) {
+                throw new NotFoundException('Post not found.');
+            }
+            return $post + ['did_delete_reply' => false];
+        }
 
         // Removing the opening post removes the whole topic rather than orphaning
         // a headless, still-listed thread. Moderators legitimately remove abusive
@@ -183,7 +198,11 @@ final class ModerationService
             if ($this->posts->softDelete($postId, $mod->id()) === 0) {
                 return false; // already deleted concurrently — nothing to adjust or audit
             }
-            $this->posting->applyDeletionCounters($post);
+            // The locked row shows an approval that committed after $post was read.
+            $counted = (int) ($this->posts->findForUpdate($postId)['is_pending'] ?? 1) === 0;
+            if ($counted) {
+                $this->posting->applyDeletionCounters($post);
+            }
             $this->log->log([
                 'actor_id' => $mod->id(),
                 'action' => 'delete_post',
@@ -193,10 +212,12 @@ final class ModerationService
                 'before' => ['is_deleted' => 0],
                 'after' => ['is_deleted' => 1, 'deleted_by' => $mod->id()],
             ]);
-            $this->threadIntelligence?->markStale(
-                (int) $post['thread_id'],
-                ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
-            );
+            if ($counted) {
+                $this->threadIntelligence?->markStale(
+                    (int) $post['thread_id'],
+                    ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
+                );
+            }
             return true;
         });
 
@@ -207,7 +228,7 @@ final class ModerationService
             }
         }
 
-        return $post;
+        return $post + ['did_delete_reply' => $deleted];
     }
 
     /** Restore a soft-deleted post within scope. @return array<string,mixed> the post */
@@ -228,7 +249,9 @@ final class ModerationService
             if ($this->posts->restore($postId) === 0) {
                 return;
             }
-            $this->posting->applyRestorationCounters($post);
+            if ((int) $post['is_pending'] === 0) {
+                $this->posting->applyRestorationCounters($post);
+            }
             $this->log->log([
                 'actor_id' => $mod->id(),
                 'action' => 'restore_post',
@@ -238,10 +261,12 @@ final class ModerationService
                 'before' => ['is_deleted' => 1],
                 'after' => ['is_deleted' => 0],
             ]);
-            $this->threadIntelligence?->markStale(
-                (int) $post['thread_id'],
-                ThreadIntelligenceQueue::TRIGGER_POST_RESTORED,
-            );
+            if ((int) $post['is_pending'] === 0) {
+                $this->threadIntelligence?->markStale(
+                    (int) $post['thread_id'],
+                    ThreadIntelligenceQueue::TRIGGER_POST_RESTORED,
+                );
+            }
         });
 
         return $post;
