@@ -137,25 +137,129 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
 </div>
 
 <?php if ($canOwnerWrite && ($editBlock === null || $editingThis)): ?>
+    <?php
+    $postIdInt = (int) $p['id'];
+    $postEditMax = max(1, (int) ($post_body_max ?? 20000));
+    $postConflict = $editingThis
+        && is_array($edit_conflict ?? null)
+        && (int) ($edit_conflict['post_id'] ?? 0) === $postIdInt
+        ? $edit_conflict
+        : null;
+    $publishedBody = $postConflict !== null
+        ? (string) ($postConflict['current_body'] ?? $p['body'])
+        : (string) $p['body'];
+    $currentEditBase = \App\Support\SubmissionFingerprint::editBase($postIdInt, $publishedBody);
+    $formEditBase = $postConflict !== null
+        ? (string) ($postConflict['current_edit_base'] ?? $currentEditBase)
+        : ($editingThis && is_string($edit_base ?? null) && $edit_base !== ''
+            ? $edit_base
+            : $currentEditBase);
+    $editTargetLabel = $opRemoval ? 'Opening post' : 'Your post';
+    $editTargetTime = post_datetime($p['created_at']);
+    $editLifetimeId = 'post-edit-lifetime-' . $postIdInt;
+    $editWrapperSlot = static function () use ($editTargetLabel, $editTargetTime, $e): void {
+        ?>
+        <div class="post-edit-head">
+            <strong class="post-edit-title">Editing your post</strong>
+            <span class="post-edit-target muted"><?= $e($editTargetLabel) ?> · <?= $e($editTargetTime) ?></span>
+        </div>
+        <?php
+    };
+    $editNoticeSlot = static function () use ($editLifetimeId): void {
+        ?>
+        <p class="post-edit-lifetime" id="<?= $editLifetimeId ?>" data-edit-lifetime-notice>This edit stays only in this tab until you save changes. Refreshing or closing this tab will lose unsaved edits.</p>
+        <?php
+    };
+    $editShellHtml = $this->partial('partials/composer_shell', [
+        'action' => '/posts/' . $postIdInt . '/edit',
+        'context' => 'edit',
+        'target_id' => $postIdInt,
+        'instance_id' => 'edit-post-' . $postIdInt,
+        'placeholder' => 'Edit your post…',
+        'body_label' => 'Edit your post',
+        'maxlength' => $postEditMax,
+        'body_value' => $editingThis ? (string) ($edit_old ?? '') : $publishedBody,
+        'submit_label' => 'Save changes',
+        'body_error' => $editingThis ? (string) ($edit_error ?? '') : '',
+        'body_describedby' => $editLifetimeId,
+        'no_draft' => true,
+        'hidden_fields' => ['edit_base' => $formEditBase],
+        'form_attrs' => [
+            'data-edit-post-id' => (string) $postIdInt,
+            'data-edit-published-body' => $publishedBody,
+            'data-edit-conflict-mode' => $postConflict !== null ? '1' : '0',
+        ],
+        'wrapper_slot' => $editWrapperSlot,
+        'footer_notice_slot' => $editNoticeSlot,
+        'before_submit_slot' => static function (): void {
+            ?><button type="button" class="btn btn-secondary composer-cancel" data-post-disclosure-close hidden>Cancel</button><?php
+        },
+    ]);
+    ?>
     <div class="post-actions">
-        <?php // Failed edits reopen with the rejected body and validation error. ?>
-        <details class="post-native-disclosure post-edit" id="post-edit-<?= (int) $p['id'] ?>"<?= $editingThis ? ' open' : '' ?>>
+        <?php // Failed edits reopen with the rejected body and validation error; 409 conflicts show comparison before save. ?>
+        <details class="post-native-disclosure post-edit" id="post-edit-<?= $postIdInt ?>" data-post-edit-disclosure="<?= $postIdInt ?>"<?= $editingThis ? ' open' : '' ?><?= $postConflict !== null ? ' data-edit-has-conflict="1"' : '' ?>>
             <summary class="linkbtn">Edit</summary>
-            <?= $this->partial('partials/composer_shell', [
-                'action' => '/posts/' . (int) $p['id'] . '/edit',
-                'context' => 'edit',
-                'target_id' => (int) $p['id'],
-                'instance_id' => 'edit-post-' . (int) $p['id'],
-                'placeholder' => 'Edit your post…',
-                'maxlength' => 20000,
-                'body_value' => $editingThis ? (string) ($edit_old ?? '') : (string) $p['body'],
-                'submit_label' => 'Save changes',
-                'body_error' => $editingThis ? (string) ($edit_error ?? '') : '',
-                'no_draft' => true,
-                'before_submit_slot' => static function (): void {
-                    ?><button type="button" class="btn btn-secondary composer-cancel" data-post-disclosure-close hidden>Cancel</button><?php
-                },
-            ]) ?>
+            <?php if ($postConflict !== null): ?>
+                <?php
+                $conflictReason = (string) ($postConflict['reason'] ?? 'stale_base');
+                $conflictHeading = match ($conflictReason) {
+                    'missing_base', 'invalid_base' => 'Compare your correction before saving',
+                    'idempotency_mismatch', 'idempotency_legacy' => 'Review your correction before saving',
+                    default => 'This post changed while you were editing',
+                };
+                ?>
+                <section class="post-edit-conflict" data-edit-conflict role="alert" aria-labelledby="post-edit-conflict-title-<?= $postIdInt ?>">
+                    <div class="post-edit-conflict-banner">
+                        <h3 class="post-edit-conflict-title" id="post-edit-conflict-title-<?= $postIdInt ?>"><?= $e($conflictHeading) ?></h3>
+                        <p class="post-edit-conflict-copy"><?= $e((string) ($postConflict['message'] ?? 'Your correction is still here. Review the published text before saving.')) ?></p>
+                    </div>
+                    <div class="post-edit-conflict-grid">
+                        <div class="post-edit-conflict-card" data-edit-conflict-current>
+                            <div class="post-edit-conflict-card-head">
+                                <strong>Current published post</strong>
+                                <?php if (!empty($postConflict['current_edited_at'])): ?>
+                                    <span class="muted">Updated <?= $e(post_datetime((string) $postConflict['current_edited_at'])) ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="post-edit-conflict-body formatted-content"><?= (string) ($postConflict['current_body_html'] ?? '') /* pre-sanitized */ ?></div>
+                            <details class="post-edit-conflict-source">
+                                <summary>View published Markdown</summary>
+                                <pre class="post-edit-conflict-pre"><?= $e((string) ($postConflict['current_body'] ?? '')) ?></pre>
+                            </details>
+                        </div>
+                        <div class="post-edit-conflict-card" data-edit-conflict-proposed>
+                            <div class="post-edit-conflict-card-head">
+                                <strong>Your correction</strong>
+                                <span class="muted">From this tab</span>
+                            </div>
+                            <pre class="post-edit-conflict-pre" data-edit-proposed-text><?= $e((string) ($postConflict['proposed_body'] ?? '')) ?></pre>
+                        </div>
+                    </div>
+                    <div class="post-edit-conflict-actions">
+                        <button type="button" class="btn btn-secondary" data-edit-copy-correction hidden><?= $this->partial('partials/icon', ['name' => 'copy']) ?><span>Copy my correction</span></button>
+                        <span class="post-edit-copy-status muted" role="status" data-edit-copy-status></span>
+                    </div>
+                    <p class="post-edit-conflict-note muted">Resume opens your correction against the current published post. Only Save changes publishes your reviewed edit.</p>
+                    <details class="post-edit-reconcile" data-edit-reconcile>
+                        <summary class="btn btn-accent">Resume my correction</summary>
+                        <div class="post-edit-reconcile-body">
+                            <?= $editShellHtml ?>
+                        </div>
+                    </details>
+                </section>
+            <?php else: ?>
+                <?= $editShellHtml ?>
+            <?php endif; ?>
+            <div class="post-edit-dirty-confirm" data-edit-dirty-confirm hidden role="region" aria-label="Unsaved edit changes">
+                <p class="post-edit-dirty-message"><strong>Discard your unsaved changes?</strong> This edit is only in this tab and won’t be restored if you discard it.</p>
+                <div class="post-edit-dirty-actions">
+                    <button type="button" class="btn btn-secondary btn-small" data-edit-keep-editing>Keep editing</button>
+                    <button type="button" class="btn btn-small danger" data-edit-discard-changes>Discard changes</button>
+                    <button type="button" class="linkbtn" data-edit-copy-correction>Copy my correction</button>
+                    <span class="post-edit-copy-status muted" role="status" data-edit-copy-status></span>
+                </div>
+            </div>
         </details>
     </div>
 <?php endif; ?>
@@ -194,7 +298,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 'target_id' => (int) $p['id'],
                 'instance_id' => 'wiki-post-' . (int) $p['id'],
                 'placeholder' => 'Edit wiki content…',
-                'maxlength' => 20000,
+                'maxlength' => max(1, (int) ($post_body_max ?? 20000)),
                 'body_value' => $editingWiki ? (string) ($wiki_edit_old ?? '') : (string) $p['body'],
                 'body_error' => $editingWiki ? (string) ($wiki_edit_error ?? '') : '',
                 'submit_label' => 'Save wiki edit',

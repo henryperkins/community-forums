@@ -32,14 +32,22 @@ final class ServerDraftRepository
      * @param array<string,mixed> $metadata
      * @return array{status:string,draft?:array<string,mixed>,server?:array<string,mixed>}
      */
-    public function save(int $userId, string $contextKey, int $expectedRevision, string $title, string $body, array $metadata, ?int $expectedId = null): array
-    {
+    public function save(
+        int $userId,
+        string $contextKey,
+        int $expectedRevision,
+        string $title,
+        string $body,
+        array $metadata,
+        ?int $expectedId = null,
+        int $maxBodyLength = 20000,
+    ): array {
         // Keep the response on the same locked write: another writer must not
         // lend its later revision to this client's earlier snapshot.
         $ownsTransaction = !$this->db->pdo()->inTransaction();
         for ($attempt = 0; ; $attempt++) {
             try {
-                return $this->db->transaction(fn (): array => $this->saveWithinTransaction($userId, $contextKey, $expectedRevision, $title, $body, $metadata, $expectedId));
+                return $this->db->transaction(fn (): array => $this->saveWithinTransaction($userId, $contextKey, $expectedRevision, $title, $body, $metadata, $expectedId, $maxBodyLength));
             } catch (\PDOException $e) {
                 // Retry only our rolled-back transaction with its original CAS.
                 // An outer transaction may have other work that we cannot replay.
@@ -51,13 +59,22 @@ final class ServerDraftRepository
         }
     }
 
-    private function saveWithinTransaction(int $userId, string $contextKey, int $expectedRevision, string $title, string $body, array $metadata, ?int $expectedId): array
-    {
+    private function saveWithinTransaction(
+        int $userId,
+        string $contextKey,
+        int $expectedRevision,
+        string $title,
+        string $body,
+        array $metadata,
+        ?int $expectedId,
+        int $maxBodyLength = 20000,
+    ): array {
         $this->purgeExpiredForUser($userId);
         $contextKey = $this->normalizeContextKey($contextKey);
         $title = mb_substr(trim($title), 0, 255);
-        if (mb_strlen($body) > 20000) {
-            throw new ValidationException(['body' => 'Draft body must be 20000 characters or fewer.']);
+        $limit = max(1, $maxBodyLength);
+        if (mb_strlen($body) > $limit) {
+            throw new ValidationException(['body' => 'Draft body must be ' . $limit . ' characters or fewer.']);
         }
 
         $existing = $this->findByContext($userId, $contextKey);

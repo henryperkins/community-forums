@@ -16,27 +16,36 @@ use PDOException;
  */
 final class IdempotencyRepository
 {
+    public const MAX_KEY_BYTES = 200;
+
     public function __construct(private Database $db)
     {
     }
 
-    /** Hash a raw client token; null/blank/oversize tokens disable idempotency. */
-    public function hash(mixed $token): ?string
+    /** Normalize a raw client token; null/blank/oversize tokens disable idempotency. */
+    public static function normalizeRawKey(mixed $token): ?string
     {
         if (!is_string($token)) {
             return null;
         }
         $token = trim($token);
-        if ($token === '' || strlen($token) > 200) {
+        if ($token === '' || strlen($token) > self::MAX_KEY_BYTES) {
             return null;
         }
-        return hash('sha256', $token);
+        return $token;
+    }
+
+    /** Hash a raw client token; null/blank/oversize tokens disable idempotency. */
+    public function hash(mixed $token): ?string
+    {
+        $normalized = self::normalizeRawKey($token);
+        return $normalized === null ? null : hash('sha256', $normalized);
     }
 
     /** @return array{result_type:string,result_id:int}|null */
     public function find(int $userId, string $hashedKey): ?array
     {
-        $row = $this->findWithContext($userId, $hashedKey);
+        $row = $this->findClaim($userId, $hashedKey);
         if ($row === null) {
             return null;
         }
@@ -46,8 +55,24 @@ final class IdempotencyRepository
     /** @return array{context:string,result_type:string,result_id:int}|null */
     public function findWithContext(int $userId, string $hashedKey): ?array
     {
+        $row = $this->findClaim($userId, $hashedKey);
+        if ($row === null) {
+            return null;
+        }
+        return [
+            'context' => $row['context'],
+            'result_type' => $row['result_type'],
+            'result_id' => $row['result_id'],
+        ];
+    }
+
+    /** @return array{context:string,result_type:string,result_id:int,request_fingerprint:?string}|null */
+    public function findClaim(int $userId, string $hashedKey): ?array
+    {
         $row = $this->db->fetch(
-            'SELECT context, result_type, result_id FROM submission_idempotency WHERE user_id = ? AND idem_key = ?',
+            'SELECT context, result_type, result_id, request_fingerprint
+             FROM submission_idempotency
+             WHERE user_id = ? AND idem_key = ?',
             [$userId, $hashedKey],
         );
         if ($row === null) {
@@ -57,6 +82,9 @@ final class IdempotencyRepository
             'context' => (string) $row['context'],
             'result_type' => (string) $row['result_type'],
             'result_id' => (int) $row['result_id'],
+            'request_fingerprint' => is_string($row['request_fingerprint'] ?? null) && $row['request_fingerprint'] !== ''
+                ? $row['request_fingerprint']
+                : null,
         ];
     }
 
@@ -64,13 +92,19 @@ final class IdempotencyRepository
      * Record the result. Returns false if the key already existed (a concurrent
      * duplicate won the race), letting the caller replay instead.
      */
-    public function record(int $userId, string $hashedKey, string $context, string $resultType, int $resultId): bool
-    {
+    public function record(
+        int $userId,
+        string $hashedKey,
+        string $context,
+        string $resultType,
+        int $resultId,
+        ?string $requestFingerprint = null,
+    ): bool {
         try {
             $this->db->run(
-                'INSERT INTO submission_idempotency (user_id, idem_key, context, result_type, result_id, created_at)
-                 VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())',
-                [$userId, $hashedKey, $context, $resultType, $resultId],
+                'INSERT INTO submission_idempotency (user_id, idem_key, context, result_type, result_id, request_fingerprint, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())',
+                [$userId, $hashedKey, $context, $resultType, $resultId, $requestFingerprint],
             );
             return true;
         } catch (PDOException $e) {

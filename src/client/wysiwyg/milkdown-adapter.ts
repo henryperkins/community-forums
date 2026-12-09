@@ -19,31 +19,45 @@ import { Plugin, PluginKey, TextSelection } from '@milkdown/prose/state';
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/prose/view';
 import { $prose, callCommand, getMarkdown, insert, markdownToSlice, replaceAll } from '@milkdown/utils';
 
+type RememberedSelection = {
+  start: number;
+  end: number;
+  sourceMode?: boolean;
+};
+
+type LinkContext = {
+  text: string;
+  href: string;
+  isExistingLink: boolean;
+  start: number;
+  end: number;
+  sourceMode: boolean;
+};
+
 type FallbackAdapter = {
   getMarkdown(): string;
-  setMarkdown(markdown: string): void;
+  setMarkdown(markdown: string, options?: { silent?: boolean }): void;
   insertMarkdown(markdown: string): void;
   replaceSelection(markdown: string): void;
   rememberSelection(): RememberedSelection;
+  restoreSelection?(mark: RememberedSelection): void;
   replaceRememberedSelection(mark: RememberedSelection, markdown: string): void;
   replacePendingUpload(token: string, markdown: string, options?: { signal?: AbortSignal }): Promise<boolean>;
   focus(): void;
+  activeTextbox?(): HTMLElement;
   onChange(callback: (markdown: string) => void): void;
   setDisabled(disabled: boolean): void;
   enterShouldSubmit(): boolean;
   isSourceMode(): boolean;
   referenceState(): ReferenceState | null;
   replaceReferenceSelection(state: ReferenceState, item: ComposerSuggestionItem): void;
+  selectionLinkContext?(): LinkContext;
+  applyLink?(input: { text: string; href: string; start?: number; end?: number }): boolean;
 };
 
 type ReferenceState = {
   trigger: '@' | '#' | ':';
   query: string;
-  start: number;
-  end: number;
-};
-
-type RememberedSelection = {
   start: number;
   end: number;
 };
@@ -315,11 +329,15 @@ class MilkdownComposerAdapter {
 
   private editor: Editor | null = null;
   private ready: Promise<void>;
+  private editorMounted = false;
   private changeHandlers: Array<(markdown: string) => void> = [];
   private richMode = true;
   private dirty = false;
   private failed = false;
   private destroyed = false;
+  private silentSyncDepth = 0;
+  private suppressedMarkdown: string | null = null;
+  private editSeq = 0;
   private sourceInput: () => void;
   private richInput: () => void;
   private host: HTMLDivElement;
@@ -369,13 +387,16 @@ class MilkdownComposerAdapter {
       if (!this.richMode || this.failed || this.destroyed) {
         return;
       }
+      this.editSeq += 1;
+      this.suppressedMarkdown = null;
       this.dirty = true;
       this.syncRichMarkdown();
     };
     this.sourceInput = () => {
-      if (this.richMode) {
+      if (this.richMode || this.destroyed) {
         return;
       }
+      this.editSeq += 1;
       this.dirty = true;
       this.emit(this.textarea.value);
     };
@@ -383,6 +404,21 @@ class MilkdownComposerAdapter {
     textarea.addEventListener('input', this.sourceInput);
 
     this.ready = this.createEditor();
+  }
+
+  isReady(): boolean {
+    return this.editorMounted && !this.destroyed && !this.failed;
+  }
+
+  whenReady(): Promise<void> {
+    return this.ready;
+  }
+
+  activeTextbox(): HTMLElement {
+    if (!this.richMode || this.failed || this.destroyed) {
+      return this.textarea;
+    }
+    return this.host.querySelector<HTMLElement>('.ProseMirror') || this.host;
   }
 
   getMarkdown(): string {
@@ -399,12 +435,39 @@ class MilkdownComposerAdapter {
     }
   }
 
-  setMarkdown(markdown: string): void {
-    this.dirty = true;
-    this.writeTextarea(markdown || '');
-    this.emit(this.textarea.value);
+  setMarkdown(markdown: string, options?: { silent?: boolean }): void {
+    const value = markdown || '';
+    const silent = Boolean(options?.silent);
+    const targetSeq = ++this.editSeq;
+    this.dirty = !silent;
+    this.writeTextarea(value, !silent);
+    if (!silent) {
+      this.emit(this.textarea.value);
+    }
+    if (this.destroyed || this.failed) {
+      return;
+    }
     this.ready.then(() => {
-      this.editor?.action(replaceAll(this.textarea.value, true));
+      if (this.destroyed || this.failed || !this.editor || targetSeq !== this.editSeq) {
+        return;
+      }
+      if (silent) {
+        this.silentSyncDepth += 1;
+        this.suppressedMarkdown = normalizeSerializedMarkdown(value);
+      }
+      try {
+        this.editor.action(replaceAll(value, true));
+      } finally {
+        if (silent) {
+          this.silentSyncDepth = Math.max(0, this.silentSyncDepth - 1);
+          window.setTimeout(() => {
+            if (targetSeq === this.editSeq) {
+              this.suppressedMarkdown = null;
+            }
+          }, 0);
+        }
+      }
+      this.notifyToolbarState();
     }).catch(() => {});
   }
 
@@ -417,14 +480,21 @@ class MilkdownComposerAdapter {
       this.fallback.replaceSelection(markdown);
       return;
     }
+    this.editSeq += 1;
+    this.suppressedMarkdown = null;
     this.dirty = true;
     this.ready.then(() => {
-      this.editor?.action(insert(markdown));
+      if (this.destroyed || this.failed || !this.editor) {
+        return;
+      }
+      this.editor.action(insert(markdown));
       // Upload policy failures can be visible immediately. Persist their marker
       // to canonical Markdown before a member reloads, not on listener debounce.
       this.syncRichMarkdown();
     }).catch(() => {
-      this.fallback.replaceSelection(markdown);
+      if (!this.destroyed) {
+        this.fallback.replaceSelection(markdown);
+      }
     });
   }
 
@@ -484,13 +554,52 @@ class MilkdownComposerAdapter {
 
   rememberSelection(): RememberedSelection {
     if (!this.richMode || this.failed || this.destroyed) {
-      return this.fallback.rememberSelection();
+      return { ...this.fallback.rememberSelection(), sourceMode: true };
     }
     const view = this.currentView();
     if (!view) {
-      return this.fallback.rememberSelection();
+      return { ...this.fallback.rememberSelection(), sourceMode: true };
     }
-    return { start: view.state.selection.from, end: view.state.selection.to };
+    return { start: view.state.selection.from, end: view.state.selection.to, sourceMode: false };
+  }
+
+  restoreSelection(mark: RememberedSelection): void {
+    if (!mark) {
+      this.focus();
+      return;
+    }
+    if (!this.richMode || this.failed || this.destroyed) {
+      if (this.fallback.restoreSelection) {
+        this.fallback.restoreSelection(mark);
+        return;
+      }
+      const len = this.textarea.value.length;
+      const start = Math.max(0, Math.min(len, mark.start || 0));
+      const end = Math.max(start, Math.min(len, mark.end || start));
+      this.textarea.focus();
+      this.textarea.selectionStart = start;
+      this.textarea.selectionEnd = end;
+      return;
+    }
+    const view = this.currentView();
+    if (!view) {
+      this.focus();
+      return;
+    }
+    if (mark.sourceMode === true) {
+      this.focus();
+      return;
+    }
+    try {
+      const max = view.state.doc.content.size;
+      const from = Math.max(0, Math.min(max, mark.start));
+      const to = Math.max(from, Math.min(max, mark.end));
+      const tr = view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to));
+      view.dispatch(tr.scrollIntoView());
+      view.focus();
+    } catch {
+      this.focus();
+    }
   }
 
   replaceRememberedSelection(mark: RememberedSelection, markdown: string): void {
@@ -500,7 +609,174 @@ class MilkdownComposerAdapter {
       this.fallback.replaceRememberedSelection(mark, markdown);
       return;
     }
-    this.replaceEditorRangeWithMarkdown({ from: mark.start, to: mark.end }, markdown, true);
+    const view = this.currentView();
+    const max = view ? view.state.doc.content.size : mark.end;
+    const from = Math.max(0, Math.min(max, mark.start));
+    const to = Math.max(from, Math.min(max, mark.end));
+    this.replaceEditorRangeWithMarkdown({ from, to }, markdown, true);
+  }
+
+  selectionCoords(): { left: number; top: number; bottom: number } | null {
+    if (!this.richMode || this.failed || this.destroyed) {
+      return null;
+    }
+    const view = this.currentView();
+    if (!view) {
+      return null;
+    }
+    try {
+      const pos = Math.max(0, Math.min(view.state.doc.content.size, view.state.selection.from));
+      const coords = view.coordsAtPos(pos);
+      return { left: coords.left, top: coords.top, bottom: coords.bottom };
+    } catch {
+      return null;
+    }
+  }
+
+  selectionLinkContext(): LinkContext {
+    if (!this.richMode || this.failed || this.destroyed) {
+      if (this.fallback.selectionLinkContext) {
+        return this.fallback.selectionLinkContext();
+      }
+      const start = this.textarea.selectionStart || 0;
+      const end = this.textarea.selectionEnd || start;
+      return {
+        text: this.textarea.value.slice(start, end),
+        href: '',
+        isExistingLink: false,
+        start,
+        end,
+        sourceMode: true,
+      };
+    }
+    const view = this.currentView();
+    if (!view) {
+      return { text: '', href: '', isExistingLink: false, start: 0, end: 0, sourceMode: false };
+    }
+    const { selection, doc, schema } = view.state;
+    const linkType = schema.marks.link;
+    if (linkType) {
+      const $pos = selection.$from;
+      const mark = selection.empty
+        ? ($pos.marks().find(m => m.type === linkType)
+          || ($pos.nodeBefore?.marks.find(m => m.type === linkType))
+          || ($pos.nodeAfter?.marks.find(m => m.type === linkType)))
+        : (doc.rangeHasMark(selection.from, selection.to, linkType)
+          ? (() => {
+            let found: any = null;
+            doc.nodesBetween(selection.from, selection.to, node => {
+              if (!found && node.isText) {
+                found = node.marks.find(m => m.type === linkType) || null;
+              }
+              return !found;
+            });
+            return found;
+          })()
+          : null);
+      if (mark) {
+        const href = String(mark.attrs.href || '');
+        const parentStart = $pos.start();
+        let rangeFrom = selection.from;
+        let rangeTo = selection.to;
+        const parent = $pos.parent;
+        let offset = 0;
+        let matched = false;
+        parent.forEach(child => {
+          const childFrom = parentStart + offset;
+          const childTo = childFrom + child.nodeSize;
+          offset += child.nodeSize;
+          const sameLink = child.isText && child.marks.some(m => m.type === linkType && String(m.attrs.href || '') === href);
+          if (sameLink && childTo >= selection.from && childFrom <= selection.to) {
+            rangeFrom = matched ? Math.min(rangeFrom, childFrom) : childFrom;
+            rangeTo = matched ? Math.max(rangeTo, childTo) : childTo;
+            matched = true;
+          } else if (sameLink && matched && childFrom === rangeTo) {
+            rangeTo = childTo;
+          }
+        });
+        if (matched) {
+          return {
+            text: doc.textBetween(rangeFrom, rangeTo, '\n', '\n'),
+            href,
+            isExistingLink: true,
+            start: rangeFrom,
+            end: rangeTo,
+            sourceMode: false,
+          };
+        }
+      }
+    }
+    return {
+      text: doc.textBetween(selection.from, selection.to, '\n', '\n'),
+      href: '',
+      isExistingLink: false,
+      start: selection.from,
+      end: selection.to,
+      sourceMode: false,
+    };
+  }
+
+  applyLink(input: { text: string; href: string; start?: number; end?: number }): boolean {
+    const label = String(input.text || '').trim();
+    const href = String(input.href || '').trim();
+    if (!label || !href) {
+      return false;
+    }
+    if (!this.richMode || this.failed || this.destroyed) {
+      if (this.fallback.applyLink) {
+        return this.fallback.applyLink(input);
+      }
+      return false;
+    }
+    const view = this.currentView();
+    if (!view) {
+      return false;
+    }
+    const linkType = view.state.schema.marks.link;
+    if (!linkType) {
+      return false;
+    }
+    const max = view.state.doc.content.size;
+    const from = Math.max(0, Math.min(max, typeof input.start === 'number' ? input.start : view.state.selection.from));
+    const to = Math.max(from, Math.min(max, typeof input.end === 'number' ? input.end : view.state.selection.to));
+    const mark = linkType.create({ href });
+    const textNode = view.state.schema.text(label, [mark]);
+    const tr = view.state.tr.replaceWith(from, to, textNode);
+    const afterPos = from + label.length;
+    tr.setSelection(TextSelection.create(tr.doc, afterPos));
+    tr.removeStoredMark(linkType);
+    view.dispatch(closeHistory(tr.scrollIntoView()));
+    this.editSeq += 1;
+    this.suppressedMarkdown = null;
+    this.dirty = true;
+    this.syncRichMarkdown();
+    view.focus();
+    return true;
+  }
+
+  isSuggestionRangeCurrent(state: { start: number; end: number; trigger?: string; query?: string }): boolean {
+    if (!state || typeof state.start !== 'number' || typeof state.end !== 'number') {
+      return false;
+    }
+    if (!this.richMode || this.failed || this.destroyed) {
+      const val = this.textarea.value;
+      if (state.start < 0 || state.end > val.length || state.end < state.start) {
+        return false;
+      }
+      const expected = (state.trigger || '') + (state.query || '');
+      return expected === '' || val.slice(state.start, state.end).toLowerCase() === expected.toLowerCase();
+    }
+    const view = this.currentView();
+    if (!view) {
+      return false;
+    }
+    const max = view.state.doc.content.size;
+    if (state.start < 0 || state.end > max || state.end < state.start) {
+      return false;
+    }
+    const slice = view.state.doc.textBetween(state.start, state.end, '\n', '\n');
+    const expected = (state.trigger || '') + (state.query || '');
+    return expected === '' || slice.toLowerCase() === expected.toLowerCase();
   }
 
   enterShouldSubmit(): boolean {
@@ -770,6 +1046,8 @@ class MilkdownComposerAdapter {
       const tr = view.state.tr.insertText(markdown, state.start, state.end);
       tr.setSelection(TextSelection.create(tr.doc, state.start + markdown.length));
       view.dispatch(closeHistory(tr.scrollIntoView()));
+      this.editSeq += 1;
+      this.suppressedMarkdown = null;
       this.dirty = true;
       this.syncRichMarkdown();
       this.focus();
@@ -828,6 +1106,8 @@ class MilkdownComposerAdapter {
       return;
     }
     this.destroyed = true;
+    this.clearSuggestionAria(this.host.querySelector<HTMLElement>('.ProseMirror'));
+    this.clearSuggestionAria(this.textarea);
     this.textarea.removeEventListener('input', this.sourceInput);
     this.host.removeEventListener('input', this.richInput, true);
     this.textarea.classList.remove('is-wysiwyg-source-hidden');
@@ -877,7 +1157,13 @@ class MilkdownComposerAdapter {
       .use(listener);
 
     return this.editor.create().then(() => {
+      if (this.destroyed) {
+        this.editor?.destroy().catch(() => {});
+        return;
+      }
+      this.editorMounted = true;
       this.labelEditor();
+      this.notifyModeChange();
       this.notifyToolbarState();
     }).catch((error) => {
       this.failed = true;
@@ -902,11 +1188,35 @@ class MilkdownComposerAdapter {
     editor.setAttribute('aria-multiline', 'true');
   }
 
+  private clearSuggestionAria(el: HTMLElement | null): void {
+    if (!el) return;
+    el.removeAttribute('aria-autocomplete');
+    el.removeAttribute('aria-controls');
+    el.removeAttribute('aria-expanded');
+    el.removeAttribute('aria-activedescendant');
+  }
+
+  private notifyModeChange(): void {
+    if (this.destroyed) return;
+    this.form.dispatchEvent(new CustomEvent('retroboards:composer-modechange', {
+      detail: {
+        sourceMode: this.isSourceMode(),
+        textbox: this.activeTextbox(),
+      },
+    }));
+  }
+
   private handleRichMarkdown(markdown: string): void {
     if (this.destroyed || !this.richMode) {
       return;
     }
     markdown = normalizeSerializedMarkdown(markdown);
+    if (this.silentSyncDepth > 0 || (this.suppressedMarkdown !== null && markdown === this.suppressedMarkdown)) {
+      this.suppressedMarkdown = null;
+      this.writeTextarea(markdown, false);
+      return;
+    }
+    this.editSeq += 1;
     this.dirty = true;
     this.writeTextarea(markdown);
     this.emit(markdown);
@@ -916,6 +1226,8 @@ class MilkdownComposerAdapter {
     if (this.failed || this.destroyed) {
       return;
     }
+    const prevTextbox = this.activeTextbox();
+    this.clearSuggestionAria(prevTextbox);
     if (this.richMode) {
       this.writeTextarea(this.getMarkdown(), false);
       this.richMode = false;
@@ -924,6 +1236,7 @@ class MilkdownComposerAdapter {
       this.textarea.required = this.wasRequired;
       this.toggle.textContent = 'Rich text';
       this.textarea.focus();
+      this.notifyModeChange();
       this.notifyToolbarState();
       return;
     }
@@ -935,9 +1248,20 @@ class MilkdownComposerAdapter {
     this.textarea.required = false;
     this.host.hidden = false;
     this.toggle.textContent = 'Source';
+    const targetSeq = ++this.editSeq;
     this.ready.then(() => {
-      this.editor?.action(replaceAll(markdown, true));
+      if (this.destroyed || this.failed || !this.editor || !this.richMode || targetSeq !== this.editSeq) {
+        return;
+      }
+      this.silentSyncDepth += 1;
+      this.suppressedMarkdown = normalizeSerializedMarkdown(markdown);
+      try {
+        this.editor.action(replaceAll(markdown, true));
+      } finally {
+        this.silentSyncDepth = Math.max(0, this.silentSyncDepth - 1);
+      }
       this.focus();
+      this.notifyModeChange();
       this.notifyToolbarState();
     }).catch(() => {});
   }
@@ -995,6 +1319,8 @@ class MilkdownComposerAdapter {
   }
 
   private replaceEditorRangeWithMarkdown(range: TextRange, markdown: string, refocus = false): void {
+    this.editSeq += 1;
+    this.suppressedMarkdown = null;
     this.dirty = true;
     const applyReplacement = () => {
       if (this.destroyed || this.failed || !this.editor) {

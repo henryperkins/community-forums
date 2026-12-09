@@ -62,6 +62,7 @@ final class DraftController extends Controller
                 (string) $request->post('body', ''),
                 $this->metadata($request),
                 $request->post('draft_id') === null ? null : max(0, $request->int('draft_id', 0)),
+                max(1, (int) $this->config()->get('limits.post_body_max', 20000)),
             );
         } catch (ValidationException $e) {
             return Response::json(['error' => 'validation', 'messages' => $e->errors], 422);
@@ -96,8 +97,32 @@ final class DraftController extends Controller
     {
         $user = $this->requireServerDrafts();
         $this->container->get(WriteGate::class)->assertCanWrite($user);
-        $this->repo()->discardById($user->id(), (int) ($params['id'] ?? 0));
-        return $this->redirectWithFlash('/drafts', 'Draft discarded.');
+        $draftId = (int) ($params['id'] ?? 0);
+        $return = self::localPath($request->post('return'), '');
+
+        if ($request->post('revision') !== null) {
+            $contextKey = trim($request->str('context_key'));
+            if ($draftId < 1 || $contextKey === '') {
+                return $this->redirectWithError(
+                    $return !== '' ? $return : '/drafts',
+                    'Reload the page before discarding this draft.',
+                );
+            }
+            $result = $this->repo()->discardAtRevision($user->id(), $contextKey, max(0, $request->int('revision', 0)), $draftId);
+            if ($result['status'] === 'conflict') {
+                return $this->redirectWithError(
+                    $return !== '' ? $return : '/drafts',
+                    'That draft changed in another tab. Review it before discarding.',
+                );
+            }
+            return $this->redirectWithFlash(
+                $return !== '' ? $return : '/drafts',
+                'Previous draft discarded.',
+            );
+        }
+
+        $this->repo()->discardById($user->id(), $draftId);
+        return $this->redirectWithFlash($return !== '' ? $return : '/drafts', 'Draft discarded.');
     }
 
     private function requireServerDrafts(): \App\Domain\User

@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Core\Config;
 use App\Core\Database;
 use App\Core\DuplicateSubmissionException;
+use App\Core\EditConflictException;
 use App\Core\ForbiddenException;
 use App\Core\NotFoundException;
 use App\Core\ValidationException;
@@ -30,6 +31,7 @@ use App\Support\ComposerDraft;
 use App\Support\Markdown;
 use App\Support\MentionParser;
 use App\Support\Str;
+use App\Support\SubmissionFingerprint;
 
 /**
  * Create/edit/delete posts and threads. Every write runs through the account
@@ -61,6 +63,7 @@ final class PostingService
         private ?ThreadIntelligenceQueue $threadIntelligence = null,
         private ?BoardAuthority $boardAuthority = null,
         private ?TagRepository $tags = null,
+        private ?ThreadReadService $threadRead = null,
     ) {
     }
 
@@ -138,19 +141,6 @@ final class PostingService
         $body = (string) ($input['body'] ?? '');
         $this->validate($title, $body, $input, requireTitle: true);
 
-        // Idempotent submit (P3-03): replay the original result if this client
-        // token already produced a thread (double-click, retry, browser resend).
-        $idemKey = $this->idempotency?->hash($input['idempotency_key'] ?? null);
-        if ($idemKey !== null) {
-            $existing = $this->idempotency->findWithContext($user->id(), $idemKey);
-            if ($existing !== null && $existing['context'] === 'thread' && $existing['result_type'] === 'thread') {
-                $prior = $this->threads->find($existing['result_id']);
-                if ($prior !== null) {
-                    return ['thread_id' => (int) $prior['id'], 'slug' => (string) $prior['slug'], 'pending' => (int) $prior['is_pending'] === 1, 'duplicate' => true];
-                }
-            }
-        }
-
         $tagIds = [];
         $requestedTags = ComposerDraft::tagIds($input['tag_ids'] ?? []);
         // A native board change can leave hidden, checked inputs in the POST.
@@ -168,6 +158,29 @@ final class PostingService
             }
         }
 
+        // Anonymity is granted only when the board allows it AND the author opted
+        // in — the server is the sole source of truth; the form value alone is
+        // never trusted (ADMIN §1.3 masked-identity posting).
+        $anon = $this->postAnonymously($input, $boardId, !empty($board['allow_anonymous']));
+        $fingerprint = SubmissionFingerprint::forThread($boardId, $title, $body, $tagIds, $anon);
+
+        // Idempotent submit (P3-03 / C09): replay only when the stored claim
+        // matches this operation, authorized destination and normalized payload.
+        $idemKey = $this->idempotency?->hash($input['idempotency_key'] ?? null);
+        if ($idemKey !== null) {
+            $existing = $this->idempotency->findClaim($user->id(), $idemKey);
+            if ($existing !== null) {
+                $replayed = $this->replayThreadClaim($user, $boardId, $fingerprint, $existing);
+                if ($replayed !== null) {
+                    return $replayed;
+                }
+                throw new ValidationException(
+                    ['body' => 'That post was already submitted for a different request. Review your topic and submit again.'],
+                    $input,
+                );
+            }
+        }
+
         // Central anti-abuse evaluation (P3-05). block ⇒ reject (no content);
         // hold ⇒ create pending; flag/observe ⇒ create + audit only.
         $decision = $this->antiAbuse?->evaluate($user, 'thread', $body, $title);
@@ -177,13 +190,8 @@ final class PostingService
         }
         $pending = ($decision !== null && $decision->holds()) || (int) ($board['require_approval'] ?? 0) === 1;
 
-        // Anonymity is granted only when the board allows it AND the author opted
-        // in — the server is the sole source of truth; the form value alone is
-        // never trusted (ADMIN §1.3 masked-identity posting).
-        $anon = $this->postAnonymously($input, $boardId, !empty($board['allow_anonymous']));
-
         try {
-            $result = $this->db->transaction(function () use ($user, $board, $boardId, $title, $body, $anon, $pending, $decision, $idemKey, $input, $tagIds): array {
+            $result = $this->db->transaction(function () use ($user, $board, $boardId, $title, $body, $anon, $pending, $decision, $idemKey, $fingerprint, $input, $tagIds): array {
                 $now = gmdate('Y-m-d H:i:s');
                 $slug = Str::slug($title, 180);
                 $threadId = $this->threads->create($boardId, $user->id(), $title, $slug, $pending);
@@ -203,7 +211,7 @@ final class PostingService
                 // concurrent double-submit the unique-key INSERT blocks until the
                 // winner commits, then collides here — we throw to roll the whole
                 // transaction back (undoing this thread) and replay the original.
-                if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'thread', 'thread', $threadId)) {
+                if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'thread', 'thread', $threadId, $fingerprint)) {
                     throw new DuplicateSubmissionException();
                 }
 
@@ -238,23 +246,30 @@ final class PostingService
                     $this->threadIntelligence?->markStale($threadId, ThreadIntelligenceQueue::TRIGGER_POST_CREATED);
                 }
 
-                return ['thread_id' => $threadId, 'slug' => $slug, 'pending' => $pending, 'post_id' => $postId];
+                return [
+                    'thread_id' => $threadId,
+                    'slug' => $slug,
+                    'pending' => $pending,
+                    'post_id' => $postId,
+                    'request_fingerprint' => $fingerprint,
+                ];
             });
             if (empty($result['pending']) && (string) ($board['visibility'] ?? 'public') === 'public') {
                 $this->emitTopicCreated((int) $result['thread_id'], (int) $result['post_id'], $boardId, $user->id(), $anon);
             }
             return $result;
         } catch (DuplicateSubmissionException) {
-            $prior = $idemKey !== null ? $this->idempotency->findWithContext($user->id(), $idemKey) : null;
-            // Only replay when the stored result is actually a thread — a token
-            // reused across a thread and a reply must not cross result types.
-            $thread = ($prior !== null && $prior['context'] === 'thread' && $prior['result_type'] === 'thread')
-                ? $this->threads->find($prior['result_id'])
-                : null;
-            if ($thread !== null) {
-                return ['thread_id' => (int) $thread['id'], 'slug' => (string) $thread['slug'], 'pending' => (int) $thread['is_pending'] === 1, 'duplicate' => true];
+            $prior = $idemKey !== null ? $this->idempotency->findClaim($user->id(), $idemKey) : null;
+            if ($prior !== null) {
+                $replayed = $this->replayThreadClaim($user, $boardId, $fingerprint, $prior);
+                if ($replayed !== null) {
+                    return $replayed;
+                }
             }
-            throw new ValidationException(['body' => 'That post was already submitted.'], $input);
+            throw new ValidationException(
+                ['body' => 'That post was already submitted for a different request. Review your topic and submit again.'],
+                $input,
+            );
         }
     }
 
@@ -263,6 +278,15 @@ final class PostingService
      * @return int new post id
      */
     public function reply(User $user, int $threadId, array $input): int
+    {
+        return $this->replyWithResult($user, $threadId, $input)['post_id'];
+    }
+
+    /**
+     * @param array<string,mixed> $input body
+     * @return array{post_id:int,request_fingerprint:string,duplicate:bool}
+     */
+    public function replyWithResult(User $user, int $threadId, array $input): array
     {
         $this->writeGate->assertCanWrite($user);
 
@@ -291,12 +315,25 @@ final class PostingService
         $body = (string) ($input['body'] ?? '');
         $this->validate(null, $body, $input, requireTitle: false);
 
-        // Idempotent submit (P3-03): replay the original reply on a duplicate.
+        // Server-side anonymity gate (board allows it AND author opted in). The
+        // board flag comes from findWithBoard's board_allow_anonymous alias, so
+        // the synthetic $board above is never trusted for this decision.
+        $anon = $this->postAnonymously($input, (int) $thread['board_id'], !empty($thread['board_allow_anonymous']));
+        $fingerprint = SubmissionFingerprint::forReply($threadId, $body, $anon);
+
+        // Idempotent submit (P3-03 / C09): replay only on exact target + payload match.
         $idemKey = $this->idempotency?->hash($input['idempotency_key'] ?? null);
         if ($idemKey !== null) {
-            $existing = $this->idempotency->findWithContext($user->id(), $idemKey);
-            if ($existing !== null && $existing['context'] === 'reply' && $existing['result_type'] === 'post') {
-                return $existing['result_id'];
+            $existing = $this->idempotency->findClaim($user->id(), $idemKey);
+            if ($existing !== null) {
+                $replayed = $this->replayReplyClaim($threadId, $fingerprint, $existing);
+                if ($replayed !== null) {
+                    return $replayed;
+                }
+                throw new ValidationException(
+                    ['body' => 'That reply was already submitted for a different request. Review your reply and submit again.'],
+                    $input,
+                );
             }
         }
 
@@ -308,13 +345,8 @@ final class PostingService
         }
         $pending = ($decision !== null && $decision->holds()) || (int) ($thread['board_require_approval'] ?? 0) === 1;
 
-        // Server-side anonymity gate (board allows it AND author opted in). The
-        // board flag comes from findWithBoard's board_allow_anonymous alias, so
-        // the synthetic $board above is never trusted for this decision.
-        $anon = $this->postAnonymously($input, (int) $thread['board_id'], !empty($thread['board_allow_anonymous']));
-
         try {
-            $postId = $this->db->transaction(function () use ($user, $thread, $threadId, $body, $anon, $pending, $decision, $idemKey, $input): int {
+            $postId = $this->db->transaction(function () use ($user, $thread, $threadId, $body, $anon, $pending, $decision, $idemKey, $fingerprint, $input): int {
                 $now = gmdate('Y-m-d H:i:s');
                 $bodyHtml = $this->markdown->render($body, ['link_mentions' => true]);
                 $postId = $this->posts->create([
@@ -330,7 +362,7 @@ final class PostingService
                 ]);
 
                 // Claim the idempotency key before side effects (see createThread).
-                if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'reply', 'post', $postId)) {
+                if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'reply', 'post', $postId, $fingerprint)) {
                     throw new DuplicateSubmissionException();
                 }
 
@@ -368,112 +400,390 @@ final class PostingService
             if (!$pending && (string) ($thread['board_visibility'] ?? 'public') === 'public') {
                 $this->emitReplyCreated($postId, $threadId, (int) $thread['board_id'], $user->id(), $anon);
             }
-            return $postId;
+            return ['post_id' => $postId, 'request_fingerprint' => $fingerprint, 'duplicate' => false];
         } catch (DuplicateSubmissionException) {
-            $prior = $idemKey !== null ? $this->idempotency->findWithContext($user->id(), $idemKey) : null;
-            if ($prior !== null && $prior['context'] === 'reply' && $prior['result_type'] === 'post') {
-                return $prior['result_id'];
+            $prior = $idemKey !== null ? $this->idempotency->findClaim($user->id(), $idemKey) : null;
+            if ($prior !== null) {
+                $replayed = $this->replayReplyClaim($threadId, $fingerprint, $prior);
+                if ($replayed !== null) {
+                    return $replayed;
+                }
             }
-            throw new ValidationException(['body' => 'That reply was already submitted.'], $input);
+            throw new ValidationException(
+                ['body' => 'That reply was already submitted for a different request. Review your reply and submit again.'],
+                $input,
+            );
         }
     }
 
-    /** @param array<string,mixed> $input body */
+    /** @param array<string,mixed> $input body, edit_base, idempotency_key */
     public function editOwnPost(User $user, int $postId, array $input): array
     {
         $this->writeGate->assertCanWrite($user);
 
-        $post = $this->posts->findWithContext($postId);
-        if ($post === null || (int) $post['is_deleted'] === 1) {
-            throw new NotFoundException('Post not found.');
-        }
-        if (!$user->owns((int) $post['user_id'])) {
-            throw new ForbiddenException('You can only edit your own posts.');
-        }
-        $editBoard = $this->boards->find((int) $post['board_id']);
-        if ($editBoard !== null && $this->policy->isArchived($editBoard)) {
-            throw new ForbiddenException('This board is archived and is read-only.');
-        }
-
-        // Per-board edit window (ADMIN §4.2): once it elapses, members can no
-        // longer edit their own posts here; staff stay exempt — site staff by
-        // role, or a moderator assigned to THIS board (the canModerate axis:
-        // scoped assignment, not the global role). 0 = no limit.
-        // ValidationException (not Forbidden) so the thread re-render keeps the
-        // typed edit on screen instead of a kernel error page dropping it.
-        $windowError = $this->editWindowError($user, (int) $post['board_id'], (int) ($editBoard['edit_window_seconds'] ?? 0), (string) $post['created_at']);
-        if ($windowError !== null) {
-            throw new ValidationException(['body' => $windowError], ['body' => (string) ($input['body'] ?? '')]);
-        }
-
         $body = (string) ($input['body'] ?? '');
-        $this->validate(null, $body, $input, requireTitle: false);
-        $changed = $body !== (string) $post['body'];
+        $rawEditBase = is_string($input['edit_base'] ?? null) ? trim($input['edit_base']) : '';
         $idemKey = $this->idempotency?->hash($input['idempotency_key'] ?? null);
-        if ($idemKey !== null) {
-            $existing = $this->idempotency->findWithContext($user->id(), $idemKey);
-            if ($existing !== null && $existing['context'] === 'post_edit'
-                && $existing['result_type'] === 'post' && $existing['result_id'] === $postId) {
-                return $post;
-            }
-        }
-
-        // Only NEW @mentions introduced by the edit are notified; existing ones
-        // are not resent (PHASE_2_PLAN §8 "Mention edit").
-        $before = MentionParser::parse((string) $post['body']);
-        $after = MentionParser::parse($body);
-        $beforeLower = array_map('strtolower', $before);
-        $added = array_values(array_filter($after, static fn (string $h): bool => !in_array(strtolower($h), $beforeLower, true)));
+        $fingerprint = SubmissionFingerprint::isValidEditBase($rawEditBase)
+            ? SubmissionFingerprint::forPostEdit($postId, $rawEditBase, $body)
+            : null;
 
         try {
-            $this->db->transaction(function () use ($post, $postId, $body, $user, $added, $changed, $idemKey): void {
-                if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'post_edit', 'post', $postId)) {
+            $result = $this->db->transaction(function () use ($user, $postId, $body, $rawEditBase, $idemKey, $fingerprint): array {
+                [$thread, $board, $lockedPost] = $this->lockPostInCanonicalOrder($postId);
+
+                if ((int) $lockedPost['is_deleted'] === 1 || (int) $thread['is_deleted'] === 1) {
+                    throw new NotFoundException('Post not found.');
+                }
+
+                // D5: re-verify current read access against the locked thread & board
+                // before saving OR revealing any stored comparison content.
+                $this->assertThreadReadable($user, $thread, $board);
+
+                if (!$user->owns((int) $lockedPost['user_id'])) {
+                    throw new ForbiddenException('You can only edit your own posts.');
+                }
+                if ($this->policy->isArchived($board)) {
+                    throw new ForbiddenException('This board is archived and is read-only.');
+                }
+
+                // Per-board edit window (ADMIN §4.2): once it elapses, members can no
+                // longer edit their own posts here; staff stay exempt — site staff by
+                // role, or a moderator assigned to THIS board.
+                $windowError = $this->editWindowError(
+                    $user,
+                    (int) $board['id'],
+                    (int) ($board['edit_window_seconds'] ?? 0),
+                    (string) $lockedPost['created_at'],
+                );
+                if ($windowError !== null) {
+                    throw new ValidationException(
+                        ['body' => $windowError],
+                        ['body' => $body, 'edit_base' => $rawEditBase],
+                    );
+                }
+
+                $this->validate(null, $body, ['body' => $body, 'edit_base' => $rawEditBase], requireTitle: false);
+
+                $currentBody = (string) $lockedPost['body'];
+                $currentBase = SubmissionFingerprint::editBase($postId, $currentBody);
+                $currentBodyHtml = trim((string) ($lockedPost['body_html'] ?? '')) !== ''
+                    ? (string) $lockedPost['body_html']
+                    : $this->markdown->render($currentBody, ['link_mentions' => true]);
+                $postContext = $this->postContextFromLocked($lockedPost, $thread, $board);
+
+                // Exact edit replay (C04/C09): check a completed matching claim
+                // BEFORE rejecting a stale edit_base, so retrying an already-committed
+                // save never triggers a false conflict or duplicate side effects.
+                if ($idemKey !== null) {
+                    $existing = $this->idempotency->findClaim($user->id(), $idemKey);
+                    if ($existing !== null) {
+                        if ($this->matchesPostEditClaim($existing, $postId, $fingerprint)) {
+                            return $postContext + [
+                                'edit_replayed' => true,
+                                'edit_changed' => false,
+                                'request_fingerprint' => $fingerprint,
+                            ];
+                        }
+                        throw new EditConflictException(
+                            postId: $postId,
+                            threadId: (int) $thread['id'],
+                            proposedBody: $body,
+                            currentBody: $currentBody,
+                            currentBodyHtml: $currentBodyHtml,
+                            currentEditBase: $currentBase,
+                            currentEditedAt: is_string($lockedPost['edited_at'] ?? null) ? $lockedPost['edited_at'] : null,
+                            reason: EditConflictException::REASON_KEY_MISMATCH,
+                            message: 'This edit could not be confirmed as a repeat of an earlier save. Review the current published post and your correction before saving.',
+                        );
+                    }
+                }
+
+                // D7: require a valid edit_base matching the locked current body;
+                // missing, invalid or stale bases enter recoverable 409 review.
+                if ($rawEditBase === '') {
+                    throw new EditConflictException(
+                        postId: $postId,
+                        threadId: (int) $thread['id'],
+                        proposedBody: $body,
+                        currentBody: $currentBody,
+                        currentBodyHtml: $currentBodyHtml,
+                        currentEditBase: $currentBase,
+                        currentEditedAt: is_string($lockedPost['edited_at'] ?? null) ? $lockedPost['edited_at'] : null,
+                        reason: EditConflictException::REASON_MISSING_BASE,
+                        message: 'Review the current published post before saving your correction.',
+                    );
+                }
+                if (!SubmissionFingerprint::isValidEditBase($rawEditBase)) {
+                    throw new EditConflictException(
+                        postId: $postId,
+                        threadId: (int) $thread['id'],
+                        proposedBody: $body,
+                        currentBody: $currentBody,
+                        currentBodyHtml: $currentBodyHtml,
+                        currentEditBase: $currentBase,
+                        currentEditedAt: is_string($lockedPost['edited_at'] ?? null) ? $lockedPost['edited_at'] : null,
+                        reason: EditConflictException::REASON_INVALID_BASE,
+                        message: 'Could not verify which version of this post you edited. Review the current published post before saving.',
+                    );
+                }
+                if (!hash_equals($currentBase, $rawEditBase)) {
+                    throw new EditConflictException(
+                        postId: $postId,
+                        threadId: (int) $thread['id'],
+                        proposedBody: $body,
+                        currentBody: $currentBody,
+                        currentBodyHtml: $currentBodyHtml,
+                        currentEditBase: $currentBase,
+                        currentEditedAt: is_string($lockedPost['edited_at'] ?? null) ? $lockedPost['edited_at'] : null,
+                        reason: EditConflictException::REASON_STALE_BASE,
+                        message: 'This post changed while you were editing. Review the current published post before saving.',
+                    );
+                }
+
+                if ($idemKey !== null && !$this->idempotency->record($user->id(), $idemKey, 'post_edit', 'post', $postId, $fingerprint)) {
                     throw new DuplicateSubmissionException();
                 }
+
+                $changed = $body !== $currentBody;
+
+                // Derive new @mentions, attachment binding and references from the
+                // locked predecessor rather than an earlier unlocked read (C04).
+                $before = MentionParser::parse($currentBody);
+                $after = MentionParser::parse($body);
+                $beforeLower = array_map('strtolower', $before);
+                $added = array_values(array_filter(
+                    $after,
+                    static fn (string $h): bool => !in_array(strtolower($h), $beforeLower, true),
+                ));
+
                 $bodyHtml = $this->markdown->render($body, ['link_mentions' => true]);
-                $parentId = $this->posts->firstLiveIdInThread((int) $post['thread_id'], Markdown::quoteSourceIds($bodyHtml, $postId));
+                $parentId = $this->posts->firstLiveIdInThread((int) $thread['id'], Markdown::quoteSourceIds($bodyHtml, $postId));
                 $this->posts->update($postId, $body, $bodyHtml, $user->id(), $parentId);
-                // Bind images the edit newly references. The edit composer uploads
-                // pasted/dropped images as temp attachments exactly like create/reply;
-                // without finalizing here they stay 'temp' (invisible to other readers)
-                // and the orphan sweep permanently purges them while the live post
-                // still links /media/{id}. finalizeForPost is owner/temp-scoped, so
-                // re-finalizing already-bound images is a harmless no-op.
-                $this->finalizeAttachments($user->id(), $postId, $body, (string) ($post['board_visibility'] ?? 'public'));
+                $this->finalizeAttachments($user->id(), $postId, $body, (string) ($board['visibility'] ?? 'public'));
                 $this->contentReferences?->capture('post', $postId, $body);
                 $this->linkPreviews?->queueFromBody('post', $postId, $body);
                 if ($this->notifications !== null && $added !== []) {
                     $threadCtx = [
-                        'id' => (int) $post['thread_id'],
-                        'board_id' => (int) $post['board_id'],
-                        'board_visibility' => $post['board_visibility'] ?? 'public',
+                        'id' => (int) $thread['id'],
+                        'board_id' => (int) $board['id'],
+                        'board_visibility' => (string) ($board['visibility'] ?? 'public'),
                     ];
                     $this->notifications->notifyMentions($user->id(), $threadCtx, $postId, $added);
                 }
                 if ($changed) {
                     $this->threadIntelligence?->markStale(
-                        (int) $post['thread_id'],
+                        (int) $thread['id'],
                         ThreadIntelligenceQueue::TRIGGER_POST_EDITED,
                     );
                 }
+
+                return $postContext + [
+                    'edit_replayed' => false,
+                    'edit_changed' => $changed,
+                    'request_fingerprint' => $fingerprint,
+                ];
             });
         } catch (DuplicateSubmissionException) {
-            $prior = $idemKey !== null ? $this->idempotency->findWithContext($user->id(), $idemKey) : null;
-            if ($prior !== null && $prior['context'] === 'post_edit'
-                && $prior['result_type'] === 'post' && $prior['result_id'] === $postId) {
-                return $post;
+            [$thread, $board, $lockedPost] = $this->loadCurrentPostForReplay($user, $postId);
+            $postContext = $this->postContextFromLocked($lockedPost, $thread, $board);
+            $prior = $idemKey !== null ? $this->idempotency->findClaim($user->id(), $idemKey) : null;
+            if ($prior !== null && $this->matchesPostEditClaim($prior, $postId, $fingerprint)) {
+                return $postContext + [
+                    'edit_replayed' => true,
+                    'edit_changed' => false,
+                    'request_fingerprint' => $fingerprint,
+                ];
             }
-            throw new ValidationException(['body' => 'That edit was already submitted.'], $input);
+            $currentBody = (string) $lockedPost['body'];
+            $currentBodyHtml = trim((string) ($lockedPost['body_html'] ?? '')) !== ''
+                ? (string) $lockedPost['body_html']
+                : $this->markdown->render($currentBody, ['link_mentions' => true]);
+            throw new EditConflictException(
+                postId: $postId,
+                threadId: (int) $thread['id'],
+                proposedBody: $body,
+                currentBody: $currentBody,
+                currentBodyHtml: $currentBodyHtml,
+                currentEditBase: SubmissionFingerprint::editBase($postId, $currentBody),
+                currentEditedAt: is_string($lockedPost['edited_at'] ?? null) ? $lockedPost['edited_at'] : null,
+                reason: EditConflictException::REASON_KEY_MISMATCH,
+                message: 'This edit could not be confirmed as a repeat of an earlier save. Review the current published post and your correction before saving.',
+            );
         }
 
-        if ($changed) {
+        if (!empty($result['edit_changed']) && empty($result['edit_replayed'])) {
             $updated = $this->posts->findWithContext($postId);
             if ($updated !== null) {
                 $this->emitPostEdited($updated);
             }
         }
 
-        return $post;
+        return $result;
+    }
+
+    /**
+     * Lock thread -> board -> post in canonical order, re-resolving if a split
+     * or merge moved the post to another thread before its lock was acquired.
+     *
+     * @return array{0:array<string,mixed>,1:array<string,mixed>,2:array<string,mixed>}
+     */
+    private function lockPostInCanonicalOrder(int $postId): array
+    {
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $hint = $this->posts->find($postId);
+            if ($hint === null) {
+                throw new NotFoundException('Post not found.');
+            }
+            $hintThreadId = (int) $hint['thread_id'];
+            $thread = $this->threads->findForUpdate($hintThreadId);
+            if ($thread === null) {
+                throw new NotFoundException('Post not found.');
+            }
+            $board = $this->boards->findForUpdate((int) $thread['board_id']);
+            if ($board === null) {
+                throw new NotFoundException('Post not found.');
+            }
+            $lockedPost = $this->posts->findForUpdate($postId);
+            if ($lockedPost === null) {
+                throw new NotFoundException('Post not found.');
+            }
+            if ((int) $lockedPost['thread_id'] === $hintThreadId) {
+                return [$thread, $board, $lockedPost];
+            }
+        }
+
+        throw new NotFoundException('Post not found.');
+    }
+
+    /** @return array{0:array<string,mixed>,1:array<string,mixed>,2:array<string,mixed>} */
+    private function loadCurrentPostForReplay(User $user, int $postId): array
+    {
+        $post = $this->posts->find($postId);
+        if ($post === null || (int) $post['is_deleted'] === 1) {
+            throw new NotFoundException('Post not found.');
+        }
+        $thread = $this->threads->find((int) $post['thread_id']);
+        if ($thread === null || (int) $thread['is_deleted'] === 1) {
+            throw new NotFoundException('Post not found.');
+        }
+        $board = $this->boards->find((int) $thread['board_id']);
+        if ($board === null) {
+            throw new NotFoundException('Post not found.');
+        }
+        $this->assertThreadReadable($user, $thread, $board);
+        return [$thread, $board, $post];
+    }
+
+    /**
+     * @param array<string,mixed> $lockedPost
+     * @param array<string,mixed> $thread
+     * @param array<string,mixed> $board
+     * @return array<string,mixed>
+     */
+    private function postContextFromLocked(array $lockedPost, array $thread, array $board): array
+    {
+        return $lockedPost + [
+            'thread_locked' => $thread['is_locked'],
+            'thread_deleted' => $thread['is_deleted'],
+            'thread_slug' => $thread['slug'],
+            'board_id' => $board['id'],
+            'board_slug' => $board['slug'],
+            'board_visibility' => $board['visibility'],
+            'board_is_archived' => $board['is_archived'],
+            'board_link_previews_enabled' => $board['link_previews_enabled'] ?? 0,
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $thread
+     * @param array<string,mixed> $board
+     */
+    private function assertThreadReadable(User $user, array $thread, array $board): void
+    {
+        if ($this->threadRead !== null) {
+            $this->threadRead->assertReadableRows($user, $thread, $board);
+            return;
+        }
+        $boardId = (int) ($board['id'] ?? 0);
+        if ((int) ($thread['is_deleted'] ?? 0) === 1 || $boardId <= 0 || (int) ($thread['board_id'] ?? 0) !== $boardId) {
+            throw new NotFoundException('Thread not found.');
+        }
+        $readable = $this->policy->canRead(['visibility' => (string) ($board['visibility'] ?? 'private')], $user, $this->isBoardMember($boardId, $user->id()))
+            || ($this->boardAuthority?->isAssigned($user, $boardId) ?? false);
+        if (!$readable) {
+            throw new NotFoundException('Thread not found.');
+        }
+        if ((int) ($thread['is_pending'] ?? 0) === 1) {
+            $isAuthor = $user->owns((int) ($thread['user_id'] ?? 0));
+            $canMod = $this->boardAuthority?->canModerate($user, $boardId) ?? $user->isAdmin();
+            if (!$isAuthor && !$canMod) {
+                throw new NotFoundException('Thread not found.');
+            }
+        }
+    }
+
+    /**
+     * @param array{context:string,result_type:string,result_id:int,request_fingerprint:?string} $claim
+     * @return array{thread_id:int,slug:string,pending:bool,duplicate:bool,request_fingerprint:string}|null
+     */
+    private function replayThreadClaim(User $user, int $boardId, string $fingerprint, array $claim): ?array
+    {
+        if ($claim['context'] !== 'thread' || $claim['result_type'] !== 'thread'
+            || $claim['request_fingerprint'] === null || !hash_equals($claim['request_fingerprint'], $fingerprint)) {
+            return null;
+        }
+        $prior = $this->threads->findWithBoard($claim['result_id']);
+        if ($prior === null || (int) $prior['board_id'] !== $boardId || (int) $prior['is_deleted'] === 1) {
+            return null;
+        }
+        try {
+            $this->assertThreadReadable($user, $prior, [
+                'id' => (int) $prior['board_id'],
+                'visibility' => (string) ($prior['board_visibility'] ?? 'private'),
+            ]);
+        } catch (NotFoundException) {
+            return null;
+        }
+        return [
+            'thread_id' => (int) $prior['id'],
+            'slug' => (string) $prior['slug'],
+            'pending' => (int) $prior['is_pending'] === 1,
+            'duplicate' => true,
+            'request_fingerprint' => $fingerprint,
+        ];
+    }
+
+    /**
+     * @param array{context:string,result_type:string,result_id:int,request_fingerprint:?string} $claim
+     * @return array{post_id:int,request_fingerprint:string,duplicate:bool}|null
+     */
+    private function replayReplyClaim(int $threadId, string $fingerprint, array $claim): ?array
+    {
+        if ($claim['context'] !== 'reply' || $claim['result_type'] !== 'post'
+            || $claim['request_fingerprint'] === null || !hash_equals($claim['request_fingerprint'], $fingerprint)) {
+            return null;
+        }
+        $prior = $this->posts->find($claim['result_id']);
+        if ($prior === null || (int) $prior['thread_id'] !== $threadId || (int) $prior['is_deleted'] === 1) {
+            return null;
+        }
+        return [
+            'post_id' => (int) $prior['id'],
+            'request_fingerprint' => $fingerprint,
+            'duplicate' => true,
+        ];
+    }
+
+    /** @param array{context:string,result_type:string,result_id:int,request_fingerprint:?string} $claim */
+    private function matchesPostEditClaim(array $claim, int $postId, ?string $fingerprint): bool
+    {
+        return $claim['context'] === 'post_edit'
+            && $claim['result_type'] === 'post'
+            && $claim['result_id'] === $postId
+            && $fingerprint !== null
+            && $claim['request_fingerprint'] !== null
+            && hash_equals($claim['request_fingerprint'], $fingerprint);
     }
 
     public function editWindowError(User $user, int $boardId, int $seconds, string $createdAt): ?string
@@ -938,10 +1248,11 @@ final class PostingService
 
         if ($requireTitle) {
             $title ??= '';
+            $titleMax = max(3, (int) $this->config->get('limits.thread_title_max', 160));
             if (mb_strlen($title) < 3) {
                 $errors['title'] = 'Give the topic a title before you open it.';
-            } elseif (mb_strlen($title) > (int) $this->config->get('limits.thread_title_max', 160)) {
-                $errors['title'] = 'Title is too long (max 160).';
+            } elseif (mb_strlen($title) > $titleMax) {
+                $errors['title'] = 'Title is too long (max ' . $titleMax . ').';
             }
         }
 

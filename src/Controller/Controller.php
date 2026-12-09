@@ -183,11 +183,22 @@ abstract class Controller
         return $page === false ? [] : ['from_board' => $boardId, 'board_page' => $page];
     }
 
-    protected function discardServerDraftFor(User $user, string $contextKey): void
+    protected function discardServerDraftFor(User $user, string $contextKey, ?string $requestFingerprint = null): void
     {
-        $this->container->get(Session::class)->completeComposerSubmission(
-            $contextKey, $this->request()->str('idempotency_key'),
-        );
+        $rawKey = \App\Repository\IdempotencyRepository::normalizeRawKey($this->request()->input('idempotency_key'));
+        if ($rawKey !== null) {
+            $this->container->get(Session::class)->completeComposerSubmission(
+                $contextKey,
+                $rawKey,
+                $requestFingerprint,
+            );
+        }
+        // An unkeyed attempt without an explicit resumed draft_source has no
+        // exact-retry receipt and must not automatically retire a potentially
+        // different saved draft (C09).
+        if ($rawKey === null && trim($this->request()->str('draft_source')) === '') {
+            return;
+        }
         if (!$this->container->get(FeatureFlags::class)->enabled('server_drafts')) {
             return;
         }

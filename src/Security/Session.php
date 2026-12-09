@@ -173,19 +173,24 @@ final class Session
     }
 
     /** Confirm a committed composer write without putting message text in a cookie. */
-    public function completeComposerSubmission(string $context, string $submission): void
+    public function completeComposerSubmission(string $context, string $submission, ?string $fingerprint = null): void
     {
-        if ($this->user === null || $submission === '' || strlen($submission) > 191) {
+        $normalized = \App\Repository\IdempotencyRepository::normalizeRawKey($submission);
+        if ($this->user === null || $normalized === null) {
             return;
         }
-        $payload = json_encode(['context' => $context, 'submission' => $submission], JSON_THROW_ON_ERROR);
+        $data = ['context' => $context, 'submission' => $normalized];
+        if (is_string($fingerprint) && preg_match('/^[a-f0-9]{64}$/', $fingerprint) === 1) {
+            $data['fingerprint'] = $fingerprint;
+        }
+        $payload = json_encode($data, JSON_THROW_ON_ERROR);
         $this->set('composer_completed', json_encode([
             'payload' => $payload,
             'signature' => hash_hmac('sha256', $payload, $this->csrfSecret()),
         ], JSON_THROW_ON_ERROR));
     }
 
-    /** @return array{context:string,submission:string}|null */
+    /** @return array{context:string,submission:string,fingerprint?:string}|null */
     public function consumeComposerCompletion(): ?array
     {
         $raw = $this->get('composer_completed');
@@ -200,9 +205,14 @@ final class Session
             return null;
         }
         $payload = json_decode($receipt['payload'], true);
-        return is_array($payload) && is_string($payload['context'] ?? null) && is_string($payload['submission'] ?? null)
-            ? ['context' => $payload['context'], 'submission' => $payload['submission']]
-            : null;
+        if (!is_array($payload) || !is_string($payload['context'] ?? null) || !is_string($payload['submission'] ?? null)) {
+            return null;
+        }
+        $result = ['context' => $payload['context'], 'submission' => $payload['submission']];
+        if (is_string($payload['fingerprint'] ?? null) && preg_match('/^[a-f0-9]{64}$/', $payload['fingerprint']) === 1) {
+            $result['fingerprint'] = $payload['fingerprint'];
+        }
+        return $result;
     }
 
     /** Create a session for the user and queue the cookie. Rotates the id. */

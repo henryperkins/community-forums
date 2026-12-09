@@ -61,7 +61,10 @@ $shellWrapperSlot = ($wrapper_slot ?? null) instanceof \Closure ? $wrapper_slot 
 $shellHeaderSlot = ($header_slot ?? null) instanceof \Closure ? $header_slot : null;
 $shellBelowInputSlot = ($below_input_slot ?? null) instanceof \Closure ? $below_input_slot : null;
 $shellBeforeSubmitSlot = ($before_submit_slot ?? null) instanceof \Closure ? $before_submit_slot : null;
+$shellFormatAsideSlot = ($format_aside_slot ?? null) instanceof \Closure ? $format_aside_slot : null;
+$shellFooterNoticeSlot = ($footer_notice_slot ?? null) instanceof \Closure ? $footer_notice_slot : null;
 $shellHiddenFields = is_array($hidden_fields ?? null) ? $hidden_fields : [];
+$shellFormAttrs = is_array($form_attrs ?? null) ? $form_attrs : [];
 
 $shellClasses = 'composer composer-shell';
 if ($shellFormClass !== '') {
@@ -73,13 +76,22 @@ if ($shellExpanded) {
 
 $shellBodyId = 'composer-body-' . $shellInstance;
 $shellBodyErrorId = 'composer-body-error-' . $shellInstance;
+$shellHintId = 'composer-hint-' . $shellInstance;
 $shellAnonymousId = 'composer-anonymous-' . $shellInstance;
 $shellAnonymousDisclosureId = 'composer-anonymous-disclosure-' . $shellInstance;
 $shellSubmitStatusId = 'composer-submit-status-' . $shellInstance;
 $shellUploadStatusId = 'composer-upload-summary-' . $shellInstance;
 $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
+$shellEnterToSend = array_key_exists('enter_to_send', $composing ?? []) ? !empty($composing['enter_to_send']) : true;
+$shellSendCue = $shellEnterToSend ? 'Enter sends · Shift+Enter adds a line' : 'Ctrl/⌘+Enter sends';
+$shellSendTitle = $shellSubmitLabel . ($shellEnterToSend ? ' (Enter)' : ' (Ctrl/⌘+Enter)');
+$shellDescribedBy = array_values(array_filter([
+    $shellBodyError !== '' ? $shellBodyErrorId : '',
+    trim((string) ($body_describedby ?? '')),
+    $shellHintId,
+], static fn (string $id): bool => $id !== ''));
 ?>
-<form class="<?= $e($shellClasses) ?>" method="post" action="<?= $e($shellAction) ?>" data-upload-max-bytes="<?= $shellUploadMax ?>" data-composer-context="<?= $e($shellContext) ?>" data-composer-target-id="<?= $shellTargetId ?>" data-composer-instance="<?= $e($shellInstance) ?>"<?= $shellFormId !== '' ? ' id="' . $e($shellFormId) . '"' : '' ?><?= $shellNoDraft ? ' data-no-draft' : '' ?><?= $shellNoWysiwyg ? ' data-no-wysiwyg' : '' ?><?= $shellThreadComposer ? ' data-thread-composer' : '' ?>>
+<form class="<?= $e($shellClasses) ?>" method="post" action="<?= $e($shellAction) ?>" data-upload-max-bytes="<?= $shellUploadMax ?>" data-body-max="<?= $shellMaxlength ?>" data-composer-context="<?= $e($shellContext) ?>" data-composer-target-id="<?= $shellTargetId ?>" data-composer-instance="<?= $e($shellInstance) ?>"<?= $shellFormId !== '' ? ' id="' . $e($shellFormId) . '"' : '' ?><?= $shellNoDraft ? ' data-no-draft' : '' ?><?= $shellNoWysiwyg ? ' data-no-wysiwyg' : '' ?><?= $shellThreadComposer ? ' data-thread-composer' : '' ?><?php foreach ($shellFormAttrs as $attrName => $attrValue): ?> <?= $e((string) $attrName) ?>="<?= $e((string) $attrValue) ?>"<?php endforeach; ?>>
     <?= $this->csrfField() ?>
     <input type="hidden" name="idempotency_key" value="<?= $e(bin2hex(random_bytes(16))) ?>">
     <?php if (!$shellNoDraft): ?><input type="hidden" name="draft_source" value="<?= $e(is_string($draft_source ?? null) ? $draft_source : '') ?>"><?php endif; ?>
@@ -93,6 +105,7 @@ $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
         <div class="composer-format-slot" data-composer-format-slot>
             <span class="composer-format-aside">
                 <span data-composer-mode-slot></span>
+                <?php if ($shellFormatAsideSlot !== null): ?><?php $shellFormatAsideSlot(); ?><?php endif; ?>
                 <?php if ($shellThreadComposer): ?>
                     <?php /* Minimizing folds the dock away without discarding anything; it only
                               works once the composer script installs the expansion controller, so
@@ -104,9 +117,10 @@ $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
         <?php if ($shellBodyError !== ''): ?><p class="field-error" id="<?= $e($shellBodyErrorId) ?>"><?= $e($shellBodyError) ?></p><?php endif; ?>
         <div class="composer-input-wrap">
             <div class="composer-input-mirror" aria-hidden="true"></div>
-            <textarea class="composer-input" id="<?= $e($shellBodyId) ?>" name="<?= $e($shellBodyName) ?>" rows="4" maxlength="<?= $shellMaxlength ?>" placeholder="<?= $e($shellPlaceholder) ?>"<?= !empty($body_label) ? ' aria-label="' . $e($body_label) . '"' : '' ?><?= $shellBodyError !== '' ? ' aria-invalid="true" aria-describedby="' . $e($shellBodyErrorId) . '"' . ($shellBodyErrorFocus ? ' autofocus' : '') : '' ?> required><?= $e($shellBodyValue) ?></textarea>
+            <textarea class="composer-input" id="<?= $e($shellBodyId) ?>" name="<?= $e($shellBodyName) ?>" rows="4" data-body-max="<?= $shellMaxlength ?>" placeholder="<?= $e($shellPlaceholder) ?>"<?= !empty($body_label) ? ' aria-label="' . $e($body_label) . '"' : '' ?><?= $shellDescribedBy !== [] ? ' aria-describedby="' . $e(implode(' ', $shellDescribedBy)) . '"' : '' ?><?= $shellBodyError !== '' ? ' aria-invalid="true"' . ($shellBodyErrorFocus ? ' autofocus' : '') : '' ?> required><?= $e($shellBodyValue) ?></textarea>
         </div>
         <?php if ($shellBelowInputSlot !== null): ?><?php $shellBelowInputSlot(); ?><?php endif; ?>
+        <?php if ($shellFooterNoticeSlot !== null): ?><?php $shellFooterNoticeSlot(); ?><?php endif; ?>
         <div class="composer-upload-tray" data-composer-upload-tray aria-live="polite"></div>
         <p class="composer-upload-summary" id="<?= $e($shellUploadStatusId) ?>" data-composer-upload-summary hidden></p>
         <div class="composer-actions-bar">
@@ -142,7 +156,7 @@ $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
             <div class="composer-actions-end">
                 <span data-composer-actions-end-slot></span>
                 <?php if ($shellBeforeSubmitSlot !== null): ?><?php $shellBeforeSubmitSlot(); ?><?php endif; ?>
-                <button type="submit" class="btn composer-send" aria-label="<?= $e($shellSubmitLabel) ?>" aria-describedby="<?= $e($shellUploadStatusId) ?>">
+                <button type="submit" class="btn composer-send" aria-label="<?= $e($shellSubmitLabel) ?>" title="<?= $e($shellSendTitle) ?>" aria-describedby="<?= $e($shellUploadStatusId) ?>">
                     <span class="composer-send-word"><?= $e($shellSubmitLabel) ?></span>
                     <span class="composer-send-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'arrow-up']) ?></span>
                 </button>
@@ -153,6 +167,7 @@ $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
         <span class="composer-upload-hint" data-composer-upload-hint hidden>Up to <?= $e(\App\Support\UploadLimits::label($shellUploadMax)) ?> per image</span>
         <span class="composer-meta-draft" data-composer-draft-slot hidden><?php if (!$shellNoDraft): ?><span role="status" data-composer-draft-message></span><span data-composer-undo-slot hidden> · <button type="button" class="linkbtn composer-discard">Undo</button></span><?php endif; ?></span>
         <?php if ($shellAllowAnonymous): ?><span class="composer-anonymous-disclosure" id="<?= $e($shellAnonymousDisclosureId) ?>" data-compose-anonymous><?= $e($shellAnonymousDisclosure) ?></span><?php endif; ?>
+        <span class="composer-send-cue" id="<?= $e($shellHintId) ?>" data-composer-send-cue><?= $e($shellSendCue) ?></span>
         <span class="composer-meta-count" data-composer-counter-slot></span>
         <?php if (!$shellNoDraft): ?>
             <span class="composer-discard-slot" data-composer-discard-slot hidden><button type="button" class="linkbtn composer-discard" aria-label="Discard draft">Discard</button></span>

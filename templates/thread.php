@@ -316,6 +316,8 @@ $this->start('subheader_leading');
                     'edit_post_id' => $edit_post_id ?? 0,
                     'edit_old' => $edit_old ?? '',
                     'edit_error' => $edit_error ?? '',
+                    'edit_base' => $edit_base ?? '',
+                    'edit_conflict' => $edit_conflict ?? null,
                     'wiki_edit_post_id' => $wiki_edit_post_id ?? 0,
                     'wiki_edit_old' => $wiki_edit_old ?? '',
                     'wiki_edit_reason' => $wiki_edit_reason ?? '',
