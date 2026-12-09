@@ -171,7 +171,6 @@
         var related = reactionForms(post, input.value);
         var pending = related.some(function (candidate) { return candidate.hasAttribute('data-reaction-pending'); });
         if (pending) { e.preventDefault(); return; }
-        if (form.closest('.reaction-add')) { return; }
         e.preventDefault();
         var status = tray.querySelector('.reaction-status');
         if (status) { status.remove(); }
@@ -186,6 +185,7 @@
                 && (document.activeElement === document.body || document.activeElement === initiatingButton);
         }
         document.addEventListener('focusin', reactionFocusMoved);
+        var pickerFocus = null;
         // Keep the focused chip in the focus order while blocking duplicate
         // submits in every picker copy. Native disabled drops focus to body.
         related.forEach(function (candidate) {
@@ -232,6 +232,12 @@
                 if (!chipForm) {
                     chipForm = form.cloneNode(true);
                     chipForm.removeAttribute('data-reaction-pending');
+                    // A picker labels every option; a chip the server draws
+                    // speaks the name of a built-in reaction without showing it.
+                    var cloneName = chipForm.querySelector('.reaction-name');
+                    if (cloneName && chipForm.querySelector('.reaction-mark:not(.reaction-mark-compact)')) {
+                        cloneName.classList.add('sr-only');
+                    }
                     var countCell = document.createElement('span');
                     countCell.className = 'reaction-n';
                     var countValue = document.createElement('span');
@@ -261,6 +267,17 @@
             });
             var postMenu = form.closest('[data-post-menu]');
             if (postMenu) { closePostMenu(postMenu, canRestoreReactionFocus()); }
+            // The desktop picker closes after a pick and hands focus to the chip
+            // it changed, or to Add a reaction when that chip is gone (D4).
+            var picker = form.closest('[data-reaction-picker]');
+            if (picker) {
+                var focusFollows = picker.contains(document.activeElement) || document.activeElement === document.body;
+                picker.open = false;
+                if (focusFollows) {
+                    var chipButton = chipForm && chipForm.isConnected ? chipForm.querySelector('button') : null;
+                    pickerFocus = chipButton || picker.querySelector(':scope > summary');
+                }
+            }
         }).catch(function () {
             // A lost response may follow a committed toggle. Reposting here
             // could undo it, so let the reader reload to confirm the state.
@@ -272,7 +289,11 @@
                 candidate.querySelector('button').removeAttribute('aria-disabled');
             });
             document.removeEventListener('focusin', reactionFocusMoved);
-            if (initiatingButton.isConnected && canRestoreReactionFocus()) { initiatingButton.focus({ preventScroll: true }); }
+            if (pickerFocus) {
+                pickerFocus.focus({ preventScroll: true });
+                var landed = pickerFocus.getBoundingClientRect();
+                if (landed.top < 0 || landed.bottom > window.innerHeight) { pickerFocus.scrollIntoView({ block: 'nearest' }); }
+            } else if (initiatingButton.isConnected && canRestoreReactionFocus()) { initiatingButton.focus({ preventScroll: true }); }
         });
     });
 
@@ -1113,6 +1134,13 @@
         }
     }
 
+    function closeReactionPickers(except) {
+        var pickers = document.querySelectorAll('[data-reaction-picker][open]');
+        for (var i = 0; i < pickers.length; i++) {
+            if (pickers[i] !== except) { pickers[i].open = false; }
+        }
+    }
+
     function closePostMenu(menu, restoreFocus) {
         if (!menu) { return; }
         menu.open = false;
@@ -1147,6 +1175,8 @@
         if (!target || !target.closest) { return; }
         var clickedMenu = target.closest('[data-post-menu]');
         closePostMenus(clickedMenu);
+        // The desktop reaction picker dismisses like the menu (D4).
+        closeReactionPickers(target.closest('[data-reaction-picker]'));
 
         // Keep it cancels a delete: the confirmation and its menu close, and
         // focus goes back to the menu's own button (D1).
@@ -1305,6 +1335,15 @@
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
+            var pickers = document.querySelectorAll('[data-reaction-picker][open]');
+            for (var pi = pickers.length - 1; pi >= 0; pi--) {
+                if (!visible(pickers[pi])) { continue; }
+                var pickerTrigger = pickers[pi].querySelector(':scope > summary');
+                pickers[pi].open = false;
+                if (pickerTrigger) { pickerTrigger.focus(); }
+                event.preventDefault();
+                return;
+            }
             var menus = document.querySelectorAll('[data-post-menu][open]');
             for (var mi = menus.length - 1; mi >= 0; mi--) {
                 if (!visible(menus[mi])) { continue; }

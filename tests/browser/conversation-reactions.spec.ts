@@ -122,8 +122,9 @@ for (const javaScriptEnabled of [true, false]) {
       await submit(chip(post));
       const picker = post.locator(info.project.name === 'mobile' ? '.post-menu' : '.reaction-add');
       await picker.locator(':scope > summary').click();
-      // The desktop Add picker intentionally uses a native form in both modes.
-      await submit(picker.locator('button[data-label="Celebrate"]'), javaScriptEnabled && info.project.name === 'mobile');
+      // Every picker adds in place when enhanced; the desktop one used to post
+      // natively and reload the page (thread-view audit D4).
+      await submit(picker.locator('button[data-label="Celebrate"]'));
       if (await picker.getAttribute('open') !== null) await picker.locator(':scope > summary').click();
 
       await expect(chip(post)).toHaveAttribute('aria-pressed', 'true');

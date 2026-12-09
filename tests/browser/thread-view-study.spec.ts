@@ -1119,6 +1119,93 @@ test('a reaction chip names the gesture and separates the count', async ({ page 
   }
 });
 
+/**
+ * Thread-view audit D4. The desktop picker listed nine labelled reactions in a
+ * 280px scrolling column (Surprise, Sorrow and Illuminating needed scrolling),
+ * ignored Escape and outside clicks, and posted the form: the page reloaded and
+ * focus fell to <body>. Now the nine show at once in a labelled grid (the names
+ * stay visible, as ADR 0050 keeps them on the phone), the picker dismisses like
+ * the ⋯ menu, and a pick lands in place with focus on the chip.
+ */
+test('the desktop reaction picker shows all nine, dismisses like a menu and adds in place', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'coarse pointers pick from the post menu');
+  await login(page);
+  await openSeedTopic(page);
+
+  const post = page.locator('article[data-post]').first();
+  const picker = post.locator('[data-post-toolbar] [data-reaction-picker]');
+  const summary = picker.locator(':scope > summary');
+  const menu = picker.locator('.reaction-menu');
+  const options = menu.locator('button.reaction');
+
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await post.scrollIntoViewIfNeeded();
+    await post.hover();
+    await summary.click();
+    await expect(picker).toHaveAttribute('open', '');
+    await expect(options).toHaveCount(9);
+    const fit = await menu.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return {
+        scrolls: element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1,
+        reachable: [...element.querySelectorAll('button.reaction')].every((button) => {
+          const r = button.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5 && r.bottom <= window.innerHeight
+            && r.height >= 44 && hit !== null && button.contains(hit);
+        }),
+      };
+    });
+    expect(fit.scrolls, `${width}px: the picker does not scroll`).toBe(false);
+    expect(fit.reachable, `${width}px: all nine options are on screen and take the pointer`).toBe(true);
+    for (let index = 0; index < 9; index += 1) {
+      await expect(options.nth(index).locator('.reaction-name')).toBeVisible();
+    }
+    if (width === 1440) await shot(page, info, '93-thread-reaction-picker');
+
+    // Escape closes it and gives focus back to Add a reaction.
+    await page.keyboard.press('Escape');
+    await expect(picker).not.toHaveAttribute('open', '');
+    await expect(summary).toBeFocused();
+  }
+
+  // A click outside closes it too.
+  await post.hover();
+  await summary.click();
+  await expect(picker).toHaveAttribute('open', '');
+  await post.locator('.post-body').click({ position: { x: 4, y: 4 } });
+  await expect(picker).not.toHaveAttribute('open', '');
+
+  // A pick lands in place: no navigation, the picker closes, focus is on the chip.
+  const form = menu.locator('form').nth(8);
+  const emoji = await form.locator('input[name="emoji"]').inputValue();
+  const label = (await form.locator('.reaction-name').textContent())!.trim();
+  const initiallyOn = (await activeReaction(post, emoji)) !== null;
+  await setReactionState(post, emoji, false);
+  await expect.poll(async () => (await activeReaction(post, emoji)) === null).toBe(true);
+  const navigations: string[] = [];
+  const onNavigate = (frame: import('@playwright/test').Frame) => {
+    if (frame === page.mainFrame()) navigations.push(frame.url());
+  };
+  page.on('framenavigated', onNavigate);
+  try {
+    await post.hover();
+    await summary.click();
+    await form.locator('button.reaction').click();
+    const chip = post.locator('.reactions button.reaction-on').filter({ has: page.locator('.reaction-name', { hasText: label }) });
+    await expect(chip).toBeFocused();
+    await expect(picker).not.toHaveAttribute('open', '');
+    await expect(chip.locator('.reaction-n-val')).toHaveText(/^\d+$/);
+    // Like the chips the server draws, the name is spoken, not shown.
+    await expect(chip.locator('.reaction-name')).toHaveClass(/(^|\s)sr-only(\s|$)/);
+    expect(navigations, 'the pick does not reload the page').toEqual([]);
+  } finally {
+    page.off('framenavigated', onNavigate);
+    await setReactionState(post, emoji, initiallyOn);
+  }
+});
+
 // Until 2026-09-13 the engraved frame was a clip-path octagon whose edge was
 // eight background-gradient layers, so this probe counted layers and matched
 // --danger inside backgroundImage. ADR 0033 retired the chamfer: the edge is a

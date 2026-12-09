@@ -303,10 +303,10 @@ for (const javaScriptEnabled of [true, false]) {
             expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${theme}/${width}px document width`).toBeLessThanOrEqual(viewport);
             for (const button of await menu.locator('button.reaction').all()) {
               const target = (await button.boundingBox())!;
-              expect.soft(target.x).toBeGreaterThanOrEqual(0);
-              expect.soft(target.x + target.width).toBeLessThanOrEqual(viewport);
-              expect.soft(target.width).toBeGreaterThanOrEqual(44);
-              expect.soft(target.height).toBeGreaterThanOrEqual(44);
+              expect.soft(target.x, `${theme}/${width}px option left edge`).toBeGreaterThanOrEqual(0);
+              expect.soft(target.x + target.width, `${theme}/${width}px option right edge`).toBeLessThanOrEqual(viewport);
+              expect.soft(target.width, `${theme}/${width}px option width`).toBeGreaterThanOrEqual(44);
+              expect.soft(target.height, `${theme}/${width}px option height`).toBeGreaterThanOrEqual(44);
             }
             if (width === 860) await screenshot(page, `reaction-picker-compact-${theme}-${javaScriptEnabled ? 'enhanced' : 'native'}`);
             if (width === 861) await screenshot(page, `reaction-picker-${theme}-${javaScriptEnabled ? 'enhanced' : 'native'}`);
@@ -322,7 +322,9 @@ for (const javaScriptEnabled of [true, false]) {
         const button = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions').getByRole('button', { name: 'Seconded', exact: true });
         const response = page.waitForResponse(r => r.url().endsWith(`/posts/${fixture.post}/react`) && r.request().method() === 'POST');
         await button.click();
-        expect((await response).status()).toBe(303);
+        // Enhanced, the desktop picker adds in place like every other picker
+        // (thread-view audit D4); without JavaScript the form still posts.
+        expect((await response).status()).toBe(javaScriptEnabled ? 200 : 303);
         await expect(page.locator(`#p${fixture.post} .reactions button[data-label="Seconded"]`)).toHaveAttribute('aria-pressed', 'true');
       } finally {
         restoreReactionFixture(fixture);

@@ -115,6 +115,24 @@ test.describe('D1 · delete asks first', () => {
   });
 });
 
+test.describe('D4 · the reaction picker', () => {
+  test('on the last post the picker stands above the reply box', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'coarse pointers pick from the post menu');
+    await signIn(page);
+    const target = safety.last_word_post;
+    await page.goto(`${safety.last_word}#p${target}`);
+    const post = page.locator(`#p${target}`);
+    await post.hover();
+    const picker = post.locator('[data-reaction-picker]');
+    await picker.locator(':scope > summary').click();
+    const options = picker.locator('.reaction-menu button.reaction');
+    await expect(options).toHaveCount(9);
+    for (let index = 0; index < 9; index += 1) {
+      await options.nth(index).click({ trial: true, timeout: 5000 });
+    }
+  });
+});
+
 test.describe('D8 · deleting keeps your place', () => {
   test('Delete reply on page 3 lands on page 3 with the feedback focused where the reply was', async ({ page }, info) => {
     await signIn(page);
