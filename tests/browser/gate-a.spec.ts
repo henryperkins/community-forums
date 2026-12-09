@@ -1,4 +1,4 @@
-import { openBoardTopic } from './composer-discussion-helpers';
+import { chooseInsert, openBoardTopic } from './composer-discussion-helpers';
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
@@ -707,18 +707,25 @@ test('phase 3 composer, drafts, upload, and preferences JS journeys', async ({ p
   const source = composer.getByRole('button', { name: 'Source' });
   if (await source.isVisible().catch(() => false)) await source.click();
   const textarea = composer.locator('textarea.composer-input');
-  const bold = composer.getByRole('button', { name: 'Bold (Ctrl+B)', exact: true });
+  const toolbar = composer.locator('.composer-toolbar');
+  if (await toolbar.isHidden()) {
+    await composer.getByRole('button', { name: 'Format', exact: true }).click();
+    await composer.getByRole('button', { name: 'Show formatting row' }).click();
+  }
+  const bold = toolbar.getByRole('button', { name: 'Bold (Ctrl+B)', exact: true });
   await expect(bold).toBeVisible();
   await bold.click();
   await expect(textarea).toHaveValue('****');
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
 
   await textarea.fill('Browser evidence **bold** :smile:');
+  const preview = composer.getByRole('button', { name: 'Preview', exact: true });
+  if (await preview.isVisible()) await preview.click();
   await expect(page.locator('.composer-preview strong').first()).toHaveText('bold');
   await expect(page.locator('.composer-preview').first()).toContainText('😄');
   // server_drafts graduated to default-on: the composer now syncs to the server.
   // Wait for the confirmed save before reloading so the debounced POST is not lost.
-  await expect(page.getByText('Saved to your account')).toBeVisible({ timeout: 5000 });
+  await expect(composer.locator('[data-composer-draft-message]')).toHaveText('Saved to your account', { timeout: 5000 });
 
   await page.reload();
   await openNewTopicComposer(page);
@@ -748,7 +755,7 @@ test('phase 3 composer, drafts, upload, and preferences JS journeys', async ({ p
   await openNewTopicComposer(page);
   composer = page.locator('form.composer').first();
   const chooserPromise = page.waitForEvent('filechooser');
-  await composer.getByRole('button', { name: 'Attach images', exact: true }).click();
+  await chooseInsert(composer, 'image');
   const chooser = await chooserPromise;
   await chooser.setFiles({ name: 'tiny.png', mimeType: 'image/png', buffer: Buffer.from(PNG_1X1, 'base64') });
   const chip = composer.locator('.composer-upload-chip');
@@ -758,10 +765,14 @@ test('phase 3 composer, drafts, upload, and preferences JS journeys', async ({ p
   await expect(textarea).toHaveValue(/!\[Tiny test image\]\(\/media\/\d+\)/);
   await shot(page, info, '17-composer-upload');
 
-  await page.locator('form.composer input[name="title"]').first().fill('Browser upload evidence');
-  await page.locator('form.composer button[type="submit"]').first().click();
+  await composer.locator('input[name="title"]').fill('Browser upload evidence');
+  await expect(composer.locator('[data-composer-draft-message]')).toHaveText('Saved to your account');
+  await composer.locator('.composer-send').click();
   await page.waitForURL(/\/t\/\d+-/);
-  // A successful submit clears the synced server draft on the next navigation.
+  const published = await page.request.get(page.url());
+  expect(published.ok()).toBe(true);
+  expect(await published.text()).toContain('alt="Tiny test image"');
+  // The accepted submission retires the matching account draft revision.
   await visit(page, '/drafts');
   await expect(page.locator('[data-drafts-list]')).toContainText('No drafts. Anything you start writing is kept here automatically.');
 });
@@ -785,7 +796,7 @@ test('phase 4 content references render read-gated cards for public targets and 
   const authorTextarea = page.locator('form.composer textarea.composer-input').first();
   await page.locator('form.composer input[name="title"]').first().fill(publicTargetTitle);
   await authorTextarea.fill('This is the public target for reference cards.');
-  await page.locator('form.composer button[type="submit"]').first().click();
+  await page.locator('form.composer .composer-send').first().click();
   await page.waitForURL(/\/t\/\d+-/);
   const publicTargetUrl = new URL(page.url()).pathname;
 
@@ -797,7 +808,7 @@ test('phase 4 content references render read-gated cards for public targets and 
   await page.locator('form.composer textarea.composer-input').first().fill(
     `See the [public target](${publicTargetUrl}) and the [private board](/c/staff-room).`,
   );
-  await page.locator('form.composer button[type="submit"]').first().click();
+  await page.locator('form.composer .composer-send').first().click();
   await page.waitForURL(/\/t\/\d+-/);
 
   // Reload the source page as the author to confirm both cards render for a
@@ -1309,7 +1320,7 @@ test('admin webhooks: register shows the secret once, domain event delivers', as
     await openNewTopicComposer(page);
     await page.locator('form.composer input[name="title"]').first().fill(topicTitle);
     await page.locator('form.composer textarea.composer-input').first().fill('Webhook domain delivery body should stay out of the payload.');
-    await page.locator('form.composer button[type="submit"]').first().click();
+    await page.locator('form.composer .composer-send').first().click();
     await page.waitForURL(/\/t\//);
 
     await visit(page, '/admin/webhooks');

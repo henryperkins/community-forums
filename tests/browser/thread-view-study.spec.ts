@@ -609,7 +609,7 @@ test('Study layout matches desktop and mobile geometry', async ({ page }, info) 
   await expect(thread.locator('.thread-facts-identity')).toHaveCSS('flex-wrap', 'wrap');
   await expect(thread.locator('#reply textarea.composer-input')).toHaveAttribute('data-rb-enhanced', '1');
   await expect(thread.locator('#reply .composer-toolbar')).toHaveCount(1);
-  await expect(thread.locator('#reply .composer-attach-toggle')).toHaveCount(1);
+  await expect(thread.locator('#reply [data-composer-tool="image"]')).toHaveText('Attach images');
   await shot(page, info, '80-thread-study');
 
   if (info.project.name === 'desktop') {

@@ -38,7 +38,7 @@ const ADMIN = 'admin@retro.test';
 const ARTWORK = ['forum-bar-mark', 'auth-brand-star', 'admin-bar-star', 'brand-mark', 'poll-result-progress', 'branding-revision-swatch', 'profile-cover-star'];
 const ACTION_ICONS: Record<string, string> = {
   bold: 'text-bold', italic: 'text-italic', strike: 'text-strikethrough', code: 'code', quote: 'quote', h2: 'heading',
-  list: 'list-bullet', orderedList: 'list-numbered', codeblock: 'code-block', spoiler: 'spoiler', link: 'link',
+  list: 'list-bullet', orderedList: 'list-numbered', codeblock: 'code-block', spoiler: 'spoiler', link: 'link', task: 'list-bullet',
 };
 const NOTIFICATION_ICONS = ['announcement', 'badge', 'comment', 'direct-message', 'follow', 'mention', 'new-topic', 'reaction', 'reply', 'shield', 'solved'];
 
@@ -154,7 +154,11 @@ test('the composer draws Fluent formatting icons at the member\'s icon size', as
     await setIconSize(page, size);
     const form = await openNewTopicComposer(page);
     const bar = form.locator('.composer-toolbar');
-    if (await bar.isHidden()) await form.locator('.composer-format-toggle').click();
+    await expect(form.getByRole('button', { name: 'Format', exact: true })).toBeVisible();
+    if (await bar.isHidden()) {
+      await form.getByRole('button', { name: 'Format', exact: true }).click();
+      await form.getByRole('button', { name: 'Show formatting row' }).click();
+    }
     await expect(bar).toBeVisible();
     const icons = await bar.locator('[data-composer-action]').evaluateAll((buttons) => buttons.map((button) => {
       const svg = button.querySelector('svg');
@@ -181,13 +185,11 @@ test('the composer draws Fluent formatting icons at the member\'s icon size', as
       // Narrow layouts show only the essential actions.
       if (icon.shown) expect(icon.width, icon.action).toBe(px);
     }
-    await expect(form.locator('.composer-more-toggle > svg')).toHaveClass('icon icon-plus');
-    const attach = form.locator('.composer-attach-toggle > svg');
-    await expect(attach).toHaveClass('icon icon-attach');
-    expect((await iconBox(attach)).width).toBe(px);
-    const trigger = form.locator('.composer-emoji-toggle');
-    await expect(trigger.locator('svg')).toHaveClass('icon icon-emoji');
-    expect((await iconBox(trigger.locator('svg'))).width).toBe(px);
+    const insert = form.getByRole('button', { name: 'Insert', exact: true });
+    await insert.click();
+    await expect(form.getByRole('button', { name: 'Attach images', exact: true })).toBeVisible();
+    const trigger = form.getByRole('button', { name: 'Emoji', exact: true });
+    await expect(trigger).toBeVisible();
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await form.screenshot({ path: shot(info.project.name, `composer-${size}-${scheme}`) });
@@ -202,6 +204,17 @@ test('the composer draws Fluent formatting icons at the member\'s icon size', as
     expect(await strayIcons(page)).toEqual([]);
     await dialog.locator('.composer-emoji-close').click();
     await expect(dialog).toBeHidden();
+
+    // Direct messages keep the standalone icon controls at the member's chosen size.
+    await page.goto('/messages/new');
+    const dm = page.locator('form[data-composer-instance="dm-new-page"]');
+    for (const [selector, name] of [
+      ['.composer-more-toggle', 'plus'], ['.composer-attach-toggle', 'attach'], ['.composer-emoji-toggle', 'emoji'],
+    ]) {
+      const glyph = dm.locator(selector + ' > svg');
+      await expect(glyph).toHaveClass('icon icon-' + name);
+      expect((await iconBox(glyph)).width).toBe(px);
+    }
   }
 });
 
