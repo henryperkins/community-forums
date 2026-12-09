@@ -204,6 +204,14 @@ function replyEditor(form: Locator, rich: boolean): Locator {
   return rich ? form.locator('.wysiwyg-composer .ProseMirror') : form.locator('textarea[name="body"]');
 }
 
+async function resumeUndoTimer(undo: Locator): Promise<void> {
+  await undo.evaluate((element) => {
+    const editor = element.closest('form')?.querySelector('.wysiwyg-composer .ProseMirror, textarea[name="body"]');
+    if (editor instanceof HTMLElement) { editor.focus(); }
+    else { (element as HTMLElement).blur(); }
+  });
+}
+
 async function openDraftReply(page: Page, rich: boolean) {
   await page.goto(safety.last_word, { waitUntil: 'domcontentloaded' });
   const form = page.locator('#reply');
@@ -257,6 +265,7 @@ for (const rich of [false, true]) {
 
     await reply.discard.click();
     await expect(reply.undo).toBeVisible();
+    await resumeUndoTimer(reply.undo);
     await page.clock.fastForward(10_000);
     await expect(reply.undo).toBeHidden();
     await expect(reply.markdown).toHaveValue('');
@@ -293,6 +302,40 @@ for (const rich of [false, true]) {
   });
 }
 
+test('D2 · Undo pauses for focus and hover, then resumes its remaining time', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard and pointer hover contract');
+  setWysiwygComposer(false);
+  await signIn(page);
+  const reply = await openDraftReply(page, false);
+  const body = 'This draft waits while its Undo control is in use.';
+  await reply.editor.fill(body);
+  await expect.poll(reply.serverBody).toBe(body);
+  await page.clock.install();
+  await reply.discard.click();
+  await expect(reply.undo).toBeFocused();
+
+  await page.clock.fastForward(5_000);
+  await expect(reply.undo).toBeVisible();
+  expect(await reply.serverBody()).toBe(body);
+
+  // Moving focus back to the editor resumes the ten seconds left by the pause.
+  await reply.editor.focus();
+  await expect(reply.undo).not.toBeFocused();
+  await page.clock.fastForward(4_000);
+  await reply.undo.hover();
+  await page.clock.fastForward(10_000);
+  await expect(reply.undo).toBeVisible();
+  expect(await reply.serverBody()).toBe(body);
+
+  // Pointer departure resumes about six seconds, not a fresh ten-second window.
+  await page.mouse.move(0, 0);
+  await page.clock.fastForward(4_000);
+  await expect(reply.undo).toBeVisible();
+  await page.clock.fastForward(2_000);
+  await expect(reply.undo).toBeHidden();
+  await expect.poll(reply.serverBody).toBeNull();
+});
+
 test('D2 · A pending discard preserves a newer draft saved in another tab', async ({ page }) => {
   setWysiwygComposer(false);
   await signIn(page);
@@ -312,6 +355,7 @@ test('D2 · A pending discard preserves a newer draft saved in another tab', asy
   await otherReply.editor.fill(newer);
   await expect.poll(otherReply.serverBody).toBe(newer);
 
+  await resumeUndoTimer(reply.undo);
   await page.clock.fastForward(10_000);
   await expect(reply.undo).toBeHidden();
   await expect(reply.form.getByRole('region', { name: 'Draft conflict' })).toContainText(newer);
@@ -338,6 +382,7 @@ test('D2 · A stale tab discards its visible draft without deleting a newer save
   await page.clock.install();
   await reply.discard.click();
   await expect(reply.undo).toBeVisible();
+  await resumeUndoTimer(reply.undo);
   await page.clock.fastForward(10_000);
   await expect(reply.form.getByRole('region', { name: 'Draft conflict' })).toContainText(newer);
   expect(await reply.localBody()).toBe(newer);
@@ -380,6 +425,58 @@ test('D2 · Reload retries a discard when the first autosave response was interr
   }
 });
 
+test('D2 · A same-content autosave conflict during Undo commits the discard', async ({ page }) => {
+  setWysiwygComposer(false);
+  await signIn(page);
+  const reply = await openDraftReply(page, false);
+  const original = 'The revision this tab originally accepted.';
+  const discarded = 'The same held words in the conflicting server revision.';
+  await reply.editor.fill(original);
+  await expect.poll(reply.serverBody).toBe(original);
+  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+
+  const otherPage = await page.context().newPage();
+  const otherReply = await openDraftReply(otherPage, false);
+  await expect(otherReply.markdown).toHaveValue(original);
+  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+  await otherReply.editor.fill(discarded);
+  await expect.poll(otherReply.serverBody).toBe(discarded);
+  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+
+  let acknowledge!: () => void;
+  let allowResponse!: () => void;
+  const conflicted = new Promise<void>(resolve => { acknowledge = resolve; });
+  const release = new Promise<void>(resolve => { allowResponse = resolve; });
+  await page.route(url => url.pathname === reply.contextUrl, async route => {
+    if (route.request().method() !== 'POST') { await route.continue(); return; }
+    const conflict = await route.fetch();
+    expect(conflict.status()).toBe(409);
+    acknowledge();
+    await release;
+    await route.fulfill({ response: conflict }).catch(() => {});
+  });
+
+  try {
+    await page.clock.install();
+    await reply.editor.fill(discarded);
+    await page.clock.fastForward(800);
+    await conflicted;
+    await reply.discard.click();
+    await expect(reply.undo).toBeVisible();
+    await resumeUndoTimer(reply.undo);
+    await page.clock.fastForward(10_000);
+    allowResponse();
+
+    await expect.poll(reply.serverBody).toBeNull();
+    await expect(reply.form.getByRole('region', { name: 'Draft conflict' })).toHaveCount(0);
+    await expect(reply.markdown).toHaveValue('');
+    expect(await reply.localBody()).toBeNull();
+  } finally {
+    allowResponse();
+    await otherPage.close();
+  }
+});
+
 test('D2 · A failed draft load keeps the discard retry for the next reload', async ({ page }) => {
   setWysiwygComposer(false);
   await signIn(page);
@@ -406,4 +503,151 @@ test('D2 · A failed draft load keeps the discard retry for the next reload', as
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect.poll(reply.serverBody).toBeNull();
   await expect(reply.markdown).toHaveValue('');
+});
+
+test('D2 · Expiry after a failed initial load clears the identical server copy', async ({ page }) => {
+  setWysiwygComposer(false);
+  await signIn(page);
+  const reply = await openDraftReply(page, false);
+  const body = 'The initial load fails before this held discard expires.';
+  await reply.editor.fill(body);
+  await expect.poll(reply.serverBody).toBe(body);
+  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+  await page.route(url => url.pathname === reply.contextUrl, async route => {
+    if (route.request().method() !== 'GET') { await route.continue(); return; }
+    await route.fulfill({ status: 503, json: { error: 'unavailable' } });
+  }, { times: 1 });
+
+  const failedLoad = page.waitForResponse(response => new URL(response.url()).pathname === reply.contextUrl && response.status() === 503);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await failedLoad;
+  await expect(reply.markdown).toHaveValue(body);
+  // The browser copy then meets the server row the failed load never named.
+  const conflict = reply.form.getByRole('region', { name: 'Draft conflict' });
+  await expect(conflict).toContainText('These copies have the same content.');
+  await page.clock.install();
+  await reply.discard.click();
+  await expect(reply.undo).toBeVisible();
+  await resumeUndoTimer(reply.undo);
+  await page.clock.fastForward(10_000);
+  await expect(reply.undo).toBeHidden();
+  await expect.poll(reply.serverBody).toBeNull();
+  await expect(conflict).toHaveCount(0);
+  expect(await reply.localBody()).toBeNull();
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(reply.markdown).toHaveValue('');
+  await expect(reply.form.getByRole('region', { name: 'Draft conflict' })).toHaveCount(0);
+});
+
+for (const matching of [true, false]) {
+  test(`D2 · Navigation during an interrupted initial load ${matching ? 'retries the identical server copy' : 'loads a different server copy'}`, async ({ page }) => {
+    setWysiwygComposer(false);
+    await signIn(page);
+    const reply = await openDraftReply(page, false);
+    const original = 'The held snapshot from the interrupted initial load.';
+    const newer = 'Different words saved by another tab must survive.';
+    await reply.editor.fill(original);
+    await expect.poll(reply.serverBody).toBe(original);
+    await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+
+    let acknowledge!: () => void;
+    let allowLoad!: () => void;
+    const interrupted = new Promise<void>(resolve => { acknowledge = resolve; });
+    const release = new Promise<void>(resolve => { allowLoad = resolve; });
+    let initialGets = 0;
+    await page.route(url => url.pathname === reply.contextUrl, async route => {
+      if (route.request().method() !== 'GET') { await route.continue(); return; }
+      initialGets += 1;
+      if (initialGets > 1) { await route.continue(); return; }
+      acknowledge();
+      await release;
+      await route.continue().catch(() => {});
+    });
+
+    let otherPage: Page | null = null;
+    try {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await interrupted;
+      await expect(reply.markdown).toHaveValue(original);
+      await reply.discard.click();
+      await expect(reply.undo).toBeVisible();
+
+      if (!matching) {
+        otherPage = await page.context().newPage();
+        const otherReply = await openDraftReply(otherPage, false);
+        await expect(otherReply.markdown).toHaveValue(original);
+        await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+        await otherReply.editor.fill(newer);
+        await expect.poll(otherReply.serverBody).toBe(newer);
+      }
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      if (matching) {
+        await expect.poll(reply.serverBody).toBeNull();
+        await expect(reply.markdown).toHaveValue('');
+        expect(await reply.localBody()).toBeNull();
+        await expect(reply.form.getByRole('region', { name: 'Draft conflict' })).toHaveCount(0);
+      } else {
+        // Only the held words were discarded. The newer copy loads normally.
+        await expect(reply.markdown).toHaveValue(newer);
+        await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+        await expect(reply.form.getByRole('region', { name: 'Draft conflict' })).toHaveCount(0);
+        expect(await reply.serverBody()).toBe(newer);
+        expect(await reply.localBody()).toBe(newer);
+      }
+    } finally {
+      allowLoad();
+      if (otherPage) { await otherPage.close(); }
+    }
+  });
+}
+
+test('D2 · Saving the same words again cancels an older held-content discard', async ({ page }) => {
+  setWysiwygComposer(false);
+  await signIn(page);
+  const reply = await openDraftReply(page, false);
+  const words = 'Discarded once during a slow load, then deliberately written again.';
+  await reply.editor.fill(words);
+  await expect.poll(reply.serverBody).toBe(words);
+  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+
+  let allowLoad!: () => void;
+  const release = new Promise<void>(resolve => { allowLoad = resolve; });
+  let gets = 0;
+  await page.route(url => url.pathname === reply.contextUrl, async route => {
+    if (route.request().method() !== 'GET') { await route.continue(); return; }
+    gets += 1;
+    if (gets === 1) { await release; await route.continue().catch(() => {}); return; }
+    if (gets === 2) { await route.fulfill({ status: 503, json: { error: 'unavailable' } }); return; }
+    await route.continue();
+  });
+
+  try {
+    // The first load never answers, so only the held words identify this discard.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(reply.markdown).toHaveValue(words);
+    await reply.discard.click();
+    await expect(reply.undo).toBeVisible();
+    const token = await reply.form.locator('input[name="_token"]').first().inputValue();
+    // The copy is cleared elsewhere, and the next load fails before it can tell.
+    const cleared = await page.request.post(`${reply.contextUrl}/discard`, {
+      form: { _token: token },
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    expect(cleared.ok()).toBe(true);
+    const failedLoad = page.waitForResponse(response => new URL(response.url()).pathname === reply.contextUrl && response.status() === 503);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await failedLoad;
+    await expect(reply.markdown).toHaveValue('');
+
+    await reply.editor.fill(words);
+    await expect.poll(reply.serverBody).toBe(words);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+    await expect(reply.markdown).toHaveValue(words);
+    expect(await reply.serverBody()).toBe(words);
+  } finally {
+    allowLoad();
+  }
 });

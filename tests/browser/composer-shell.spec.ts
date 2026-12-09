@@ -485,8 +485,10 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   await page.clock.install();
   await discard.click();
   await expect(textarea).toHaveValue('');
-  await expect(form.getByRole('button', { name: 'Undo', exact: true })).toBeFocused();
+  const undo = form.getByRole('button', { name: 'Undo', exact: true });
+  await expect(undo).toBeFocused();
   expect(serverDraftCount()).toBeGreaterThan(0);
+  await textarea.focus();
   await page.clock.fastForward(10_000);
   await expect.poll(serverDraftCount).toBe(0);
 
@@ -1557,5 +1559,72 @@ for (const rich of [false, true]) {
     expect(kept.length).toBeGreaterThanOrEqual(120);
     expect(own.startsWith(kept), `${JSON.stringify(kept)} is where the post begins`).toBe(true);
     expect(own.slice(kept.length), 'the cut falls between words').toMatch(/^[\s,;:.!?—–-]/);
+  });
+
+  test(`quote bounds a long multibyte selection across paragraphs at 600 characters (${editor})`, async ({ page }, info) => {
+    setWysiwygComposer(rich);
+    const fixture = seedThreadFixtures();
+    await login(page, 'elladan@retro.test');
+    await visit(page, fixture.last_word);
+    const opener = page.locator('article.post-op');
+    const continuation = Array.from({ length: 70 }, () => '東京🌒 lantern').join(' ');
+    const first = await opener.locator('.post-body').evaluate((body, continued) => {
+      const opening = Array.from({ length: 12 }, () => '🌒 council').join(' ');
+      const firstParagraph = document.createElement('p');
+      const secondParagraph = document.createElement('p');
+      firstParagraph.textContent = opening;
+      secondParagraph.textContent = continued;
+      body.replaceChildren(firstParagraph, secondParagraph);
+      const range = document.createRange();
+      range.setStart(firstParagraph.firstChild!, 0);
+      range.setEnd(secondParagraph.firstChild!, secondParagraph.textContent!.length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return opening;
+    }, continuation);
+
+    await quotePost(opener, info.project.name === 'mobile');
+    const { markdown, excerpt } = await replyQuote(page, rich);
+    expect(Array.from(excerpt).length).toBeGreaterThan(400);
+    expect(Array.from(excerpt).length).toBeLessThanOrEqual(600);
+    expect(excerpt.startsWith(first)).toBe(true);
+    expect(excerpt.endsWith('…'), excerpt).toBe(true);
+    const kept = excerpt.slice(0, -1);
+    const selected = `${first} ${continuation}`;
+    expect(selected.startsWith(kept)).toBe(true);
+    expect(selected.slice(kept.length), 'the cut falls between whole words').toMatch(/^\s/);
+    expect(markdown).toContain(`> ${first}\n>\n> 東京🌒 lantern`);
+    expect(() => encodeURIComponent(excerpt)).not.toThrow();
+  });
+
+  test(`quote bounds an unpunctuated selection at a word inside 600 characters (${editor})`, async ({ page }, info) => {
+    setWysiwygComposer(rich);
+    const fixture = seedThreadFixtures();
+    await login(page, 'elladan@retro.test');
+    await visit(page, fixture.last_word);
+    const opener = page.locator('article.post-op');
+    // No sentence or paragraph ends inside the budget, so only a word boundary can cut it.
+    const selected = Array.from({ length: 120 }, () => '東京🌒 lantern').join(' ');
+    await opener.locator('.post-body').evaluate((body, text) => {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = text;
+      body.replaceChildren(paragraph);
+      const range = document.createRange();
+      range.selectNodeContents(paragraph);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }, selected);
+
+    await quotePost(opener, info.project.name === 'mobile');
+    const { excerpt } = await replyQuote(page, rich);
+    expect(Array.from(excerpt).length).toBeLessThanOrEqual(600);
+    expect(Array.from(excerpt).length).toBeGreaterThan(550);
+    expect(excerpt.endsWith('…'), excerpt).toBe(true);
+    const kept = excerpt.slice(0, -1);
+    expect(selected.startsWith(kept)).toBe(true);
+    expect(selected.slice(kept.length), 'the cut falls between whole words').toMatch(/^\s/);
+    expect(() => encodeURIComponent(excerpt)).not.toThrow();
   });
 }

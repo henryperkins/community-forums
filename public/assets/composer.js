@@ -1077,17 +1077,34 @@
         }
         function rememberDiscard() {
             var source = serverDraftSource(acceptedServer);
-            if (!source && !savingToken) { return; }
-            // A navigation can interrupt the acknowledgement of an autosave.
-            // The next mount may retry only this row/revision or this exact write.
-            try { sessionStorage.setItem(discardKey, JSON.stringify({ source: source, write: savingToken })); } catch (e) {}
+            // A Discard during the initial load has no row or write to name
+            // yet. Only then does the held content identify the copy to erase.
+            var state = !source && !savingToken ? heldDraft : null;
+            if (!source && !savingToken && !state) { return; }
+            // A navigation can interrupt the acknowledgement of an autosave or
+            // the initial load. The next mount may retry only this row/revision,
+            // this exact write, or a server copy identical to the held content.
+            try { sessionStorage.setItem(discardKey, JSON.stringify({ source: source, write: savingToken, state: state })); } catch (e) {}
+        }
+        function forgetDiscard() {
+            try { sessionStorage.removeItem(discardKey); } catch (e) {}
+        }
+        function forgetHeldContentDiscard() {
+            // Once this page saves new words, an older content-identified
+            // discard must never match an identical later save and erase it.
+            try {
+                var intent = JSON.parse(sessionStorage.getItem(discardKey));
+                if (intent && intent.state) { forgetDiscard(); }
+            } catch (e) {}
         }
         function recoveringDiscard(server) {
             try {
                 var intent = JSON.parse(sessionStorage.getItem(discardKey));
                 if (!intent) { return false; }
                 if (server && (intent.source === serverDraftSource(server)
-                    || (intent.write && server.metadata && intent.write === server.metadata.save_token))) { return true; }
+                    || (intent.write && server.metadata && intent.write === server.metadata.save_token)
+                    || (intent.state && sameFormState(intent.state, serverDraftState(server))))) { return true; }
+                // A different server copy was never discarded here; load it normally.
                 if (server || !intent.write) { sessionStorage.removeItem(discardKey); }
             } catch (e) {}
             return false;
@@ -1099,8 +1116,10 @@
             return requestDiscard(draftId, revision, explicit).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
                 .then(function (res) {
                     if (res.status === 409) { renderConflict(res.json.server); }
-                    else if (res.status >= 200 && res.status < 300) { revision = 0; draftId = 0; acceptServer(null); showStatus(''); }
-                    else { showStatus(failure); }
+                    else if (res.status >= 200 && res.status < 300) {
+                        revision = 0; draftId = 0; acceptServer(null); showStatus('');
+                        forgetDiscard();
+                    } else { showStatus(failure); }
                 }).catch(function () { showStatus(failure); })
                 .then(finishWrite);
         }
@@ -1108,8 +1127,18 @@
             writing = false;
             if (discardRequested) {
                 discardRequested = false;
+                var discarded = heldDraft;
                 heldDraft = null;
                 if (acceptedServer && draftId) { sendDiscard(true); return; }
+                if (conflictServer && discarded && sameFormState(discarded, serverDraftState(conflictServer))) {
+                    // The conflicting row is exactly the copy already held for
+                    // discard, so its newer revision is safe to commit against.
+                    acceptServer(conflictServer);
+                    conflictServer = null;
+                    paused = false;
+                    sendDiscard(true);
+                    return;
+                }
                 if (conflictServer) { renderConflict(conflictServer); }
                 else { showStatus(''); }
             }
@@ -1138,6 +1167,7 @@
                         revision = parseInt(res.json.draft.revision, 10) || revision;
                         draftId = parseInt(res.json.draft.id, 10) || draftId;
                         acceptServer(res.json.draft);
+                        if (!discardRequested && !heldDraft) { forgetHeldContentDiscard(); }
                         var isCurrent = sameDraftState(snapshot, heldDraft || current());
                         showStatus(isCurrent ? 'Saved to server drafts.' : 'Saved an earlier version; syncing your latest edits.');
                         if (!isCurrent && !heldDraft) { queued = true; }
@@ -1371,6 +1401,22 @@
             clearTimeout(pending.timer);
             return pending;
         }
+        function pauseDiscardWindow() {
+            var pending = pendingDiscard;
+            if (!pending || pending.timer === null) { return; }
+            pending.remaining = Math.max(0, pending.deadline - Date.now());
+            clearTimeout(pending.timer);
+            pending.timer = null;
+        }
+        function resumeDiscardWindow() {
+            var pending = pendingDiscard;
+            if (!pending || pending.hovered || document.activeElement === undo || pending.timer !== null) { return; }
+            pending.deadline = Date.now() + pending.remaining;
+            pending.timer = setTimeout(function () {
+                pending.timer = null;
+                commitDiscard(false);
+            }, pending.remaining);
+        }
         function commitDiscard(departing) {
             if (!pendingDiscard) { return; }
             var pending = closeDiscardWindow();
@@ -1387,17 +1433,30 @@
         form._rbDraftDidRestore = function () { lastState = draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()); };
         var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, updateDiscard) : null;
         if (undo && discardSlot) {
+            listenWithCleanup(form, undo, 'focus', pauseDiscardWindow);
+            listenWithCleanup(form, undo, 'blur', resumeDiscardWindow);
+            listenWithCleanup(form, undo, 'pointerenter', function (event) {
+                if (event.pointerType === 'touch' || !pendingDiscard) { return; }
+                pendingDiscard.hovered = true;
+                pauseDiscardWindow();
+            });
+            listenWithCleanup(form, undo, 'pointerleave', function (event) {
+                if (event.pointerType === 'touch' || !pendingDiscard) { return; }
+                pendingDiscard.hovered = false;
+                resumeDiscardWindow();
+            });
             listenWithCleanup(form, discardSlot.querySelector('button'), 'click', function () {
                 var active = form._rbComposerAdapter || adapter;
                 var snapshot = draftSnapshot(form, active.getMarkdown());
                 var stored = storedDraft(key);
                 var local = sameDraftState(decodeLocalDraft(stored), snapshot) ? stored : null;
-                pendingDiscard = { snapshot: snapshot, local: local, timer: setTimeout(commitDiscard, 10000) };
+                pendingDiscard = { snapshot: snapshot, local: local, timer: null, remaining: 10000, deadline: 0, hovered: false };
                 if (serverDrafts) { serverDrafts.holdDiscard(snapshot); }
                 applyDraftSnapshot(form, active, { body: '', fields: {title:'',to:'',is_anonymous:false,tag_ids:[]} });
                 lastState = draftSnapshot(form, ta.value);
                 updateDiscard();
                 undo.focus();
+                resumeDiscardWindow();
             });
             listenWithCleanup(form, undo, 'click', function () {
                 var pending = closeDiscardWindow();
