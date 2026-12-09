@@ -114,7 +114,7 @@ final class AdminBoardSettingsTest extends TestCase
         $this->db->run('UPDATE posts SET created_at = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE id = ?', [$postId]);
 
         $this->actingAs($author);
-        $res = $this->post('/posts/' . $postId . '/edit', ['body' => 'My carefully rewritten body.']);
+        $res = $this->post('/posts/' . $postId . '/edit', ['edit_base' => $this->editBase($postId), 'body' => 'My carefully rewritten body.']);
 
         $this->assertStatus(422, $res);
         $this->assertSeeText($res, 'edit window');
@@ -132,7 +132,7 @@ final class AdminBoardSettingsTest extends TestCase
         $this->db->run('UPDATE posts SET created_at = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE id = ?', [$postId]);
 
         $this->actingAs($adminAuthor);
-        $res = $this->post('/posts/' . $postId . '/edit', ['body' => 'Staff edit lands.']);
+        $res = $this->post('/posts/' . $postId . '/edit', ['edit_base' => $this->editBase($postId), 'body' => 'Staff edit lands.']);
 
         $this->assertRedirect($res);
         self::assertSame('Staff edit lands.', (string) $this->db->fetchValue('SELECT body FROM posts WHERE id = ?', [$postId]));
@@ -152,7 +152,7 @@ final class AdminBoardSettingsTest extends TestCase
         $this->db->run('UPDATE posts SET created_at = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE id = ?', [$postId]);
 
         $this->actingAs($boardMod);
-        $res = $this->post('/posts/' . $postId . '/edit', ['body' => 'Board-mod edit lands.']);
+        $res = $this->post('/posts/' . $postId . '/edit', ['edit_base' => $this->editBase($postId), 'body' => 'Board-mod edit lands.']);
 
         $this->assertRedirect($res);
         self::assertSame('Board-mod edit lands.', (string) $this->db->fetchValue('SELECT body FROM posts WHERE id = ?', [$postId]));
@@ -171,7 +171,7 @@ final class AdminBoardSettingsTest extends TestCase
         $this->db->run('UPDATE posts SET created_at = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE id = ?', [$postId]);
 
         $this->actingAs($offMod);
-        $res = $this->post('/posts/' . $postId . '/edit', ['body' => 'Out-of-scope edit.']);
+        $res = $this->post('/posts/' . $postId . '/edit', ['edit_base' => $this->editBase($postId), 'body' => 'Out-of-scope edit.']);
 
         $this->assertStatus(422, $res);
         $this->assertSeeText($res, 'edit window');

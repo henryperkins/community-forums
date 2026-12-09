@@ -183,7 +183,7 @@ abstract class Controller
         return $page === false ? [] : ['from_board' => $boardId, 'board_page' => $page];
     }
 
-    protected function discardServerDraftFor(User $user, string $contextKey, ?string $requestFingerprint = null): void
+    protected function discardServerDraftFor(User $user, string $contextKey, ?string $requestFingerprint = null, bool $replay = false): void
     {
         $rawKey = \App\Repository\IdempotencyRepository::normalizeRawKey($this->request()->input('idempotency_key'));
         if ($rawKey !== null) {
@@ -193,10 +193,9 @@ abstract class Controller
                 $requestFingerprint,
             );
         }
-        // An unkeyed attempt without an explicit resumed draft_source has no
-        // exact-retry receipt and must not automatically retire a potentially
-        // different saved draft (C09).
-        if ($rawKey === null && trim($this->request()->str('draft_source')) === '') {
+        // A replay without a known draft revision cannot retire a later
+        // copy. A discussion submitted without a key cannot claim a draft.
+        if ($requestFingerprint !== null && ($rawKey === null || ($replay && $this->request()->str('draft_source') === ''))) {
             return;
         }
         if (!$this->container->get(FeatureFlags::class)->enabled('server_drafts')) {

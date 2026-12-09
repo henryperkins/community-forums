@@ -98,7 +98,7 @@ final class AppMentionTest extends TestCase
 
         $opId = (int) $this->db->fetchValue('SELECT id FROM posts WHERE user_id = ? AND is_op = 1', [(int) $this->author['id']]);
         $this->actingAs($this->author);
-        $this->post('/posts/' . $opId . '/edit', ['body' => 'Hi @bob and now also @carol']);
+        $this->post('/posts/' . $opId . '/edit', ['edit_base' => $this->editBase($opId), 'body' => 'Hi @bob and now also @carol']);
 
         self::assertSame(1, $this->mentionCount((int) $carol['id']), 'newly added mention is notified');
         self::assertSame(1, $this->mentionCount((int) $bob['id']), 'existing mention is not resent on edit');

@@ -117,10 +117,10 @@ final class ThreadIntelligenceEnqueueIntegrationTest extends TestCase
 
         $postId = $seed['post_ids'][1];
         $body = (string) $this->posts()->find($postId)['body'];
-        $posting->editOwnPost($this->userEntity($seed['author']), $postId, ['body' => $body]);
+        $posting->editOwnPost($this->userEntity($seed['author']), $postId, ['edit_base' => $this->editBase($postId), 'body' => $body]);
         self::assertSame(1, (int) $this->job($seed['thread_id'])['activity_version']);
 
-        $posting->editOwnPost($this->userEntity($seed['author']), $postId, ['body' => 'Changed canonical body']);
+        $posting->editOwnPost($this->userEntity($seed['author']), $postId, ['edit_base' => $this->editBase($postId), 'body' => 'Changed canonical body']);
         $edited = $this->job($seed['thread_id']);
         self::assertSame(2, (int) $edited['activity_version']);
         self::assertSame(ThreadIntelligenceQueue::TRIGGER_POST_EDITED, $edited['trigger_code']);

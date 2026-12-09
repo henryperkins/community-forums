@@ -247,7 +247,7 @@ final class FirstPartyHookPrivateContentTest extends TestCase
         $replyId = $this->latestPostId((int) $thread['thread_id']);
 
         $this->actingAs($replier);
-        $this->assertRedirectContains($this->post('/posts/' . $replyId . '/edit', ['body' => 'edited anon body']), '/t/');
+        $this->assertRedirectContains($this->post('/posts/' . $replyId . '/edit', ['edit_base' => $this->editBase($replyId), 'body' => 'edited anon body']), '/t/');
 
         $data = json_decode($this->payloads($editHook, 'post.edited')[0], true)['data'];
         self::assertNull($data['author_id']);

@@ -379,6 +379,29 @@ abstract class TestCase extends BaseTestCase
         );
     }
 
+    /** The edit version for a fixture's currently published Markdown. */
+    protected function editBase(int $postId): string
+    {
+        return \App\Support\SubmissionFingerprint::editBase($postId, (string) $this->posts()->find($postId)['body']);
+    }
+
+    /** Follow the actual fixed-destination topic link rendered for a member. */
+    protected function fixedBoardComposer(string $slug, array $query = []): Response
+    {
+        $page = $this->get('/c/' . $slug, $query);
+        $this->assertStatus(200, $page);
+        $dom = new \DOMDocument();
+        $dom->loadHTML($page->body(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $href = (new \DOMXPath($dom))->evaluate('string(//a[@id="new-topic"]/@href)');
+        self::assertSame('/compose', parse_url($href, PHP_URL_PATH));
+        parse_str((string) parse_url($href, PHP_URL_QUERY), $params);
+        self::assertSame($slug, $params['board']);
+        self::assertSame('board', $params['origin']);
+        $form = $this->get('/compose', $params);
+        $this->assertStatus(200, $form);
+        return $form;
+    }
+
     protected function posting(): PostingService
     {
         return new PostingService(

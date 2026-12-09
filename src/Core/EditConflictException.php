@@ -22,17 +22,13 @@ final class EditConflictException extends RuntimeException
     public const REASON_INVALID_BASE = 'invalid_base';
     public const REASON_KEY_MISMATCH = 'key_mismatch';
 
-    public function __construct(
-        public readonly int $postId,
-        public readonly int $threadId,
-        public readonly string $proposedBody,
-        public readonly string $currentBody,
-        public readonly string $currentBodyHtml,
-        public readonly string $currentEditBase,
-        public readonly ?string $currentEditedAt,
-        public readonly string $reason = self::REASON_STALE_BASE,
-        string $message = 'This post changed while you were editing. Review the current published post before saving.',
-    ) {
-        parent::__construct($message);
+    public function __construct(public readonly string $reason)
+    {
+        parent::__construct(match ($reason) {
+            self::REASON_MISSING_BASE => 'Review the current published post before saving your correction.',
+            self::REASON_INVALID_BASE => 'Could not verify which version of this post you edited. Review the current published post before saving.',
+            self::REASON_KEY_MISMATCH => 'This edit could not be confirmed as a repeat of an earlier save. Review the current published post and your correction before saving.',
+            default => 'This post changed while you were editing. Review the current published post before saving.',
+        });
     }
 }

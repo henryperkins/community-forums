@@ -64,7 +64,7 @@ final class AppPendingUploadTest extends TestCase
         $thread = $this->makeThread($board, $author);
         $this->actingAs($author);
         foreach ([['/threads', ['board_id' => $board['id'], 'title' => 'Keep my title']],
-            ['/t/' . $thread['thread_id'] . '/reply', []], ['/posts/' . $thread['post_id'] . '/edit', []]] as [$path, $fields]) {
+            ['/t/' . $thread['thread_id'] . '/reply', []], ['/posts/' . $thread['post_id'] . '/edit', ['edit_base' => $this->editBase($thread['post_id'])]]] as [$path, $fields]) {
             $response = $this->post($path, $fields + ['body' => self::BODY]);
             $this->assertStatus(422, $response);
             self::assertStringContainsString(self::BODY, $response->body());

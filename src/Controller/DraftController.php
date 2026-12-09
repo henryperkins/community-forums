@@ -44,8 +44,12 @@ final class DraftController extends Controller
     public function load(Request $request, array $params): Response
     {
         $user = $this->requireServerDrafts();
-        $draft = $this->repo()->findByContext($user->id(), (string) ($params['key'] ?? ''));
-        return Response::json(['draft' => $draft]);
+        $key = (string) ($params['key'] ?? '');
+        return Response::json([
+            'draft' => $this->repo()->findByContext($user->id(), $key),
+            'user_id' => $user->id(),
+            'context_key' => $key,
+        ]);
     }
 
     /** @param array<string,string> $params */
@@ -102,17 +106,16 @@ final class DraftController extends Controller
 
         if ($request->post('revision') !== null) {
             $contextKey = trim($request->str('context_key'));
-            if ($draftId < 1 || $contextKey === '') {
-                return $this->redirectWithError(
-                    $return !== '' ? $return : '/drafts',
-                    'Reload the page before discarding this draft.',
-                );
+            try {
+                $result = $this->repo()->discardAtRevision($user->id(), $contextKey, max(0, $request->int('revision', 0)), $draftId);
+            } catch (ValidationException) {
+                return $this->redirectWithFlash($return !== '' ? $return : '/drafts', 'Reload the page before discarding this draft.', error: true);
             }
-            $result = $this->repo()->discardAtRevision($user->id(), $contextKey, max(0, $request->int('revision', 0)), $draftId);
             if ($result['status'] === 'conflict') {
-                return $this->redirectWithError(
+                return $this->redirectWithFlash(
                     $return !== '' ? $return : '/drafts',
                     'That draft changed in another tab. Review it before discarding.',
+                    error: true,
                 );
             }
             return $this->redirectWithFlash(

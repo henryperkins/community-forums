@@ -50,7 +50,7 @@ final class AppAdminArchiveTest extends TestCase
         $this->boards()->setArchived((int) $board['id'], true);
 
         $this->actingAs($member);
-        $this->assertStatus(403, $this->post('/posts/' . $opId . '/edit', ['body' => 'Trying to edit after archive.']));
+        $this->assertStatus(403, $this->post('/posts/' . $opId . '/edit', ['edit_base' => $this->editBase($opId), 'body' => 'Trying to edit after archive.']));
         $this->assertStatus(403, $this->post('/posts/' . $opId . '/delete'));
     }
 

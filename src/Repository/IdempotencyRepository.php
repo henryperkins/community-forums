@@ -67,12 +67,12 @@ final class IdempotencyRepository
     }
 
     /** @return array{context:string,result_type:string,result_id:int,request_fingerprint:?string}|null */
-    public function findClaim(int $userId, string $hashedKey): ?array
+    public function findClaim(int $userId, string $hashedKey, bool $forUpdate = false): ?array
     {
         $row = $this->db->fetch(
             'SELECT context, result_type, result_id, request_fingerprint
              FROM submission_idempotency
-             WHERE user_id = ? AND idem_key = ?',
+             WHERE user_id = ? AND idem_key = ?' . ($forUpdate ? ' FOR UPDATE' : ''),
             [$userId, $hashedKey],
         );
         if ($row === null) {

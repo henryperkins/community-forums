@@ -102,7 +102,7 @@ final class AppComposerTest extends TestCase
             'SELECT id FROM posts WHERE thread_id = ? AND is_op = 1',
             [(int) $editThread['thread_id']],
         );
-        $this->post('/posts/' . $editPostId . '/edit', ['body' => $body]);
+        $this->post('/posts/' . $editPostId . '/edit', ['edit_base' => $this->editBase($editPostId), 'body' => $body]);
         $editHtml = (string) $this->db->fetchValue('SELECT body_html FROM posts WHERE id = ?', [$editPostId]);
 
         $this->post('/messages', ['to' => 'allcontextdm', 'body' => $body]);
@@ -172,7 +172,7 @@ final class AppComposerTest extends TestCase
 
         $this->actingAs($author);
 
-        $boardPage = $this->get('/c/composer-surfaces');
+        $boardPage = $this->fixedBoardComposer('composer-surfaces');
         $this->assertStatus(200, $boardPage);
         self::assertStringContainsString('action="/threads"', $boardPage->body());
         self::assertStringContainsString('class="composer-input"', $boardPage->body());
@@ -307,14 +307,14 @@ final class AppComposerTest extends TestCase
         $this->actingAs($user);
 
         $tooLong = str_repeat('y', 20001);                      // > limits.post_body_max (20000) → ValidationException
-        $res = $this->post('/posts/' . $postId . '/edit', ['body' => $tooLong]);
+        $res = $this->post('/posts/' . $postId . '/edit', ['edit_base' => $this->editBase($postId), 'body' => $tooLong]);
 
         // Re-rendered in place (not a PRG redirect to the thread) with the text kept.
         $this->assertStatus(422, $res);
         self::assertStringContainsString('Your post is too long.', $res->body());
         self::assertStringContainsString($tooLong, $res->body(), 'the rejected edit text is preserved in the re-opened edit form');
-        self::assertStringContainsString(
-            'class="post-native-disclosure post-edit" id="post-edit-' . $postId . '" open',
+        self::assertMatchesRegularExpression(
+            '/<details\b[^>]*\bid="post-edit-' . $postId . '"[^>]*\bopen\b/',
             $res->body(),
             'the failing post\'s native edit disclosure is re-opened',
         );
@@ -424,7 +424,7 @@ final class AppComposerTest extends TestCase
         $thread = $this->makeThread($board, $author, 'Bridge meta', 'Opening');
         $this->actingAs($author);
 
-        $boardPage = $this->get('/c/bridge-meta');
+        $boardPage = $this->fixedBoardComposer('bridge-meta');
         self::assertStringContainsString('data-composer-context="new_thread"', $boardPage->body());
         self::assertStringContainsString('data-composer-target-id="' . (int) $board['id'] . '"', $boardPage->body());
 

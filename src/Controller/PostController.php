@@ -14,9 +14,11 @@ use App\Core\ValidationException;
 use App\Domain\User;
 use App\Repository\BoardMemberRepository;
 use App\Repository\BoardRepository;
+use App\Repository\IdempotencyRepository;
 use App\Repository\PostRepository;
 use App\Repository\ServerDraftRepository;
 use App\Repository\ThreadRepository;
+use App\Repository\UserRepository;
 use App\Security\AuthorityGate;
 use App\Security\BoardPolicy;
 use App\Security\Cap;
@@ -27,6 +29,7 @@ use App\Service\PostingService;
 use App\Service\PreferenceService;
 use App\Service\ThreadReadService;
 use App\Support\ComposerDraft;
+use App\Support\SubmissionFingerprint;
 use App\Support\TagFilter;
 
 /**
@@ -68,6 +71,9 @@ final class PostController extends Controller
         $this->container->get(WriteGate::class)->assertCanWrite($user);
 
         $input = $request->allInput();
+        if ($request->post('origin') === 'board') {
+            return $this->view('compose', $this->composeViewModel($user, $request, ['board_id' => 'This topic has a fixed board.'], $input), 422);
+        }
         $switchSlug = trim($request->str('switch_board'));
         if ($switchSlug !== '') {
             unset($input['board_id']);
@@ -98,14 +104,29 @@ final class PostController extends Controller
         $this->container->get(\App\Service\RateLimitService::class)->enforce('post', $request, $user);
         $posting = $this->container->get(PostingService::class);
 
+        $input = $request->allInput();
+        if ($request->post('origin') === 'board') {
+            $this->container->get(WriteGate::class)->assertCanWrite($user);
+            $fixed = $this->composeViewModel($user, $request, [], $input);
+            if ((string) $fixed['selected_board'] !== (string) ($input['board_id'] ?? '')) {
+                $fixed['errors']['board_id'] = 'Review the board for this topic before submitting.';
+                return $this->view('compose', $fixed, 422);
+            }
+            if ($fixed['cross_board_draft'] !== null && $fixed['compose_submission_key_claimed'] === false) {
+                return $this->view('compose', $fixed, 409);
+            }
+        }
         try {
-            $result = $posting->createThread($user, $request->allInput() + ['ip' => $request->ip()]);
+            $result = $posting->createThread($user, $input + ['ip' => $request->ip()]);
         } catch (ValidationException $e) {
             return $this->view('compose', $this->composeViewModel($user, $request, $e->errors, $e->old), 422);
         }
 
-        $this->discardServerDraftFor($user, $request->path(), $result['request_fingerprint'] ?? null);
-        $this->awardBadges($user->id());
+        $duplicate = !empty($result['duplicate']);
+        $this->discardServerDraftFor($user, $request->path(), $result['request_fingerprint'], $duplicate);
+        if (!$duplicate) {
+            $this->awardBadges($user->id());
+        }
 
         // A held thread is not yet visible; send the author back to the board with
         // a clear status rather than to an empty (pending) thread page (P3-05).
@@ -159,8 +180,11 @@ final class PostController extends Controller
             ])->withStatus(422);
         }
 
-        $this->discardServerDraftFor($user, $request->path(), $replyResult['request_fingerprint'] ?? null);
-        $this->awardBadges($user->id());
+        $duplicate = !empty($replyResult['duplicate']);
+        $this->discardServerDraftFor($user, $request->path(), $replyResult['request_fingerprint'], $duplicate);
+        if (!$duplicate) {
+            $this->awardBadges($user->id());
+        }
 
         $thread = $this->container->get(ThreadRepository::class)->find($threadId);
         $slug = $thread !== null ? $thread['slug'] : '';
@@ -192,51 +216,62 @@ final class PostController extends Controller
         try {
             $post = $posting->editOwnPost($user, $postId, $request->allInput());
         } catch (EditConflictException $e) {
-            // D5: re-verify current thread readability before displaying any
-            // comparison content (404 with zero leakage if access was withdrawn).
-            $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $e->threadId);
+            [$current, $thread] = $this->readableEditTarget($user, $postId);
+            $proposed = (string) $request->post('body', '');
+            $base = SubmissionFingerprint::editBase($postId, (string) $current['body']);
             return (new ThreadController($this->container))->renderThread($request, $thread, [
                 'edit_post_id' => $postId,
-                'edit_old' => $e->proposedBody,
-                'edit_error' => '',
-                'edit_base' => $e->currentEditBase,
+                'edit_old' => $proposed,
+                'edit_base' => $base,
                 'edit_conflict' => [
-                    'post_id' => $e->postId,
+                    'post_id' => $postId,
                     'reason' => $e->reason,
                     'message' => $e->getMessage(),
-                    'proposed_body' => $e->proposedBody,
-                    'current_body' => $e->currentBody,
-                    'current_body_html' => $e->currentBodyHtml,
-                    'current_edit_base' => $e->currentEditBase,
-                    'current_edited_at' => $e->currentEditedAt,
+                    'proposed_body' => $proposed,
+                    'current_body' => $current['body'],
+                    'current_body_html' => $current['body_html'],
+                    'current_edit_base' => $base,
+                    'current_edited_at' => $current['edited_at'],
                 ],
             ])->withStatus(409);
         } catch (ValidationException $e) {
-            $post = $this->container->get(PostRepository::class)->findWithContext($postId);
-            if ($post === null) {
-                throw new NotFoundException('Post not found.');
-            }
-            // Re-render the thread (on the page containing the post) with this
-            // post's edit form re-opened and the rejected text + error + ORIGINAL
-            // edit_base preserved, through the shared read gate (spec §1 / C04 / D5).
-            $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, (int) $post['thread_id']);
+            [, $thread] = $this->readableEditTarget($user, $postId);
             return (new ThreadController($this->container))->renderThread($request, $thread, [
                 'edit_post_id' => $postId,
                 'edit_old' => (string) $request->post('body', ''),
                 'edit_error' => $e->first(),
-                'edit_base' => is_string($e->old['edit_base'] ?? null)
-                    ? $e->old['edit_base']
-                    : (string) $request->post('edit_base', ''),
+                'edit_base' => $e->old['edit_base'] ?? '',
             ])->withStatus(422);
         }
 
-        // D5: verify readability on the current thread before redirecting.
-        $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, (int) $post['thread_id']);
+        [, $thread] = $this->readableEditTarget($user, $postId);
+        $key = IdempotencyRepository::normalizeRawKey($request->post('idempotency_key'));
+        if ($key !== null) {
+            $this->session()->completeComposerSubmission($request->path(), $key, $post['request_fingerprint']);
+        }
         $location = $this->postLocation((int) $thread['id'], (string) $thread['slug'], $postId);
         if (!empty($post['edit_replayed'])) {
             return $this->redirectWithFlash($location, 'This correction was accepted earlier.', 'post-feedback-' . $postId);
         }
         return $this->redirect($location);
+    }
+
+    /** Resolve the post's current location before returning comparison text or a permalink. */
+    private function readableEditTarget(User $user, int $postId): array
+    {
+        $post = $this->container->get(PostRepository::class)->find($postId);
+        if ($post === null || !empty($post['is_deleted'])) {
+            throw new NotFoundException('Post not found.');
+        }
+        $actor = $this->container->get(UserRepository::class)->findEntity($user->id());
+        $thread = $this->container->get(ThreadRepository::class)->findWithBoard((int) $post['thread_id']);
+        if ($actor === null || $thread === null) {
+            throw new NotFoundException('Post not found.');
+        }
+        $this->container->get(ThreadReadService::class)->assertReadableRows($actor, $thread, [
+            'id' => (int) $thread['board_id'], 'visibility' => $thread['board_visibility'],
+        ], lockAccess: true);
+        return [$post, $thread];
     }
 
     /** @param array<string,string> $params */
@@ -391,7 +426,8 @@ final class PostController extends Controller
         $fixedBoard = !$switchingBoard && !$resuming && $originMarker === 'board';
 
         if ($fixedBoard) {
-            $selected = $this->resolveFixedComposeBoard($boards, $requested, $preferSlug);
+            $fixedId = $request->post('origin_board_id');
+            $selected = $this->resolveFixedComposeBoard($boards, $fixedId ?? $requested, $fixedId === null && $preferSlug);
         } else {
             $selected = $this->resolveComposeBoard($boards, $requested, $preferSlug);
         }
@@ -422,17 +458,24 @@ final class PostController extends Controller
         // a different board (C03). Never prefill A's draft into B, and never
         // claim to have inspected device-only local storage.
         $crossBoardDraft = null;
-        if ($fixedBoard && !$request->isPost()
+        if ($fixedBoard
             && $this->container->get(FeatureFlags::class)->enabled('server_drafts')) {
             $crossBoardDraft = $this->findCrossBoardServerDraft($user, $boards, (int) $selected['id']);
         }
 
+        // Carry the native form identity through field correction and board switches.
+        // An already claimed identity can only acknowledge the original request.
+        $keyRepo = $this->container->get(IdempotencyRepository::class);
+        $key = IdempotencyRepository::normalizeRawKey($request->post('idempotency_key'));
+        $claimed = $key !== null && $keyRepo->findClaim($user->id(), $keyRepo->hash($key)) !== null;
         $tags = $this->composerTags($request, $old);
         $viewModel = [
             'errors' => $errors,
             'old' => $old,
             'composer_tags' => $tags,
             'compose_tag_query' => $tags['query'] ?? [],
+            'compose_submission_key' => $claimed ? null : $key,
+            'compose_submission_key_claimed' => $claimed,
             'boards' => $boards,
             'compose_boards' => $fixedBoard ? null : $boards,
             'compose_return' => $composeReturn,
@@ -581,7 +624,7 @@ final class PostController extends Controller
         }
         $values = ComposerDraft::values($draft);
         $savedBoardId = isset($values['board_id']) && is_string($values['board_id']) ? trim($values['board_id']) : '';
-        if ($savedBoardId === '' || (int) $savedBoardId === $currentBoardId) {
+        if ($savedBoardId !== '' && (int) $savedBoardId === $currentBoardId) {
             return null;
         }
         $hasContent = trim((string) ($values['body'] ?? '')) !== ''
@@ -598,7 +641,7 @@ final class PostController extends Controller
                 break;
             }
         }
-        $eligible = $savedBoard !== null && !empty($savedBoard['can_post']);
+        $eligible = $savedBoardId === '' || ($savedBoard !== null && !empty($savedBoard['can_post']));
         return [
             'id' => (int) $draft['id'],
             'revision' => (int) $draft['revision'],
@@ -607,8 +650,8 @@ final class PostController extends Controller
             'board_slug' => $savedBoard !== null ? (string) $savedBoard['slug'] : null,
             'eligible' => $eligible,
             'resume_url' => $eligible ? '/compose?draft=' . (int) $draft['id'] : null,
-            'title' => trim((string) ($values['title'] ?? '')),
-            'snippet' => mb_strimwidth(trim((string) ($values['body'] ?? '')), 0, 140, '…'),
+            'title' => $eligible ? trim((string) ($values['title'] ?? '')) : '',
+            'snippet' => $eligible ? mb_strimwidth(trim((string) ($values['body'] ?? '')), 0, 140, '…') : '',
         ];
     }
 

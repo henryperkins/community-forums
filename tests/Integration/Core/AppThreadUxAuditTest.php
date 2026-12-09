@@ -84,7 +84,7 @@ final class AppThreadUxAuditTest extends TestCase
         $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
         $action = '/posts/' . $opId . '/edit';
         $this->assertDontSeeText($this->get($topic), 'action="' . $action . '"');
-        $denied = $this->post($action, ['body' => 'Preserve these edits.']);
+        $denied = $this->post($action, ['body' => 'Preserve these edits.', 'edit_base' => $this->editBase($opId)]);
         $this->assertStatus(422, $denied);
         $this->assertSeeText($denied, 'Preserve these edits.');
         $this->assertSeeText($denied, 'The edit window for this board (15 minutes) has closed.');
@@ -254,10 +254,10 @@ final class AppThreadUxAuditTest extends TestCase
         self::assertSame($initialSource, (int) $this->db->fetchValue('SELECT parent_post_id FROM posts WHERE id = ?', [$replyId]));
 
         $replacement = "> [Quoted from me](/posts/$replyId)\n\n> [Quoted from author](/posts/$newSource)\n>\n> Another source.";
-        $this->assertRedirect($this->post($path, ['body' => $replacement]));
+        $this->assertRedirect($this->post($path, ['edit_base' => $this->editBase($replyId), 'body' => $replacement]));
         self::assertSame($newSource, (int) $this->db->fetchValue('SELECT parent_post_id FROM posts WHERE id = ?', [$replyId]));
 
-        $this->assertRedirect($this->post($path, ['body' => 'The quote was removed.']));
+        $this->assertRedirect($this->post($path, ['edit_base' => $this->editBase($replyId), 'body' => 'The quote was removed.']));
         self::assertSame('The quote was removed.', $this->db->fetchValue('SELECT body FROM posts WHERE id = ?', [$replyId]));
         self::assertNull($this->db->fetchValue('SELECT parent_post_id FROM posts WHERE id = ?', [$replyId]));
     }
@@ -289,9 +289,7 @@ final class AppThreadUxAuditTest extends TestCase
         $this->makeBoard($this->makeCategory(), ['slug' => 'general', 'name' => 'General']);
         $this->actingAs($this->makeUser(['username' => 'composer']));
 
-        $page = $this->get('/c/general');
-
-        $this->assertStatus(200, $page);
+        $page = $this->fixedBoardComposer('general');
         $this->assertSeeText($page, 'name="idempotency_key"');
     }
 

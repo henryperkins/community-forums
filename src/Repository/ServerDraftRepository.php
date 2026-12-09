@@ -163,8 +163,10 @@ final class ServerDraftRepository
     {
         $draft = $this->findByContext($userId, $this->normalizeContextKey($contextKey));
         if ($draft === null || !\App\Support\ComposerDraft::matchesSubmission($draft, $input ?? [])) { return; }
+        $storedBody = (string) $draft['body'];
+        if (\App\Support\SubmissionFingerprint::normalizeText($storedBody) !== \App\Support\SubmissionFingerprint::normalizeText($body)) { return; }
         $sql = 'DELETE FROM server_drafts WHERE user_id = ? AND context_key = ? AND BINARY body = BINARY ? AND revision = ? AND id = ?';
-        $params = [$userId, $contextKey, $body, (int) $draft['revision'], (int) $draft['id']];
+        $params = [$userId, $contextKey, $storedBody, (int) $draft['revision'], (int) $draft['id']];
         // Versioned drafts without a title field use title as a list label
         // (for example "New direct message"). A hidden, empty group-title
         // input must not prevent completion of that otherwise exact copy.

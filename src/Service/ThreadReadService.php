@@ -54,7 +54,7 @@ final class ThreadReadService
      * @param array<string,mixed> $board
      * @return array<string,mixed>
      */
-    public function assertReadableRows(?User $user, array $thread, array $board): array
+    public function assertReadableRows(?User $user, array $thread, array $board, bool $lockAccess = false): array
     {
         if ((int) ($thread['is_deleted'] ?? 0) === 1) {
             throw new NotFoundException('Thread not found.');
@@ -63,13 +63,14 @@ final class ThreadReadService
         if ($boardId <= 0 || (int) ($thread['board_id'] ?? 0) !== $boardId) {
             throw new NotFoundException('Thread not found.');
         }
-        $isMember = $user !== null && $this->members->isMember($boardId, $user->id());
+        $isMember = ($board['visibility'] ?? 'private') === 'private' && $user !== null
+            && $this->members->isMember($boardId, $user->id(), $lockAccess);
         // Spec §1 decision: board-moderator ASSIGNMENT counts as readable in
         // moderation flows — a non-member moderator of a private board must be
         // able to see their own 422 re-render. BoardPolicy stays pure; the
         // assignment is resolved here and passed nowhere else.
         $readable = $this->policy->canRead(['visibility' => (string) ($board['visibility'] ?? 'private')], $user, $isMember)
-            || ($user !== null && $this->authority->isAssigned($user, $boardId));
+            || ($user !== null && $this->authority->isAssigned($user, $boardId, $lockAccess));
         if (!$readable) {
             throw new NotFoundException('Thread not found.');
         }

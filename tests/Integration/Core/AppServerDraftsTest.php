@@ -164,6 +164,25 @@ final class AppServerDraftsTest extends TestCase
         self::assertSame('Draft context is invalid.', $payload['messages']['context_key']);
     }
 
+
+    public function test_draft_load_identifies_the_current_session_owner_and_request_context_even_when_empty(): void
+    {
+        $first = $this->makeUser();
+        $second = $this->makeUser();
+        $context = '~2Fthreads';
+        $this->actingAs($first);
+        $known = json_decode($this->post('/api/drafts/' . $context, ['body' => 'Account one only'])->body(), true, flags: JSON_THROW_ON_ERROR)['draft'];
+        $loaded = json_decode($this->get('/api/drafts/' . $context)->body(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame((int) $first['id'], $loaded['user_id']);
+        self::assertSame($context, $loaded['context_key']);
+        self::assertSame($known['id'], $loaded['draft']['id']);
+        $this->actingAs($second);
+        $empty = $this->get('/api/drafts/' . $context);
+        $this->assertStatus(200, $empty);
+        self::assertSame(['draft' => null, 'user_id' => (int) $second['id'], 'context_key' => $context], json_decode($empty->body(), true, flags: JSON_THROW_ON_ERROR));
+        $this->assertDontSeeText($empty, 'Account one only');
+    }
+
     public function test_drafts_page_lists_and_discards_server_drafts_without_js(): void
     {
         $this->setFlags(['server_drafts' => true]);
