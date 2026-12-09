@@ -56,7 +56,7 @@ test.describe('D1 · delete asks first', () => {
 
     await more.click();
     await confirm.locator(':scope > summary').click();
-    await expect(confirm.locator('.post-delete-question')).toHaveText('Delete this reply? You can’t undo this.');
+    await expect(confirm.locator('.post-delete-question')).toHaveText('Delete this reply? A moderator with permission can restore it.');
     await expect(confirm.getByRole('button', { name: 'Delete reply' })).toBeVisible();
     await expect(confirm.getByRole('button', { name: 'Keep it' })).toBeVisible();
     await shot(page, info, 'd1-delete-confirmation');
@@ -94,7 +94,7 @@ test.describe('D1 · delete asks first', () => {
     await expect(post.getByRole('button', { name: 'Keep it' })).toBeHidden();
     await submit.click();
     await expect(page).toHaveURL(new RegExp(`${safety.ledger}\\?page=3#post-delete-feedback$`));
-    await expect(page.locator('#post-delete-feedback')).toHaveText('Reply deleted.');
+    await expect(page.locator('#post-delete-feedback')).toHaveText('Reply deleted. A moderator with permission can restore it.');
     await expect(page.locator(`#p${target}`)).toHaveCount(0);
     await context.close();
   });
@@ -145,7 +145,7 @@ test.describe('D8 · deleting keeps your place', () => {
 
     await expect(page).toHaveURL(new RegExp(`${safety.ledger}\\?page=3#post-delete-feedback$`));
     const feedback = page.locator('#post-delete-feedback');
-    await expect(feedback).toHaveText('Reply deleted.');
+    await expect(feedback).toHaveText('Reply deleted. A moderator with permission can restore it.');
     await expect(feedback).toBeFocused();
     await expect(page.locator(`#p${target}`)).toHaveCount(0);
     // It stands where the reply stood: directly before the post that followed it.
@@ -156,6 +156,43 @@ test.describe('D8 · deleting keeps your place', () => {
     await shot(page, info, 'd8-after-delete');
   });
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`Moderator Remove with JavaScript ${javaScriptEnabled ? 'on' : 'off'}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('Remove and Restore stay on page 3', async ({ page }, info) => {
+      await signIn(page, 'admin');
+      const target = safety.elladan_posts[1];
+      await page.goto(`${safety.ledger}?page=3#p${target}`, { waitUntil: 'domcontentloaded' });
+      const post = page.locator(`#p${target}`);
+      const removal = post.locator(`#post-remove-${target}`);
+      if (javaScriptEnabled) {
+        await post.getByLabel('More post actions').click();
+        await post.getByRole('button', { name: 'Remove post' }).click();
+      } else {
+        await removal.locator(':scope > summary').click();
+      }
+      await expect(removal.getByText('You can restore it.')).toBeVisible();
+      await removal.getByLabel('Reason for removal (required)').fill('Temporary removal for review');
+      await removal.getByRole('button', { name: 'Remove post' }).click();
+      await expect(page).toHaveURL(`${safety.ledger}?page=3#post-feedback-${target}`);
+
+      const feedback = post.getByRole('status');
+      await expect(feedback).toHaveText('Reply removed. You can restore it.');
+      await expect(feedback).toBeFocused();
+      await expect(post.getByText('Removed by a moderator')).toBeVisible();
+      const restore = post.getByRole('button', { name: `Restore reply #p${target}` });
+      await expect(restore).toBeVisible();
+      await shot(page, info, `moderator-remove-${javaScriptEnabled ? 'enhanced' : 'native'}`);
+
+      await restore.click();
+      await expect(page).toHaveURL(`${safety.ledger}?page=3#p${target}`);
+      await expect(post.getByText('Ledger note 46 from Elladan', { exact: false })).toBeVisible();
+      await expect(post.getByText('Removed by a moderator')).toHaveCount(0);
+    });
+  });
+}
 
 function replyEditor(form: Locator, rich: boolean): Locator {
   return rich ? form.locator('.wysiwyg-composer .ProseMirror') : form.locator('textarea[name="body"]');

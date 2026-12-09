@@ -89,15 +89,16 @@ final class AppDeletedPostStubTest extends TestCase
         self::assertStringNotContainsString('Removed by a moderator', $res->body());
     }
 
-    public function test_restore_from_later_stub_page_redirects_back_to_that_page(): void
+    public function test_remove_and_restore_stay_on_the_same_page_of_the_staff_stream(): void
     {
         $admin = $this->makeAdmin(['username' => 'stubpageradmin']);
         (new UserPreferenceRepository($this->db))->merge((int) $admin['id'], ['posts_per_page' => 10]);
         $board = $this->makeBoard($this->makeCategory('Stub Paging'), ['slug' => 'stub-paging']);
         $author = $this->makeUser(['username' => 'stubpagerauthor']);
         $thread = $this->makeThread($board, $author, 'Stub paging topic', 'Opening body.');
+        $earlier = [];
         for ($i = 1; $i <= 9; $i++) {
-            $this->posting()->reply(
+            $earlier[] = $this->posting()->reply(
                 $this->userEntity($author),
                 $thread['thread_id'],
                 ['body' => 'Earlier reply ' . $i . '.'],
@@ -110,13 +111,72 @@ final class AppDeletedPostStubTest extends TestCase
         );
 
         $this->actingAs($admin);
-        $this->post('/posts/' . $target . '/delete', ['reason' => 'temporary removal']);
-        $page = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'], ['page' => '2']);
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $feedback = '#post-feedback-' . $target;
+        $this->post('/posts/' . $earlier[0] . '/delete', ['reason' => 'earlier removal']);
+
+        $invalid = $this->post('/posts/' . $target . '/delete', ['reason' => ' ']);
+        $this->assertRedirect($invalid, $topic . '?page=2' . $feedback);
+        $this->assertSeeText($this->get($topic, ['page' => '2']), 'A reason is required to delete a post.');
+        self::assertSame(0, (int) $this->posts()->find($target)['is_deleted']);
+
+        $removal = $this->post('/posts/' . $target . '/delete', ['reason' => 'temporary removal']);
+        $this->assertRedirect($removal, $topic . '?page=2' . $feedback);
+        $page = $this->get($topic, ['page' => '2']);
         $this->assertStatus(200, $page);
+        $this->assertSeeText($page, 'Reply removed. You can restore it.');
+        $this->assertSeeText($page, 'Removed by a moderator');
+        $this->assertSeeText($page, '/mod/p/' . $target . '/restore');
 
         $response = $this->post('/mod/p/' . $target . '/restore');
 
         $this->assertRedirectContains($response, '?page=2#p' . $target);
         self::assertSame(0, (int) $this->posts()->find($target)['is_deleted']);
+    }
+
+    public function test_a_moderator_deleting_their_own_reply_sees_an_author_deletion_they_can_restore(): void
+    {
+        $this->makeAdmin();
+        $board = $this->makeBoard($this->makeCategory('Author deletion'));
+        $author = $this->makeUser(['username' => 'stubownermod']);
+        (new BoardModeratorRepository($this->db))->assign((int) $board['id'], (int) $author['id']);
+        $thread = $this->makeThread($board, $author, 'A reply by a moderator', 'Opening body.');
+        $reply = $this->posting()->reply($this->userEntity($author), $thread['thread_id'], ['body' => 'Author-deleted reply body.']);
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+
+        $this->actingAs($author);
+        self::assertMatchesRegularExpression(
+            '~Delete this reply\?</strong>\s*You can restore it\.~',
+            $this->get($topic)->body(),
+        );
+        $deletion = $this->post('/posts/' . $reply . '/delete', ['confirm' => '1']);
+        $this->assertRedirect($deletion, $topic . '#post-feedback-' . $reply);
+        $page = $this->get($topic);
+        $this->assertSeeText($page, 'Reply deleted. You can restore it.');
+        $this->assertSeeText($page, 'Deleted by the author');
+        $this->assertDontSeeText($page, 'Removed by a moderator');
+        $this->assertSeeText($page, '/mod/p/' . $reply . '/restore');
+
+        $reader = $this->makeUser(['username' => 'stubordinaryreader']);
+        $this->actingAs($reader);
+        $hidden = $this->get($topic);
+        $this->assertDontSeeText($hidden, 'Deleted by the author');
+        $this->assertDontSeeText($hidden, 'Author-deleted reply body.');
+        $this->assertStatus(403, $this->post('/mod/p/' . $reply . '/restore'));
+
+        $this->actingAs($author);
+        $this->post('/mod/p/' . $reply . '/restore');
+        self::assertSame(0, (int) $this->posts()->find($reply)['is_deleted']);
+    }
+
+    public function test_archived_board_stub_explains_when_the_reply_can_be_restored(): void
+    {
+        $seed = $this->seedDeletedReply();
+        $this->db->run('UPDATE boards SET is_archived = 1 WHERE id = ?', [(int) $seed['board']['id']]);
+
+        $page = $this->get('/t/' . $seed['thread']['thread_id'] . '-' . $seed['thread']['slug']);
+        $this->assertSeeText($page, 'This reply can be restored after the board is unarchived.');
+        $this->assertDontSeeText($page, '/mod/p/' . $seed['reply'] . '/restore');
+        $this->assertStatus(403, $this->post('/mod/p/' . $seed['reply'] . '/restore'));
     }
 }

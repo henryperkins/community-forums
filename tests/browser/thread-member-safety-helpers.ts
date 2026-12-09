@@ -52,9 +52,9 @@ $settings->set('features', $features);
   execFileSync('php', ['-r', php], { cwd: repoRoot, env: { ...process.env, DB_DATABASE: database } });
 }
 
-export async function signIn(page: Page): Promise<void> {
+export async function signIn(page: Page, username = 'elladan'): Promise<void> {
   await page.goto('/login');
-  await page.fill('input[name="email"]', 'elladan@retro.test');
+  await page.fill('input[name="email"]', `${username}@retro.test`);
   await page.fill('input[name="password"]', 'password123');
   await page.click('button[type="submit"]');
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
@@ -64,6 +64,5 @@ export async function shot(page: Page, info: TestInfo, name: string): Promise<vo
   const scheme = process.env.RB_COLOR_SCHEME === 'dark' ? 'dark' : 'light';
   const dir = path.join(OUT, `${info.project.name}-${scheme}`);
   fs.mkdirSync(dir, { recursive: true });
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running')).catch(() => undefined);
-  await page.screenshot({ path: path.join(dir, `${name}.png`) });
+  await page.screenshot({ path: path.join(dir, `${name}.png`), animations: 'disabled' });
 }

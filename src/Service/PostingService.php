@@ -490,7 +490,7 @@ final class PostingService
 
     /**
      * Owner self-delete (no audit log — that is the moderation path). Returns
-     * the post row for the controller's redirect.
+     * the post row with the result of the guarded reply delete or topic retraction.
      *
      * $confirmed is the member's explicit second step (WCAG 2.2 SC 3.3.4): the
      * post menu's Delete opens a confirmation whose submit carries it. Without
@@ -558,7 +558,7 @@ final class PostingService
             }
         }
 
-        return $post;
+        return $post + ['did_delete_reply' => $deleted];
     }
 
     /**

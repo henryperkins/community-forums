@@ -187,7 +187,8 @@ final class PostController extends Controller
 
         if ($user->owns((int) $post['user_id'])) {
             $threadId = (int) $post['thread_id'];
-            $includeDeleted = in_array(true, $this->postModerationPermissions($user, (int) $post['board_id']), true);
+            $permissions = $this->postModerationPermissions($user, (int) $post['board_id']);
+            $includeDeleted = $permissions['delete'] || $permissions['restore'];
             $posts = $this->container->get(PostRepository::class);
             $perPage = $this->container->get(PreferenceService::class)->postsPerPage($user->id());
             // Where the reply stands before it goes: its page, and the post that
@@ -208,6 +209,11 @@ final class PostController extends Controller
             if (!empty($result['topic_retracted'])) {
                 return $this->redirectWithFlash('/c/' . $post['board_slug'], 'Your topic was deleted.');
             }
+            $action = $result['did_delete_reply'] ? 'Reply deleted.' : 'This reply is already hidden.';
+            $notice = $action . ' ' . ModerationService::replyRestoreNotice($permissions['restore']);
+            if ($includeDeleted && (int) $post['is_pending'] === 0) {
+                return $this->redirectToStaffPost($post, $notice);
+            }
             // Back to the page that held the reply — or the last page, when it
             // was the only post on a page that no longer exists — with the
             // feedback standing where the reply was (D8).
@@ -215,7 +221,7 @@ final class PostController extends Controller
             $page = min($page, $pages);
             return $this->redirectWithFlash(
                 $threadUrl . ($page > 1 ? '?page=' . $page : '') . '#post-delete-feedback',
-                'Reply deleted.',
+                $notice,
                 $next !== null ? 'post-gap-' . $next : 'post-gap-end',
             );
         }
@@ -223,19 +229,43 @@ final class PostController extends Controller
         $moderation = $this->container->get(ModerationService::class);
         if ($moderation->canModerate($user, (int) $post['board_id'])) {
             try {
-                $moderation->deletePost($user, $postId, $request->str('reason'));
+                $post = $moderation->deletePost($user, $postId, $request->str('reason'));
             } catch (ValidationException $e) {
-                return $this->redirectWithFlash($threadUrl . '#p' . $postId, $e->first());
+                return $this->redirectToStaffPost($post, $e->first(), error: true);
             }
             // Removing the opening post removes the whole topic — the thread is
             // gone, so send the moderator back to the board, not to a dead URL.
             if ((int) $post['is_op'] === 1) {
                 return $this->redirectWithFlash('/c/' . $post['board_slug'], 'Topic removed.');
             }
-            return $this->redirectWithFlash($threadUrl, 'Post removed.');
+            $notice = $post['did_delete_reply'] ? 'Reply removed.' : 'This reply is already hidden.';
+            if ((int) $post['is_pending'] === 0) {
+                $canRestore = $moderation->canModerate($user, (int) $post['board_id'], Cap::POST_RESTORE);
+                $notice .= ' ' . ModerationService::replyRestoreNotice($canRestore);
+            }
+            return $this->redirectToStaffPost($post, $notice);
         }
 
         throw new ForbiddenException('You can only delete your own posts.');
+    }
+
+    /** @param array<string,mixed> $post post row from findWithContext */
+    private function redirectToStaffPost(array $post, string $notice, bool $error = false): Response
+    {
+        // Approval-held replies have no place in the thread's staff stream.
+        if ((int) $post['is_pending'] === 1) {
+            return $this->redirectWithFlash($this->threadUrl($post), $notice, error: $error);
+        }
+        $postId = (int) $post['id'];
+        $feedback = 'post-feedback-' . $postId;
+        $location = $this->postLocation(
+            (int) $post['thread_id'],
+            (string) $post['thread_slug'],
+            $postId,
+            includeDeleted: true,
+            anchor: $feedback,
+        );
+        return $this->redirectWithFlash($location, $notice, $feedback, $error);
     }
 
     /** @param array<string,mixed> $post post row from findWithContext */
