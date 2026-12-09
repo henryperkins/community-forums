@@ -134,9 +134,12 @@ final class ThreadController extends Controller
             && $request->query('page') === null
             && $firstUnread !== null
         ) {
+            // The divider above the first unread reply is the target, not the
+            // reply: html's scroll padding then sets the divider (and Catch me up
+            // after it) clear of the sticky bar instead of under it.
             return $this->redirect(
                 '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
-                . '?' . http_build_query(['page' => $firstUnread['page']] + $origin) . '#p' . $firstUnread['post_id'],
+                . '?' . http_build_query(['page' => $firstUnread['page']] + $origin) . '#first-unread',
             );
         }
 

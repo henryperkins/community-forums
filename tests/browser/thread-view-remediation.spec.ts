@@ -284,12 +284,17 @@ test.describe('desktop', () => {
     await page.goto(topicPath);
 
     const order = await regionOrder(page);
-    expect(order[0]).toBe('catch-up');
-    expect(order[1]).toBe('post:op');
-    expect(order[2]).toBe('poll-card');
-    expect(order[3]).toBe('thread-memory-slot');
-    expect(order[4]).toBe('post');
+    expect(order[0]).toBe('post:op');
+    expect(order[1]).toBe('poll-card');
+    expect(order[2]).toBe('thread-memory-slot');
+    expect(order[3]).toBe('post');
     expect(order[order.length - 1]).toBe('thread-related');
+    // Catch me up no longer leads the stream: it stands at the unread divider,
+    // right before the first unread reply (thread-view audit D5).
+    const strip = order.indexOf('catch-up');
+    expect(strip).toBeGreaterThan(3);
+    expect(order[strip + 1]).toBe('post');
+    await expect(page.locator('.first-unread-divider + .catch-up + article[data-post]')).toHaveAttribute('data-first-unread', '1');
   });
 
   /**

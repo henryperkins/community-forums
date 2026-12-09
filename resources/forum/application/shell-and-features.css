@@ -11709,6 +11709,9 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     background: var(--surface-raised);
     box-shadow: var(--shadow-xs);
 }
+/* At the unread divider (thread-view audit D5) the strip is followed by a post
+   whose resting toolbar rises 13px above the post's edge; keep it off the strip. */
+.first-unread-divider + .catch-up { margin-block-end: var(--space-4); }
 .catch-up-summary {
     display: flex;
     align-items: center;

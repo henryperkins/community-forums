@@ -21,9 +21,13 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
 <?php // The boundary states how much is on the far side of it
       // (ThreadView.dc.html:231 `unreadLabel`). "First unread" alone names the rule
       // without answering the question a reader crossing it is holding. ?>
+<?php // `?unread=1` lands on the divider itself (#first-unread), and Catch me up
+      // stands right after it, so a returning reader meets the summary written
+      // for them where the new replies begin (thread-view audit D5). ?>
 <?php if (!empty($p['is_first_unread'])): ?>
     <?php $unreadCount = (int) ($unread_count ?? 0); ?>
-    <div class="first-unread-divider" data-first-unread-boundary role="separator"><span class="first-unread-dot" aria-hidden="true"></span><span>New since you last read<?= $unreadCount > 0 ? ' · ' . $unreadCount . ($unreadCount === 1 ? ' reply' : ' replies') : '' ?></span></div>
+    <div class="first-unread-divider" id="first-unread" data-first-unread-boundary role="separator"><span class="first-unread-dot" aria-hidden="true"></span><span>New since you last read<?= $unreadCount > 0 ? ' · ' . $unreadCount . ($unreadCount === 1 ? ' reply' : ' replies') : '' ?></span></div>
+    <?php if (!empty($since_last_read_context)): ?><?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context]) ?><?php endif; ?>
 <?php endif; ?>
 <article class="post<?= $accepted ? ' post-accepted' : '' ?><?= (int) $p['is_op'] === 1 ? ' post-op' : '' ?><?= $grouped ? ' post-grouped' : '' ?>" id="p<?= (int) $p['id'] ?>" data-post data-quote-url="/posts/<?= (int) $p['id'] ?>" data-quote-author="<?= $e($a['label']) ?>"<?= !empty($p['is_first_unread']) ? ' data-first-unread="1"' : '' ?>>
     <?php if ($show_avatars ?? true): ?>

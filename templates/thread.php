@@ -228,9 +228,14 @@ $this->start('subheader_leading');
     }
     ?>
 
-    <?php // Catch me up leads the stream — it is the answer to the question a
-          // returning reader arrives with, and it costs one line until asked. ?>
-    <?php if (!empty($since_last_read_context)): ?>
+    <?php // Catch me up answers the question a returning reader arrives with, and
+          // it costs one line until asked. When the first unread reply is on this
+          // page it stands at the "New since you last read" divider, where
+          // `?unread=1` lands (partials/post, thread-view audit D5); otherwise it
+          // leads the stream and its links name the pages that hold the replies. ?>
+    <?php $catchUpAtDivider = false; ?>
+    <?php foreach ($posts as $candidate) { if (!empty($candidate['is_first_unread']) && (int) ($candidate['is_deleted'] ?? 0) === 0) { $catchUpAtDivider = true; break; } } ?>
+    <?php if (!empty($since_last_read_context) && !$catchUpAtDivider): ?>
         <?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context]) ?>
     <?php endif; ?>
 
@@ -314,6 +319,7 @@ $this->start('subheader_leading');
                     'wiki_edit_reason' => $wiki_edit_reason ?? '',
                     'wiki_edit_error' => $wiki_edit_error ?? '',
                     'unread_count' => (int) ($since_last_read_context['post_count'] ?? 0),
+                    'since_last_read_context' => $catchUpAtDivider ? ($since_last_read_context ?? null) : null,
                 ]) ?>
                 <?php if ((int) $p['is_op'] === 1): ?><?= $afterOpeningPost ?><?php $afterOpeningPost = ''; endif; ?>
             <?php endforeach; ?>

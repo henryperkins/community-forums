@@ -62,7 +62,8 @@ final class AppThreadViewStudyTest extends TestCase
         $this->assertRedirect($this->post('/login', ['email' => $reader['email'], 'password' => 'password123', 'next' => $next]), $next);
         (new \App\Repository\ThreadUserRepository($this->db))->markRead((int) $reader['id'], $id, $topic['post_id']);
         $unread = $this->get($url, ['unread' => '1'] + $origin);
-        $this->assertRedirectContains($unread, '?page=1&' . $query . '#p');
+        // The unread jump lands on the divider (thread-view audit D5) and keeps the origin.
+        $this->assertRedirectContains($unread, '?page=1&' . $query . '#first-unread');
         $page = $this->get($url, $origin)->body();
         self::assertStringContainsString('href="' . $url . '?' . htmlspecialchars($query) . '&amp;page=2"', $page);
         self::assertStringContainsString('action="/t/' . $id . '/reply"', $page);
