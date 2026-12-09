@@ -159,6 +159,27 @@ final class AppPostingTest extends TestCase
         $this->assertSeeText($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']), 'Nothing was deleted.');
     }
 
+    public function test_owner_topic_retraction_requires_confirmation(): void
+    {
+        $thread = $this->makeThread($this->board, $this->author, 'Solo topic', 'The opening body stays until confirmation.');
+        $postId = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND is_op = 1', [$thread['thread_id']]);
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+
+        $this->actingAs($this->author);
+        $this->get($topic);
+        $refused = $this->post('/posts/' . $postId . '/delete');
+
+        $this->assertRedirectContains($refused, '#p' . $postId);
+        $landing = $this->get($topic);
+        $this->assertStatus(200, $landing);
+        $this->assertSeeText($landing, 'Nothing was deleted.');
+        $this->assertSeeText($landing, 'The opening body stays until confirmation.');
+
+        $confirmed = $this->post('/posts/' . $postId . '/delete', ['confirm' => '1']);
+        $this->assertRedirect($confirmed, '/c/' . $this->board['slug']);
+        $this->assertStatus(404, $this->get($topic));
+    }
+
     /**
      * D8: a member deleting their reply on page 3 lands back on page 3, where
      * the post was, with a focusable "Reply deleted." in the scoped feedback

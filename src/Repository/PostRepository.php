@@ -216,14 +216,6 @@ final class PostRepository
     }
 
     /**
-     * 1-based page (at $perPage) on which a post appears in the thread render
-     * order — created_at ASC, id ASC over visible posts, matching
-     * {@see listByThread} with the SAME $includeDeleted stream (staff viewers
-     * paginate the with-deleted stream, so their refocus must rank against it
-     * too). Lets a failed inline edit re-render the page that actually contains
-     * the post. Returns 1 when the post is missing/hidden.
-     */
-    /**
      * The post that follows $postId in its topic's reading stream (oldest
      * first, the order pageOfPost() ranks by), or null when $postId is last.
      * Held posts never count; deleted ones only in the staff stream.
@@ -245,6 +237,14 @@ final class PostRepository
         return $next === false || $next === null ? null : (int) $next;
     }
 
+    /**
+     * 1-based page (at $perPage) on which a post appears in the thread render
+     * order — created_at ASC, id ASC over visible posts, matching
+     * {@see listByThread} with the SAME $includeDeleted stream (staff viewers
+     * paginate the with-deleted stream, so their refocus must rank against it
+     * too). Lets a failed inline edit re-render the page that actually contains
+     * the post. Returns 1 when the post is missing/hidden.
+     */
     public function pageOfPost(int $threadId, int $postId, int $perPage, bool $includeDeleted = false): int
     {
         return $this->pagesOfPosts($threadId, [$postId], $perPage, $includeDeleted)[$postId];
