@@ -83,8 +83,8 @@ final class BoardAuthority
      * write", and likewise a suspended assigned moderator keeps read access
      * to the boards they moderate (spec §1 readability decision).
      */
-    public function isAssigned(User $user, int $boardId): bool
+    public function isAssigned(User $user, int $boardId, bool $forUpdate = false): bool
     {
-        return $this->boardMods->isModerator($boardId, $user->id());
+        return $this->boardMods->isModerator($boardId, $user->id(), $forUpdate);
     }
 }

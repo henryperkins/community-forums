@@ -1,3 +1,4 @@
+import { openBoardTopic } from './composer-discussion-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -55,14 +56,7 @@ async function login(page: Page, email: string): Promise<void> {
 
 async function openNewTopicComposer(page: Page) {
   await page.goto('/c/general');
-  const details = page.locator('details.composer-details#new-topic');
-  const promoted = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
-  const summary = details.locator(':scope > summary');
-  const opener = await promoted.isVisible() ? promoted : (await fab.isVisible() ? fab : summary);
-  await opener.click();
-  await expect(details).toHaveJSProperty('open', true);
-  return page.locator('form.composer').first();
+  return openBoardTopic(page);
 }
 
 test('toolbar reflects active marks across rich and source modes', async ({ page }, info) => {
@@ -73,9 +67,10 @@ test('toolbar reflects active marks across rich and source modes', async ({ page
   const editor = form.locator('.wysiwyg-composer .ProseMirror');
   await expect(editor).toBeVisible();
 
-  const bold = form.locator('.composer-toolbar [data-composer-action="bold"]');
+  const bold = form.locator('[data-composer-tool="bold"]');
   await editor.fill('bold');
   await editor.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+  await form.getByRole('button', { name: 'Format', exact: true }).click();
   await bold.click();
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
 
@@ -97,6 +92,7 @@ test('toolbar reflects active marks across rich and source modes', async ({ page
   // A collapsed selection uses stored marks when a keyboard shortcut toggles
   // the format for subsequent typing, even before the document changes.
   await editor.press(process.platform === 'darwin' ? 'Meta+B' : 'Control+B');
+  await expect.poll(() => form.evaluate((f: any) => f._rbComposerAdapter.isActionActive('bold', {}))).toBe(false);
   await expect(bold).toHaveAttribute('aria-pressed', 'false');
   await editor.press(process.platform === 'darwin' ? 'Meta+B' : 'Control+B');
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
@@ -133,9 +129,9 @@ test('rich toolbar follows caret movement through every supported format', async
   ] as const) {
     await test.step(key, async () => {
       await placeCaret(selector, offset);
-      // Check both the row and its compact overflow copy, including hidden
-      // controls that must be correct as soon as the menu opens.
-      const controls = form.locator(`[data-composer-action="${key}"]`);
+      // Both the full row and its labelled group must report this selection.
+      const controls = form.locator(`[data-composer-action="${key}"], [data-composer-tool="${key}"]`);
+      await expect(controls).toHaveCount(2);
       for (const control of await controls.all()) {
         await expect(control).toHaveAttribute('aria-pressed', 'true');
       }
@@ -152,79 +148,46 @@ test('rich toolbar follows caret movement through every supported format', async
   }
 });
 
-test('overflow menu is dismissable from its own toggle and restores focus', async ({ page }, info) => {
-  // .composer-more-wrap is display:none until @media (max-width: 640px), so the
-  // overflow menu only exists at mobile widths.
-  test.skip(info.project.name !== 'mobile', 'the overflow menu is a compact-width control');
-  setWysiwygComposer(false);
+test('Escape dismisses the active tool group and restores its toggle', async ({ page }) => {
   await login(page, 'bob@retro.test');
   const form = await openNewTopicComposer(page);
-
-  const more = form.getByRole('button', { name: 'More formatting', exact: true });
-  const overflow = form.locator('.composer-format-overflow');
-
-  await more.click();
-  await expect(overflow).toBeVisible();
-
-  // Focus is still on the toggle, which is a SIBLING of the panel - Escape here
-  // previously reached no handler and the menu stayed open.
-  await more.focus();
-  await page.keyboard.press('Escape');
-  await expect(overflow).toBeHidden();
-  await expect(more).toHaveAttribute('aria-expanded', 'false');
-  await expect(more).toBeFocused();
-  await expect(page.locator('details#new-topic')).toHaveJSProperty('open', true);
+  const toggle = form.getByRole('button', { name: 'Format', exact: true });
+  await toggle.click();
+  const panel = form.getByRole('group', { name: 'Format', exact: true });
+  await expect(panel).toBeVisible();
+  await toggle.focus();
+  await toggle.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+  await expect(page).toHaveURL(/\/compose\?/);
 });
 
-test('collapsed formatting row explains itself and stays recoverable', async ({ page }, info) => {
-  setWysiwygComposer(false);
+test('format and insert groups remain visible and reachable by keyboard', async ({ page }, info) => {
   await login(page, 'bob@retro.test');
   const form = await openNewTopicComposer(page);
-
-  // Let the modal finish entering before sampling pointer coordinates.
-  await form.evaluate(async (node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
-  const toggle = form.getByRole('button', { name: 'Formatting', exact: true });
-  const bar = form.locator('.composer-toolbar');
-
-  await expect(bar).toBeVisible();
-  await expect(toggle).toHaveAttribute('data-tip', 'Hide formatting toolbar');
-  await toggle.hover();
-  await expect.poll(() => toggle.evaluate((button) => getComputedStyle(button, '::after').opacity)).toBe('1');
-
-  await toggle.click();
-  await expect(bar).toBeHidden();
-  // The control that caused it must say so, or a collapsed row reads as a bug.
-  await expect(toggle).toHaveAttribute('data-tip', 'Show formatting toolbar');
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(toggle).toBeVisible();
-
-  // Reach it through keyboard navigation after moving the pointer away, so
-  // hover cannot mask a missing focus-visible tooltip on either viewport.
-  await page.mouse.move(0, 0);
-  await toggle.press('Tab');
-  await page.keyboard.press('Shift+Tab');
-  await expect(toggle).toBeFocused();
-  await expect.poll(() => toggle.evaluate((button) => getComputedStyle(button, '::after').opacity)).toBe('1');
-  const tip = await toggle.evaluate((button) => {
-    const style = getComputedStyle(button, '::after');
-    const left = button.getBoundingClientRect().left + parseFloat(style.left);
-    return {
-      keyboardFocus: button.matches(':focus-visible'),
-      overflow: getComputedStyle(button.closest('.composer-actions-start')!).overflow,
-      left,
-      right: left + parseFloat(style.width),
-      viewport: window.innerWidth,
-    };
-  });
-  expect(tip.keyboardFocus).toBe(true);
-  expect(tip.overflow).toBe('visible');
-  expect(tip.left).toBeGreaterThanOrEqual(0);
-  expect(tip.right).toBeLessThanOrEqual(tip.viewport);
-  await page.screenshot({ path: info.outputPath('format-tooltip.png') });
-
-  await toggle.press('Enter');
-  await expect(bar).toBeVisible();
-  await expect(toggle).toHaveAttribute('data-tip', 'Hide formatting toolbar');
+  const format = form.getByRole('button', { name: 'Format', exact: true });
+  const insert = form.getByRole('button', { name: 'Insert', exact: true });
+  await expect(format).toHaveText('Format');
+  await expect(insert).toHaveText('Insert');
+  await format.focus();
+  await format.press('Tab');
+  await expect(insert).toBeFocused();
+  await insert.press('Shift+Tab');
+  await expect(format).toBeFocused();
+  await expect(format).toHaveAttribute('aria-expanded', 'false');
+  await format.press('ArrowDown');
+  const first = form.locator('[data-composer-tool="bold"]');
+  await expect(first).toBeFocused();
+  await expect(format).toHaveAttribute('aria-expanded', 'true');
+  const bounds = await first.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(await first.evaluate(node => node.matches(':focus-visible'))).toBeTruthy();
+  await page.screenshot({ path: info.outputPath('format-keyboard-focus.png') });
+  await first.press('Escape');
+  await expect(format).toBeFocused();
+  await expect(first).toBeHidden();
 });
 
 const PNG_1X1 =

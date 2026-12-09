@@ -1,3 +1,4 @@
+import { openBoardTopic } from './composer-discussion-helpers';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -103,7 +104,7 @@ async function openSeedTopic(page: Page): Promise<void> {
 
 async function openLongFeedbackTopic(page: Page, label: string): Promise<void> {
   await page.goto('/c/general');
-  const draft = page.locator('#new-topic form[action="/threads"]');
+  const draft = await openBoardTopic(page);
   const response = await page.request.post('/threads', {
     maxRedirects: 0,
     form: {
@@ -608,7 +609,7 @@ test('Study layout matches desktop and mobile geometry', async ({ page }, info) 
   await expect(thread.locator('.thread-facts-identity')).toHaveCSS('flex-wrap', 'wrap');
   await expect(thread.locator('#reply textarea.composer-input')).toHaveAttribute('data-rb-enhanced', '1');
   await expect(thread.locator('#reply .composer-toolbar')).toHaveCount(1);
-  await expect(thread.locator('#reply .composer-attach-toggle')).toHaveCount(1);
+  await expect(thread.locator('#reply [data-composer-tool="image"]')).toHaveText('Attach images');
   await shot(page, info, '80-thread-study');
 
   if (info.project.name === 'desktop') {

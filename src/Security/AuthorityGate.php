@@ -74,6 +74,20 @@ final class AuthorityGate
         return in_array(strtolower(trim($raw)), [self::MODE_SHADOW, self::MODE_ENFORCE], true);
     }
 
+    /** Discard preflight decisions before authorizing a locked mutation. */
+    public function invalidate(): void
+    {
+        $this->resolver?->invalidate();
+    }
+
+    /** Use the same board and membership evidence for the enforced and legacy decisions. */
+    public function primeBoard(User $actor, array $board, bool $isMember): void
+    {
+        $id = (int) $board['id'];
+        $this->resolver?->primeBoards([$board]);
+        $this->resolver?->primeMembership($actor->id(), $isMember ? [$id] : [], [$id]);
+    }
+
     public function mode(): string
     {
         return $this->mode;

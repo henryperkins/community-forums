@@ -27,7 +27,11 @@ async function ready(page: Page, rich: boolean) {
   await expect(reply(page).locator('textarea')).toHaveAttribute('data-rb-enhanced', '1');
   if (rich) await expect(reply(page).locator('.ProseMirror')).toBeVisible();
 }
-async function remote(page: Page) { return (await (await page.request.get(api)).json()).draft; }
+async function remote(page: Page) {
+  const response = await page.request.get(api);
+  expect(response.status()).toBe(200);
+  return (await response.json()).draft;
+}
 async function prepare(page: Page, rich: boolean, body: string, kind = 'server') {
   flags(rich); await login(page); await page.goto(thread);
   await expect(reply(page).locator('textarea')).toHaveAttribute('data-rb-enhanced', '1');
@@ -36,8 +40,9 @@ async function prepare(page: Page, rich: boolean, body: string, kind = 'server')
   await page.evaluate(() => localStorage.clear());
   await page.reload(); await ready(page, rich);
   await reply(page).locator(rich ? '.ProseMirror' : 'textarea').fill(body);
-  await expect.poll(async () => (await remote(page))?.body).toBe(body);
+  await expect(reply(page).locator('[data-composer-draft-message]')).toHaveText('Saved to your account', { timeout: 15000 });
   const saved = await remote(page);
+  expect(saved?.body).toBe(body);
   await page.goto('/drafts');
   const link = kind === 'server'
     ? page.locator(`a[href*="?draft=${saved.id}"]`)

@@ -1059,6 +1059,8 @@ final class App
             'rail_avatars' => $railAvatars,
             'features' => $features,
             'upload_max_bytes' => (int) $this->config->get('uploads.max_bytes', 5242880),
+            'post_body_max' => max(1, (int) $this->config->get('limits.post_body_max', 20000)),
+            'thread_title_max' => max(3, (int) $this->config->get('limits.thread_title_max', 160)),
             'oauth_providers' => $oauthProviders,
             'passkeys_usable' => $passkeysUsable,
             'appearance' => $appearance,
@@ -2422,6 +2424,7 @@ final class App
             $c->get(ThreadIntelligenceQueue::class),
             $c->get(BoardAuthority::class),
             $c->get(FeatureFlags::class)->enabled('tags') ? $c->get(TagRepository::class) : null,
+            $c->get(ThreadReadService::class),
         ));
         $c->bind(BoardAuthority::class, fn (Container $c) => new BoardAuthority(
             $c->get(WriteGate::class),
@@ -2528,6 +2531,7 @@ final class App
         $r->post('/inbox/bulk', [InboxBulkController::class, 'apply']);
         $r->get('/search', [SearchController::class, 'index']);
         $r->get('/compose', [PostController::class, 'compose']);
+        $r->post('/compose/switch-board', [PostController::class, 'switchComposeBoard']);
         $r->get('/presence', [PresenceController::class, 'index']);
         $r->get('/users-online', [PresenceController::class, 'page']);
 

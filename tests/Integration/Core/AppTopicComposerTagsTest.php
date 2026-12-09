@@ -35,8 +35,7 @@ final class AppTopicComposerTagsTest extends TestCase
         $query = ['tags' => 'accessibility,keyboards', 'return' => $origin];
         $this->assertRedirect($this->get('/compose', $query), '/login?next=' . rawurlencode('/compose?tags=accessibility,keyboards&return=' . rawurlencode($origin)));
         $this->actingAs($admin);
-        foreach (['/compose', $boardUrl] as $path) {
-            $form = $this->get($path, $query);
+        foreach ([$this->get('/compose', $query), $this->fixedBoardComposer($board['slug'], $query)] as $form) {
             foreach (['accessibility', 'keyboards'] as $slug) {
                 $this->assertSeeText($form, 'name="tag_ids[]" value="' . $ids[$slug] . '" checked');
             }
@@ -77,13 +76,14 @@ final class AppTopicComposerTagsTest extends TestCase
         $repo->update($ids[5], 'composer-tag-6', 'Composer Tag 6', null, false);
         $sent = $this->post('/threads', $input + ['tag_ids' => [...$ids, $ids[0], 'bad', 0]]);
         $this->assertRedirectContains($sent, '/t/');
-        $this->assertRedirect($this->post('/threads', $input + ['tag_ids' => []]), $sent->getHeader('location'));
+        $this->assertRedirect($this->post('/threads', $input + ['tag_ids' => array_reverse($ids)]), $sent->getHeader('location'));
+        $this->assertStatus(422, $this->post('/threads', $input + ['tag_ids' => []]));
         $thread = (int) $this->db->fetchValue('SELECT id FROM threads WHERE title = ?', [$input['title']]);
         self::assertSame(5, count($repo->forThread($thread)));
         self::assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM threads WHERE title = ?', [$input['title']]));
     }
 
-    public function test_quick_and_full_composer_resolve_alias_and_disabled_board_ignores_tags(): void
+    public function test_fixed_and_global_composer_resolve_alias_and_disabled_board_ignores_tags(): void
     {
         $user = $this->makeAdmin();
         $board = $this->makeBoard($this->makeCategory());
@@ -92,8 +92,8 @@ final class AppTopicComposerTagsTest extends TestCase
         $repo->update($id, 'current-name', 'Current', 'Shown in picker', true);
         $this->assertRedirect($this->get('/compose', ['tag' => 'early-name']), '/login?next=' . rawurlencode('/compose?tag=early-name'));
         $this->actingAs($user);
-        foreach (['/compose', '/c/' . $board['slug']] as $path) {
-            $form = $this->get($path, ['tag' => 'early-name']);
+        $query = ['tag' => 'early-name'];
+        foreach ([$this->get('/compose', $query), $this->fixedBoardComposer($board['slug'], $query)] as $form) {
             $this->assertSeeText($form, 'name="tag_ids[]" value="' . $id . '" checked');
             $this->assertSeeText($form, 'Shown in picker');
             $this->assertSeeText($form, 'data-composer-tags data-compose-prefilled-tag');

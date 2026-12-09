@@ -1,0 +1,105 @@
+[
+  {
+    "name": "thread UTF-8, PHP trim, mixed tag types",
+    "fingerprint": "7347014a49559cf06fd936c8d6ff75ce505ce3e19248e8aad535834cfa5fd88a",
+    "payload": {
+      "operation": "thread",
+      "target": 37,
+      "title": "\u0000 \tTitle / 東京 👩‍🚀\r\n\u000b",
+      "body": "Line break /\r\n🚀é\ra",
+      "tag_ids": [
+        "10",
+        2,
+        "002",
+        true,
+        null,
+        "1e2",
+        4.5,
+        [
+          "3"
+        ],
+        {},
+        "1234567890123456789",
+        "0000"
+      ],
+      "is_anonymous": false
+    }
+  },
+  {
+    "name": "thread equivalent LF and sorted tags",
+    "fingerprint": "7347014a49559cf06fd936c8d6ff75ce505ce3e19248e8aad535834cfa5fd88a",
+    "payload": {
+      "operation": "thread",
+      "target": "37",
+      "title": "Title / 東京 👩‍🚀",
+      "body": "Line break /\n🚀é\na",
+      "tag_ids": [
+        "2",
+        "10",
+        "1234567890123456789"
+      ]
+    }
+  },
+  {
+    "name": "PHP trim retains NBSP and form feed",
+    "fingerprint": "640825d438607dd9e15119a8557212a0dc0e5fd700b2916c1d4791fa503b6c3e",
+    "payload": {
+      "operation": "thread",
+      "target": 37,
+      "title": " Title\f",
+      "body": "A longer body with a slash / and \"quotes\".",
+      "tag_ids": [],
+      "is_anonymous": true
+    }
+  },
+  {
+    "name": "reply with unchecked anonymity and native CRLF",
+    "fingerprint": "349bfd88af0f5b40b167965a0b471e89a0bdf51d2c20a1f290fd18ebaa76ce48",
+    "payload": {
+      "operation": "reply",
+      "target": 222,
+      "title": "unused",
+      "body": "First line\r\nSecond 🙂\r\nThird",
+      "is_anonymous": false
+    }
+  },
+  {
+    "name": "same reply LF and absent checkbox",
+    "fingerprint": "349bfd88af0f5b40b167965a0b471e89a0bdf51d2c20a1f290fd18ebaa76ce48",
+    "payload": {
+      "operation": "reply",
+      "target": 222,
+      "body": "First line\nSecond 🙂\nThird"
+    }
+  },
+  {
+    "name": "reply with NUL and checked anonymity",
+    "fingerprint": "fe49c450508513318bd10ca56d5d9b6f5db1a347bd7e131edb655c67f4627258",
+    "payload": {
+      "operation": "reply",
+      "target": "9007199254740993",
+      "body": "A\u0000B/",
+      "is_anonymous": "1"
+    }
+  },
+  {
+    "name": "post edit exact base, normalized body",
+    "fingerprint": "94ddb85466d58a20bdfa0bd0810548e569dc32611c1c75f5e27dabb07d71acdc",
+    "payload": {
+      "operation": "post_edit",
+      "target": 43,
+      "edit_base": "v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "body": "\r\nA️⃣\rB C D"
+    }
+  },
+  {
+    "name": "post edit changed base",
+    "fingerprint": "2ceb67be745a222396d25aa9e70a107467270e714f921777c85703061ca57a67",
+    "payload": {
+      "operation": "post_edit",
+      "target": 43,
+      "edit_base": "v1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "body": "\nA️⃣\nB C D"
+    }
+  }
+]

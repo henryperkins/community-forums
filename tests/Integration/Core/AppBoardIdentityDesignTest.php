@@ -16,7 +16,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         $this->makeAdmin(['username' => 'board_identity_admin']);
     }
 
-    public function test_member_sees_board_identity_topics_heading_and_board_rows_around_one_composer(): void
+    public function test_member_sees_board_identity_topics_and_link_to_the_fixed_composer(): void
     {
         $member = $this->makeUser(['username' => 'board_identity_member']);
         $board = $this->makeBoard($this->makeCategory('Board identity'), [
@@ -53,8 +53,9 @@ final class AppBoardIdentityDesignTest extends TestCase
         self::assertStringContainsString('thread-row-board', $body);
         self::assertStringContainsString('class="thread-row-activity"', $body);
         self::assertSame(1, substr_count($body, '0 replies'));
-        self::assertSame(1, substr_count($body, 'details class="composer-details"'));
-        self::assertSame(1, substr_count($body, 'action="/threads"'));
+        self::assertSame(1, substr_count($body, 'id="new-topic"'));
+        self::assertStringNotContainsString('action="/threads"', $body);
+        self::assertSame(1, substr_count($this->fixedBoardComposer('board-identity')->body(), 'action="/threads"'));
         // Scope the order assertion to this board's identity slab. The shared
         // member shell now has its own earlier New topic destination, which is
         // intentionally independent from the board-local Follow/New controls.
@@ -141,11 +142,9 @@ final class AppBoardIdentityDesignTest extends TestCase
 
         self::assertStringContainsString('<div class="board-identity-sticky" aria-hidden="true">', $body);
         self::assertStringNotContainsString('class="board-identity-condensed-facts"', $body);
-        // Two composer triggers now; only the slab's is reachable by keyboard,
-        // and only the slab's is server-rendered with aria-expanded.
-        self::assertSame(2, substr_count($body, 'data-open-topic-composer'));
-        self::assertSame(1, substr_count($body, 'tabindex="-1" hidden data-open-topic-composer'));
-        self::assertSame(1, substr_count($body, 'data-open-topic-composer aria-controls="new-topic" aria-expanded="false"'));
+        $href = '/compose?board=condensed-identity&amp;origin=board&amp;return=%2Fc%2Fcondensed-identity';
+        self::assertStringContainsString('id="new-topic" href="' . $href . '" data-board-new-topic', $body);
+        self::assertStringContainsString('tabindex="-1" href="' . $href . '" data-board-new-topic-sticky', $body);
     }
 
     public function test_following_a_board_asks_for_the_shared_on_state(): void
@@ -173,9 +172,9 @@ final class AppBoardIdentityDesignTest extends TestCase
 
         $this->assertStatus(200, $response);
         self::assertStringContainsString('class="joinbar"', $body);
-        self::assertStringContainsString('href="/login?next=/c/guest-board"', $body);
+        self::assertStringContainsString('href="/login?next=' . rawurlencode('/compose?board=guest-board&origin=board&return=%2Fc%2Fguest-board') . '"', $body);
         self::assertStringNotContainsString('action="/b/' . (int) $board['id'] . '/follow"', $body);
-        self::assertStringNotContainsString('data-open-topic-composer', $body);
+        self::assertStringNotContainsString('data-board-new-topic', $body);
         self::assertStringNotContainsString('details class="composer-details"', $body);
         self::assertStringNotContainsString('action="/threads"', $body);
     }
@@ -193,7 +192,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         $body = $response->body();
 
         $this->assertStatus(200, $response);
-        self::assertStringNotContainsString('data-open-topic-composer', $body);
+        self::assertStringNotContainsString('data-board-new-topic', $body);
         self::assertStringNotContainsString('details class="composer-details"', $body);
         self::assertStringNotContainsString('action="/threads"', $body);
     }
@@ -212,7 +211,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         $this->assertStatus(200, $response);
         self::assertStringContainsString('This board is retired and read-only.', $body);
         self::assertStringContainsString('Archived', $body);
-        self::assertStringNotContainsString('data-open-topic-composer', $body);
+        self::assertStringNotContainsString('data-board-new-topic', $body);
         self::assertStringNotContainsString('details class="composer-details"', $body);
         self::assertStringNotContainsString('action="/threads"', $body);
     }
@@ -286,11 +285,8 @@ final class AppBoardIdentityDesignTest extends TestCase
         $body = $this->get('/c/empty-invite')->body();
 
         self::assertStringContainsString('Be the first to open one in #Empty Invite.', $body);
-        // The CTA carries the composer hook. Without it, app.js hides the
-        // <summary> the moment a promoted trigger exists, and the anchor would
-        // jump to a <details> that nothing can open — a dead button.
         self::assertStringContainsString(
-            'class="btn btn-secondary board-empty-cta" href="#new-topic" data-open-topic-composer',
+            'class="btn btn-secondary board-empty-cta" href="/compose?board=empty-invite&amp;origin=board&amp;return=%2Fc%2Fempty-invite" data-board-new-topic-empty',
             $body,
         );
         // Nothing to page through, so the nav is absent rather than empty.

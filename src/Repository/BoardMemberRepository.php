@@ -18,13 +18,13 @@ final class BoardMemberRepository
     {
     }
 
-    public function isMember(int $boardId, int $userId): bool
+    public function isMember(int $boardId, int $userId, bool $forUpdate = false): bool
     {
-        if ($this->db->isRequestCacheActive()) {
+        if (!$forUpdate && $this->db->isRequestCacheActive()) {
             return in_array($boardId, $this->boardIdsFor($userId), true);
         }
         return $this->db->fetchValue(
-            'SELECT 1 FROM board_members WHERE board_id = ? AND user_id = ? LIMIT 1',
+            'SELECT 1 FROM board_members WHERE board_id = ? AND user_id = ? LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : ''),
             [$boardId, $userId],
         ) !== false;
     }

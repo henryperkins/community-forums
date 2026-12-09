@@ -1,3 +1,4 @@
+import { openBoardTopic } from './composer-discussion-helpers';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import path from 'node:path';
 import { draftFailureEvidence } from './draft-failure-evidence';
@@ -38,18 +39,7 @@ async function dismissTour(page: Page): Promise<void> {
 }
 
 async function openNewTopicComposer(page: Page): Promise<void> {
-  const details = page.locator('details.composer-details#new-topic');
-  const promoted = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
-  const summary = details.locator(':scope > summary');
-  const opener = await promoted.isVisible()
-    ? promoted
-    : (await fab.isVisible() ? fab : summary);
-  await opener.click();
-  await expect(details).toHaveJSProperty('open', true);
-  const form = details.locator('form.composer').first();
-  await expect(form).toBeVisible();
-  await expect(form.locator('textarea.composer-input')).toBeVisible();
+  await openBoardTopic(page);
 }
 
 function serverDraftKey(context: string): string {
@@ -65,7 +55,9 @@ async function postServerDraft(page: Page, key: string, revision: number, body: 
       data.append('revision', String(revision));
       data.append('title', 'Remote draft');
       data.append('body', body);
-      data.append('metadata', JSON.stringify({ context: '/threads', source: 'playwright' }));
+      const board = document.querySelector<HTMLInputElement>('#compose-topic-form [name=board_id]')!;
+      data.append('metadata', JSON.stringify({ context: '/threads', source: 'playwright',
+        state:{version:1,fields:{board_id:board.value,title:'Remote draft',is_anonymous:false,tag_ids:[]}} }));
       const response = await fetch(`/api/drafts/${key}`, {
         method: 'POST',
         body: data,
@@ -103,7 +95,8 @@ async function savedDraftBody(page: Page, key: string): Promise<string | null> {
 
 async function expectServerDraftSaved(page: Page, key: string, body: string): Promise<void> {
   await expect.poll(() => savedDraftBody(page, key), { timeout: 10000 }).toBe(body);
-  await expect(page.getByText('Saved to server drafts.')).toBeVisible({ timeout: 2000 });
+  await expect(page.locator('#compose-topic-form [data-composer-draft-message]')).toHaveText('Saved to your account');
+  await expect(page.locator('[data-compose-draft-copy]')).toHaveText('Saved to your account');
 }
 
 test('server drafts expose conflict choices and save local as next revision', async ({ page }, info) => {
@@ -126,12 +119,12 @@ test('server drafts expose conflict choices and save local as next revision', as
 
   await body.fill('Local second draft');
   await expect(page.getByText('Draft conflict detected.')).toBeVisible({ timeout: 5000 });
-  await expect(page.getByRole('button', { name: 'Keep local' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Keep server' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save local as next revision' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Keep device copy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use account copy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Overwrite account copy' })).toBeVisible();
   await shot(page, info, '28-server-draft-conflict');
 
-  await page.getByRole('button', { name: 'Save local as next revision' }).click();
+  await page.getByRole('button', { name: 'Overwrite account copy' }).click();
   await expectServerDraftSaved(page, key, 'Local second draft');
 
   const saved = await page.evaluate(async ({ key }) => {
@@ -209,7 +202,12 @@ test('failed submits keep server drafts and successful submits clear them after 
     textarea.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-  await page.getByRole('button', { name: 'Create topic' }).click();
+  await expect(page.getByRole('button', { name: 'Create topic' })).toBeDisabled();
+  const rejected = page.waitForResponse(response => new URL(response.url()).pathname === '/threads' && response.status() === 422);
+  // The enhanced writer now enforces the server's length limit. Exercise the
+  // real server rejection with native form submission, as a direct client can.
+  await page.locator('#compose-topic-form').evaluate(form => HTMLFormElement.prototype.submit.call(form));
+  await rejected;
   await expect(page.getByText('Your post is too long.')).toBeVisible({ timeout: 5000 });
 
   const afterFailedSubmit = await page.evaluate(async ({ key }) => {
@@ -218,17 +216,13 @@ test('failed submits keep server drafts and successful submits clear them after 
   }, { key });
   expect(afterFailedSubmit.draft.body).toBe('Keep this shared draft on failed submit');
 
-  // The 422 form retains the rejected input. Wait for enhancement and the
-  // comparison with the earlier server copy before correcting that input.
+  // The 422 form keeps the rejected input and can advance its known prior
+  // account revision when the writer corrects the length.
   await expect(body).toHaveAttribute('data-rb-enhanced', '1');
   await expect(body).toHaveValue('x'.repeat(20001));
-  const conflict = page.locator('.composer-draft-sync.is-conflict');
-  await expect(conflict).toBeVisible();
   await body.fill('');
   await body.fill('Now submit successfully');
   await expect(body).toHaveValue('Now submit successfully');
-  await expect(conflict.getByRole('region', { name: 'In this browser', exact: true })).toContainText('Now submit successfully');
-  await conflict.getByRole('button', { name: 'Save local as next revision', exact: true }).click();
   await expectServerDraftSaved(page, key, 'Now submit successfully');
 
   await page.getByRole('button', { name: 'Create topic' }).click();

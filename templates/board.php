@@ -28,6 +28,15 @@ $unreadCount = (int) ($unread_count ?? 0);
 $canMarkRead = !empty($can_mark_read);
 // Every gutter form posts back to the exact page the reader is on.
 $returnTo = '/c/' . $board['slug'] . ($page > 1 ? '?page=' . (int) $page : '');
+$newTopicQuery = [
+    'board' => (string) $board['slug'],
+    'origin' => 'board',
+];
+foreach (($composer_tags['query'] ?? []) as $tagParam => $tagVal) {
+    $newTopicQuery[$tagParam] = $tagVal;
+}
+$newTopicQuery['return'] = $returnTo;
+$newTopicHref = '/compose?' . http_build_query($newTopicQuery, '', '&', PHP_QUERY_RFC3986);
 $this->start('subheader_leading');
 ?>
     <nav class="breadcrumb board-identity-breadcrumb" aria-label="Breadcrumb">
@@ -67,10 +76,10 @@ $this->start('subheader_leading');
                         </form>
                     <?php endif; ?>
                     <?php if (!empty($can_post)): ?>
-                        <button class="btn btn-accent" type="button" hidden data-open-topic-composer aria-controls="new-topic" aria-expanded="false">
+                        <a class="btn btn-accent" id="new-topic" href="<?= $e($newTopicHref) ?>" data-board-new-topic>
                             <?= $this->partial('partials/icon', ['name' => 'new-topic']) ?>
                             <span>New topic</span>
-                        </button>
+                        </a>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -85,14 +94,14 @@ $this->start('subheader_leading');
     </header>
 
     <?php /* A pointer-only echo of the slab for the scrolled state. aria-hidden
-             because the slab's own controls are still in the DOM below; the FAB
-             and the #new-topic <details> keep the keyboard path intact. The
+             because the slab's own controls are still in the DOM below; the
+             header link and FAB keep keyboard and touch paths intact. The
              wrapper is zero-height, so it costs no flow height either way. */ ?>
     <div class="board-identity-sticky" aria-hidden="true">
         <div class="board-identity-condensed">
             <h2><span class="hash">#</span><?= $e($board['name']) ?></h2>
             <?php if (!empty($can_post)): ?>
-                <button class="btn btn-accent" type="button" tabindex="-1" hidden data-open-topic-composer aria-controls="new-topic"><span>New topic</span></button>
+                <a class="btn btn-accent" tabindex="-1" href="<?= $e($newTopicHref) ?>" data-board-new-topic-sticky hidden><span>New topic</span></a>
             <?php endif; ?>
         </div>
     </div>
@@ -100,21 +109,7 @@ $this->start('subheader_leading');
     <?php if ($archived): ?>
         <div class="joinbar joinbar-archived" data-archived-banner>This board is retired and read-only. You can still read and search its topics, but new topics and replies are closed.</div>
     <?php elseif ($current_user === null): ?>
-        <div class="joinbar">You're browsing as a guest — <a href="/login?next=/c/<?= $e($board['slug']) ?>">log in</a> to start a topic.</div>
-    <?php endif; ?>
-
-    <?php if (!empty($can_post)): ?>
-        <details class="composer-details" id="new-topic">
-            <summary class="btn">New topic</summary>
-            <?= $this->partial('partials/new_thread_form', [
-                'board' => $board,
-                'errors' => [],
-                'old' => [],
-                'composer_tags' => $composer_tags,
-                'can_tag' => $can_tag,
-                'show_avatars' => $show_avatars ?? true,
-            ]) ?>
-        </details>
+        <div class="joinbar">You're browsing as a guest — <a href="/login?next=<?= $e(rawurlencode($newTopicHref)) ?>">log in</a> to start a topic.</div>
     <?php endif; ?>
 
     <section class="board-topics<?= ($show_avatars ?? true) ? '' : ' is-flat' ?>" data-board-topics aria-labelledby="board-topics-heading">
@@ -144,11 +139,7 @@ $this->start('subheader_leading');
                 <p class="board-empty-headline">No topics here yet.</p>
                 <?php if (!empty($can_post)): ?>
                     <p class="board-empty-sub">Be the first to open one in #<?= $e($board['name']) ?>.</p>
-                    <?php /* Carries the same hook as the slab and the FAB, or JS
-                             would leave it a dead anchor: app.js hides the
-                             <summary> as soon as a promoted trigger exists, so
-                             jumping to #new-topic would land on nothing. */ ?>
-                    <a class="btn btn-secondary board-empty-cta" href="#new-topic" data-open-topic-composer>New topic</a>
+                    <a class="btn btn-secondary board-empty-cta" href="<?= $e($newTopicHref) ?>" data-board-new-topic-empty>New topic</a>
                 <?php endif; ?>
             </div>
         <?php else: ?>
@@ -178,6 +169,6 @@ $this->start('subheader_leading');
     </section>
 
     <?php if (!empty($can_post)): ?>
-        <a class="fab" href="#new-topic" aria-label="Start a new topic"><?= $this->partial('partials/icon', ['name' => 'new-topic']) ?></a>
+        <a class="fab" href="<?= $e($newTopicHref) ?>" aria-label="Start a new topic" data-board-new-topic-fab><?= $this->partial('partials/icon', ['name' => 'new-topic']) ?></a>
     <?php endif; ?>
 </div>

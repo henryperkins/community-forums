@@ -600,14 +600,13 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .post-actions { margin-top: 8px; display: flex; gap: 14px; align-items: flex-start; }
 .post-edit { margin: 0; }
 .post-actions > .post-edit[open] { flex: 1 1 100%; min-inline-size: 0; }
-[data-thread-study]:has(.post-actions > .post-edit[open] .composer-shell) .thread-dock { display: none; }
+/* An explicit Quote opens the reply without discarding the in-place correction. */
+[data-thread-study]:has(.post-actions > .post-edit[open] .composer-shell):not(:has(.post-edit[open][data-edit-show-reply])) .thread-dock { display: none; }
 
 /* Composer */
 .composer { margin-top: 16px; }
 .composer.stacked { display: block; }
 .composer-label { margin: 0 0 6px; color: var(--text-muted); font-size: .9rem; }
-.composer-details { margin: 12px 0; }
-.composer-details > summary { display: inline-block; margin-bottom: 8px; cursor: pointer; }
 .composer .btn { margin-top: 8px; }
 
 /* Pagination */
@@ -2662,36 +2661,7 @@ body[data-route="thread"] .thread-conversation {
     .profile-gated-card { padding: 34px 22px; }
 }
 
-/* — New-Topic disclosure becomes a centred modal once JS is present (§5.2).
-   No-JS keeps the native <details> inline expand, so navigation never traps. */
-.composer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.composer-cancel { display: none; }
-.has-js .composer-details[open]::before {
-    content: ""; position: fixed; inset: 0; z-index: 80;
-    background: var(--scrim); backdrop-filter: blur(2px);
-}
-.has-js .composer-details[open] > .composer {
-    position: fixed; z-index: 81; top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow-y: auto;
-    background: var(--surface-raised); border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg); box-shadow: var(--shadow-xl); padding: 22px 24px;
-    animation: rb-rise var(--dur-base) var(--ease-calm);
-}
-.has-js .composer-details[open] > .composer:has(.composer-suggestion-popover:not([hidden]), .composer-emoji-dialog:not([hidden])) {
-    overflow: visible;
-}
-.has-js .composer-details[open]:has(.composer-suggestion-popover:not([hidden]), .composer-emoji-dialog:not([hidden]))::before {
-    backdrop-filter: none;
-}
-.has-js .composer-details[open] > .composer .composer-cancel { display: inline-flex; }
-@keyframes rb-rise {
-    from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)) scale(.985); }
-    to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-    .has-js .composer-details[open] > .composer { animation: none; }
-}
+.composer-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    Imladris Design System import — auth gate, settings console, admin desk.
@@ -9894,8 +9864,7 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 .board-view .board-identity-actions .btn-secondary:hover { background: #FFFDF6; }
 .board-view .board-identity-actions .btn .icon { width: 13px; height: 13px; }
 .board-view .board-identity-follow-note { margin: 10px 0 0; color: var(--text-faint); font-family: var(--font-meta); font-size: max(var(--text-floor), .68rem); line-height: 1.45; text-align: right; }
-.board-view [data-open-topic-composer][hidden] { display: none; }
-.has-js .board-view .js-native-topic-trigger { display: none; }
+
 
 /* Follow board, on-state + pending. .btn-on is the shared on-state; the button
    simply never asked for it. aria-busy is set by app.js on submit so the slow
@@ -10003,18 +9972,6 @@ html:not(.has-js) .board-view .board-identity-sticky { display: none; }
     text-wrap: pretty;
 }
 .board-view .joinbar a { color: var(--accent); }
-
-/* The composer states its destination once, at the top of the panel, so the
-   board is never in doubt when the panel is a centred modal. NOT scoped to
-   .board-view: it is rendered inside the <form> (new_thread_form.php) so that
-   it travels into the modal, and `.composer-details[open] > .composer` is what
-   gets lifted — anything left outside the form stays behind the scrim. */
-.composer-scope-eyebrow {
-    margin: 0 0 14px;
-    color: var(--gold-ink);
-    font-family: var(--font-label);
-    font-size: max(var(--text-floor), .66rem);
-}
 
 .board-view .board-topics { margin-top: 22px; }
 /* Sticky BELOW the condensed masthead, never at the same offset: the bar is
@@ -10911,7 +10868,7 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
         background: transparent;
         color: #FAF6EC;
     }
-    .board-view .board-identity-actions [data-open-topic-composer] { display: none; }
+    .board-view .board-identity-actions [data-board-new-topic] { display: none; }
     /* The condensed bar survives at this width, so its duplicate takes the touch
        floor too; 46px cannot hold a 44px chip, so the bar grows to suit. */
     .board-view .board-identity-condensed { min-height: var(--board-condensed-h); }
@@ -18393,3 +18350,221 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
     .forum-bar [data-bell].is-active::after { right: 8px; left: 8px; bottom: 6px; }
 }
 
+
+/* Discussion writing views share the native form, editor and action. */
+.reply-composer-stage { min-inline-size: 0; }
+.inbox-preview-reply .composer-actions-start { flex-wrap: wrap; }
+.inbox-preview-reply .composer-anonymous-chip { flex: 0 0 auto; }
+.reply-expand-bar, .reply-expand-bar span, .compose-back-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+.reply-expand-bar {
+    justify-content: space-between;
+    min-block-size: 44px;
+    padding-inline: var(--space-2);
+    list-style: none;
+    cursor: pointer;
+    color: var(--accent);
+}
+.reply-expand-bar::-webkit-details-marker { display: none; }
+.reply-stage-lead { min-inline-size: 0; }
+.reply-stage-inline-label { min-inline-size: 0; overflow: hidden; color: var(--text-strong); font-weight: var(--weight-semibold); }
+.reply-expand-bar .reply-stage-topic { display: block; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reply-expand-bar .reply-expand-close-label,
+.reply-expand-disclosure[open] :is(.reply-stage-inline-label, .reply-expand-open-label) { display: none; }
+.reply-expand-disclosure[open] .reply-expand-close-label { display: inline-flex; }
+.reply-expand-head { padding: var(--space-3) var(--space-2); }
+.reply-expand-heading, .reply-expand-context { margin: 0; }
+.reply-expand-heading { font: var(--weight-bold) var(--text-heading, 1.5rem)/1.25 var(--font-display); }
+.reply-expand-context { margin-block-start: var(--space-1); color: var(--text-muted); }
+.reply-expand-disclosure[open] + #reply .composer-input { min-block-size: min(34vh, 16rem); }
+.has-js .reply-composer-stage:has(.reply-expand-disclosure[open]) {
+    position: fixed;
+    z-index: calc(var(--z-chrome) + 3);
+    inset-inline: 0;
+    inset-block-start: var(--visual-viewport-top, 0px);
+    block-size: var(--visual-viewport-height, 100dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--surface-page);
+    padding: var(--space-4) max(var(--space-4), calc((100% - 64rem) / 2)) max(var(--space-3), env(safe-area-inset-bottom));
+}
+.thread-dock:has(.reply-expand-disclosure[open]) { z-index: calc(var(--z-chrome) + 2); }
+:where(.thread-dock, .inbox-preview-reply):has(.reply-expand-disclosure[open])::after {
+    content: ""; display: block; block-size: var(--reply-inline-size, 0px);
+}
+.reply-composer-stage:not(:has(.reply-expand-disclosure[open])) .composer-discussion-tools:not([data-composer-format-row="open"]) .composer-toolbar { display: none; }
+.composer-discussion-tools .composer-tool-panel[hidden] { display: none; }
+@media (min-width: 641px) {
+    .composer-discussion-tools .composer-suggestion-popover:not([hidden]) {
+        position: fixed; inset: var(--composer-suggest-top, auto) auto auto var(--composer-suggest-left, auto);
+        max-block-size: var(--composer-suggest-max-height, 50dvh); margin: 0;
+    }
+}
+.reply-expand-disclosure[open] + #reply .composer-box { flex: none; }
+.reply-expand-disclosure[open] + #reply [data-composer-minimize] { display: none; }
+.reply-expand-disclosure[open] + #reply .composer-toolbar:not([hidden]) { display: flex; }
+
+.compose-board-control-row, .compose-details-summary, .compose-title-label-row,
+.post-edit-conflict-card-head, .post-edit-head, .composer-link-actions,
+.post-edit-dirty-actions, .post-edit-conflict-actions, .compose-cross-board-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+}
+.compose-title-label-row, .post-edit-conflict-card-head { justify-content: space-between; }
+.compose-board-select-wrap { flex: 1 1 12rem; min-inline-size: 0; }
+.compose-details-section, .compose-cross-board-notice, .post-edit-conflict,
+.post-edit-dirty-confirm, .composer-link-dialog {
+    padding: var(--space-3);
+    color: var(--text-body);
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+.compose-details-summary { min-block-size: 44px; cursor: pointer; font-weight: var(--weight-semibold); }
+.compose-details-summary::before { content: "▸"; color: var(--text-muted); }
+.compose-details-section[open] > summary::before { content: "▾"; }
+.compose-details-body { padding-block-start: var(--space-2); }
+.compose-back-row { margin: 0; }
+.compose-back-link { min-block-size: 44px; inline-size: fit-content; }
+.compose-title-count, .compose-details-dest, .post-edit-target, .post-edit-lifetime { color: var(--text-muted); }
+.compose-title-count.over, .composer-preview-status.is-error { color: var(--danger); }
+.compose-draft-gate { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+.compose-cross-board-notice, .post-edit-conflict, .post-edit-dirty-confirm { border-inline-start: 3px solid var(--warning); }
+.post-edit-conflict-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); }
+.post-edit-conflict-card { min-inline-size: 0; padding: var(--space-3); background: var(--surface-sunken); }
+.post-edit-conflict-pre { white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 14rem; overflow: auto; }
+.post-edit-conflict-actions, .post-edit-reconcile-body { margin-block: var(--space-3); }
+.post-edit-lifetime { margin: var(--space-2); }
+.post-edit .composer-cancel:not([hidden]) { display: inline-flex; }
+.composer-discussion-tools .composer-actions-start { overflow: visible; }
+.composer-tool-group { position: relative; }
+.composer-tool-toggle, .composer-tool-action {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    min-block-size: 2rem; padding: var(--space-1) var(--space-2);
+    color: var(--text-body); background: var(--surface-raised);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
+}
+.composer-tool-panel:not([hidden]) {
+    position: absolute; z-index: calc(var(--z-chrome) + 1); inset-block-end: 100%; inset-inline-start: 0;
+    display: grid; min-inline-size: 10rem; max-block-size: min(18rem, 45dvh); overflow: auto;
+    padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface-raised); box-shadow: var(--shadow-lg);
+}
+.composer-tool-action { justify-content: start; border-color: transparent; }
+.composer-tool-action:is(:focus-visible, :hover) { background: var(--surface-sunken); }
+.composer-link-dialog { inline-size: min(26rem, calc(100% - 2rem)); max-block-size: var(--visual-viewport-height, 90dvh); overflow: auto; }
+.composer-link-dialog::backdrop { background: var(--scrim); }
+.composer-link-dialog label { display: grid; gap: var(--space-1); margin-block: var(--space-2); }
+.composer-link-dialog input { min-inline-size: 0; inline-size: 100%; }
+.composer-preview-status:not(:empty) { padding: var(--space-2); }
+.composer-preview-status[hidden], .composer-preview-status [hidden], .composer-draft-sync [hidden] { display: none; }
+@media (max-width: 360px) and (scripting: enabled) {
+    :root:not([data-compact-writing]) .thread-dock .reply-expand-disclosure:not([open]) + #reply.is-expanded {
+        max-block-size: calc(50dvh - 44px - var(--space-3) - var(--dock-end-space) - 1px);
+    }
+}
+
+.composer-preview-status button, .composer-suggestion-status button { margin-inline-start: var(--space-2); }
+:is(.reply-expand-bar, .composer-tool-toggle, .composer-tool-action, .compose-details-summary, .composer-link-dialog button):focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+}
+@media (forced-colors: active) {
+    :is(.reply-expand-bar, .composer-tool-toggle, .composer-tool-action, .compose-details-summary):focus-visible { outline-color: Highlight; }
+}
+@media (max-width: 860px) {
+    .reply-composer-stage:has(#reply[data-composer-dock]:not(.is-expanded)) .reply-expand-disclosure:not([open]) { display: none; }
+    .composer-discussion-tools :is(.composer-tool-toggle, .composer-tool-action, .composer-preview-toggle, .composer-send, .composer-minimize,
+            .composer-emoji-cell, .composer-toolbar-action, .wysiwyg-source-toggle),
+    .composer-link-dialog :is(button,input), .composer-suggestion-popover [role="option"],
+    .post-edit-conflict-actions button, .post-edit-dirty-actions button, .post-edit-reconcile > summary {
+        min-block-size: 44px; min-inline-size: 44px;
+    }
+    .has-js .reply-composer-stage:has(.reply-expand-disclosure[open]) { padding: var(--space-2); }
+    .reply-expand-disclosure[open] + #reply { max-block-size: none; }
+    .reply-expand-heading { font-size: 1.2rem; }
+    .reply-expand-head { padding-block: var(--space-1); }
+}
+
+/* The document scrolls a topic; Inbox supplies its own reading scroller.
+   While typing, the visible viewport is the budget for the live writing view. */
+@media (max-width: 860px) {
+    html[data-keyboard-open] .thread-dock:has(#reply.is-expanded) { z-index: calc(var(--z-chrome) + 2); }
+    html[data-compact-writing] .reply-composer-stage:has(.is-expanded) {
+        --result-space: 0px;
+        position: fixed;
+        inset-inline: 0;
+        inset-block: var(--visual-viewport-top, 0px) auto;
+        block-size: var(--visual-viewport-height, 100dvh);
+        display: flex; flex-direction: column;
+        overflow: auto; overscroll-behavior: contain;
+        padding: 0 var(--space-2) calc(var(--result-space) + var(--space-1));
+        background: var(--surface-raised);
+    }
+    html[data-compact-writing] .reply-composer-stage:has(.composer-suggestion-popover:not([hidden])) {
+        --result-space: min(96px, 25vh);
+    }
+    html[data-compact-writing] .reply-composer-stage:has(.composer-suggestion-popover:not([hidden])) .composer-format-slot {
+        max-block-size: 0; min-block-size: 0; overflow: hidden; padding: 0; border: 0;
+    }
+    html[data-compact-writing] .reply-composer-stage:has(.composer-suggestion-popover:not([hidden])) .composer-format-slot:focus-within {
+        max-block-size: none; overflow: visible;
+    }
+    html[data-compact-writing]:not([data-keyboard-open]) .thread-dock .reply-composer-stage:has(#reply.is-expanded):not(:has(.reply-expand-disclosure[open])) {
+        --reply-writing-height: var(--thread-dock-available-height, var(--visual-viewport-height, 100dvh));
+        inset-block: auto 0;
+        block-size: var(--reply-writing-height);
+    }
+    html[data-compact-writing] .reply-expand-head { display: none; }
+    html[data-compact-writing] .reply-expand-bar { padding: 0; }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded {
+        flex: 1 0 auto;
+        display: flex; flex-direction: column;
+        min-block-size: 0; max-block-size: none;
+        margin: 0;
+    }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-box {
+        display: flex; flex-direction: column; flex: 1 0 auto;
+    }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-input-wrap {
+        flex: 1 0 auto; min-block-size: calc(2lh + var(--space-2)); overflow: visible;
+    }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) {
+        min-block-size: calc(2lh + var(--space-2));
+        block-size: clamp(calc(2lh + var(--space-2)), calc(var(--visual-viewport-height, 100dvh) - 205px - var(--result-space)), 18rem);
+        max-block-size: clamp(calc(2lh + var(--space-2)), calc(var(--reply-writing-height, var(--visual-viewport-height, 100dvh)) - 205px - var(--result-space)), 18rem);
+        padding: var(--space-1) var(--space-2); overflow-y: auto;
+    }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-actions-bar {
+        display: flex; flex-wrap: nowrap; align-items: center; padding: 0;
+    }
+    html[data-compact-writing] #reply.is-expanded .composer-actions-start {
+        display: flex; flex: 1; flex-wrap: nowrap; overflow-x: auto; min-inline-size: 0;
+    }
+    html[data-compact-writing] #reply.is-expanded .composer-actions-start > * { flex: 0 0 auto; }
+    html[data-compact-writing] #reply.is-expanded .composer-identity { max-inline-size: 14rem; }
+    html[data-compact-writing] #reply.is-expanded .composer-identity-copy { white-space: nowrap; }
+    html[data-compact-writing] #reply.is-expanded .composer-actions-end { display: flex; flex: none; gap: 0; }
+    html[data-compact-writing] #reply.is-expanded .composer-format-slot { min-block-size: 0; padding-block: 0; }
+    html[data-compact-writing] #reply.is-expanded .composer-meta-row {
+        display: flex; flex-wrap: wrap; align-items: center; max-block-size: 2.75rem; overflow-y: auto;
+        padding: 0; gap: var(--space-1) var(--space-2);
+    }
+    html[data-compact-writing] #reply.is-expanded [data-composer-after-box] { max-block-size: 4rem; overflow-y: auto; }
+    html[data-compact-writing] #reply.is-expanded .composer-upload-tray:not(:empty) { max-block-size: 3rem; }
+    html[data-compact-writing] #reply.is-expanded .composer-suggestion-popover:not([hidden]) {
+        position: fixed; inset-inline: var(--space-2); inset-block: auto calc(var(--keyboard-inset) + 8px);
+        inline-size: auto; block-size: calc(var(--result-space) - 8px);
+        max-block-size: calc(var(--result-space) - 8px); min-block-size: 44px;
+        margin: 0; overflow-y: auto;
+    }
+    html[data-compact-writing] #reply .composer-tool-panel:not([hidden]) {
+        position: fixed; inset-inline: var(--space-2); inset-block: auto calc(var(--keyboard-inset) + 48px);
+    }
+}
+
+.composer-tool-help { margin: var(--space-1); color: var(--text-muted); font-size: max(var(--text-floor), .82rem); }

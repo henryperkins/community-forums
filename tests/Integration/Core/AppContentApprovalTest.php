@@ -344,4 +344,66 @@ final class AppContentApprovalTest extends TestCase
         $thread = $this->db->fetch('SELECT * FROM threads WHERE user_id = ?', [(int) $mod['id']]);
         self::assertSame(0, (int) $thread['is_pending']);
     }
+
+    public function test_reply_to_held_topic_waits_for_topic_approval_in_queue(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'held-parent-queue']);
+        $this->db->run('UPDATE boards SET require_approval = 1 WHERE id = ?', [(int) $board['id']]);
+        $author = $this->makeUser(['username' => 'heldparentop']);
+        $this->actingAs($author);
+
+        $this->post('/threads', ['board_id' => (int) $board['id'], 'title' => 'Held parent topic', 'body' => 'Held parent body.']);
+        $thread = $this->db->fetch('SELECT * FROM threads WHERE board_id = ?', [(int) $board['id']]);
+        $this->post('/t/' . (int) $thread['id'] . '/reply', ['body' => 'Follow-up on held parent.']);
+        $reply = $this->db->fetch('SELECT * FROM posts WHERE thread_id = ? AND is_op = 0', [(int) $thread['id']]);
+        self::assertSame(1, (int) $reply['is_pending']);
+
+        $admin = $this->makeAdmin(['username' => 'heldparentmod']);
+        $this->actingAs($admin);
+
+        // Queue shows the held topic, not an unapprovable reply.
+        $queueBefore = $this->get('/mod/approvals');
+        $this->assertSeeText($queueBefore, 'Held parent topic');
+        $this->assertDontSeeText($queueBefore, 'Follow-up on held parent.');
+
+        // Direct POST explains why approval is blocked instead of claiming it was already handled.
+        $this->assertRedirect($this->post('/mod/approvals/post/' . (int) $reply['id'] . '/approve'), '/mod/approvals');
+        $afterBlocked = $this->get('/mod/approvals');
+        $this->assertSeeText($afterBlocked, 'Approve the topic before approving its replies.');
+        $this->assertDontSeeText($afterBlocked, 'Reply was already handled.');
+        self::assertSame(1, (int) $this->posts()->find((int) $reply['id'])['is_pending']);
+
+        // Approving the topic surfaces the reply in the queue where it can then be approved.
+        $this->assertRedirect($this->post('/mod/approvals/thread/' . (int) $thread['id'] . '/approve'), '/mod/approvals');
+        $queueAfterTopic = $this->get('/mod/approvals');
+        $this->assertSeeText($queueAfterTopic, 'Follow-up on held parent.');
+
+        $this->assertRedirect($this->post('/mod/approvals/post/' . (int) $reply['id'] . '/approve'), '/mod/approvals');
+        $afterReply = $this->get('/mod/approvals');
+        $this->assertSeeText($afterReply, 'Reply approved and published.');
+        self::assertSame(0, (int) $this->posts()->find((int) $reply['id'])['is_pending']);
+        self::assertSame(1, (int) $this->threads()->find((int) $thread['id'])['reply_count']);
+    }
+
+    public function test_rejecting_held_topic_also_soft_deletes_its_pending_replies(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'held-parent-reject']);
+        $this->db->run('UPDATE boards SET require_approval = 1 WHERE id = ?', [(int) $board['id']]);
+        $author = $this->makeUser(['username' => 'heldrejectop']);
+        $this->actingAs($author);
+
+        $this->post('/threads', ['board_id' => (int) $board['id'], 'title' => 'Held reject topic', 'body' => 'Held reject body.']);
+        $thread = $this->db->fetch('SELECT * FROM threads WHERE board_id = ?', [(int) $board['id']]);
+        $this->post('/t/' . (int) $thread['id'] . '/reply', ['body' => 'Pending reply on rejected topic.']);
+        $reply = $this->db->fetch('SELECT * FROM posts WHERE thread_id = ? AND is_op = 0', [(int) $thread['id']]);
+
+        $this->actingAs($this->makeAdmin(['username' => 'heldrejectmod']));
+        $this->assertRedirect($this->post('/mod/approvals/thread/' . (int) $thread['id'] . '/reject'), '/mod/approvals');
+
+        self::assertSame(1, (int) $this->threads()->find((int) $thread['id'])['is_deleted']);
+        self::assertSame(1, (int) $this->posts()->find((int) $reply['id'])['is_deleted']);
+        $queue = $this->get('/mod/approvals');
+        $this->assertDontSeeText($queue, 'Held reject topic');
+        $this->assertDontSeeText($queue, 'Pending reply on rejected topic.');
+    }
 }

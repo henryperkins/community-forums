@@ -98,6 +98,8 @@ final class ComposerDraft
     public static function matchesSubmission(array $draft, array $input): bool
     {
         $metadata = is_array($draft['metadata'] ?? null) ? $draft['metadata'] : [];
+        $specified = $input['draft_source'] ?? '';
+        if ($specified !== '' && $specified !== self::source($draft)) { return false; }
         if (!isset($metadata['state'])) { return true; }
         // Resume starts a new form identity. Its exact source may authorize
         // cleanup of that copy, never a newer revision or a recreated row.

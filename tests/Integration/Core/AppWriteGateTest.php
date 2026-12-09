@@ -43,7 +43,7 @@ final class AppWriteGateTest extends TestCase
         // Every write is blocked (403).
         $this->assertStatus(403, $this->post('/threads', ['board_id' => $this->board['id'], 'title' => 'x', 'body' => 'y']));
         $this->assertStatus(403, $this->post('/t/' . $this->thread['thread_id'] . '/reply', ['body' => 'y']));
-        $this->assertStatus(403, $this->post('/posts/' . $ownPost . '/edit', ['body' => 'edited']));
+        $this->assertStatus(403, $this->post('/posts/' . $ownPost . '/edit', ['edit_base' => $this->editBase($ownPost), 'body' => 'edited']));
         $this->assertStatus(403, $this->post('/posts/' . $ownPost . '/delete'));
         $this->assertStatus(403, $this->post('/settings/account', ['display_name' => 'Nope']));
         $this->assertStatus(403, $this->post('/settings/security', [

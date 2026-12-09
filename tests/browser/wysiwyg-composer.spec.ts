@@ -1,3 +1,4 @@
+import { chooseInsert, openBoardTopic } from './composer-discussion-helpers';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -61,6 +62,8 @@ $features['wysiwyg_composer'] = false;
 $settings->set('features', $features);
 $userIds = $db->fetchAll("SELECT id FROM users WHERE email IN ('alice@retro.test', 'bob@retro.test')");
 $ids = array_map(static fn (array $row): int => (int) $row['id'], $userIds);
+$previewLimiter = new \\App\\Security\\FileRateLimiter($config->get('paths.ratelimit'));
+foreach ($ids as $uid) { $previewLimiter->clear('rl:composer_preview:u' . $uid); }
 if ($ids !== []) {
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
     $db->run('DELETE FROM server_drafts WHERE user_id IN (' . $placeholders . ')', $ids);
@@ -94,21 +97,7 @@ async function dismissTour(page: Page): Promise<void> {
 
 async function openNewTopicComposer(page: Page) {
   await visit(page, '/c/general');
-  // With JS on, app.js hides the native <details> summary and promotes the board
-  // identity button (desktop) / FAB (mobile) to the real opener; the summary is
-  // only the no-JS path. Pick whichever opener this viewport actually shows.
-  const details = page.locator('details.composer-details#new-topic');
-  const promoted = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
-  const summary = details.locator(':scope > summary');
-  const opener = await promoted.isVisible()
-    ? promoted
-    : (await fab.isVisible() ? fab : summary);
-  await opener.click();
-  await expect(details).toHaveJSProperty('open', true);
-  const form = page.locator('form.composer').first();
-  await expect(form.locator('textarea.composer-input')).toBeAttached();
-  return form;
+  return openBoardTopic(page);
 }
 
 async function dropTinyPngOn(page: Page, target: Locator): Promise<void> {
@@ -269,7 +258,7 @@ test('textarea # picker inserts board reference and does not steal headings', as
   await body.fill('# ');
   await expect(page.locator('.composer-reference-menu[role="listbox"]')).toBeHidden();
   await body.fill('#gen');
-  await expect(page.locator('.composer-reference-menu[role="listbox"]')).toBeVisible();
+  await expect(page.getByRole('option', { name: /#general/i })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(body).toHaveValue('[#general](/c/general)');
 });
@@ -309,7 +298,7 @@ test('wysiwyg assets load under strict CSP without violations', async ({ page })
   const form = await openNewTopicComposer(page);
 
   await expect(page.locator('body')).toHaveAttribute('data-wysiwyg-composer', '1');
-  await expect(form.locator('textarea.composer-input')).toBeVisible();
+  await expect(form.locator('.wysiwyg-composer .ProseMirror')).toBeVisible();
   expect(loadedAssets.some((asset) => asset.endsWith('.js'))).toBe(true);
   expect(loadedAssets.some((asset) => asset.endsWith('.css'))).toBe(true);
   expect(pageErrors).toEqual([]);
@@ -391,9 +380,7 @@ test('fingerprinted styles preserve a JavaScript-disabled composer submit', asyn
     const page = await context.newPage();
     await login(page, 'bob@retro.test');
     await visit(page, '/c/general');
-    const details = page.locator('details.composer-details#new-topic');
-    await details.locator(':scope > summary').click();
-    const form = details.locator('form.composer');
+    const form = await openBoardTopic(page);
     const title = `No JavaScript ${Date.now()}`;
     await form.locator('input[name="title"]').fill(title);
     await form.locator('textarea.composer-input').fill('Server-rendered **Markdown** still submits.');
@@ -543,11 +530,12 @@ test('wysiwyg inline mark toolbar toggles rich typing at an empty caret', async 
     });
     await expect(editor).toHaveText('');
     await editor.click();
-    const action = form.getByRole('button', { name: current.label, exact: true });
-    if (!await action.isVisible()) {
-      await form.getByRole('button', { name: 'More formatting', exact: true }).click();
+    const icon = form.locator('.composer-toolbar').getByRole('button', { name: current.label, exact: true });
+    if (await icon.isVisible()) await icon.click();
+    else {
+      await form.getByRole('button', { name: 'Format', exact: true }).click();
+      await form.getByRole('group', { name: 'Format', exact: true }).getByRole('button', { name: current.label, exact: true }).click();
     }
-    await action.click();
     await editor.type(current.text);
 
     await expect(editor.locator(current.selector)).toHaveText(current.text);
@@ -563,7 +551,7 @@ test('wysiwyg reference selections become chips and serialize to markdown', asyn
   await expect(editor).toBeVisible();
 
   await editor.fill('#gen');
-  await expect(page.locator('.composer-reference-menu[role="listbox"]')).toBeVisible();
+  await expect(form.getByRole('option', { name: /#general/i })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(form.locator('.composer-chip')).toContainText('#general');
 
@@ -692,14 +680,14 @@ test('wysiwyg colon autocomplete and emoji dialog insert at the rich remembered 
   await expect(editor).toContainText('😄');
 
   await editor.fill(':+1');
-  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('option', { name: /thumbs up/i })).toHaveAttribute('aria-selected', 'true');
   await editor.press('Enter');
   await expect(editor).toContainText('👍');
 
   await editor.fill('before after');
   await editor.press('End');
   for (let index = 0; index < 5; index++) await editor.press('ArrowLeft');
-  await form.getByRole('button', { name: 'Emoji', exact: true }).click();
+  await chooseInsert(form, 'emoji');
   const dialog = form.getByRole('dialog', { name: 'Emoji' });
   await expect(dialog.getByRole('searchbox', { name: 'Search emoji' })).toBeFocused();
   await dialog.getByRole('gridcell', { name: 'Smiling face with open mouth' }).click();
@@ -746,9 +734,9 @@ test('wysiwyg Enter preserves list authoring blockquote and code editing before 
   await loadRichMarkdown('> quoted', 'blockquote p');
   await editor.press('Enter');
   await expect(editor.locator('blockquote')).toBeVisible();
-  await expect(page).toHaveURL(/\/c\/general$/);
+  await expect(page).toHaveURL(/\/compose\?board=general&origin=board/);
   await editor.press('Enter');
-  await expect(page).toHaveURL(/\/c\/general$/);
+  await expect(page).toHaveURL(/\/compose\?board=general&origin=board/);
   await expect(editor).toContainText('quoted');
 
   await loadRichMarkdown('```\ncode block\n```', 'pre code');
@@ -880,9 +868,10 @@ test('wysiwyg Escape blurs unless an open suggestion menu consumes it', async ({
 test('pasted internal topic url becomes canonical markdown chip', async ({ page }) => {
   setWysiwygComposer(true);
   await login(page, 'bob@retro.test');
-  const form = await openNewTopicComposer(page);
+  await visit(page, '/c/general');
   const firstTopic = await page.locator('a[href^="/t/"]').first().getAttribute('href');
   expect(firstTopic).not.toBeNull();
+  const form = await openBoardTopic(page);
   const editor = form.locator('.wysiwyg-composer .ProseMirror');
   await expect(editor).toBeVisible();
 
@@ -1025,8 +1014,16 @@ test('no-op edit does not rewrite body', async ({ page }) => {
   await post.hover();
   await post.locator('[data-post-menu] > summary').click();
   await post.locator(`[data-post-disclosure-open="post-edit-${before.id}"]`).click();
+  const mode = post.locator('.wysiwyg-source-toggle');
+  await expect(mode).toBeVisible();
+  // Lazy enhancement preserves a focused native correction. Exercise this case in rich mode.
+  if (await mode.textContent() === 'Rich text') await mode.click();
   await expect(post.locator('.wysiwyg-composer .ProseMirror')).toBeVisible();
-  await post.locator(`form[action="/posts/${before.id}/edit"] button[type="submit"]`).click();
+  const [saved] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/posts/' + before.id + '/edit'),
+    post.locator(`form[action="/posts/${before.id}/edit"] button[type="submit"]`).click(),
+  ]);
+  expect(saved.status()).toBe(303);
   await page.waitForLoadState('domcontentloaded');
 
   expect(postByTitle(title).body).toBe(before.body);

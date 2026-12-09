@@ -32,14 +32,22 @@ final class ServerDraftRepository
      * @param array<string,mixed> $metadata
      * @return array{status:string,draft?:array<string,mixed>,server?:array<string,mixed>}
      */
-    public function save(int $userId, string $contextKey, int $expectedRevision, string $title, string $body, array $metadata, ?int $expectedId = null): array
-    {
+    public function save(
+        int $userId,
+        string $contextKey,
+        int $expectedRevision,
+        string $title,
+        string $body,
+        array $metadata,
+        ?int $expectedId = null,
+        int $maxBodyLength = 20000,
+    ): array {
         // Keep the response on the same locked write: another writer must not
         // lend its later revision to this client's earlier snapshot.
         $ownsTransaction = !$this->db->pdo()->inTransaction();
         for ($attempt = 0; ; $attempt++) {
             try {
-                return $this->db->transaction(fn (): array => $this->saveWithinTransaction($userId, $contextKey, $expectedRevision, $title, $body, $metadata, $expectedId));
+                return $this->db->transaction(fn (): array => $this->saveWithinTransaction($userId, $contextKey, $expectedRevision, $title, $body, $metadata, $expectedId, $maxBodyLength));
             } catch (\PDOException $e) {
                 // Retry only our rolled-back transaction with its original CAS.
                 // An outer transaction may have other work that we cannot replay.
@@ -51,13 +59,22 @@ final class ServerDraftRepository
         }
     }
 
-    private function saveWithinTransaction(int $userId, string $contextKey, int $expectedRevision, string $title, string $body, array $metadata, ?int $expectedId): array
-    {
+    private function saveWithinTransaction(
+        int $userId,
+        string $contextKey,
+        int $expectedRevision,
+        string $title,
+        string $body,
+        array $metadata,
+        ?int $expectedId,
+        int $maxBodyLength = 20000,
+    ): array {
         $this->purgeExpiredForUser($userId);
         $contextKey = $this->normalizeContextKey($contextKey);
         $title = mb_substr(trim($title), 0, 255);
-        if (mb_strlen($body) > 20000) {
-            throw new ValidationException(['body' => 'Draft body must be 20000 characters or fewer.']);
+        $limit = max(1, $maxBodyLength);
+        if (mb_strlen($body) > $limit) {
+            throw new ValidationException(['body' => 'Draft body must be ' . $limit . ' characters or fewer.']);
         }
 
         $existing = $this->findByContext($userId, $contextKey);
@@ -142,16 +159,32 @@ final class ServerDraftRepository
     }
 
     /** A successful send must not discard a newer edit from another tab. */
-    public function discardSubmitted(int $userId, string $contextKey, string $body, ?string $title = null, ?array $input = null): void
+    public function discardSubmitted(int $userId, string $contextKey, string $body, ?string $title = null, ?array $input = null, ?string $acceptedFingerprint = null): void
     {
         $draft = $this->findByContext($userId, $this->normalizeContextKey($contextKey));
         if ($draft === null || !\App\Support\ComposerDraft::matchesSubmission($draft, $input ?? [])) { return; }
+        $metadata = is_array($draft['metadata'] ?? null) ? $draft['metadata'] : [];
+        if ($acceptedFingerprint !== null && isset($metadata['state'])) {
+            $fields = \App\Support\ComposerDraft::values($draft);
+            $context = \App\Support\ComposerDraft::context($draft);
+            $anon = !empty($fields['is_anonymous']);
+            $fingerprint = null;
+            if ($context === '/threads' && !empty($fields['board_id'])) {
+                $fingerprint = \App\Support\SubmissionFingerprint::forThread(
+                    (int) $fields['board_id'], (string) ($fields['title'] ?? ''), (string) $draft['body'], $fields['tag_ids'] ?? [], $anon,
+                );
+            } elseif (is_string($context) && preg_match('#^/t/([1-9][0-9]*)/reply$#D', $context, $match)) {
+                $fingerprint = \App\Support\SubmissionFingerprint::forReply((int) $match[1], (string) $draft['body'], $anon);
+            }
+            if ($fingerprint === null || !hash_equals($acceptedFingerprint, $fingerprint)) { return; }
+        }
+        $storedBody = (string) $draft['body'];
+        if (\App\Support\SubmissionFingerprint::normalizeText($storedBody) !== \App\Support\SubmissionFingerprint::normalizeText($body)) { return; }
         $sql = 'DELETE FROM server_drafts WHERE user_id = ? AND context_key = ? AND BINARY body = BINARY ? AND revision = ? AND id = ?';
-        $params = [$userId, $contextKey, $body, (int) $draft['revision'], (int) $draft['id']];
+        $params = [$userId, $contextKey, $storedBody, (int) $draft['revision'], (int) $draft['id']];
         // Versioned drafts without a title field use title as a list label
         // (for example "New direct message"). A hidden, empty group-title
         // input must not prevent completion of that otherwise exact copy.
-        $metadata = is_array($draft['metadata'] ?? null) ? $draft['metadata'] : [];
         if ($title !== null && (!isset($metadata['state']) || array_key_exists('title', $metadata['state']['fields']))) {
             $sql .= ' AND BINARY COALESCE(title, \'\') = BINARY ?';
             $params[] = trim($title);

@@ -1,6 +1,6 @@
 # RetroBoards — Consolidated Database Schema
 
-**Status:** v1.51 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-07
+**Status:** v1.52 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-09
 **This file is the single authoritative reference for the full database schema.** It consolidates the DDL that is otherwise scattered across [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md) §8, [USER.md](USER.md) §7, [ADMIN.md](ADMIN.md) §10, [COMPOSER.md](COMPOSER.md) §16, and [COMMUNITY.md](COMMUNITY.md) §11 into one place, with each doc's *"additions to existing tables"* folded directly into the table definition.
 
 Those source docs remain the narrative source of truth for *why* each field exists; this file is the source of truth for the *final shape* of each table. When the two disagree, the reconciliations in §7 below are authoritative (they were applied to fix genuine drift between the docs).
@@ -843,15 +843,16 @@ CREATE TABLE attachments (
   CONSTRAINT fk_attach_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- At-most-once logical submit (P3-03, §8.5). BUILT by migration 0044.
+-- At-most-once logical submit (P3-03, §8.5). BUILT by migration 0044; request_fingerprint added by 0089.
 CREATE TABLE submission_idempotency (
-  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id     BIGINT UNSIGNED NOT NULL,
-  idem_key    CHAR(64)        NOT NULL,                     -- sha256 of the client token
-  context     VARCHAR(32)     NOT NULL,                     -- thread | reply | dm_start | dm_reply | post_edit | wiki_edit | mod_warn | api_token_mint
-  result_type VARCHAR(32)     NOT NULL,                     -- thread | post | dm_message | warning | api_token
-  result_id   BIGINT UNSIGNED NOT NULL,
-  created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id             BIGINT UNSIGNED NOT NULL,
+  idem_key            CHAR(64)        NOT NULL,                     -- sha256 of the client token
+  context             VARCHAR(32)     NOT NULL,                     -- thread | reply | dm_start | dm_reply | post_edit | wiki_edit | mod_warn | api_token_mint
+  result_type         VARCHAR(32)     NOT NULL,                     -- thread | post | dm_message | warning | api_token
+  result_id           BIGINT UNSIGNED NOT NULL,
+  request_fingerprint CHAR(64)        NULL DEFAULT NULL,            -- v1 sha256 of operation, target & normalized semantic payload (0089); NULL on legacy/other rows
+  created_at          DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_idem (user_id, idem_key),
   KEY idx_idem_sweep (created_at),
@@ -1390,6 +1391,7 @@ The following candidates remain unspecced/uncommitted as of 2026-09-23. A mentio
 
 | Version | Date | Notes |
 |---|---|---|
+| v1.52 | 2026-12-09 | Migration `0089_submission_idempotency_fingerprint`: added nullable `request_fingerprint CHAR(64) NULL DEFAULT NULL` to `submission_idempotency` (after `result_id`) with an `information_schema.COLUMNS` guard. Binds discussion writes (`thread`, `reply`, `post_edit`) to a versioned hash of operation, destination and normalized semantic payload so exact retries replay cleanly while mismatched or unprovable legacy claims enter review instead of issuing false confirmation. Additive and rollback-safe. |
 | v1.51 | 2026-12-07 | Migration `0088_tag_taxonomy` (ADR 0065): added `kind ENUM('primary','secondary') NOT NULL DEFAULT 'secondary'`, `tone VARCHAR(24) NOT NULL DEFAULT 'neutral'`, and `position INT NOT NULL DEFAULT 0` to `tags` with separate `information_schema.COLUMNS` guards. Existing rows and Release 3 inserts retain Secondary/neutral/0 defaults; demoted tags keep their stored `tone` and `position` while sorting alphabetically among Secondary tags. Additive and rollback-safe. |
 | v1.50 | 2026-11-08 | Migration `0087_app_key_attribution` (ADR 0059, §5D): nullable `CHAR(16)` key ids on `user_totp_credentials.secret_key_id`, `service_secret_versions.key_id`, `user_recovery_codes.hmac_key_id`, `verifications.hmac_key_id` and `email_deliveries.unsubscribe_key_id`, plus `email_deliveries` index `idx_deliv_unsub_key (unsubscribe_key_id, sent_at)`. `NULL` = written before `0087`; legacy recovery codes stay unattributed until a verified code proves their key. `service_secret_versions.key_version` is unchanged and still unread. Guarded `ALTER`s; additive. |
 | v1.49 | 2026-11-07 | Migration `0086` sets `reactions.emoji` to `utf8mb4_bin`, preserving `VARCHAR(48) NOT NULL` and existing values while distinguishing supplementary-plane emoji in unique keys, toggles and grouped counts. The ALTER is guarded for safe replay; `down()` retains the correction because a lossy collation could collapse distinct reactions. Other emoji catalogue keys are normalized ASCII shortcodes, not Unicode reaction keys. |

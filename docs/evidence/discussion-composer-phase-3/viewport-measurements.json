@@ -1,0 +1,140 @@
+[
+  {
+    "engine": "chromium",
+    "viewport": [
+      390,
+      844
+    ],
+    "simulated_keyboard_inset": 336,
+    "visible_viewport_height": 508,
+    "visible_editor_height": 288,
+    "line_height": 29.7,
+    "whole_line_heights": 9,
+    "first_glyph_hit": true,
+    "last_glyph_hit": true,
+    "caret_hit_with_results": true,
+    "option_hit": true,
+    "reply_hit_with_results": true,
+    "submit_size": [
+      44,
+      44
+    ],
+    "selected_option_height": 65.98,
+    "captures": "guarded-acceptance-touch/chromium/geometry-390-{closed,suggestion}.json"
+  },
+  {
+    "engine": "chromium",
+    "viewport": [
+      320,
+      568
+    ],
+    "simulated_keyboard_inset": 260,
+    "visible_viewport_height": 308,
+    "visible_editor_height": 103,
+    "line_height": 29.7,
+    "whole_line_heights": 3,
+    "first_glyph_hit": true,
+    "last_glyph_hit": true,
+    "caret_hit_with_results": true,
+    "option_hit": true,
+    "reply_hit_with_results": true,
+    "submit_size": [
+      44,
+      44
+    ],
+    "selected_option_height": 65.98,
+    "captures": "guarded-acceptance-touch/chromium/geometry-320-{closed,suggestion}.json"
+  },
+  {
+    "engine": "chromium",
+    "viewport": [
+      844,
+      390
+    ],
+    "simulated_keyboard_inset": 0,
+    "visible_viewport_height": 390,
+    "visible_editor_height": 177,
+    "line_height": 29.7,
+    "whole_line_heights": 5,
+    "first_glyph_hit": true,
+    "last_glyph_hit": true,
+    "caret_hit_with_results": true,
+    "option_hit": true,
+    "reply_hit_with_results": true,
+    "submit_size": [
+      44,
+      44
+    ],
+    "selected_option_height": 65.98,
+    "captures": "guarded-acceptance-touch/chromium/geometry-844-{closed,suggestion}.json"
+  },
+  {
+    "engine": "webkit",
+    "viewport": [
+      390,
+      844
+    ],
+    "simulated_keyboard_inset": 336,
+    "visible_viewport_height": 508,
+    "visible_editor_height": 288,
+    "line_height": 29.7,
+    "whole_line_heights": 9,
+    "first_glyph_hit": true,
+    "last_glyph_hit": true,
+    "caret_hit_with_results": true,
+    "option_hit": true,
+    "reply_hit_with_results": true,
+    "submit_size": [
+      44,
+      44
+    ],
+    "selected_option_height": 65.98,
+    "captures": "guarded-acceptance-touch/webkit/geometry-390-{closed,suggestion}.json"
+  },
+  {
+    "engine": "webkit",
+    "viewport": [
+      320,
+      568
+    ],
+    "simulated_keyboard_inset": 260,
+    "visible_viewport_height": 308,
+    "visible_editor_height": 103,
+    "line_height": 29.7,
+    "whole_line_heights": 3,
+    "first_glyph_hit": true,
+    "last_glyph_hit": true,
+    "caret_hit_with_results": true,
+    "option_hit": true,
+    "reply_hit_with_results": true,
+    "submit_size": [
+      44,
+      44
+    ],
+    "selected_option_height": 65.98,
+    "captures": "guarded-acceptance-touch/webkit/geometry-320-{closed,suggestion}.json"
+  },
+  {
+    "engine": "webkit",
+    "viewport": [
+      844,
+      390
+    ],
+    "simulated_keyboard_inset": 0,
+    "visible_viewport_height": 390,
+    "visible_editor_height": 67.38,
+    "line_height": 29.7,
+    "whole_line_heights": 2,
+    "first_glyph_hit": true,
+    "last_glyph_hit": true,
+    "caret_hit_with_results": true,
+    "option_hit": true,
+    "reply_hit_with_results": true,
+    "submit_size": [
+      44,
+      44
+    ],
+    "selected_option_height": 65.98,
+    "captures": "guarded-acceptance-touch/webkit/geometry-844-{closed,suggestion}.json"
+  }
+]

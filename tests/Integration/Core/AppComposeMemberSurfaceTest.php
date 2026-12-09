@@ -332,7 +332,8 @@ final class AppComposeMemberSurfaceTest extends TestCase
         self::assertStringContainsString('data-compose-board-picker="draft-room"', $get->body());
         self::assertStringContainsString('href="/" class="compose-cancel"', $get->body());
         self::assertStringContainsString('data-composer-draft-slot', $get->body());
-        self::assertStringContainsString('Draft kept on this device.', $get->body());
+        self::assertStringContainsString('data-compose-draft-copy hidden', $get->body());
+        self::assertStringNotContainsString('Draft kept on this device.', $get->body());
         self::assertStringNotContainsString('forum-bar-compose', $get->body());
         self::assertStringNotContainsString('Topic opened in', $get->body());
 

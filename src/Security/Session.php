@@ -100,10 +100,7 @@ final class Session
         if ($this->user === null) {
             return;
         }
-        $fresh = $this->users->findEntity($this->user->id());
-        if ($fresh !== null) {
-            $this->user = $fresh;
-        }
+        $this->user = $this->users->findEntity($this->user->id());
     }
 
     public function check(): bool
@@ -173,19 +170,31 @@ final class Session
     }
 
     /** Confirm a committed composer write without putting message text in a cookie. */
-    public function completeComposerSubmission(string $context, string $submission): void
+    public function completeComposerSubmission(string $context, string $submission, ?string $fingerprint = null): void
     {
-        if ($this->user === null || $submission === '' || strlen($submission) > 191) {
+        $normalized = \App\Repository\IdempotencyRepository::normalizeRawKey($submission);
+        if ($this->user === null || $normalized === null) {
             return;
         }
-        $payload = json_encode(['context' => $context, 'submission' => $submission], JSON_THROW_ON_ERROR);
+        $data = ['context' => $context];
+        if (mb_check_encoding($normalized, 'UTF-8')) {
+            $data['submission'] = $normalized;
+        } else {
+            // JSON strings cannot represent arbitrary bytes accepted by direct
+            // clients. A separate field cannot alias a first-party text key.
+            $data['submission_base64'] = base64_encode($normalized);
+        }
+        if (is_string($fingerprint) && preg_match('/^[a-f0-9]{64}$/', $fingerprint) === 1) {
+            $data['fingerprint'] = $fingerprint;
+        }
+        $payload = json_encode($data, JSON_THROW_ON_ERROR);
         $this->set('composer_completed', json_encode([
             'payload' => $payload,
             'signature' => hash_hmac('sha256', $payload, $this->csrfSecret()),
         ], JSON_THROW_ON_ERROR));
     }
 
-    /** @return array{context:string,submission:string}|null */
+    /** @return array{context:string,submission?:string,submission_base64?:string,fingerprint?:string}|null */
     public function consumeComposerCompletion(): ?array
     {
         $raw = $this->get('composer_completed');
@@ -200,9 +209,21 @@ final class Session
             return null;
         }
         $payload = json_decode($receipt['payload'], true);
-        return is_array($payload) && is_string($payload['context'] ?? null) && is_string($payload['submission'] ?? null)
-            ? ['context' => $payload['context'], 'submission' => $payload['submission']]
-            : null;
+        if (!is_array($payload) || !is_string($payload['context'] ?? null)) {
+            return null;
+        }
+        $result = ['context' => $payload['context']];
+        if (is_string($payload['submission'] ?? null)) {
+            $result['submission'] = $payload['submission'];
+        } elseif (is_string($payload['submission_base64'] ?? null)) {
+            $result['submission_base64'] = $payload['submission_base64'];
+        } else {
+            return null;
+        }
+        if (is_string($payload['fingerprint'] ?? null) && preg_match('/^[a-f0-9]{64}$/', $payload['fingerprint']) === 1) {
+            $result['fingerprint'] = $payload['fingerprint'];
+        }
+        return $result;
     }
 
     /** Create a session for the user and queue the cookie. Rotates the id. */

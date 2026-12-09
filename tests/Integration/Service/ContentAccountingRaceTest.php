@@ -103,7 +103,9 @@ final class ContentAccountingRaceTest extends TestCase
 
     private static function deletesAPost(string $sql): bool
     {
-        return str_starts_with($sql, 'UPDATE posts SET is_deleted = 1');
+        // Pause just before the delete/removal transaction takes its canonical
+        // thread lock, after its unlocked pre-checks have already read the row.
+        return str_starts_with($sql, 'SELECT * FROM threads WHERE id = ? FOR UPDATE');
     }
 
     /**

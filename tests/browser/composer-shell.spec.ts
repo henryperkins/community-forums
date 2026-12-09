@@ -1,3 +1,4 @@
+import { chooseInsert, emulateSoftwareKeyboard, openBoardTopic } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -160,18 +161,13 @@ async function visit(page: Page, url: string): Promise<void> {
 }
 
 async function openEnhancedBoardComposer(page: Page): Promise<void> {
-  // The slab's trigger is display:none below 680px, where the FAB is the opener.
-  const promotedTrigger = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
-  const opener = (await promotedTrigger.isVisible()) ? promotedTrigger : fab;
-  await expect(opener).toBeVisible();
-  await opener.click();
+  await openBoardTopic(page);
 }
 
 async function openBoardComposer(page: Page): Promise<Locator> {
   await visit(page, '/c/general');
   await openEnhancedBoardComposer(page);
-  const form = page.locator('form.composer-shell[data-composer-instance^="new-thread-board-"]').first();
+  const form = page.locator('#compose-topic-form').first();
   await expect(form).toBeVisible();
   return form;
 }
@@ -223,19 +219,20 @@ test('contained anatomy uses the format row and named action slots', async ({ pa
     buttons.map((button) => button.getAttribute('data-composer-action')),
   );
   expect(actionOrder).toEqual([
-    'bold', 'italic', 'strike', 'code', 'quote', 'h2', 'list', 'orderedList', 'codeblock', 'spoiler', 'link',
+    'bold', 'italic', 'strike', 'code', 'quote', 'h2', 'list', 'orderedList', 'codeblock', 'spoiler', 'link', 'task',
   ]);
 
   const bold = toolbar.getByRole('button', { name: 'Bold (Ctrl+B)', exact: true });
   await expect(bold).toHaveAttribute('aria-keyshortcuts', 'Control+B Meta+B');
   expect((await bold.textContent())!.trim()).toBe('');
-  await expect(form.locator('[data-composer-actions-start-slot]').getByRole('button', { name: 'Formatting', exact: true })).toBeVisible();
-  await expect(form.locator('[data-composer-actions-end-slot]').getByRole('button', { name: 'Preview' })).toBeVisible();
-  await expect(form.getByRole('button', { name: 'Emoji', exact: true })).toBeVisible();
-  await expect(form.getByRole('button', { name: 'Attach images', exact: true })).toBeVisible();
-  expect(await form.locator('[data-composer-actions-start-slot] > button').evaluateAll((buttons) =>
-    buttons.map((button) => button.getAttribute('aria-label')),
-  )).toEqual(['Attach images', 'Formatting', 'Emoji']);
+  const groups = form.locator('.composer-tool-toggle');
+  await expect(groups).toHaveText(['Format', 'Insert']);
+  await expect(form.locator('[data-composer-actions-end-slot] .composer-preview-toggle')).toBeVisible();
+  const insert = form.getByRole('button', { name: 'Insert', exact: true });
+  await insert.click();
+  await expect(form.locator('[data-composer-tool="emoji"]')).toBeVisible();
+  await expect(form.locator('[data-composer-tool="image"]')).toBeVisible();
+  await insert.click();
   await expect(form.locator('.composer-send')).toBeDisabled();
   await expect(form.locator('.composer-count')).toBeHidden();
 
@@ -271,7 +268,7 @@ test('submit state keeps canonical markdown successful and announces sending', a
   await expect(send).toBeDisabled();
   await expect(textarea).toBeEnabled();
   await expect(form.locator('[data-composer-submit-status]')).toHaveText('Sending…');
-  await expect(form.getByRole('button', { name: 'Formatting', exact: true })).toBeEnabled();
+  await expect(form.getByRole('button', { name: 'Format', exact: true })).toBeEnabled();
 });
 
 test('textarea Enter keeps list authoring quote and code contexts editorial before sending', async ({ page }, info) => {
@@ -435,24 +432,22 @@ test('format row toggle persists and icon tooltips work for pointer and keyboard
   setWysiwygComposer(false);
   await login(page);
   let form = await openBoardComposer(page);
-  let toggle = form.getByRole('button', { name: 'Formatting', exact: true });
+  let toggle = form.getByRole('button', { name: 'Format', exact: true });
   let toolbar = form.locator('.composer-toolbar');
 
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(toolbar).toBeVisible();
   await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const pin = form.getByRole('button', { name: 'Show formatting row' });
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await pin.click();
   await expect(toolbar).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('rb-composer:format-row'))).toBe('closed');
-
   await page.reload();
-  await openEnhancedBoardComposer(page);
-  form = page.locator('form.composer-shell[data-composer-instance^="new-thread-board-"]').first();
-  toggle = form.getByRole('button', { name: 'Formatting', exact: true });
-  toolbar = form.locator('.composer-toolbar');
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(toolbar).toBeHidden();
   await toggle.click();
+  await expect(pin).toHaveAttribute('aria-pressed', 'false');
+  await pin.click();
+  await expect(toolbar).toBeVisible();
 
   const bold = toolbar.getByRole('button', { name: 'Bold (Ctrl+B)', exact: true });
   await bold.hover();
@@ -469,6 +464,12 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   await login(page);
   let form = await openBoardComposer(page);
   let textarea = form.locator('textarea.composer-input');
+  let acknowledge!: () => void;
+  const accountResponse = new Promise<void>(resolve => { acknowledge = resolve; });
+  await page.route('**/api/drafts/*', async route => {
+    if (route.request().method() === 'POST') await accountResponse;
+    await route.continue();
+  });
   const initialHeight = await textarea.evaluate((element) => element.getBoundingClientRect().height);
   await textarea.fill('one\ntwo\nthree\nfour\nfive\nsix\nseven\neight');
   await expect.poll(() => textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight);
@@ -477,10 +478,11 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   await expect(form.locator('.composer-count')).toBeVisible();
   await expect(form.locator('.composer-count')).toHaveText('18000 / 20000');
   const draftMeta = form.locator('[data-composer-draft-slot]');
-  await expect(draftMeta).toHaveText('Draft saved', { useInnerText: true });
+  await expect(draftMeta).toHaveText('Saved on this device', { useInnerText: true });
   const discard = form.locator('[data-composer-discard-slot]').getByRole('button', { name: 'Discard draft' });
   await expect(discard).toHaveText('Discard');
-  await expect(form.locator('.composer-draft-sync')).toContainText('Saved to server drafts.', { timeout: 5000 });
+  acknowledge();
+  await expect(draftMeta).toHaveText('Saved to your account', { useInnerText: true, timeout: 5000 });
   expect(serverDraftCount()).toBeGreaterThan(0);
   await page.clock.install();
   await discard.click();
@@ -492,7 +494,7 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   await page.clock.fastForward(10_000);
   await expect.poll(serverDraftCount).toBe(0);
 
-  const previewToggle = form.getByRole('button', { name: 'Preview' });
+  const previewToggle = form.locator('.composer-preview-toggle');
   const preview = form.locator('.composer-preview');
   await expect(previewToggle).toHaveAttribute('aria-expanded', 'true');
   await textarea.fill('**preview shell**\n\n`inline code`\n\n```text\npreview code block\n```');
@@ -595,8 +597,8 @@ test('slash and reference popovers do not reflow the composer box', async ({ pag
   await expect(slash).toBeVisible();
   // Measure layout height independently of the New Topic opening animation.
   const slashHeight = await box.evaluate(element => (element as HTMLElement).offsetHeight);
-  await expect(slash).toHaveCSS('position', info.project.name === 'mobile' ? 'fixed' : 'absolute');
-  if (info.project.name === 'desktop') { expect(await slash.getAttribute('popover')).toBeNull(); }
+  await expect(slash).toHaveCSS('position', 'fixed');
+  if (info.project.name === 'desktop') { await expect(slash).toHaveAttribute('popover', 'manual'); }
   await expectNoSeriousA11yViolations(page, `[data-composer-instance="${await form.getAttribute('data-composer-instance')}"]`);
 
   await page.keyboard.press('Escape');
@@ -607,8 +609,8 @@ test('slash and reference popovers do not reflow the composer box', async ({ pag
   const reference = form.locator('.composer-reference-menu');
   await expect(reference).toBeVisible();
   const referenceHeight = await box.evaluate(element => (element as HTMLElement).offsetHeight);
-  await expect(reference).toHaveCSS('position', info.project.name === 'mobile' ? 'fixed' : 'absolute');
-  if (info.project.name === 'desktop') { expect(await reference.getAttribute('popover')).toBeNull(); }
+  await expect(reference).toHaveCSS('position', 'fixed');
+  if (info.project.name === 'desktop') { await expect(reference).toHaveAttribute('popover', 'manual'); }
   await page.keyboard.press('Escape');
   await expect(reference).toBeHidden();
   expect(await reference.getAttribute('popover')).toBeNull();
@@ -641,7 +643,7 @@ test('textarea colon autocomplete respects boundaries and inserts unicode and cu
   await expect(textarea).toHaveValue('😄');
 
   await textarea.fill(':+1');
-  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('option', { name: /thumbs up/i })).toHaveAttribute('aria-selected', 'true');
   await textarea.press('Enter');
   await expect(textarea).toHaveValue('👍');
 
@@ -662,8 +664,8 @@ test('emoji dialog traps focus, remembers the caret, persists capped recents, an
     element.focus();
   });
 
-  const trigger = form.getByRole('button', { name: 'Emoji', exact: true });
-  await trigger.click();
+  const trigger = form.getByRole('button', { name: 'Insert', exact: true });
+  await chooseInsert(form, 'emoji');
   const dialog = form.getByRole('dialog', { name: 'Emoji' });
   const search = dialog.getByRole('searchbox', { name: 'Search emoji' });
   const catalogGroups = [
@@ -737,7 +739,7 @@ test('emoji dialog traps focus, remembers the caret, persists capped recents, an
     element.selectionStart = element.selectionEnd = 7;
     element.focus();
   });
-  await trigger.click();
+  await chooseInsert(form, 'emoji');
   await expect(dialog.getByRole('grid', { name: 'Recent' })).toBeVisible();
   const smile = dialog.getByRole('gridcell', { name: 'Smiling face with open mouth' });
   await smile.focus();
@@ -748,7 +750,7 @@ test('emoji dialog traps focus, remembers the caret, persists capped recents, an
   expect(recents).toHaveLength(24);
   expect(recents[0].token).toBe(':smile:');
 
-  await trigger.click();
+  await chooseInsert(form, 'emoji');
   await expect(dialog.getByRole('grid', { name: 'Recent' }).getByRole('gridcell', { name: 'Smiling face with open mouth' })).toBeVisible();
   await dialog.press('Escape');
   await expect(trigger).toBeFocused();
@@ -760,32 +762,6 @@ test('emoji dialog traps focus, remembers the caret, persists capped recents, an
 // reproduces exactly that while a text control has focus, and fires the same
 // visualViewport resize a phone does; app.js and the stylesheet respond to it
 // as they would on a device.
-async function emulateSoftwareKeyboard(page: Page, keyboardHeight: number): Promise<void> {
-  await page.addInitScript((height: number) => {
-    const layoutHeight = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!;
-    let raised = false;
-    Object.defineProperty(VisualViewport.prototype, 'height', {
-      configurable: true,
-      get(this: VisualViewport) {
-        const full = layoutHeight.call(this) as number;
-        return raised ? Math.max(0, full - height) : full;
-      },
-    });
-    const takesText = (node: Element | null): boolean => !!node && (
-      node.matches('textarea, input:not([type="button"], [type="checkbox"], [type="radio"], [type="submit"], [type="hidden"])')
-      || (node as HTMLElement).isContentEditable
-    );
-    const sync = (): void => {
-      const next = takesText(document.activeElement);
-      if (next === raised) return;
-      raised = next;
-      window.visualViewport!.dispatchEvent(new Event('resize'));
-    };
-    // A focus move settles before the keyboard reacts to it.
-    document.addEventListener('focusin', () => window.setTimeout(sync, 0), true);
-    document.addEventListener('focusout', () => window.setTimeout(sync, 0), true);
-  }, keyboardHeight);
-}
 
 const PHONE_KEYBOARD_HEIGHT = 336; // an iPhone's portrait keyboard with its suggestion bar
 
@@ -807,12 +783,20 @@ async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHei
     raised: true, fits: true, topLayer: true, inForm: true,
   });
   await expect(menu).toHaveAttribute('popover', 'manual');
+  await option.evaluate(element => {
+    const sheet = element.closest('[role=listbox]')!;
+    const row = element.getBoundingClientRect(), bounds = sheet.getBoundingClientRect();
+    if (row.bottom > bounds.bottom) sheet.scrollTop += row.bottom - bounds.bottom + 1;
+    else if (row.top < bounds.top) sheet.scrollTop -= bounds.top - row.top + 1;
+  });
   await expect.poll(() => option.evaluate(element => {
     const rect = element.getBoundingClientRect();
     const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
     const vv = window.visualViewport!;
-    return rect.top >= vv.offsetTop && rect.bottom <= vv.offsetTop + vv.height && !!hit && element.contains(hit);
-  }), 'option must be visible and hit-testable above the keyboard').toBe(true);
+    const ok = rect.top >= vv.offsetTop && rect.bottom <= vv.offsetTop + vv.height && !!hit && element.contains(hit);
+    return ok ? 'reachable' : { option: element.textContent, y: rect.y, height: rect.height, hit: hit?.className,
+      sheet: element.parentElement?.getBoundingClientRect().toJSON() };
+  }), 'option must be visible and hit-testable above the keyboard').toBe('reachable');
 }
 
 async function expectSuggestionClosed(menu: Locator): Promise<void> {
@@ -821,7 +805,7 @@ async function expectSuggestionClosed(menu: Locator): Promise<void> {
   expect(await menu.evaluate(element => element.matches(':popover-open'))).toBe(false);
 }
 
-for (const mount of ['reply dock', 'New Topic modal'] as const) {
+for (const mount of ['reply dock', 'dedicated topic'] as const) {
   for (const rich of [false, true]) {
     test(`phone suggestions stay above the keyboard (${mount}, ${rich ? 'rich' : 'textarea'})`, async ({ page }, info) => {
       test.skip(info.project.name !== 'mobile', 'phone bottom-sheet geometry');
@@ -869,7 +853,8 @@ for (const mount of ['reply dock', 'New Topic modal'] as const) {
 
       // The December 7 probe found a long list as well as short, hidden lists.
       await editor.fill(':smi');
-      const options = reference.getByRole('option');
+      const options = reference.locator('[role=option]:not([aria-disabled=true])');
+      await expect(options.first()).toHaveAttribute('aria-selected', 'true');
       await expectPhoneSuggestion(reference, options.first());
       expect(await reference.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
       await reference.evaluate(element => { element.scrollTop = element.scrollHeight; });
@@ -914,7 +899,7 @@ test('phone suggestion height follows live visual viewport changes', async ({ pa
   const editor = form.locator('textarea.composer-input');
   const menu = form.locator('.composer-reference-menu');
   await editor.fill(':smi');
-  const first = menu.getByRole('option').first();
+  const first = menu.locator('[role=option][aria-selected=true]').first();
   await expectPhoneSuggestion(menu, first);
   const active = await editor.getAttribute('aria-activedescendant');
   const setInset = async (inset: number) => page.evaluate(value => {
@@ -992,7 +977,8 @@ for (const [key, rich] of [['Escape', false], ['Tab', false], ['Tab', true]] as 
     const menu = form.locator('.composer-reference-menu');
     await editor.fill('@bo');
     await requested;
-    await expectSuggestionClosed(menu);
+    await expect(menu).toContainText('Loading suggestions');
+    await expect(menu.locator('[role=option][aria-selected=true]')).toHaveCount(0);
     await editor.press(key);
     if (key === 'Tab') { await expect(editor).not.toBeFocused(); }
     const response = page.waitForResponse(r => {
@@ -1022,13 +1008,14 @@ test('phone reference request makes previous options unavailable while a new que
     await requested;
     await editor.press('Enter');
     await expect(editor).toHaveValue(/^:smi/);
-    await expectSuggestionClosed(menu);
+    await expect(menu.locator('[role=option][aria-selected=true]')).toHaveCount(0);
+    await expect(menu).not.toContainText('@bob');
   } finally {
     release();
   }
 });
 
-test('phone suggestion lifecycle demotes on resize and closes on modal dismissal and teardown', async ({ page }, info) => {
+test('phone suggestion lifecycle repositions on resize and closes on dismissal and teardown', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'phone promotion lifecycle');
   setWysiwygComposer(false);
   await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
@@ -1042,8 +1029,8 @@ test('phone suggestion lifecycle demotes on resize and closes on modal dismissal
   const active = await editor.getAttribute('aria-activedescendant');
   expect(active).toBeTruthy();
   await page.setViewportSize({ width: 800, height: 844 });
-  await expect(menu).toHaveCSS('position', 'absolute');
-  await expect.poll(() => menu.getAttribute('popover')).toBeNull();
+  await expect(menu).toHaveCSS('position', 'fixed');
+  await expect(menu).toHaveAttribute('popover', 'manual');
   await expect(menu).toBeVisible();
   await expect(editor).toHaveAttribute('aria-activedescendant', active!);
   await expect(editor).toBeFocused();
@@ -1056,7 +1043,8 @@ test('phone suggestion lifecycle demotes on resize and closes on modal dismissal
   await option.press('Escape');
   await expectSuggestionClosed(menu);
   await expect(editor).toBeFocused();
-  await expect(page.locator('details.composer-details')).toHaveAttribute('open', '');
+  await expect(form).toBeVisible();
+  await expect(page).toHaveURL(/\/compose\?/);
   expect(await editor.getAttribute('aria-activedescendant')).toBeNull();
 
   await editor.fill('@bo');
@@ -1065,9 +1053,8 @@ test('phone suggestion lifecycle demotes on resize and closes on modal dismissal
   await expectSuggestionClosed(menu);
   await editor.fill(':thumbs');
   await expectPhoneSuggestion(menu, menu.getByRole('option', { name: /thumbs up/i }));
-  await page.locator('details.composer-details').evaluate((element: HTMLDetailsElement) => { element.open = false; });
+  await editor.press('Escape');
   await expectSuggestionClosed(menu);
-  await openEnhancedBoardComposer(page);
   await editor.fill('@bo');
   await expectPhoneSuggestion(menu, option);
   await form.evaluate(element => {
@@ -1109,7 +1096,7 @@ test('phone slash GIPHY status and results fit; dismissed requests cannot reopen
   await expectPhoneSuggestion(menu, search);
   await search.tap();
   await requested;
-  await expectPhoneSuggestion(menu, menu.getByRole('option', { name: 'Searching GIPHY...' }));
+  await expectPhoneSuggestion(menu, menu.getByText('Searching GIPHY…', { exact: true }));
   await editor.press('Escape');
   await expectSuggestionClosed(menu);
   const response = page.waitForResponse(r => r.url().startsWith('https://api.giphy.com/v1/gifs/search'));
@@ -1133,7 +1120,7 @@ test('phone slash GIPHY status and results fit; dismissed requests cannot reopen
 for (const scenario of [
   { mount: 'reply dock', rich: false },
   { mount: 'reply dock', rich: true },
-  { mount: 'New Topic modal', rich: false },
+  { mount: 'dedicated topic', rich: false },
 ] as const) {
   test(`phone emoji sheet stays usable above the software keyboard (${scenario.mount}, ${scenario.rich ? 'rich' : 'textarea'})`, async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the bottom sheet is the phone layout');
@@ -1144,7 +1131,7 @@ for (const scenario of [
     const editor = scenario.rich ? form.locator('.wysiwyg-composer .ProseMirror') : form.locator('textarea.composer-input');
     await editor.tap();
 
-    await form.getByRole('button', { name: 'Emoji', exact: true }).tap();
+    await chooseInsert(form, 'emoji');
     const dialog = form.getByRole('dialog', { name: 'Emoji' });
     await expect(dialog).toBeVisible();
     // Opening the sheet puts the caret in its search field, which raises the keyboard.
@@ -1183,14 +1170,13 @@ for (const scenario of [
     await dialog.getByRole('gridcell', { name: 'Smiling face with open mouth' }).tap();
     await expect(dialog).toBeHidden();
     await expect(form.locator('textarea.composer-input')).toHaveValue(/😄/);
-    if (scenario.mount === 'New Topic modal') {
-      const trigger = form.getByRole('button', { name: 'Emoji', exact: true });
+    if (scenario.mount === 'dedicated topic') {
+      const trigger = form.getByRole('button', { name: 'Insert', exact: true });
       const sheet = form.locator('.composer-emoji-dialog');
-      await trigger.tap();
+      await chooseInsert(form, 'emoji');
       await expect(sheet).toHaveAttribute('popover', 'manual');
-      await page.locator('details.composer-details').evaluate((element: HTMLDetailsElement) => { element.open = false; });
+      await dialog.getByRole('button', { name: /close/i }).click();
       await expectSuggestionClosed(sheet);
-      await openEnhancedBoardComposer(page);
       await expect(trigger).toHaveAttribute('aria-expanded', 'false');
       await expectSuggestionClosed(sheet);
     }
@@ -1203,7 +1189,8 @@ test('Attach images uses the upload pipeline and renders one accessible compact 
   await login(page);
   const form = await openBoardComposer(page);
   const textarea = form.locator('textarea.composer-input');
-  const attach = form.getByRole('button', { name: 'Attach images', exact: true });
+  await form.getByRole('button', { name: 'Insert', exact: true }).click();
+  const attach = form.locator('[data-composer-tool="image"]');
   const input = form.locator('input[type="file"][data-composer-upload-input]');
   await expect(attach).toBeVisible();
   await expect(input).toBeAttached();
@@ -1263,8 +1250,8 @@ test('reduced motion keeps composer transitions and sending state static', async
   await form.locator('input[name="title"]').fill('Reduced motion state');
   const textarea = form.locator('textarea.composer-input');
   await textarea.fill('Static sending state');
-  const trigger = form.getByRole('button', { name: 'Emoji', exact: true });
-  await trigger.click();
+  const trigger = form.getByRole('button', { name: 'Insert', exact: true });
+  await chooseInsert(form, 'emoji');
   const dialog = form.getByRole('dialog', { name: 'Emoji' });
   await expect(dialog).toBeVisible();
   expect(parseFloat(await dialog.evaluate((element) => getComputedStyle(element).transitionDuration))).toBeLessThan(0.001);
@@ -1298,22 +1285,16 @@ test('mobile compact dock expands to a contained formatting overflow and anonymo
   await expect(form.locator('.composer-format-slot')).toBeVisible();
   await expect(form.locator('.composer-meta-row')).toBeVisible();
 
-  const toolbar = form.locator('.composer-toolbar');
-  await expect(toolbar).toBeHidden();
-  await form.getByRole('button', { name: 'Formatting', exact: true }).click();
-  for (const action of ['bold', 'italic', 'list', 'link']) {
-    await expect(toolbar.locator(`[data-composer-action="${action}"]`)).toBeVisible();
-  }
-  const more = toolbar.getByRole('button', { name: 'More formatting' });
-  await expect(more).toBeVisible();
-  await more.click();
-  const overflow = form.locator('.composer-format-overflow');
-  await expect(overflow).toBeVisible();
-  await expect(overflow.locator('[data-composer-overflow-action]')).toHaveCount(7);
-  await expect(overflow.getByRole('button', { name: 'Heading' })).toBeVisible();
-  await more.click();
-  await expect(overflow).toBeHidden();
-  expect(await toolbar.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  const formats = form.getByRole('button', { name: 'Format', exact: true });
+  await formats.click();
+  const group = form.getByRole('group', { name: 'Format', exact: true });
+  for (const key of ['bold', 'italic', 'list', 'h2', 'task']) await expect(group.locator('[data-composer-tool="' + key + '"]')).toBeVisible();
+  await formats.click();
+  const insert = form.getByRole('button', { name: 'Insert', exact: true });
+  await insert.click();
+  await expect(form.locator('[data-composer-tool="link"]')).toBeVisible();
+  await insert.click();
+  await expect(group).toBeHidden();
 
   const disclosure = form.locator('.composer-anonymous-disclosure');
   const anonymous = form.getByRole('checkbox', { name: 'Anonymous' });
@@ -1360,12 +1341,13 @@ test.describe('native posting identity', () => {
     // The ordinary member and guest share the public post order on every page.
     await login(page, 'bob@retro.test');
     await visit(page, '/c/general');
-    await page.locator('#new-topic > summary').click();
-    const boardForm = page.locator('#new-topic form');
+    const boardForm = await openBoardTopic(page);
     await boardForm.getByLabel('Anonymous', { exact: true }).check();
     await expect(boardForm.getByText('Posting anonymously', { exact: true })).toBeVisible();
-    const topic = seededThreadPath('Share your favourite keyboard shortcuts');
-    await visit(page, topic);
+    await boardForm.getByLabel('Title', { exact: true }).fill('Posting identities ' + Date.now());
+    await boardForm.locator('textarea').fill('An anonymous opening post starts a new byline group.');
+    await boardForm.getByRole('button', { name: 'Create topic' }).click();
+    await page.waitForURL(/\/t\/\d+-/);
     const form = page.locator('#reply');
     const input = form.locator('textarea');
     const guest = await browser.newContext({ baseURL, javaScriptEnabled: false });
@@ -1386,9 +1368,14 @@ test.describe('native posting identity', () => {
           await input.fill(message);
         }
         await form.getByRole('button', { name: 'Reply', exact: true }).click();
-        await expect(page.locator('.post-body').filter({ hasText: message })).toBeVisible();
-        await reader.goto(page.url());
-        const post = reader.locator('.post').filter({ has: reader.locator('.post-body', { hasText: message }) });
+        const accepted = page.locator('article.post').filter({ has: page.locator('.post-body', { hasText: message }) });
+        await expect(accepted).toBeVisible();
+        const id = (await accepted.getAttribute('id'))!.match(/^p(\d+)$/)![1];
+        // The guest's page length can differ from the author's. The post URL resolves both.
+        const read = await reader.goto('/posts/' + id);
+        expect(read?.status()).toBe(200);
+        const post = reader.locator('article#p' + id);
+        await expect(post.locator('.post-body')).toContainText(message);
         await expect(post.locator('.post-author').first()).toHaveText(masked ? 'Anonymous' : 'Bob Brooks');
         await expect(post.locator('a[href="/u/bob"]')).toHaveCount(masked ? 0 : 1);
       }
@@ -1445,7 +1432,9 @@ test('the Inbox reply shows the same posting identity as the full topic', async 
  */
 async function quotePost(post: Locator, mobile: boolean): Promise<void> {
   if (mobile) {
-    await post.locator('[data-post-menu] > summary').click();
+    const opener = post.locator('[data-post-menu] > summary');
+    await opener.evaluate(node => node.scrollIntoView({ block: 'center' }));
+    await opener.click();
   } else {
     const head = post.locator('.post-head');
     await head.evaluate((element) => element.scrollIntoView({ block: 'center' }));

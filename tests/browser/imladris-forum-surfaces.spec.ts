@@ -135,13 +135,13 @@ async function expectBoardIdentityContent(page: Page, theme: Theme, project: 'de
   // Below 680px the slab sheds its New topic button so the first topic clears the
   // fold; the FAB carries the action there. Above it, the slab button is the one.
   // Located by hook, not by role: a display:none button has no accessible role.
-  const promotedTopic = board.locator('[data-open-topic-composer]');
+  const promotedTopic = board.locator('[data-board-new-topic]');
   await expect(promotedTopic, `${theme} promoted New topic present`).toHaveCount(1);
   if (project === 'mobile') {
     await expect(promotedTopic, `${theme} promoted New topic hidden on phones`).toBeHidden();
-    await expect(page.locator('a.fab[href="#new-topic"]'), `${theme} FAB carries New topic`).toBeVisible();
+    await expect(page.locator('a.fab[data-board-new-topic-fab]'), `${theme} FAB carries New topic`).toBeVisible();
   } else {
-    await expect(board.getByRole('button', { name: 'New topic' }), `${theme} promoted New topic`).toBeVisible();
+    await expect(board.getByRole('link', { name: 'New topic' }), `${theme} promoted New topic`).toBeVisible();
   }
 }
 
@@ -328,30 +328,36 @@ test('forum index, board, and canonical thread satisfy production visual and acc
   expectNoBrowserMessages(messages);
 });
 
-test('board identity opens the one topic composer and restores focus to its actual opener', async ({ page }, info) => {
+test('board identity reaches the fixed topic form by pointer and keyboard and returns to the board', async ({ page }, info) => {
   const messages = captureBrowserMessages(page);
   await setEvidenceViewport(page, info);
   await login(page);
   await visit(page, '/c/general');
 
   const identity = page.locator('[data-board-identity]');
-  const details = page.locator('details.composer-details#new-topic');
-  const summary = details.locator(':scope > summary');
-  const title = details.locator('input[name="title"]');
-  // Two triggers carry this hook now — the slab's and the condensed bar's
-  // pointer-only duplicate. The slab's is the keyboard one.
-  const promoted = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const condensed = page.locator('.board-identity-condensed [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
+  const promoted = page.locator('.board-identity-actions [data-board-new-topic]');
+  const condensed = page.locator('.board-identity-condensed [data-board-new-topic-sticky]');
+  const fab = page.locator('a.fab[data-board-new-topic-fab]');
 
   await expect(identity).toBeVisible();
-  await expect(identity).toHaveCSS('background-color', 'rgb(46, 74, 58)');
-  await expect(identity).toHaveCSS('border-bottom-color', 'rgb(194, 154, 68)');
+  // The active Forum theme supplies the board’s palette over the base layout.
+  const colors = await identity.evaluate(el => {
+    const probe = document.createElement('span');
+    el.append(probe);
+    const resolve = (token: string) => {
+      probe.style.color = 'var(' + token + ')';
+      return getComputedStyle(probe).color;
+    };
+    const result = [resolve('--surface-raised'), resolve('--border-hair'), resolve('--text')];
+    probe.remove();
+    return result;
+  });
+  await expect(identity).toHaveCSS('background-color', colors[0]);
+  await expect(identity).toHaveCSS('border-bottom-color', colors[1]);
   await expect(identity).toHaveCSS('border-bottom-width', '3px');
-  await expect(identity).toHaveCSS('color', 'rgb(250, 246, 236)');
-  await expect(details).toHaveCount(1);
-  await expect(summary).toHaveClass(/js-native-topic-trigger/);
-  await expect(promoted).toHaveAttribute('aria-expanded', 'false');
+  await expect(identity).toHaveCSS('color', colors[2]);
+  await expect(page.locator('form[action="/threads"]')).toHaveCount(0);
+  await expect(promoted).toHaveAttribute('href', /\/compose\?board=general&origin=board/);
 
   // The condensed duplicate stays out of the accessibility tree until the slab
   // scrolls away, and never joins the tab order.
@@ -363,15 +369,11 @@ test('board identity opens the one topic composer and restores focus to its actu
   await expect(opener).toBeVisible();
   await opener.click();
 
-  await expect(details).toHaveJSProperty('open', true);
-  await expect(promoted).toHaveAttribute('aria-expanded', 'true');
-  await expect(title).toBeFocused();
-
-  await page.keyboard.press('Escape');
-
-  await expect(details).toHaveJSProperty('open', false);
-  await expect(promoted).toHaveAttribute('aria-expanded', 'false');
-  await expect(opener).toBeFocused();
+  const form = page.locator('#compose-topic-form');
+  await expect(form.getByRole('textbox', { name: 'Title', exact: true })).toBeVisible();
+  await expect(form.locator('[name=origin]')).toHaveValue('board');
+  await page.locator('[data-compose-cancel]').click();
+  await expect(page).toHaveURL(/\/c\/general$/);
 
   if (info.project.name === 'mobile') {
     // Below 680px the slab sheds its New topic button so the first topic clears
@@ -385,13 +387,10 @@ test('board identity opens the one topic composer and restores focus to its actu
     await page.keyboard.press('Tab');
     await expect(promoted).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(details).toHaveJSProperty('open', true);
-    await expect(promoted).toHaveAttribute('aria-expanded', 'true');
-    await expect(title).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(details).toHaveJSProperty('open', false);
-    await expect(promoted).toHaveAttribute('aria-expanded', 'false');
-    await expect(promoted).toBeFocused();
+    await expect(form).toBeVisible();
+    await expect(form.locator('[name=origin]')).toHaveValue('board');
+    await page.goBack();
+    await expect(promoted).toBeVisible();
   }
   await expectNoHorizontalOverflow(page);
   expectNoBrowserMessages(messages);
@@ -406,7 +405,7 @@ test('the board identity condenses on scroll without adding flow height or a tab
   const view = page.locator('.board-view');
   const slab = page.locator('[data-board-identity]');
   const bar = page.locator('.board-identity-condensed');
-  const barTrigger = bar.locator('[data-open-topic-composer]');
+  const barTrigger = bar.locator('[data-board-new-topic]');
 
   // Unscrolled: the slab is the masthead and the bar is invisible and inert.
   await expect(view).not.toHaveClass(/is-condensed/);
@@ -524,7 +523,7 @@ test('the phone board keeps its activity column, its touch targets and its Follo
   await page.evaluate(() => window.scrollTo(0, 900));
   await expect(page.locator('.board-view')).toHaveClass(/is-condensed/);
 
-  const barTrigger = page.locator('.board-identity-condensed [data-open-topic-composer]');
+  const barTrigger = page.locator('.board-identity-condensed [data-board-new-topic-sticky]');
   await expect(barTrigger).toBeVisible();
   const trigger = await barTrigger.boundingBox();
   expect(Math.round((trigger?.height ?? 0) * 100) / 100).toBeGreaterThanOrEqual(44);
@@ -602,22 +601,14 @@ test('no-JavaScript board composer and canonical thread remain usable', async ({
     await loginWithoutJavaScript(page);
     await visit(page, '/c/general');
     await expect(page.locator('html')).not.toHaveClass(/has-js/);
-    // Both promoted triggers ship [hidden] and only JS unhides them, and the
-    // condensed bar has no way to be revealed at all without .has-js — so the
-    // slab stays the one masthead and <details> stays the one composer path.
-    const promoted = page.locator('[data-open-topic-composer]');
-    await expect(promoted).toHaveCount(2);
-    for (const button of await promoted.all()) {
-      await expect(button).toHaveAttribute('hidden', '');
-      await expect(button).toBeHidden();
-      expect(await button.boundingBox()).toBeNull();
-    }
     await expect(page.locator('.board-identity-sticky')).toBeHidden();
-    expect(await page.locator('.board-identity-sticky').boundingBox()).toBeNull();
-    const details = page.locator('details.composer-details#new-topic');
-    await details.locator(':scope > summary').click();
-    await expect(details).toHaveJSProperty('open', true);
-    await expect(details.locator('form[action="/threads"]')).toBeVisible();
+    const entry = page.locator('[data-board-new-topic]:visible, [data-board-new-topic-fab]:visible').first();
+    await expect(entry).toHaveAttribute('href', /\/compose\?board=general&origin=board/);
+    await entry.click();
+    await expect(page.locator('form[action="/threads"]')).toBeVisible();
+    await expect(page.locator('input[name=origin]')).toHaveValue('board');
+    await page.locator('[data-compose-cancel]').click();
+    await expect(page).toHaveURL(/\/c\/general$/);
     await page.getByRole('link', { name: 'Share your favourite keyboard shortcuts' }).click();
     await expect(page.locator('[data-thread-study]')).toBeVisible();
     await expect(page.locator('[data-board-identity]')).toHaveCount(0);

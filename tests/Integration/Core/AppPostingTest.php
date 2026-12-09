@@ -84,7 +84,7 @@ final class AppPostingTest extends TestCase
 
         $this->actingAs($this->author);
         $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
-        $response = $this->post('/posts/' . $postId . '/edit', ['body' => 'edited body']);
+        $response = $this->post('/posts/' . $postId . '/edit', ['edit_base' => $this->editBase($postId), 'body' => 'edited body']);
         $this->assertRedirectContains($response, '#p' . $postId);
 
         $post = $this->posts()->find($postId);
@@ -100,7 +100,7 @@ final class AppPostingTest extends TestCase
         $other = $this->makeUser(['username' => 'intruder']);
         $this->actingAs($other);
         $this->get('/');
-        $response = $this->post('/posts/' . $postId . '/edit', ['body' => 'hijacked']);
+        $response = $this->post('/posts/' . $postId . '/edit', ['edit_base' => $this->editBase($postId), 'body' => 'hijacked']);
         $this->assertStatus(403, $response);
         self::assertNotSame('hijacked', $this->posts()->find($postId)['body']);
     }

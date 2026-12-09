@@ -16,6 +16,18 @@ async function login(page: Page) {
   if (await skip.isVisible()) await skip.click();
 }
 
+async function listedFixtureTopic(page: Page) {
+  const board = page.locator('.board-view');
+  const topic = board.getByRole('link', { name: title, exact: true });
+  const nextPage = board.locator('nav.pagination-board a[rel=next]');
+  // The draft families can publish enough topics to move this seed to page two.
+  while (!(await topic.count()) && await nextPage.count()) {
+    await nextPage.click();
+  }
+  await expect(topic).toBeVisible();
+  return topic;
+}
+
 function fixture(code: string, ...args: string[]): string {
   const bootstrap = String.raw`
 require 'vendor/autoload.php';
@@ -69,7 +81,7 @@ for (const [width, height] of [[320, 667], [360, 800], [390, 844], [430, 932]]) 
       await capture('board');
       const secondRow = (await page.locator('.thread-row-board').nth(1).boundingBox())!;
       const createButton = (await page.locator('.board-view .fab').boundingBox())!;
-      const topicUrl = new URL(await page.getByRole('link', { name: title, exact: true }).getAttribute('href') as string, page.url());
+      const topicUrl = new URL(await (await listedFixtureTopic(page)).getAttribute('href') as string, page.url());
       await page.goto(topicUrl.pathname);
       const reply = page.locator('#reply');
       await expect(reply.locator('.ProseMirror')).toBeAttached();
@@ -130,13 +142,22 @@ for (const javaScriptEnabled of [true, false]) {
 
     test('guest reply invitation follows the stream and opens login for this topic', async ({ page }) => {
       await page.goto('/c/general');
-      await page.getByRole('link', { name: title, exact: true }).click();
+      const topic = await listedFixtureTopic(page);
+      const boardPage = new URL(page.url()).searchParams.get('page') ?? '1';
+      const topicUrl = new URL((await topic.getAttribute('href'))!, page.url());
+      expect(topicUrl.searchParams.get('board_page')).toBe(boardPage);
+      await topic.click();
       const invite = page.getByRole('link', { name: 'Log in to reply', exact: true });
       await expect(invite).toHaveCount(1);
       expect(await invite.evaluate(a => !!(document.querySelector('.post-stream')!.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
       await expect(page.locator('.thread-dock')).toHaveCount(0);
       await invite.click();
-      await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('next')!.includes('board_page=1'));
+      await expect(page).toHaveURL(url => {
+        const next = url.searchParams.get('next');
+        if (url.pathname !== '/login' || !next) return false;
+        const destination = new URL(next, url);
+        return destination.pathname === topicUrl.pathname && destination.searchParams.get('board_page') === boardPage;
+      });
       const destination = new URL(page.url()).searchParams.get('next')!;
       await page.getByLabel('Email', { exact: true }).fill('bob@retro.test');
       await page.getByLabel('Password', { exact: true }).fill('password123');
@@ -149,7 +170,7 @@ for (const javaScriptEnabled of [true, false]) {
 test('phone tools contain the star and return focus to the opener', async ({ page }) => {
   await login(page);
   await page.goto('/c/general');
-  const href = await page.getByRole('link', { name: title, exact: true }).getAttribute('href');
+  const href = await (await listedFixtureTopic(page)).getAttribute('href');
   await page.goto(new URL(href!, page.url()).pathname);
   const participants = page.locator('details').filter({ has: page.locator('.thread-participants') });
   await expect(participants.locator('summary')).toBeVisible();
@@ -167,40 +188,51 @@ test('phone tools contain the star and return focus to the opener', async ({ pag
 });
 
 test('reply formatting respects saved choices and attachments disclose the file limit', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 667 });
-  await login(page);
-  await page.goto('/c/general');
-  const href = (await page.getByRole('link', { name: title, exact: true }).getAttribute('href'))!;
-  await page.goto(new URL(href, page.url()).pathname);
-  const reply = page.locator('#reply');
-  const editor = reply.locator('textarea:visible, .ProseMirror:visible').first();
-  await editor.click();
-  const formatting = reply.getByRole('button', { name: 'Formatting', exact: true });
-  await expect(formatting).toHaveAttribute('aria-expanded', 'false');
-  await formatting.click();
-  await page.reload();
-  await editor.click();
-  await expect(formatting).toHaveAttribute('aria-expanded', 'true');
-  await formatting.click();
-  await page.reload();
-  await editor.click();
-  await expect(formatting).toHaveAttribute('aria-expanded', 'false');
-  const attachments = reply.locator('details').filter({ has: page.getByText(/per image/) });
-  await attachments.locator('summary').click();
-  await expect(attachments.getByText(/per image/)).toBeVisible();
-  await attachments.locator('summary').click();
-  await editor.fill('Reply draft');
-  await editor.press('Enter');
-  await expect(reply.locator('textarea')).toHaveValue('Reply draft\n');
-  await reply.getByLabel('Anonymous', { exact: true }).check();
-  const preview = reply.getByRole('button', { name: 'Preview', exact: true });
-  if (await preview.getAttribute('aria-expanded') !== 'true') await preview.click();
-  await expect(reply.locator('.composer-preview')).toContainText('Reply draft');
-  await reply.getByRole('button', { name: 'Minimize reply' }).click();
-  await expect(reply).not.toHaveClass(/is-expanded/);
-  await editor.click();
-  await expect(reply.getByText('Posting anonymously', { exact: true })).toBeVisible();
-  await expect(reply.locator('textarea')).toHaveValue('Reply draft\n');
+  // Inspect canonical source newlines independently of the rich renderer;
+  // the viewport matrix above exercises the mounted rich control.
+  const previous = richEditor('off');
+  try {
+    await page.setViewportSize({ width: 320, height: 667 });
+    await login(page);
+    await page.goto('/c/general');
+    const href = (await (await listedFixtureTopic(page)).getAttribute('href'))!;
+    await page.goto(new URL(href, page.url()).pathname);
+    const reply = page.locator('#reply');
+    const editor = reply.locator('textarea[name=body]');
+    await editor.click();
+    const formats = reply.getByRole('button', { name: 'Format', exact: true });
+    const pin = reply.getByRole('button', { name: 'Show formatting row' });
+    await formats.click();
+    await expect(pin).toHaveAttribute('aria-pressed', 'false');
+    await pin.click();
+    await page.reload();
+    await editor.click();
+    await expect(reply.locator('.composer-toolbar')).toBeVisible();
+    await formats.click();
+    await expect(pin).toHaveAttribute('aria-pressed', 'true');
+    await pin.click();
+    await page.reload();
+    await editor.click();
+    await expect(reply.locator('.composer-toolbar')).toBeHidden();
+    const insert = reply.getByRole('button', { name: 'Insert', exact: true });
+    await insert.click();
+    await expect(reply.locator('[data-composer-tool="image"]')).toBeVisible();
+    await expect(reply.locator('.composer-tool-help')).toContainText(/per image/i);
+    await insert.click();
+    await expect(editor).toHaveValue('');
+    await editor.pressSequentially('Reply draft');
+    await editor.press('Enter');
+    await expect(reply.locator('textarea')).toHaveValue('Reply draft\n');
+    await reply.getByLabel('Anonymous', { exact: true }).check();
+    const preview = reply.locator('.composer-preview-toggle');
+    if (await preview.getAttribute('aria-expanded') !== 'true') await preview.click();
+    await expect(reply.locator('.composer-preview')).toContainText('Reply draft');
+    await reply.getByRole('button', { name: 'Minimize reply' }).click();
+    await expect(reply).not.toHaveClass(/is-expanded/);
+    await editor.click();
+    await expect(reply.getByText('Posting anonymously', { exact: true })).toBeVisible();
+    await expect(reply.locator('textarea')).toHaveValue('Reply draft\n');
+  } finally { richEditor(previous); }
 });
 
 test.describe('native posting on a phone', () => {
@@ -216,12 +248,29 @@ test.describe('native posting on a phone', () => {
     await expect(compose.locator('[name=is_anonymous]')).toBeHidden();
     await expect(compose.getByText(/Posting as Bob/)).toBeVisible();
     await page.goto('/c/general');
-    await page.getByRole('link', { name: title, exact: true }).click();
+    await (await listedFixtureTopic(page)).click();
     const form = page.locator('#reply');
     await expect(page.locator('.thread-dock')).toHaveCSS('position', 'static');
     await expect(form.getByText('Reply', { exact: true })).toBeVisible();
     expect((await form.locator('.composer-send-word').boundingBox())!.width).toBeGreaterThan(20);
-    await form.getByLabel('Anonymous', { exact: true }).check();
+    const anonymous = form.getByLabel('Anonymous', { exact: true });
+    const label = form.locator('label[for="composer-anonymous-' + await form.getAttribute('data-composer-instance') + '"]');
+    await label.scrollIntoViewIfNeeded();
+    const targets = await form.evaluate(f => {
+      const nodes = Array.from(f.querySelectorAll('textarea, .composer-actions-bar, .composer-anonymous-chip, [name=is_anonymous], .composer-anonymous-chip label'));
+      return nodes.map(node => {
+        const r = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return [node.tagName, node.className, r.top, r.bottom, hit?.tagName, hit?.className];
+      });
+    });
+    const directory = process.env.RB_EVIDENCE_DIR;
+    if (directory) {
+      fs.mkdirSync(directory, { recursive: true });
+      fs.writeFileSync(path.join(directory, 'native-identity-' + test.info().project.name + '.json'), JSON.stringify(targets));
+    }
+    await label.click();
+    await expect(anonymous).toBeChecked();
     await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
     const tools = page.locator('a[data-topic-tools-fallback]');
     await tools.click();
@@ -234,7 +283,7 @@ test.describe('native posting on a phone', () => {
 test('enlarged text and short landscape keep the editor controls reachable', async ({ page }) => {
   await login(page);
   await page.goto('/c/general');
-  await page.getByRole('link', { name: title, exact: true }).click();
+  await (await listedFixtureTopic(page)).click();
   const form = page.locator('#reply');
   const editor = form.locator('textarea:visible, .ProseMirror:visible').first();
   await page.setViewportSize({ width: 320, height: 667 });
@@ -245,7 +294,7 @@ test('enlarged text and short landscape keep the editor controls reachable', asy
   await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.locator('.thread-dock')).toHaveCSS('position', 'static');
-  const preview = form.getByRole('button', { name: 'Preview', exact: true });
+  const preview = form.locator('.composer-preview-toggle');
   if (await preview.getAttribute('aria-expanded') !== 'true') await preview.click();
   await expect(form.locator('.composer-preview')).toContainText('An enlarged reply');
   for (const button of [form.getByRole('button', { name: 'Reply', exact: true }), form.getByRole('button', { name: 'Minimize reply' })]) {

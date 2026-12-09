@@ -194,32 +194,65 @@ final class ModerationService
             return $post;
         }
 
-        $deleted = $this->db->transaction(function () use ($mod, $post, $postId, $reason): bool {
-            if ($this->posts->softDelete($postId, $mod->id()) === 0) {
-                return false; // already deleted concurrently — nothing to adjust or audit
+        $deleted = false;
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $hint = $attempt === 0 ? $post : $this->posts->find($postId);
+            if ($hint === null || (int) $hint['is_deleted'] === 1) {
+                $deleted = false;
+                break;
             }
-            // The locked row shows an approval that committed after $post was read.
-            $counted = (int) ($this->posts->findForUpdate($postId)['is_pending'] ?? 1) === 0;
-            if ($counted) {
-                $this->posting->applyDeletionCounters($post);
+            $threadId = (int) $hint['thread_id'];
+            $outcome = $this->db->transaction(function () use ($mod, $threadId, $postId, $reason): ?bool {
+                // Canonical mutation lock order (thread → board → post → user).
+                $thread = $this->threads->findForUpdate($threadId);
+                $board = $thread === null ? null : $this->boards->findForUpdate((int) $thread['board_id']);
+                $locked = $this->posts->findForUpdate($postId);
+                if ($locked === null || (int) $locked['is_deleted'] === 1) {
+                    return false;
+                }
+                if ((int) $locked['thread_id'] !== $threadId) {
+                    return null;
+                }
+                if ($thread === null || $board === null) {
+                    return false;
+                }
+                if ($this->posts->softDelete($postId, $mod->id()) === 0) {
+                    return false; // already deleted concurrently — nothing to adjust or audit
+                }
+                // The locked row shows an approval that committed after $post was read.
+                $counted = (int) $locked['is_pending'] === 0;
+                if ($counted) {
+                    $this->posting->applyDeletionCounters([
+                        'id' => $postId,
+                        'user_id' => (int) $locked['user_id'],
+                        'is_op' => (int) $locked['is_op'],
+                        'thread_id' => $threadId,
+                        'board_id' => (int) $board['id'],
+                        'deleted_by' => $mod->id(),
+                    ]);
+                }
+                $this->log->log([
+                    'actor_id' => $mod->id(),
+                    'action' => 'delete_post',
+                    'target_type' => 'post',
+                    'target_id' => $postId,
+                    'reason' => $reason,
+                    'before' => ['is_deleted' => 0],
+                    'after' => ['is_deleted' => 1, 'deleted_by' => $mod->id()],
+                ]);
+                if ($counted) {
+                    $this->threadIntelligence?->markStale(
+                        $threadId,
+                        ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
+                    );
+                }
+                return true;
+            });
+            if ($outcome !== null) {
+                $deleted = $outcome;
+                break;
             }
-            $this->log->log([
-                'actor_id' => $mod->id(),
-                'action' => 'delete_post',
-                'target_type' => 'post',
-                'target_id' => $postId,
-                'reason' => $reason,
-                'before' => ['is_deleted' => 0],
-                'after' => ['is_deleted' => 1, 'deleted_by' => $mod->id()],
-            ]);
-            if ($counted) {
-                $this->threadIntelligence?->markStale(
-                    (int) $post['thread_id'],
-                    ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
-                );
-            }
-            return true;
-        });
+        }
 
         if ($deleted) {
             $deletedPost = $this->posts->findWithContext($postId);

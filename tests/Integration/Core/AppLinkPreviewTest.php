@@ -435,6 +435,7 @@ final class AppLinkPreviewTest extends TestCase
         // Editing the post re-runs the queue upsert; a removed card must not
         // come back through it.
         $this->assertRedirect($this->post('/posts/' . $postId . '/edit', [
+            'edit_base' => $this->editBase($postId),
             'body' => 'Still see http://preview.example.test/story',
         ]));
         self::assertSame('removed', (string) $this->db->fetchValue('SELECT status FROM link_previews WHERE id = ?', [(int) $preview['id']]));

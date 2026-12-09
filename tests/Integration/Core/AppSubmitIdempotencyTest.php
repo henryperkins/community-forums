@@ -123,7 +123,7 @@ final class AppSubmitIdempotencyTest extends TestCase
             [(int) $thread['thread_id']],
         );
         $this->actingAs($author);
-        $payload = ['body' => 'After edit.', 'idempotency_key' => 'tok-post-edit-1'];
+        $payload = ['edit_base' => $this->editBase($postId), 'body' => 'After edit.', 'idempotency_key' => 'tok-post-edit-1'];
 
         $this->post('/posts/' . $postId . '/edit', $payload);
         $this->post('/posts/' . $postId . '/edit', $payload);
@@ -214,19 +214,7 @@ final class AppSubmitIdempotencyTest extends TestCase
         );
     }
 
-    /**
-     * Service branch behind the §9 #4 fix, exercised through the real stack: the
-     * in-transaction claim, not just the pre-transaction find(). A pre-seeded
-     * claim that resolves to a *reply* lets the request slip past createThread's
-     * early dedup (which only short-circuits on a matching 'thread' result) and
-     * fall into the transaction, where the unique-key INSERT collides on that row
-     * — exactly the concurrency window (find() missed, record() lost the race).
-     * DuplicateSubmissionException is raised, and the result_type guard refuses to
-     * replay a reply as a thread, so the duplicate is rejected rather than
-     * mis-served. This drives record()→false and the catch branch with no stub
-     * (the repositories are final by convention).
-     */
-    public function test_in_transaction_collision_is_rejected_as_a_duplicate(): void
+    public function test_existing_legacy_claim_for_another_operation_is_rejected(): void
     {
         $cat = $this->makeCategory();
         $board = $this->makeBoard($cat, ['slug' => 'idemrace']);
@@ -244,13 +232,7 @@ final class AppSubmitIdempotencyTest extends TestCase
             'idempotency_key' => 'tok-cross',
         ]);
 
-        // The in-transaction claim collided and the cross-type guard rejected it,
-        // so the client is told it was already submitted rather than getting a
-        // second logical post under the same key. (The loser row is not rolled
-        // back under the nested-transaction test harness — Database::transaction
-        // reuses the active transaction without savepoints — so we assert the
-        // user-visible rejection, not the row count.)
         $this->assertStatus(422, $res);
-        $this->assertSeeText($res, 'already submitted');
+        $this->assertSeeText($res, 'could not be confirmed for this topic');
     }
 }

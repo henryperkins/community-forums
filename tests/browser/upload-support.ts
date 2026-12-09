@@ -24,7 +24,10 @@ export async function reply(page: Page, mode = 'rich') {
   const form = page.locator('form.reply-composer.composer-shell');
   await expect(form.locator('[data-composer-upload-input]')).toBeAttached();
   if (mode === 'rich') {
-    await form.locator('textarea[name=body]').focus();
+    // The fallback textarea can lose focus as Milkdown mounts. Start the
+    // interaction after the owning adapter has installed its mode control.
+    await expect(form.locator('.wysiwyg-source-toggle')).toBeAttached();
+    await form.locator('.ProseMirror:visible, textarea[name=body]:visible').first().click();
     await expect(form.locator('.wysiwyg-source-toggle')).toBeVisible();
     if (await form.locator('.wysiwyg-source-toggle').textContent() === 'Rich text') await form.locator('.wysiwyg-source-toggle').click();
     await expect(form.locator('.ProseMirror')).toBeVisible();

@@ -16,12 +16,12 @@ final class AppComposerShellTest extends TestCase
         $this->makeAdmin(['username' => 'shellbootstrap']);
     }
 
-    public function test_all_eight_body_forms_render_the_shared_shell_contract(): void
+    public function test_discussion_and_message_forms_render_the_shared_shell_contract(): void
     {
         $fixture = $this->makeComposerFixture('allmounts');
         $this->actingAs($fixture['author']);
 
-        $boardPage = $this->get('/c/' . $fixture['board']['slug']);
+        $boardPage = $this->fixedBoardComposer($fixture['board']['slug']);
         $this->assertStatus(200, $boardPage);
 
         $threadPage = $this->get('/t/' . $fixture['thread']['thread_id'] . '-' . $fixture['thread']['slug']);
@@ -58,13 +58,13 @@ final class AppComposerShellTest extends TestCase
             ],
             [
                 'page' => $boardPage->body(),
-                'instance' => 'new-thread-board-' . $boardId,
+                'instance' => 'new-thread-page',
                 'action' => '/threads',
                 'context' => 'new_thread',
                 'target' => $boardId,
                 'maxlength' => 20000,
                 'label' => 'Create topic',
-                'placeholder' => 'Start a new topic in #' . $fixture['board']['slug'] . '…',
+                'placeholder' => 'Open with the strongest version of your question…',
             ],
             [
                 'page' => $composePage->body(),
@@ -142,7 +142,13 @@ final class AppComposerShellTest extends TestCase
             self::assertSame(1, substr_count($form, 'name="_token"'));
             self::assertSame(1, substr_count($form, 'name="idempotency_key"'));
             self::assertMatchesRegularExpression('/name="idempotency_key" value="[a-f0-9]{32}"/', $form);
-            self::assertStringContainsString('maxlength="' . $spec['maxlength'] . '"', $form);
+            self::assertStringContainsString('data-body-max="' . $spec['maxlength'] . '"', $form);
+            $nativeMaximum = '/<textarea\b[^>]*\bmaxlength="' . $spec['maxlength'] . '"/s';
+            if ($spec['context'] === 'dm' || str_starts_with($spec['instance'], 'wiki-')) {
+                self::assertMatchesRegularExpression($nativeMaximum, $form);
+            } else {
+                self::assertDoesNotMatchRegularExpression($nativeMaximum, $form);
+            }
             self::assertStringContainsString('placeholder="' . $escapedPlaceholder . '"', $form);
             self::assertStringContainsString('aria-label="' . $escapedLabel . '"', $form);
             self::assertStringContainsString('class="composer-send-word">' . $escapedLabel . '</span>', $form);
@@ -225,8 +231,8 @@ final class AppComposerShellTest extends TestCase
             'slug' => 'no-anonymous-shell',
             'allow_anonymous' => 0,
         ]);
-        $privatePage = $this->get('/c/' . $privateBoard['slug']);
-        $privateForm = $this->composerForm($privatePage->body(), 'new-thread-board-' . (int) $privateBoard['id']);
+        $privatePage = $this->fixedBoardComposer($privateBoard['slug']);
+        $privateForm = $this->composerForm($privatePage->body(), 'new-thread-page');
         self::assertStringNotContainsString('name="is_anonymous"', $privateForm);
         self::assertStringNotContainsString('composer-anonymous-disclosure', $privateForm);
     }
@@ -245,7 +251,7 @@ final class AppComposerShellTest extends TestCase
         $conversationId = (int) $fixture['conversation_id'];
         $pages = [
             [$this->get('/t/' . $threadId . '-' . $fixture['thread']['slug'])->body(), 'reply-thread-' . $threadId],
-            [$this->get('/c/' . $fixture['board']['slug'])->body(), 'new-thread-board-' . $boardId],
+            [$this->fixedBoardComposer($fixture['board']['slug'])->body(), 'new-thread-page'],
             [$this->post('/threads', [
                 'board_id' => $boardId,
                 'title' => '',
@@ -284,9 +290,9 @@ final class AppComposerShellTest extends TestCase
         self::assertStringContainsString('Your post is too long.', $reply);
         self::assertStringContainsString($tooLong, $reply);
 
-        $editResponse = $this->post('/posts/' . $postId . '/edit', ['body' => $tooLong]);
+        $editResponse = $this->post('/posts/' . $postId . '/edit', ['edit_base' => $this->editBase($postId), 'body' => $tooLong]);
         $this->assertStatus(422, $editResponse);
-        self::assertStringContainsString('id="post-edit-' . $postId . '" open', $editResponse->body());
+        self::assertMatchesRegularExpression('/<details\b[^>]*\bid="post-edit-' . $postId . '"[^>]*\bopen\b/', $editResponse->body());
         $edit = $this->composerForm($editResponse->body(), 'edit-post-' . $postId);
         self::assertStringContainsString('Your post is too long.', $edit);
         self::assertStringContainsString($tooLong, $edit);

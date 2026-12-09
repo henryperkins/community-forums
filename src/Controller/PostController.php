@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\EditConflictException;
 use App\Core\FeatureFlags;
 use App\Core\ForbiddenException;
+use App\Core\HttpException;
 use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
@@ -13,7 +15,9 @@ use App\Core\ValidationException;
 use App\Domain\User;
 use App\Repository\BoardMemberRepository;
 use App\Repository\BoardRepository;
+use App\Repository\IdempotencyRepository;
 use App\Repository\PostRepository;
+use App\Repository\ServerDraftRepository;
 use App\Repository\ThreadRepository;
 use App\Security\AuthorityGate;
 use App\Security\BoardPolicy;
@@ -24,6 +28,8 @@ use App\Service\ModerationService;
 use App\Service\PostingService;
 use App\Service\PreferenceService;
 use App\Service\ThreadReadService;
+use App\Support\ComposerDraft;
+use App\Support\SubmissionFingerprint;
 use App\Support\TagFilter;
 
 /**
@@ -37,7 +43,7 @@ final class PostController extends Controller
     {
         if ($this->currentUser() === null) {
             $query = [];
-            foreach (['board', 'tag', 'tags', 'return'] as $key) {
+            foreach (['board', 'origin', 'tag', 'tags', 'return'] as $key) {
                 $value = $request->query($key);
                 if (is_string($value) && $value !== '') {
                     $query[$key] = $key === 'return' ? self::localPath($value, '/') : $value;
@@ -50,35 +56,105 @@ final class PostController extends Controller
         $user = $this->requireUser();
         $this->container->get(WriteGate::class)->assertCanWrite($user);
 
+        // A device may remember a directly visited hidden board. Resolve only
+        // that ID, without expanding the directory or disclosing an unreadable board.
+        if ($request->query('draft_destination') !== null) {
+            $board = $this->draftDestination([], $request->query('draft_destination'));
+            return Response::json([
+                'user_id' => $user->id(),
+                'board' => $board === null ? null : ['id' => (int) $board['id'], 'name' => (string) $board['name']],
+            ], $board === null ? 404 : 200);
+        }
+
         return $this->view('compose', $this->composeViewModel($user, $request, [], $this->resumedDraftValues($request, '/threads')));
+    }
+
+    /**
+     * Native no-JS board switch on /compose: preserves typed title, body, tags,
+     * anonymity intent and return path while re-evaluating board capabilities.
+     * When the form has no typed content yet, redirects cleanly to the canonical
+     * GET /compose?board=<slug> URL.
+     */
+    public function switchComposeBoard(Request $request): Response
+    {
+        $user = $this->requireUser();
+        $this->container->get(WriteGate::class)->assertCanWrite($user);
+
+        $input = $request->allInput();
+        if ($request->post('origin') === 'board') {
+            return $this->view('compose', $this->composeViewModel($user, $request, ['board_id' => 'This topic has a fixed board.'], $input), 422);
+        }
+        $switchSlug = trim($request->str('switch_board'));
+        if ($switchSlug !== '') {
+            unset($input['board_id']);
+        }
+        $viewModel = $this->composeViewModel($user, $request, [], $input, switchingBoard: true);
+        $hasTypedDraft = trim((string) ($input['title'] ?? '')) !== ''
+            || trim((string) ($input['body'] ?? '')) !== ''
+            || !empty($input['is_anonymous'])
+            || ComposerDraft::tagIds($input['tag_ids'] ?? []) !== [];
+        if (!$hasTypedDraft && !empty($viewModel['selected_board_row']['slug'])) {
+            $query = ['board' => (string) $viewModel['selected_board_row']['slug']];
+            if (!empty($viewModel['compose_return'])) {
+                $query['return'] = (string) $viewModel['compose_return'];
+            }
+            foreach (($viewModel['compose_tag_query'] ?? []) as $tagParam => $tagVal) {
+                $query[$tagParam] = $tagVal;
+            }
+            return $this->redirect('/compose?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986));
+        }
+
+        return $this->view('compose', $viewModel);
     }
 
     /** @param array<string,string> $params */
     public function createThread(Request $request, array $params): Response
     {
+        return $this->composerResponse(fn () => $this->submitTopic($request));
+    }
+
+    private function submitTopic(Request $request): Response
+    {
         $user = $this->requireUser();
         $this->container->get(\App\Service\RateLimitService::class)->enforce('post', $request, $user);
         $posting = $this->container->get(PostingService::class);
 
+        $input = $request->allInput();
+        if ($request->post('origin') === 'board') {
+            $this->container->get(WriteGate::class)->assertCanWrite($user);
+            $fixed = $this->composeViewModel($user, $request, [], $input);
+            if ((string) $fixed['selected_board'] !== (string) ($input['board_id'] ?? '')) {
+                $fixed['errors']['board_id'] = 'Review the board for this topic before submitting.';
+                return $this->view('compose', $fixed, 422);
+            }
+            if ($fixed['cross_board_draft'] !== null && $fixed['compose_submission_key_claimed'] === false) {
+                return $this->view('compose', $fixed, 409);
+            }
+        }
         try {
-            $result = $posting->createThread($user, $request->allInput() + ['ip' => $request->ip()]);
+            $result = $posting->createThread($user, $input + ['ip' => $request->ip()]);
         } catch (ValidationException $e) {
-            return $this->view('compose', $this->composeViewModel($user, $request, $e->errors, $e->old), 422);
+            $this->refreshComposerActor();
+            return $this->view('compose', $this->composeViewModel($this->requireUser(), $request, $e->errors, $e->old), 422);
         }
 
-        $this->discardServerDraftFor($user, $request->path());
-        $this->awardBadges($user->id());
-
-        // A held thread is not yet visible; send the author back to the board with
-        // a clear status rather than to an empty (pending) thread page (P3-05).
-        if (!empty($result['pending'])) {
-            $board = $this->container->get(BoardRepository::class)->find((int) $request->int('board_id', 0));
-            $dest = $board !== null ? '/c/' . $board['slug'] : '/';
-            return $this->redirectWithFlash($dest, 'Your topic was submitted and is awaiting moderator approval.');
+        $response = $posting->withReadableThread($user, (int) $result['thread_id'], function (array $thread, array $board) use ($user, $request, $result, $input): Response {
+            if ((int) $board['id'] !== (int) $input['board_id']) {
+                throw new NotFoundException('Thread not found.');
+            }
+            $duplicate = !empty($result['duplicate']);
+            $this->discardServerDraftFor($user, $request->path(), $result['request_fingerprint'], $duplicate);
+            if (!empty($thread['is_pending'])) {
+                return $this->redirectWithFlash('/c/' . $board['slug'], 'Your topic was submitted and is awaiting moderator approval.');
+            }
+            $return = $this->localReturn($request, '');
+            $topic = '/t/' . $thread['id'] . '-' . $thread['slug'];
+            return $this->redirect($topic . ($return !== '' ? '?return=' . rawurlencode($return) : ''));
+        });
+        if (empty($result['duplicate'])) {
+            $this->awardBadges($user->id());
         }
-        $return = $this->localReturn($request, '');
-        $topic = '/t/' . $result['thread_id'] . '-' . $result['slug'];
-        return $this->redirect($topic . ($return !== '' ? '?return=' . rawurlencode($return) : ''));
+        return $response;
     }
 
     /** @param array<string,string> $params */
@@ -100,39 +176,62 @@ final class PostController extends Controller
     /** @param array<string,string> $params */
     public function reply(Request $request, array $params): Response
     {
+        return $this->composerResponse(fn () => $this->submitReply($request, (int) ($params['id'] ?? 0)));
+    }
+
+    private function submitReply(Request $request, int $threadId): Response
+    {
         $user = $this->requireUser();
-        $threadId = (int) ($params['id'] ?? 0);
         $this->container->get(\App\Service\RateLimitService::class)->enforce('post', $request, $user);
         $posting = $this->container->get(PostingService::class);
 
         $input = $request->allInput() + ['ip' => $request->ip()];
         try {
-            $postId = $posting->reply($user, $threadId, $input);
+            $replyResult = $posting->replyWithResult($user, $threadId, $input);
+            $postId = $replyResult['post_id'];
         } catch (ValidationException $e) {
-            // Re-render through the shared read gate: a validation failure must
-            // not show (or confirm) a thread this user's GET would 404 — e.g. a
-            // held thread's title to a non-author (spec §1).
-            $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId);
-            return (new ThreadController($this->container))->renderThread($request, $thread, [
-                'reply_errors' => $e->errors,
-                'reply_old' => $e->old,
-                'render_page' => max(1, $request->int('page', 1)),
-            ])->withStatus(422);
+            return $posting->withReadableThread($user, $threadId, function () use ($request, $threadId, $e): Response {
+                $this->session()->refreshUser();
+                $thread = $this->container->get(ThreadRepository::class)->findWithBoard($threadId);
+                return (new ThreadController($this->container))->renderThread($request, $thread, [
+                    'reply_errors' => $e->errors, 'reply_old' => $e->old, 'render_page' => max(1, $request->int('page', 1)),
+                ])->withStatus(422);
+            });
         }
 
-        $this->discardServerDraftFor($user, $request->path());
-        $this->awardBadges($user->id());
-
-        $thread = $this->container->get(ThreadRepository::class)->find($threadId);
-        $slug = $thread !== null ? $thread['slug'] : '';
-        $origin = $thread !== null ? $this->boardOrigin($request, (int) $thread['board_id']) : [];
-        // A held reply isn't shown yet; tell the author it awaits approval (P3-05).
-        $post = $this->container->get(PostRepository::class)->find($postId);
-        if ($post !== null && (int) $post['is_pending'] === 1) {
-            return $this->redirectWithFlash('/t/' . $threadId . '-' . $slug . ($origin ? '?' . http_build_query($origin) : ''), 'Your reply was submitted and is awaiting moderator approval.');
+        $response = $posting->withReadablePost($user, $postId, function (array $thread, array $board, array $post, User $actor) use ($request, $threadId, $postId, $replyResult): Response {
+            if ((int) $thread['id'] !== $threadId) { throw new NotFoundException('Post not found.'); }
+            $duplicate = !empty($replyResult['duplicate']);
+            $this->discardServerDraftFor($actor, $request->path(), $replyResult['request_fingerprint'], $duplicate);
+            $origin = $this->boardOrigin($request, (int) $board['id']);
+            if (!empty($post['is_pending'])) {
+                $location = '/t/' . $threadId . '-' . $thread['slug'] . ($origin ? '?' . http_build_query($origin) : '');
+                return $this->redirectWithFlash($location, 'Your reply was submitted and is awaiting moderator approval.');
+            }
+            $includeDeleted = in_array(true, $this->postModerationPermissions($actor, (int) $board['id']), true);
+            return $this->redirect($this->postLocation($threadId, (string) $thread['slug'], $postId, $origin, $includeDeleted));
+        });
+        if (empty($replyResult['duplicate'])) {
+            $this->awardBadges($user->id());
         }
-        $includeDeleted = $thread !== null && in_array(true, $this->postModerationPermissions($user, (int) $thread['board_id']), true);
-        return $this->redirect($this->postLocation($threadId, $slug, $postId, $origin, $includeDeleted));
+        return $response;
+    }
+
+    /** A denial may follow a demotion during the write. Render its shell with the current account. */
+    private function composerResponse(callable $operation): Response
+    {
+        try {
+            return $operation();
+        } catch (HttpException $denial) {
+            $this->refreshComposerActor();
+            throw $denial;
+        }
+    }
+
+    private function refreshComposerActor(): void
+    {
+        $this->session()->refreshUser();
+        $this->container->get(AuthorityGate::class)->invalidate();
     }
 
     /** Evaluate auto badges for a user after they post (community flag aware). */
@@ -146,31 +245,51 @@ final class PostController extends Controller
     /** @param array<string,string> $params */
     public function edit(Request $request, array $params): Response
     {
+        return $this->composerResponse(fn () => $this->submitEdit($request, (int) ($params['id'] ?? 0)));
+    }
+
+    private function submitEdit(Request $request, int $postId): Response
+    {
         $user = $this->requireUser();
-        $postId = (int) ($params['id'] ?? 0);
         $posting = $this->container->get(PostingService::class);
+        $input = $request->allInput();
 
         try {
-            $post = $posting->editOwnPost($user, $postId, $request->allInput());
-        } catch (ValidationException $e) {
-            $post = $this->container->get(PostRepository::class)->findWithContext($postId);
-            if ($post === null) {
-                throw new NotFoundException('Post not found.');
-            }
-            // Re-render the thread (on the page containing the post) with this
-            // post's edit form re-opened and the rejected text + error preserved,
-            // instead of redirecting to the thread and dropping the typed edit —
-            // symmetric with the reply re-render (renderThread + reply_old).
-            // Loaded through the shared read gate (spec §1).
-            $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, (int) $post['thread_id']);
-            return (new ThreadController($this->container))->renderThread($request, $thread, [
-                'edit_post_id' => $postId,
-                'edit_old' => (string) $request->post('body', ''),
-                'edit_error' => $e->first(),
-            ])->withStatus(422);
+            $post = $posting->editOwnPost($user, $postId, $input);
+        } catch (EditConflictException | ValidationException $e) {
+            return $posting->withReadablePost($user, $postId, function (array $thread, array $board, array $current) use ($request, $input, $postId, $e): Response {
+                $this->session()->refreshUser();
+                $threadView = $this->container->get(ThreadRepository::class)->findWithBoard((int) $thread['id']);
+                $proposed = (string) ($input['body'] ?? '');
+                $data = ['edit_post_id' => $postId, 'edit_old' => $proposed];
+                if ($e instanceof EditConflictException) {
+                    $base = SubmissionFingerprint::editBase($postId, (string) $current['body']);
+                    $data['edit_base'] = $base;
+                    $data['edit_conflict'] = [
+                        'post_id' => $postId, 'reason' => $e->reason, 'message' => $e->getMessage(),
+                        'proposed_body' => $proposed, 'current_body' => $current['body'], 'current_body_html' => $current['body_html'],
+                        'current_edit_base' => $base, 'current_edited_at' => $current['edited_at'],
+                    ];
+                    $status = 409;
+                } else {
+                    $data['edit_base'] = $e->old['edit_base'] ?? '';
+                    $data['edit_error'] = $e->first();
+                    $status = 422;
+                }
+                return (new ThreadController($this->container))->renderThread($request, $threadView, $data)->withStatus($status);
+            });
         }
 
-        return $this->redirect($this->postLocation((int) $post['thread_id'], (string) $post['thread_slug'], $postId));
+        return $posting->withReadablePost($user, $postId, function (array $thread) use ($request, $input, $postId, $post): Response {
+            $key = IdempotencyRepository::normalizeRawKey($input['idempotency_key'] ?? null);
+            if ($key !== null) {
+                $this->session()->completeComposerSubmission($request->path(), $key, $post['request_fingerprint']);
+            }
+            $location = $this->postLocation((int) $thread['id'], (string) $thread['slug'], $postId);
+            return !empty($post['edit_replayed'])
+                ? $this->redirectWithFlash($location, 'This correction was accepted earlier.', 'post-feedback-' . $postId)
+                : $this->redirect($location);
+        });
     }
 
     /** @param array<string,string> $params */
@@ -304,18 +423,40 @@ final class PostController extends Controller
         Request $request,
         array $errors = [],
         array $old = [],
+        bool $switchingBoard = false,
     ): array {
         $boards = $this->composeBoards($user);
+        $switchSlug = $switchingBoard ? trim($request->str('switch_board')) : '';
         // Header/picker links name a slug with ?board=; a submitted board_id
         // and its 422 replay always name an ID. Keep numeric slugs distinct.
-        $preferSlug = !array_key_exists('board_id', $old) && $request->input('board') !== null;
-        $requested = array_key_exists('board_id', $old)
-            ? $old['board_id']
-            : $request->input('board', $request->input('board_id'));
+        $preferSlug = $switchSlug !== '' || (!array_key_exists('board_id', $old) && $request->input('board') !== null);
+        $requested = $switchSlug !== ''
+            ? $switchSlug
+            : (array_key_exists('board_id', $old)
+                ? $old['board_id']
+                : $request->input('board', $request->input('board_id')));
         $resuming = $request->method() === 'GET'
             && ($request->query('draft') !== null || $request->query('resume') === 'local');
         $missingDestination = $resuming && ($requested === null || $requested === '');
-        $selected = $this->resolveComposeBoard($boards, $requested, $preferSlug);
+        $originMarker = $request->isPost()
+            ? trim((string) $request->post('origin', ''))
+            : trim((string) $request->query('origin', ''));
+        $fixedBoard = !$switchingBoard && !$resuming && $originMarker === 'board';
+
+        if ($fixedBoard) {
+            $fixedId = $request->post('origin_board_id');
+            $selected = $this->resolveFixedComposeBoard($boards, $fixedId ?? $requested, $fixedId === null && $preferSlug);
+        } elseif ($resuming && !$missingDestination) {
+            $selected = $this->draftDestination($boards, $requested, $preferSlug);
+            if ($selected !== null && !in_array((int) $selected['id'], array_map('intval', array_column($boards, 'id')), true)) {
+                // This member already knew the hidden destination. Keep it on
+                // their resumed form and out of every global board picker.
+                $fixedBoard = true;
+            }
+        } else {
+            $selected = $this->resolveComposeBoard($boards, $requested, $preferSlug);
+        }
+
         if ($resuming && !$missingDestination
             && ($selected === null || empty($selected['can_post']) || !is_scalar($requested)
                 || ($preferSlug ? (string) $requested !== (string) $selected['slug'] : (string) $requested !== (string) $selected['id']))) {
@@ -324,21 +465,47 @@ final class PostController extends Controller
         if ($selected === null) {
             throw new ForbiddenException('There are no boards you can post in.');
         }
-        if ($missingDestination || empty($selected['allow_anonymous'])) { unset($old['is_anonymous']); }
+        if ($missingDestination || empty($selected['allow_anonymous'])) {
+            unset($old['is_anonymous']);
+        }
+        if ($switchingBoard && empty($selected['can_tag'])) {
+            $old['tag_ids'] = [];
+        }
 
         $composeReturn = $request->isPost()
             ? $this->localReturn($request, '')
             : self::localPath($request->query('return'), '');
+        if ($fixedBoard && $composeReturn === '') {
+            $composeReturn = '/c/' . (string) $selected['slug'];
+        }
 
+        // Fixed-board entry checks whether an account draft already belongs to
+        // a different board (C03). Never prefill A's draft into B, and never
+        // claim to have inspected device-only local storage.
+        $crossBoardDraft = null;
+        if ($fixedBoard
+            && $this->container->get(FeatureFlags::class)->enabled('server_drafts')) {
+            $crossBoardDraft = $this->findCrossBoardServerDraft($user, $boards, (int) $selected['id']);
+        }
+
+        // Carry the native form identity through field correction and board switches.
+        // An already claimed identity can only acknowledge the original request.
+        $keyRepo = $this->container->get(IdempotencyRepository::class);
+        $key = $request->isPost() ? IdempotencyRepository::normalizeRawKey($request->input('idempotency_key')) : null;
+        $claimed = $key !== null && $keyRepo->findClaim($user->id(), $keyRepo->hash($key)) !== null;
         $tags = $this->composerTags($request, $old);
         $viewModel = [
             'errors' => $errors,
             'old' => $old,
             'composer_tags' => $tags,
             'compose_tag_query' => $tags['query'] ?? [],
+            'compose_submission_key' => $claimed ? null : $key,
+            'compose_submission_key_claimed' => $claimed,
             'boards' => $boards,
-            'compose_boards' => $boards,
+            'compose_boards' => $fixedBoard ? null : $boards,
             'compose_return' => $composeReturn,
+            'fixed_board' => $fixedBoard,
+            'cross_board_draft' => $crossBoardDraft,
             'selected_board' => $missingDestination ? 0 : (int) $selected['id'],
             'selected_board_row' => $selected,
             'draft_board_missing' => $missingDestination,
@@ -347,7 +514,12 @@ final class PostController extends Controller
         ];
         if ($request->isPost()) {
             $query = ['board' => (string) $selected['slug']];
-            if ($composeReturn !== '') { $query['return'] = $composeReturn; }
+            if ($fixedBoard) {
+                $query['origin'] = 'board';
+            }
+            if ($composeReturn !== '') {
+                $query['return'] = $composeReturn;
+            }
             $viewModel['request_return_url'] = '/compose?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
         }
         return $viewModel;
@@ -402,6 +574,116 @@ final class PostController extends Controller
         return $listed;
     }
 
+    /**
+     * Strict resolver for fixed-board entry (?board=<slug>&origin=board or 422
+     * replay with origin=board). Never silently reinterprets a numeric slug as
+     * another board's ID and never falls back to a different board.
+     *
+     * @param list<array<string,mixed>> $boards
+     * @return array<string,mixed>
+     */
+    private function resolveFixedComposeBoard(array $boards, mixed $requested, bool $preferSlug): array
+    {
+        $requestedString = is_string($requested) || is_int($requested) ? trim((string) $requested) : '';
+        if ($requestedString === '') {
+            throw new NotFoundException('Board not found.');
+        }
+        foreach ($boards as $board) {
+            $matches = $preferSlug
+                ? $requestedString === (string) $board['slug']
+                : $requestedString === (string) $board['id'];
+            if (!$matches) {
+                continue;
+            }
+            if (empty($board['can_post'])) {
+                throw new ForbiddenException((string) ($board['post_block_reason'] ?? 'You cannot post in this board.'));
+            }
+            return $board;
+        }
+        // Check hidden-but-readable boards (listed check omits hidden boards)
+        // without revealing private boards the member cannot read.
+        $repo = $this->container->get(BoardRepository::class);
+        $raw = $preferSlug
+            ? $repo->findBySlug($requestedString)
+            : (ctype_digit($requestedString) ? $repo->find((int) $requestedString) : null);
+        if ($raw === null) {
+            throw new NotFoundException('Board not found.');
+        }
+        $user = $this->requireUser();
+        $isMember = $this->container->get(BoardMemberRepository::class)->isMember((int) $raw['id'], $user->id());
+        $policy = $this->container->get(BoardPolicy::class);
+        if (!$policy->canRead($raw, $user, $isMember)) {
+            throw new NotFoundException('Board not found.');
+        }
+        $gate = $this->container->get(AuthorityGate::class);
+        $canPost = $gate->allows(
+            fn (): bool => $policy->canPost($raw, $user, $isMember),
+            $user,
+            Cap::THREAD_CREATE,
+            ['board_id' => (int) $raw['id']],
+            'PostController::resolveFixedComposeBoard',
+        );
+        if (!$canPost) {
+            throw new ForbiddenException('You cannot post in this board.');
+        }
+        $raw['can_post'] = true;
+        $raw['can_tag'] = !empty($raw['tags_enabled']) && $gate->allows(
+            fn (): bool => $policy->canPost($raw, $user, $isMember),
+            $user,
+            Cap::THREAD_TAG,
+            ['board_id' => (int) $raw['id']],
+            'PostController::resolveFixedComposeBoard',
+        );
+        return $raw;
+    }
+
+    /**
+     * @param list<array<string,mixed>> $boards
+     * @return array<string,mixed>|null
+     */
+    private function findCrossBoardServerDraft(User $user, array $boards, int $currentBoardId): ?array
+    {
+        $draft = $this->container->get(ServerDraftRepository::class)->findByContext($user->id(), '~2Fthreads');
+        if ($draft === null) {
+            return null;
+        }
+        $values = ComposerDraft::values($draft);
+        $savedBoardId = isset($values['board_id']) && is_string($values['board_id']) ? trim($values['board_id']) : '';
+        if ($savedBoardId !== '' && (int) $savedBoardId === $currentBoardId) {
+            return null;
+        }
+        $hasContent = trim((string) ($values['body'] ?? '')) !== ''
+            || trim((string) ($values['title'] ?? '')) !== ''
+            || !empty($values['is_anonymous'])
+            || !empty($values['tag_ids']);
+        if (!$hasContent) {
+            return null;
+        }
+        $savedBoard = $savedBoardId !== '' ? $this->draftDestination($boards, $savedBoardId) : null;
+        $eligible = $savedBoardId === '' || $savedBoard !== null;
+        return [
+            'id' => (int) $draft['id'],
+            'revision' => (int) $draft['revision'],
+            'board_id' => (int) $savedBoardId,
+            'board_name' => $savedBoard !== null ? (string) $savedBoard['name'] : null,
+            'board_slug' => $savedBoard !== null ? (string) $savedBoard['slug'] : null,
+            'eligible' => $eligible,
+            'resume_url' => $eligible ? '/compose?draft=' . (int) $draft['id'] : null,
+            'title' => $eligible ? trim((string) ($values['title'] ?? '')) : '',
+            'snippet' => $eligible ? mb_strimwidth(trim((string) ($values['body'] ?? '')), 0, 140, '…') : '',
+        ];
+    }
+
+    /** @param list<array<string,mixed>> $boards @return array<string,mixed>|null */
+    private function draftDestination(array $boards, mixed $requested, bool $preferSlug = false): ?array
+    {
+        try {
+            return $this->resolveFixedComposeBoard($boards, $requested, $preferSlug);
+        } catch (NotFoundException|ForbiddenException) {
+            return null;
+        }
+    }
+
     /** @param list<array<string,mixed>> $boards @return array<string,mixed>|null */
     private function resolveComposeBoard(array $boards, mixed $requested, bool $preferSlug): ?array
     {
@@ -414,12 +696,20 @@ final class PostController extends Controller
                     break;
                 }
             }
+            // Also check unlisted/private slugs so a numeric slug belonging to
+            // an inaccessible board is never silently reinterpreted as another
+            // board's ID (C03).
+            if ($slugMatch === null
+                && $this->container->get(BoardRepository::class)->findBySlug($requestedString) !== null) {
+                $slugMatch = ['can_post' => false];
+            }
         }
         if ($slugMatch !== null && !empty($slugMatch['can_post'])) {
             return $slugMatch;
         }
-        // A listed but unpostable slug falls back; it must not be reinterpreted
-        // as another board's ID. Legacy ?board=ID still works without a slug match.
+        // A listed or existing unpostable slug falls back; it must not be
+        // reinterpreted as another board's ID. Legacy ?board=ID still works
+        // only when no board has that slug.
         if ($slugMatch === null && $requestedString !== '') {
             foreach ($boards as $board) {
                 if (!empty($board['can_post'])

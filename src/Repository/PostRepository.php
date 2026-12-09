@@ -103,8 +103,8 @@ final class PostRepository
     public function findWithContext(int $id): ?array
     {
         return $this->db->fetch(
-            'SELECT p.*, t.is_locked AS thread_locked, t.is_deleted AS thread_deleted, t.slug AS thread_slug,
-                    t.board_id AS board_id, b.slug AS board_slug, b.visibility AS board_visibility,
+            'SELECT p.*, t.is_locked AS thread_locked, t.is_deleted AS thread_deleted, t.is_pending AS thread_pending,
+                    t.slug AS thread_slug, t.board_id AS board_id, b.slug AS board_slug, b.visibility AS board_visibility,
                     b.is_archived AS board_is_archived, b.link_previews_enabled AS board_link_previews_enabled
              FROM posts p
              JOIN threads t ON t.id = p.thread_id
@@ -387,7 +387,8 @@ final class PostRepository
              JOIN users u ON u.id = p.user_id
              JOIN threads t ON t.id = p.thread_id
              JOIN boards b ON b.id = t.board_id
-             WHERE p.is_pending = 1 AND p.is_deleted = 0 AND p.is_op = 0' . $scope . '
+             WHERE p.is_pending = 1 AND p.is_deleted = 0 AND p.is_op = 0
+               AND t.is_deleted = 0 AND t.is_pending = 0' . $scope . '
              ORDER BY p.created_at ASC, p.id ASC
              LIMIT ' . $limit,
         );

@@ -628,6 +628,8 @@ final class ThreadController extends Controller
             'edit_post_id' => 0,
             'edit_old' => '',
             'edit_error' => '',
+            'edit_base' => '',
+            'edit_conflict' => null,
             'wiki_edit_post_id' => 0,
             'wiki_edit_old' => '',
             'wiki_edit_reason' => '',

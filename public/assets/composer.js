@@ -142,20 +142,44 @@
     };
     TextareaComposerAdapter.prototype.replaceSelection = function (markdown) {
         var ta = this.ta;
-        var s = ta.selectionStart || 0;
-        var e = ta.selectionEnd || s;
-        ta.value = ta.value.slice(0, s) + markdown + ta.value.slice(e);
-        ta.selectionStart = ta.selectionEnd = s + markdown.length;
-        ta.focus();
-        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        replaceRange(ta, ta.selectionStart, ta.selectionEnd, markdown);
     };
     TextareaComposerAdapter.prototype.rememberSelection = function () {
         return { start: this.ta.selectionStart || 0, end: this.ta.selectionEnd || 0 };
     };
+    TextareaComposerAdapter.prototype.activeTextbox = function () { return this.ta; };
+    TextareaComposerAdapter.prototype.restoreSelection = function (mark) {
+        this.ta.focus();
+        this.ta.setSelectionRange(mark.start, mark.end);
+    };
     TextareaComposerAdapter.prototype.replaceRememberedSelection = function (mark, markdown) {
-        this.ta.selectionStart = mark.start;
-        this.ta.selectionEnd = mark.end;
-        this.replaceSelection(markdown);
+        replaceRange(this.ta, mark.start, mark.end, markdown);
+    };
+    TextareaComposerAdapter.prototype.insertTrigger = function (token) {
+        var before = this.ta.value.slice(0, this.ta.selectionStart);
+        this.replaceSelection((before && !/[\s(]$/.test(before) ? ' ' : '') + token);
+    };
+    TextareaComposerAdapter.prototype.selectionLinkContext = function () {
+        var ta = this.ta;
+        var start = ta.selectionStart, end = ta.selectionEnd;
+        // Resolve complete inline links, including escaped brackets and parentheses.
+        // A partial/cross-link selection remains exactly the text the author chose.
+        var links = /(?<!!)\[((?:\\.|[^\]\\\n])*)\]\((?:<((?:\\.|[^>\\\n])*)>|((?:\\.|[^()\s\\]|\([^()\s]*\))*))\)/g;
+        var match;
+        while ((match = links.exec(ta.value))) {
+            if (start >= match.index && end <= links.lastIndex) {
+                return { text: unescapeMarkdown(match[1]), href: unescapeMarkdown(match[2] || match[3] || ''),
+                    start: match.index, end: links.lastIndex, isExistingLink: true };
+            }
+        }
+        return { text: ta.value.slice(start, end), href: '', start: start, end: end, isExistingLink: false };
+    };
+    function unescapeMarkdown(value) { return value.replace(/\\([!-/:-@[-\x60{-~])/g, '$1'); }
+    TextareaComposerAdapter.prototype.applyLink = function (input) {
+        var label = input.text.replace(/[\\[\]*_~!<>&|\x60]/g, '\\$&');
+        var href = input.href.replace(/[\\()&]/g, '\\$&');
+        replaceRange(this.ta, input.start, input.end, '[' + label + '](' + href + ')');
+        return true;
     };
     TextareaComposerAdapter.prototype.replacePendingUpload = function (token, markdown, options) {
         if (this.form._rbComposerDestroyed || (options && options.signal && options.signal.aborted)) { return Promise.resolve(false); }
@@ -172,6 +196,7 @@
     TextareaComposerAdapter.prototype.setDisabled = function (disabled) { this.ta.disabled = !!disabled; };
     TextareaComposerAdapter.prototype.enterShouldSubmit = function () { return textareaEnterShouldSubmit(this.ta); };
     TextareaComposerAdapter.prototype.isSourceMode = function () { return true; };
+    TextareaComposerAdapter.prototype.slashState = function () { return slashState(this.ta); };
     TextareaComposerAdapter.prototype.referenceState = function () { return referenceState(this.ta); };
     TextareaComposerAdapter.prototype.replaceReferenceSelection = function (state, item) {
         var markdown = item.markdown || item.token || item.label || '';
@@ -216,6 +241,7 @@
     }
 
     window.RetroBoardsComposer = {
+        fingerprint: submissionFingerprint,
         registerWysiwygAdapter: registerWysiwygAdapter,
         enhanceWithin: enhanceWithin,
         destroyWithin: destroyWithin
@@ -249,11 +275,9 @@
     function wrapSelection(ta, before, after) {
         var s = ta.selectionStart, e = ta.selectionEnd;
         var sel = ta.value.slice(s, e) || '';
-        ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
-        ta.focus();
+        replaceRange(ta, s, e, before + sel + after);
         ta.selectionStart = s + before.length;
         ta.selectionEnd = s + before.length + sel.length;
-        ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     var ACTION_ORDER = [
@@ -268,6 +292,7 @@
         quote: { label: 'Quote', icon: 'quote', before: '\n> ', after: '', prefix: '> ', active: 'line' },
         h2: { label: 'Heading', icon: 'heading', before: '\n## ', after: '', prefix: '## ', active: 'line' },
         list: { label: 'Bullet list', icon: 'list-bullet', before: '\n- ', after: '', prefix: '- ', active: 'line' },
+        task: { label: 'Task list', icon: 'list-bullet', before: '\n- [ ] ', after: '', prefix: '- [ ] ', active: 'line' },
         orderedList: { label: 'Numbered list', icon: 'list-numbered', before: '\n1. ', after: '', prefix: '1. ', active: 'ordered-line' },
         codeblock: { label: 'Code block', icon: 'code-block', before: '\n```\n', after: '\n```\n', active: 'fence' },
         spoiler: { label: 'Spoiler', icon: 'spoiler', before: '||', after: '||', active: 'inline' },
@@ -326,6 +351,10 @@
     function applyActionForAdapter(adapter, ta, key) {
         var action = ACTIONS[key];
         if (!action) { return false; }
+        if (key === 'link' && ta.form._rbLinkDialog) {
+            ta.form._rbLinkDialog.open(adapter);
+            return true;
+        }
         if (adapter && typeof adapter.applyAction === 'function') {
             try {
                 if (adapter.applyAction(key, action)) { return true; }
@@ -410,6 +439,299 @@
     }
 
     var toolbarSeq = 0;
+    function discussionForm(form) {
+        return /^(?:\/threads|\/t\/\d+\/reply|\/posts\/\d+\/edit)$/.test(form.getAttribute('action') || '');
+    }
+
+    function toolButton(label, className) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        button.textContent = label;
+        return button;
+    }
+
+    function usableLinkDestination(raw) {
+        var href = raw.trim();
+        if (!href || /[\x00-\x1f\x7f]/.test(raw) || /^[\\/]{2}/.test(href)) { return ''; }
+        var scheme = href.match(/^([a-z][a-z\d+.-]*):/i);
+        if (scheme && !/^(https?|mailto)$/i.test(scheme[1])) { return ''; }
+        if (/^https?:/i.test(href) && !/^https?:\/\/[^/\s]/i.test(href)) { return ''; }
+        if (/^mailto:\s*$/i.test(href)) { return ''; }
+        try { new URL(href, document.baseURI); } catch (e) { return ''; }
+        return href.replace(/[ <>]/g, encodeURIComponent);
+    }
+
+    function buildLinkDialog(form, ta, id) {
+        var dialog = document.createElement('dialog');
+        dialog.className = 'composer-link-dialog';
+        dialog.setAttribute('aria-labelledby', id + '-title');
+        var title = document.createElement('h2');
+        title.id = id + '-title';
+        title.textContent = 'Insert link';
+        dialog.appendChild(title);
+        function field(labelText) {
+            var label = document.createElement('label');
+            label.textContent = labelText;
+            var input = document.createElement('input');
+            input.className = 'input';
+            input.type = 'text';
+            input.autocomplete = 'off';
+            label.appendChild(input);
+            dialog.appendChild(label);
+            return input;
+        }
+        var label = field('Link text');
+        var destination = field('Destination');
+        destination.inputMode = 'url';
+        var error = document.createElement('p');
+        error.className = 'field-error';
+        error.id = id + '-error';
+        error.setAttribute('role', 'alert');
+        destination.setAttribute('aria-describedby', error.id);
+        var actions = document.createElement('div');
+        actions.className = 'composer-link-actions';
+        var cancel = toolButton('Cancel', 'btn btn-secondary');
+        var confirm = toolButton('Insert link', 'btn');
+        actions.append(cancel, confirm);
+        dialog.append(error, actions);
+        var owner, selection, context;
+        var fieldEdits = 0, redoSteps = 0, sourceBoundary = null;
+        dialog.addEventListener('input', function () { fieldEdits++; });
+        listenWithCleanup(form, document, 'input', function (event) {
+            if (event.isTrusted && event.inputType && event.target !== ta && !dialog.contains(event.target)) {
+                // Chromium can undo another live field without a cancellable
+                // beforeinput. Source can undo its later edits up to this value.
+                sourceBoundary = { body: ta.value, nativeValue: null };
+                redoSteps = 0;
+            }
+        }, true);
+        listenWithCleanup(form, ta, 'input', function (event) {
+            if (event.inputType === 'historyUndo') { redoSteps++; }
+            else if (event.inputType === 'historyRedo') { redoSteps = Math.max(0, redoSteps - 1); }
+            else { redoSteps = 0; }
+            if (sourceBoundary) {
+                // A typed character followed by Backspace can produce the
+                // same text at a later undo position. Only a real Undo back
+                // to the boundary closes the source's native editing history.
+                if (!event.isTrusted || !event.inputType) {
+                    sourceBoundary.body = ta.value;
+                    sourceBoundary.nativeValue = null;
+                } else {
+                    sourceBoundary.nativeValue = event.inputType === 'historyUndo' && ta.value === sourceBoundary.body ? null : ta.value;
+                }
+            }
+        });
+        listenWithCleanup(form, ta, 'keydown', function (event) {
+            if (!fieldEdits || event.defaultPrevented || event.isComposing || event.altKey
+                || !(event.ctrlKey || event.metaKey) || !document.queryCommandEnabled || !document.execCommand) { return; }
+            var key = event.key.toLowerCase();
+            var command = key === 'z' ? (event.shiftKey ? 'redo' : 'undo') : key === 'y' && !event.shiftKey ? 'redo' : '';
+            if (!command) { return; }
+            if (command === 'undo' && sourceBoundary && sourceBoundary.nativeValue !== ta.value) { event.preventDefault(); return; }
+            // WebKit can still enable native Redo after new text has replaced
+            // an undone edit. Only replay source edits undone on this branch.
+            if (command === 'redo' && !redoSteps) { event.preventDefault(); return; }
+            // WebKit keeps detached dialog fields in the document's native
+            // undo stack. Skip their silent steps until the first live edit.
+            var reachedControl = false, handled = false, remaining = fieldEdits + 1;
+            function reached(event) {
+                reachedControl = true;
+                if (event.type === 'beforeinput' && event.target !== ta) { event.preventDefault(); }
+            }
+            document.addEventListener('beforeinput', reached, true);
+            document.addEventListener('input', reached, true);
+            try {
+                while (!reachedControl && remaining-- > 0 && document.queryCommandEnabled(command)) {
+                    if (!document.execCommand(command)) { break; }
+                    handled = true;
+                }
+            } finally {
+                document.removeEventListener('beforeinput', reached, true);
+                document.removeEventListener('input', reached, true);
+            }
+            if (handled || reachedControl) { event.preventDefault(); }
+        });
+        function close(restore) {
+            if (dialog.open) { dialog.close(); }
+            // Chromium scopes native undo to the most recently edited control.
+            // Detach the finished fields so Ctrl+Z in Source undoes its link.
+            dialog.remove();
+            form.removeAttribute('data-composer-dialog');
+            if (restore && owner) { owner.restoreSelection(selection); }
+        }
+        function save() {
+            var href = usableLinkDestination(destination.value);
+            if (!href) {
+                error.textContent = 'Enter an http or https address, a mailto link, or a relative path.';
+                destination.setAttribute('aria-invalid', 'true');
+                destination.focus();
+                return;
+            }
+            // The modal is outside the editing surface. An async draft restore
+            // or a programmatic mode change can still invalidate its offsets.
+            if (owner !== form._rbComposerAdapter || context.body !== owner.getMarkdown()
+                || context.mode !== owner.isSourceMode()) {
+                close(false);
+                owner.focus();
+                return;
+            }
+            close(false);
+            owner.applyLink({ text: label.value || href, href: href, start: context.start, end: context.end });
+        }
+        confirm.addEventListener('click', save);
+        cancel.addEventListener('click', function () { close(true); });
+        dialog.addEventListener('cancel', function (event) { event.preventDefault(); close(true); });
+        dialog.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' && !event.isComposing && (event.target === label || event.target === destination)) {
+                event.preventDefault();
+                event.stopPropagation();
+                save();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                close(true);
+            }
+        });
+        form._rbLinkDialog = { open: function (adapter) {
+            if (form._rbSuggestions) { form._rbSuggestions.dismiss(); }
+            owner = adapter;
+            selection = owner.rememberSelection();
+            context = owner.selectionLinkContext();
+            context.body = owner.getMarkdown();
+            context.mode = owner.isSourceMode();
+            label.value = context.text;
+            destination.value = context.href;
+            error.textContent = '';
+            destination.removeAttribute('aria-invalid');
+            title.textContent = confirm.textContent = context.isExistingLink ? 'Update link' : 'Insert link';
+            form.setAttribute('data-composer-dialog', 'link');
+            form.appendChild(dialog);
+            dialog.showModal();
+            if (label.value) { destination.focus(); } else { label.focus(); }
+        } };
+        addCleanup(form, function () { close(false); });
+    }
+
+    function buildDiscussionGroups(form, ta, bar, makeActionButton, updateState) {
+        var slot = shellPart(form, '[data-composer-actions-start-slot]');
+        var groups = [];
+        form.classList.add('composer-discussion-tools');
+        buildLinkDialog(form, ta, bar.id + '-link');
+        function group(name) {
+            var wrap = document.createElement('span');
+            wrap.className = 'composer-tool-group';
+            var toggle = toolButton(name, 'composer-tool-toggle');
+            var panel = document.createElement('span');
+            panel.id = bar.id + '-' + name.toLowerCase();
+            panel.className = 'composer-tool-panel';
+            panel.setAttribute('role', 'group');
+            panel.setAttribute('aria-label', name);
+            panel.hidden = true;
+            toggle.setAttribute('aria-controls', panel.id);
+            toggle.setAttribute('aria-expanded', 'false');
+            wrap.append(toggle, panel);
+            slot.appendChild(wrap);
+            panel.addEventListener('mousedown', function (event) {
+                // WebKit moves focus to main before a button's click. Keep
+                // the panel open until its action has received the release.
+                if (event.button === 0 && event.target.closest('button')) { event.preventDefault(); }
+            });
+            function close(restoreToggle) {
+                if (panel.hidden) { return; }
+                panel.hidden = true;
+                toggle.setAttribute('aria-expanded', 'false');
+                if (restoreToggle) { toggle.focus(); }
+            }
+            toggle.addEventListener('click', function () {
+                var open = panel.hidden;
+                groups.forEach(function (closeGroup) { closeGroup(false); });
+                if (open) {
+                    // WebKit leaves focus on the page after a pointer activation
+                    // of a button. Keep an empty dock engaged around its menu.
+                    toggle.focus({ preventScroll: true });
+                    if (form._rbSuggestions) { form._rbSuggestions.dismiss(); }
+                    panel.hidden = false;
+                    toggle.setAttribute('aria-expanded', 'true');
+                    updateState();
+                }
+            });
+            wrap.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !panel.hidden) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    close(true);
+                }
+                if (event.key === 'ArrowDown' && event.target === toggle) {
+                    event.preventDefault();
+                    if (panel.hidden) { toggle.click(); }
+                    panel.querySelector('button:not([hidden])').focus();
+                }
+            });
+            listenWithCleanup(form, document, 'focusin', function (event) { if (!wrap.contains(event.target)) { close(false); } });
+            listenWithCleanup(form, document, 'click', function (event) { if (!wrap.contains(event.target)) { close(false); } });
+            groups.push(close);
+            return { panel: panel, toggle: toggle, close: close };
+        }
+        var format = group('Format');
+        var insert = group('Insert');
+        function action(group, key) {
+            var button = makeActionButton(key, true);
+            button.className = 'composer-tool-action';
+            button.setAttribute('data-composer-tool', key);
+            button.addEventListener('click', function () { group.close(false); });
+            group.panel.appendChild(button);
+        }
+        ACTION_ORDER.concat('task').forEach(function (key) {
+            action(key === 'link' ? insert : format, key);
+        });
+        var pin = toolButton('Show formatting row', 'composer-tool-action');
+        pin.dataset.composerTool = 'format-row';
+        pin.setAttribute('aria-controls', bar.id);
+        format.panel.appendChild(pin);
+        function syncPin() {
+            var stored = storageRead('rb-composer:format-row');
+            form.dataset.composerFormatRow = stored === 'open' || stored === 'closed' ? stored : 'auto';
+            bar.hidden = stored === 'closed';
+            pin.setAttribute('aria-pressed', String(!bar.hidden && getComputedStyle(bar).display !== 'none'));
+        }
+        syncPin();
+        format.toggle.addEventListener('click', syncPin);
+        pin.addEventListener('click', function () {
+            var open = pin.getAttribute('aria-pressed') !== 'true';
+            storageWrite('rb-composer:format-row', open ? 'open' : 'closed');
+            bar.hidden = !open;
+            form.dataset.composerFormatRow = open ? 'open' : 'closed';
+            pin.setAttribute('aria-pressed', String(open));
+            updateState();
+            format.close(true);
+        });
+        function insertAction(key, name, handler) {
+            var button = toolButton(name, 'composer-tool-action');
+            button.dataset.composerTool = key;
+            button.addEventListener('click', function () {
+                insert.close(false);
+                handler();
+            });
+            insert.panel.appendChild(button);
+            return button;
+        }
+        function trigger(token) {
+            var active = form._rbComposerAdapter;
+            active.focus();
+            active.insertTrigger(token);
+            if (form._rbSuggestions) { form._rbSuggestions.refresh(); }
+        }
+        insertAction('mention', 'Mention a member', function () { trigger('@'); });
+        insertAction('reference', 'Reference a board, topic or tag', function () { trigger('#'); });
+        form._rbInsertTools = { add: insertAction, opener: insert.toggle };
+        form._rbInsertTools.commands = function () {
+            if (!insert.panel.querySelector('[data-composer-tool="commands"]')) {
+                insertAction('commands', 'Commands', function () { trigger('/'); });
+            }
+        };
+    }
+
     function buildToolbar(form, ta) {
         var slot = shellPart(form, '[data-composer-format-slot]');
         if (!slot) { return; }
@@ -420,7 +742,7 @@
         bar.setAttribute('aria-label', 'Formatting');
         var buttons = [];
         function updateState() {
-            if (bar.hidden) { return; }
+            if (bar.hidden && !form._rbInsertTools) { return; }
             var active = form._rbComposerAdapter || form._rbComposerFallbackAdapter;
             buttons.forEach(function (item) {
                 item.button.setAttribute(
@@ -509,6 +831,14 @@
         slot.appendChild(bar);
         slot.appendChild(overflow);
 
+        if (discussionForm(form)) {
+            moreWrap.remove();
+            overflow.remove();
+            bar.appendChild(makeActionButton('task', false));
+            buildDiscussionGroups(form, ta, bar, makeActionButton, updateState);
+            updateState();
+            return;
+        }
         var actionSlot = shellPart(form, '[data-composer-actions-start-slot]');
         if (actionSlot) {
             var formatToggle = document.createElement('button');
@@ -570,27 +900,40 @@
     }
 
     // ---- Character counter ------------------------------------------------
+    function phpTrim(value) {
+        return value.replace(/^[ \t\n\r\x00\x0b]+|[ \t\n\r\x00\x0b]+$/g, '');
+    }
+    function wireLength(value) {
+        return Array.from(value.replace(/\r\n?|\n/g, '\r\n')).length;
+    }
     function buildCounter(form, adapter) {
         var ta = adapter.ta;
         var slot = shellPart(form, '[data-composer-counter-slot]');
         if (!slot) { return; }
-        var bodyMax = ta.getAttribute('data-body-max') || form.getAttribute('data-body-max') || '';
-        var limit = ta.maxLength > 0 ? ta.maxLength : parseInt(bodyMax, 10);
+        var limit = Number(ta.dataset.bodyMax || form.dataset.bodyMax || ta.maxLength);
         if (!(limit > 0)) { return; }
         var c = document.createElement('div');
         c.className = 'composer-count';
-        c.setAttribute('aria-live', 'polite');
+        slot.appendChild(c);
+        var title = form.querySelector('[data-title-max]');
+        var titleCounter = form.querySelector('[data-compose-title-count]');
+        function display(node, field, n, max) {
+            node.textContent = n + ' / ' + max;
+            node.setAttribute('aria-label', field + ', ' + n + ' of ' + max + ' characters');
+            node.hidden = n < Math.ceil(max * 0.9);
+            node.classList.toggle('over', n > max);
+        }
         function update() {
             var active = form._rbComposerAdapter || adapter;
-            var markdown = active && typeof active.getMarkdown === 'function' ? active.getMarkdown() : ta.value;
-            var n = markdown.length;
-            c.textContent = n + ' / ' + limit;
-            c.hidden = n < Math.ceil(limit * 0.9);
-            c.classList.toggle('over', n > limit);
+            display(c, 'Body', wireLength(active.getMarkdown()), limit);
+            if (title && titleCounter) {
+                display(titleCounter, 'Title', wireLength(phpTrim(title.value)), Number(title.dataset.titleMax));
+            }
         }
-        ta.addEventListener('input', update);
+        listenWithCleanup(form, form, 'input', update);
+        listenWithCleanup(form, form, 'retroboards:composer-modechange', update);
+        listenWithCleanup(form, form, 'rb:draft-fields-restored', update);
         update();
-        slot.appendChild(c);
     }
 
     // ---- Live preview (same server pipeline) ------------------------------
@@ -619,15 +962,28 @@
         actionSlot.appendChild(toggle);
         afterBox.appendChild(pane);
 
+        var feedback = document.createElement('div');
+        feedback.className = 'composer-preview-status';
+        var message = document.createElement('span');
+        message.setAttribute('role', 'status');
+        var retry = toolButton('Retry', 'linkbtn');
+        retry.hidden = true;
+        feedback.append(message, retry);
+        afterBox.insertBefore(feedback, pane);
         var timer = null;
         var requestSeq = 0;
+        var lastBody, lastMode, selection;
         var touched = false;
         var attached = [];
         var stored = storageRead('rb-composer:preview');
         if (stored !== 'open' && stored !== 'closed') { stored = null; }
         var open = stored === 'open' || (stored === null && prefs.showPreview && adapterIsSourceMode(adapter, fallback));
+        var correction = form.closest('details[data-post-edit-disclosure]');
 
         function activeAdapter() { return form._rbComposerAdapter || adapter; }
+        function canRender() {
+            return open && (!correction || correction.open) && form.isConnected && !form._rbComposerDestroyed;
+        }
         function updatePreviewFocus() {
             // The dock clips this shared wrapper. Give plain previews the same
             // keyboard scroll path as previews containing links or controls.
@@ -641,65 +997,119 @@
                 afterBox.removeAttribute('aria-label');
             }
         }
-        function renderNow() {
-            if (!open) { return; }
+        function cancelRender() {
+            requestSeq++;
+            clearTimeout(timer);
+            pane.replaceChildren();
+            retry.hidden = true;
+            updatePreviewFocus();
+        }
+        function changed() {
             var active = activeAdapter();
-            if (!active || typeof active.getMarkdown !== 'function') { return; }
-            var seq = ++requestSeq;
+            var body = active.getMarkdown(), mode = active.isSourceMode();
+            if (lastBody === body && lastMode === mode) { return; }
+            lastBody = body;
+            lastMode = mode;
+            cancelRender();
+            if (canRender() && body) {
+                message.textContent = 'Updating preview…';
+                timer = setTimeout(renderNow, 350);
+            } else { message.textContent = ''; }
+        }
+        function renderNow() {
+            if (!canRender()) { return; }
+            cancelRender();
+            var seq = requestSeq, active = activeAdapter();
+            var body = lastBody = active.getMarkdown(), mode = lastMode = active.isSourceMode();
+            if (!body) { message.textContent = ''; return; }
+            function current() {
+                return seq === requestSeq && canRender()
+                    && active === activeAdapter() && body === active.getMarkdown() && mode === active.isSourceMode();
+            }
+            message.textContent = 'Updating preview…';
             var data = new FormData();
             data.append('_token', tokenField(form));
-            data.append('body', active.getMarkdown());
+            data.append('body', body);
             composerFetch(form, '/composer/preview', { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (r) { if (!r.ok) { throw new Error(); } return r.json(); })
                 .then(function (j) {
-                    if (seq === requestSeq && open && j && j.ok) {
-                        pane.innerHTML = j.html;
-                        updatePreviewFocus();
-                    }
-                })
-                .catch(function () {});
-        }
-        function scheduleRender() {
-            if (!open) { return; }
-            if (timer) { clearTimeout(timer); }
-            timer = setTimeout(renderNow, 350);
+                    if (!current()) { return; }
+                    if (!j || !j.ok || typeof j.html !== 'string') { throw new Error(); }
+                    pane.innerHTML = j.html;
+                    message.textContent = '';
+                    updatePreviewFocus();
+                }).catch(function () {
+                    if (!current()) { return; }
+                    message.textContent = 'Preview unavailable';
+                    retry.hidden = false;
+                });
         }
         function setOpen(nextOpen, persist, fetchOnOpen) {
             open = !!nextOpen;
-            pane.hidden = !open;
-            updatePreviewFocus();
+            pane.hidden = feedback.hidden = !open;
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggle.textContent = open ? 'Write' : 'Preview';
+            toggle.setAttribute('aria-label', toggle.textContent);
             if (!open) {
-                requestSeq++;
-                if (timer) { clearTimeout(timer); timer = null; }
-            } else if (fetchOnOpen) {
-                renderNow();
-            }
+                cancelRender();
+                message.textContent = '';
+            } else if (fetchOnOpen) { renderNow(); }
             if (persist) { storageWrite('rb-composer:preview', open ? 'open' : 'closed'); }
         }
         function attach(nextAdapter) {
-            if (!nextAdapter || typeof nextAdapter.onChange !== 'function' || attached.indexOf(nextAdapter) !== -1) { return; }
-            attached.push(nextAdapter);
-            nextAdapter.onChange(scheduleRender);
+            if (nextAdapter && attached.indexOf(nextAdapter) === -1) {
+                attached.push(nextAdapter);
+                nextAdapter.onChange(changed);
+            }
         }
         function reconcile(nextAdapter) {
             attach(nextAdapter);
-            if (stored !== null || touched) { return; }
-            setOpen(prefs.showPreview && adapterIsSourceMode(nextAdapter, fallback), false, false);
+            if (stored === null && !touched) {
+                setOpen(prefs.showPreview && adapterIsSourceMode(nextAdapter, fallback), false, false);
+            }
+            changed();
         }
-
         toggle.addEventListener('click', function () {
             touched = true;
-            setOpen(!open, true, !open);
+            var active = activeAdapter();
+            if (open) {
+                setOpen(false, true, false);
+                if (selection && selection.mode === active.isSourceMode()) { active.restoreSelection(selection.mark); }
+                else { active.focus(); }
+            } else {
+                selection = { mode: active.isSourceMode(), mark: active.rememberSelection() };
+                setOpen(true, true, true);
+            }
         });
+        retry.addEventListener('click', renderNow);
+        if (correction) {
+            // A topic can contain several closed owner forms with published text.
+            // Only render a preview after the member opens that correction.
+            listenWithCleanup(form, correction, 'toggle', function () {
+                if (canRender()) { renderNow(); }
+                else { cancelRender(); message.textContent = ''; }
+            });
+        }
+        // The editor remains editable beside Preview. Returning to Write should
+        // restore its latest selection, including a range changed while previewing.
+        function rememberEditorSelection() {
+            var active = activeAdapter();
+            if (open && document.activeElement === active.activeTextbox()) {
+                selection = { mode: active.isSourceMode(), mark: active.rememberSelection() };
+            }
+        }
+        listenWithCleanup(form, form, 'focusout', function (event) {
+            if (open && event.target === activeAdapter().activeTextbox()) {
+                selection = { mode: activeAdapter().isSourceMode(), mark: activeAdapter().rememberSelection() };
+            }
+        });
+        listenWithCleanup(form, form, 'select', rememberEditorSelection);
+        listenWithCleanup(form, form, 'retroboards:composer-modechange', function () { selection = null; changed(); });
+        listenWithCleanup(form, form, 'input', changed);
         attach(adapter);
-        setOpen(open, false, false);
+        setOpen(open, false, true);
         form._rbPreviewController = { reconcile: reconcile };
-        addCleanup(form, function () {
-            open = false;
-            requestSeq++;
-            if (timer) { clearTimeout(timer); timer = null; }
-        });
+        addCleanup(form, function () { open = false; cancelRender(); });
     }
 
     // ---- Idempotency: stamp a fresh token per composer instance -----------
@@ -725,7 +1135,12 @@
     }
     var draftFieldNames = ['title', 'board_id', 'is_anonymous', 'to', 'tag_ids'];
     function draftStateKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-state:'); }
+    function draftClearedKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-cleared:'); }
     function draftControl(form, name) { return name === 'tag_ids' ? form.querySelector('[data-tag-checkboxes]') : form.querySelector('[name="' + name + '"]'); }
+    function hiddenDraftField(form, control) {
+        var hidden = control.closest('[hidden]');
+        return hidden && form.contains(hidden);
+    }
     function normalizedTags(values) {
         return Array.from(new Set(values.filter(function (v) { return typeof v === 'string' || Number.isSafeInteger(v); })
             .map(function (v) { return String(v).replace(/^0+/, ''); })
@@ -735,13 +1150,84 @@
     function selectedTags(form) {
         return normalizedTags(Array.from(form.querySelectorAll('[name="tag_ids[]"]:checked:not(:disabled)'), function (box) { return box.value; }));
     }
+    // Native form navigation cannot wait for an asynchronous digest. SHA-256
+    // here operates on the same UTF-8 JSON bytes as SubmissionFingerprint.php.
+    function sha256(text) {
+        var input = new TextEncoder().encode(text);
+        var padded = new Uint8Array(Math.ceil((input.length + 9) / 64) * 64);
+        padded.set(input);
+        padded[input.length] = 0x80;
+        var bytes = new DataView(padded.buffer);
+        bytes.setUint32(padded.length - 8, Math.floor(input.length / 0x20000000));
+        bytes.setUint32(padded.length - 4, input.length * 8);
+        var h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+        var k = [
+            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+            0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+            0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+            0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+            0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+            0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+            0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ];
+        function rotate(x, n) { return (x >>> n) | (x << (32 - n)); }
+        var words = new Int32Array(64);
+        for (var block = 0; block < padded.length; block += 64) {
+            for (var t = 0; t < 16; t++) { words[t] = bytes.getInt32(block + t * 4); }
+            for (t = 16; t < 64; t++) {
+                var x = words[t - 15], y = words[t - 2];
+                words[t] = words[t - 16] + (rotate(x, 7) ^ rotate(x, 18) ^ (x >>> 3))
+                    + words[t - 7] + (rotate(y, 17) ^ rotate(y, 19) ^ (y >>> 10));
+            }
+            var [a, b, c, d, e, f, g, last] = h;
+            for (t = 0; t < 64; t++) {
+                var temp = last + (rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25)) + ((e & f) ^ (~e & g)) + k[t] + words[t];
+                var majority = (a & b) ^ (a & c) ^ (b & c);
+                var next = temp + (rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22)) + majority;
+                last = g; g = f; f = e; e = (d + temp) | 0; d = c; c = b; b = a; a = next | 0;
+            }
+            [a, b, c, d, e, f, g, last].forEach(function (value, i) { h[i] = (h[i] + value) >>> 0; });
+        }
+        return h.map(function (word) { return word.toString(16).padStart(8, '0'); }).join('');
+    }
+    function submissionFingerprint(payload) {
+        if (!payload || typeof payload.body !== 'string' || typeof TextEncoder === 'undefined') { return null; }
+        var target = payload.target;
+        if (typeof target !== 'string' && !Number.isSafeInteger(target)) { return null; }
+        target = String(target).replace(/^0+/, '');
+        if (!/^[1-9][0-9]{0,18}$/.test(target) || (target.length === 19 && target > '9223372036854775807')) { return null; }
+        var body = payload.body.replace(/\r\n?/g, '\n');
+        var anonymous = [true, 1, '1'].includes(payload.is_anonymous);
+        var fields;
+        if (payload.operation === 'thread' && typeof payload.title === 'string') {
+            var title = payload.title.replace(/\r\n?/g, '\n').replace(/^[ \t\n\v\0]+|[ \t\n\v\0]+$/g, '');
+            fields = [title, body, normalizedTags(Array.isArray(payload.tag_ids) ? payload.tag_ids : []), anonymous];
+        } else if (payload.operation === 'reply') {
+            fields = [body, anonymous];
+        } else if (payload.operation === 'post_edit' && typeof payload.edit_base === 'string') {
+            fields = [payload.edit_base, body];
+        } else { return null; }
+        // The target is a JSON integer in PHP. Keep decimal route/field IDs
+        // beyond Number.MAX_SAFE_INTEGER intact without converting to Number.
+        return sha256('["v1",' + JSON.stringify(payload.operation) + ',' + target + ',' + JSON.stringify(fields).slice(1));
+    }
+    function discussionContext(context) { return context === '/threads' || /^\/(?:t\/\d+\/reply|posts\/\d+\/edit)$/.test(context); }
+    function snapshotFingerprint(context, state) {
+        if (!state || state.version !== 1) { return null; }
+        if (context === '/threads') {
+            return submissionFingerprint(Object.assign({operation:'thread', target:state.fields.board_id, body:state.body}, state.fields));
+        }
+        var reply = /^\/t\/(\d+)\/reply$/.exec(context);
+        return reply ? submissionFingerprint({operation:'reply', target:reply[1], body:state.body, is_anonymous:state.fields.is_anonymous}) : null;
+    }
     function draftName(target) { return target.name === 'tag_ids[]' ? 'tag_ids' : target.name; }
     function draftSnapshot(form, body) {
         var fields = {};
         draftFieldNames.forEach(function (name) {
             var control = draftControl(form, name);
             if (name === 'tag_ids' && control) { fields[name] = selectedTags(form); return; }
-            if (!control || control.disabled || control.closest('[hidden]')) { return; }
+            if (!control || control.disabled || hiddenDraftField(form, control)) { return; }
             fields[name] = name === 'is_anonymous' ? control.checked
                 : name === 'board_id' && control._rbUnavailableDraftBoard ? control._rbUnavailableDraftBoard : control.value;
         });
@@ -761,11 +1247,19 @@
                 }
                 if (name === 'is_anonymous' ? typeof v === 'boolean' : typeof v === 'string') { fields[name] = v; }
             });
-            return { version: 1, body: value.body, fields: fields };
+            var state = { version: 1, body: value.body, fields: fields };
+            if (typeof value.account_base === 'string' && /^[1-9]\d*:[1-9]\d*$/.test(value.account_base)) {
+                state.account_base = value.account_base;
+            }
+            if (value.cleared === true) { state.cleared = true; }
+            if (typeof value.device_write === 'string' && value.device_write.length <= 64) { state.device_write = value.device_write; }
+            return state;
         } catch (e) { return null; }
     }
     function storedDraft(key) {
-        return { body: storageRead(key), state: storageRead(draftStateKey(key)) };
+        try {
+            return { body: localStorage.getItem(key), state: localStorage.getItem(draftStateKey(key)), readable: true };
+        } catch (e) { return {body:null, state:null, readable:false}; }
     }
     function decodeLocalDraft(copy) {
         var body = copy.body;
@@ -777,24 +1271,99 @@
     function draftHasContent(state) {
         return state && (state.body !== '' || !!state.fields.title || !!state.fields.to || state.fields.is_anonymous === true || (state.fields.tag_ids || []).length > 0);
     }
-    function removeLocalDraft(key) {
-        try { localStorage.removeItem(key); localStorage.removeItem(draftStateKey(key)); } catch (e) {}
+    function sameLocalRecords(a, b) {
+        return a.readable && b.readable && a.body === b.body && a.state === b.state;
     }
-    function writeLocalDraft(key, state) {
+    function replaceLocalRecords(key, before, after) {
+        var companion = draftStateKey(key);
+        if (!sameLocalRecords(storedDraft(key), before)) { return false; }
+        function put(name, value) {
+            if (value === null) { localStorage.removeItem(name); } else { localStorage.setItem(name, value); }
+        }
         try {
-            if (!draftHasContent(state)) { removeLocalDraft(key); return; }
-            // The body mirror remains plain text for older assets and open tabs.
-            localStorage.setItem(draftStateKey(key), JSON.stringify(state));
-            state.body ? localStorage.setItem(key, state.body) : localStorage.removeItem(key);
+            if (before.state !== after.state) { put(companion, after.state); }
+            if (before.body !== after.body) { put(key, after.body); }
+            if (sameLocalRecords(storedDraft(key), after)) { return true; }
         } catch (e) {}
+        // Recover the last complete pair after a quota failure between writes.
+        // Check each value before rolling it back in case another tab wrote it.
+        [[companion, 'state'], [key, 'body']].forEach(function (entry) {
+            var name = entry[0], field = entry[1];
+            try {
+                if (before[field] !== after[field] && localStorage.getItem(name) === after[field]) { put(name, before[field]); }
+            } catch (e) {}
+        });
+        return false;
     }
-    function sameDraftState(left, right) {
+    function clearedDeviceWriteEntries(key) {
+        try {
+            var raw = localStorage.getItem(draftClearedKey(key));
+            var parsed = raw ? JSON.parse(raw) : null;
+            if (!Array.isArray(parsed)) { return []; }
+            return parsed.filter(function (entry) {
+                return entry && typeof entry === 'object'
+                    && typeof entry.token === 'string' && entry.token.length <= 64
+                    && typeof entry.seq === 'string' && entry.seq.length <= 64
+                    && (entry.phase === 'start' || entry.phase === 'done');
+            });
+        } catch (e) { return []; }
+    }
+    function doneClearedDeviceWriteSeqs(key) {
+        return clearedDeviceWriteEntries(key)
+            .filter(function (entry) { return entry.phase === 'done'; })
+            .map(function (entry) { return entry.seq; });
+    }
+    function markDeviceWriteClear(key, token, phase, seq) {
+        var id = seq || draftWriteToken();
+        try {
+            var items = clearedDeviceWriteEntries(key).filter(function (entry) { return entry.seq !== id; });
+            items.push({ token: token, seq: id, phase: phase, at: Date.now() });
+            localStorage.setItem(draftClearedKey(key), JSON.stringify(items.slice(-8)));
+            return id;
+        } catch (e) { return ''; }
+    }
+    function removeLocalDraft(key, before) {
+        var target = before || storedDraft(key);
+        if (!sameLocalRecords(storedDraft(key), target)) { return false; }
+        var targetState = parseDraftState(target.state);
+        var token = targetState && targetState.device_write ? targetState.device_write : 'legacy';
+        var seq = markDeviceWriteClear(key, token, 'start');
+        try {
+            return replaceLocalRecords(key, target, {readable:true, body:null, state:null});
+        } finally {
+            if (seq) { markDeviceWriteClear(key, token, 'done', seq); }
+        }
+    }
+    function writeLocalDraft(key, state, base, before, fresh) {
+        before = before || storedDraft(key);
+        if (!draftHasContent(state) && !state.cleared) { return removeLocalDraft(key, before); }
+        var value = {version:1, body:state.body, fields:state.fields};
+        var previous = parseDraftState(before.state);
+        value.device_write = !fresh && previous && previous.device_write && sameDraftState(previous,state) && before.body === (previous.body || null)
+            ? previous.device_write : draftWriteToken();
+        if (state.cleared) { value.cleared = true; }
+        if (base) { value.account_base = base; }
+        return replaceLocalRecords(key, before, {readable:true, body:state.body || null, state:JSON.stringify(value)});
+    }
+    function writeFormDraft(form, key, state, base, before, fresh) {
+        var doneBefore = doneClearedDeviceWriteSeqs(key);
+        if (!writeLocalDraft(key,state,base,before,fresh)) { return; }
+        form._rbLastDeviceWrite = storedDraft(key);
+        form._rbClearedDoneBeforeWrite = doneBefore;
+    }
+    function localConfirms(key, snapshot) {
+        var records = storedDraft(key);
+        var state = parseDraftState(records.state);
+        return records.readable && !!state && records.body === (state.body || null) && sameDraftState(state, snapshot);
+    }
+    function sameDraftState(left, right, allowLegacyFields) {
         if (!left || !right || !sameDraftBody(left.body, right.body)) { return false; }
+        if (left.version !== right.version && !allowLegacyFields) { return false; }
         return draftFieldNames.every(function (name) {
-            // Legacy rows cannot contradict a field they never recorded.
-            if (left.version === 0 && !Object.prototype.hasOwnProperty.call(left.fields, name)
-                || right.version === 0 && !Object.prototype.hasOwnProperty.call(right.fields, name)) { return true; }
-            if (name === 'tag_ids') { return JSON.stringify(left.fields[name] || []) === JSON.stringify(right.fields[name] || []); }
+            // Missing fields permit a legacy merge. They never confirm a save.
+            if (allowLegacyFields && (left.version === 0 && !Object.prototype.hasOwnProperty.call(left.fields, name)
+                || right.version === 0 && !Object.prototype.hasOwnProperty.call(right.fields, name))) { return true; }
+            if (name === 'tag_ids') { return JSON.stringify(left.fields[name]) === JSON.stringify(right.fields[name]); }
             return left.fields[name] === right.fields[name];
         });
     }
@@ -841,7 +1410,7 @@
             }
             var groupTitle = name === 'title' && control.closest('[data-dm-group-title]');
             if (groupTitle && state.fields[name] !== '') { groupTitle.hidden = false; }
-            if (control.closest('[hidden]')) { return; }
+            if (hiddenDraftField(form, control)) { return; }
             if (name === 'is_anonymous') { control.checked = state.fields[name]; }
             else { control.value = state.fields[name]; }
             control.dispatchEvent(new Event(name === 'board_id' || name === 'is_anonymous' ? 'change' : 'input', { bubbles: true }));
@@ -850,13 +1419,19 @@
     }
     function applyDraftSnapshot(form, adapter, state, preserveEarlyEdits) {
         form._rbApplyingDraft = true;
+        if (!preserveEarlyEdits || !form._rbEditedBeforeEnhance) { adapter.setMarkdown(state.body, {silent:true}); }
         applyDraftFields(form, state, preserveEarlyEdits);
-        if (!preserveEarlyEdits || !form._rbEditedBeforeEnhance) { adapter.setMarkdown(state.body); }
         form._rbApplyingDraft = false;
     }
     function sameDraftBody(left, right) {
         return typeof left === 'string' && typeof right === 'string'
             && left.replace(/\r\n?/g, '\n') === right.replace(/\r\n?/g, '\n');
+    }
+    function matchesPendingLocal(context, pending, local) {
+        if (!pending || pending.completed || !local || !sameDraftBody(local.body, pending.body)) { return false; }
+        if (!discussionContext(context)) { return true; }
+        return !!pending.fingerprint && pending.fingerprint === snapshotFingerprint(context, local)
+            && (!pending.device_write || pending.device_write === local.device_write);
     }
     function rememberHistorySubmission(form, context, restore) {
         var restored = null;
@@ -898,6 +1473,10 @@
         }
         return 'ctx-' + hash.toString(16);
     }
+    function draftWriteToken() {
+        return window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID()
+            : Date.now() + '-' + Math.random().toString(36).slice(2);
+    }
     function serverDraftSource(server) {
         return server && server.id > 0 && server.revision > 0 ? server.id + ':' + server.revision : '';
     }
@@ -916,21 +1495,36 @@
         afterBox.appendChild(panel);
         return panel;
     }
-    function wireServerDrafts(form, adapter, localKey, context, updateDiscard) {
+    function wireServerDrafts(form, adapter, localKey, context, localAtOpen, updateDiscard, collision) {
         var apiKey = serverDraftKey(context);
         var panel = buildDraftSyncPanel(form);
-        var timer = null, revision = 0, draftId = 0, paused = false, loading = true, writing = false;
+        var who = draftUser(), userId = document.body.dataset.userId;
+        var timer = null, revision = 0, draftId = 0, paused = false, loading = false, baseKnown = false, writing = false;
         var queued = false, alive = true, editedSinceOpen = false;
-        var heldDraft = null, discardRequested = false, savingToken = '';
+        var heldDraft = null, discardRequested = false, discardSource = '', discardWrite = null;
+        var activeSave = null;
         var discardKey = 'rb-draft:discard:' + localKey;
-        var initial = draftSnapshot(form, adapter.getMarkdown());
-        var localAtOpen = readLocalDraft(localKey);
+        var nativeSource = (form.querySelector('[name="draft_source"]') || {}).value;
+        var initial = form._rbInitialDraft || draftSnapshot(form, adapter.getMarkdown());
         var conflictServer = null;
         var acceptedServer = null;
-        function acceptServer(server) { acceptedServer = server; setDraftSource(form, server); }
+        function acceptServer(server) {
+            acceptedServer = server;
+            form._rbDraftBase = serverDraftSource(server);
+            setDraftSource(form, server && sameDraftState(current(),serverDraftState(server)) ? server : null);
+        }
+        function validServer(server) {
+            return server && draftUser() === who && userId && String(server.user_id) === userId
+                && server.context_key === apiKey && /^[1-9]\d*$/.test(String(server.id))
+                && (typeof server.id === 'string' || Number.isSafeInteger(server.id)) && Number.isSafeInteger(Number(server.revision))
+                && /^[1-9]\d*$/.test(String(server.revision)) && typeof server.body === 'string';
+        }
         var touchedFields = Object.assign({}, form._rbEarlyDraftEdits || {});
         function rememberFieldEdit(event) {
-            if (!form._rbApplyingDraft && draftFieldNames.indexOf(draftName(event.target)) !== -1) { touchedFields[draftName(event.target)] = true; }
+            if (form._rbApplyingDraft) { return; }
+            var name = draftName(event.target);
+            if (draftFieldNames.indexOf(name) !== -1) { touchedFields[name] = true; }
+            if (name === 'body' || event.target.closest('.ProseMirror')) { touchedFields.body = true; }
         }
         listenWithCleanup(form, form, 'input', rememberFieldEdit);
         listenWithCleanup(form, form, 'change', rememberFieldEdit);
@@ -941,6 +1535,7 @@
             panel.setAttribute('role', 'status'); panel.setAttribute('aria-live', 'polite');
             panel.textContent = text;
             panel.hidden = !!heldDraft || text === '';
+            updateDiscard();
         }
         function request(method, suffix, data, keepalive) {
             var options = { method: method, headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' };
@@ -964,7 +1559,7 @@
                     return !!option && option.getAttribute('data-board-anonymous') === '1';
                 }
             }
-            return !control.disabled && !control.closest('[hidden]');
+            return !control.disabled && !hiddenDraftField(form, control);
         }
         function sameFormState(left, right) {
             var a = {version:left.version,body:left.body,fields:{}}, b = {version:right.version,body:right.body,fields:{}};
@@ -974,7 +1569,7 @@
                     if (Object.prototype.hasOwnProperty.call(right.fields, name)) { b.fields[name] = right.fields[name]; }
                 }
             });
-            return sameDraftState(a, b);
+            return sameDraftState(a, b, true);
         }
         var labels = { title: 'Title', board_id: 'Board', is_anonymous: 'Anonymous', to: 'To', tag_ids: 'Tags', body: 'Body' };
         function display(name, state) {
@@ -998,11 +1593,23 @@
         }
         function renderConflict(server) {
             acceptServer(null);
-            if (!server) { revision = 0; draftId = 0; showStatus('The server copy was removed. Your draft is kept in this browser.'); return; }
+            if (!server) {
+                revision = 0; draftId = 0; paused = true; conflictServer = null;
+                showStatus('The account copy was removed.');
+                if (panel && alive) {
+                    var recreate = document.createElement('button');
+                    recreate.type = 'button'; recreate.className = 'btn btn-secondary btn-small'; recreate.textContent = 'Save a new account copy';
+                    recreate.addEventListener('click', function () { paused = false; saveWithRevision(current()); });
+                    panel.appendChild(recreate);
+                }
+                return;
+            }
+            if (!validServer(server)) { baseKnown = false; showStatus('Account drafts unavailable.'); return; }
+            if (collision && collision.check(server)) { paused = true; updateDiscard(); return; }
             conflictServer = server;
             paused = true;
             revision = parseInt(server.revision, 10) || revision;
-            draftId = parseInt(server.id, 10) || draftId;
+            draftId = String(server.id);
             if (!panel || !alive || heldDraft) { return; }
             panel.hidden = false;
             var local = current(), remote = serverDraftState(server);
@@ -1053,17 +1660,17 @@
                 var button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-secondary btn-small';
                 button.textContent = label; button.addEventListener('click', handler); actions.appendChild(button);
             }
-            choice('Keep local', function () { paused = true; conflictServer = null; showStatus('Kept local draft in this browser; server draft unchanged.'); });
-            choice('Keep server', function () {
+            choice('Keep device copy', function () { paused = true; conflictServer = null; showStatus('Account sync paused.'); });
+            choice('Use account copy', function () {
                 var selected = conflictServer || server;
                 var latest = serverDraftState(selected);
                 applyDraftSnapshot(form, form._rbComposerAdapter || adapter, latest);
                 acceptServer(selected);
-                writeLocalDraft(localKey, current());
+                writeFormDraft(form,localKey,current(),form._rbDraftBase,null,true);
                 if (form._rbDraftDidRestore) { form._rbDraftDidRestore(); }
-                paused = false; conflictServer = null; queued = false; updateDiscard(); showStatus('Loaded server draft.');
+                paused = false; conflictServer = null; queued = false; updateDiscard(); showStatus('');
             });
-            choice('Save local as next revision', function () {
+            choice('Overwrite account copy', function () {
                 paused = false; conflictServer = null; queued = false;
                 if (timer) { clearTimeout(timer); timer = null; }
                 saveWithRevision(current());
@@ -1076,48 +1683,40 @@
             return request('POST', '/discard', data, keepalive);
         }
         function rememberDiscard() {
-            var source = serverDraftSource(acceptedServer);
-            // A Discard during the initial load has no row or write to name
-            // yet. Only then does the held content identify the copy to erase.
-            var state = !source && !savingToken ? heldDraft : null;
-            if (!source && !savingToken && !state) { return; }
-            // A navigation can interrupt the acknowledgement of an autosave or
-            // the initial load. The next mount may retry only this row/revision,
-            // this exact write, or a server copy identical to the held content.
-            try { sessionStorage.setItem(discardKey, JSON.stringify({ source: source, write: savingToken, state: state })); } catch (e) {}
+            if (!discardSource && !discardWrite) { return; }
+            // A navigation can interrupt a discard or its preceding autosave.
+            // On return only the named row/revision or that exact write qualifies.
+            try { sessionStorage.setItem(discardKey, JSON.stringify({ source: discardSource, write: discardWrite })); } catch (e) {}
         }
         function forgetDiscard() {
             try { sessionStorage.removeItem(discardKey); } catch (e) {}
         }
-        function forgetHeldContentDiscard() {
-            // Once this page saves new words, an older content-identified
-            // discard must never match an identical later save and erase it.
-            try {
-                var intent = JSON.parse(sessionStorage.getItem(discardKey));
-                if (intent && intent.state) { forgetDiscard(); }
-            } catch (e) {}
+        function matchesDiscardWrite(server, write) {
+            return !!(server && write && write.token && server.metadata?.save_token === write.token
+                && Number(server.revision) === write.revision && (write.previous_id === '0' || write.previous_id === String(server.id))
+                && (!discussionContext(context) || write.fingerprint && write.fingerprint === snapshotFingerprint(context,serverDraftState(server))));
         }
         function recoveringDiscard(server) {
             try {
                 var intent = JSON.parse(sessionStorage.getItem(discardKey));
                 if (!intent) { return false; }
-                if (server && (intent.source === serverDraftSource(server)
-                    || (intent.write && server.metadata && intent.write === server.metadata.save_token)
-                    || (intent.state && sameFormState(intent.state, serverDraftState(server))))) { return true; }
+                if (server && (intent.source === serverDraftSource(server) || matchesDiscardWrite(server,intent.write))) { return true; }
                 // A different server copy was never discarded here; load it normally.
                 if (server || !intent.write) { sessionStorage.removeItem(discardKey); }
             } catch (e) {}
             return false;
         }
-        function sendDiscard(explicit) {
+        function sendDiscard(explicit, source) {
             var failure = explicit ? 'Could not discard the server draft. It may still be in Drafts.'
-                : 'Your browser copy is kept; server draft sync is unavailable.';
+                : 'Account drafts unavailable.';
+            var target = source ? source.split(':') : [draftId, revision];
             writing = true;
-            return requestDiscard(draftId, revision, explicit).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
+            return requestDiscard(target[0], target[1], explicit).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
                 .then(function (res) {
-                    if (res.status === 409) { renderConflict(res.json.server); }
-                    else if (res.status >= 200 && res.status < 300) {
+                    if (res.status === 409) { forgetDiscard(); renderConflict(res.json.server); }
+                    else if (res.status >= 200 && res.status < 300 && res.json.discarded === true) {
                         revision = 0; draftId = 0; acceptServer(null); showStatus('');
+                        if (form._rbDraftClearConfirmed) { form._rbDraftClearConfirmed(); }
                         forgetDiscard();
                     } else { showStatus(failure); }
                 }).catch(function () { showStatus(failure); })
@@ -1127,56 +1726,65 @@
             writing = false;
             if (discardRequested) {
                 discardRequested = false;
-                var discarded = heldDraft;
                 heldDraft = null;
-                if (acceptedServer && draftId) { sendDiscard(true); return; }
-                if (conflictServer && discarded && sameFormState(discarded, serverDraftState(conflictServer))) {
-                    // The conflicting row is exactly the copy already held for
-                    // discard, so its newer revision is safe to commit against.
-                    acceptServer(conflictServer);
-                    conflictServer = null;
-                    paused = false;
-                    sendDiscard(true);
-                    return;
-                }
+                var source = matchesDiscardWrite(acceptedServer,discardWrite)
+                    ? serverDraftSource(acceptedServer) : discardSource;
+                if (source) { sendDiscard(true, source); return; }
                 if (conflictServer) { renderConflict(conflictServer); }
                 else { showStatus(''); }
             }
-            if (alive && queued && !paused && !heldDraft) { queued = false; saveCurrent(); }
+            if (alive && baseKnown && queued && !paused && !heldDraft) {
+                queued = false; clearTimeout(timer); timer = null; saveCurrent();
+            }
+            if (alive) { updateDiscard(); }
         }
         function saveWithRevision(snapshot) {
-            if (!alive) { return; }
+            if (!alive || !baseKnown || (collision && collision.blocked())) { return; }
             if (writing || loading) { queued = true; return; }
             var data = new FormData();
             data.append('draft_id', String(draftId));
             data.append('revision', String(revision)); data.append('title', Object.prototype.hasOwnProperty.call(snapshot.fields, 'title') ? snapshot.fields.title : draftLabel(context));
             data.append('body', snapshot.body);
             var submission = form.querySelector('input[name="idempotency_key"]');
-            savingToken = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID()
-                : Date.now() + '-' + Math.random().toString(36).slice(2);
-            data.append('metadata', JSON.stringify({ context: context, path: location.pathname, submission: submission ? submission.value : '', save_token: savingToken, state: { version: 1, fields: snapshot.fields } }));
+            var previousId = draftId, previousRevision = revision, writeToken = draftWriteToken();
+            data.append('metadata', JSON.stringify({ context: context, path: location.pathname, submission: submission ? submission.value : '', save_token: writeToken, state: { version: 1, fields: snapshot.fields } }));
+            activeSave = {token:writeToken, previous_id:String(previousId), revision:previousRevision + 1,
+                submission:submission ? submission.value : '', state:snapshot};
             writing = true;
             return request('POST', '', data).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
                 .then(function (res) {
+                    if (!alive && !discardRequested) { return; }
                     if (res.status === 409) { renderConflict(res.json.server); return; }
                     if (res.status === 422) {
                         var messages = res.json.messages || {}, first = Object.keys(messages)[0];
-                        showStatus(first ? messages[first] : 'Your browser copy is kept; server draft sync rejected this change.'); return;
+                        showStatus(first ? messages[first] : 'Account drafts rejected this change.'); return;
                     }
-                    if (res.status >= 200 && res.status < 300 && res.json.draft) {
+                    var row = res.json.draft;
+                    if (res.status >= 200 && res.status < 300 && validServer(row)
+                        && (!previousId || String(row.id) === String(previousId)) && Number(row.revision) === previousRevision + 1
+                        && row.metadata && row.metadata.save_token === writeToken && sameDraftState(snapshot, serverDraftState(row))) {
                         revision = parseInt(res.json.draft.revision, 10) || revision;
-                        draftId = parseInt(res.json.draft.id, 10) || draftId;
+                        draftId = String(res.json.draft.id);
                         acceptServer(res.json.draft);
-                        if (!discardRequested && !heldDraft) { forgetHeldContentDiscard(); }
                         var isCurrent = sameDraftState(snapshot, heldDraft || current());
-                        showStatus(isCurrent ? 'Saved to server drafts.' : 'Saved an earlier version; syncing your latest edits.');
+                        // An acknowledgement may update its own lineage. A newer
+                        // device snapshot, including one in another tab, wins.
+                        var onDevice = storedDraft(localKey);
+                        var deviceState = parseDraftState(onDevice.state);
+                        if (deviceState && form._rbLastDeviceWrite && sameLocalRecords(onDevice,form._rbLastDeviceWrite)
+                            && (sameDraftState(deviceState,snapshot) || sameDraftState(deviceState,current()))) {
+                            // Later edits by this writer now have a known account
+                            // base, even though only the older snapshot was saved there.
+                            writeFormDraft(form,localKey,deviceState,form._rbDraftBase,onDevice,false);
+                        }
+                        showStatus('');
                         if (!isCurrent && !heldDraft) { queued = true; }
-                    } else { showStatus('Your browser copy is kept; server draft sync is unavailable.'); }
-                }).catch(function () { showStatus('Your browser copy is kept; server draft sync is unavailable.'); })
-                .then(function () { savingToken = ''; finishWrite(); });
+                    } else { showStatus('Account drafts unavailable.'); }
+                }).catch(function () { showStatus('Account drafts unavailable.'); })
+                .then(function () { activeSave = null; finishWrite(); });
         }
         function saveCurrent() {
-            if (paused || form._rbApplyingDraft || form._rbSubmitting || !alive) { return; }
+            if (paused || !baseKnown || form._rbApplyingDraft || form._rbSubmitting || !alive || (collision && collision.blocked())) { return; }
             if (writing || loading) { queued = true; return; }
             if (heldDraft) { return; }
             var snapshot = current();
@@ -1190,59 +1798,120 @@
             if (timer) { clearTimeout(timer); }
             timer = setTimeout(saveCurrent, 800);
         }
-        request('GET', '').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-            if (!alive && !discardRequested) { return; }
-            var server = j && j.draft;
-            var retryDiscard = !!j && recoveringDiscard(server);
-            if (!server) { acceptServer(null); if (localAtOpen && draftHasContent(current())) { queued = true; } return; }
-            revision = parseInt(server.revision, 10) || 0;
-            draftId = parseInt(server.id, 10) || 0;
-            if (retryDiscard) {
-                acceptServer(server);
-                discardRequested = true;
-                return;
-            }
-            if (heldDraft) {
-                // The load may finish after Discard. Never refill the cleared
-                // editor or claim a different server copy as the held draft.
-                if (sameFormState(heldDraft, serverDraftState(server))) { acceptServer(server); }
-                else { renderConflict(server); }
-                return;
-            }
-            var pending = pendingDraftSubmits();
-            if (pending.some(function (item) {
-                return item && item.user === draftUser() && item.context === context
-                    && (server.metadata && item.submission === server.metadata.submission
-                        || item.draft_source && item.draft_source === serverDraftSource(server))
-                    && sameDraftBody(item.body, server.body)
-                    && (!item.state || sameDraftState(item.state, serverDraftState(server)))
-                    && completedSuccessor(item, pending);
-            })) {
-                // A late autosave may outlive a confirmed send (or a confirmed
-                // edited successor). Clear only the row/revision just recognized.
-                queued = true;
-                return;
-            }
-            var remote = serverDraftState(server), local = current();
-            var prefilledOnly = !localAtOpen && form.querySelector('[data-compose-prefilled-tag]') && !local.body
-                && !local.fields.title && !local.fields.is_anonymous;
+        function reconcile(server) {
+            var remote = serverDraftState(server);
+            var source = serverDraftSource(server);
+            var prefilledOnly = !localAtOpen && form.querySelector('[data-compose-prefilled-tag]')
+                && !initial.body && !initial.fields.title && !initial.fields.is_anonymous;
             var rejected = !!form.closest('[data-compose-rejected]');
-            if (!rejected && (!draftHasContent(local) || prefilledOnly) && !editedSinceOpen) {
-                applyDraftSnapshot(form, form._rbComposerAdapter || adapter, remote);
-            } else if (!rejected && localAtOpen && localAtOpen.version === 0 && sameDraftBody(local.body, remote.body)) {
-                var missing = {};
-                draftFieldNames.forEach(function (name) {
-                    if (!touchedFields[name] && JSON.stringify(local.fields[name]) === JSON.stringify(initial.fields[name]) && Object.prototype.hasOwnProperty.call(remote.fields, name)) { missing[name] = remote.fields[name]; }
+            var sharedBase = !!(localAtOpen && localAtOpen.version === 1
+                && (localAtOpen.account_base === source || sameFormState(localAtOpen, remote)));
+            if (!localAtOpen && !rejected && (!draftHasContent(initial) || prefilledOnly || nativeSource === source)) {
+                // Overlay only the fields actually edited since opening the page.
+                // A deliberately cleared input carries as much intent as typing.
+                var restore = {body:remote.body, fields:Object.assign({}, remote.fields)};
+                if (context === '/threads' && !('board_id' in restore.fields)) { restore.fields.board_id = ''; }
+                Object.keys(touchedFields).forEach(function (name) { delete restore.fields[name]; });
+                if (touchedFields.body || form._rbEditedBeforeEnhance) { restore.body = current().body; }
+                applyDraftSnapshot(form, form._rbComposerAdapter || adapter, restore);
+                sharedBase = true;
+            } else if (!rejected && localAtOpen && localAtOpen.version === 0 && sameDraftBody(localAtOpen.body, remote.body)) {
+                // Old body-only copies have no evidence of their wrapper values.
+                var fields = {};
+                Object.keys(remote.fields).forEach(function (name) {
+                    if (!touchedFields[name]) { fields[name] = remote.fields[name]; }
                 });
-                form._rbApplyingDraft = true; applyDraftFields(form, {fields:missing}); form._rbApplyingDraft = false;
+                form._rbApplyingDraft = true; applyDraftFields(form, {fields:fields}); form._rbApplyingDraft = false;
             }
-            local = current();
-            if (!sameFormState(local, remote)) { renderConflict(server); return; }
+            var local = current();
+            if (!draftHasContent(local) && (editedSinceOpen || localAtOpen && localAtOpen.cleared)) { local.cleared = true; }
+            if (!sameFormState(local, remote) && !sharedBase) { renderConflict(server); return; }
             acceptServer(server);
-            writeLocalDraft(localKey, local);
+            // An untouched but incomplete historical row can be hydrated without
+            // treating hydration as an edit or advancing its revision.
             if (form._rbDraftDidRestore) { form._rbDraftDidRestore(); }
-            updateDiscard(); showStatus('Loaded server draft.');
-        }).catch(function () {}).then(function () { loading = false; finishWrite(); });
+            var records = storedDraft(localKey), onDevice = decodeLocalDraft(records);
+            if (!onDevice || !form._rbLastDeviceWrite || sameLocalRecords(records,form._rbLastDeviceWrite)) {
+                if (!onDevice || sameDraftState(onDevice,local) || (localAtOpen && sameDraftState(onDevice,localAtOpen,true))) {
+                    writeFormDraft(form,localKey,local,source,records,false);
+                }
+            }
+            if (!sameDraftState(local, remote) && (editedSinceOpen || sharedBase && localAtOpen && !sameFormState(localAtOpen, remote))) { queued = true; }
+            showStatus('');
+        }
+        function loadAccount() {
+            if (loading || writing || !alive) { return; }
+            loading = true; baseKnown = false; updateDiscard();
+            request('GET', '').then(function (r) {
+                if (!r.ok) { throw new Error('Draft lookup failed.'); }
+                return r.json();
+            }).then(function (j) {
+                if (!alive && !discardRequested) { return; }
+                if (!j || !Object.hasOwn(j, 'draft') || draftUser() !== who || String(j.user_id) !== userId
+                    || j.context_key !== apiKey || (j.draft !== null && !validServer(j.draft))) {
+                    throw new Error('Draft lookup returned a different context.');
+                }
+                var server = j.draft;
+                baseKnown = true;
+                revision = server ? Number(server.revision) : 0;
+                draftId = server ? String(server.id) : 0;
+                if (collision && collision.check(server)) { return; }
+                if (!server) {
+                    acceptServer(null);
+                    if (form._rbDraftClearConfirmed) { form._rbDraftClearConfirmed(); }
+                    var identity = form.querySelector('[name=idempotency_key]'), state = current();
+                    if (discussionContext(context) && identity && pendingDraftSubmits().some(function (attempt) {
+                        return attempt && !attempt.completed && attempt.user === who && attempt.context === context
+                            && attempt.submission === identity.value && sameDraftState(attempt.state,state)
+                            && attempt.fingerprint && attempt.fingerprint === snapshotFingerprint(context,state);
+                    })) {
+                        // The submitted row may already have been consumed. An
+                        // uncertain retry must not recreate it as a new revision.
+                        suspend(); showStatus(''); return;
+                    }
+                    if (draftHasContent(current()) && (localAtOpen || editedSinceOpen)) {
+                        queued = true;
+                        if (collision && editedSinceOpen) { writeFormDraft(form,localKey,current(),null,null,true); }
+                    }
+                    showStatus(''); return;
+                }
+                if (recoveringDiscard(server)) { acceptServer(server); discardSource = serverDraftSource(server); discardRequested = true; return; }
+                if (heldDraft) {
+                    if ((localAtOpen && localAtOpen.account_base === serverDraftSource(server) || nativeSource === serverDraftSource(server))
+                        && sameFormState(heldDraft, serverDraftState(server))) { acceptServer(server); }
+                    else { renderConflict(server); }
+                    return;
+                }
+                var pending = pendingDraftSubmits();
+                if (pending.some(function (item) {
+                    if (!item || item.user !== who || item.context !== context || !sameDraftBody(item.body, server.body)
+                        || item.state && !sameDraftState(item.state, serverDraftState(server))) { return false; }
+                    var sourceMatches = item.draft_source === serverDraftSource(server);
+                    var keyMatches = server.metadata && item.submission === server.metadata.submission;
+                    if (!discussionContext(context)) { return (sourceMatches || keyMatches) && completedSuccessor(item, pending); }
+                    // A successor's receipt says nothing about an earlier draft.
+                    // Equal words and a reused key alone cannot identify a row.
+                    if (!item.completed || !item.fingerprint || item.confirmed_fingerprint !== item.fingerprint
+                        || item.fingerprint !== snapshotFingerprint(context, serverDraftState(server))) { return false; }
+                    var write = item.pending_write;
+                    return sourceMatches || !!(keyMatches && write && write.token && write.token === server.metadata.save_token
+                        && write.revision === Number(server.revision) && (write.previous_id === '0' || write.previous_id === String(server.id)));
+                })) {
+                    // Delete the exact late write before any later edits are saved.
+                    acceptServer(server); discardSource = serverDraftSource(server); discardRequested = true; queued = draftHasContent(current()); return;
+                }
+                reconcile(server);
+            }).catch(function () {
+                baseKnown = false;
+                showStatus('Account drafts unavailable.');
+                if (panel && alive) {
+                    var retry = document.createElement('button');
+                    retry.type = 'button'; retry.className = 'linkbtn'; retry.textContent = 'Retry account check';
+                    retry.addEventListener('click', loadAccount); panel.append(' ',retry);
+                }
+            }).then(function () { loading = false; finishWrite(); });
+        }
+        loadAccount();
         function suspend() {
             queued = false;
             if (timer) { clearTimeout(timer); timer = null; }
@@ -1250,19 +1919,53 @@
         addCleanup(form, function () { alive = false; if (timer) { clearTimeout(timer); } });
         return {
             input: scheduleSave,
+            checking: function () { return loading; },
+            known: function () { return baseKnown; },
+            retryLookup: loadAccount,
+            storageChanged: function () {
+                if (!acceptedServer) { return; }
+                var observed = readLocalDraft(localKey), source = serverDraftSource(acceptedServer);
+                if (!observed || observed.account_base && observed.account_base !== source) {
+                    // Revoke the assurance and submission source, while retaining
+                    // this editor's original CAS base for a subsequent save or discard.
+                    acceptedServer = null; setDraftSource(form,null);
+                }
+            },
+            confirms: function (snapshot) {
+                return !!acceptedServer && sameDraftState(snapshot, serverDraftState(acceptedServer));
+            },
+            retry: function () {
+                if (!baseKnown) { loadAccount(); }
+                else if (!paused && !writing) { saveCurrent(); }
+            },
+            resetAfterCollision: function () {
+                localAtOpen = readLocalDraft(localKey);
+                initial = current(); nativeSource = ''; touchedFields = {};
+                acceptServer(null); conflictServer = null; paused = false; queued = false; editedSinceOpen = false;
+                if (timer) { clearTimeout(timer); timer = null; }
+                loadAccount();
+            },
             prepareSubmission: function () {
                 // Acknowledging a row does not make later edits that row's
                 // snapshot. Keep completion lineage out of content identity.
                 if (acceptedServer) { setDraftSource(form, sameDraftState(current(), serverDraftState(acceptedServer)) ? acceptedServer : null); }
+                var identity = form.querySelector('[name=idempotency_key]');
+                if (activeSave && identity && activeSave.submission === identity.value && sameDraftState(activeSave.state,current())) {
+                    return {token:activeSave.token, previous_id:activeSave.previous_id, revision:activeSave.revision};
+                }
+                return null;
             },
             suspend: suspend,
             holdDiscard: function (snapshot) {
                 heldDraft = snapshot;
+                discardSource = serverDraftSource(acceptedServer) || form._rbDraftBase || nativeSource || '';
+                discardWrite = activeSave ? {token:activeSave.token, previous_id:activeSave.previous_id, revision:activeSave.revision,
+                    fingerprint:snapshotFingerprint(context,activeSave.state)} : null;
                 suspend();
                 if (panel) { panel.hidden = true; }
             },
             undoDiscard: function (snapshot) {
-                heldDraft = null;
+                heldDraft = null; discardSource = ''; discardWrite = null;
                 if (conflictServer) { renderConflict(conflictServer); }
                 else if (panel) { panel.hidden = panel.textContent === ''; }
                 if (!acceptedServer || !sameFormState(snapshot, serverDraftState(acceptedServer))) { scheduleSave(); }
@@ -1271,7 +1974,7 @@
                 discardRequested = true;
                 rememberDiscard();
                 if (!writing && !loading) { finishWrite(); }
-                else if (departing && acceptedServer) {
+                else if (departing && acceptedServer && discardSource === serverDraftSource(acceptedServer)) {
                     // An in-flight save can advance the revision before this
                     // document goes away. Only the known version may be erased.
                     requestDiscard(acceptedServer.id, acceptedServer.revision, true).catch(function () {});
@@ -1297,7 +2000,7 @@
     }
     function completedSuccessor(item, items) {
         for (var i = 0; item && i <= items.length; i++) {
-            if (item.completed) { return true; }
+            if (item.completed && (!discussionContext(item.context) || item.fingerprint && item.confirmed_fingerprint === item.fingerprint)) { return true; }
             var next = item.superseded_by;
             if (!next) { return false; }
             item = items.find(function (candidate) {
@@ -1306,9 +2009,22 @@
         }
         return false;
     }
-    function rememberPendingDraftSubmit(key, context, submission, body, content, state, source) {
-        var items = pendingDraftSubmits().filter(function (item) { return item && item.submission !== submission; });
-        items.push({ key: key, context: context, user: draftUser(), submission: submission, body: body, content: content, state: state, draft_source: source || '', at: Date.now() });
+    function rememberPendingDraftSubmit(form, key, context, submission, body, content, state, source, pendingWrite) {
+        var who = draftUser();
+        var items = pendingDraftSubmits();
+        var previous = items.find(function (item) { return item && item.user === who && item.context === context && item.submission === submission; });
+        var fingerprint = snapshotFingerprint(context, state), local = form._rbLastDeviceWrite && decodeLocalDraft(form._rbLastDeviceWrite);
+        var deviceWrite = local && local.version === 1 && sameDraftState(state, local) ? local.device_write : null;
+        if (previous && fingerprint && fingerprint === previous.fingerprint) {
+            // A retry reuses the first attempt's draft lineage. A recreated row
+            // or identical text written later in another tab is a separate draft.
+            source = previous.draft_source; pendingWrite = previous.pending_write; deviceWrite = previous.device_write;
+            var sourceInput = form.querySelector('[name=draft_source]');
+            if (sourceInput) { sourceInput.value = source || ''; }
+        }
+        items = items.filter(function (item) { return item && item !== previous; });
+        items.push({ key:key, context:context, user:who, submission:submission, body:body, content:content, state:state,
+            fingerprint:fingerprint, draft_source:source || '', pending_write:pendingWrite, device_write:deviceWrite, at:Date.now() });
         writePendingDraftSubmits(items.slice(-20));
     }
     function clearCompletedDraftSubmits() {
@@ -1322,12 +2038,19 @@
         pending.forEach(function (item) {
             if (!item || item.user !== currentUser || item.context !== receipt.context
                 || item.submission !== receipt.submission || typeof item.body !== 'string') { return; }
+            var discussion = discussionContext(item.context);
+            if (discussion && (!/^[a-f0-9]{64}$/.test(receipt.fingerprint || '') || receipt.fingerprint !== item.fingerprint
+                || item.fingerprint !== snapshotFingerprint(item.context, item.state))) { return; }
             item.completed = true;
+            if (discussion) { item.confirmed_fingerprint = receipt.fingerprint; }
             // Another tab may already have saved a newer draft in this context.
             try {
-                var storedState = parseDraftState(storageRead(draftStateKey(item.key)));
+                if (item.key !== draftKeyFor(currentUser, item.context)) { return; }
+                var records = storedDraft(item.key), storedState = parseDraftState(records.state);
+                if (discussion && (!storedState || !item.device_write || item.device_write !== storedState.device_write
+                    || snapshotFingerprint(item.context, storedState) !== receipt.fingerprint)) { return; }
                 if (storedState && (!item.state || !sameDraftState(storedState, item.state))) { return; }
-                if (sameDraftBody(localStorage.getItem(item.key), item.body)) { removeLocalDraft(item.key); }
+                if (sameDraftBody(records.body, item.body)) { removeLocalDraft(item.key, records); }
             } catch (e) {}
         });
         // Keep the receipt in this tab for history-restored composer instances.
@@ -1346,54 +2069,290 @@
                 var context = key.slice(key.indexOf(anonPrefix) === 0 ? anonPrefix.length : statePrefix.length);
                 key = draftKeyFor('anon', context);
                 var target = draftKeyFor(who, context);
-                if (!readLocalDraft(target)) {
-                    var anonymous = readLocalDraft(key);
-                    if (anonymous) { writeLocalDraft(target, anonymous); }
-                }
+                var targetCopy = readLocalDraft(target), anonymous = readLocalDraft(key);
+                if (!anonymous) { continue; }
+                if (targetCopy ? !sameDraftState(targetCopy, anonymous) : !writeLocalDraft(target, anonymous)) { continue; }
                 removeLocalDraft(key);
             }
         } catch (e) {}
     }
+    var draftMessages = {checking:'Checking draft…', account:'Saved to your account', device:'Saved on this device',
+        unsaved:'Unsaved in this tab', discarded:'Draft discarded', empty:''};
+    function fixedDraftGate(form, key, resolved, retryLookup) {
+        var board = form.dataset.composeFixedBoard;
+        var surface = form.closest('[data-compose]');
+        var slot = surface && surface.querySelector('[data-compose-cross-board-slot]');
+        if (!board || !slot) { return null; }
+        var native = surface.querySelector('[data-compose-cross-board-draft]');
+        var fieldset = form.closest('[data-compose-draft-gate]');
+        var labels = Object.create(null);
+        try { Object.assign(labels, JSON.parse(form.dataset.composeEligibleBoards || '{}')); } catch (e) {}
+        var lookedUp = new Set();
+        function lookupBoard(id) {
+            if (labels[id] || lookedUp.has(id) || !/^[1-9]\d{0,18}$/.test(id)) { return; }
+            lookedUp.add(id);
+            composerFetch(form, '/compose?draft_destination=' + encodeURIComponent(id), {
+                credentials:'same-origin', headers:{Accept:'application/json'}
+            }).then(function (r) { return r.ok ? r.json() : null; }).then(function (answer) {
+                if (!form._rbComposerDestroyed && answer && String(answer.user_id) === document.body.dataset.userId
+                    && answer.board && String(answer.board.id) === id && typeof answer.board.name === 'string' && answer.board.name) {
+                    labels[id] = answer.board.name; draw();
+                }
+            }).catch(function () {});
+        }
+        var server = null, accountKnown = !serverDraftsEnabled(), busy = false;
+        var localRecords = null, local = null, undo = null, undoTimer = null, note = '';
+        function foreign(state) { return draftHasContent(state) && state.fields.board_id !== board; }
+        function remoteForeign() { return server && foreign(serverDraftState(server)); }
+        function blocked() { return !!(local || remoteForeign() || !accountKnown && native || busy); }
+        function textNode(tag, value) { var node = document.createElement(tag); node.textContent = value; return node; }
+        function action(label, handler) {
+            var el = textNode('button', label); el.type = 'button'; el.className = 'btn btn-secondary btn-small';
+            el.addEventListener('click', handler); return el;
+        }
+        function link(label, href) { var el = textNode('a', label); el.className = 'btn btn-secondary btn-small'; el.href = href; return el; }
+        function readLocal() {
+            localRecords = storedDraft(key);
+            var state = decodeLocalDraft(localRecords);
+            local = foreign(state) ? state : null;
+        }
+        function clearUndo() { clearTimeout(undoTimer); undoTimer = null; undo = null; }
+        function draw() {
+            var locked = blocked();
+            form.inert = locked;
+            if (fieldset) { fieldset.disabled = locked; }
+            if (native) { native.hidden = accountKnown || !!local; }
+            if (locked) { form.dataset.crossBoardBlocked = '1'; } else { delete form.dataset.crossBoardBlocked; }
+            slot.replaceChildren(); slot.hidden = true;
+            if (!local && !remoteForeign() && !undo && !note) { return; }
+            slot.className = 'compose-cross-board-notice'; slot.hidden = false;
+            slot.setAttribute('role', 'region'); slot.setAttribute('aria-label', 'Topic draft recovery');
+            if (undo && !locked) {
+                slot.append('Previous draft discarded. ', action('Undo', undoDiscard));
+            } else if (local || remoteForeign()) {
+                var actions = document.createElement('div'); actions.className = 'compose-cross-board-actions';
+                slot.appendChild(textNode('strong', 'Review your unfinished topic before starting here.'));
+                function describe(state, origin, href) {
+                    var id = state.fields.board_id;
+                    if (id) { lookupBoard(id); }
+                    var label = id && labels[id] ? '#' + labels[id] : id ? 'an unavailable board' : 'a board that was not saved';
+                    var description = origin + ' draft for ' + label + '.';
+                    if (id && labels[id] && state.fields.title) { description += ' ' + state.fields.title; }
+                    slot.appendChild(textNode('p', description));
+                    if (!id || labels[id]) { actions.appendChild(link('Resume ' + origin.toLowerCase() + ' draft', href)); }
+                }
+                if (local) { describe(local, 'Device', draftResumeHref('/threads', local)); }
+                if (remoteForeign()) { describe(serverDraftState(server), 'Account', '/compose?draft=' + server.id); }
+                var back = surface.querySelector('[data-compose-cancel]');
+                actions.appendChild(link('Go back', back ? back.getAttribute('href') : '/'));
+                var discard = action('Discard previous draft and start here', discardOther);
+                discard.disabled = !accountKnown || busy; actions.appendChild(discard);
+                if (!accountKnown) { actions.appendChild(action('Retry account check', retryLookup)); }
+                slot.appendChild(actions);
+            }
+            if (note) { var status = textNode('p',note); status.setAttribute('role','status'); slot.appendChild(status); }
+        }
+        function post(suffix, data) {
+            data.append('_token', tokenField(form));
+            return composerFetch(form, '/api/drafts/' + serverDraftKey('/threads') + suffix, {
+                method:'POST', credentials:'same-origin', headers:{'X-Requested-With':'XMLHttpRequest'}, body:data
+            }).then(function (r) { return r.json().then(function (json) { return {status:r.status, json:json}; }); });
+        }
+        function discardOther() {
+            if (busy || !accountKnown) { return; }
+            var oldLocal = local && localRecords, oldServer = remoteForeign() ? server : null;
+            if (oldLocal && !sameLocalRecords(storedDraft(key), oldLocal)) { readLocal(); note = 'The device draft changed. Review it again.'; draw(); return; }
+            busy = true; note = ''; draw();
+            var remove = Promise.resolve();
+            if (oldServer) {
+                var data = new FormData();
+                data.append('draft_id', oldServer.id); data.append('revision', oldServer.revision);
+                remove = post('/discard', data).then(function (res) {
+                    if (res.status !== 200 || res.json.discarded !== true) {
+                        if (res.status === 409) { accountKnown = false; retryLookup(); }
+                        throw new Error('The account draft changed or could not be discarded. Review it again.');
+                    }
+                    server = null;
+                });
+            }
+            remove.then(function () {
+                if (oldLocal && !removeLocalDraft(key, oldLocal)) { throw new Error('The device draft changed or could not be discarded. Review it again.'); }
+                readLocal();
+                undo = {local:oldLocal, server:oldServer, after:storedDraft(key)};
+                undoTimer = setTimeout(function () { clearUndo(); draw(); }, 10000);
+                busy = false; draw(); resolved();
+            }).catch(function (error) { busy = false; readLocal(); note = error.message; draw(); });
+        }
+        function undoDiscard() {
+            if (!undo || busy) { return; }
+            var held = undo;
+            if ((held.local || held.after.readable) && !sameLocalRecords(storedDraft(key), held.after)) { clearUndo(); note = 'Another device draft has replaced this slot.'; readLocal(); draw(); return; }
+            busy = true; clearUndo();
+            var restore = Promise.resolve();
+            if (held.server) {
+                var previous = held.server, data = new FormData();
+                var metadata = Object.assign({}, previous.metadata, {save_token:draftWriteToken(), submission:draftWriteToken()});
+                data.append('draft_id','0'); data.append('revision','0');
+                data.append('title',previous.title || ''); data.append('body',previous.body);
+                data.append('metadata',JSON.stringify(metadata));
+                restore = post('', data).then(function (res) {
+                    var row = res.json.draft;
+                    if (res.status !== 200 || !row || String(row.user_id) !== document.body.dataset.userId
+                        || row.context_key !== serverDraftKey('/threads') || !serverDraftSource(row)
+                        || String(row.id) === String(previous.id) || Number(row.revision) !== 1
+                        || row.metadata?.save_token !== metadata.save_token || row.metadata?.submission !== metadata.submission
+                        || !sameDraftState(serverDraftState(row), serverDraftState(previous))) {
+                        if (res.status === 409) { accountKnown = false; retryLookup(); }
+                        throw new Error('The account draft could not be restored. Review the current draft.');
+                    }
+                    server = row;
+                });
+            }
+            restore.then(function () {
+                if (held.local) {
+                    var device = decodeLocalDraft(held.local);
+                    // Undo creates a new generation on each restored store. A
+                    // divergent device copy still needs a separate account review.
+                    var source = held.server && sameDraftState(device,serverDraftState(server)) ? serverDraftSource(server) : '';
+                    if (!writeLocalDraft(key,device,source,held.after,true)) { throw new Error('The device slot changed. Its current draft was kept.'); }
+                }
+                note = 'Previous draft restored.'; readLocal();
+            }).catch(function (error) { note = error.message; }).finally(function () { busy = false; draw(); });
+        }
+        addCleanup(form, clearUndo);
+        // Form.requestSubmit() can bypass inert's interaction suppression.
+        listenWithCleanup(form, form, 'submit', function (event) {
+            if (blocked()) { event.preventDefault(); event.stopImmediatePropagation(); }
+        }, true);
+        return {
+            blocked:blocked,
+            checkLocal:function () { readLocal(); draw(); },
+            check:function (row) { server = row; accountKnown = true; readLocal(); draw(); return blocked(); },
+            edit:function () { if (undo || note) { clearUndo(); note = ''; draw(); } }
+        };
+    }
+    function setDraftAssurance(form, state) {
+        var message = form.querySelector('[data-composer-draft-message]');
+        var slot = form.querySelector('[data-composer-draft-slot]');
+        if (message && message.textContent !== draftMessages[state]) { message.textContent = draftMessages[state]; }
+        if (slot) { slot.hidden = state === 'empty'; }
+        if (!form._rbDraftStatus || form._rbDraftStatus.state !== state) {
+            form._rbDraftStatus = {state:state, message:draftMessages[state], recoverable:state === 'account' || state === 'device'};
+            form.dispatchEvent(new CustomEvent('rb:draft-status', {bubbles:true, detail:form._rbDraftStatus}));
+        }
+    }
     function wireDrafts(form, adapter) {
+        // Messages can render a page and a closed dialog for the same action.
+        // A hidden dialog must never hydrate or publish over the active writer.
+        var closedDialog = form.closest('[data-dm-compose][hidden]');
+        if (closedDialog) {
+            var watch = new MutationObserver(function () {
+                if (closedDialog.hidden || form._rbComposerDestroyed) { return; }
+                watch.disconnect(); wireDrafts(form, adapter);
+            });
+            watch.observe(closedDialog, {attributes:true, attributeFilter:['hidden']});
+            addCleanup(form, function () { watch.disconnect(); });
+            return;
+        }
         var ta = adapter.ta;
         var who = draftUser();
         var context = draftContext(form);
-        rememberHistorySubmission(form, context, true);
+        var historyAttempt = rememberHistorySubmission(form, context, true);
         migrateAnonDrafts(who);
         var key = draftKeyFor(who, context);
-        var saved = readLocalDraft(key);
+        var openingRecords = storedDraft(key), saved = decodeLocalDraft(openingRecords);
+        var collision = fixedDraftGate(form, key, function () {
+            var available = readLocalDraft(key);
+            if (available && available.fields.board_id === form.dataset.composeFixedBoard && !draftHasContent(currentState())) {
+                applyDraftSnapshot(form, form._rbComposerAdapter || adapter, available);
+                form._rbDraftDidRestore();
+            }
+            if (serverDrafts) { serverDrafts.resetAfterCollision(); }
+            updateDiscard();
+        }, function () { if (serverDrafts) { serverDrafts.retryLookup(); } });
+        if (collision) { collision.checkLocal(); }
+        var hydrationPending = !!adapter.whenReady && !adapter.isReady();
+        if (hydrationPending) {
+            function hydrated() { hydrationPending = false; if (!form._rbComposerDestroyed) { updateDiscard(); } }
+            adapter.whenReady().then(hydrated, hydrated);
+        }
         var earlyEdit = form._rbEditedBeforeEnhance || form._rbEarlyDraftEdits && Object.keys(form._rbEarlyDraftEdits).length > 0;
         // An explicit server Resume must still offer a divergent browser copy,
         // while a 422 re-render keeps its authoritative rejected input intact.
-        var restoredLocal = saved && !form.closest('[data-compose-rejected]') && (!adapter.getMarkdown() || earlyEdit || new URLSearchParams(location.search).has('draft'));
-        if (restoredLocal) { applyDraftSnapshot(form, adapter, saved, true); }
+        var restoredLocal = saved && !(collision && collision.blocked()) && !form.closest('[data-compose-rejected]')
+            && (!adapter.getMarkdown() || earlyEdit || matchesPendingLocal(context, historyAttempt, saved) || new URLSearchParams(location.search).has('draft'));
+        if (restoredLocal) {
+            form._rbLastDeviceWrite = openingRecords;
+            form._rbClearedDoneBeforeWrite = doneClearedDeviceWriteSeqs(key);
+            var restore = saved;
+            if (context === '/threads' && !('board_id' in saved.fields)) { restore = {body:saved.body, fields:Object.assign({board_id:''}, saved.fields)}; }
+            applyDraftSnapshot(form, adapter, restore, true);
+        }
         // A reload can lose its history token while a lazy rich editor loads.
         // Reuse only the latest unresolved attempt whose complete saved copy
         // was actually restored; a later completed/different attempt wins.
         var attempts = pendingDraftSubmits().filter(function (item) { return item && item.user === who && item.context === context; });
         var latest = attempts[attempts.length - 1];
         if (restoredLocal && latest && !completedSuccessor(latest, attempts)
+            && (!discussionContext(context) || !latest.device_write || latest.device_write === saved.device_write)
             && (latest.state && saved.version === 1 ? sameDraftState(saved, latest.state) : !latest.state && sameDraftBody(saved.body, latest.body))) {
             var identity = form.querySelector('input[name="idempotency_key"]');
             if (identity) { identity.value = latest.submission; rememberHistorySubmission(form, context, false); }
         }
         var lastState = draftSnapshot(form, adapter.getMarkdown());
-        if (earlyEdit) { writeLocalDraft(key, lastState); }
+        var explicitlyCleared = !!(saved && saved.cleared);
+        form._rbDraftBase = saved && saved.account_base || '';
+        if (earlyEdit && !(collision && collision.blocked()) && !(collision && serverDraftsEnabled())) { writeFormDraft(form,key,lastState,form._rbDraftBase,null,true); }
         var status = shellPart(form, '[data-composer-draft-slot]');
         var message = shellPart(form, '[data-composer-draft-message]');
         var discardSlot = shellPart(form, '[data-composer-discard-slot]');
         var undoSlot = shellPart(form, '[data-composer-undo-slot]');
         var undo = undoSlot && undoSlot.querySelector('button');
         var pendingDiscard = null;
+        var recovery = null, copyFeedback = null;
+        function currentState() {
+            var snapshot = draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown());
+            if (explicitlyCleared && !draftHasContent(snapshot)) { snapshot.cleared = true; }
+            return snapshot;
+        }
         function updateDiscard() {
-            if (!message || !undo || !discardSlot) { return; }
-            var hasSaved = !!readLocalDraft(key);
-            var hasDraft = hasSaved || draftHasContent(draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()));
-            var text = pendingDiscard ? 'Draft discarded' : hasDraft ? (hasSaved ? 'Draft saved' : 'Unsaved draft') : '';
-            if (message.textContent !== text) { message.textContent = text; }
-            status.hidden = !text;
-            undoSlot.hidden = !pendingDiscard;
-            discardSlot.hidden = !!pendingDiscard || !hasDraft;
+            if (form._rbComposerDestroyed) { return; }
+            var snapshot = currentState();
+            var blocked = collision && collision.blocked();
+            var state = 'empty';
+            if (pendingDiscard) { state = 'discarded'; }
+            else if (hydrationPending || serverDrafts && serverDrafts.checking()) { state = 'checking'; }
+            else if (!blocked && (draftHasContent(snapshot) || snapshot.cleared)) {
+                state = serverDrafts && serverDrafts.confirms(snapshot) ? 'account' : localConfirms(key, snapshot) ? 'device' : 'unsaved';
+            }
+            setDraftAssurance(form, state);
+            if (undoSlot) { undoSlot.hidden = !pendingDiscard; }
+            if (discardSlot) { discardSlot.hidden = !!pendingDiscard || blocked || !draftHasContent(snapshot); }
+            if (recovery) { recovery.hidden = state !== 'unsaved'; }
+        }
+        if (status) {
+            recovery = document.createElement('span'); recovery.hidden = true;
+            function action(label, handler) {
+                var button = document.createElement('button'); button.type = 'button'; button.className = 'linkbtn composer-discard';
+                button.textContent = label; button.addEventListener('click', handler); recovery.append(' ', button);
+            }
+            action('Retry', function () {
+                if (!(collision && (collision.blocked() || serverDrafts && !serverDrafts.known()))) { writeFormDraft(form,key,currentState(),form._rbDraftBase,null,true); }
+                if (serverDrafts) { serverDrafts.retry(); } updateDiscard();
+            });
+            action('Copy text', function () {
+                var value = currentState().body;
+                function offerSelection() {
+                    var field = document.createElement('textarea'); field.readOnly = true; field.value = value;
+                    field.setAttribute('aria-label', 'Draft text to copy'); recovery.appendChild(field); field.focus(); field.select();
+                    copyFeedback.textContent = 'Select and copy your text.';
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(value).then(function () { copyFeedback.textContent = 'Text copied.'; }, offerSelection);
+                } else { offerSelection(); }
+            });
+            copyFeedback = document.createElement('span'); copyFeedback.setAttribute('role','status');
+            recovery.appendChild(copyFeedback); status.appendChild(recovery);
         }
         function closeDiscardWindow() {
             var pending = pendingDiscard;
@@ -1423,15 +2382,54 @@
             var restoreFocus = !departing && document.activeElement === undo;
             // Another tab can replace this browser's saved copy during Undo.
             var stored = storedDraft(key);
-            if (pending.local && stored.body === pending.local.body && stored.state === pending.local.state) {
-                removeLocalDraft(key);
+            if (pending.local && sameLocalRecords(stored, pending.local)) {
+                removeLocalDraft(key, pending.local);
             }
             if (serverDrafts) { serverDrafts.discard(departing); }
             updateDiscard();
             if (restoreFocus) { (form._rbComposerAdapter || adapter).focus(); }
         }
         form._rbDraftDidRestore = function () { lastState = draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()); };
-        var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, updateDiscard) : null;
+        form._rbDraftClearConfirmed = function () {
+            if (!explicitlyCleared || draftHasContent(currentState())) { return; }
+            var records = storedDraft(key), local = parseDraftState(records.state);
+            if (local && local.cleared && sameDraftState(currentState(), local)) { removeLocalDraft(key, records); }
+            explicitlyCleared = false;
+        };
+        var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, saved, updateDiscard, collision) : null;
+        var lastHealedWrite = '', healCount = 0;
+        function healDisplacedLocalWrite(event) {
+            if (!event || (event.key !== key && event.key !== draftStateKey(key) && event.key !== draftClearedKey(key))) { return; }
+            if (form._rbComposerDestroyed || pendingDiscard || form._rbApplyingDraft
+                || form._rbRestoringCompletedDraft || form._rbCompletedDraftClear
+                || healCount >= 4
+                || collision && (collision.blocked() || serverDrafts && !serverDrafts.known())) { return; }
+            var own = form._rbLastDeviceWrite && parseDraftState(form._rbLastDeviceWrite.state);
+            if (!own || !own.device_write || own.device_write === lastHealedWrite) { return; }
+            var snapshot = currentState();
+            if (!draftHasContent(snapshot) || !sameDraftState(own, snapshot)) { return; }
+            var current = storedDraft(key);
+            if (!current.readable) { return; }
+            var currentStateValue = parseDraftState(current.state);
+            if (currentStateValue && current.body === (currentStateValue.body || null)) { return; }
+            var entries = clearedDeviceWriteEntries(key);
+            if (entries.some(function (entry) { return entry.token === own.device_write; })) { return; }
+            var doneBefore = Array.isArray(form._rbClearedDoneBeforeWrite) ? form._rbClearedDoneBeforeWrite : [];
+            var displacedByStaleClear = entries.some(function (entry) {
+                return entry.token !== own.device_write && doneBefore.indexOf(entry.seq) === -1;
+            });
+            if (!displacedByStaleClear) { return; }
+            lastHealedWrite = own.device_write;
+            healCount++;
+            writeFormDraft(form, key, snapshot, form._rbDraftBase, current, true);
+        }
+        listenWithCleanup(form, window, 'storage', function (event) {
+            if (event.storageArea !== localStorage || (event.key !== null && event.key !== key && event.key !== draftStateKey(key) && event.key !== draftClearedKey(key))) { return; }
+            healDisplacedLocalWrite(event);
+            if (serverDrafts) { serverDrafts.storageChanged(); }
+            if (collision) { collision.checkLocal(); }
+            updateDiscard();
+        });
         if (undo && discardSlot) {
             listenWithCleanup(form, undo, 'focus', pauseDiscardWindow);
             listenWithCleanup(form, undo, 'blur', resumeDiscardWindow);
@@ -1449,7 +2447,8 @@
                 var active = form._rbComposerAdapter || adapter;
                 var snapshot = draftSnapshot(form, active.getMarkdown());
                 var stored = storedDraft(key);
-                var local = sameDraftState(decodeLocalDraft(stored), snapshot) ? stored : null;
+                var local = form._rbLastDeviceWrite && sameLocalRecords(stored, form._rbLastDeviceWrite)
+                    && sameDraftState(decodeLocalDraft(stored), snapshot, true) ? stored : null;
                 pendingDiscard = { snapshot: snapshot, local: local, timer: null, remaining: 10000, deadline: 0, hovered: false };
                 if (serverDrafts) { serverDrafts.holdDiscard(snapshot); }
                 applyDraftSnapshot(form, active, { body: '', fields: {title:'',to:'',is_anonymous:false,tag_ids:[]} });
@@ -1464,7 +2463,7 @@
                 applyDraftSnapshot(form, active, pending.snapshot);
                 // Milkdown updates the textarea before it replaces its document.
                 lastState = draftSnapshot(form, ta.value);
-                if (!readLocalDraft(key)) { writeLocalDraft(key, lastState); }
+                if (!readLocalDraft(key)) { writeFormDraft(form,key,lastState,form._rbDraftBase,null,true); }
                 if (serverDrafts) { serverDrafts.undoDiscard(lastState); }
                 updateDiscard();
                 requestAnimationFrame(function () {
@@ -1488,6 +2487,7 @@
         }
         if (serverDrafts && earlyEdit) { serverDrafts.input(); }
         function persistDraft() {
+            if (form._rbComposerDestroyed || collision && collision.blocked()) { return; }
             var active = form._rbComposerAdapter || adapter;
             var markdown = active.getMarkdown();
             // Rich adapters emit again when a programmatic clear settles. Keep
@@ -1496,9 +2496,13 @@
             var snapshot = draftSnapshot(form, markdown);
             if (sameDraftState(snapshot, lastState)) { return; }
             commitDiscard(false);
+            explicitlyCleared = !draftHasContent(snapshot);
+            if (explicitlyCleared) { snapshot.cleared = true; }
             lastState = snapshot;
+            healCount = 0;
             form._rbCompletedDraftClear = false;
-            writeLocalDraft(key, snapshot);
+            if (collision) { collision.edit(); }
+            if (!(collision && serverDrafts && !serverDrafts.known())) { writeFormDraft(form,key,snapshot,form._rbDraftBase,null,true); }
             if (serverDrafts) { serverDrafts.input(); }
             updateDiscard();
         }
@@ -1524,7 +2528,8 @@
             pending.forEach(function (item) {
                 if (item && !item.completed && item.user === who && item.context === context && input
                     && item.submission === input.value && item.content
-                    && item.content !== submissionContent(form, active.getMarkdown())) {
+                    && (item.fingerprint ? item.fingerprint !== snapshotFingerprint(context, currentState())
+                        : item.content !== submissionContent(form, active.getMarkdown()))) {
                     stampIdempotency(form, true);
                     item.superseded_by = input.value;
                     changed = true;
@@ -1551,15 +2556,21 @@
                 rememberHistorySubmission(form, context, false);
             }
         }
-        form._rbDraftController = { restore: function () {
+        form._rbDraftController = { canLeave: function () {
+            var snapshot = currentState();
+            return !!pendingDiscard || !draftHasContent(snapshot) && !snapshot.cleared || localConfirms(key, snapshot) || !!(serverDrafts && serverDrafts.confirms(snapshot));
+        }, restore: function () {
             var input = form.querySelector('input[name="idempotency_key"]');
             pendingDraftSubmits().forEach(function (item) {
                 if (!item || item.user !== who || item.context !== context || !input || !item.submission) { return; }
                 var active = form._rbComposerAdapter || adapter;
-                if (!item.completed || item.submission !== input.value) { return; }
+                if (!item.completed || item.submission !== input.value || discussionContext(context)
+                    && (!item.fingerprint || item.confirmed_fingerprint !== item.fingerprint)) { return; }
                 var matches = item.state ? sameDraftState(draftSnapshot(form, active.getMarkdown()), item.state)
                     : sameDraftBody(active.getMarkdown(), item.body) || sameDraftBody(ta.value, item.body);
-                if (matches) {
+                var displayed = form._rbLastDeviceWrite && decodeLocalDraft(form._rbLastDeviceWrite);
+                if (discussionContext(context) && displayed && displayed.device_write && displayed.device_write !== item.device_write) { matches = false; }
+                if (matches && (!discussionContext(context) || item.confirmed_fingerprint === snapshotFingerprint(context, currentState()))) {
                     form._rbRestoringCompletedDraft = true;
                     form._rbCompletedDraftClear = true;
                     applyDraftSnapshot(form, active, {body:'',fields:{title:'',to:'',is_anonymous:false,tag_ids:[]}});
@@ -1574,16 +2585,19 @@
         } };
         form.addEventListener('submit', function (event) {
             if (event.defaultPrevented) { return; }
+            if (event.submitter && event.submitter.getAttribute('formaction') === '/compose/switch-board') { return; }
+            if (collision && collision.blocked()) { event.preventDefault(); return; }
             commitDiscard(false);
-            if (serverDrafts) { serverDrafts.prepareSubmission(); serverDrafts.suspend(); }
             rotateEvictedSubmission();
             rotateEditedSubmission();
+            var pendingWrite = serverDrafts ? serverDrafts.prepareSubmission() : null;
+            if (serverDrafts) { serverDrafts.suspend(); }
             var active = form._rbComposerAdapter || adapter;
             var input = form.querySelector('input[name="idempotency_key"]');
             form._rbLastSubmittedToken = input ? input.value : '';
             // Only a matching server receipt may clear this exact submitted body.
             var source = form.querySelector('input[name="draft_source"]');
-            rememberPendingDraftSubmit(key, context, input ? input.value : '', active.getMarkdown(), submissionContent(form, active.getMarkdown()), draftSnapshot(form, active.getMarkdown()), source ? source.value : '');
+            rememberPendingDraftSubmit(form, key, context, input ? input.value : '', active.getMarkdown(), submissionContent(form, active.getMarkdown()), draftSnapshot(form, active.getMarkdown()), source ? source.value : '', pendingWrite);
             updateDiscard();
         });
     }
@@ -1737,9 +2751,11 @@
         ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
     function replaceRange(ta, start, end, text) {
-        ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
-        ta.selectionStart = ta.selectionEnd = start + text.length;
         ta.focus();
+        ta.setSelectionRange(start, end);
+        // A native editing transaction keeps toolbar and picker changes undoable.
+        if (document.activeElement === ta && document.execCommand && document.execCommand('insertText', false, text)) { return; }
+        ta.setRangeText(text, start, end, 'end');
         ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
     function replaceOnce(ta, from, to) {
@@ -1819,10 +2835,11 @@
         var records = [];
         var destroyed = false;
         var pendingChoice = null;
+        var uploadsAvailable = form.dataset.composerUploads !== '0';
         var maximum = Number(form.getAttribute('data-upload-max-bytes')) || 5242880;
         var summary = shellPart(form, '[data-composer-upload-summary]');
         var hint = shellPart(form, '[data-composer-upload-hint]');
-        if (hint) { hint.hidden = false; }
+        if (hint) { hint.hidden = !uploadsAvailable; }
         function active() { return form._rbComposerAdapter || adapter; }
         function references() { return composerImageReferences(active().getMarkdown()); }
         function reference(src) { return references().find(function (item) { return item.src === src; }); }
@@ -1864,7 +2881,7 @@
             record.up.disabled = record.down.disabled = !ready;
             record.remove.disabled = record.state === 'removing';
             record.remove.setAttribute('aria-label', 'Remove ' + record.name);
-            record.recover.hidden = !failed;
+            record.recover.hidden = !failed || (!uploadsAvailable && record.recovery !== 'remove');
             record.recover.textContent = record.recovery === 'choose' ? 'Choose image' : record.recovery === 'remove' ? 'Retry removal' : 'Retry';
             record.recover.setAttribute('aria-label', record.recover.textContent + ' ' + record.name);
             record.recover.disabled = Date.now() < record.retryAt;
@@ -2105,6 +3122,13 @@
         }
         form._rbUploadController = {
             blocksSubmit: function () { return records.some(blocking); }, message: message, remove: remove, retry: retry,
+            reset: function () {
+                records.forEach(function (record) { invalidate(record); record.state = 'removed'; record.card.remove(); });
+                records = [];
+                pendingChoice = null;
+                input.value = '';
+                notifyState();
+            },
             destroy: function () { destroyed = true; records.forEach(invalidate); }
         };
         addCleanup(form, function () { form._rbUploadController.destroy(); form._rbUploadController = null; });
@@ -2112,7 +3136,7 @@
         reconcile(active().getMarkdown());
         function queue(files) { Array.from(files).forEach(function (file) { transfer(create(file)); }); }
         var ta = adapter.ta;
-        adapterEventTargets(adapter, ta, 'uploadTargets').forEach(function (target) {
+        (uploadsAvailable ? adapterEventTargets(adapter, ta, 'uploadTargets') : []).forEach(function (target) {
             listenWithCleanup(form, target, 'paste', function (event) {
                 var files = Array.from((event.clipboardData || {}).items || []).filter(function (item) { return item.kind === 'file'; })
                     .map(function (item) { return item.getAsFile(); }).filter(Boolean);
@@ -2139,7 +3163,18 @@
             } else { queue(input.files || []); }
             pendingChoice = null; input.value = ''; input.multiple = true;
         });
-        if (actionSlot) {
+        if (actionSlot && form._rbInsertTools && uploadsAvailable) {
+            actionSlot.appendChild(input);
+            var attachAction = form._rbInsertTools.add('image', 'Attach images', chooseImages);
+            if (hint) {
+                var help = document.createElement('span');
+                help.id = ta.id + '-image-limit';
+                help.className = 'composer-tool-help';
+                help.textContent = hint.textContent;
+                attachAction.setAttribute('aria-describedby', help.id);
+                attachAction.after(help);
+            }
+        } else if (actionSlot && uploadsAvailable) {
             actionSlot.prepend(attach, input);
             if (form.closest('.thread-dock') && hint) {
                 var options = node('details', 'composer-attachment-options');
@@ -2165,11 +3200,14 @@
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
             credentials: 'same-origin'
         }).then(function (r) {
-            return r.ok ? r.json() : null;
+            if (r.status === 404 || r.status === 403) { return null; }
+            if (!r.ok) { throw new Error('Commands unavailable'); }
+            return r.json();
         }).then(function (j) {
             return j && j.ok && j.enabled ? j : null;
-        }).catch(function () {
-            return null;
+        }).catch(function (error) {
+            slashConfigPromise = null;
+            throw error;
         });
         return slashConfigPromise;
     }
@@ -2205,8 +3243,10 @@
         var prefix = ta.value.slice(lineStart, pos);
         var match = prefix.match(/(^|\s)\/([A-Za-z0-9_ -]*)$/);
         if (!match) { return null; }
+        if (referenceCodeRanges(ta).some(function (range) { return pos > range[0] && pos < range[1]; })) { return null; }
         var query = (match[2] || '').toLowerCase().trim();
         return {
+            raw: '/' + match[2],
             start: pos - (match[2] || '').length - 1,
             end: pos,
             query: query
@@ -2289,7 +3329,6 @@
     function wireSuggestionSheet(form, menu, dismiss) {
         var phone = typeof window.matchMedia === 'function'
             ? window.matchMedia('(max-width: 640px)') : null;
-        var modal = form.closest('details.composer-details');
         var supported = typeof menu.showPopover === 'function' && typeof menu.hidePopover === 'function';
         function setTopLayer(on) {
             if (!supported) { return; }
@@ -2312,17 +3351,12 @@
             }
         }
         function sync() {
-            setTopLayer(!!phone && phone.matches && !menu.hidden && !form._rbComposerDestroyed);
+            setTopLayer(!menu.hidden && !form._rbComposerDestroyed && (discussionForm(form) || (phone && phone.matches)));
         }
         if (supported && phone) { listenWithCleanup(form, phone, 'change', sync); }
-        if (modal) {
-            listenWithCleanup(form, modal, 'toggle', function () {
-                if (!modal.open) { dismiss(); }
-            });
-        }
         return {
             open: function () {
-                if (form._rbComposerDestroyed || (modal && !modal.open)) { dismiss(); return false; }
+                if (form._rbComposerDestroyed) { dismiss(); return false; }
                 menu.hidden = false;
                 sync();
                 return true;
@@ -2334,269 +3368,7 @@
         };
     }
 
-    var slashMenuSeq = 0;
-    // Keep the textarea's native multiline textbox semantics. It controls a
-    // listbox of suggestions through aria-controls/aria-activedescendant while
-    // Arrow/Home/End/Enter/Escape operate the popup without moving input focus.
-    function wireSlashMenu(form, adapter) {
-        var ta = adapter.ta;
-        var box = shellPart(form, '.composer-box');
-        if (!box) { return; }
-        var targets = adapterEventTargets(adapter, ta, 'slashTargets');
-        var menu = document.createElement('div');
-        var menuId = 'composer-slash-menu-' + (++slashMenuSeq);
-        var optionSeq = 0;
-        menu.id = menuId;
-        menu.className = 'composer-slash-menu composer-suggestion-popover';
-        menu.hidden = true;
-        box.appendChild(menu);
-
-        var config = null;
-        var ready = false;
-        var activeState = null;
-        var options = [];
-        var activeIndex = -1;
-        var lastRenderKey = null;
-        var giphySeq = 0;
-        var sheet = wireSuggestionSheet(form, menu, hide);
-
-        function ownsPopup() { return ta.getAttribute('aria-controls') === menuId; }
-        function openMenu() {
-            if (!sheet.open()) { return; }
-            if (!ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
-            ta.setAttribute('aria-controls', menuId);
-        }
-        function hide() {
-            giphySeq++;
-            activeState = null;
-            options = [];
-            activeIndex = -1;
-            lastRenderKey = null;
-            sheet.close();
-            menu.innerHTML = '';
-            if (ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
-        }
-        function highlight(index) {
-            if (!options.length) {
-                activeIndex = -1;
-                if (ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
-                return;
-            }
-            if (index < 0) { index = options.length - 1; }
-            if (index >= options.length) { index = 0; }
-            activeIndex = index;
-            for (var i = 0; i < options.length; i++) {
-                options[i].setAttribute('aria-selected', i === index ? 'true' : 'false');
-                options[i].tabIndex = i === index ? 0 : -1;
-            }
-            var active = options[activeIndex];
-            if (ownsPopup()) { ta.setAttribute('aria-activedescendant', active.id); }
-            active.scrollIntoView({ block: 'nearest' });
-        }
-        function collectOptions() {
-            options = [];
-            var nodes = menu.querySelectorAll('.composer-slash-command, .composer-slash-gif');
-            for (var i = 0; i < nodes.length; i++) {
-                var node = nodes[i];
-                if (node.getAttribute('aria-disabled') === 'true') { continue; }
-                if (!node.id) { node.id = menuId + '-opt-' + (++optionSeq); }
-                node.setAttribute('role', 'option');
-                node.setAttribute('tabindex', '-1');
-                node.setAttribute('aria-selected', 'false');
-                options.push(node);
-            }
-            highlight(options.length ? 0 : -1);
-        }
-        function showStatus(text) {
-            // A visible listbox needs at least one option child (aria-required-
-            // children); render transient GIPHY status as a single disabled,
-            // non-selectable option so the listbox stays valid.
-            menu.innerHTML = '';
-            var status = document.createElement('div');
-            status.className = 'composer-slash-status';
-            status.setAttribute('role', 'option');
-            status.setAttribute('aria-disabled', 'true');
-            status.setAttribute('aria-selected', 'false');
-            status.textContent = text;
-            menu.appendChild(status);
-            options = [];
-            activeIndex = -1;
-            openMenu();
-            ta.removeAttribute('aria-activedescendant');
-        }
-        function renderButtons(commands) {
-            menu.innerHTML = '';
-            commands.forEach(function (command) {
-                var b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'composer-slash-command';
-                b.textContent = command.type === 'giphy' ? 'Search GIPHY' : 'Insert ' + command.label;
-                b.addEventListener('mousedown', function (e) { e.preventDefault(); });
-                b.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    var state = activeState || currentSlashState(adapter, ta);
-                    if (!state) { hide(); return; }
-                    if (command.type === 'giphy') {
-                        searchGiphy(state, giphySearchTerm(state.query));
-                        return;
-                    }
-                    replaceSlashSelection(adapter, ta, state, command.body);
-                    hide();
-                });
-                menu.appendChild(b);
-            });
-            openMenu();
-            collectOptions();
-        }
-        function render() {
-            if (form._rbComposerDestroyed || !ready || config === null) { return; }
-            var state = currentSlashState(adapter, ta);
-            if (!state) { hide(); return; }
-            activeState = state;
-            var commands = slashCommands(config, state.query);
-            if (commands.length === 0) { hide(); return; }
-            var key = state.query + '|' + commands.map(function (c) { return c.key; }).join(',');
-            // Preserve the active option while only the caret moves (Arrow keys
-            // also fire keyup); rebuild only when the slash query itself changes.
-            if (key === lastRenderKey && !menu.hidden) { return; }
-            giphySeq++;
-            lastRenderKey = key;
-            renderButtons(commands);
-        }
-        function searchGiphy(state, term) {
-            var seq = ++giphySeq;
-            lastRenderKey = state.query + '|giphy';
-            if (!term) { showStatus('Type a search after /gif.'); return; }
-            showStatus('Searching GIPHY...');
-            var url = 'https://api.giphy.com/v1/gifs/search'
-                + '?api_key=' + encodeURIComponent(config.public_key)
-                + '&q=' + encodeURIComponent(term)
-                + '&rating=' + encodeURIComponent(config.rating || 'pg')
-                + '&limit=6';
-            composerFetch(form, url).then(function (r) {
-                return r.ok ? r.json() : null;
-            }).then(function (j) {
-                if (form._rbComposerDestroyed || seq !== giphySeq) { return; }
-                var items = j && Array.isArray(j.data) ? j.data : [];
-                menu.innerHTML = '';
-                if (items.length === 0) { showStatus('No GIFs found.'); return; }
-                items.forEach(function (item) {
-                    var mediaUrl = giphyResultUrl(item);
-                    if (!mediaUrl) { return; }
-                    var title = (item.title || 'GIF').trim() || 'GIF';
-                    var b = document.createElement('button');
-                    b.type = 'button';
-                    b.className = 'composer-slash-gif';
-                    b.setAttribute('aria-label', 'Insert GIF ' + title);
-                    var imgUrl = item.images && item.images.fixed_height_small && item.images.fixed_height_small.url
-                        ? item.images.fixed_height_small.url
-                        : mediaUrl;
-                    var img = document.createElement('img');
-                    img.src = imgUrl;
-                    img.alt = '';
-                    var span = document.createElement('span');
-                    span.textContent = title;
-                    b.appendChild(img);
-                    b.appendChild(span);
-                    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
-                    b.addEventListener('click', function (e) {
-                        e.stopPropagation();
-                        replaceSlashSelection(adapter, ta, state, imageMarkdown(mediaUrl, title));
-                        hide();
-                    });
-                    menu.appendChild(b);
-                });
-                if (!menu.childNodes.length) { showStatus('No GIFs found.'); return; }
-                lastRenderKey = state.query + '|giphy';
-                openMenu();
-                collectOptions();
-            }).catch(function () {
-                if (form._rbComposerDestroyed || seq !== giphySeq) { return; }
-                showStatus('GIPHY search is unavailable.');
-            });
-        }
-
-        loadSlashConfig().then(function (j) {
-            if (form._rbComposerDestroyed) { return; }
-            config = j;
-            ready = true;
-            if (config === null) { return; }
-            // Expose suggestions only when the picker is available. Textareas
-            // support these relationships, but not combobox or aria-expanded.
-            ensureAccessibleName(ta);
-            menu.setAttribute('role', 'listbox');
-            menu.setAttribute('aria-label', 'Composer insert commands');
-            ta.removeAttribute('role');
-            ta.removeAttribute('aria-expanded');
-            // A delayed config response must not take ownership from an open
-            // reference picker. Opening this popup claims its own relationship.
-            if (!ta.hasAttribute('aria-controls')) { ta.setAttribute('aria-controls', menuId); }
-            ta.setAttribute('aria-haspopup', 'listbox');
-            ta.setAttribute('aria-autocomplete', 'list');
-            render();
-        });
-        targets.forEach(function (target) {
-            target.addEventListener('input', render);
-            target.addEventListener('keyup', function (e) {
-                // Navigation/activation keys are handled on keydown; their keyup must
-                // not rebuild the menu and reset the active option.
-                if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter'
-                    || e.key === 'Home' || e.key === 'End' || e.key === 'Escape') { return; }
-                render();
-            });
-            target.addEventListener('click', render);
-            target.addEventListener('keydown', function (e) {
-                if (menu.hidden) {
-                    if (e.key === 'ArrowDown' && !e.altKey && !e.ctrlKey && !e.metaKey && ready && config !== null) {
-                        if (currentSlashState(adapter, ta)) {
-                            lastRenderKey = null;
-                            render();
-                            if (!menu.hidden) { e.preventDefault(); }
-                        }
-                    }
-                    return;
-                }
-                switch (e.key) {
-                    case 'ArrowDown': e.preventDefault(); highlight(activeIndex + 1); break;
-                    case 'ArrowUp': e.preventDefault(); highlight(activeIndex - 1); break;
-                    case 'Home': if (options.length) { e.preventDefault(); highlight(0); } break;
-                    case 'End': if (options.length) { e.preventDefault(); highlight(options.length - 1); } break;
-                    case 'Enter':
-                        e.preventDefault();
-                        e.stopImmediatePropagation();
-                        if (activeIndex >= 0 && options.length) {
-                            options[activeIndex].click();
-                        }
-                        break;
-                    case 'Escape':
-                        e.preventDefault();
-                        e.stopImmediatePropagation();
-                        hide();
-                        break;
-                    case 'Tab': hide(); break;
-                    default: break;
-                }
-            }, target !== ta);
-        });
-        menu.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                event.stopPropagation();
-                hide();
-                adapter.focus();
-            }
-        });
-        listenWithCleanup(form, document, 'click', function (e) {
-            if (menu.contains(e.target)) { return; }
-            for (var i = 0; i < targets.length; i++) {
-                if (e.target === targets[i] || (targets[i].contains && targets[i].contains(e.target))) { return; }
-            }
-            hide();
-        });
-        addCleanup(form, hide);
-    }
-
-    var referenceMenuSeq = 0;
+    var suggestionSeq = 0;
     var referenceCodeCache = new WeakMap();
     function referenceCodeRanges(ta) {
         var cached = referenceCodeCache.get(ta);
@@ -2731,6 +3503,7 @@
         if (referenceCodeRanges(ta).some(function (range) { return pos > range[0] && pos < range[1]; })) { return null; }
         return {
             trigger: trigger,
+            raw: trigger + query,
             query: query,
             start: pos - trigger.length - query.length,
             end: pos
@@ -2743,24 +3516,6 @@
             + '&q=' + encodeURIComponent(state.query)
             + '&context=' + encodeURIComponent(form.getAttribute('data-composer-context') || '')
             + '&target_id=' + encodeURIComponent(form.getAttribute('data-composer-target-id') || '0');
-    }
-
-    function referenceTargets(adapter, ta) {
-        if (typeof adapter.referenceTargets === 'function') {
-            try {
-                var targets = adapter.referenceTargets();
-                if (targets && typeof targets.length === 'number') {
-                    var out = [];
-                    for (var i = 0; i < targets.length; i++) {
-                        if (targets[i] && typeof targets[i].addEventListener === 'function') {
-                            out.push(targets[i]);
-                        }
-                    }
-                    if (out.length) { return out; }
-                }
-            } catch (e) {}
-        }
-        return [ta];
     }
 
     function currentReferenceState(adapter, ta) {
@@ -2912,255 +3667,389 @@
         } catch (e) { return ''; }
     }
 
-    function wireReferencePickers(form, adapter) {
-        var ta = adapter.ta;
-        var box = shellPart(form, '.composer-box');
+    // Mirror the native textarea's line wrapping and scroll to locate its caret.
+    // The browser exposes a DOM range directly for the rich editor.
+    function textareaCaret(ta) {
+        var rect = ta.getBoundingClientRect(), computed = getComputedStyle(ta);
+        var mirror = document.createElement('div');
+        mirror.setAttribute('aria-hidden', 'true');
+        var css = mirror.style;
+        css.position = 'fixed';
+        css.visibility = 'hidden';
+        css.pointerEvents = 'none';
+        css.whiteSpace = 'pre-wrap';
+        css.overflowWrap = 'break-word';
+        css.overflow = 'hidden';
+        css.boxSizing = 'border-box';
+        css.left = rect.left + 'px';
+        css.top = rect.top + 'px';
+        css.width = ta.clientWidth + 'px';
+        css.height = ta.clientHeight + 'px';
+        ['font', 'lineHeight', 'letterSpacing', 'padding', 'direction', 'textAlign', 'tabSize'].forEach(function (name) {
+            css[name] = computed[name];
+        });
+        mirror.append(document.createTextNode(ta.value.slice(0, ta.selectionEnd)));
+        var marker = document.createElement('span');
+        marker.textContent = '\u200b';
+        mirror.append(marker, document.createTextNode(ta.value.slice(ta.selectionEnd)));
+        document.body.appendChild(mirror);
+        mirror.scrollTop = ta.scrollTop;
+        mirror.scrollLeft = ta.scrollLeft;
+        var caret = marker.getBoundingClientRect();
+        mirror.remove();
+        return caret;
+    }
+
+    function wireSuggestions(form, adapter) {
+        var ta = adapter.ta, box = form.querySelector('.composer-box');
         if (!box) { return; }
-        var targets = referenceTargets(adapter, ta);
-        var menu = document.createElement('div');
-        var menuId = 'composer-reference-menu-' + (++referenceMenuSeq);
-        var optionSeq = 0;
-        var options = [];
-        var activeIndex = -1;
-        var activeState = null;
-        var lastRenderKey = null;
-        var requestSeq = 0;
-        var accepting = false;
-        var acceptedState = null;
-
-        var known = new Set();
-        var syncMirror = wireMentionMirror(form, ta, known);
-        function rememberPerson(item) {
-            if (item.type !== 'user') { return; }
-            var handle = String(item.token || item.markdown || item.label || '').match(/^@([A-Za-z0-9_]{1,32})$/);
-            if (handle) { known.add(handle[1].toLowerCase()); }
+        var id = ++suggestionSeq;
+        var current = null, dismissed = '', accepting = false, announcementTimer;
+        var config, configError = false;
+        var known = new Set(), syncMirror = wireMentionMirror(form, ta, known);
+        var announce = document.createElement('span');
+        announce.className = 'sr-only';
+        announce.setAttribute('role', 'status');
+        box.appendChild(announce);
+        function say(message, pending) {
+            clearTimeout(announcementTimer);
+            function update() { if (announce.textContent !== message) { announce.textContent = message; } }
+            // A quick sequence of queries needs one result announcement, while
+            // a slow provider should still announce that it is loading.
+            if (pending) { announcementTimer = setTimeout(update, 250); } else { update(); }
         }
-
-        menu.id = menuId;
-        menu.className = 'composer-reference-menu composer-suggestion-popover';
-        menu.hidden = true;
-        menu.setAttribute('role', 'listbox');
-        menu.setAttribute('aria-label', 'Composer references');
-        box.appendChild(menu);
-
-        ensureAccessibleName(ta);
-        ta.removeAttribute('role');
-        ta.removeAttribute('aria-expanded');
-        if (!ta.hasAttribute('aria-controls')) { ta.setAttribute('aria-controls', menuId); }
-        ta.setAttribute('aria-haspopup', 'listbox');
-        ta.setAttribute('aria-autocomplete', 'list');
-        var sheet = wireSuggestionSheet(form, menu, hide);
-
-        function ownsReferenceFocus(node) {
-            return menu.contains(node) || targets.some(function (target) { return target.contains(node); });
+        function surface(name, label) {
+            var menu = document.createElement('div');
+            menu.id = 'composer-' + name + '-menu-' + id;
+            menu.className = 'composer-' + name + '-menu composer-suggestion-popover';
+            menu.setAttribute('role', 'listbox');
+            menu.setAttribute('aria-label', label);
+            // A standalone scrollable region also has a direct keyboard focus
+            // target. The editor still owns ordinary arrow, acceptance and Tab.
+            menu.tabIndex = 0;
+            menu.hidden = true;
+            box.appendChild(menu);
+            return { menu: menu, sheet: wireSuggestionSheet(form, menu, dismiss) };
         }
-        function dismissOnFocusOut(event) {
-            if (activeState && !ownsReferenceFocus(event.relatedTarget)) { hide(); }
-        }
-        function ownsPopup() { return ta.getAttribute('aria-controls') === menuId; }
-        function openMenu() {
-            if (!sheet.open()) { return; }
-            if (!ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
-            ta.setAttribute('aria-controls', menuId);
-        }
-        function hide() {
-            requestSeq++;
-            activeState = null;
-            options = [];
-            activeIndex = -1;
-            lastRenderKey = null;
-            sheet.close();
-            menu.innerHTML = '';
-            if (ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
-        }
-        function highlight(index) {
-            if (!options.length) {
-                activeIndex = -1;
-                if (ownsPopup()) { ta.removeAttribute('aria-activedescendant'); }
-                return;
-            }
-            if (index < 0) { index = options.length - 1; }
-            if (index >= options.length) { index = 0; }
-            activeIndex = index;
-            for (var i = 0; i < options.length; i++) {
-                options[i].setAttribute('aria-selected', i === index ? 'true' : 'false');
-                options[i].tabIndex = i === index ? 0 : -1;
-            }
-            var active = options[activeIndex];
-            if (ownsPopup()) { ta.setAttribute('aria-activedescendant', active.id); }
-            active.scrollIntoView({ block: 'nearest' });
-        }
-        menu.addEventListener('keydown', function (event) {
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                highlight(activeIndex + (event.key === 'ArrowDown' ? 1 : -1));
-                if (options[activeIndex]) { options[activeIndex].focus(); }
-            } else if (event.key === 'Escape') {
-                event.preventDefault();
-                event.stopPropagation();
-                hide();
-                adapter.focus();
-            }
-        });
-        function selectItem(item) {
-            var state = activeState || currentReferenceState(adapter, ta);
-            if (!state) { hide(); return; }
-            var markdown = item.markdown || item.token || item.label || '';
-            if (markdown === '') { hide(); return; }
-            rememberPerson(item);
-            accepting = true;
-            replaceReferenceSelection(adapter, ta, state, item, markdown);
-            acceptedState = currentReferenceState(adapter, ta);
-            accepting = false;
-            syncMirror();
-            hide();
-        }
-        function renderItems(items, state, key) {
-            menu.innerHTML = '';
-            options = [];
-            if (!items || !items.length) { hide(); return; }
-            activeState = state;
-            lastRenderKey = key;
-            items.forEach(function (item) {
-                rememberPerson(item);
-                var b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'composer-reference-option';
-                if (item.type === 'emoji' || item.type === 'custom_emoji') {
-                    b.classList.add('is-emoji');
-                    b.setAttribute('aria-label', item.label || item.token || 'Emoji');
-                }
-                b.setAttribute('role', 'option');
-                b.setAttribute('tabindex', '-1');
-                b.setAttribute('aria-selected', 'false');
-                b.id = menuId + '-opt-' + (++optionSeq);
-
-                var badge = document.createElement('span');
-                badge.className = 'badge';
-                if (item.type === 'user') {
-                    b.classList.add('is-person');
-                    if (box.getAttribute('data-composer-avatars') === '0') { b.classList.add('is-avatarless'); }
-                    var avatar = mentionAvatarPath(item.avatar);
-                    if (avatar) {
-                        badge = document.createElement('img');
-                        badge.className = 'monogram avatar-img';
-                        badge.src = avatar;
-                        badge.alt = '';
-                    } else {
-                        badge.className = 'monogram' + (/^mono-\d+$/.test(item.mono || '') ? ' ' + item.mono : '');
-                        badge.textContent = item.initials || '';
-                    }
-                    badge.setAttribute('aria-hidden', 'true');
-                } else if (item.type === 'emoji') {
-                    badge.textContent = item.markdown || item.token || '😊';
-                } else if (item.type === 'custom_emoji' && emojiImagePath(item.url)) {
-                    var emojiImage = document.createElement('img');
-                    emojiImage.src = emojiImagePath(item.url);
-                    emojiImage.alt = '';
-                    emojiImage.setAttribute('aria-hidden', 'true');
-                    badge.appendChild(emojiImage);
-                } else {
-                    badge.textContent = item.type || state.trigger;
-                }
-                var label = document.createElement('span');
-                label.textContent = item.label || item.token || item.url || 'Suggestion';
-                var meta = document.createElement('span');
-                meta.className = 'composer-reference-meta';
-                meta.textContent = item.meta || item.group || item.url || '';
-
-                if (item.type !== 'user' || box.getAttribute('data-composer-avatars') !== '0') { b.appendChild(badge); }
-                b.appendChild(label);
-                b.appendChild(meta);
-                b.addEventListener('mousedown', function (e) { e.preventDefault(); });
-                b.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    selectItem(item);
-                });
-                menu.appendChild(b);
-                options.push(b);
-            });
-            syncMirror();
-            openMenu();
-            highlight(0);
-        }
-        function render() {
-            if (form._rbComposerDestroyed || accepting || !ownsReferenceFocus(document.activeElement)) { return; }
+        var references = surface('reference', 'Composer references'), commands = surface('slash', 'Composer insert commands');
+        function textbox() { return adapter.activeTextbox(); }
+        function candidate() {
+            var control = textbox();
+            if (!form.isConnected || form._rbComposerDestroyed || form._rbComposing || form.hasAttribute('data-composer-dialog')
+                || (document.activeElement !== control && !(current && current.surface.menu.contains(document.activeElement)))) { return null; }
             var state = currentReferenceState(adapter, ta);
-            if (state && acceptedState && state.trigger === acceptedState.trigger
-                && state.query === acceptedState.query && state.start === acceptedState.start && state.end === acceptedState.end) { return; }
-            acceptedState = null;
-            if (!state) { hide(); return; }
-            if (state.trigger === ':' && state.query.length < 2) { hide(); return; }
-            var key = state.trigger + '|' + state.query + '|'
-                + (form.getAttribute('data-composer-context') || '') + '|'
-                + (form.getAttribute('data-composer-target-id') || '0');
-            if (key === lastRenderKey) {
-                activeState = state;
-                return;
+            if (state && state.trigger === ':' && state.query.length < 2) { state = null; }
+            if (!state && config !== null) {
+                state = currentSlashState(adapter, ta);
+                if (state) { state.trigger = '/'; }
             }
-            // Options from the previous query must not replace this new range.
-            hide();
-            activeState = state;
-            lastRenderKey = key;
-            var seq = requestSeq;
-            composerFetch(form, suggestionUrl(form, state), {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin'
-            }).then(function (r) {
-                return r.ok ? r.json() : null;
-            }).then(function (j) {
-                if (seq !== requestSeq) { return; }
-                if (!j || !j.ok || !Array.isArray(j.items)) { hide(); return; }
-                renderItems(j.items, activeState || state, key);
+            if (!state) { return null; }
+            var key = JSON.stringify([adapter.isSourceMode(), state.trigger, state.raw || state.query, state.start, state.end]);
+            return { key: key, state: state, control: control };
+        }
+        function clear(replacing) {
+            if (!current) { return; }
+            var ticket = current;
+            current = null;
+            ticket.surface.sheet.close();
+            ticket.surface.menu.replaceChildren();
+            ['aria-controls', 'aria-activedescendant', 'aria-haspopup', 'aria-autocomplete'].forEach(function (name) {
+                ticket.control.removeAttribute(name);
+            });
+            form.removeAttribute('data-composer-suggesting');
+            clearTimeout(announcementTimer);
+            if (!replacing) { say(''); }
+        }
+        function dismiss() {
+            dismissed = current ? current.key : '';
+            clear();
+        }
+        function live(ticket) {
+            if (ticket !== current) { return false; }
+            var next = candidate();
+            return !!next && next.control === ticket.control && next.key === ticket.key;
+        }
+        function position() {
+            if (!current || window.matchMedia('(max-width: 640px)').matches) { return; }
+            var rect = (adapter.selectionCoords && adapter.selectionCoords()) || textareaCaret(ta);
+            var menu = current.surface.menu;
+            var viewport = window.visualViewport;
+            var left = viewport ? viewport.offsetLeft : 0, top = viewport ? viewport.offsetTop : 0;
+            var w = viewport ? viewport.width : innerWidth, h = viewport ? viewport.height : innerHeight;
+            var above = rect.top - top - 8, below = top + h - rect.bottom - 8;
+            var up = below < Math.min(menu.scrollHeight, 220) && above > below;
+            var available = Math.max(44, (up ? above : below) - 6);
+            menu.style.setProperty('--composer-suggest-max-height', available + 'px');
+            var height = Math.min(menu.getBoundingClientRect().height, available);
+            var x = Math.max(left + 8, Math.min(rect.left, left + w - menu.offsetWidth - 8));
+            var y = up ? Math.max(top + 8, rect.top - height - 6) : rect.bottom + 6;
+            menu.style.setProperty('--composer-suggest-left', Math.round(x) + 'px');
+            menu.style.setProperty('--composer-suggest-top', Math.round(y) + 'px');
+        }
+        function highlight(ticket, index) {
+            var options = ticket.options;
+            if (!options.length) { ticket.control.removeAttribute('aria-activedescendant'); return; }
+            ticket.index = (index + options.length) % options.length;
+            options.forEach(function (option, i) { option.setAttribute('aria-selected', String(i === ticket.index)); });
+            var chosen = options[ticket.index];
+            ticket.control.setAttribute('aria-activedescendant', chosen.id);
+            var menu = ticket.surface.menu, itemRect = chosen.getBoundingClientRect(), menuRect = menu.getBoundingClientRect();
+            if (itemRect.bottom > menuRect.bottom) { menu.scrollTop += itemRect.bottom - menuRect.bottom; }
+            else if (itemRect.top < menuRect.top) { menu.scrollTop -= menuRect.top - itemRect.top; }
+        }
+        function resetOptions(ticket) {
+            ticket.options = [];
+            ticket.index = -1;
+            ticket.control.removeAttribute('aria-activedescendant');
+            ticket.surface.menu.replaceChildren();
+        }
+        function option(ticket, className, label, activate) {
+            var button = toolButton(label, className);
+            button.setAttribute('role', 'option');
+            button.setAttribute('aria-selected', 'false');
+            button.id = ticket.surface.menu.id + '-option-' + ticket.options.length;
+            button.tabIndex = -1;
+            button.addEventListener('mousedown', function (event) { event.preventDefault(); });
+            button.addEventListener('click', function (event) {
+                event.stopPropagation();
+                if (live(ticket)) { activate(); } else { refresh(); }
+            });
+            ticket.options.push(button);
+            ticket.surface.menu.appendChild(button);
+            return button;
+        }
+        function status(ticket, text, retry) {
+            resetOptions(ticket);
+            var item = document.createElement('div');
+            item.className = 'composer-suggestion-status composer-slash-status';
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-disabled', 'true');
+            item.setAttribute('aria-selected', 'false');
+            item.textContent = text;
+            ticket.surface.menu.appendChild(item);
+            if (retry) {
+                option(ticket, 'composer-reference-option', 'Retry', retry);
+                highlight(ticket, 0);
+            }
+            say(text, /…$/.test(text));
+            position();
+        }
+        function ready(ticket) {
+            var n = ticket.options.length;
+            say(n + (n === 1 ? ' suggestion.' : ' suggestions.'));
+            position();
+            highlight(ticket, 0);
+        }
+        function insert(ticket, apply) {
+            if (!live(ticket)) { refresh(); return; }
+            accepting = true;
+            clear();
+            try {
+                apply();
+                adapter.focus();
+                var next = candidate();
+                dismissed = next ? next.key : '';
+            } finally { accepting = false; }
+            syncMirror();
+        }
+        function referenceOption(ticket, item) {
+            var label = item.label || item.token || item.url || 'Suggestion';
+            var button = option(ticket, 'composer-reference-option', '', function () {
+                insert(ticket, function () {
+                    replaceReferenceSelection(adapter, ta, ticket.state, item, item.markdown || item.token || label);
+                });
+            });
+            var badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.setAttribute('aria-hidden', 'true');
+            if (item.type === 'user') {
+                var handle = String(item.token || item.markdown || item.label || '').match(/^@([A-Za-z0-9_]{1,32})$/);
+                if (handle) { known.add(handle[1].toLowerCase()); }
+                button.classList.add('is-person');
+                button.classList.toggle('is-avatarless', box.dataset.composerAvatars === '0');
+                var avatar = mentionAvatarPath(item.avatar);
+                if (avatar) {
+                    badge = document.createElement('img');
+                    badge.className = 'monogram avatar-img';
+                    badge.src = avatar;
+                    badge.alt = '';
+                } else {
+                    badge.className = 'monogram' + (/^mono-\d+$/.test(item.mono || '') ? ' ' + item.mono : '');
+                    badge.textContent = item.initials || '';
+                }
+            } else if (item.type === 'emoji' || item.type === 'custom_emoji') {
+                button.classList.add('is-emoji');
+                button.setAttribute('aria-label', label);
+                if (item.type === 'emoji') { badge.textContent = item.markdown || item.token; }
+                else if (emojiImagePath(item.url)) {
+                    var image = document.createElement('img');
+                    image.src = emojiImagePath(item.url);
+                    image.alt = '';
+                    badge.appendChild(image);
+                }
+            } else { badge.textContent = item.type || ticket.state.trigger; }
+            var name = document.createElement('span'), meta = document.createElement('span');
+            name.textContent = label;
+            meta.className = 'composer-reference-meta';
+            meta.textContent = item.meta || item.group || item.url || '';
+            if (item.type !== 'user' || box.dataset.composerAvatars !== '0') { button.appendChild(badge); }
+            button.append(name, meta);
+        }
+        function requestReferences(ticket) {
+            status(ticket, 'Loading suggestions…');
+            composerFetch(form, suggestionUrl(form, ticket.state), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin'
+            }).then(function (r) { if (!r.ok) { throw new Error(); } return r.json(); }).then(function (j) {
+                if (!live(ticket)) { return; }
+                if (!j || !j.ok || !Array.isArray(j.items)) { throw new Error(); }
+                if (!j.items.length) { status(ticket, 'No suggestions found.'); return; }
+                resetOptions(ticket);
+                j.items.forEach(function (item) { referenceOption(ticket, item); });
+                syncMirror();
+                ready(ticket);
             }).catch(function () {
-                if (seq === requestSeq) { hide(); }
+                if (live(ticket)) { status(ticket, 'Suggestions unavailable.', function () { requestReferences(ticket); }); }
             });
         }
-
-        targets.forEach(function (target) {
-            listenWithCleanup(form, target, 'focusout', dismissOnFocusOut);
-            target.addEventListener('input', render);
-            target.addEventListener('keyup', function (e) {
-                if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter'
-                    || e.key === 'Tab' || e.key === 'Escape') { return; }
-                render();
+        function gifs(ticket) {
+            var term = giphySearchTerm(ticket.state.query);
+            if (!term) { status(ticket, 'Type a search after /gif.'); return; }
+            status(ticket, 'Searching GIPHY…');
+            var url = 'https://api.giphy.com/v1/gifs/search?' + new URLSearchParams({
+                api_key: config.public_key, q: term, rating: config.rating || 'pg', limit: '6'
             });
-            target.addEventListener('click', render);
-            target.addEventListener('keydown', function (e) {
-                if (menu.hidden) {
-                    // Escape also invalidates a request that has not painted yet;
-                    // wireKeys still owns the normal editor blur in this case.
-                    if (e.key === 'Escape') { hide(); }
-                    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && currentReferenceState(adapter, ta)) {
-                        lastRenderKey = null;
-                        render();
-                        if (!menu.hidden) { e.preventDefault(); }
-                    }
-                    return;
+            composerFetch(form, url).then(function (r) { if (!r.ok) { throw new Error(); } return r.json(); }).then(function (j) {
+                if (!live(ticket)) { return; }
+                if (!j || !Array.isArray(j.data)) { throw new Error(); }
+                resetOptions(ticket);
+                j.data.forEach(function (item) {
+                    var mediaUrl = giphyResultUrl(item);
+                    if (!mediaUrl) { return; }
+                    var title = (item.title || 'GIF').trim() || 'GIF';
+                    var b = option(ticket, 'composer-slash-gif', title, function () {
+                        insert(ticket, function () { replaceSlashSelection(adapter, ta, ticket.state, imageMarkdown(mediaUrl, title)); });
+                    });
+                    b.setAttribute('aria-label', 'Insert GIF ' + title);
+                    var img = document.createElement('img');
+                    img.alt = '';
+                    img.src = item.images.fixed_height_small && item.images.fixed_height_small.url || mediaUrl;
+                    b.prepend(img);
+                });
+                if (ticket.options.length) { ready(ticket); } else { status(ticket, 'No GIFs found.'); }
+            }).catch(function () {
+                if (live(ticket)) { status(ticket, 'GIPHY search is unavailable.', function () { gifs(ticket); }); }
+            });
+        }
+        function showCommands(ticket) {
+            if (config === undefined) {
+                status(ticket, configError ? 'Commands unavailable.' : 'Checking commands…', configError ? getConfig : null);
+                return;
+            }
+            var items = slashCommands(config, ticket.state.query);
+            if (!items.length) { status(ticket, 'No matching commands.'); return; }
+            resetOptions(ticket);
+            items.forEach(function (cmd) {
+                option(ticket, 'composer-slash-command', cmd.type === 'giphy' ? 'Search GIPHY' : 'Insert ' + cmd.label, function () {
+                    if (cmd.type === 'giphy') { gifs(ticket); return; }
+                    insert(ticket, function () { replaceSlashSelection(adapter, ta, ticket.state, cmd.body); });
+                });
+            });
+            ready(ticket);
+        }
+        function refresh() {
+            if (accepting) { return; }
+            var next = candidate();
+            if (!next) { dismissed = ''; clear(); return; }
+            if (dismissed === next.key || (current && current.key === next.key && current.control === next.control)) { return; }
+            dismissed = '';
+            clear(true);
+            var ticket = next;
+            var slash = ticket.state.trigger === '/';
+            ticket.surface = slash ? commands : references;
+            current = ticket;
+            if (!ticket.surface.sheet.open()) { clear(); return; }
+            ensureAccessibleName(ticket.control);
+            ticket.control.setAttribute('aria-controls', ticket.surface.menu.id);
+            ticket.control.setAttribute('aria-haspopup', 'listbox');
+            ticket.control.setAttribute('aria-autocomplete', 'list');
+            form.setAttribute('data-composer-suggesting', ticket.state.trigger);
+            if (slash) { showCommands(ticket); } else { requestReferences(ticket); }
+        }
+        function getConfig() {
+            configError = false;
+            if (current && current.surface === commands) { showCommands(current); }
+            loadSlashConfig().then(function (value) {
+                if (form._rbComposerDestroyed) { return; }
+                config = value;
+                if (value && slashCommands(value, '').length && form._rbInsertTools) { form._rbInsertTools.commands(); }
+                if (current && current.surface === commands && config) { showCommands(current); }
+                else { refresh(); }
+            }).catch(function () {
+                configError = true;
+                if (current && current.surface === commands) { showCommands(current); }
+            });
+        }
+        function keydown(event) {
+            var fromList = current && current.surface.menu.contains(event.target);
+            if (event.isComposing || event.keyCode === 229 || form._rbComposing || (event.target !== textbox() && !fromList)) { return; }
+            if (!current && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                dismissed = '';
+                refresh();
+            }
+            if (!current) { return; }
+            var ticket = current;
+            if (!live(ticket)) { refresh(); return; }
+            if (event.key === 'Tab' && (ticket.surface === commands || !ticket.options.length || event.shiftKey)) {
+                dismiss();
+                return;
+            }
+            switch (event.key) {
+                case 'ArrowDown': highlight(ticket, ticket.index + 1); break;
+                case 'ArrowUp': highlight(ticket, ticket.index - 1); break;
+                case 'Home': if (ticket.surface !== commands) { return; } highlight(ticket, 0); break;
+                case 'End': if (ticket.surface !== commands) { return; } highlight(ticket, ticket.options.length - 1); break;
+                case 'PageUp': case 'PageDown': {
+                    var row = ticket.options[ticket.index];
+                    if (!row) { return; }
+                    var rows = Math.max(1, Math.floor(ticket.surface.menu.clientHeight / Math.max(1, row.offsetHeight)));
+                    highlight(ticket, Math.max(0, Math.min(ticket.options.length - 1, ticket.index + (event.key === 'PageUp' ? -rows : rows))));
+                    break;
                 }
-                switch (e.key) {
-                    case 'ArrowDown': e.preventDefault(); highlight(activeIndex + 1); break;
-                    case 'ArrowUp': e.preventDefault(); highlight(activeIndex - 1); break;
-                    case 'Enter':
-                    case 'Tab':
-                        e.preventDefault();
-                        e.stopImmediatePropagation();
-                        if (activeIndex >= 0 && options.length) { options[activeIndex].click(); }
-                        break;
-                    case 'Escape':
-                        e.preventDefault();
-                        e.stopImmediatePropagation();
-                        hide();
-                        break;
-                    default: break;
-                }
-            }, target !== ta);
+                case 'Escape': dismiss(); if (fromList) { adapter.focus(); } break;
+                case 'Enter': case 'Tab':
+                    if (ticket.index >= 0) { ticket.options[ticket.index].click(); }
+                    break;
+                default: return;
+            }
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+        // Capture before ProseMirror or enter-to-send can handle acceptance.
+        listenWithCleanup(form, form, 'keydown', keydown, true);
+        listenWithCleanup(form, form, 'input', refresh);
+        listenWithCleanup(form, form, 'click', function (event) {
+            if (textbox().contains(event.target)) { refresh(); }
         });
-        listenWithCleanup(form, menu, 'focusout', dismissOnFocusOut);
-        listenWithCleanup(form, document, 'click', function (e) {
-            if (!ownsReferenceFocus(e.target)) { hide(); }
+        listenWithCleanup(form, form, 'keyup', function (event) {
+            if (!['Escape', 'Enter', 'Tab', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) { refresh(); }
         });
-        addCleanup(form, hide);
+        listenWithCleanup(form, document, 'selectionchange', function () { if (document.activeElement === textbox()) { refresh(); } });
+        listenWithCleanup(form, form, 'retroboards:composer-statechange', refresh);
+        listenWithCleanup(form, form, 'retroboards:composer-modechange', function () { clear(); dismissed = ''; });
+        listenWithCleanup(form, form, 'focusout', function (event) {
+            if (current && (event.target === current.control || current.surface.menu.contains(event.target))
+                && event.relatedTarget !== current.control && !current.surface.menu.contains(event.relatedTarget)) { dismiss(); }
+        });
+        listenWithCleanup(form, form, 'compositionstart', function () { form._rbComposing = true; dismiss(); });
+        listenWithCleanup(form, form, 'compositionend', function () { form._rbComposing = false; refresh(); });
+        listenWithCleanup(form, window, 'resize', position);
+        listenWithCleanup(form, window, 'scroll', function (event) {
+            if (current && !current.surface.menu.contains(event.target)) { position(); }
+        }, true);
+        if (window.visualViewport) { listenWithCleanup(form, window.visualViewport, 'resize', position); }
+        form._rbSuggestions = { dismiss: dismiss, refresh: refresh, isOpen: function () { return !!current; } };
+        getConfig();
+        addCleanup(form, clear);
     }
 
     // ---- Server-backed emoji picker --------------------------------------
@@ -3234,15 +4123,14 @@
         var actionSlot = shellPart(form, '[data-composer-actions-start-slot]');
         var box = shellPart(form, '.composer-box');
         if (!actionSlot || !box) { return; }
-        var modal = form.closest('details.composer-details');
-
         var id = ++emojiPickerSeq;
-        var trigger = document.createElement('button');
+        var grouped = form._rbInsertTools;
+        var trigger = grouped ? grouped.add('emoji', 'Emoji', openDialog) : document.createElement('button');
         trigger.type = 'button';
-        trigger.className = 'composer-emoji-toggle';
+        if (!grouped) { trigger.className = 'composer-emoji-toggle'; }
         // The trigger is chrome, and chrome carries no emoji (PRODUCT.md):
         // Fluent's Emoji face in the toolbar's ink, not a colour glyph.
-        trigger.appendChild(actionIcon('emoji'));
+        if (!grouped) { trigger.appendChild(actionIcon('emoji')); }
         trigger.setAttribute('aria-label', 'Emoji');
         trigger.setAttribute('aria-haspopup', 'dialog');
         trigger.setAttribute('aria-expanded', 'false');
@@ -3291,9 +4179,12 @@
         dialog.appendChild(searchLabel);
         dialog.appendChild(search);
         dialog.appendChild(status);
-        dialog.appendChild(groups);
+        var retry = toolButton('Retry', 'linkbtn');
+        retry.hidden = true;
+        retry.addEventListener('click', function () { requestItems(search.value.trim()); search.focus(); });
+        dialog.append(retry, groups);
         box.appendChild(dialog);
-        actionSlot.appendChild(trigger);
+        if (!grouped) { actionSlot.appendChild(trigger); }
 
         var rememberedSelection = null;
         var fullCatalog = null;
@@ -3311,11 +4202,12 @@
             }
             requestSeq++;
             dialog.hidden = true;
+            form.removeAttribute('data-composer-dialog');
             setTopLayer(false);
             watchPlacement(false);
             trigger.setAttribute('aria-expanded', 'false');
             if (destination === 'trigger') {
-                trigger.focus();
+                (grouped ? grouped.opener : trigger).focus();
             } else if (destination === 'editor') {
                 var active = activeAdapter();
                 if (active && typeof active.focus === 'function') { active.focus(); }
@@ -3330,13 +4222,15 @@
             var normalized = normalizeEmojiItem(item);
             if (!normalized || !rememberedSelection) { closeDialog('editor'); return; }
             var active = activeAdapter();
+            // Release modal focus containment before the native editing transaction.
+            closeDialog();
             if (active && typeof active.replaceRememberedSelection === 'function') {
                 active.replaceRememberedSelection(rememberedSelection, normalized.markdown);
             } else if (active && typeof active.insertMarkdown === 'function') {
                 active.insertMarkdown(normalized.markdown);
             }
             rememberEmoji(normalized);
-            closeDialog('editor');
+            active.focus();
         }
         function moveCell(cell, key) {
             var grid = cell.closest('[role="grid"]');
@@ -3431,14 +4325,15 @@
                 grouped[name].push(item);
             });
             names.forEach(function (name) { appendGroup(name, grouped[name]); });
-            status.textContent = groups.children.length ? '' : 'No emoji found.';
+            status.textContent = groups.children.length ? items.length + ' emoji available.' : 'No emoji found.';
         }
         function requestItems(query) {
+            var seq = ++requestSeq;
+            retry.hidden = true;
             if (query === '' && fullCatalog !== null) {
                 renderItems(fullCatalog, true);
                 return;
             }
-            var seq = ++requestSeq;
             status.textContent = 'Loading emoji…';
             clearGroups();
             composerFetch(form, suggestionUrl(form, { trigger: ':', query: query }), {
@@ -3448,14 +4343,14 @@
                 return response.ok ? response.json() : null;
             }).then(function (json) {
                 if (seq !== requestSeq || dialog.hidden) { return; }
-                if (!json || !json.ok || !Array.isArray(json.items)) {
-                    closeDialog('trigger');
-                    return;
-                }
+                if (!json || !json.ok || !Array.isArray(json.items)) { throw new Error(); }
                 if (query === '') { fullCatalog = json.items; }
                 renderItems(json.items, query === '');
             }).catch(function () {
-                if (seq === requestSeq) { closeDialog('trigger'); }
+                if (seq === requestSeq && !dialog.hidden) {
+                    status.textContent = 'Emoji unavailable.';
+                    retry.hidden = false;
+                }
             });
         }
         // Above the mobile breakpoint the dialog is anchored to the box and rises
@@ -3529,6 +4424,8 @@
         addCleanup(form, function () { watchPlacement(false); });
 
         function openDialog() {
+            if (form._rbSuggestions) { form._rbSuggestions.dismiss(); }
+            form.setAttribute('data-composer-dialog', 'emoji');
             var active = activeAdapter();
             rememberedSelection = active && typeof active.rememberSelection === 'function'
                 ? active.rememberSelection() : { start: adapter.ta.selectionStart || 0, end: adapter.ta.selectionEnd || 0 };
@@ -3543,12 +4440,18 @@
             search.focus();
         }
 
-        trigger.addEventListener('click', function () {
-            if (dialog.hidden) { openDialog(); }
-            else { closeDialog('trigger'); }
-        });
+        if (!grouped) {
+            trigger.addEventListener('click', function () {
+                if (dialog.hidden) { openDialog(); }
+                else { closeDialog('trigger'); }
+            });
+        }
         close.addEventListener('click', function () { closeDialog('trigger'); });
         search.addEventListener('input', function () {
+            requestSeq++;
+            clearGroups();
+            retry.hidden = true;
+            status.textContent = 'Loading emoji…';
             if (searchTimer !== null) { window.clearTimeout(searchTimer); }
             searchTimer = window.setTimeout(function () {
                 searchTimer = null;
@@ -3562,6 +4465,7 @@
                 closeDialog('trigger');
                 return;
             }
+            if (event.key === 'Enter' && event.target === search) { event.preventDefault(); return; }
             if (event.key !== 'Tab') { return; }
             var focusable = focusableDialogItems();
             if (!focusable.length) { event.preventDefault(); return; }
@@ -3573,15 +4477,15 @@
             event.preventDefault();
             focusable[next].focus();
         });
-        listenWithCleanup(form, document, 'mousedown', function (event) {
-            if (dialog.hidden || dialog.contains(event.target) || trigger.contains(event.target)) { return; }
-            closeDialog('trigger');
+        listenWithCleanup(form, document, 'focusin', function (event) {
+            if (!dialog.hidden && !dialog.contains(event.target)) { search.focus(); }
         });
-        if (modal) {
-            listenWithCleanup(form, modal, 'toggle', function () {
-                if (!modal.open && !dialog.hidden) { closeDialog(); }
-            });
-        }
+        listenWithCleanup(form, document, 'click', function (event) {
+            if (dialog.hidden || dialog.contains(event.target) || trigger.contains(event.target)) { return; }
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            closeDialog('trigger');
+        }, true);
         addCleanup(form, function () {
             requestSeq++;
             if (searchTimer !== null) {
@@ -3594,21 +4498,14 @@
     }
 
     // ---- Context-aware Enter-to-send + block continuation (P3-01) ---------
-    function textareaInlineCodeOpen(ta) {
-        var pos = ta.selectionStart || 0;
-        var lineStart = ta.value.lastIndexOf('\n', pos - 1) + 1;
-        var before = ta.value.slice(lineStart, pos);
-        if (/^\s*```/.test(before)) { return false; }
-        var unescaped = before.replace(/\\./g, '');
-        return ((unescaped.match(/`/g) || []).length % 2) === 1;
-    }
     function textareaEnterShouldSubmit(ta) {
         var line = currentLine(ta);
-        if (/^\s*(?:[-*+]|\d+[.)])\s/.test(line)) { return false; }
-        if (/^\s*>\s?/.test(line)) { return false; }
-        if (inFence(ta)) { return false; }
-        if (textareaInlineCodeOpen(ta)) { return false; }
-        return true;
+        if (/^\s*(?:[-*+]|\d+[.)])\s/.test(line) || /^\s*>\s?/.test(line)) { return false; }
+        return !sourceCodeAtCaret(ta);
+    }
+    function sourceCodeAtCaret(ta) {
+        var pos = ta.selectionStart;
+        return referenceCodeRanges(ta).some(function (range) { return pos >= range[0] && pos < range[1]; });
     }
 
     // Continue or end a Markdown list when Enter is pressed inside one. Returns
@@ -3660,24 +4557,30 @@
         try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; }
     }
     function requestComposerSubmit(form) {
-        if (form._rbSubmitting) { return false; }
-        if (form._rbUploadController && form._rbUploadController.blocksSubmit()) {
-            var status = shellPart(form, '[data-composer-submit-status]');
-            if (status) { status.textContent = form._rbUploadController.message(); }
-            return false;
-        }
-        var send = shellPart(form, '.composer-send');
-        if (send && send.disabled) { return false; }
-        if (typeof form.requestSubmit === 'function') { form.requestSubmit(); }
-        else if (send) { send.click(); }
-        else { return false; }
+        var send = form.querySelector('.composer-send');
+        if (!send || (form._rbSubmitController && !form._rbSubmitController.canSubmit(true))) { return false; }
+        if (typeof form.requestSubmit === 'function') { form.requestSubmit(send); }
+        else { send.click(); }
         return true;
     }
     function wireKeys(form, adapter, prefs) {
         var ta = adapter.ta;
         var targets = adapterEventTargets(adapter, ta, 'keyTargets');
+        var cue = form.querySelector('[data-composer-send-cue]'), send = form.querySelector('.composer-send');
+        function updateCue() {
+            if (!cue || !send) { return; }
+            var label = send.getAttribute('aria-label');
+            var touch = coarsePointer();
+            cue.hidden = false;
+            cue.textContent = touch ? 'Enter adds a line' : prefs.enterToSend
+                ? 'Enter sends · Shift+Enter adds a line' : 'Ctrl/⌘+Enter sends';
+            send.title = touch ? label : label + (prefs.enterToSend ? ' (Enter)' : ' (Ctrl/⌘+Enter)');
+        }
+        updateCue();
+        if (window.matchMedia) { listenWithCleanup(form, window.matchMedia('(pointer: coarse)'), 'change', updateCue); }
         function onKeyDown(e, target) {
-            if (form._rbSubmitting) { return; }
+            if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || form._rbComposing
+                || form._rbSubmitting || form.hasAttribute('data-composer-dialog')) { return; }
             if ((e.ctrlKey || e.metaKey) && !e.altKey) {
                 var key = e.key.toLowerCase();
                 var action = key === 'b' ? 'bold'
@@ -3692,7 +4595,7 @@
                 }
             }
             if (e.key === 'Escape') {
-                if (form.closest('.post-native-disclosure[open]')) { return; }
+                if (form.closest('.post-native-disclosure[open]') || form.closest('[data-reply-stage]')?.querySelector('[data-reply-expand-disclosure][open]')) { return; }
                 e.preventDefault();
                 e.stopPropagation();
                 var focused = document.activeElement;
@@ -3715,7 +4618,7 @@
                 try { shouldSubmit = !!active.enterShouldSubmit(); } catch (error) { shouldSubmit = true; }
             }
             if (!shouldSubmit) {
-                if (target === ta && prefs.smartLists && continueEditorialBlock(ta)) { e.preventDefault(); }
+                if (target === ta && prefs.smartLists && !sourceCodeAtCaret(ta) && continueEditorialBlock(ta)) { e.preventDefault(); }
                 return;
             }
             e.preventDefault();
@@ -3737,10 +4640,38 @@
             var active = activeAdapter();
             return active && typeof active.getMarkdown === 'function' ? active.getMarkdown() : ta.value;
         }
-        function update() {
-            send.disabled = !!form._rbSubmitting || markdown().trim() === ''
-                || !!(form._rbUploadController && form._rbUploadController.blocksSubmit());
+        var discussion = discussionForm(form);
+        var title = discussion && form.querySelector('[data-title-max]');
+        var board = discussion && form.querySelector('select[name="board_id"]');
+        function problem() {
+            if (form._rbUploadController && form._rbUploadController.blocksSubmit()) {
+                return { message: form._rbUploadController.message() };
+            }
+            if (title) {
+                var titleLength = wireLength(phpTrim(title.value)), titleLimit = Number(title.dataset.titleMax);
+                if (titleLength < 3 || titleLength > titleLimit) {
+                    return { field: title, message: 'Use 3 to ' + titleLimit + ' characters for the title.' };
+                }
+            }
+            if (board && !board.value) { return { field: board, message: 'Choose a board.' }; }
+            var body = markdown(), limit = Number(form.dataset.bodyMax);
+            if (phpTrim(body) === '') { return { field: activeAdapter().activeTextbox(), message: 'Write something before sending.' }; }
+            if (discussion && limit > 0 && wireLength(body) > limit) {
+                return { field: activeAdapter().activeTextbox(), message: 'Use at most ' + limit + ' characters for the body.' };
+            }
+            return null;
         }
+        function canSubmit(report) {
+            if (form._rbSubmitting || form._rbComposing || form.hasAttribute('data-composer-dialog')
+                || (form._rbSuggestions && form._rbSuggestions.isOpen())) { return false; }
+            var issue = problem();
+            if (report && issue) {
+                if (status) { status.textContent = issue.message; }
+                if (issue.field) { issue.field.focus(); }
+            }
+            return !issue;
+        }
+        function update() { send.disabled = !!form._rbSubmitting || !!problem(); }
         function attach(nextAdapter) {
             if (!nextAdapter || typeof nextAdapter.onChange !== 'function' || attached.indexOf(nextAdapter) !== -1) {
                 update();
@@ -3752,32 +4683,36 @@
         }
 
         listenWithCleanup(form, form, 'retroboards:uploads-change', update);
+        listenWithCleanup(form, form, 'input', update);
+        listenWithCleanup(form, form, 'change', update);
+        listenWithCleanup(form, form, 'rb:draft-fields-restored', update);
         form.addEventListener('submit', function (event) {
-            if (form._rbUploadController && form._rbUploadController.blocksSubmit()) {
-                event.preventDefault(); event.stopImmediatePropagation();
-                if (status) { status.textContent = form._rbUploadController.message(); }
-                update();
+            if (event.submitter && event.submitter.getAttribute('formaction') === '/compose/switch-board') {
+                ta.value = markdown();
                 return;
             }
-            if (form._rbSubmitting) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                return;
-            }
-            var active = activeAdapter();
-            if (active && typeof active.getMarkdown === 'function') { ta.value = active.getMarkdown(); }
-            if (ta.value.trim() === '') {
+            if (!canSubmit(true)) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 update();
-                if (active && typeof active.focus === 'function') { active.focus(); }
                 return;
             }
+            ta.value = markdown();
             form._rbSubmitting = true;
             send.disabled = true;
             form.setAttribute('aria-busy', 'true');
             form.classList.add('is-submitting');
             if (status) { status.textContent = 'Sending…'; }
+            // A context-specific draft collision can still cancel this event.
+            queueMicrotask(function () {
+                if (event.defaultPrevented) {
+                    form._rbSubmitting = false;
+                    form.removeAttribute('aria-busy');
+                    form.classList.remove('is-submitting');
+                    if (status) { status.textContent = ''; }
+                    update();
+                }
+            });
         }, true);
 
         attach(adapter);
@@ -3798,7 +4733,7 @@
             });
         }
         listenWithCleanup(form, window, 'pageshow', restoreSubmitState);
-        form._rbSubmitController = { attach: attach, restore: restoreSubmitState };
+        form._rbSubmitController = { attach: attach, restore: restoreSubmitState, canSubmit: canSubmit };
     }
 
     // ---- Expansion / minimize (the inline reply dock) ---------------------
@@ -3875,6 +4810,77 @@
         document.addEventListener('pointercancel', releasePointer, true);
     }
 
+    function wireReplyPresentation(form, engage) {
+        var stage = form.closest('[data-reply-stage]');
+        var disclosure = stage && stage.querySelector('[data-reply-expand-disclosure]');
+        if (!disclosure) { return; }
+        var toggle = disclosure.querySelector('summary');
+        var scrollPositions = [];
+        var inertSiblings = [];
+        var fromEditor = false;
+        var mark = null;
+        var opened = false;
+        var captured = false;
+        function adapter() { return form._rbComposerAdapter || form._rbComposerFallbackAdapter; }
+        function textbox() {
+            var editor = adapter();
+            return editor && editor.activeTextbox ? editor.activeTextbox() : form.elements.body;
+        }
+        function capture() {
+            if (disclosure.open) { return; }
+            captured = true;
+            fromEditor = textbox() === document.activeElement || textbox().contains(document.activeElement);
+            var editor = adapter();
+            mark = editor && editor.rememberSelection();
+            stage.parentElement.style.setProperty('--reply-inline-size', stage.offsetHeight + 'px');
+            scrollPositions = [];
+            for (var node = stage.parentElement; node; node = node.parentElement) {
+                if (node === document.scrollingElement || /auto|scroll/.test(getComputedStyle(node).overflowY)) {
+                    scrollPositions.push({ node: node, top: node.scrollTop, left: node.scrollLeft });
+                }
+            }
+        }
+        function restorePage() {
+            inertSiblings.forEach(function (node) { node.inert = false; });
+            inertSiblings = [];
+            scrollPositions.forEach(function (position) {
+                position.node.scrollTo({ top: position.top, left: position.left, behavior: 'instant' });
+            });
+        }
+        listenWithCleanup(form, toggle, 'pointerdown', capture);
+        listenWithCleanup(form, toggle, 'click', function () { if (!captured) { capture(); } });
+        listenWithCleanup(form, toggle, 'keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') { capture(); }
+        });
+        listenWithCleanup(form, disclosure, 'toggle', function () {
+            if (form._rbComposerDestroyed || disclosure.open === opened) { return; }
+            opened = disclosure.open;
+            captured = false;
+            if (opened) {
+                engage(false);
+                // The expanded writing view occupies the visible page. Exclude
+                // only siblings on its ancestor chain, preserving existing inertness.
+                for (var branch = stage; branch && branch !== document.body; branch = branch.parentElement) {
+                    Array.from(branch.parentElement.children).forEach(function (node) {
+                        if (node !== branch && !node.inert && !/^(SCRIPT|LINK|STYLE)$/.test(node.tagName)) {
+                            node.inert = true;
+                            inertSiblings.push(node);
+                        }
+                    });
+                }
+                if (fromEditor && mark && adapter().restoreSelection) { adapter().restoreSelection(mark); }
+                else { toggle.focus({ preventScroll: true }); }
+            } else {
+                restorePage();
+                if (fromEditor) { textbox().focus({ preventScroll: true }); }
+                else { toggle.focus({ preventScroll: true }); }
+                restorePage();
+                requestAnimationFrame(function () { if (!opened && stage.isConnected) { restorePage(); } });
+            }
+        });
+        addCleanup(form, function () { if (opened) { restorePage(); } });
+    }
+
     function wireExpansion(form) {
         if (!form.matches || !form.matches(DOCK_SELECTOR)) { return; }
         var minimize = shellPart(form, '[data-composer-minimize]');
@@ -3903,7 +4909,11 @@
             }
         }
 
+        wireReplyPresentation(form, expand);
+
+        var foldedByMember = false;
         function minimizeDock() {
+            foldedByMember = true;
             if (!isExpanded()) { return; }
             // Leaving the caret in a clipped one-line dock keeps the soft
             // keyboard up over a composer the member just put away.
@@ -3918,13 +4928,25 @@
             // A dock showing a validation error stays open: folded, the error
             // would sit under an empty one-line input with nothing beside it.
             if (form.querySelector('.field-error, [aria-invalid="true"]')) { return; }
+            if (form.closest('[data-reply-stage]')?.querySelector('[data-reply-expand-disclosure][open]')) { return; }
             if (isExpanded() && composerIsEmpty(form)) { form.classList.remove('is-expanded'); }
         }
 
-        listenWithCleanup(form, form, 'focusin', function () { expand(false); });
-        listenWithCleanup(form, form, 'input', function () { expand(false); });
+        var tappedPrompt = false;
+        listenWithCleanup(form, form, 'pointerdown', function (event) {
+            tappedPrompt = !isExpanded() && !event.target.closest('button, a, input, select, summary');
+        });
+        listenWithCleanup(form, form, 'focusin', function () { foldedByMember = false; expand(false); });
+        listenWithCleanup(form, form, 'input', function (event) {
+            // A delayed canonical sync belongs to the editor that was just
+            // minimized. Only a new writing interaction should reopen it.
+            if (!foldedByMember || event.isTrusted || form.contains(document.activeElement)) { expand(false); }
+        });
         listenWithCleanup(form, form, 'click', function (event) {
-            if (isExpanded()) { return; }
+            var prompt = tappedPrompt;
+            tappedPrompt = false;
+            var emptyChrome = event.target.matches('.composer-box, .composer-format-slot, .composer-input-wrap');
+            if (isExpanded() && !prompt && !emptyChrome) { return; }
             // Two controls must never read as "open the dock": the send button
             // submits the draft already in it, and the minimize button has just
             // folded it — this listener runs after the button's own handler, so
@@ -4077,6 +5099,16 @@
         if (!ta) { return; }
         if (!ta.hasAttribute('data-rb-enhanced') && !form._rbPendingDraftFields) {
             form._rbEarlyDraftEdits = {};
+            form._rbInitialDraft = draftSnapshot(form, ta.value);
+            if (draftsEnabled() && !form.hasAttribute('data-no-draft')) { setDraftAssurance(form, 'checking'); }
+            // Native input is already live while the optional editor downloads.
+            // Gate a known off-board device copy even before enhancement is ready.
+            if (form.hasAttribute('data-compose-fixed-board') && draftsEnabled()) {
+                var localGateCopy = readLocalDraft(draftKeyFor(draftUser(), draftContext(form)));
+                if (localGateCopy && localGateCopy.fields.board_id !== form.dataset.composeFixedBoard || form.dataset.crossBoardBlocked === '1') {
+                    form.inert = true;
+                }
+            }
             form._rbPendingDraftFields = function (event) {
                 if (form._rbApplyingDraft) { return; }
                 if (draftFieldNames.indexOf(draftName(event.target)) !== -1) { form._rbEarlyDraftEdits[draftName(event.target)] = true; }
@@ -4122,12 +5154,12 @@
         if (draftsEnabled() && !form.hasAttribute('data-no-draft')) {
             var context = draftContext(form);
             var pending = rememberHistorySubmission(form, context, true);
-            var saved = storageRead(draftKeyFor(draftUser(), context));
+            var saved = readLocalDraft(draftKeyFor(draftUser(), context));
             // Back may restore an older native textarea before the lazy editor
             // loads. Initialize from the matching unconfirmed submission, but
             // never replace a newer local draft or typing during the import.
-            if (pending && !pending.completed && !form._rbEditedBeforeEnhance && sameDraftBody(saved, pending.body)) {
-                ta.value = saved;
+            if (matchesPendingLocal(context, pending, saved) && !form.hasAttribute('data-compose-fixed-board') && !form._rbEditedBeforeEnhance) {
+                ta.value = saved.body;
             }
         }
         var adapter = new TextareaComposerAdapter(form, ta);
@@ -4140,8 +5172,7 @@
         // Wire slash suggestions before wireKeys so their keydown listener runs
         // first: when the menu is open it consumes Enter/Escape (via
         // stopImmediatePropagation) before enter-to-send / list-continuation see it.
-        wireSlashMenu(form, adapter);
-        wireReferencePickers(form, adapter);
+        wireSuggestions(form, adapter);
         buildEmojiPicker(form, adapter);
         wireKeys(form, adapter, prefs);
         wireSubmitState(form, ta, adapter);

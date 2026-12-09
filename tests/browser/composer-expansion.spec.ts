@@ -1,3 +1,4 @@
+import { chooseInsert, openBoardTopic } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -89,7 +90,7 @@ async function clearLocalDrafts(page: Page): Promise<void> {
   await page.evaluate(() => {
     for (let i = window.localStorage.length - 1; i >= 0; i--) {
       const key = window.localStorage.key(i);
-      if (key && key.indexOf('rb-composer') === 0) { window.localStorage.removeItem(key); }
+      if (key && /^(rb-draft:|rb-draft-state:)/.test(key)) { window.localStorage.removeItem(key); }
     }
   });
 }
@@ -146,11 +147,7 @@ async function tapOutside(page: Page): Promise<void> {
   await page.locator('.post-body').first().click({ position: { x: 5, y: 5 } });
 }
 
-/**
- * The New Topic modal rises from opacity 0. Measuring colour or geometry while
- * that animation is in flight reads the modal composited over its own scrim, so
- * every anatomy and contrast assertion waits for it to settle first.
- */
+/** Measure dimensions and contrast after any page transitions settle. */
 async function settle(target: Locator): Promise<void> {
   await target.evaluate(async (element) => {
     await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {})));
@@ -160,11 +157,8 @@ async function settle(target: Locator): Promise<void> {
 async function openNewTopic(page: Page): Promise<Locator> {
   await page.goto('/c/general');
   await dismissTour(page);
-  // The slab's trigger is display:none below 680px, where the FAB is the opener.
-  const promoted = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
-  await ((await promoted.isVisible()) ? promoted : fab).click();
-  const form = page.locator('form.composer-shell[data-composer-instance^="new-thread-board-"]').first();
+  await openBoardTopic(page);
+  const form = page.locator('#compose-topic-form').first();
   await expect(form).toBeVisible();
   await settle(form);
   return form;
@@ -259,11 +253,9 @@ for (const mode of [
 
     // 5. Every composer-owned control is an internal focus move, not a departure.
     const stops: Locator[] = [
-      form.locator('.composer-toolbar [data-composer-action="bold"]'),
-      form.getByRole('button', { name: 'Formatting', exact: true }),
-      form.getByRole('button', { name: 'Attach images', exact: true }),
-      form.getByRole('button', { name: 'Emoji', exact: true }),
-      form.getByRole('button', { name: 'Preview', exact: true }),
+      form.getByRole('button', { name: 'Format', exact: true }),
+      form.getByRole('button', { name: 'Insert', exact: true }),
+      form.locator('.composer-preview-toggle'),
     ];
     if (mode.rich) {
       stops.push(form.getByRole('button', { name: 'Source', exact: true }));
@@ -278,7 +270,7 @@ for (const mode of [
     }
 
     // Opening the emoji dialog moves focus into a composer-owned popover.
-    await form.getByRole('button', { name: 'Emoji', exact: true }).click();
+    await chooseInsert(form, 'emoji');
     await expect(form.getByRole('dialog', { name: 'Emoji' })).toBeVisible();
     await page.waitForTimeout(50);
     await expect(form).toHaveClass(/\bis-expanded\b/);
@@ -315,7 +307,7 @@ for (const mode of [
     // The soft keyboard must not stay up over a dock that was just put away.
     expect(await form.evaluate((element) => element.contains(document.activeElement))).toBe(false);
 
-    // 8. Reopening restores the draft, the editor mode, and the caret.
+    // Reopen through the compact prompt and retain the caret in its current editor.
     await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
     await expect(form).toHaveClass(/\bis-expanded\b/);
     await expect(bodyOf(form, mode.rich)).toBeFocused();
@@ -444,34 +436,22 @@ test('an expanded empty reply leaves most of the mobile viewport to the conversa
   expect(box.height / viewport.height).toBeLessThan(0.3);
 });
 
-test('new topic renders as one composer surface with the title as its header field', async ({ page }, info) => {
+test('dedicated new topic places the labelled title above the one writing surface', async ({ page }, info) => {
   setWysiwygComposer(true);
   await login(page);
   const form = await openNewTopic(page);
 
-  // 10. The title is inside the one framed surface, not a detached input above it.
-  const title = form.locator('input[name="title"]');
-  expect(await title.evaluate((node) => !!node.closest('.composer-box'))).toBe(true);
-  const geometry = await form.evaluate((element) => {
-    const rect = (selector: string) => {
-      const node = element.querySelector(selector) as HTMLElement | null;
-      return node ? node.getBoundingClientRect().left : null;
-    };
-    const titleNode = element.querySelector('input[name="title"]') as HTMLElement;
-    const titleStyle = getComputedStyle(titleNode);
-    return {
-      titleLeft: rect('input[name="title"]'),
-      bodyLeft: rect('.wysiwyg-composer .ProseMirror'),
-      titlePadding: titleStyle.paddingLeft,
-      titleBorder: titleStyle.borderTopWidth,
-      bodyPadding: getComputedStyle(element.querySelector('.wysiwyg-composer .ProseMirror') as HTMLElement).paddingLeft,
-    };
-  });
-  // Title and body share one horizontal inset, and the title has surrendered
-  // its own border so the box paints the only outline.
-  expect(geometry.titleLeft).toBeCloseTo(geometry.bodyLeft!, 0);
-  expect(geometry.titlePadding).toBe(geometry.bodyPadding);
-  expect(geometry.titleBorder).toBe('0px');
+  // The dedicated route labels its title and places topic details above the writing surface.
+  const title = form.getByRole('textbox', { name: 'Title', exact: true });
+  const editor = form.locator('.wysiwyg-composer .ProseMirror');
+  await expect(title).toBeVisible();
+  await expect(editor).toBeVisible();
+  const titleRect = (await title.boundingBox())!;
+  const bodyRect = (await editor.boundingBox())!;
+  expect(titleRect.y + titleRect.height).toBeLessThanOrEqual(bodyRect.y);
+  expect(await title.evaluate(node => (node as HTMLInputElement).form?.id)).toBe('compose-topic-form');
+  await expect(form.locator('[name=board_id]')).toHaveAttribute('type', 'hidden');
+  await expect(form.locator('.composer-box')).toHaveCount(1);
 
   await page.screenshot({
     path: path.join(EVIDENCE_DIR, info.project.name, 'composer-new-topic-surface.png'),
@@ -576,10 +556,20 @@ test('the reworked composer surfaces introduce no serious axe violations', async
     });
 
     // A mobile-Safari-like narrow viewport must not spill the shell sideways.
-    await page.setViewportSize({ width: 375, height: 667 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    await page.setViewportSize({ width: 320, height: 568 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    for (const [width, height] of [[375, 667], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      const measured = await page.evaluate(async () => {
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const max = document.documentElement.clientWidth;
+        const overflow = document.documentElement.scrollWidth - max;
+        const outside = [...document.querySelectorAll('main *')].filter(node => {
+          const r = node.getBoundingClientRect();
+          return r.width && r.right > max && r.left >= 0;
+        }).slice(0, 10).map(node => [node.tagName, node.className, Math.round(node.getBoundingClientRect().right)]);
+        return { overflow, outside };
+      });
+      expect(measured.overflow, JSON.stringify(measured.outside)).toBeLessThanOrEqual(0);
+    }
   }
 
   const newTopic = await openNewTopic(page);

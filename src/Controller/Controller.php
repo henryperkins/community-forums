@@ -183,11 +183,21 @@ abstract class Controller
         return $page === false ? [] : ['from_board' => $boardId, 'board_page' => $page];
     }
 
-    protected function discardServerDraftFor(User $user, string $contextKey): void
+    protected function discardServerDraftFor(User $user, string $contextKey, ?string $requestFingerprint = null, bool $replay = false): void
     {
-        $this->container->get(Session::class)->completeComposerSubmission(
-            $contextKey, $this->request()->str('idempotency_key'),
-        );
+        $rawKey = \App\Repository\IdempotencyRepository::normalizeRawKey($this->request()->input('idempotency_key'));
+        if ($rawKey !== null) {
+            $this->container->get(Session::class)->completeComposerSubmission(
+                $contextKey,
+                $rawKey,
+                $requestFingerprint,
+            );
+        }
+        // A replay without a known draft revision cannot retire a later
+        // copy. A discussion submitted without a key cannot claim a draft.
+        if ($requestFingerprint !== null && ($rawKey === null || ($replay && $this->request()->str('draft_source') === ''))) {
+            return;
+        }
         if (!$this->container->get(FeatureFlags::class)->enabled('server_drafts')) {
             return;
         }
@@ -197,7 +207,7 @@ abstract class Controller
             if (is_string($body)) {
                 $this->container->get(ServerDraftRepository::class)->discardSubmitted(
                     $user->id(), str_replace('%', '~', rawurlencode($contextKey)), $body, is_string($title) ? $title : null,
-                    $this->request()->allInput(),
+                    $this->request()->allInput(), $requestFingerprint,
                 );
             }
         } catch (ValidationException) {

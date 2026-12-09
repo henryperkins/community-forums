@@ -44,8 +44,12 @@ final class DraftController extends Controller
     public function load(Request $request, array $params): Response
     {
         $user = $this->requireServerDrafts();
-        $draft = $this->repo()->findByContext($user->id(), (string) ($params['key'] ?? ''));
-        return Response::json(['draft' => $draft]);
+        $key = (string) ($params['key'] ?? '');
+        return Response::json([
+            'draft' => $this->repo()->findByContext($user->id(), $key),
+            'user_id' => $user->id(),
+            'context_key' => $key,
+        ]);
     }
 
     /** @param array<string,string> $params */
@@ -62,6 +66,7 @@ final class DraftController extends Controller
                 (string) $request->post('body', ''),
                 $this->metadata($request),
                 $request->post('draft_id') === null ? null : max(0, $request->int('draft_id', 0)),
+                max(1, (int) $this->config()->get('limits.post_body_max', 20000)),
             );
         } catch (ValidationException $e) {
             return Response::json(['error' => 'validation', 'messages' => $e->errors], 422);
@@ -96,8 +101,31 @@ final class DraftController extends Controller
     {
         $user = $this->requireServerDrafts();
         $this->container->get(WriteGate::class)->assertCanWrite($user);
-        $this->repo()->discardById($user->id(), (int) ($params['id'] ?? 0));
-        return $this->redirectWithFlash('/drafts', 'Draft discarded.');
+        $draftId = (int) ($params['id'] ?? 0);
+        $return = self::localPath($request->post('return'), '');
+
+        if ($request->post('revision') !== null) {
+            $contextKey = trim($request->str('context_key'));
+            try {
+                $result = $this->repo()->discardAtRevision($user->id(), $contextKey, max(0, $request->int('revision', 0)), $draftId);
+            } catch (ValidationException) {
+                return $this->redirectWithFlash($return !== '' ? $return : '/drafts', 'Reload the page before discarding this draft.', error: true);
+            }
+            if ($result['status'] === 'conflict') {
+                return $this->redirectWithFlash(
+                    $return !== '' ? $return : '/drafts',
+                    'That draft changed in another tab. Review it before discarding.',
+                    error: true,
+                );
+            }
+            return $this->redirectWithFlash(
+                $return !== '' ? $return : '/drafts',
+                'Previous draft discarded.',
+            );
+        }
+
+        $this->repo()->discardById($user->id(), $draftId);
+        return $this->redirectWithFlash($return !== '' ? $return : '/drafts', 'Draft discarded.');
     }
 
     private function requireServerDrafts(): \App\Domain\User

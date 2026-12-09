@@ -1,3 +1,4 @@
+import { chooseInsert } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -326,23 +327,27 @@ test('Inbox fragments receive one complete composer enhancement', async ({ page 
   let form = opened.form;
   await expect(form.locator('textarea.composer-input')).toHaveAttribute('data-rb-enhanced', '1');
   await expect(form.locator('.composer-toolbar')).toHaveCount(1);
-  await expect(form.locator('.composer-emoji-toggle')).toHaveCount(1);
-  await expect(form.locator('.composer-attach-toggle')).toHaveCount(1);
+  await expect(form.locator('[data-composer-tool="emoji"]')).toHaveCount(1);
+  await expect(form.locator('[data-composer-tool="image"]')).toHaveCount(1);
 
   const editor = form.locator('.ProseMirror:visible, textarea[name="body"]:visible').first();
   await editor.focus();
   await expect(form).toHaveClass(/\bis-expanded\b/);
-  await expect(form.getByRole('button', { name: 'Emoji', exact: true })).toBeVisible();
-  await expect(form.getByRole('button', { name: 'Attach images', exact: true })).toBeVisible();
+  const insert = form.getByRole('button', { name: 'Insert', exact: true });
+  await insert.click();
+  await expect(form.locator('[data-composer-tool="emoji"]')).toBeVisible();
+  await expect(form.locator('[data-composer-tool="image"]')).toBeVisible();
+  await insert.click();
   await editor.fill(':sm');
   await expect(form.locator('.composer-reference-menu')).toBeVisible();
   await editor.press('Escape');
-  await form.getByRole('button', { name: 'Emoji', exact: true }).click();
+  await chooseInsert(form, 'emoji');
   await expect(form.getByRole('dialog', { name: 'Emoji' })).toBeVisible();
   await form.getByRole('dialog', { name: 'Emoji' }).press('Escape');
 
+  await page.route('**/api/drafts/*', route => route.request().method() === 'POST' ? route.abort() : route.continue());
   await editor.fill(`Inbox draft ${Date.now()}`);
-  await expect(form.locator('[data-composer-draft-slot]')).toContainText('Draft saved', { timeout: 5000 });
+  await expect(form.locator('[data-composer-draft-slot]')).toContainText('Saved on this device', { timeout: 5000 });
   await expectNoSeriousA11yViolations(page, '[data-inbox-preview] form.reply-composer');
   const discard = form.locator('[data-composer-discard-slot]').getByRole('button', { name: 'Discard draft' });
   await expect(discard).toBeVisible();
@@ -354,8 +359,8 @@ test('Inbox fragments receive one complete composer enhancement', async ({ page 
   opened = await openShortcutInboxTopic(page);
   form = opened.form;
   await expect(form.locator('.composer-toolbar')).toHaveCount(1);
-  await expect(form.locator('.composer-emoji-toggle')).toHaveCount(1);
-  await expect(form.locator('.composer-attach-toggle')).toHaveCount(1);
+  await expect(form.locator('[data-composer-tool="emoji"]')).toHaveCount(1);
+  await expect(form.locator('[data-composer-tool="image"]')).toHaveCount(1);
   await expect(form.locator('input[type="file"][data-composer-upload-input]')).toHaveCount(1);
 });
 
@@ -571,11 +576,16 @@ test('the Inbox reading pane reply box keeps its identity, Anonymous choice and 
   const editor = form.locator('.ProseMirror:visible, textarea[name="body"]:visible').first();
   await editor.focus();
   await expect(form).toHaveClass(/\bis-expanded\b/);
+  await page.route('**/api/drafts/*', route => route.request().method() === 'POST' ? route.abort() : route.continue());
   await editor.fill(`Pane draft ${Date.now()}`);
-  await expect(form.locator('[data-composer-draft-slot]')).toContainText('Draft saved', { timeout: 5000 });
+  await expect(form.locator('[data-composer-draft-slot]')).toContainText('Saved on this device', { timeout: 5000 });
   await expect(form.locator('.composer-anonymous-disclosure')).toBeVisible();
 
-  expect(await replyControlsReadable(form)).toEqual({ identityWhole: true, anonymousWhole: true, actionsInside: true });
+  const geometry = await form.locator('.composer-anonymous-chip').evaluate(el => ({
+    available: el.clientWidth, content: el.scrollWidth, chip: el.getBoundingClientRect().toJSON(),
+    label: el.querySelector('label')!.getBoundingClientRect().toJSON(), layout: getComputedStyle(el).display,
+  }));
+  expect(await replyControlsReadable(form), JSON.stringify(geometry)).toEqual({ identityWhole: true, anonymousWhole: true, actionsInside: true });
   const discard = form.locator('[data-composer-discard-slot]').getByRole('button', { name: 'Discard draft' });
   await discard.scrollIntoViewIfNeeded();
   expect(await discard.evaluate((button) => {

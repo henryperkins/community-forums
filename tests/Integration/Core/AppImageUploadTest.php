@@ -214,7 +214,7 @@ final class AppImageUploadTest extends TestCase
         // and reclaimed by the orphan sweep while the live post still linked it.
         $json = json_decode($this->postFile('/upload', 'image', $this->fakeUpload($this->pngBytes()))->body(), true);
         $mediaId = (int) $json['id'];
-        $res = $this->post('/posts/' . $opId . '/edit', ['body' => "Now with a picture ![](/media/{$mediaId})"]);
+        $res = $this->post('/posts/' . $opId . '/edit', ['edit_base' => $this->editBase($opId), 'body' => "Now with a picture ![](/media/{$mediaId})"]);
         $this->assertRedirectContains($res, '/t/' . $thread['thread_id']);
 
         // The attachment is now finalized and bound to the edited post.

@@ -51,7 +51,7 @@ final class DomainWebhookProducerTest extends TestCase
 
         $editHook = $this->registerEndpoint(['post.edited']);
         $this->actingAs($replier);
-        $this->assertRedirectContains($this->post('/posts/' . $replyId . '/edit', ['body' => 'Edited body should not ship']), '/t/');
+        $this->assertRedirectContains($this->post('/posts/' . $replyId . '/edit', ['edit_base' => $this->editBase($replyId), 'body' => 'Edited body should not ship']), '/t/');
         $editPayload = $this->assertOneDelivery($editHook, 'post.edited', ['Edited body should not ship']);
         self::assertStringStartsWith('post:' . $replyId . ':edited:', $editPayload['id']);
 

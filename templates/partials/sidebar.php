@@ -120,8 +120,8 @@ $unreadPill = static function (int $unread) use ($e): string {
                 <?php if ($composeMode && $composeBoard !== null): ?>
                     <?php if (!empty($composeBoard['can_post'])): ?>
                         <?php $picked = (int) $board['id'] === $composeSelectedId; ?>
-                        <form class="compose-board-picker-form" method="get" action="/compose">
-                            <button class="board-rail-item compose-board-picker<?= $picked ? ' is-active' : '' ?>" type="submit" name="board" value="<?= $e($board['slug']) ?>" data-board-slug="<?= $e($board['slug']) ?>" data-compose-board-picker="<?= $e($board['slug']) ?>" aria-pressed="<?= $picked ? 'true' : 'false' ?>">
+                        <form class="compose-board-picker-form" method="post" action="/compose/switch-board">
+                            <button class="board-rail-item compose-board-picker<?= $picked ? ' is-active' : '' ?>" type="submit" form="compose-topic-form" formaction="/compose/switch-board" formmethod="post" formnovalidate name="switch_board" value="<?= $e($board['slug']) ?>" data-board-slug="<?= $e($board['slug']) ?>" data-compose-board-picker="<?= $e($board['slug']) ?>" aria-pressed="<?= $picked ? 'true' : 'false' ?>">
                                 <span class="board-rail-name"><?= $e($board['name']) ?></span>
                                 <?= $unreadPill($unread) ?>
                                 <?php if ($picked): ?><span class="board-rail-note">posting here</span><?php endif; ?>
@@ -130,6 +130,7 @@ $unreadPill = static function (int $unread) use ($e): string {
                             <?php foreach ($compose_tag_query ?? [] as $name => $value): ?>
                                 <input type="hidden" name="<?= $e($name) ?>" value="<?= $e($value) ?>">
                             <?php endforeach; ?>
+                            <?= $this->csrfField() ?>
                         </form>
                     <?php else: ?>
                         <span class="board-rail-item is-locked" data-board-slug="<?= $e($board['slug']) ?>" data-compose-board-disabled="<?= $e($board['slug']) ?>" title="<?= $e($composeBoard['post_block_reason'] ?? 'You cannot open a topic here.') ?>">
