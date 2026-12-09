@@ -262,6 +262,45 @@ final class AppContentApprovalTest extends TestCase
         $this->assertSeeText($visible, 'Moderator-held reply.');
     }
 
+    public function test_owner_deleting_a_held_reply_does_not_reverse_public_counters(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'held-owner-delete']);
+        $author = $this->makeUser(['username' => 'heldownerop']);
+        $thread = $this->makeThread($board, $author, 'Live topic for held delete', 'Opening.');
+        $this->db->run('UPDATE boards SET require_approval = 1 WHERE id = ?', [(int) $board['id']]);
+        $replier = $this->makeUser(['username' => 'heldownerreplier']);
+        $this->actingAs($replier);
+        $this->post('/t/' . $thread['thread_id'] . '/reply', ['body' => 'Held reply to discard.']);
+        $reply = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND is_op = 0', [$thread['thread_id']]);
+
+        $response = $this->post('/posts/' . $reply . '/delete', ['confirm' => '1']);
+
+        $this->assertRedirectContains($response, '#post-delete-feedback');
+        self::assertSame(0, (int) $this->threads()->find($thread['thread_id'])['reply_count']);
+        self::assertSame(1, (int) $this->boards()->find((int) $board['id'])['post_count']);
+        self::assertSame(0, (int) $this->users()->find((int) $replier['id'])['post_count']);
+        $this->assertDontSeeText($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']), 'Held reply to discard.');
+    }
+
+    public function test_owner_retracting_a_held_topic_does_not_reverse_public_counters(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'held-topic-delete']);
+        $this->db->run('UPDATE boards SET require_approval = 1 WHERE id = ?', [(int) $board['id']]);
+        $author = $this->makeUser(['username' => 'heldtopicowner']);
+        $this->actingAs($author);
+        $this->post('/threads', ['board_id' => (int) $board['id'], 'title' => 'Held topic to retract', 'body' => 'Held opening.']);
+        $thread = $this->db->fetch('SELECT * FROM threads WHERE board_id = ?', [(int) $board['id']]);
+        $postId = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND is_op = 1', [(int) $thread['id']]);
+
+        $response = $this->post('/posts/' . $postId . '/delete', ['confirm' => '1']);
+
+        $this->assertRedirect($response, '/c/' . $board['slug']);
+        self::assertSame(0, (int) $this->boards()->find((int) $board['id'])['thread_count']);
+        self::assertSame(0, (int) $this->boards()->find((int) $board['id'])['post_count']);
+        self::assertSame(0, (int) $this->users()->find((int) $author['id'])['post_count']);
+        $this->assertDontSeeText($this->get('/c/' . $board['slug']), 'Held topic to retract');
+    }
+
     public function test_repair_excludes_held_content_from_counters(): void
     {
         $cat = $this->makeCategory();

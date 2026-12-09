@@ -541,11 +541,15 @@ final class PostingService
             // Only adjust counters if this call actually performed the delete
             // (guards against a concurrent/duplicate delete double-decrementing).
             if ($this->posts->softDelete($postId, $user->id()) > 0) {
-                $this->applyDeletionCounters($post);
-                $this->threadIntelligence?->markStale(
-                    (int) $post['thread_id'],
-                    ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
-                );
+                // Held replies never entered the public counters or intelligence
+                // queue; deleting them must not reverse work that never ran.
+                if ((int) $post['is_pending'] === 0) {
+                    $this->applyDeletionCounters($post);
+                    $this->threadIntelligence?->markStale(
+                        (int) $post['thread_id'],
+                        ThreadIntelligenceQueue::TRIGGER_POST_DELETED,
+                    );
+                }
                 return true;
             }
             return false;
@@ -576,8 +580,12 @@ final class PostingService
             'SELECT id, user_id, is_op, is_pending FROM posts WHERE thread_id = ? AND is_deleted = 0',
             [$threadId],
         );
+        $thread = $this->threads->find($threadId);
+        $threadWasCounted = $thread !== null
+            && (int) $thread['is_deleted'] === 0
+            && (int) $thread['is_pending'] === 0;
 
-        $this->db->transaction(function () use ($rows, $threadId, $boardId, $actorId): void {
+        $this->db->transaction(function () use ($rows, $threadId, $boardId, $actorId, $threadWasCounted): void {
             foreach ($rows as $row) {
                 if ($this->posts->softDelete((int) $row['id'], $actorId) === 0) {
                     continue; // deleted concurrently — don't double-count
@@ -596,7 +604,9 @@ final class PostingService
                 }
             }
             $this->threads->softDelete($threadId, $actorId);
-            $this->boards->decrementThreadCount($boardId, 1);
+            if ($threadWasCounted) {
+                $this->boards->decrementThreadCount($boardId, 1);
+            }
         });
     }
 
