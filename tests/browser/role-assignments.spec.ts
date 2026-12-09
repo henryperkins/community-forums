@@ -1,3 +1,4 @@
+import { openBoardTopic } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import path from 'node:path';
@@ -52,15 +53,7 @@ async function visit(page: Page, url: string): Promise<void> {
  * the no-JS fallback, but never wait on that hidden control in this JS-on spec.
  */
 async function openTopicComposer(page: Page): Promise<void> {
-  const details = page.locator('details.composer-details#new-topic');
-  const promoted = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
-  const summary = details.locator(':scope > summary');
-  const opener = (await promoted.isVisible())
-    ? promoted
-    : ((await fab.isVisible()) ? fab : summary);
-  await opener.click();
-  await expect(details).toHaveJSProperty('open', true);
+  await openBoardTopic(page);
 }
 
 async function openTopicManagement(page: Page) {

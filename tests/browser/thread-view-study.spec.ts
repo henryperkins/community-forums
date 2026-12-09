@@ -1,3 +1,4 @@
+import { openBoardTopic } from './composer-discussion-helpers';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -103,7 +104,7 @@ async function openSeedTopic(page: Page): Promise<void> {
 
 async function openLongFeedbackTopic(page: Page, label: string): Promise<void> {
   await page.goto('/c/general');
-  const draft = page.locator('#new-topic form[action="/threads"]');
+  const draft = await openBoardTopic(page);
   const response = await page.request.post('/threads', {
     maxRedirects: 0,
     form: {

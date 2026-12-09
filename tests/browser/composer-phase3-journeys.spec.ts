@@ -1,0 +1,471 @@
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { emulateSoftwareKeyboard, openBoardTopic } from './composer-discussion-helpers';
+
+const root = path.resolve(__dirname, '../..');
+const evidence = process.env.RB_EVIDENCE_DIR;
+function fixture(rich: boolean) {
+  return execFileSync('php', ['-r', String.raw`
+    require 'vendor/autoload.php';
+    \App\Core\Env::load('.env');
+    $config = \App\Core\Config::fromFile('config/config.php');
+    $db = new \App\Core\Database($config->get('db'));
+    $settings = new \App\Repository\SettingRepository($db);
+    $flags = $settings->get('features', []);
+    $flags['rich_composer'] = true;
+    $flags['wysiwyg_composer'] = $argv[1] === 'rich';
+    $settings->set('features', $flags);
+    $user = $db->fetchValue('SELECT id FROM users WHERE username = ?', ['bob']);
+    $db->run('DELETE FROM server_drafts WHERE user_id = ?', [$user]);
+    $limiter = new \App\Security\FileRateLimiter($config->get('paths.ratelimit'));
+    $limiter->clear('rl:post:u' . $user);
+    $t = $db->fetch('SELECT id, slug FROM threads WHERE title = ?', ['Share your favourite keyboard shortcuts']);
+    echo '/t/' . $t['id'] . '-' . $t['slug'];
+  `, rich ? 'rich' : 'source'], { cwd: root, env: process.env }).toString().trim();
+}
+async function login(page: Page) {
+  await page.goto('/login');
+  await page.getByLabel('Email', { exact: true }).fill('bob@retro.test');
+  await page.getByLabel('Password', { exact: true }).fill('password123');
+  await page.locator('.auth-form button[type=submit]').click();
+  await page.waitForURL(url => url.pathname !== '/login');
+  const skip = page.getByRole('button', { name: 'Skip', exact: true });
+  if (await skip.isVisible()) await skip.click();
+}
+function record(info: TestInfo, name: string, data: unknown) {
+  if (evidence) {
+    const dir = path.resolve(evidence, info.project.name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, name + '.json'), JSON.stringify(data, null, 2));
+  }
+}
+async function submit(page: Page, button: Locator, status: number) {
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.request().isNavigationRequest() && r.request().method() === 'POST'),
+    button.click(),
+  ]);
+  expect(response.status(), response.url()).toBe(status);
+  const location = response.headers().location;
+  if (status === 303 && location) {
+    const target = new URL(location, response.url());
+    await page.waitForURL(url => url.pathname === target.pathname && url.search === target.search);
+    await page.waitForLoadState('load');
+  }
+  return location;
+}
+async function openEdit(article: Locator, enhanced: boolean) {
+  const details = article.locator('[data-post-edit-disclosure]');
+  if (enhanced) {
+    await article.locator('[data-post-menu] > summary').click();
+    await article.locator('[data-post-disclosure-open^="post-edit-"]').click();
+  } else {
+    await details.locator(':scope > summary').click();
+  }
+  await expect(details).toHaveJSProperty('open', true);
+  return details;
+}
+
+test.describe('native discussion writes', () => {
+  test.use({ javaScriptEnabled: false });
+  test('T01 T02 T04 fixed entry, typed board switch, reply and reviewed edit survive fresh reads', async ({ page, context }, info) => {
+    fixture(false);
+    await login(page);
+    await page.goto('/c/general');
+    const fixed = await openBoardTopic(page);
+    await expect(fixed.locator('[name=board_id]')).toHaveAttribute('type', 'hidden');
+    const title = 'Native discussion ' + Date.now();
+    await fixed.getByLabel('Title', { exact: true }).fill(title);
+    await fixed.locator('textarea').fill('   ');
+    await submit(page, fixed.locator('.composer-send'), 422);
+    await expect(fixed.getByLabel('Title', { exact: true })).toHaveValue(title);
+    await expect(fixed.locator('[name=origin]')).toHaveValue('board');
+    await page.goto('/compose?board=general');
+    const form = page.locator('#compose-topic-form');
+    await form.getByLabel('Title', { exact: true }).fill(title);
+    await form.locator('textarea').fill('Initial published body.');
+    await form.locator('select[name=board_id]').selectOption({ label: 'Feedback' });
+    await submit(page, form.getByRole('button', { name: 'Update board' }), 200);
+    await expect(form.getByLabel('Title', { exact: true })).toHaveValue(title);
+    await expect(form.locator('textarea')).toHaveValue('Initial published body.');
+    await expect(page.locator('[data-compose-board-name]')).toHaveText('Posting to Feedback');
+    await submit(page, form.getByRole('button', { name: 'Create topic' }), 303);
+    await page.waitForURL(/\/t\/\d+-/);
+    const topic = page.url();
+    await page.goto(topic);
+    await expect(page.locator('article.post .post-body').first()).toHaveText('Initial published body.');
+    const reply = page.locator('#reply');
+    await reply.locator('textarea').fill('This reply was posted without JavaScript.');
+    await submit(page, reply.getByRole('button', { name: 'Reply', exact: true }), 303);
+    await page.goto(topic);
+    await expect(page.locator('article.post .post-body').filter({ hasText: 'This reply was posted without JavaScript.' })).toHaveCount(1);
+
+    const other = await context.newPage();
+    await other.goto(topic);
+    const first = await openEdit(page.locator('article.post').first(), false);
+    const second = await openEdit(other.locator('article.post').first(), false);
+    await first.locator('textarea').fill('First published correction.');
+    await second.locator('textarea').fill('Second reviewed correction.');
+    await submit(page, first.getByRole('button', { name: 'Save changes' }), 303);
+    await submit(other, second.getByRole('button', { name: 'Save changes' }), 409);
+    await expect(second.locator('[data-edit-conflict-current]')).toContainText('First published correction.');
+    await expect(second.locator('[data-edit-conflict-proposed]')).toContainText('Second reviewed correction.');
+    await page.goto(topic);
+    await expect(page.locator('.post-body').first()).toHaveText('First published correction.');
+    await second.getByText('Resume my correction', { exact: true }).click();
+    await submit(other, second.getByRole('button', { name: 'Save changes' }), 303);
+    await page.goto(topic);
+    await expect(page.locator('.post-body').first()).toHaveText('Second reviewed correction.');
+    record(info, 'native-writes', { topic, statuses: [422, 200, 303, 303, 303, 409, 303], freshReads: ['initial body', 'one reply', 'first correction', 'reviewed correction'] });
+  });
+});
+
+for (const rich of [false, true]) {
+  test('T02 one ' + (rich ? 'rich' : 'source') + ' reply retains its selection, identity and origin through Expand', async ({ page }, info) => {
+    const topic = fixture(rich);
+    await login(page);
+    await page.goto(topic);
+    const form = page.locator('#reply');
+    const editor = form.locator(rich ? '.ProseMirror' : 'textarea');
+    const text = 'One writing view ' + Date.now();
+    await editor.fill(text);
+    await editor.press('End');
+    await editor.press('Shift+ArrowLeft');
+    const identity = await form.locator('[name=idempotency_key]').inputValue();
+    const toggle = page.locator('[data-reply-expand-disclosure] > summary');
+    await toggle.scrollIntoViewIfNeeded();
+    const before = await form.evaluate((f: any) => {
+      const trace = (window as any).phase3Trace = [] as any[];
+      const disclosure = document.querySelector('[data-reply-expand-disclosure]') as HTMLDetailsElement;
+      ['pointerdown', 'click', 'toggle'].forEach(type => disclosure.addEventListener(type, () => {
+        trace.push({ type, open: disclosure.open, y: window.scrollY, focus: document.activeElement?.tagName });
+      }, true));
+      (window as any).phase3Original = [f, f._rbComposerAdapter, f._rbComposerAdapter.activeTextbox()];
+      return { y: window.scrollY, range: f._rbComposerAdapter.rememberSelection() };
+    });
+    await toggle.click();
+    await expect(page.getByRole('heading', { name: 'Write a reply' })).toBeVisible();
+    await expect(toggle).toContainText('Back to topic');
+    await toggle.click();
+    await expect.poll(() => page.evaluate(() => (window as any).phase3Trace.filter((item: any) => item.type === 'toggle' && !item.open).length)).toBe(1);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.locator('[data-reply-expand-disclosure]')).not.toHaveAttribute('open');
+    const after = await form.evaluate((f: any) => ({
+      y: window.scrollY, range: f._rbComposerAdapter.rememberSelection(),
+      trace: (window as any).phase3Trace, focus: document.activeElement === f._rbComposerAdapter.activeTextbox(),
+      same: (window as any).phase3Original.every((v: any, i: number) => v === [f, f._rbComposerAdapter, f._rbComposerAdapter.activeTextbox()][i]),
+    }));
+    record(info, 'return-' + (rich ? 'rich' : 'source'), { before, after });
+    expect(after.same).toBe(true);
+    expect(after.range).toEqual(before.range);
+    const readingPosition = after.trace.find((entry: any) => entry.type === 'pointerdown' && !entry.open).y;
+    expect(Math.abs(after.y - readingPosition), JSON.stringify(after.trace)).toBeLessThanOrEqual(2);
+    expect(after.focus).toBe(true);
+    await expect(form.locator('[name=idempotency_key]')).toHaveValue(identity);
+    const posted = await submit(page, form.locator('.composer-send'), 303);
+    await page.goto(posted);
+    await expect(page.locator('article.post .post-body').filter({ hasText: text })).toHaveCount(1);
+    record(info, 'continuity-' + (rich ? 'rich' : 'source'), { before, after, action: await form.getAttribute('action'), persisted: text });
+  });
+}
+
+test('T05 dirty cancellation and reopen retain only the published correction', async ({ page }, info) => {
+  const topic = fixture(false);
+  await login(page);
+  await page.goto(topic);
+  const message = 'Edit lifetime ' + Date.now();
+  const reply = page.locator('#reply');
+  await reply.locator('textarea').fill(message);
+  const postedPage = await submit(page, reply.locator('.composer-send'), 303);
+  await page.goto(postedPage);
+  const article = page.locator('article.post').filter({ has: page.locator('.post-body').filter({ hasText: message }) });
+  const edit = await openEdit(article, true);
+  await expect(edit.locator('[data-edit-lifetime-notice]')).toContainText('only in this tab');
+  await edit.locator('textarea').fill('tab-only correction');
+  await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(edit.getByRole('button', { name: 'Copy my correction' })).toBeVisible();
+  await edit.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(edit.locator('textarea')).toHaveValue('tab-only correction');
+  await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await edit.getByRole('button', { name: 'Discard changes' }).click();
+  await openEdit(article, true);
+  await expect(edit.locator('textarea')).toHaveValue(message);
+  await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(edit).not.toHaveAttribute('open');
+  await page.goto(postedPage);
+  await expect(article.locator('.post-body')).toHaveText(message);
+  record(info, 'edit-lifetime', { persisted: message });
+});
+
+for (const [width, height, keyboard] of [[390, 844, 336], [320, 568, 260], [844, 390, 0]]) {
+  test('T07 T11 reachable active line, suggestion and submit at ' + width + 'x' + height, async ({ page, isMobile }, info) => {
+    test.skip(!isMobile, 'The simulated phone projects supply touch input.');
+    const topic = fixture(true);
+    await page.setViewportSize({ width, height });
+    await emulateSoftwareKeyboard(page, keyboard);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await login(page);
+    await page.goto(topic);
+    const form = page.locator('#reply');
+    const editor = form.locator('.ProseMirror');
+    await editor.fill('First measured line');
+    await editor.press('Shift+Enter');
+    await editor.pressSequentially('Second measured line');
+    await expect(editor).toContainText('Second measured line');
+    if (keyboard) await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+    async function measure() {
+      return editor.evaluate(el => {
+        let top = Math.max(0, visualViewport!.offsetTop);
+        let bottom = top + visualViewport!.height;
+        const rect = el.getBoundingClientRect();
+        for (let n: HTMLElement | null = el; n; n = n.parentElement) {
+          if (/auto|scroll|hidden|clip/.test(getComputedStyle(n).overflowY) || n === el) {
+            const r = n.getBoundingClientRect();
+            top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom);
+          }
+        }
+        const sel = getSelection()!;
+        const range = sel.getRangeAt(0).cloneRange();
+        if (range.startOffset > 0 && range.startContainer.nodeType === Node.TEXT_NODE) range.setStart(range.startContainer, range.startOffset - 1);
+        const domLine = range.getBoundingClientRect();
+        // WebKit may place the caret at the contenteditable paragraph boundary.
+        // Measure the editor's current selection in that case, without moving it.
+        const pmLine = (el.closest('form') as any)._rbComposerAdapter.selectionCoords();
+        const line = domLine.height > 0 ? domLine : { ...pmLine, width: 1, height: pmLine.bottom - pmLine.top };
+        const hit = document.elementFromPoint(line.left + Math.max(1, line.width / 2), line.top + line.height / 2);
+        const button = el.closest('form')!.querySelector('.composer-send')!;
+        const buttonRect = button.getBoundingClientRect();
+        const sendHit = document.elementFromPoint(buttonRect.left + buttonRect.width / 2, buttonRect.top + buttonRect.height / 2);
+        return { editorHeight: rect.height, clipped: bottom - top, lineHeight: parseFloat(getComputedStyle(el).lineHeight),
+          active: line.top >= top - 1 && line.bottom <= bottom + 1 && !!hit && el.contains(hit),
+          send: buttonRect.bottom <= visualViewport!.offsetTop + visualViewport!.height + 1 && button.contains(sendHit),
+          sendHeight: buttonRect.height, sendWidth: buttonRect.width, viewport: visualViewport!.height, offsetTop: visualViewport!.offsetTop, top, bottom,
+          line: [line.left, line.top, line.bottom], domLineHeight: domLine.height, focusNode: sel.focusNode?.nodeName, hit: hit?.className, sendHit: sendHit?.className,
+          boxes: ['.thread-dock', '[data-reply-stage]', '.reply-expand-disclosure', '#reply', '#reply .composer-format-slot',
+            '#reply .composer-input-wrap', '#reply .composer-actions-bar', '#reply .composer-meta-row', '#reply [data-composer-after-box]'].map(selector => {
+            const node = document.querySelector(selector)!; const r = node.getBoundingClientRect(), cs = getComputedStyle(node);
+            return [selector, node.className, r.top, r.height, cs.position, cs.display, cs.overflowY];
+          }) };
+      });
+    }
+    const closed = await measure();
+    record(info, 'geometry-' + width + '-closed', closed);
+    expect(closed.clipped, JSON.stringify(closed)).toBeGreaterThanOrEqual(2 * closed.lineHeight);
+    expect(closed.active).toBe(true);
+    expect(closed.send).toBe(true);
+    expect(Math.min(closed.sendWidth, closed.sendHeight)).toBeGreaterThanOrEqual(44);
+    await editor.pressSequentially(' @ali');
+    const option = form.locator('.composer-reference-menu [role=option][aria-selected=true]').first();
+    await expect(option).toBeVisible();
+    const withList = await measure();
+    const optionHit = await option.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return { height: r.height, hit: r.bottom <= visualViewport!.height + visualViewport!.offsetTop + 1 &&
+        el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) };
+    });
+    record(info, 'geometry-' + width + '-suggestion', { withList, optionHit });
+    expect(withList.active, JSON.stringify(withList)).toBe(true);
+    expect(withList.send).toBe(true);
+    expect(optionHit.hit).toBe(true);
+    expect(optionHit.height).toBeGreaterThanOrEqual(44);
+    await editor.press('Escape');
+    await expect(option).toBeHidden();
+  });
+}
+
+test('T02 a delayed Inbox replacement keeps unconfirmed work in the outgoing thread', async ({ page, isMobile }, info) => {
+  test.skip(isMobile, 'The desktop Inbox exposes its queue and editor together.');
+  fixture(false);
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key.startsWith('rb-draft:') || key.startsWith('rb-draft-state:')) throw new Error('Device full');
+      write.call(this, key, value);
+    };
+  });
+  await page.route('**/api/drafts/**', async route => {
+    if (route.request().method() === 'POST') await route.fulfill({ status: 503, json: { error: 'unavailable' } });
+    else await route.continue();
+  });
+  await login(page);
+  await page.goto('/inbox?scope=all');
+  const choices = page.locator('[data-inbox-row] a.thread-title');
+  const a = await choices.nth(0).getAttribute('data-inbox-preview-url');
+  const b = await choices.nth(1).getAttribute('data-inbox-preview-url');
+  const first = page.locator('[data-inbox-preview="' + a!.split('/').pop() + '"]');
+  const second = page.locator('[data-inbox-preview="' + b!.split('/').pop() + '"]');
+  await choices.nth(0).click();
+  const body = first.locator('#reply textarea');
+  await expect(body).toBeVisible();
+  const key = await first.locator('#reply [name=idempotency_key]').inputValue();
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const request = page.waitForRequest(r => new URL(r.url()).pathname === b);
+  await page.route('**' + b, async route => { await held; await route.continue(); }, { times: 1 });
+  await choices.nth(1).click();
+  await request;
+  const text = 'Keep unsaved in thread A ' + Date.now();
+  await body.fill(text);
+  await expect(first.locator('[data-composer-draft-message]')).toHaveText('Unsaved in this tab');
+  release();
+  await expect(page.locator('[data-inbox-feedback]')).toContainText('Unsaved in this tab');
+  await expect(body).toHaveValue(text);
+  await expect(first.locator('[name=idempotency_key]')).toHaveValue(key);
+  await expect(second).toHaveCount(0);
+  await submit(page, first.locator('button.composer-send'), 303);
+  await page.goto('/t/' + a!.split('/').pop());
+  await expect(page.locator('.post-body').filter({ hasText: text })).toHaveCount(1);
+  await page.goto('/t/' + b!.split('/').pop());
+  await expect(page.locator('.post-body').filter({ hasText: text })).toHaveCount(0);
+  record(info, 'inbox-handoff', { first: a, second: b, action: 'reply saved once on original thread' });
+});
+
+test('T11 keyboard entry through publish at 200 percent and in forced colors', async ({ page, browserName, isMobile }, info) => {
+  test.skip(browserName !== 'chromium' || isMobile, 'Chromium desktop supports the CDP visual zoom check.');
+  fixture(false);
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce', colorScheme: 'dark' });
+  await login(page);
+  await page.goto('/c/general');
+  const entry = page.locator('[data-board-new-topic]:visible').first();
+  await entry.focus();
+  await entry.press('Enter');
+  const title = page.getByRole('textbox', { name: 'Title', exact: true });
+  await expect(title).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+  await expect.poll(() => page.evaluate(() => visualViewport?.scale)).toBe(2);
+  const media = await page.evaluate(() => ({
+    colors: matchMedia('(forced-colors: active)').matches,
+    motion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    zoom: visualViewport?.scale,
+  }));
+  expect(media).toEqual({ colors: true, motion: true, zoom: 2 });
+  async function tabTo(control: Locator) {
+    for (let i = 0; i < 180; i++) {
+      if (await control.evaluate(node => node === document.activeElement)) return;
+      await page.keyboard.press('Tab');
+    }
+    throw new Error('Keyboard traversal did not reach ' + await control.getAttribute('name'));
+  }
+  await tabTo(title);
+  await expect(title).toBeFocused();
+  expect(await title.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
+  const label = 'Keyboard topic ' + Date.now();
+  await page.keyboard.type(label);
+  const body = page.locator('#compose-topic-form textarea');
+  await tabTo(body);
+  await page.keyboard.type('Keyboard discussion at visual zoom.');
+  const send = page.locator('#compose-topic-form .composer-send');
+  await tabTo(send);
+  const written = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/threads');
+  await page.keyboard.press('Enter');
+  expect((await written).status()).toBe(303);
+  await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.post-body').first()).toContainText('Keyboard discussion at visual zoom.');
+  await cdp.detach();
+  record(info, 'keyboard-visual-zoom', media);
+});
+
+test('T02 a masked quote and pending upload stay in the reply while an ordinary edit is open', async ({ page, isMobile }, info) => {
+  const topic = fixture(false);
+  await login(page);
+  await page.goto(topic);
+  const reply = page.locator('#reply');
+  const original = 'Original masked passage ' + Date.now();
+  await reply.locator('textarea').fill(original);
+  await reply.getByLabel('Anonymous', { exact: true }).check();
+  const acceptedPage = await submit(page, reply.locator('.composer-send'), 303);
+  await expect(reply.locator('textarea')).toHaveValue('');
+  await page.goto(acceptedPage);
+  const postId = new URL(acceptedPage, page.url()).hash.match(/\d+/)![0];
+  const own = page.locator('article.post#p' + postId);
+  const edit = await openEdit(own, true);
+  await edit.locator('textarea').fill('Unpublished correction in this tab');
+  const quote = own.getByRole('button', { name: 'Quote in your reply' });
+  if (isMobile) await own.locator('[data-post-menu] > summary').click();
+  else await own.locator('.post-head').hover();
+  await quote.click();
+  const source = reply.locator('textarea');
+  await expect(source).toHaveValue(/Quoted from/);
+  const markdown = await source.inputValue();
+  expect(markdown).toContain(original);
+  expect(markdown).toMatch(/anonymous/i);
+  expect(markdown).toContain('](/posts/' + postId + ')');
+  await expect(edit.locator('textarea')).toHaveValue('Unpublished correction in this tab');
+  await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await edit.getByRole('button', { name: 'Discard changes' }).click();
+  await reply.getByLabel('Anonymous', { exact: true }).check();
+  const key = await reply.locator('[name=idempotency_key]').inputValue();
+  const action = await reply.getAttribute('action');
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/upload', async route => {
+    await wait;
+    await route.fulfill({ status: 422, json: { ok: false, error: 'Choose another image.' } });
+  });
+  const started = page.waitForRequest(r => new URL(r.url()).pathname === '/upload');
+  await reply.locator('[data-composer-upload-input]').setInputFiles({
+    name: 'queued.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWP4z8AAAAMBAQCc479ZAAAAAElFTkSuQmCC', 'base64'),
+  });
+  await started;
+  const waiting = await source.inputValue();
+  await expect(reply.locator('.composer-send')).toBeDisabled();
+  const toggle = page.locator('[data-reply-expand-disclosure] > summary');
+  await toggle.click();
+  await expect(page.getByRole('heading', { name: 'Write a reply' })).toBeVisible();
+  await expect(reply.locator('.composer-send')).toBeDisabled();
+  await expect(source).toHaveValue(waiting);
+  await toggle.click();
+  await expect(reply.locator('[name=idempotency_key]')).toHaveValue(key);
+  await expect(reply).toHaveAttribute('action', action!);
+  await expect(reply.getByLabel('Anonymous', { exact: true })).toBeChecked();
+  release();
+  await reply.getByRole('button', { name: 'Remove queued.png' }).click();
+  await expect(source).toHaveValue(markdown);
+  const result = await submit(page, reply.locator('.composer-send'), 303);
+  await page.goto(result);
+  const posted = page.locator('article.post .post-body').filter({ has: page.locator('blockquote') }).filter({ hasText: original });
+  await expect(posted).toHaveCount(1);
+  await expect(posted.locator('a[href="/posts/' + postId + '"]')).toHaveCount(1);
+  await page.goto(acceptedPage);
+  await expect(own.locator('.post-body')).toHaveText(original);
+  record(info, 'pending-quote', { action, quoted: original, persistedOnce: true });
+});
+
+test('T04 T05 copying and resuming a correction publish only on explicit Save changes', async ({ page, context, isMobile, browserName }, info) => {
+  test.skip(isMobile || browserName !== 'chromium', 'Desktop Chromium grants actual clipboard read-back for this case.');
+  const thread = fixture(false);
+  await login(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+  await page.goto(thread);
+  const reply = page.locator('#reply');
+  await reply.locator('textarea').fill('Correction review subject ' + Date.now());
+  const posted = await submit(page, reply.locator('.composer-send'), 303);
+  await page.goto(posted);
+  const article = new URL(posted, page.url()).hash;
+  const other = await context.newPage();
+  await other.goto(posted);
+  const left = await openEdit(page.locator(article), true);
+  const right = await openEdit(other.locator(article), true);
+  await left.locator('textarea').fill('Published from the first tab');
+  await right.locator('textarea').fill('My correction from the second tab');
+  await submit(page, left.getByRole('button', { name: 'Save changes', exact: true }), 303);
+  await submit(other, right.getByRole('button', { name: 'Save changes', exact: true }), 409);
+  const review = other.locator('[data-edit-conflict]');
+  await expect(review.locator('[data-edit-conflict-current]')).toContainText('Published from the first tab');
+  const copy = review.getByRole('button', { name: 'Copy my correction' });
+  await copy.click();
+  await expect.poll(() => other.evaluate(() => navigator.clipboard.readText())).toBe('My correction from the second tab');
+  await review.locator('[data-edit-reconcile] > summary').click();
+  await expect(right.locator('textarea')).toHaveValue('My correction from the second tab');
+  await page.goto(posted);
+  await expect(page.locator(article + ' .post-body')).toHaveText('Published from the first tab');
+  const updated = await submit(other, right.getByRole('button', { name: 'Save changes', exact: true }), 303);
+  await page.goto(updated);
+  await expect(page.locator(article + ' .post-body')).toHaveText('My correction from the second tab');
+  record(info, 'copy-and-review', { copiedExactly: true, statuses: [303, 409, 303] });
+  await other.close();
+});

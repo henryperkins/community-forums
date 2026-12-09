@@ -495,11 +495,12 @@
         var confirm = toolButton('Insert link', 'btn');
         actions.append(cancel, confirm);
         dialog.append(error, actions);
-        form.appendChild(dialog);
-
         var owner, selection, context;
         function close(restore) {
             if (dialog.open) { dialog.close(); }
+            // Chromium scopes native undo to the most recently edited control.
+            // Detach the finished fields so Ctrl+Z in Source undoes its link.
+            dialog.remove();
             form.removeAttribute('data-composer-dialog');
             if (restore && owner) { owner.restoreSelection(selection); }
         }
@@ -549,13 +550,14 @@
             destination.removeAttribute('aria-invalid');
             title.textContent = confirm.textContent = context.isExistingLink ? 'Update link' : 'Insert link';
             form.setAttribute('data-composer-dialog', 'link');
+            form.appendChild(dialog);
             dialog.showModal();
             if (label.value) { destination.focus(); } else { label.focus(); }
         } };
         addCleanup(form, function () { close(false); });
     }
 
-    function buildDiscussionGroups(form, ta, bar, buttons, makeActionButton, updateState) {
+    function buildDiscussionGroups(form, ta, bar, makeActionButton, updateState) {
         var slot = shellPart(form, '[data-composer-actions-start-slot]');
         var groups = [];
         form.classList.add('composer-discussion-tools');
@@ -584,6 +586,9 @@
                 var open = panel.hidden;
                 groups.forEach(function (closeGroup) { closeGroup(false); });
                 if (open) {
+                    // WebKit leaves focus on the page after a pointer activation
+                    // of a button. Keep an empty dock engaged around its menu.
+                    toggle.focus({ preventScroll: true });
                     if (form._rbSuggestions) { form._rbSuggestions.dismiss(); }
                     panel.hidden = false;
                     toggle.setAttribute('aria-expanded', 'true');
@@ -769,7 +774,7 @@
             moreWrap.remove();
             overflow.remove();
             bar.appendChild(makeActionButton('task', false));
-            buildDiscussionGroups(form, ta, bar, buttons, makeActionButton, updateState);
+            buildDiscussionGroups(form, ta, bar, makeActionButton, updateState);
             updateState();
             return;
         }
@@ -970,7 +975,7 @@
                     updatePreviewFocus();
                 }).catch(function () {
                     if (!current()) { return; }
-                    message.textContent = 'Preview unavailable. ';
+                    message.textContent = 'Preview unavailable';
                     retry.hidden = false;
                 });
         }
@@ -1058,6 +1063,10 @@
     var draftFieldNames = ['title', 'board_id', 'is_anonymous', 'to', 'tag_ids'];
     function draftStateKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-state:'); }
     function draftControl(form, name) { return name === 'tag_ids' ? form.querySelector('[data-tag-checkboxes]') : form.querySelector('[name="' + name + '"]'); }
+    function hiddenDraftField(form, control) {
+        var hidden = control.closest('[hidden]');
+        return hidden && form.contains(hidden);
+    }
     function normalizedTags(values) {
         return Array.from(new Set(values.filter(function (v) { return typeof v === 'string' || Number.isSafeInteger(v); })
             .map(function (v) { return String(v).replace(/^0+/, ''); })
@@ -1144,7 +1153,7 @@
         draftFieldNames.forEach(function (name) {
             var control = draftControl(form, name);
             if (name === 'tag_ids' && control) { fields[name] = selectedTags(form); return; }
-            if (!control || control.disabled || control.closest('[hidden]')) { return; }
+            if (!control || control.disabled || hiddenDraftField(form, control)) { return; }
             fields[name] = name === 'is_anonymous' ? control.checked
                 : name === 'board_id' && control._rbUnavailableDraftBoard ? control._rbUnavailableDraftBoard : control.value;
         });
@@ -1168,6 +1177,8 @@
             if (typeof value.account_base === 'string' && /^[1-9]\d*:[1-9]\d*$/.test(value.account_base)) {
                 state.account_base = value.account_base;
             }
+            if (value.cleared === true) { state.cleared = true; }
+            if (typeof value.device_write === 'string' && value.device_write.length <= 64) { state.device_write = value.device_write; }
             return state;
         } catch (e) { return null; }
     }
@@ -1213,24 +1224,33 @@
     function removeLocalDraft(key, before) {
         return replaceLocalRecords(key, before || storedDraft(key), {readable:true, body:null, state:null});
     }
-    function writeLocalDraft(key, state, base, before) {
+    function writeLocalDraft(key, state, base, before, fresh) {
         before = before || storedDraft(key);
-        if (!draftHasContent(state)) { return removeLocalDraft(key, before); }
+        if (!draftHasContent(state) && !state.cleared) { return removeLocalDraft(key, before); }
         var value = {version:1, body:state.body, fields:state.fields};
+        var previous = parseDraftState(before.state);
+        value.device_write = !fresh && previous && previous.device_write && sameDraftState(previous,state) && before.body === (previous.body || null)
+            ? previous.device_write : draftWriteToken();
+        if (state.cleared) { value.cleared = true; }
         if (base) { value.account_base = base; }
         return replaceLocalRecords(key, before, {readable:true, body:state.body || null, state:JSON.stringify(value)});
+    }
+    function writeFormDraft(form, key, state, base, before, fresh) {
+        if (!writeLocalDraft(key,state,base,before,fresh)) { return; }
+        form._rbLastDeviceWrite = storedDraft(key);
     }
     function localConfirms(key, snapshot) {
         var records = storedDraft(key);
         var state = parseDraftState(records.state);
         return records.readable && !!state && records.body === (state.body || null) && sameDraftState(state, snapshot);
     }
-    function sameDraftState(left, right) {
+    function sameDraftState(left, right, allowLegacyFields) {
         if (!left || !right || !sameDraftBody(left.body, right.body)) { return false; }
+        if (left.version !== right.version && !allowLegacyFields) { return false; }
         return draftFieldNames.every(function (name) {
-            // Legacy rows cannot contradict a field they never recorded.
-            if (left.version === 0 && !Object.prototype.hasOwnProperty.call(left.fields, name)
-                || right.version === 0 && !Object.prototype.hasOwnProperty.call(right.fields, name)) { return true; }
+            // Missing fields permit a legacy merge. They never confirm a save.
+            if (allowLegacyFields && (left.version === 0 && !Object.prototype.hasOwnProperty.call(left.fields, name)
+                || right.version === 0 && !Object.prototype.hasOwnProperty.call(right.fields, name))) { return true; }
             if (name === 'tag_ids') { return JSON.stringify(left.fields[name]) === JSON.stringify(right.fields[name]); }
             return left.fields[name] === right.fields[name];
         });
@@ -1278,7 +1298,7 @@
             }
             var groupTitle = name === 'title' && control.closest('[data-dm-group-title]');
             if (groupTitle && state.fields[name] !== '') { groupTitle.hidden = false; }
-            if (control.closest('[hidden]')) { return; }
+            if (hiddenDraftField(form, control)) { return; }
             if (name === 'is_anonymous') { control.checked = state.fields[name]; }
             else { control.value = state.fields[name]; }
             control.dispatchEvent(new Event(name === 'board_id' || name === 'is_anonymous' ? 'change' : 'input', { bubbles: true }));
@@ -1287,14 +1307,19 @@
     }
     function applyDraftSnapshot(form, adapter, state, preserveEarlyEdits) {
         form._rbApplyingDraft = true;
-        applyDraftFields(form, state, preserveEarlyEdits);
         if (!preserveEarlyEdits || !form._rbEditedBeforeEnhance) { adapter.setMarkdown(state.body, {silent:true}); }
+        applyDraftFields(form, state, preserveEarlyEdits);
         form._rbApplyingDraft = false;
-        form.dispatchEvent(new Event('rb:draft-restored'));
     }
     function sameDraftBody(left, right) {
         return typeof left === 'string' && typeof right === 'string'
             && left.replace(/\r\n?/g, '\n') === right.replace(/\r\n?/g, '\n');
+    }
+    function matchesPendingLocal(context, pending, local) {
+        if (!pending || pending.completed || !local || !sameDraftBody(local.body, pending.body)) { return false; }
+        if (!discussionContext(context)) { return true; }
+        return !!pending.fingerprint && pending.fingerprint === snapshotFingerprint(context, local)
+            && (!pending.device_write || pending.device_write === local.device_write);
     }
     function rememberHistorySubmission(form, context, restore) {
         var restored = null;
@@ -1336,6 +1361,10 @@
         }
         return 'ctx-' + hash.toString(16);
     }
+    function draftWriteToken() {
+        return window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID()
+            : Date.now() + '-' + Math.random().toString(36).slice(2);
+    }
     function serverDraftSource(server) {
         return server && server.id > 0 && server.revision > 0 ? server.id + ':' + server.revision : '';
     }
@@ -1360,7 +1389,8 @@
         var who = draftUser(), userId = document.body.dataset.userId;
         var timer = null, revision = 0, draftId = 0, paused = false, loading = false, baseKnown = false, writing = false;
         var queued = false, alive = true, editedSinceOpen = false;
-        var heldDraft = null, discardRequested = false, savingToken = '';
+        var heldDraft = null, discardRequested = false, savingToken = '', discardSource = '', discardWrite = '';
+        var activeSave = null;
         var discardKey = 'rb-draft:discard:' + localKey;
         var nativeSource = (form.querySelector('[name="draft_source"]') || {}).value;
         var initial = form._rbInitialDraft || draftSnapshot(form, adapter.getMarkdown());
@@ -1369,11 +1399,12 @@
         function acceptServer(server) {
             acceptedServer = server;
             form._rbDraftBase = serverDraftSource(server);
-            setDraftSource(form, server);
+            setDraftSource(form, server && sameDraftState(current(),serverDraftState(server)) ? server : null);
         }
         function validServer(server) {
             return server && draftUser() === who && userId && String(server.user_id) === userId
                 && server.context_key === apiKey && /^[1-9]\d*$/.test(String(server.id))
+                && (typeof server.id === 'string' || Number.isSafeInteger(server.id)) && Number.isSafeInteger(Number(server.revision))
                 && /^[1-9]\d*$/.test(String(server.revision)) && typeof server.body === 'string';
         }
         var touchedFields = Object.assign({}, form._rbEarlyDraftEdits || {});
@@ -1416,7 +1447,7 @@
                     return !!option && option.getAttribute('data-board-anonymous') === '1';
                 }
             }
-            return !control.disabled && !control.closest('[hidden]');
+            return !control.disabled && !hiddenDraftField(form, control);
         }
         function sameFormState(left, right) {
             var a = {version:left.version,body:left.body,fields:{}}, b = {version:right.version,body:right.body,fields:{}};
@@ -1426,7 +1457,7 @@
                     if (Object.prototype.hasOwnProperty.call(right.fields, name)) { b.fields[name] = right.fields[name]; }
                 }
             });
-            return sameDraftState(a, b);
+            return sameDraftState(a, b, true);
         }
         var labels = { title: 'Title', board_id: 'Board', is_anonymous: 'Anonymous', to: 'To', tag_ids: 'Tags', body: 'Body' };
         function display(name, state) {
@@ -1466,7 +1497,7 @@
             conflictServer = server;
             paused = true;
             revision = parseInt(server.revision, 10) || revision;
-            draftId = parseInt(server.id, 10) || draftId;
+            draftId = String(server.id);
             if (!panel || !alive || heldDraft) { return; }
             panel.hidden = false;
             var local = current(), remote = serverDraftState(server);
@@ -1523,7 +1554,7 @@
                 var latest = serverDraftState(selected);
                 applyDraftSnapshot(form, form._rbComposerAdapter || adapter, latest);
                 acceptServer(selected);
-                writeLocalDraft(localKey, current(), form._rbDraftBase);
+                writeFormDraft(form,localKey,current(),form._rbDraftBase,null,true);
                 if (form._rbDraftDidRestore) { form._rbDraftDidRestore(); }
                 paused = false; conflictServer = null; queued = false; updateDiscard(); showStatus('');
             });
@@ -1540,25 +1571,13 @@
             return request('POST', '/discard', data, keepalive);
         }
         function rememberDiscard() {
-            var source = serverDraftSource(acceptedServer);
-            // A Discard during the initial load has no row or write to name
-            // yet. Only then does the held content identify the copy to erase.
-            if (!source && !savingToken) { return; }
-            // A navigation can interrupt the acknowledgement of an autosave or
-            // the initial load. The next mount may retry only this row/revision,
-            // this exact write, or a server copy identical to the held content.
-            try { sessionStorage.setItem(discardKey, JSON.stringify({ source: source, write: savingToken })); } catch (e) {}
+            if (!discardSource && !discardWrite) { return; }
+            // A navigation can interrupt a discard or its preceding autosave.
+            // On return only the named row/revision or that exact write qualifies.
+            try { sessionStorage.setItem(discardKey, JSON.stringify({ source: discardSource, write: discardWrite })); } catch (e) {}
         }
         function forgetDiscard() {
             try { sessionStorage.removeItem(discardKey); } catch (e) {}
-        }
-        function forgetHeldContentDiscard() {
-            // Once this page saves new words, an older content-identified
-            // discard must never match an identical later save and erase it.
-            try {
-                var intent = JSON.parse(sessionStorage.getItem(discardKey));
-                if (intent && intent.state) { forgetDiscard(); }
-            } catch (e) {}
         }
         function recoveringDiscard(server) {
             try {
@@ -1580,6 +1599,7 @@
                     if (res.status === 409) { renderConflict(res.json.server); }
                     else if (res.status >= 200 && res.status < 300 && res.json.discarded === true) {
                         revision = 0; draftId = 0; acceptServer(null); showStatus('');
+                        if (form._rbDraftClearConfirmed) { form._rbDraftClearConfirmed(); }
                         forgetDiscard();
                     } else { showStatus(failure); }
                 }).catch(function () { showStatus(failure); })
@@ -1589,13 +1609,15 @@
             writing = false;
             if (discardRequested) {
                 discardRequested = false;
-                var discarded = heldDraft;
                 heldDraft = null;
-                if (acceptedServer && draftId) { sendDiscard(true); return; }
+                if (acceptedServer && draftId && (discardSource === serverDraftSource(acceptedServer)
+                    || discardWrite && discardWrite === acceptedServer.metadata?.save_token)) { sendDiscard(true); return; }
                 if (conflictServer) { renderConflict(conflictServer); }
                 else { showStatus(''); }
             }
-            if (alive && baseKnown && queued && !paused && !heldDraft) { queued = false; saveCurrent(); }
+            if (alive && baseKnown && queued && !paused && !heldDraft) {
+                queued = false; clearTimeout(timer); timer = null; saveCurrent();
+            }
             if (alive) { updateDiscard(); }
         }
         function saveWithRevision(snapshot) {
@@ -1606,40 +1628,43 @@
             data.append('revision', String(revision)); data.append('title', Object.prototype.hasOwnProperty.call(snapshot.fields, 'title') ? snapshot.fields.title : draftLabel(context));
             data.append('body', snapshot.body);
             var submission = form.querySelector('input[name="idempotency_key"]');
-            savingToken = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID()
-                : Date.now() + '-' + Math.random().toString(36).slice(2);
+            savingToken = draftWriteToken();
             data.append('metadata', JSON.stringify({ context: context, path: location.pathname, submission: submission ? submission.value : '', save_token: savingToken, state: { version: 1, fields: snapshot.fields } }));
             var previousId = draftId, previousRevision = revision, writeToken = savingToken;
+            activeSave = {token:writeToken, previous_id:String(previousId), revision:previousRevision + 1,
+                submission:submission ? submission.value : '', state:snapshot};
             writing = true;
             return request('POST', '', data).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
                 .then(function (res) {
+                    if (!alive && !discardRequested) { return; }
                     if (res.status === 409) { renderConflict(res.json.server); return; }
                     if (res.status === 422) {
                         var messages = res.json.messages || {}, first = Object.keys(messages)[0];
                         showStatus(first ? messages[first] : 'Account drafts rejected this change.'); return;
                     }
                     var row = res.json.draft;
-                    if (!alive && !discardRequested) { return; }
                     if (res.status >= 200 && res.status < 300 && validServer(row)
                         && (!previousId || String(row.id) === String(previousId)) && Number(row.revision) === previousRevision + 1
                         && row.metadata && row.metadata.save_token === writeToken && sameDraftState(snapshot, serverDraftState(row))) {
                         revision = parseInt(res.json.draft.revision, 10) || revision;
-                        draftId = parseInt(res.json.draft.id, 10) || draftId;
+                        draftId = String(res.json.draft.id);
                         acceptServer(res.json.draft);
-                        if (!discardRequested && !heldDraft) { forgetHeldContentDiscard(); }
                         var isCurrent = sameDraftState(snapshot, heldDraft || current());
                         // An acknowledgement may update its own lineage. A newer
                         // device snapshot, including one in another tab, wins.
                         var onDevice = storedDraft(localKey);
                         var deviceState = parseDraftState(onDevice.state);
-                        if (deviceState && sameDraftState(deviceState, snapshot) && onDevice.body === (snapshot.body || null)) {
-                            writeLocalDraft(localKey, snapshot, form._rbDraftBase, onDevice);
+                        if (deviceState && form._rbLastDeviceWrite && sameLocalRecords(onDevice,form._rbLastDeviceWrite)
+                            && (sameDraftState(deviceState,snapshot) || sameDraftState(deviceState,current()))) {
+                            // Later edits by this writer now have a known account
+                            // base, even though only the older snapshot was saved there.
+                            writeFormDraft(form,localKey,deviceState,form._rbDraftBase,onDevice,false);
                         }
                         showStatus('');
                         if (!isCurrent && !heldDraft) { queued = true; }
                     } else { showStatus('Account drafts unavailable.'); }
                 }).catch(function () { showStatus('Account drafts unavailable.'); })
-                .then(function () { savingToken = ''; finishWrite(); });
+                .then(function () { savingToken = ''; activeSave = null; finishWrite(); });
         }
         function saveCurrent() {
             if (paused || !baseKnown || form._rbApplyingDraft || form._rbSubmitting || !alive || (collision && collision.blocked())) { return; }
@@ -1682,14 +1707,17 @@
                 form._rbApplyingDraft = true; applyDraftFields(form, {fields:fields}); form._rbApplyingDraft = false;
             }
             var local = current();
+            if (!draftHasContent(local) && (editedSinceOpen || localAtOpen && localAtOpen.cleared)) { local.cleared = true; }
             if (!sameFormState(local, remote) && !sharedBase) { renderConflict(server); return; }
             acceptServer(server);
             // An untouched but incomplete historical row can be hydrated without
             // treating hydration as an edit or advancing its revision.
             if (form._rbDraftDidRestore) { form._rbDraftDidRestore(); }
             var records = storedDraft(localKey), onDevice = decodeLocalDraft(records);
-            if (!onDevice || sameDraftState(onDevice, local) || (localAtOpen && sameDraftState(onDevice, localAtOpen))) {
-                writeLocalDraft(localKey, local, source, records);
+            if (!onDevice || !form._rbLastDeviceWrite || sameLocalRecords(records,form._rbLastDeviceWrite)) {
+                if (!onDevice || sameDraftState(onDevice,local) || (localAtOpen && sameDraftState(onDevice,localAtOpen,true))) {
+                    writeFormDraft(form,localKey,local,source,records,false);
+                }
             }
             if (!sameDraftState(local, remote) && (editedSinceOpen || sharedBase && localAtOpen && !sameFormState(localAtOpen, remote))) { queued = true; }
             showStatus('');
@@ -1702,23 +1730,35 @@
                 return r.json();
             }).then(function (j) {
                 if (!alive && !discardRequested) { return; }
-                if (!j || !Object.hasOwn(j, 'draft') || draftUser() !== who || (j.draft !== null && !validServer(j.draft))) {
+                if (!j || !Object.hasOwn(j, 'draft') || draftUser() !== who || String(j.user_id) !== userId
+                    || j.context_key !== apiKey || (j.draft !== null && !validServer(j.draft))) {
                     throw new Error('Draft lookup returned a different context.');
                 }
                 var server = j.draft;
                 baseKnown = true;
                 revision = server ? Number(server.revision) : 0;
-                draftId = server ? Number(server.id) : 0;
+                draftId = server ? String(server.id) : 0;
                 if (collision && collision.check(server)) { return; }
                 if (!server) {
                     acceptServer(null);
+                    if (form._rbDraftClearConfirmed) { form._rbDraftClearConfirmed(); }
+                    var identity = form.querySelector('[name=idempotency_key]'), state = current();
+                    if (discussionContext(context) && identity && pendingDraftSubmits().some(function (attempt) {
+                        return attempt && !attempt.completed && attempt.user === who && attempt.context === context
+                            && attempt.submission === identity.value && sameDraftState(attempt.state,state)
+                            && attempt.fingerprint && attempt.fingerprint === snapshotFingerprint(context,state);
+                    })) {
+                        // The submitted row may already have been consumed. An
+                        // uncertain retry must not recreate it as a new revision.
+                        suspend(); showStatus(''); return;
+                    }
                     if (draftHasContent(current()) && (localAtOpen || editedSinceOpen)) {
                         queued = true;
-                        if (collision && editedSinceOpen) { writeLocalDraft(localKey, current()); }
+                        if (collision && editedSinceOpen) { writeFormDraft(form,localKey,current(),null,null,true); }
                     }
                     showStatus(''); return;
                 }
-                if (recoveringDiscard(server)) { acceptServer(server); discardRequested = true; return; }
+                if (recoveringDiscard(server)) { acceptServer(server); discardSource = serverDraftSource(server); discardRequested = true; return; }
                 if (heldDraft) {
                     if ((localAtOpen && localAtOpen.account_base === serverDraftSource(server) || nativeSource === serverDraftSource(server))
                         && sameFormState(heldDraft, serverDraftState(server))) { acceptServer(server); }
@@ -1727,14 +1767,21 @@
                 }
                 var pending = pendingDraftSubmits();
                 if (pending.some(function (item) {
-                    return item && item.user === who && item.context === context
-                        && (server.metadata && item.submission === server.metadata.submission || item.draft_source === serverDraftSource(server))
-                        && sameDraftBody(item.body, server.body) && (!item.state || sameDraftState(item.state, serverDraftState(server)))
-                        && (!discussionContext(context) || item.fingerprint && item.fingerprint === snapshotFingerprint(context, serverDraftState(server)))
-                        && completedSuccessor(item, pending);
+                    if (!item || item.user !== who || item.context !== context || !sameDraftBody(item.body, server.body)
+                        || item.state && !sameDraftState(item.state, serverDraftState(server))) { return false; }
+                    var sourceMatches = item.draft_source === serverDraftSource(server);
+                    var keyMatches = server.metadata && item.submission === server.metadata.submission;
+                    if (!discussionContext(context)) { return (sourceMatches || keyMatches) && completedSuccessor(item, pending); }
+                    // A successor's receipt says nothing about an earlier draft.
+                    // Equal words and a reused key alone cannot identify a row.
+                    if (!item.completed || !item.fingerprint || item.confirmed_fingerprint !== item.fingerprint
+                        || item.fingerprint !== snapshotFingerprint(context, serverDraftState(server))) { return false; }
+                    var write = item.pending_write;
+                    return sourceMatches || !!(keyMatches && write && write.token && write.token === server.metadata.save_token
+                        && write.revision === Number(server.revision) && (write.previous_id === '0' || write.previous_id === String(server.id)));
                 })) {
                     // Delete the exact late write before any later edits are saved.
-                    acceptServer(server); discardRequested = true; queued = draftHasContent(current()); return;
+                    acceptServer(server); discardSource = serverDraftSource(server); discardRequested = true; queued = draftHasContent(current()); return;
                 }
                 reconcile(server);
             }).catch(function () {
@@ -1786,15 +1833,22 @@
                 // Acknowledging a row does not make later edits that row's
                 // snapshot. Keep completion lineage out of content identity.
                 if (acceptedServer) { setDraftSource(form, sameDraftState(current(), serverDraftState(acceptedServer)) ? acceptedServer : null); }
+                var identity = form.querySelector('[name=idempotency_key]');
+                if (activeSave && identity && activeSave.submission === identity.value && sameDraftState(activeSave.state,current())) {
+                    return {token:activeSave.token, previous_id:activeSave.previous_id, revision:activeSave.revision};
+                }
+                return null;
             },
             suspend: suspend,
             holdDiscard: function (snapshot) {
                 heldDraft = snapshot;
+                discardSource = serverDraftSource(acceptedServer) || form._rbDraftBase || nativeSource || '';
+                discardWrite = savingToken;
                 suspend();
                 if (panel) { panel.hidden = true; }
             },
             undoDiscard: function (snapshot) {
-                heldDraft = null;
+                heldDraft = null; discardSource = ''; discardWrite = '';
                 if (conflictServer) { renderConflict(conflictServer); }
                 else if (panel) { panel.hidden = panel.textContent === ''; }
                 if (!acceptedServer || !sameFormState(snapshot, serverDraftState(acceptedServer))) { scheduleSave(); }
@@ -1803,7 +1857,7 @@
                 discardRequested = true;
                 rememberDiscard();
                 if (!writing && !loading) { finishWrite(); }
-                else if (departing && acceptedServer) {
+                else if (departing && acceptedServer && discardSource === serverDraftSource(acceptedServer)) {
                     // An in-flight save can advance the revision before this
                     // document goes away. Only the known version may be erased.
                     requestDiscard(acceptedServer.id, acceptedServer.revision, true).catch(function () {});
@@ -1838,10 +1892,22 @@
         }
         return false;
     }
-    function rememberPendingDraftSubmit(key, context, submission, body, content, state, source) {
+    function rememberPendingDraftSubmit(form, key, context, submission, body, content, state, source, pendingWrite) {
         var who = draftUser();
-        var items = pendingDraftSubmits().filter(function (item) { return item && !(item.user === who && item.context === context && item.submission === submission); });
-        items.push({ key: key, context: context, user: who, submission: submission, body: body, content: content, state: state, fingerprint:snapshotFingerprint(context, state), draft_source: source || '', at: Date.now() });
+        var items = pendingDraftSubmits();
+        var previous = items.find(function (item) { return item && item.user === who && item.context === context && item.submission === submission; });
+        var fingerprint = snapshotFingerprint(context, state), local = form._rbLastDeviceWrite && decodeLocalDraft(form._rbLastDeviceWrite);
+        var deviceWrite = local && local.version === 1 && sameDraftState(state, local) ? local.device_write : null;
+        if (previous && fingerprint && fingerprint === previous.fingerprint) {
+            // A retry reuses the first attempt's draft lineage. A recreated row
+            // or identical text written later in another tab is a separate draft.
+            source = previous.draft_source; pendingWrite = previous.pending_write; deviceWrite = previous.device_write;
+            var sourceInput = form.querySelector('[name=draft_source]');
+            if (sourceInput) { sourceInput.value = source || ''; }
+        }
+        items = items.filter(function (item) { return item && item !== previous; });
+        items.push({ key:key, context:context, user:who, submission:submission, body:body, content:content, state:state,
+            fingerprint:fingerprint, draft_source:source || '', pending_write:pendingWrite, device_write:deviceWrite, at:Date.now() });
         writePendingDraftSubmits(items.slice(-20));
     }
     function clearCompletedDraftSubmits() {
@@ -1864,7 +1930,8 @@
             try {
                 if (item.key !== draftKeyFor(currentUser, item.context)) { return; }
                 var records = storedDraft(item.key), storedState = parseDraftState(records.state);
-                if (discussion && (!storedState || snapshotFingerprint(item.context, storedState) !== receipt.fingerprint)) { return; }
+                if (discussion && (!storedState || !item.device_write || item.device_write !== storedState.device_write
+                    || snapshotFingerprint(item.context, storedState) !== receipt.fingerprint)) { return; }
                 if (storedState && (!item.state || !sameDraftState(storedState, item.state))) { return; }
                 if (sameDraftBody(records.body, item.body)) { removeLocalDraft(item.key, records); }
             } catch (e) {}
@@ -1885,10 +1952,9 @@
                 var context = key.slice(key.indexOf(anonPrefix) === 0 ? anonPrefix.length : statePrefix.length);
                 key = draftKeyFor('anon', context);
                 var target = draftKeyFor(who, context);
-                if (!readLocalDraft(target)) {
-                    var anonymous = readLocalDraft(key);
-                    if (anonymous && !writeLocalDraft(target, anonymous)) { continue; }
-                }
+                var targetCopy = readLocalDraft(target), anonymous = readLocalDraft(key);
+                if (!anonymous) { continue; }
+                if (targetCopy ? !sameDraftState(targetCopy, anonymous) : !writeLocalDraft(target, anonymous)) { continue; }
                 removeLocalDraft(key);
             }
         } catch (e) {}
@@ -1904,6 +1970,19 @@
         var fieldset = form.closest('[data-compose-draft-gate]');
         var labels = {};
         try { labels = JSON.parse(form.dataset.composeEligibleBoards || '{}'); } catch (e) {}
+        var lookedUp = new Set();
+        function lookupBoard(id) {
+            if (labels[id] || lookedUp.has(id) || !/^[1-9]\d{0,18}$/.test(id)) { return; }
+            lookedUp.add(id);
+            composerFetch(form, '/compose?draft_destination=' + encodeURIComponent(id), {
+                credentials:'same-origin', headers:{Accept:'application/json'}
+            }).then(function (r) { return r.ok ? r.json() : null; }).then(function (answer) {
+                if (!form._rbComposerDestroyed && answer && String(answer.user_id) === document.body.dataset.userId
+                    && answer.board && String(answer.board.id) === id && typeof answer.board.name === 'string' && answer.board.name) {
+                    labels[id] = answer.board.name; draw();
+                }
+            }).catch(function () {});
+        }
         var server = null, accountKnown = !serverDraftsEnabled(), busy = false;
         var localRecords = null, local = null, undo = null, undoTimer = null, note = '';
         function foreign(state) { return draftHasContent(state) && state.fields.board_id !== board; }
@@ -1938,9 +2017,10 @@
                 slot.appendChild(textNode('strong', 'Review your unfinished topic before starting here.'));
                 function describe(state, origin, href) {
                     var id = state.fields.board_id;
+                    if (id) { lookupBoard(id); }
                     var label = id && labels[id] ? '#' + labels[id] : id ? 'an unavailable board' : 'a board that was not saved';
                     var description = origin + ' draft for ' + label + '.';
-                    if (state.fields.title) { description += ' ' + state.fields.title; }
+                    if (id && labels[id] && state.fields.title) { description += ' ' + state.fields.title; }
                     slot.appendChild(textNode('p', description));
                     if (!id || labels[id]) { actions.appendChild(link('Resume ' + origin.toLowerCase() + ' draft', href)); }
                 }
@@ -2036,13 +2116,25 @@
         }
     }
     function wireDrafts(form, adapter) {
+        // Messages can render a page and a closed dialog for the same action.
+        // A hidden dialog must never hydrate or publish over the active writer.
+        var closedDialog = form.closest('[data-dm-compose][hidden]');
+        if (closedDialog) {
+            var watch = new MutationObserver(function () {
+                if (closedDialog.hidden || form._rbComposerDestroyed) { return; }
+                watch.disconnect(); wireDrafts(form, adapter);
+            });
+            watch.observe(closedDialog, {attributes:true, attributeFilter:['hidden']});
+            addCleanup(form, function () { watch.disconnect(); });
+            return;
+        }
         var ta = adapter.ta;
         var who = draftUser();
         var context = draftContext(form);
-        rememberHistorySubmission(form, context, true);
+        var historyAttempt = rememberHistorySubmission(form, context, true);
         migrateAnonDrafts(who);
         var key = draftKeyFor(who, context);
-        var saved = readLocalDraft(key);
+        var openingRecords = storedDraft(key), saved = decodeLocalDraft(openingRecords);
         var collision = fixedDraftGate(form, key, function () {
             var available = readLocalDraft(key);
             if (available && available.fields.board_id === form.dataset.composeFixedBoard && !draftHasContent(currentState())) {
@@ -2055,13 +2147,16 @@
         if (collision) { collision.checkLocal(); }
         var hydrationPending = !!adapter.whenReady && !adapter.isReady();
         if (hydrationPending) {
-            adapter.whenReady().finally(function () { hydrationPending = false; if (!form._rbComposerDestroyed) { updateDiscard(); } });
+            function hydrated() { hydrationPending = false; if (!form._rbComposerDestroyed) { updateDiscard(); } }
+            adapter.whenReady().then(hydrated, hydrated);
         }
         var earlyEdit = form._rbEditedBeforeEnhance || form._rbEarlyDraftEdits && Object.keys(form._rbEarlyDraftEdits).length > 0;
         // An explicit server Resume must still offer a divergent browser copy,
         // while a 422 re-render keeps its authoritative rejected input intact.
-        var restoredLocal = saved && !(collision && collision.blocked()) && !form.closest('[data-compose-rejected]') && (!adapter.getMarkdown() || earlyEdit || new URLSearchParams(location.search).has('draft'));
+        var restoredLocal = saved && !(collision && collision.blocked()) && !form.closest('[data-compose-rejected]')
+            && (!adapter.getMarkdown() || earlyEdit || matchesPendingLocal(context, historyAttempt, saved) || new URLSearchParams(location.search).has('draft'));
         if (restoredLocal) {
+            form._rbLastDeviceWrite = openingRecords;
             var restore = saved;
             if (context === '/threads' && !('board_id' in saved.fields)) { restore = {body:saved.body, fields:Object.assign({board_id:''}, saved.fields)}; }
             applyDraftSnapshot(form, adapter, restore, true);
@@ -2072,13 +2167,15 @@
         var attempts = pendingDraftSubmits().filter(function (item) { return item && item.user === who && item.context === context; });
         var latest = attempts[attempts.length - 1];
         if (restoredLocal && latest && !completedSuccessor(latest, attempts)
+            && (!discussionContext(context) || !latest.device_write || latest.device_write === saved.device_write)
             && (latest.state && saved.version === 1 ? sameDraftState(saved, latest.state) : !latest.state && sameDraftBody(saved.body, latest.body))) {
             var identity = form.querySelector('input[name="idempotency_key"]');
             if (identity) { identity.value = latest.submission; rememberHistorySubmission(form, context, false); }
         }
         var lastState = draftSnapshot(form, adapter.getMarkdown());
+        var explicitlyCleared = !!(saved && saved.cleared);
         form._rbDraftBase = saved && saved.account_base || '';
-        if (earlyEdit && !(collision && collision.blocked()) && !(collision && serverDraftsEnabled())) { writeLocalDraft(key, lastState, form._rbDraftBase); }
+        if (earlyEdit && !(collision && collision.blocked()) && !(collision && serverDraftsEnabled())) { writeFormDraft(form,key,lastState,form._rbDraftBase,null,true); }
         var status = shellPart(form, '[data-composer-draft-slot]');
         var message = shellPart(form, '[data-composer-draft-message]');
         var discardSlot = shellPart(form, '[data-composer-discard-slot]');
@@ -2086,7 +2183,11 @@
         var undo = undoSlot && undoSlot.querySelector('button');
         var pendingDiscard = null;
         var recovery = null, copyFeedback = null;
-        function currentState() { return draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()); }
+        function currentState() {
+            var snapshot = draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown());
+            if (explicitlyCleared && !draftHasContent(snapshot)) { snapshot.cleared = true; }
+            return snapshot;
+        }
         function updateDiscard() {
             if (form._rbComposerDestroyed) { return; }
             var snapshot = currentState();
@@ -2094,7 +2195,7 @@
             var state = 'empty';
             if (pendingDiscard) { state = 'discarded'; }
             else if (hydrationPending || serverDrafts && serverDrafts.checking()) { state = 'checking'; }
-            else if (!blocked && draftHasContent(snapshot)) {
+            else if (!blocked && (draftHasContent(snapshot) || snapshot.cleared)) {
                 state = serverDrafts && serverDrafts.confirms(snapshot) ? 'account' : localConfirms(key, snapshot) ? 'device' : 'unsaved';
             }
             setDraftAssurance(form, state);
@@ -2109,7 +2210,7 @@
                 button.textContent = label; button.addEventListener('click', handler); recovery.append(' ', button);
             }
             action('Retry', function () {
-                if (!(collision && (collision.blocked() || serverDrafts && !serverDrafts.known()))) { writeLocalDraft(key, currentState(), form._rbDraftBase); }
+                if (!(collision && (collision.blocked() || serverDrafts && !serverDrafts.known()))) { writeFormDraft(form,key,currentState(),form._rbDraftBase,null,true); }
                 if (serverDrafts) { serverDrafts.retry(); } updateDiscard();
             });
             action('Copy text', function () {
@@ -2162,6 +2263,12 @@
             if (restoreFocus) { (form._rbComposerAdapter || adapter).focus(); }
         }
         form._rbDraftDidRestore = function () { lastState = draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()); };
+        form._rbDraftClearConfirmed = function () {
+            if (!explicitlyCleared || draftHasContent(currentState())) { return; }
+            var records = storedDraft(key), local = parseDraftState(records.state);
+            if (local && local.cleared && sameDraftState(currentState(), local)) { removeLocalDraft(key, records); }
+            explicitlyCleared = false;
+        };
         var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, saved, updateDiscard, collision) : null;
         listenWithCleanup(form, window, 'storage', function (event) {
             if (event.storageArea !== localStorage || (event.key !== null && event.key !== key && event.key !== draftStateKey(key))) { return; }
@@ -2201,7 +2308,7 @@
                 applyDraftSnapshot(form, active, pending.snapshot);
                 // Milkdown updates the textarea before it replaces its document.
                 lastState = draftSnapshot(form, ta.value);
-                if (!readLocalDraft(key)) { writeLocalDraft(key, lastState, form._rbDraftBase); }
+                if (!readLocalDraft(key)) { writeFormDraft(form,key,lastState,form._rbDraftBase,null,true); }
                 if (serverDrafts) { serverDrafts.undoDiscard(lastState); }
                 updateDiscard();
                 requestAnimationFrame(function () {
@@ -2234,10 +2341,12 @@
             var snapshot = draftSnapshot(form, markdown);
             if (sameDraftState(snapshot, lastState)) { return; }
             commitDiscard(false);
+            explicitlyCleared = !draftHasContent(snapshot);
+            if (explicitlyCleared) { snapshot.cleared = true; }
             lastState = snapshot;
             form._rbCompletedDraftClear = false;
             if (collision) { collision.edit(); }
-            if (!(collision && serverDrafts && !serverDrafts.known())) { writeLocalDraft(key, snapshot, form._rbDraftBase); }
+            if (!(collision && serverDrafts && !serverDrafts.known())) { writeFormDraft(form,key,snapshot,form._rbDraftBase,null,true); }
             if (serverDrafts) { serverDrafts.input(); }
             updateDiscard();
         }
@@ -2263,7 +2372,8 @@
             pending.forEach(function (item) {
                 if (item && !item.completed && item.user === who && item.context === context && input
                     && item.submission === input.value && item.content
-                    && item.content !== submissionContent(form, active.getMarkdown())) {
+                    && (item.fingerprint ? item.fingerprint !== snapshotFingerprint(context, currentState())
+                        : item.content !== submissionContent(form, active.getMarkdown()))) {
                     stampIdempotency(form, true);
                     item.superseded_by = input.value;
                     changed = true;
@@ -2292,7 +2402,7 @@
         }
         form._rbDraftController = { canLeave: function () {
             var snapshot = currentState();
-            return !!pendingDiscard || !draftHasContent(snapshot) || localConfirms(key, snapshot) || !!(serverDrafts && serverDrafts.confirms(snapshot));
+            return !!pendingDiscard || !draftHasContent(snapshot) && !snapshot.cleared || localConfirms(key, snapshot) || !!(serverDrafts && serverDrafts.confirms(snapshot));
         }, restore: function () {
             var input = form.querySelector('input[name="idempotency_key"]');
             pendingDraftSubmits().forEach(function (item) {
@@ -2302,6 +2412,8 @@
                     && (!item.fingerprint || item.confirmed_fingerprint !== item.fingerprint)) { return; }
                 var matches = item.state ? sameDraftState(draftSnapshot(form, active.getMarkdown()), item.state)
                     : sameDraftBody(active.getMarkdown(), item.body) || sameDraftBody(ta.value, item.body);
+                var displayed = form._rbLastDeviceWrite && decodeLocalDraft(form._rbLastDeviceWrite);
+                if (discussionContext(context) && displayed && displayed.device_write && displayed.device_write !== item.device_write) { matches = false; }
                 if (matches && (!discussionContext(context) || item.confirmed_fingerprint === snapshotFingerprint(context, currentState()))) {
                     form._rbRestoringCompletedDraft = true;
                     form._rbCompletedDraftClear = true;
@@ -2320,15 +2432,16 @@
             if (event.submitter && event.submitter.getAttribute('formaction') === '/compose/switch-board') { return; }
             if (collision && collision.blocked()) { event.preventDefault(); return; }
             commitDiscard(false);
-            if (serverDrafts) { serverDrafts.prepareSubmission(); serverDrafts.suspend(); }
             rotateEvictedSubmission();
             rotateEditedSubmission();
+            var pendingWrite = serverDrafts ? serverDrafts.prepareSubmission() : null;
+            if (serverDrafts) { serverDrafts.suspend(); }
             var active = form._rbComposerAdapter || adapter;
             var input = form.querySelector('input[name="idempotency_key"]');
             form._rbLastSubmittedToken = input ? input.value : '';
             // Only a matching server receipt may clear this exact submitted body.
             var source = form.querySelector('input[name="draft_source"]');
-            rememberPendingDraftSubmit(key, context, input ? input.value : '', active.getMarkdown(), submissionContent(form, active.getMarkdown()), draftSnapshot(form, active.getMarkdown()), source ? source.value : '');
+            rememberPendingDraftSubmit(form, key, context, input ? input.value : '', active.getMarkdown(), submissionContent(form, active.getMarkdown()), draftSnapshot(form, active.getMarkdown()), source ? source.value : '', pendingWrite);
             updateDiscard();
         });
     }
@@ -3060,7 +3173,6 @@
     function wireSuggestionSheet(form, menu, dismiss) {
         var phone = typeof window.matchMedia === 'function'
             ? window.matchMedia('(max-width: 640px)') : null;
-        var modal = form.closest('details.composer-details');
         var supported = typeof menu.showPopover === 'function' && typeof menu.hidePopover === 'function';
         function setTopLayer(on) {
             if (!supported) { return; }
@@ -3083,17 +3195,12 @@
             }
         }
         function sync() {
-            setTopLayer(!menu.hidden && !form._rbComposerDestroyed);
+            setTopLayer(!menu.hidden && !form._rbComposerDestroyed && (discussionForm(form) || (phone && phone.matches)));
         }
         if (supported && phone) { listenWithCleanup(form, phone, 'change', sync); }
-        if (modal) {
-            listenWithCleanup(form, modal, 'toggle', function () {
-                if (!modal.open) { dismiss(); }
-            });
-        }
         return {
             open: function () {
-                if (form._rbComposerDestroyed || (modal && !modal.open)) { dismiss(); return false; }
+                if (form._rbComposerDestroyed) { dismiss(); return false; }
                 menu.hidden = false;
                 sync();
                 return true;
@@ -3441,15 +3548,19 @@
         var ta = adapter.ta, box = form.querySelector('.composer-box');
         if (!box) { return; }
         var id = ++suggestionSeq;
-        var current = null, dismissed = '', accepting = false;
+        var current = null, dismissed = '', accepting = false, announcementTimer;
         var config, configError = false;
         var known = new Set(), syncMirror = wireMentionMirror(form, ta, known);
         var announce = document.createElement('span');
         announce.className = 'sr-only';
         announce.setAttribute('role', 'status');
         box.appendChild(announce);
-        function say(message) {
-            if (announce.textContent !== message) { announce.textContent = message; }
+        function say(message, pending) {
+            clearTimeout(announcementTimer);
+            function update() { if (announce.textContent !== message) { announce.textContent = message; } }
+            // A quick sequence of queries needs one result announcement, while
+            // a slow provider should still announce that it is loading.
+            if (pending) { announcementTimer = setTimeout(update, 250); } else { update(); }
         }
         function surface(name, label) {
             var menu = document.createElement('div');
@@ -3457,6 +3568,9 @@
             menu.className = 'composer-' + name + '-menu composer-suggestion-popover';
             menu.setAttribute('role', 'listbox');
             menu.setAttribute('aria-label', label);
+            // A standalone scrollable region also has a direct keyboard focus
+            // target. The editor still owns ordinary arrow, acceptance and Tab.
+            menu.tabIndex = 0;
             menu.hidden = true;
             box.appendChild(menu);
             return { menu: menu, sheet: wireSuggestionSheet(form, menu, dismiss) };
@@ -3466,7 +3580,7 @@
         function candidate() {
             var control = textbox();
             if (!form.isConnected || form._rbComposerDestroyed || form._rbComposing || form.hasAttribute('data-composer-dialog')
-                || document.activeElement !== control) { return null; }
+                || (document.activeElement !== control && !(current && current.surface.menu.contains(document.activeElement)))) { return null; }
             var state = currentReferenceState(adapter, ta);
             if (state && state.trigger === ':' && state.query.length < 2) { state = null; }
             if (!state && config !== null) {
@@ -3477,7 +3591,7 @@
             var key = JSON.stringify([adapter.isSourceMode(), state.trigger, state.raw || state.query, state.start, state.end]);
             return { key: key, state: state, control: control };
         }
-        function clear() {
+        function clear(replacing) {
             if (!current) { return; }
             var ticket = current;
             current = null;
@@ -3487,7 +3601,8 @@
                 ticket.control.removeAttribute(name);
             });
             form.removeAttribute('data-composer-suggesting');
-            say('');
+            clearTimeout(announcementTimer);
+            if (!replacing) { say(''); }
         }
         function dismiss() {
             dismissed = current ? current.key : '';
@@ -3560,7 +3675,7 @@
                 option(ticket, 'composer-reference-option', 'Retry', retry);
                 highlight(ticket, 0);
             }
-            say(text);
+            say(text, /…$/.test(text));
             position();
         }
         function ready(ticket) {
@@ -3691,7 +3806,7 @@
             if (!next) { dismissed = ''; clear(); return; }
             if (dismissed === next.key || (current && current.key === next.key && current.control === next.control)) { return; }
             dismissed = '';
-            clear();
+            clear(true);
             var ticket = next;
             var slash = ticket.state.trigger === '/';
             ticket.surface = slash ? commands : references;
@@ -3719,7 +3834,8 @@
             });
         }
         function keydown(event) {
-            if (event.isComposing || event.keyCode === 229 || form._rbComposing || event.target !== textbox()) { return; }
+            var fromList = current && current.surface.menu.contains(event.target);
+            if (event.isComposing || event.keyCode === 229 || form._rbComposing || (event.target !== textbox() && !fromList)) { return; }
             if (!current && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
                 dismissed = '';
                 refresh();
@@ -3736,7 +3852,14 @@
                 case 'ArrowUp': highlight(ticket, ticket.index - 1); break;
                 case 'Home': if (ticket.surface !== commands) { return; } highlight(ticket, 0); break;
                 case 'End': if (ticket.surface !== commands) { return; } highlight(ticket, ticket.options.length - 1); break;
-                case 'Escape': dismiss(); break;
+                case 'PageUp': case 'PageDown': {
+                    var row = ticket.options[ticket.index];
+                    if (!row) { return; }
+                    var rows = Math.max(1, Math.floor(ticket.surface.menu.clientHeight / Math.max(1, row.offsetHeight)));
+                    highlight(ticket, Math.max(0, Math.min(ticket.options.length - 1, ticket.index + (event.key === 'PageUp' ? -rows : rows))));
+                    break;
+                }
+                case 'Escape': dismiss(); if (fromList) { adapter.focus(); } break;
                 case 'Enter': case 'Tab':
                     if (ticket.index >= 0) { ticket.options[ticket.index].click(); }
                     break;
@@ -3758,7 +3881,8 @@
         listenWithCleanup(form, form, 'retroboards:composer-statechange', refresh);
         listenWithCleanup(form, form, 'retroboards:composer-modechange', function () { clear(); dismissed = ''; });
         listenWithCleanup(form, form, 'focusout', function (event) {
-            if (current && event.target === current.control) { dismiss(); }
+            if (current && (event.target === current.control || current.surface.menu.contains(event.target))
+                && event.relatedTarget !== current.control && !current.surface.menu.contains(event.relatedTarget)) { dismiss(); }
         });
         listenWithCleanup(form, form, 'compositionstart', function () { form._rbComposing = true; dismiss(); });
         listenWithCleanup(form, form, 'compositionend', function () { form._rbComposing = false; refresh(); });
@@ -3843,8 +3967,6 @@
         var actionSlot = shellPart(form, '[data-composer-actions-start-slot]');
         var box = shellPart(form, '.composer-box');
         if (!actionSlot || !box) { return; }
-        var modal = form.closest('details.composer-details');
-
         var id = ++emojiPickerSeq;
         var grouped = form._rbInsertTools;
         var trigger = grouped ? grouped.add('emoji', 'Emoji', openDialog) : document.createElement('button');
@@ -3944,13 +4066,15 @@
             var normalized = normalizeEmojiItem(item);
             if (!normalized || !rememberedSelection) { closeDialog('editor'); return; }
             var active = activeAdapter();
+            // Release modal focus containment before the native editing transaction.
+            closeDialog();
             if (active && typeof active.replaceRememberedSelection === 'function') {
                 active.replaceRememberedSelection(rememberedSelection, normalized.markdown);
             } else if (active && typeof active.insertMarkdown === 'function') {
                 active.insertMarkdown(normalized.markdown);
             }
             rememberEmoji(normalized);
-            closeDialog('editor');
+            active.focus();
         }
         function moveCell(cell, key) {
             var grid = cell.closest('[role="grid"]');
@@ -4206,11 +4330,6 @@
             event.stopImmediatePropagation();
             closeDialog('trigger');
         }, true);
-        if (modal) {
-            listenWithCleanup(form, modal, 'toggle', function () {
-                if (!modal.open && !dialog.hidden) { closeDialog(); }
-            });
-        }
         addCleanup(form, function () {
             requestSeq++;
             if (searchTimer !== null) {
@@ -4223,21 +4342,14 @@
     }
 
     // ---- Context-aware Enter-to-send + block continuation (P3-01) ---------
-    function textareaInlineCodeOpen(ta) {
-        var pos = ta.selectionStart || 0;
-        var lineStart = ta.value.lastIndexOf('\n', pos - 1) + 1;
-        var before = ta.value.slice(lineStart, pos);
-        if (/^\s*```/.test(before)) { return false; }
-        var unescaped = before.replace(/\\./g, '');
-        return ((unescaped.match(/`/g) || []).length % 2) === 1;
-    }
     function textareaEnterShouldSubmit(ta) {
         var line = currentLine(ta);
-        if (/^\s*(?:[-*+]|\d+[.)])\s/.test(line)) { return false; }
-        if (/^\s*>\s?/.test(line)) { return false; }
-        if (inFence(ta)) { return false; }
-        if (textareaInlineCodeOpen(ta)) { return false; }
-        return true;
+        if (/^\s*(?:[-*+]|\d+[.)])\s/.test(line) || /^\s*>\s?/.test(line)) { return false; }
+        return !sourceCodeAtCaret(ta);
+    }
+    function sourceCodeAtCaret(ta) {
+        var pos = ta.selectionStart;
+        return referenceCodeRanges(ta).some(function (range) { return pos >= range[0] && pos < range[1]; });
     }
 
     // Continue or end a Markdown list when Enter is pressed inside one. Returns
@@ -4350,7 +4462,7 @@
                 try { shouldSubmit = !!active.enterShouldSubmit(); } catch (error) { shouldSubmit = true; }
             }
             if (!shouldSubmit) {
-                if (target === ta && prefs.smartLists && continueEditorialBlock(ta)) { e.preventDefault(); }
+                if (target === ta && prefs.smartLists && !sourceCodeAtCaret(ta) && continueEditorialBlock(ta)) { e.preventDefault(); }
                 return;
             }
             e.preventDefault();
@@ -4394,7 +4506,8 @@
             return null;
         }
         function canSubmit(report) {
-            if (form._rbSubmitting || form._rbComposing || form.hasAttribute('data-composer-dialog')) { return false; }
+            if (form._rbSubmitting || form._rbComposing || form.hasAttribute('data-composer-dialog')
+                || (form._rbSuggestions && form._rbSuggestions.isOpen())) { return false; }
             var issue = problem();
             if (report && issue) {
                 if (status) { status.textContent = issue.message; }
@@ -4551,6 +4664,7 @@
         var fromEditor = false;
         var mark = null;
         var opened = false;
+        var captured = false;
         function adapter() { return form._rbComposerAdapter || form._rbComposerFallbackAdapter; }
         function textbox() {
             var editor = adapter();
@@ -4558,6 +4672,7 @@
         }
         function capture() {
             if (disclosure.open) { return; }
+            captured = true;
             fromEditor = textbox() === document.activeElement || textbox().contains(document.activeElement);
             var editor = adapter();
             mark = editor && editor.rememberSelection();
@@ -4577,12 +4692,14 @@
             });
         }
         listenWithCleanup(form, toggle, 'pointerdown', capture);
+        listenWithCleanup(form, toggle, 'click', function () { if (!captured) { capture(); } });
         listenWithCleanup(form, toggle, 'keydown', function (event) {
             if (event.key === 'Enter' || event.key === ' ') { capture(); }
         });
         listenWithCleanup(form, disclosure, 'toggle', function () {
             if (form._rbComposerDestroyed || disclosure.open === opened) { return; }
             opened = disclosure.open;
+            captured = false;
             if (opened) {
                 engage(false);
                 // The expanded writing view occupies the visible page. Exclude
@@ -4638,7 +4755,9 @@
 
         wireReplyPresentation(form, expand);
 
+        var foldedByMember = false;
         function minimizeDock() {
+            foldedByMember = true;
             if (!isExpanded()) { return; }
             // Leaving the caret in a clipped one-line dock keeps the soft
             // keyboard up over a composer the member just put away.
@@ -4657,10 +4776,21 @@
             if (isExpanded() && composerIsEmpty(form)) { form.classList.remove('is-expanded'); }
         }
 
-        listenWithCleanup(form, form, 'focusin', function () { expand(false); });
-        listenWithCleanup(form, form, 'input', function () { expand(false); });
+        var tappedPrompt = false;
+        listenWithCleanup(form, form, 'pointerdown', function (event) {
+            tappedPrompt = !isExpanded() && !event.target.closest('button, a, input, select, summary');
+        });
+        listenWithCleanup(form, form, 'focusin', function () { foldedByMember = false; expand(false); });
+        listenWithCleanup(form, form, 'input', function (event) {
+            // A delayed canonical sync belongs to the editor that was just
+            // minimized. Only a new writing interaction should reopen it.
+            if (!foldedByMember || event.isTrusted || form.contains(document.activeElement)) { expand(false); }
+        });
         listenWithCleanup(form, form, 'click', function (event) {
-            if (isExpanded()) { return; }
+            var prompt = tappedPrompt;
+            tappedPrompt = false;
+            var emptyChrome = event.target.matches('.composer-box, .composer-format-slot, .composer-input-wrap');
+            if (isExpanded() && !prompt && !emptyChrome) { return; }
             // Two controls must never read as "open the dock": the send button
             // submits the draft already in it, and the minimize button has just
             // folded it — this listener runs after the button's own handler, so
@@ -4868,12 +4998,12 @@
         if (draftsEnabled() && !form.hasAttribute('data-no-draft')) {
             var context = draftContext(form);
             var pending = rememberHistorySubmission(form, context, true);
-            var saved = storageRead(draftKeyFor(draftUser(), context));
+            var saved = readLocalDraft(draftKeyFor(draftUser(), context));
             // Back may restore an older native textarea before the lazy editor
             // loads. Initialize from the matching unconfirmed submission, but
             // never replace a newer local draft or typing during the import.
-            if (pending && !pending.completed && !form.hasAttribute('data-compose-fixed-board') && !form._rbEditedBeforeEnhance && sameDraftBody(saved, pending.body)) {
-                ta.value = saved;
+            if (matchesPendingLocal(context, pending, saved) && !form.hasAttribute('data-compose-fixed-board') && !form._rbEditedBeforeEnhance) {
+                ta.value = saved.body;
             }
         }
         var adapter = new TextareaComposerAdapter(form, ta);

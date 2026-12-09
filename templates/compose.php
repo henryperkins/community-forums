@@ -54,10 +54,10 @@ $composeWrapper = function () use (
     ?>
     <label class="field compose-title-field">
         <span class="compose-title-label-row">
-            <span>Title</span>
+            <span id="compose-title-label">Title</span>
             <span class="compose-title-count muted" data-compose-title-count hidden></span>
         </span>
-        <input type="text" name="title" class="input input-engraved compose-title-input" data-compose-title
+        <input type="text" name="title" class="input input-engraved compose-title-input" data-compose-title aria-labelledby="compose-title-label"
                data-title-max="<?= $composeTitleMax ?>" minlength="3" value="<?= $e($old['title'] ?? '') ?>"
                placeholder="What would you like to discuss?"<?= field_attrs($errors, 'title') ?> required>
     </label>

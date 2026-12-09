@@ -1,18 +1,11 @@
 # RetroBoards — Composer (Unified Input) Design
 
-**Status:** v0.16 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-07
+**Status:** v0.17 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-09
 **Companion to [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md), [ADMIN.md](ADMIN.md), [USER.md](USER.md).** This doc owns **the composer** — the single text-input component used to write content. Same conventions (P0/P1/P2; PHP/MySQL, server-rendered + progressive enhancement).
 
 ## Scope
 
-One component, four mounts. The composer has three primary contexts, plus **Edit**, which remounts the same shell over an existing post/message (§9.6) — and **all four expose an identical feature surface** (`composer_shell.php` ships mount types `reply` / `new_thread` / `dm` / `edit`):
-
-1. **New Thread** — start a topic in a board.
-2. **Reply** — post in an existing thread.
-3. **Message User** — write a direct message.
-4. **Edit** — amend an existing post or message in place.
-
-Everything the input can do — formatting, shortcuts, mentions, media, drafts, validation — is **the same in all four**. The only differences are the thin wrapper around the input (a title field for New Thread, a recipient for DM) and a few context-scoped limits. This doc specifies the input itself, exhaustively, and defines that unified contract (§15).
+The shared Markdown editor has four mounts. Members create a topic at `/compose`, write replies and quotes in the topic, write direct messages in Messages, and correct their own posts at the post. Each mount supplies its destination, permitted tools, limits and primary action.
 
 > **Editing model decision:** **WYSIWYG over canonical Markdown** — the enhanced surface is Milkdown, mounted only when `rich_composer` and `wysiwyg_composer` are both enabled. The server-rendered `<textarea>` remains the submit source, source-mode editor, and no-JS/kill-switch fallback. This implements the Markdown decision in DECISIONS §3 #2 and is recorded in ADR 0013.
 
@@ -41,21 +34,21 @@ Everything the input can do — formatting, shortcuts, mentions, media, drafts, 
 
 ## 1. Overview & Principles
 
-The composer is the most-used surface in the product — every thread, reply, and DM passes through it. Getting it right (and identical everywhere) means one mental model for users and one code path for us.
+The composer is the most-used surface in the product — every thread, reply, and DM passes through it. Each writing surface uses the same Markdown and shared input controls. Its form identifies the destination and the action that publishes it.
 
 **Principles**
 
 1. **One surface, learned once.** Whatever you can do in a reply, you can do when starting a thread or DMing someone. No "this box is different."
 2. **Rich for the eye, Markdown for the record.** Formatting appears live as you type; what's stored is portable Markdown (PRODUCT_DESIGN.md §9.5 render/sanitise pipeline).
 3. **Fast for keyboards, discoverable for mice.** Every action has a shortcut *and* a visible control; the toolbar shows active state.
-4. **Never lose work.** Drafts autosave continuously and survive reloads, navigation, and crashes. Clear a submitted local draft only after a session-bound server completion confirms its submission identity and its saved content still matches. An unrelated page load is not confirmation. History restore makes Send usable again; unchanged retries retain their identity, while editing an unconfirmed attempt starts a new identity (ADR 0050).
+4. **Describe the recoverable copy.** The editor reports which store has confirmed the current draft. An ordinary correction lives in its tab until the member saves. A completed discussion write clears only the submitted snapshot whose fingerprint matches its receipt.
 5. **Safe by construction.** Stored Markdown is rendered through an allowlist sanitiser; no raw HTML or scripts; new-user and per-board limits curb spam.
 6. **Resilient / progressively enhanced.** Without JS it degrades to a plain `<textarea>` that accepts Markdown and renders server-side; with JS it upgrades to the rich surface.
 7. **Accessible.** Fully keyboard-operable, screen-reader labelled, motion-respecting.
 
 ## 2. The Composer Contexts (one component, four mounts)
 
-A single `Composer` component is mounted with a small **context config**; the input and its entire feature set are identical. Only the wrapper and a few limits vary.
+Each form mounts the shared composer with a context, a target, a submission action and its supported tools. Discussion, direct messages and wiki edits retain their own recovery and submission rules.
 
 | Aspect | New Thread | Reply | Message User (DM) |
 |---|---|---|---|
@@ -67,7 +60,9 @@ A single `Composer` component is mounted with a small **context config**; the in
 | Who can use it | Members (board `post_min_role`); guests see join-bar | Members who can reply. Guests see “Log in to reply” after the posts on writable topics | Members; gated by recipient's "Allow DMs" + block list (USER.md §4.7) |
 | Context-scoped limits | Title required; board-level image/limit settings | Locked thread disables it | DM length cap; no thread-only affordances |
 
-Everything in §3–§13 applies to **all four** unless a row above says otherwise. The fourth mount, **Edit**, is the same shell remounted over an existing post/message (§9.6): submit label "Save changes", no wrapper additions, same feature surface.
+Board actions, including the mobile action and the legacy `#new-topic` target, link to the dedicated topic page. The board entry fixes its destination and carries the return path through sign-in and validation. The global page supports board selection and slug preselection. Its rail and **Update board** submit the existing fields on a native board change. A cross-board draft offers resume, return and revision-matched discard. A draft without a destination needs a board choice.
+
+A topic and its Inbox preview each mount a reply with the thread action. **Expand** and **Back to topic** change the presentation of the same editor. Quote inserts the selected passage or bounded excerpt using the post’s displayed author and permalink. **Minimize reply** folds the inline writer. Ordinary owner edits remain at their post.
 
 ## 3. Editing Model — WYSIWYG over Canonical Markdown
 
@@ -115,17 +110,16 @@ Auto-continue lists and blockquotes on Enter (empty item exits the list); auto-c
 
 ## 4. Toolbar & Formatting Controls
 
-A compact engraved formatting row sits inside the top of the composer box on desktop and mobile. Every bound control mirrors a shortcut (§5) and shows **active state** when the selection already has that format; Attach, Emoji, identity/anonymity, Preview, and Send live in the separate in-box action bar.
+Discussion writers group marks and blocks under **Format**. **Insert** offers Link, references, emoji, available commands and images when the form supports them. The larger writing view has a formatting row. The Link dialog pre-fills the selection or current link, accepts a label and destination, and applies the link on confirmation. Cancel returns to the saved selection.
 
 | Group | Controls |
 |---|---|
 | Text | **Bold**, *Italic*, ~~Strikethrough~~, `Inline code` |
 | Blocks | Code block, Blockquote, Bulleted list, Numbered list, Heading, Spoiler |
 | Insert formatting | Link (Table remains P2) |
-| Action bar start | Attach, Emoji, identity / Anonymous where allowed |
+| Action bar start | Format, Insert, posting identity and Anonymous where allowed |
 | Action bar end | Preview toggle, Send |
 
-- **Responsive overflow:** on narrow screens, and in the Inbox reading pane when it is a narrow column on a wide one, the formatting row keeps Bold, Italic, Bulleted list, and Link visible and tucks the other formatting commands behind the named **“More formatting”** (`＋`) overflow menu. Attach and Emoji remain in the action bar rather than the formatting overflow.
 - The identity beside the submit button reads **Posting as {display name}** until the member selects **Anonymous** on an eligible board. Then it reads **Posting anonymously** and replaces the identifying avatar. Conditional help explains that moderators can still see the name. Replies and new topics use the same rule, including after validation or draft recovery. The server retains the text and asks the member to review their identity if the board stops allowing anonymity while the form is open. It enforces the selected board’s policy when the form posts.
 - **Active-state reflection:** toggling is idempotent (B on bold text un-bolds it).
 - Controls are real buttons (keyboard-focusable, labelled), not icon-only without `aria-label`.
@@ -233,15 +227,15 @@ The file picker, paste, and drop are JavaScript enhancements. Without JavaScript
 
 - **Continuous autosave** to `localStorage`, keyed `rb-draft:{username}:{form action}` (`anon` when signed out) so multiple drafts coexist:
   - Reply → `rb-draft:{username}:/t/{threadId}/reply`
-  - New thread → `rb-draft:{username}:/threads` (one new-topic draft shared by board forms and `/compose`)
+  - New thread → `rb-draft:{username}:/threads` (one topic draft across entry points)
   - DM → `rb-draft:{username}:/messages` (new conversation) · `rb-draft:{username}:/messages/{conversationId}` (reply)
   - Edit → no local draft: post and wiki edit forms opt out with `data-no-draft`, since they are pre-filled from the stored body
 - **Complete form recovery.** The plain-body key remains readable by older tabs. Its `rb-draft-state:{username}:{form action}` companion stores version 1, the matching body, and the enabled wrapper fields (`title`, `board_id`, `is_anonymous`, `to`). Title-only work is a draft. Explicit empty/false values remain meaningful; absent, disabled and unavailable fields are not restored as active controls. Existing body-only drafts remain readable. Wrapper edits autosave independently of body edits, including board-rail and recipient-picker changes (ADR 0052).
-- **Restored on mount.** Edits made while the optional editor or server copy loads take precedence over hydration, including an explicit clear or uncheck. A submitted draft clears only when the server confirms that submission and the saved body and recorded wrapper fields still match. Failed navigation, an unrelated page load, or a newer edit cannot discard it. Back restores a usable Send control; unchanged retries retain their submission identity, while edits start a fresh one. Survives reload, navigation, and crashes. A subtle "Draft saved" indicator confirms (ADRs 0050, 0052).
+- **Checking draft…** covers initial restoration. Input entered during restoration wins field by field, including a deliberate clear or uncheck. **Saved on this device** requires the matching body and state records to read back together. **Saved to your account** identifies an acknowledgement for the current account, context, row, revision and snapshot. **Unsaved in this tab** offers **Retry** and **Copy text**. A change from another tab triggers a fresh check.
 - The **Drafts** page (`/drafts`, under Account settings and the identity menu) lists server and browser-local drafts with readable destinations and a preview. Resume opens the appropriate composer; owned server copies also prefill through ordinary GET forms without JavaScript. Missing board information requires an explicit choice. Inaccessible, closed or merged destinations do not silently move a draft into another conversation; the saved copy remains available.
 - **Completing a resumed copy.** Resume keeps the new form's submission identity and binds cleanup to the exact saved row and revision. The owner, context, body and every recorded wrapper field must still match; a newer revision or recreated row survives. A list label is not a message's group title. After permitted server prefill, enhancement removes the one-use `draft` query from the current history entry while retaining other query values, the reply anchor and submission history. This lets reload/Back recover an uncertain local attempt even if the send committed and removed its server draft.
 - **Signed-out** users' drafts still save locally; after sign-in they are moved to the member's key automatically and restore into the composer.
-- **Server-side draft sync** complements local recovery for authenticated members through the `server_drafts` table and is default-on. Saves carry row identity and revision, and coalesce while an earlier save is pending. A conflict shows named browser/server copies, the body and applicable wrapper fields, and identifies differing fields before offering Keep local, Keep server, or Save local as next revision. Each choice uses the latest displayed server copy and current local edits. Disabling `server_drafts` leaves local recovery available. See `docs/runbooks/server_drafts.md`.
+- **Server-side draft sync** complements local recovery for authenticated members through the `server_drafts` table and is default-on. Saves carry row identity and revision, and coalesce while an earlier save is pending. A conflict shows named browser/server copies, the body and applicable wrapper fields, and identifies differing fields before offering **Keep device copy**, **Use account copy** or **Overwrite account copy**. Each choice uses the latest displayed server copy and current local edits. Disabling `server_drafts` leaves local recovery available. See `docs/runbooks/server_drafts.md`.
 
 ## 9. Submission & Feedback
 
@@ -278,18 +272,20 @@ The composer slot renders the **join-bar** ("Sign in to reply/post") for New Thr
 
 ### 9.6 Edit mode (same composer, reused)
 
-Editing an existing post or message mounts the **same** composer, pre-hydrated from the stored Markdown, with **"Save changes"** instead of Send. It respects the board **edit window** (USER.md §3.2 / ADMIN.md §4.2), stamps an **"edited"** marker, and preserves edit history for moderation (ADMIN.md §3.3). Same validation and sanitisation path as a new post.
+**Editing your post** opens the published Markdown with a tab-lifetime notice. Cancel closes a clean correction. A dirty correction offers **Keep editing**, **Discard changes** and **Copy my correction**. Explicit discard returns the field and its pending upload state to the published version.
+
+Each ordinary edit carries a content-bound `edit_base`. A readable target with a missing, invalid or stale base returns 409 with **Current published post** and **Your correction**. **Resume my correction** opens the proposed text for review. **Save changes** explicitly submits it against the displayed version. A 422 keeps the submitted correction and original base. A completed exact retry can report **This correction was accepted earlier** after a later change. Current read access, ownership and the edit policy govern each outcome. Wiki editing keeps its own revision and reason. [Decision record](docs/adr/0068-discussion-composer-edits.md)
 
 ## 10. Preview
 
-The WYSIWYG surface is the inline editing view, not the source of truth for final rendering. The explicit **Preview toggle** renders the content **exactly as it will appear** once posted — final sanitised HTML, spoilers collapsed, mentions linked, emoji rendered, embeds shown. It uses the same server render path and `.formatted-content` presentation contract as posts, direct messages, and living briefs, and remains the final truth for parity checks. Desktop: a toggle (optionally split-view); mobile: a full-screen preview.
+**Preview** sends the current Markdown to the server renderer used for published content. Changes withdraw the previous render. A failed request shows **Preview unavailable** and **Retry**. **Write** restores writing focus and selection. Each result belongs to a mounted form, editor mode and content generation.
 
 ## 11. Validation, Limits & Safety
 
 | Control | Default | Configured in |
 |---|---|---|
 | Min length | non-empty (or has attachment) | core |
-| Max length | ~20,000 chars (post) / ~4,000 (DM) | ADMIN settings |
+| Discussion body and topic title | 20,000 and 160 Unicode code points | LIMIT_POST_BODY_MAX and LIMIT_THREAD_TITLE_MAX |
 | Live character counter | appears near the limit | core |
 | Max images / attachments per post | board-level + new-user gate | ADMIN.md §4.2 / §3.8 |
 | Link limit for new accounts | capped/blocked until a threshold | ADMIN.md §3.8 |
@@ -298,6 +294,8 @@ The WYSIWYG surface is the inline editing view, not the source of truth for fina
 | Sanitisation | allowlist render; no raw HTML/scripts | PRODUCT_DESIGN.md §9.5 |
 | Banned / suspended | composer read-only / replaced | ADMIN.md §2.4 |
 | Idempotency | one logical submit = one post (short-lived/transient dedupe; §14.3) | core (§14) |
+
+The discussion counter follows the native form encoding. CRLF costs two code points. The body counts all submitted text, and the title counts after PHP trim. Paste preserves the complete input. The server enforces the configured limits.
 
 Safety notes: the rich surface **never** stores HTML — Markdown only, rendered server-side through the allowlist; pasted content is sanitised on the way in; spoilers/mentions/embeds are resolved at render time, not stored as live markup.
 
@@ -312,15 +310,15 @@ Safety notes: the rich surface **never** stores HTML — Markdown only, rendered
 
 ## 13. Responsive & Mobile
 
-- On a full topic the compact reply dock opens on input. The expanded phone editor keeps the body, posting identity, and labeled **Reply** button in view. Formatting starts closed unless the member saved an open or closed preference. Formatting, Attach, Preview, and Minimize stay reachable. Minimize preserves text and identity.
-- On phones **Attach images** discloses the picker and per-image limit. Selected files, upload errors, validation errors, and draft recovery can expand the form. In viewports 480 CSS px high or shorter, and on phones with scripting off, the reply form stays in document flow.
+- On a full topic the compact reply dock opens on input. The expanded phone editor keeps the body, posting identity, and labeled **Reply** button in view. Formatting starts closed unless the member saved an open or closed preference. Format, Insert, Preview and Minimize stay reachable. Minimize preserves text and identity.
+- On phones **Insert** exposes the image action and its per-image limit. Selected files, upload errors, validation errors, and draft recovery can expand the form. In viewports 480 CSS px high or shorter, and on phones with scripting off, the reply form stays in document flow.
 - **New Thread on mobile:** a **full-screen** composer (title + body), launched by the FAB (PRODUCT_DESIGN.md §6.1).
 - **Toolbar:** an essential set + a **“+”** overflow; tap targets ≥44px; formatting is toolbar-driven (no reliance on shortcuts).
 - **Send vs Enter on mobile:** soft-keyboard `Enter` inserts a newline; sending is the explicit button (override of the desktop Enter-to-send default).
 - **Attachments:** camera / photo-library picker; clipboard image paste supported.
 - At 640 CSS px and below, the emoji picker and inline suggestions for mentions, references, emoji, and slash commands open as bottom sheets. Both sheets sit above the software keyboard and fit within the visible viewport as it resizes. The emoji picker's search field can raise the keyboard when it receives focus.
 - When available, the browser's top layer keeps the sheets clear of the composer mount and sticky header. Browsers without the Popover API use the keyboard-aware positioning inside the mount. At wider widths, the menus open beside their editor or toolbar control.
-- Changing the reference query clears its old options before the next result arrives. Moving focus outside the editor and reference sheet dismisses both visible options and pending results. Closing New Topic also closes its emoji picker.
+- Changing the reference query clears its old options before the next result arrives. Moving focus outside the editor and reference sheet dismisses both visible options and pending results. A replaced Inbox form releases its pickers and outstanding requests.
 
 ## 14. Architecture & Implementation
 
@@ -378,7 +376,7 @@ The contract: the **input** is identical everywhere. ✓ = present and behaves t
 | All keyboard shortcuts | ✓ | ✓ | ✓ | ✓ |
 | @mentions / emoji | ✓ | ✓ | ✓ | ✓ |
 | Image upload / paste / drag | ✓ | ✓ | ✓ | ✓ |
-| Drafts & autosave | ✓ | ✓ | ✓ | ✓ |
+| Drafts & autosave | ✓ | ✓ | ✓ | Tab-only correction |
 | Preview toggle | ✓ | ✓ | ✓ | ✓ |
 | Validation / limits / filters | ✓ | ✓ | ✓ | ✓ |
 | Optimistic send + rollback *(deferred — ADR 0020; shipped: full navigation)* | n/a (navigates) | ✓ (target) | ✓ (target) | ✓ (target) |
@@ -425,6 +423,7 @@ This surface specification has no separate decision backlog.
 
 | Version | Date | Notes |
 |---|---|---|
+| v0.17 | 2026-12-09 | Dedicated topic entry, inline reply and Expand, confirmed draft status, ordinary edit comparison and discussion submission receipts. |
 | v0.16 | 2026-12-07 | §13: the phone emoji sheet rests on the software keyboard that its search field raises (`--keyboard-inset`) and fits the space still visible (`--visual-viewport-height`). It had stayed fixed to the layout viewport's bottom, behind the keyboard, and ran past the visible area. While open, the sheet is a manual popover in the top layer: the New Topic modal's transform had made the modal its containing block, and the reply dock's stacking context had left the sticky top bar over its header and search. Without the Popover API it stays in its mount. [Evidence](docs/evidence/phone-emoji-sheet-2026-12-07/README.md). |
 | v0.15 | 2026-11-07 | The Inbox reading pane's reply box is the shared resting dock: one line with a 44px Reply until someone answers, opened by focus or a draft, and folded again by Minimize at 860px and below, which had changed nothing there. Beside the 410px queue the pane is now about 600px with the board rail open, so its reply box shows the whole formatting row; the 30rem pane rule (v0.14) still applies to any narrower pane. The Emoji trigger draws a stroked glyph instead of printing a colour emoji into the chrome (PRODUCT.md, Emoji). ADR 0029 follow-up (2026-11-07, critique). |
 | v0.14 | 2026-11-07 | §4 responsive overflow also applies inside the Inbox reading pane when it is narrower than 30rem — about 340px with the board rail open in the shared 1280px frame — so its reply box keeps Link and the named overflow instead of clipping Spoiler and Link. On phones and in that pane the reply box's action bar wraps instead of clipping the identity and the Anonymous label, and the anonymity notice takes its own line at every width instead of covering Discard. ADR 0029 follow-up (2026-11-07). |

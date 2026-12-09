@@ -1,0 +1,44 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+export async function openBoardTopic(page: Page) {
+  const link = page.locator('[data-board-new-topic]:visible, [data-board-new-topic-fab]:visible').first();
+  await expect(link).toHaveAttribute('href', /\/compose\?.*origin=board/);
+  await link.click();
+  const form = page.locator('#compose-topic-form');
+  await expect(form).toBeVisible();
+  await expect(form).toHaveAttribute('data-compose-fixed-board', /^\d+$/);
+  return form;
+}
+
+export async function chooseInsert(form: Locator, tool: string) {
+  const toggle = form.getByRole('button', { name: 'Insert', exact: true });
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  await form.locator('[data-composer-tool="' + tool + '"]').click();
+}
+
+export async function emulateSoftwareKeyboard(page: Page, keyboardHeight: number): Promise<void> {
+  await page.addInitScript((height: number) => {
+    const layoutHeight = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!;
+    let raised = false;
+    Object.defineProperty(VisualViewport.prototype, 'height', {
+      configurable: true,
+      get(this: VisualViewport) {
+        const full = layoutHeight.call(this) as number;
+        return raised ? Math.max(0, full - height) : full;
+      },
+    });
+    const takesText = (node: Element | null): boolean => !!node && (
+      node.matches('textarea, input:not([type="button"], [type="checkbox"], [type="radio"], [type="submit"], [type="hidden"])')
+      || (node as HTMLElement).isContentEditable
+    );
+    const sync = (): void => {
+      const next = takesText(document.activeElement);
+      if (next === raised) return;
+      raised = next;
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    };
+    // A focus move settles before the keyboard reacts to it.
+    document.addEventListener('focusin', () => window.setTimeout(sync, 0), true);
+    document.addEventListener('focusout', () => window.setTimeout(sync, 0), true);
+  }, keyboardHeight);
+}

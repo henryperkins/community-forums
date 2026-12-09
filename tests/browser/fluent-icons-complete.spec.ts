@@ -1,3 +1,4 @@
+import { openBoardTopic } from './composer-discussion-helpers';
 import { test, expect, Page, Locator } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -115,16 +116,7 @@ async function strayIcons(page: Page) {
 
 async function openNewTopicComposer(page: Page) {
   await page.goto('/c/general');
-  const details = page.locator('details.composer-details#new-topic');
-  const promoted = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
-  const summary = details.locator(':scope > summary');
-  const opener = await promoted.isVisible() ? promoted : (await fab.isVisible() ? fab : summary);
-  await opener.click();
-  await expect(details).toHaveJSProperty('open', true);
-  const form = page.locator('form.composer').first();
-  await expect(form.locator('.composer-toolbar')).toBeAttached();
-  return form;
+  return openBoardTopic(page);
 }
 
 test('notification rows draw each type its Fluent icon at the member\'s icon size', async ({ page }, info) => {

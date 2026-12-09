@@ -59,15 +59,15 @@ for (const rich of [false, true]) test.describe(rich ? 'rich' : 'source', () => 
   test.beforeEach(async ({ page }) => reset(page, rich));
 
   test('reload and wrapper-only edits preserve the complete draft', async ({ page }, info) => {
-    await form(page).getByLabel('Title', { exact: true }).fill(title);
+    await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);
     await form(page).getByLabel('Anonymous', { exact: true }).check();
     await editor(page, rich).fill(text);
     await expect.poll(async () => (await remote(page))?.body).toBe(text);
     await page.reload();
-    await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue(title);
+    await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
     await expect(form(page).getByLabel('Anonymous', { exact: true })).toBeChecked();
     await expect.poll(() => form(page).locator('textarea[name=body]').inputValue()).toBe(text);
-    await form(page).getByLabel('Title', { exact: true }).fill('Title-only change — β');
+    await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Title-only change — β');
     await expect.poll(async () => (await remote(page))?.title).toBe('Title-only change — β');
     await form(page).getByLabel('Anonymous', { exact: true }).uncheck();
     await expect.poll(async () => (await remote(page))?.metadata?.state?.fields?.is_anonymous).toBe(false);
@@ -75,19 +75,19 @@ for (const rich of [false, true]) test.describe(rich ? 'rich' : 'source', () => 
   });
 
   test('title-only work is saved and listed before a body exists', async ({ page }) => {
-    await form(page).getByLabel('Title', { exact: true }).fill(title);
+    await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);
     await expect.poll(async () => (await remote(page))?.title).toBe(title);
-    await page.reload();await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue(title);
+    await page.reload();await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
     await page.goto('/drafts');await expect(page.locator('[data-local-drafts-list]')).toContainText(title);
     await page.locator('[data-local-drafts-list]').getByRole('link',{name:'Resume',exact:true}).click();
-    await expect(page).toHaveURL(/\/compose/);await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue(title);
+    await expect(page).toHaveURL(/\/compose/);await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
   });
 
   test('local-only fallback retains fields and board destination', async ({ page }) => {
     flags(rich,false);await open(page,rich);
-    await form(page).getByLabel('Title',{exact:true}).fill(title);await editor(page,rich).fill(text);
+    await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);await editor(page,rich).fill(text);
     await form(page).locator('select[name=board_id]').selectOption({label:'Feedback'});
-    await page.reload();await expect(form(page).getByLabel('Title',{exact:true})).toHaveValue(title);
+    await page.reload();await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
     await expect(form(page).locator('select[name=board_id]').locator('option:checked')).toHaveText('Feedback');
     await expect(form(page).getByLabel('Anonymous',{exact:true})).toBeDisabled();
     await page.goto('/drafts');await page.locator('[data-drafts-list]:not([data-server-drafts])').getByRole('link',{name:'Resume',exact:true}).click();
@@ -99,7 +99,7 @@ for (const rich of [false, true]) test.describe(rich ? 'rich' : 'source', () => 
     await saveRemote(page,0,text,{title,board_id:'2',is_anonymous:true});
     await page.evaluate(value=>localStorage.setItem('rb-draft:carol:/threads',value),text);
     await open(page,rich);
-    await expect(form(page).getByLabel('Title',{exact:true})).toHaveValue(title);
+    await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
     await expect(form(page).getByLabel('Anonymous',{exact:true})).toBeChecked();
     await expect.poll(()=>form(page).locator('textarea[name=body]').inputValue()).toBe(text);
   });
@@ -110,7 +110,7 @@ for (const rich of [false, true]) test.describe(rich ? 'rich' : 'source', () => 
     await context.addCookies(await page.context().cookies());const plain=await context.newPage();await plain.goto(new URL('/drafts',page.url()).href);
     const row=plain.locator('.account-draft-row').filter({hasText:title});await row.getByRole('link',{name:'Resume',exact:true}).click();
     await expect(plain).toHaveURL(new RegExp('/compose\\?draft='+draft.id));
-    await expect(form(plain).getByLabel('Title',{exact:true})).toHaveValue(title);
+    await expect(form(plain).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
     await expect(form(plain).locator('textarea[name=body]')).toHaveValue(text);
     await expect(form(plain).getByLabel('Anonymous',{exact:true})).toBeChecked();
     expect(await plain.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
@@ -120,10 +120,10 @@ for (const rich of [false, true]) test.describe(rich ? 'rich' : 'source', () => 
 
 for(const changed of ['equal','title','anonymous','title-and-anonymous','body']) test('conflict comparison: '+changed, async ({page},info)=>{
   await reset(page,true);
-  await form(page).getByLabel('Title',{exact:true}).fill(title);await editor(page,true).fill(text);
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);await editor(page,true).fill(text);
   await expect.poll(async()=>(await remote(page))?.body).toBe(text);
-  const saved=await remote(page);await saveRemote(page,saved.revision,text,{title,board_id:'2',is_anonymous:false});
-  if(changed.includes('title'))await form(page).getByLabel('Title',{exact:true}).fill('Local title only');
+  const saved=await remote(page);await saveRemote(page,saved.revision,text,{...saved.metadata.state.fields,title,board_id:'2',is_anonymous:false});
+  if(changed.includes('title'))await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Local title only');
   if(changed.includes('anonymous'))await form(page).getByLabel('Anonymous',{exact:true}).check();
   await editor(page,true).fill(text+' temporary');await editor(page,true).fill(changed==='body'?'Different local body':text);
   const panel=page.locator('.composer-draft-sync.is-conflict');await expect(panel).toBeVisible();
@@ -136,14 +136,14 @@ for(const changed of ['equal','title','anonymous','title-and-anonymous','body'])
   if(changed==='body')await expect(differences).toContainText('Body');
   await capture(page,info,'conflict-'+changed);
   if(changed==='title'){
-    await panel.getByRole('button',{name:'Keep server',exact:true}).click();await expect(form(page).getByLabel('Title',{exact:true})).toHaveValue(title);
+    await panel.getByRole('button',{name:'Use account copy',exact:true}).click();await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
   }else if(changed==='title-and-anonymous'){
-    await form(page).getByLabel('Title',{exact:true}).fill('Newer title while choosing');
-    await panel.getByRole('button',{name:'Save local as next revision',exact:true}).click();
+    await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Newer title while choosing');
+    await panel.getByRole('button',{name:'Overwrite account copy',exact:true}).click();
     await expect.poll(async()=>(await remote(page))?.title).toBe('Newer title while choosing');
     await expect.poll(async()=>(await remote(page))?.metadata?.state?.fields?.is_anonymous).toBe(true);
   }else{
-    await panel.getByRole('button',{name:'Keep local',exact:true}).click();
+    await panel.getByRole('button',{name:'Keep device copy',exact:true}).click();
     await expect.poll(async()=>(await remote(page))?.revision).toBe(saved.revision+1);
   }
 });
@@ -162,7 +162,7 @@ test('comparison is accessible and contains long text at 320px and landscape',as
 
 test('a second conflict compares and keeps the latest server revision', async ({ page }) => {
   await reset(page, false);
-  await form(page).getByLabel('Title', { exact: true }).fill(title);
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);
   await editor(page, false).fill('Local first body');
   await expect.poll(async () => (await remote(page))?.body).toBe('Local first body');
   const first = await remote(page);
@@ -171,18 +171,18 @@ test('a second conflict compares and keeps the latest server revision', async ({
   const panel = page.locator('.composer-draft-sync.is-conflict');
   await expect(panel.getByRole('region', { name: 'On the server', exact: true })).toContainText('Server revision two');
   await saveRemote(page, second.revision, 'Server revision three', { title: 'Third title', board_id: '2', is_anonymous: true });
-  await panel.getByRole('button', { name: 'Save local as next revision', exact: true }).click();
+  await panel.getByRole('button', { name: 'Overwrite account copy', exact: true }).click();
   await expect(panel.getByRole('region', { name: 'On the server', exact: true })).toContainText('Server revision three');
-  await panel.getByRole('button', { name: 'Keep server', exact: true }).click();
+  await panel.getByRole('button', { name: 'Use account copy', exact: true }).click();
   await expect(editor(page, false)).toHaveValue('Server revision three');
-  await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue('Third title');
+  await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue('Third title');
   await expect(form(page).getByLabel('Anonymous', { exact: true })).toBeChecked();
   expect((await remote(page)).revision).toBe(second.revision + 1);
 });
 
 test('server Resume preserves a divergent complete browser copy until a choice', async ({ page }) => {
   await reset(page, false);
-  await form(page).getByLabel('Title', { exact: true }).fill('Browser title');
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Browser title');
   await editor(page, false).fill('Browser body');
   await expect.poll(async () => (await remote(page))?.body).toBe('Browser body');
   const saved = await remote(page);
@@ -191,8 +191,8 @@ test('server Resume preserves a divergent complete browser copy until a choice',
   const panel = page.locator('.composer-draft-sync.is-conflict');
   await expect(panel.getByRole('region', { name: 'In this browser', exact: true })).toContainText('Browser body');
   await expect(panel.getByRole('region', { name: 'On the server', exact: true })).toContainText('Separate server body');
-  await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue('Browser title');
-  await panel.getByRole('button', { name: 'Keep local', exact: true }).click();
+  await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue('Browser title');
+  await panel.getByRole('button', { name: 'Keep device copy', exact: true }).click();
   expect((await remote(page)).body).toBe('Separate server body');
 });
 
@@ -212,7 +212,7 @@ for (const serverResume of [false, true]) test('an unavailable browser draft boa
   await expect(editor(page, false)).toHaveValue('Browser body');
   const panel = page.locator('.composer-draft-sync.is-conflict');
   await expect(panel.getByRole('region', { name: 'In this browser', exact: true })).toContainText('Saved board is unavailable');
-  await panel.getByRole('button', { name: 'Keep local', exact: true }).click();
+  await panel.getByRole('button', { name: 'Keep device copy', exact: true }).click();
   expect(await board.evaluate(node => (node as HTMLSelectElement).checkValidity())).toBe(false);
   await board.selectOption('2');
   await expect(board).toHaveValue('2');
@@ -222,7 +222,7 @@ for (const serverResume of [false, true]) test('an unavailable browser draft boa
 
 test('late legacy hydration respects explicitly cleared and unchecked fields', async ({ page }) => {
   await reset(page, false);
-  await saveRemote(page, 0, text, { title: 'Saved server title', board_id: '2', is_anonymous: true });
+  await saveRemote(page, 0, text, { title: 'Saved server title', board_id: '2', is_anonymous: true, tag_ids: [] });
   await page.evaluate(value => localStorage.setItem('rb-draft:carol:/threads', value), text);
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
@@ -231,14 +231,17 @@ test('late legacy hydration respects explicitly cleared and unchecked fields', a
     await route.continue();
   });
   await open(page, false);
-  await form(page).getByLabel('Title', { exact: true }).fill('Temporary title');
-  await form(page).getByLabel('Title', { exact: true }).fill('');
+  // This device's legacy body has no saved board. Choose the destination
+  // before using its board-conditioned anonymous checkbox.
+  await form(page).locator('select[name=board_id]').selectOption('2');
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Temporary title');
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('');
   await form(page).getByLabel('Anonymous', { exact: true }).check();
   await form(page).getByLabel('Anonymous', { exact: true }).uncheck();
   release();
   const panel = page.locator('.composer-draft-sync.is-conflict');
   await expect(panel).toBeVisible();
-  await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue('');
+  await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue('');
   await expect(form(page).getByLabel('Anonymous', { exact: true })).not.toBeChecked();
   await expect(panel.locator('[data-draft-differences]')).toHaveText('Different fields: Title, Anonymous.');
   expect((await remote(page)).title).toBe('Saved server title');
@@ -247,7 +250,7 @@ test('late legacy hydration respects explicitly cleared and unchecked fields', a
 for (const existing of [false, true]) test('typing during rich editor import survives: ' + (existing ? 'saved draft' : 'first draft'), async ({ page }) => {
   await reset(page, false);
   if (existing) {
-    await form(page).getByLabel('Title', { exact: true }).fill('Older saved title');
+    await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Older saved title');
     await editor(page, false).fill(text);
     await expect.poll(async () => (await remote(page))?.body).toBe(text);
   }
@@ -259,22 +262,18 @@ for (const existing of [false, true]) test('typing during rich editor import sur
   await page.route('**/assets/dist/wysiwyg-composer-*.js', async route => { requested(); await held; await route.continue(); });
   await page.goto('/compose?board=general', { waitUntil: 'domcontentloaded' });
   await started;
-  await form(page).getByLabel('Title', { exact: true }).fill('Typed during import — β');
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Typed during import — β');
   if (!existing) await form(page).locator('textarea[name=body]').fill('Native body during import');
   release();
   // Native typing keeps source mode active when the optional editor finishes.
   await expect(form(page).locator('textarea[name=body]')).toHaveAttribute('data-rb-enhanced', '1');
-  await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue('Typed during import — β');
+  await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue('Typed during import — β');
   await expect.poll(() => form(page).locator('textarea[name=body]').inputValue()).toBe(existing ? text : 'Native body during import');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('rb-draft-state:carol:/threads') || '{}').fields?.title)).toBe('Typed during import — β');
-  if (existing) {
-    const panel = page.locator('.composer-draft-sync.is-conflict');
-    await expect(panel).toBeVisible();
-    await expect(panel.getByRole('region', { name: 'In this browser', exact: true })).toContainText('Typed during import — β');
-    expect((await remote(page)).title).toBe('Older saved title');
-  } else {
-    await expect.poll(async () => (await remote(page))?.title).toBe('Typed during import — β');
-  }
+  // The loaded account row is the same revision the browser saved. Typing
+  // while the editor loads should advance that base without a conflict choice.
+  await expect.poll(async () => (await remote(page))?.title).toBe('Typed during import — β');
+  await expect(page.locator('.composer-draft-sync.is-conflict')).toHaveCount(0);
 });
 
 test('a group-title-only conflict shows both titles and keeps the selected server copy', async ({ page }) => {
@@ -299,7 +298,7 @@ test('a group-title-only conflict shows both titles and keeps the selected serve
   await expect(panel).toBeVisible();
   await expect(panel.locator('[data-draft-differences]')).toHaveText('Different fields: Title.');
   await expect(panel.getByRole('region', { name: 'On the server', exact: true })).toContainText('Server group title');
-  await panel.getByRole('button', { name: 'Keep server', exact: true }).click();
+  await panel.getByRole('button', { name: 'Use account copy', exact: true }).click();
   await expect(dm.locator('[name=title]')).toBeVisible();
   await expect(dm.locator('[name=title]')).toHaveValue('Server group title');
   await expect(dm.locator('.dm-chip')).toHaveCount(2);
@@ -308,7 +307,7 @@ test('a group-title-only conflict shows both titles and keeps the selected serve
 
 test('a board rail edit alone saves the destination and restores the anonymity gate', async ({ page }) => {
   await reset(page, false);
-  await form(page).getByLabel('Title', { exact: true }).fill(title);
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);
   await form(page).getByLabel('Anonymous', { exact: true }).check();
   await editor(page, false).fill(text);
   await expect.poll(async () => (await remote(page))?.body).toBe(text);
@@ -325,7 +324,7 @@ test('a board rail edit alone saves the destination and restores the anonymity g
 test('body-only typing during import retains untouched local-only wrapper fields', async ({ page }) => {
   await reset(page, false);
   flags(false, false); await open(page, false);
-  await form(page).getByLabel('Title', { exact: true }).fill(title);
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);
   await form(page).getByLabel('Anonymous', { exact: true }).check();
   await editor(page, false).fill(text);
   flags(true, false);
@@ -339,11 +338,11 @@ test('body-only typing during import retains untouched local-only wrapper fields
   await form(page).locator('textarea[name=body]').fill('Only the body changed during import');
   release();
   await expect(form(page).locator('textarea[name=body]')).toHaveAttribute('data-rb-enhanced', '1');
-  await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue(title);
+  await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
   await expect(form(page).getByLabel('Anonymous', { exact: true })).toBeChecked();
   await expect(form(page).locator('textarea[name=body]')).toHaveValue('Only the body changed during import');
   await page.reload();
-  await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue(title);
+  await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
   await expect.poll(() => form(page).locator('textarea[name=body]').inputValue()).toBe('Only the body changed during import');
 });
 
@@ -382,26 +381,26 @@ for (const rich of [false, true]) test('message wrapper recovery keeps recipient
 
 test('confirmation preserves a newer same-body title from another tab', async ({ page, context }) => {
   await reset(page, false);
-  await form(page).getByLabel('Title', { exact: true }).fill('Older submitted title');
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Older submitted title');
   await editor(page, false).fill(text);
   await expect.poll(async () => (await remote(page))?.body).toBe(text);
   const sibling = await context.newPage();
   await open(sibling, false);
-  await form(sibling).getByLabel('Title', { exact: true }).fill('Newer unsubmitted title');
+  await form(sibling).getByRole('textbox', { name:'Title', exact:true }).fill('Newer unsubmitted title');
   await expect.poll(async () => (await remote(sibling))?.title).toBe('Newer unsubmitted title');
   await form(page).getByRole('button', { name: 'Create topic', exact: true }).click();
   await page.waitForURL(/\/t\/\d+/);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rb-draft-state:carol:/threads') || '{}').fields?.title)).toBe('Newer unsubmitted title');
   expect((await remote(page)).title).toBe('Newer unsubmitted title');
   await open(page, false);
-  await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue('Newer unsubmitted title');
+  await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue('Newer unsubmitted title');
   await expect(editor(page, false)).toHaveValue(text);
   await sibling.close();
 });
 
 test('confirmation clears the matching full local and server snapshot', async ({ page }) => {
   await reset(page, false);
-  await form(page).getByLabel('Title', { exact: true }).fill('Confirmed complete snapshot');
+  await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Confirmed complete snapshot');
   await editor(page, false).fill(text);
   await expect.poll(async () => (await remote(page))?.body).toBe(text);
   await form(page).getByRole('button', { name: 'Create topic', exact: true }).click();
@@ -421,7 +420,7 @@ test('a malformed or mismatched companion never replaces a legacy raw body', asy
     }, { companion, text });
     await open(page, false);
     await expect(editor(page, false)).toHaveValue(text);
-    await expect(form(page).getByLabel('Title', { exact: true })).toHaveValue('');
+    await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue('');
   }
 });
 

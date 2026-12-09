@@ -10,7 +10,8 @@ namespace App\Support;
  *
  * The comparison encoding normalizes CRLF/CR to LF, trims topic titles, orders
  * tag IDs via ComposerDraft::tagIds(), and uses JSON_UNESCAPED_SLASHES |
- * JSON_UNESCAPED_UNICODE so server and browser produce identical SHA-256 hex
+ * JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS so the browser's
+ * JSON.stringify and PHP produce identical UTF-8 bytes and SHA-256 hex
  * digests without storing raw post text in receipts.
  *
  * Edit bases intentionally hash the EXACT stored Markdown bytes without line-
@@ -82,7 +83,7 @@ final class SubmissionFingerprint
     {
         return hash(
             'sha256',
-            json_encode($tuple, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            json_encode($tuple, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS | JSON_THROW_ON_ERROR),
         );
     }
 }

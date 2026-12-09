@@ -1,3 +1,4 @@
+import { openBoardTopic } from './composer-discussion-helpers';
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
@@ -219,16 +220,7 @@ async function dismissTour(page: Page): Promise<void> {
 
 async function openNewTopicComposer(page: Page): Promise<void> {
   await visit(page, '/c/general');
-  const details = page.locator('details.composer-details#new-topic');
-  const promoted = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
-  const summary = details.locator(':scope > summary');
-  const opener = await promoted.isVisible()
-    ? promoted
-    : (await fab.isVisible() ? fab : summary);
-  await opener.click();
-  await expect(details).toHaveJSProperty('open', true);
-  await expect(page.locator('form.composer textarea.composer-input').first()).toBeVisible();
+  await openBoardTopic(page);
 }
 
 async function expectOneTimeSecret(page: Page, context: string): Promise<void> {
@@ -726,7 +718,7 @@ test('phase 3 composer, drafts, upload, and preferences JS journeys', async ({ p
   await expect(page.locator('.composer-preview').first()).toContainText('😄');
   // server_drafts graduated to default-on: the composer now syncs to the server.
   // Wait for the confirmed save before reloading so the debounced POST is not lost.
-  await expect(page.getByText('Saved to server drafts.')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText('Saved to your account')).toBeVisible({ timeout: 5000 });
 
   await page.reload();
   await openNewTopicComposer(page);
@@ -1548,8 +1540,8 @@ test('admin can reorder and archive boards', async ({ page }, info) => {
 
   await visit(page, '/c/feedback');
   await expect(page.locator('[data-archived-banner]')).toBeVisible();
-  await expect(page.locator('details.composer-details')).toHaveCount(0);
-  await expect(page.locator('[data-open-topic-composer], a.fab[href="#new-topic"]')).toHaveCount(0);
+  await expect(page.locator('[data-board-new-topic]')).toHaveCount(0);
+  await expect(page.locator('[data-board-new-topic-sticky], [data-board-new-topic-fab]')).toHaveCount(0);
   await shot(page, info, '22-board-archived-readonly');
 
   // Unarchive restores the composer affordance.
@@ -1563,11 +1555,11 @@ test('admin can reorder and archive boards', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Unarchive board' }).click();
   await expect(page).toHaveURL(/\/admin\/structure/);
   await visit(page, '/c/feedback');
-  await expect(page.locator('details.composer-details#new-topic')).toHaveCount(1);
+  await expect(page.locator('[data-board-new-topic]')).toHaveCount(1);
   // The promoted button ships `hidden` and is unhidden by JS, so at mobile widths
   // (and before enhancement) the FAB is the opener — assert whichever is present.
-  const promotedTopic = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const mobileTopic = page.locator('a.fab[href="#new-topic"]');
+  const promotedTopic = page.locator('[data-board-new-topic]');
+  const mobileTopic = page.locator('[data-board-new-topic-fab]');
   await expect(await promotedTopic.isVisible() ? promotedTopic : mobileTopic).toBeVisible();
   await shot(page, info, '23-board-unarchived');
 });

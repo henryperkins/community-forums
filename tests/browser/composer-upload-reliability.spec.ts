@@ -420,6 +420,7 @@ test('separate forms and fragment destruction cannot share upload state', async 
     (window as any).RetroBoardsComposer.enhanceWithin(second);
   }, markup);
   const second = page.locator('form[data-composer-instance=new-thread-page]');
+  await second.locator('[name=title]').fill('Independent upload');
   await setBody(second, 'Independent form.');
   await choose(form);
   await expect.poll(() => held.length).toBe(1);
@@ -444,7 +445,8 @@ test('failed attachment feedback is accessible in both themes and fits the viewp
     const result = await new AxeBuilder({ page }).include('form.reply-composer').analyze();
     expect(result.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))).toEqual([]);
     expect(await form.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-    await form.screenshot({ path: path.join(root, `docs/evidence/image-upload-reliability/${info.project.name}-${theme}-failed.png`) });
+    const captureDir = process.env.RB_EVIDENCE_DIR || path.join(root, 'docs/evidence/image-upload-reliability');
+    await form.screenshot({ path: path.join(captureDir, info.project.name + '-' + theme + '-failed.png') });
   }
 });
 

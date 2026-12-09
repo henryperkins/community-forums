@@ -1625,6 +1625,8 @@
         // reduction should switch the dock into the compact writing layout.
         root.toggleAttribute('data-keyboard-open', !!viewport && (viewport.scale || 1) <= 1.05
             && window.innerHeight - viewport.height > 100);
+        root.toggleAttribute('data-compact-writing', root.hasAttribute('data-keyboard-open') ||
+            (window.innerHeight <= 480 && window.innerWidth <= 860 && matchMedia('(pointer: coarse)').matches));
         // What stays visible above the keyboard: phone bottom sheets fit it.
         document.documentElement.style.setProperty('--visual-viewport-height',
             (viewport ? viewport.height : window.innerHeight) + 'px');
@@ -1651,6 +1653,13 @@
             document.documentElement.style.setProperty('--thread-dock-available-height', Math.max(0, Math.floor(bottom - top - 8)) + 'px');
         };
         syncThreadDockHeight();
+        var dockFrame = 0;
+        function scheduleDockHeight() {
+            if (dockFrame) { return; }
+            dockFrame = window.requestAnimationFrame(function () { dockFrame = 0; syncThreadDockHeight(); });
+        }
+        window.addEventListener('scroll', scheduleDockHeight, { passive: true });
+        document.addEventListener('toggle', scheduleDockHeight, true);
         window.addEventListener('resize', syncThreadDockHeight);
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', syncThreadDockHeight);

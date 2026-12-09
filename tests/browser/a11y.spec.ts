@@ -1,3 +1,4 @@
+import { openBoardTopic } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -86,15 +87,7 @@ async function visit(page: Page, url: string): Promise<void> {
  * Callers have already navigated to the board.
  */
 async function openTopicComposer(page: Page): Promise<void> {
-  const details = page.locator('details.composer-details#new-topic');
-  const promoted = page.locator('.board-identity-actions [data-open-topic-composer]');
-  const fab = page.locator('a.fab[href="#new-topic"]');
-  const summary = details.locator(':scope > summary');
-  const opener = (await promoted.isVisible())
-    ? promoted
-    : ((await fab.isVisible()) ? fab : summary);
-  await opener.click();
-  await expect(details).toHaveJSProperty('open', true);
+  await openBoardTopic(page);
 }
 
 async function openTopicTools(page: Page, section: 'watch' | 'standing' | 'tags' | 'memory' | 'management') {
@@ -417,8 +410,8 @@ test('group DM surfaces have no serious axe violations (compose, rail, report)',
 
 test('server-draft conflict panel has no serious axe violations', async ({ page }, info) => {
   // server_drafts graduated to default-on (GA 2026-07-02, ADR 0010). The
-  // feature's interactive surface is the composer's conflict panel (keep local /
-  // keep server / save local as next revision); scope the scan to it so this
+  // feature's interactive surface is the composer’s conflict panel (keep device /
+  // use account / overwrite account); scope the scan to it so this
   // gate isn't blocked by unrelated pre-existing composer issues, mirroring the
   // polls (.poll-panel) and topic_workflow ([data-topic-tools]) axe precedent.
   await login(page, 'bob@retro.test');
@@ -434,12 +427,12 @@ test('server-draft conflict panel has no serious axe violations', async ({ page 
   await expect(body).toBeVisible();
 
   await body.fill('Local first draft for the a11y conflict scan');
-  await expect(page.getByText('Saved to server drafts.')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText('Saved to your account')).toBeVisible({ timeout: 5000 });
   await postServerDraft(page, key, 1, 'Remote draft from another device');
   await body.fill('Local second draft that collides');
 
   await expect(page.locator('.composer-draft-sync.is-conflict')).toBeVisible({ timeout: 5000 });
-  await expect(page.getByRole('button', { name: 'Save local as next revision' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Overwrite account copy' })).toBeVisible();
   await expectNoSeriousA11yViolations(page, info, '.composer-draft-sync');
 });
 

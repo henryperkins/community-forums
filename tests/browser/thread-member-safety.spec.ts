@@ -245,7 +245,7 @@ for (const rich of [false, true]) {
     await reply.editor.fill(body);
     await expect.poll(reply.serverBody).toBe(body);
     const status = reply.form.locator('[data-composer-draft-slot]');
-    await expect(status).toHaveText('Draft saved', { useInnerText: true });
+    await expect(status).toHaveText('Saved on this device', { useInnerText: true });
     await expect(status.getByRole('button', { name: 'Discard draft' })).toHaveCount(0);
     await page.clock.install();
 
@@ -356,7 +356,7 @@ test('D2 · A pending discard preserves a newer draft saved in another tab', asy
   const otherPage = await page.context().newPage();
   const otherReply = await openDraftReply(otherPage, false);
   await expect(otherReply.markdown).toHaveValue(original);
-  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
   await otherReply.editor.fill(newer);
   await expect.poll(otherReply.serverBody).toBe(newer);
 
@@ -380,7 +380,7 @@ test('D2 · A stale tab discards its visible draft without deleting a newer save
 
   const otherPage = await page.context().newPage();
   const otherReply = await openDraftReply(otherPage, false);
-  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
   await otherReply.editor.fill(newer);
   await expect.poll(otherReply.serverBody).toBe(newer);
 
@@ -438,15 +438,15 @@ test('D2 · A same-content autosave conflict during Undo commits the discard', a
   const discarded = 'The same held words in the conflicting server revision.';
   await reply.editor.fill(original);
   await expect.poll(reply.serverBody).toBe(original);
-  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
 
   const otherPage = await page.context().newPage();
   const otherReply = await openDraftReply(otherPage, false);
   await expect(otherReply.markdown).toHaveValue(original);
-  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
   await otherReply.editor.fill(discarded);
   await expect.poll(otherReply.serverBody).toBe(discarded);
-  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
 
   let acknowledge!: () => void;
   let allowResponse!: () => void;
@@ -489,7 +489,7 @@ test('D2 · A failed draft load keeps the discard retry for the next reload', as
   const body = 'This draft should stay discarded across a temporary server error.';
   await reply.editor.fill(body);
   await expect.poll(reply.serverBody).toBe(body);
-  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
   const discardEndpoint = (url: URL) => url.pathname === `${reply.contextUrl}/discard`;
   await page.route(discardEndpoint, route => route.abort());
   await page.route(url => url.pathname === reply.contextUrl, async route => {
@@ -517,7 +517,7 @@ test('D2 · Expiry after a failed initial load clears the identical server copy'
   const body = 'The initial load fails before this held discard expires.';
   await reply.editor.fill(body);
   await expect.poll(reply.serverBody).toBe(body);
-  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
   await page.route(url => url.pathname === reply.contextUrl, async route => {
     if (route.request().method() !== 'GET') { await route.continue(); return; }
     await route.fulfill({ status: 503, json: { error: 'unavailable' } });
@@ -554,7 +554,7 @@ for (const matching of [true, false]) {
     const newer = 'Different words saved by another tab must survive.';
     await reply.editor.fill(original);
     await expect.poll(reply.serverBody).toBe(original);
-    await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+    await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
 
     let acknowledge!: () => void;
     let allowLoad!: () => void;
@@ -582,7 +582,7 @@ for (const matching of [true, false]) {
         otherPage = await page.context().newPage();
         const otherReply = await openDraftReply(otherPage, false);
         await expect(otherReply.markdown).toHaveValue(original);
-        await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+        await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
         await otherReply.editor.fill(newer);
         await expect.poll(otherReply.serverBody).toBe(newer);
       }
@@ -596,7 +596,7 @@ for (const matching of [true, false]) {
       } else {
         // Only the held words were discarded. The newer copy loads normally.
         await expect(reply.markdown).toHaveValue(newer);
-        await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+        await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
         await expect(reply.form.getByRole('region', { name: 'Draft conflict' })).toHaveCount(0);
         expect(await reply.serverBody()).toBe(newer);
         expect(await reply.localBody()).toBe(newer);
@@ -615,7 +615,7 @@ test('D2 · Saving the same words again cancels an older held-content discard', 
   const words = 'Discarded once during a slow load, then deliberately written again.';
   await reply.editor.fill(words);
   await expect.poll(reply.serverBody).toBe(words);
-  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to server drafts.');
+  await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
 
   let allowLoad!: () => void;
   const release = new Promise<void>(resolve => { allowLoad = resolve; });
@@ -649,7 +649,7 @@ test('D2 · Saving the same words again cancels an older held-content discard', 
     await reply.editor.fill(words);
     await expect.poll(reply.serverBody).toBe(words);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+    await expect(reply.form.locator('.composer-draft-sync')).toHaveText('Saved to your account');
     await expect(reply.markdown).toHaveValue(words);
     expect(await reply.serverBody()).toBe(words);
   } finally {

@@ -553,7 +553,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     border-color: var(--focus-ring); outline: 3px solid var(--focus-ring);
     outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast);
 }
-.composer-box .composer-input:focus-visible { outline: none; box-shadow: none; }
+.composer-box :is(.composer-input, .ProseMirror):focus-visible { outline: none; box-shadow: none; }
 .composer-help, .composer-hint, .composer-status, .composer-footer { font-size: .875rem; }
 .compose-cancel { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; }
 .dm-name { font-size: 1rem; font-weight: 600; letter-spacing: normal; text-transform: none; }
@@ -685,9 +685,9 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .composer-shell:is([data-composer-context="reply"], [data-composer-context="new_thread"]) .composer-identity-copy { white-space: normal; overflow-wrap: anywhere; }
 .composer-identity-named { display: contents; }
 .composer-identity-masked { display: none; overflow-wrap: anywhere; }
-.compose-topic-form:not(:has(option:checked[data-board-anonymous="1"])) [data-compose-anonymous] { display: none; }
-.composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), :has(option:checked[data-board-anonymous="1"])) .composer-identity-named { display: none; }
-.composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), :has(option:checked[data-board-anonymous="1"])) .composer-identity-masked { display: contents; }
+.compose-topic-form:not([data-compose-fixed-board]):not(:has(option:checked[data-board-anonymous="1"])) [data-compose-anonymous] { display: none; }
+.composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-named { display: none; }
+.composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-masked { display: contents; }
 
 @media (max-width: 760px) {
     .forum-directory > .directory-guest-note { display: none; }
@@ -705,7 +705,6 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 @media (max-width: 680px) {
     .board-view .board-topics { margin-block-start: var(--space-2); }
     .board-view .board-topics-heading .eyebrow { display: none; }
-    .board-view .composer-details:not([open]):has(> summary[hidden]) { margin: 0; }
     .board-view .board-identity { gap: var(--space-2); padding-block: var(--space-3); }
     .board-view .board-identity-aside { flex-flow: row wrap; align-items: center; gap: var(--space-2) var(--space-3); }
     .board-view .board-identity-actions { flex-flow: row wrap; inline-size: auto; }
@@ -758,25 +757,25 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .composer-attachment-panel p { margin: 0 0 var(--space-1); }
     .thread-dock #reply .composer-actions-bar:has(.composer-attachment-options[open]) [data-composer-actions-start-slot] { flex-wrap: wrap; }
     .composer-attachment-options[open] { flex-basis: 100%; }
-    .thread-dock #reply.is-expanded .composer-actions-bar {
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-actions-bar {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         gap: var(--space-1) var(--space-2);
         padding: var(--space-1) var(--space-2);
     }
-    .thread-dock #reply.is-expanded :is(.composer-actions-start, .composer-actions-end) { display: contents; }
-    .thread-dock #reply.is-expanded [data-composer-actions-start-slot] { grid-row: 1; grid-column: 1; flex-wrap: wrap; }
-    .thread-dock #reply.is-expanded [data-composer-actions-end-slot] { grid-row: 1; grid-column: 2; justify-self: end; }
-    .thread-dock #reply.is-expanded .composer-identity { grid-row: 2; grid-column: 1; max-inline-size: none; }
-    .thread-dock #reply.is-expanded .composer-anonymous-chip { grid-column: 1; justify-self: start; }
-    .thread-dock #reply.is-expanded .composer-send {
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded :is(.composer-actions-start, .composer-actions-end) { display: contents; }
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded [data-composer-actions-start-slot] { grid-row: 1; grid-column: 1; flex-wrap: wrap; }
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded [data-composer-actions-end-slot] { grid-row: 1; grid-column: 2; justify-self: end; }
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-identity { grid-row: 2; grid-column: 1; max-inline-size: none; }
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-anonymous-chip { grid-column: 1; justify-self: start; }
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send {
         grid-row: 2 / span 2; grid-column: 2; min-inline-size: 44px; inline-size: auto; min-block-size: 44px;
         padding-inline: var(--space-3); border-radius: var(--radius-md);
     }
-    .thread-dock #reply.is-expanded .composer-send-word { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip: auto; }
-    .thread-dock #reply.is-expanded .composer-send-mark { display: none; }
-    .thread-dock #reply.is-expanded :is(.composer-input, .wysiwyg-composer .ProseMirror) { min-block-size: 3.5rem; }
-    .thread-dock #reply.is-expanded textarea.composer-input { block-size: 4rem; }
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send-word { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip: auto; }
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send-mark { display: none; }
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded :is(.composer-input, .wysiwyg-composer .ProseMirror) { min-block-size: 3.5rem; }
+    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded textarea.composer-input { block-size: 4rem; }
     .thread-dock:has(#reply.is-expanded) { padding-block-start: var(--space-1); }
 }
 

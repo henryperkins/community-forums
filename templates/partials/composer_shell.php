@@ -66,6 +66,7 @@ $shellFooterNoticeSlot = ($footer_notice_slot ?? null) instanceof \Closure ? $fo
 $shellHiddenFields = is_array($hidden_fields ?? null) ? $hidden_fields : [];
 $shellFormAttrs = is_array($form_attrs ?? null) ? $form_attrs : [];
 
+$shellNativeMaxlength = $shellContext === 'dm' || ($shellContext === 'edit' && !isset($shellFormAttrs['data-edit-post-id']));
 $shellClasses = 'composer composer-shell';
 if ($shellFormClass !== '') {
     $shellClasses .= ' ' . $shellFormClass;
@@ -114,7 +115,7 @@ $shellDescribedBy = array_values(array_filter([
         <?php if ($shellBodyError !== ''): ?><p class="field-error" id="<?= $e($shellBodyErrorId) ?>"><?= $e($shellBodyError) ?></p><?php endif; ?>
         <div class="composer-input-wrap">
             <div class="composer-input-mirror" aria-hidden="true"></div>
-            <textarea class="composer-input" id="<?= $e($shellBodyId) ?>" name="<?= $e($shellBodyName) ?>" rows="4" data-body-max="<?= $shellMaxlength ?>" placeholder="<?= $e($shellPlaceholder) ?>"<?= !empty($body_label) ? ' aria-label="' . $e($body_label) . '"' : '' ?><?= $shellDescribedBy !== [] ? ' aria-describedby="' . $e(implode(' ', $shellDescribedBy)) . '"' : '' ?><?= $shellBodyError !== '' ? ' aria-invalid="true"' . ($shellBodyErrorFocus ? ' autofocus' : '') : '' ?> required><?= $e($shellBodyValue) ?></textarea>
+            <textarea class="composer-input" id="<?= $e($shellBodyId) ?>" name="<?= $e($shellBodyName) ?>" rows="4"<?= $shellNativeMaxlength ? ' maxlength="' . $shellMaxlength . '"' : '' ?> data-body-max="<?= $shellMaxlength ?>" placeholder="<?= $e($shellPlaceholder) ?>"<?= !empty($body_label) ? ' aria-label="' . $e($body_label) . '"' : '' ?><?= $shellDescribedBy !== [] ? ' aria-describedby="' . $e(implode(' ', $shellDescribedBy)) . '"' : '' ?><?= $shellBodyError !== '' ? ' aria-invalid="true"' . ($shellBodyErrorFocus ? ' autofocus' : '') : '' ?> required><?= $e($shellBodyValue) ?></textarea>
         </div>
         <?php if ($shellBelowInputSlot !== null): ?><?php $shellBelowInputSlot(); ?><?php endif; ?>
         <?php if ($shellFooterNoticeSlot !== null): ?><?php $shellFooterNoticeSlot(); ?><?php endif; ?>

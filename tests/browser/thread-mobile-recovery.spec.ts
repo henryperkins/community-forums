@@ -7,7 +7,16 @@ import { draftFailureEvidence } from './draft-failure-evidence';
 
 test.afterEach(async ({ page }, info) => draftFailureEvidence(page, info));
 
-const topic = '/t/30-ratified-decisions';
+let topic: string;
+let replyPath: string;
+let draftPath: string;
+test.beforeAll(() => {
+  topic = execFileSync('php', ['tests/browser/thread-view-fixture.php'], { cwd: path.resolve(__dirname, '../..'), env: process.env }).toString().trim();
+  const match = /^\/t\/(\d+)-ratified-decisions$/.exec(topic);
+  if (!match) throw new Error('Thread fixture did not return its topic path');
+  replyPath = '/t/' + match[1] + '/reply';
+  draftPath = '/api/drafts/~2Ft~2F' + match[1] + '~2Freply';
+});
 const body = 'A failed reply must survive Back, navigation, and reload.';
 const captures = process.env.RB_EVIDENCE_DIR
   ? path.resolve(__dirname, '../..', process.env.RB_EVIDENCE_DIR)
@@ -40,11 +49,12 @@ require 'vendor/autoload.php';
 \App\Core\Env::load(getcwd() . '/.env');
 $config = \App\Core\Config::fromFile(getcwd() . '/config/config.php');
 $db = new \App\Core\Database($config->get('db'));
-$db->run('DELETE FROM server_drafts WHERE user_id = (SELECT id FROM users WHERE username = ?) AND context_key = ?', ['elladan', '~2Ft~2F30~2Freply']);
+$db->run('DELETE FROM server_drafts WHERE user_id = (SELECT id FROM users WHERE username = ?) AND context_key = ?', ['elladan', '${draftPath.split('/').pop()}']);
 $limiter = new \App\Security\FileRateLimiter((string) $config->get('paths.ratelimit'));
 $user = (new \App\Repository\UserRepository($db))->findByUsername('elladan');
 if ($user) {
     $limiter->clear('rl:post:u' . $user['id']);
+    $limiter->clear('rl:composer_preview:u' . $user['id']);
     (new \App\Repository\UserPreferenceRepository($db))->merge((int) $user['id'], ['theme' => 'system']);
 }
 `], { cwd: path.resolve(__dirname, '../..'), env: process.env });
@@ -171,6 +181,21 @@ test('landscape preview leaves Minimize and Reply reachable below the header', a
     return element === hit || element.contains(hit);
   }), 'Account menu remains above the expanded dock').toBe(true);
   await page.locator('.identity-menu > summary').click();
+  const afterMenu = await page.locator('#reply [data-composer-minimize]').evaluate(button => {
+    const dock = button.closest('#reply')!, stage = dock.closest('[data-reply-stage]')!;
+    const box = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return {
+      header: document.querySelector('.forum-bar')!.getBoundingClientRect().toJSON(),
+      dock: dock.getBoundingClientRect().toJSON(), stage: stage.getBoundingClientRect().toJSON(),
+      minimize: box.toJSON(), hit: hit?.outerHTML.slice(0,220), reachable: hit === button || button.contains(hit),
+      scrollY, stageScrollTop: stage.scrollTop, available: getComputedStyle(dock).getPropertyValue('--thread-dock-available-height')
+    };
+  });
+  mkdirSync(captures,{recursive:true});
+  writeFileSync(path.join(captures,'landscape-after-menu-' + info.project.name + '.json'), JSON.stringify(afterMenu,null,2));
+  await info.attach('landscape-after-menu',{body:JSON.stringify(afterMenu,null,2),contentType:'application/json'});
+  expect(afterMenu.reachable,JSON.stringify(afterMenu)).toBe(true);
   await page.locator('#reply [data-composer-minimize]').click();
   await expect(page.locator('#reply')).not.toHaveClass(/is-expanded/);
 });
@@ -179,7 +204,7 @@ test('reaction choices keep their names available in both layouts', async ({ pag
   await openThread(page);
   const post = page.locator('.post').first();
   if (info.project.name === 'desktop') await post.hover();
-  const compact = info.project.name === 'mobile';
+  const compact = await page.evaluate(() => matchMedia('(max-width: 700px)').matches);
   const menu = post.locator(compact ? '.post-menu-reactions' : '.reaction-menu');
   if (compact) {
     await post.locator('[data-post-menu] > summary').click();
@@ -249,7 +274,7 @@ test('editing after a committed response is lost uses a fresh submission key', a
   const edited = first + ' with new text';
   await input.fill(first);
   const firstKey = await page.locator('#reply [name=idempotency_key]').inputValue();
-  await page.route('**/t/30/reply', async route => {
+  await page.route('**' + replyPath, async route => {
     // The app commits the real POST; only delivery of its response is lost.
     const response = await route.fetch({ maxRedirects: 0 });
     expect([302, 303]).toContain(response.status());
@@ -261,7 +286,7 @@ test('editing after a committed response is lost uses a fresh submission key', a
   const failed = page.waitForEvent('requestfailed', request => request.isNavigationRequest() && request.method() === 'POST');
   await page.locator('#reply .composer-send').click({ noWaitAfter: true });
   await failed;
-  await page.unroute('**/t/30/reply');
+  await page.unroute('**' + replyPath);
   // WebKit's aborted navigation retains the original document; Chromium
   // creates an error history entry that the member must leave with Back.
   if (browserName === 'chromium') await page.goBack();
@@ -274,19 +299,19 @@ test('editing after a committed response is lost uses a fresh submission key', a
   try {
     await expect(input).toHaveValue('');
   } catch (error) {
-    const client = await page.evaluate(() => ({
+    const client = await page.evaluate((action) => ({
       pending: JSON.parse(sessionStorage.getItem('rb-draft:pending-submits') || '[]'),
-      body: localStorage.getItem('rb-draft:elladan:/t/30/reply'),
-      state: localStorage.getItem('rb-draft-state:elladan:/t/30/reply'),
-    }));
-    const server = await (await page.request.get('/api/drafts/~2Ft~2F30~2Freply')).json();
+      body: localStorage.getItem('rb-draft:elladan:' + action),
+      state: localStorage.getItem('rb-draft-state:elladan:' + action),
+    }), replyPath);
+    const server = await (await page.request.get(draftPath)).json();
     mkdirSync(captures, { recursive: true });
     writeFileSync(path.join(captures, 'retry-cleanup-state-' + page.context().browser()?.browserType().name() + '.json'), JSON.stringify({ client, server }, null, 2));
     throw error;
   }
 });
 
-test('rich history cleanup preserves a newer draft in another tab after settling', async ({ page, context }) => {
+test('rich history cleanup preserves a newer draft in another tab after settling', async ({ page, context },info) => {
   setRich(true);
   await openThread(page);
   const editor = page.locator('#reply .ProseMirror');
@@ -298,9 +323,16 @@ test('rich history cleanup preserves a newer draft in another tab after settling
   await sibling.goto(topic);
   await sibling.locator('#reply .ProseMirror').fill('Newer sibling rich draft');
   await page.goBack();
-  await expect(editor).toHaveText('');
+  await expect(editor).toHaveText('').catch(async error=>{
+    const debug=await page.locator('#reply').evaluate((form:HTMLElement)=>({history:history.state,
+      key:form.querySelector<HTMLInputElement>('[name=idempotency_key]')?.value, textarea:form.querySelector('textarea')?.value,
+      editor:form.querySelector('.ProseMirror')?.textContent,displayed:(form as any)._rbLastDeviceWrite,cleared:(form as any)._rbCompletedDraftClear,
+      journal:JSON.parse(sessionStorage.getItem('rb-draft:pending-submits')||'[]')}));
+    await info.attach('settled-history-draft',{body:JSON.stringify(debug,null,2),contentType:'application/json'});
+    throw new Error(String(error)+'\n'+JSON.stringify(debug));
+  });
   // A live server-draft acknowledgement observes editor debounce/settlement too.
-  await expect(sibling.locator('.composer-draft-sync')).toContainText('Saved to server drafts.');
+  await expect(sibling.locator('#reply [data-composer-draft-message]')).toHaveText('Saved to your account');
   await page.goto('/c/the-archive');
   await page.goto(topic);
   await expect(editor).toHaveText('Newer sibling rich draft');
@@ -330,25 +362,47 @@ test('multiple completed history entries cannot reuse an older consumed key', as
   await expect(page.locator('.post-body').filter({ hasText: latest })).toHaveCount(1);
 });
 
-test('a late multiline autosave from the confirmed submission is not restored', async ({ page }) => {
+test('a bound in-flight multiline autosave arriving after posting retires only its own row', async ({ page, context }) => {
   await openThread(page);
+  const sibling = await context.newPage();
+  await sibling.goto('/drafts');
   const input = page.locator('#reply textarea');
   const text = 'Late autosave ' + Date.now() + '\n\nSecond paragraph';
-  await input.fill(text);
-  const key = await page.locator('#reply [name=idempotency_key]').inputValue();
+  let captured!: () => void, release!: () => void;
+  const onWire = new Promise<void>(resolve => { captured = resolve; });
+  const completed = new Promise<void>(resolve => { release = resolve; });
+  let replay: {data:Buffer;headers:Record<string,string>} | null = null;
   let committed = false;
   page.on('response', response => {
-    if (response.request().method() === 'POST' && new URL(response.url()).pathname === '/t/30/reply') committed = true;
+    if (response.request().method() === 'POST' && new URL(response.url()).pathname === replyPath) committed = true;
   });
-  await page.route('**/api/drafts/~2Ft~2F30~2Freply', async route => {
-    if (!committed || route.request().method() !== 'GET') return route.continue();
-    // Isolate the delayed autosave mechanism, including multipart newline transport.
-    await route.fulfill({ json: { draft: { revision: 1, body: text.replace(/\n/g, '\r\n'), metadata: { submission: key } } } });
+  await page.route('**' + draftPath, async route => {
+    if (route.request().method() === 'POST' && !replay && !committed) {
+      const request=route.request();
+      replay={data:request.postDataBuffer()!,headers:{'Content-Type':request.headers()['content-type']}};
+      captured(); await completed;
+      await route.abort().catch(()=>{});
+      return;
+    }
+    if (route.request().method()==='GET' && committed && replay) {
+      const pending=replay; replay=null;
+      // Deliver the actual pending multipart autosave through the second tab's
+      // authenticated client, after the native POST but before reconciliation.
+      const saved=await sibling.request.post(draftPath,pending);
+      expect(saved.status()).toBe(200);
+      expect((await saved.json()).draft.body.replace(/\r\n/g,'\n')).toBe(text);
+      release();
+    }
+    await route.continue();
   });
+  await input.fill(text); await onWire;
+  const erased=page.waitForResponse(r=>new URL(r.url()).pathname===draftPath+'/discard' && r.status()===200);
   await page.locator('#reply .composer-send').click();
-  await expect(page.locator('#reply textarea')).toHaveAttribute('data-rb-enhanced', '1');
+  await erased;
+  await expect(page.locator('.post-body').filter({hasText:text.split('\n')[0]})).toHaveCount(1);
   await expect(input).toHaveValue('');
-  await expect(page.locator('#reply .composer-draft-sync')).not.toContainText('Loaded server draft.');
+  expect((await (await sibling.request.get(draftPath)).json()).draft).toBeNull();
+  await sibling.close();
 });
 
 for (const theme of ['light', 'dark']) {
@@ -391,7 +445,17 @@ test('keyboard reaches and scrolls the complete plain reply preview', async ({ p
   await openThread(page);
   const input = page.locator('#reply textarea');
   const text = Array.from({ length: 18 }, (_, i) => 'Preview paragraph ' + (i + 1) + ': A complete review must be possible using the keyboard.').join('\n\n');
+  const response = page.waitForResponse(r => new URL(r.url()).pathname === '/composer/preview'
+    && !!r.request().postDataBuffer()?.includes(Buffer.from('Preview paragraph 18')));
   await input.fill(text);
+  const toggle = page.locator('#reply .composer-preview-toggle');
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  const preview = await response;
+  const rendered = await preview.text();
+  await info.attach('keyboard-preview-response', { body: JSON.stringify({status:preview.status(), containsLastParagraph:rendered.includes('Preview paragraph 18'),
+    error:preview.ok() ? null : rendered.slice(0,300)}), contentType:'application/json' });
+  expect(preview.status()).toBe(200);
+  expect(rendered).toContain('Preview paragraph 18');
   await expect(page.locator('#reply .composer-preview')).toContainText('Preview paragraph 18:');
   const box = page.locator('#reply [data-composer-after-box]');
   expect(await box.evaluate(e => e.scrollHeight > e.clientHeight)).toBe(true);
@@ -415,7 +479,7 @@ test('keyboard reaches and scrolls the complete plain reply preview', async ({ p
 });
 
 async function currentRemoteDraft(page: Page) {
-  const response = await page.request.get('/api/drafts/~2Ft~2F30~2Freply', { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+  const response = await page.request.get(draftPath, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
   expect(response.ok()).toBe(true);
   return (await response.json()).draft;
 }
@@ -425,16 +489,16 @@ async function makeRichConflict(page: Page) {
   await openThread(page);
   const editor = page.locator('#reply .ProseMirror');
   await editor.fill('Initial local rich revision.');
-  await expect(page.locator('#reply .composer-draft-sync')).toContainText('Saved to server drafts.');
+  await expect(page.locator('#reply [data-composer-draft-message]')).toHaveText('Saved to your account');
   const draft = await currentRemoteDraft(page);
   const token = await page.locator('#reply [name=_token]').inputValue();
-  const remote = await page.request.post('/api/drafts/~2Ft~2F30~2Freply', {
+  const remote = await page.request.post(draftPath, {
     headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    multipart: { _token: token, revision: String(draft.revision), body: 'A different remote revision.', title: 'Remote fixture', metadata: JSON.stringify({ context: '/t/30/reply' }) },
+    multipart: { _token: token, revision: String(draft.revision), body: 'A different remote revision.', title: 'Remote fixture', metadata: JSON.stringify({ context: replyPath }) },
   });
   expect(remote.ok()).toBe(true);
   await editor.fill('Local text when the conflict appeared.');
-  await expect(page.getByRole('button', { name: 'Save local as next revision', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Overwrite account copy', exact: true })).toBeVisible();
   return editor;
 }
 
@@ -442,8 +506,8 @@ test('saving a rich conflict uses the latest local edits', async ({ page }, info
   const editor = await makeRichConflict(page);
   const latest = 'Newest local revision after the conflict — café, 你好.';
   await editor.fill(latest);
-  const saved = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/drafts/~2Ft~2F30~2Freply' && r.status() === 200);
-  await page.getByRole('button', { name: 'Save local as next revision', exact: true }).click();
+  const saved = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === draftPath && r.status() === 200);
+  await page.getByRole('button', { name: 'Overwrite account copy', exact: true }).click();
   const response = await saved;
   const result = await response.json();
   await info.attach('saved-conflict', { body: JSON.stringify({ sent: latest, response: result, visible: await editor.innerText(), remote: await currentRemoteDraft(page) }), contentType: 'application/json' });
@@ -454,7 +518,7 @@ test('saving a rich conflict uses the latest local edits', async ({ page }, info
 test('rapid rich edit after resolving a conflict survives offline Back', async ({ page, context, browserName }, info) => {
   test.skip(browserName !== 'chromium', 'This scenario requires Chromium navigation to an offline error history entry.');
   const editor = await makeRichConflict(page);
-  await page.getByRole('button', { name: 'Save local as next revision', exact: true }).click();
+  await page.getByRole('button', { name: 'Overwrite account copy', exact: true }).click();
   const latest = 'Rapid rich draft after conflict resolution — café, 你好.';
   await editor.fill(latest);
   await expect(page.locator('#reply textarea')).toHaveValue(latest);
@@ -470,7 +534,7 @@ test('rapid rich edit after resolving a conflict survives offline Back', async (
     rich: (form.querySelector('.ProseMirror') as HTMLElement)?.innerText.trim(),
     textarea: (form.querySelector('textarea') as HTMLTextAreaElement)?.value,
     key: (form.querySelector('[name=idempotency_key]') as HTMLInputElement)?.value,
-    local: localStorage.getItem('rb-draft:elladan:/t/30/reply'),
+    local: localStorage.getItem('rb-draft:elladan:' + form.getAttribute('action')),
     busy: form.getAttribute('aria-busy'),
   }));
   await info.attach('immediate-back-state', { body: JSON.stringify({ expected: latest, expectedKey: key, immediate }), contentType: 'application/json' });
@@ -484,7 +548,7 @@ for (const editWhileLoading of [false, true]) {
   test('delayed rich recovery ' + (editWhileLoading ? 'preserves new typing' : 'replaces a stale native snapshot'), async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'This scenario requires Chromium navigation to an offline error history entry.');
     const editor = await makeRichConflict(page);
-    await page.getByRole('button', { name: 'Save local as next revision', exact: true }).click();
+    await page.getByRole('button', { name: 'Overwrite account copy', exact: true }).click();
     const latest = 'The latest submitted rich draft — café, 你好.';
     await editor.fill(latest);
     const key = await page.locator('#reply [name=idempotency_key]').inputValue();

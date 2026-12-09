@@ -746,7 +746,7 @@ $db->transaction(function () use ($db, $argv) {
     availability(false, true);
     await page.goto('/c/the-archive');
     await expect(page.locator('[data-archived-banner]')).toBeVisible();
-    await expect(page.locator('[data-open-topic-composer]:visible, .fab:visible')).toHaveCount(0);
+    await expect(page.locator('[data-board-new-topic]:visible, .fab:visible')).toHaveCount(0);
     await signIn(page, 'elladan@retro.test');
     await page.goto(topicPath);
     await expect(page.getByText('This board is archived and is not accepting replies.')).toBeVisible();

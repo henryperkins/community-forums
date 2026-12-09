@@ -342,7 +342,7 @@ test('Inbox fragments receive one complete composer enhancement', async ({ page 
   await form.getByRole('dialog', { name: 'Emoji' }).press('Escape');
 
   await editor.fill(`Inbox draft ${Date.now()}`);
-  await expect(form.locator('[data-composer-draft-slot]')).toContainText('Draft saved', { timeout: 5000 });
+  await expect(form.locator('[data-composer-draft-slot]')).toContainText('Saved on this device', { timeout: 5000 });
   await expectNoSeriousA11yViolations(page, '[data-inbox-preview] form.reply-composer');
   const discard = form.locator('[data-composer-discard-slot]').getByRole('button', { name: 'Discard draft' });
   await expect(discard).toBeVisible();
@@ -572,7 +572,7 @@ test('the Inbox reading pane reply box keeps its identity, Anonymous choice and 
   await editor.focus();
   await expect(form).toHaveClass(/\bis-expanded\b/);
   await editor.fill(`Pane draft ${Date.now()}`);
-  await expect(form.locator('[data-composer-draft-slot]')).toContainText('Draft saved', { timeout: 5000 });
+  await expect(form.locator('[data-composer-draft-slot]')).toContainText('Saved on this device', { timeout: 5000 });
   await expect(form.locator('.composer-anonymous-disclosure')).toBeVisible();
 
   expect(await replyControlsReadable(form)).toEqual({ identityWhole: true, anonymousWhole: true, actionsInside: true });
