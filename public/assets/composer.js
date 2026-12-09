@@ -1968,8 +1968,8 @@
         if (!board || !slot) { return null; }
         var native = surface.querySelector('[data-compose-cross-board-draft]');
         var fieldset = form.closest('[data-compose-draft-gate]');
-        var labels = {};
-        try { labels = JSON.parse(form.dataset.composeEligibleBoards || '{}'); } catch (e) {}
+        var labels = Object.create(null);
+        try { Object.assign(labels, JSON.parse(form.dataset.composeEligibleBoards || '{}')); } catch (e) {}
         var lookedUp = new Set();
         function lookupBoard(id) {
             if (labels[id] || lookedUp.has(id) || !/^[1-9]\d{0,18}$/.test(id)) { return; }

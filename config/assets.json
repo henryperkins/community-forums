@@ -1,12 +1,12 @@
 {
-  "version": "7f51d06c7faa82a0",
+  "version": "12200a6845222f9d",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-DCQOne0Q.css",
     "app.css": "/assets/dist/app-style-BRgS63SO.css",
     "forum-theme.css": "/assets/dist/forum-theme-style-BGXeYAlX.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-daac2ff9f51bf07a.js",
-    "composer.js": "/assets/dist/composer-5866cfffc4363974.js",
+    "composer.js": "/assets/dist/composer-c4417d6081f58cb4.js",
     "passkeys.js": "/assets/dist/passkeys-abc14d1e680e3beb.js",
     "tour.js": "/assets/dist/tour-22625e758b3946b3.js",
     "wysiwyg-composer.js": "/assets/dist/wysiwyg-composer-COfoE3TR.js",
@@ -22,7 +22,7 @@
       "immutable": false
     },
     "/assets/composer.js": {
-      "sha256": "47e3aa807d966b2342e8c2947e89cf345cea2fb17a8cb782f0fb677e9d2393b5",
+      "sha256": "0929d1aca52fac22815f20137de71f987bc13441bf02fa8b3570dba5baf43a3b",
       "immutable": false
     },
     "/assets/conversation-entry.js": {
@@ -61,16 +61,16 @@
       "sha256": "548ad69a1a9778996bdbc8fc2d38d143bba94d2d461df4741b7167ac0522bff5",
       "immutable": true
     },
-    "/assets/dist/composer-5866cfffc4363974.js": {
-      "sha256": "5866cfffc4363974c02ecd0191be5ed00264e5b130711a96c2837eafc06aa61b",
-      "immutable": true
-    },
     "/assets/dist/composer-8496f56c174e0a14.js": {
       "sha256": "8496f56c174e0a14ae06f3ffc3ab2ec623189648de36f323429df8ad63639c9c",
       "immutable": true
     },
     "/assets/dist/composer-a8c90dc4cc452483.js": {
       "sha256": "a8c90dc4cc4524836a6080ddf41f5568193221f4afcf54c7abbe5b200441be7b",
+      "immutable": true
+    },
+    "/assets/dist/composer-c4417d6081f58cb4.js": {
+      "sha256": "c4417d6081f58cb4649a674464663731b7a380829011222f04119095d6afa3cf",
       "immutable": true
     },
     "/assets/dist/conversation-entry-74964ff3b56c482d.js": {
@@ -148,11 +148,11 @@
   },
   "releases": [
     {
-      "version": "7f51d06c7faa82a0",
+      "version": "12200a6845222f9d",
       "files": [
         "/assets/dist/app-daac2ff9f51bf07a.js",
         "/assets/dist/app-style-BRgS63SO.css",
-        "/assets/dist/composer-5866cfffc4363974.js",
+        "/assets/dist/composer-c4417d6081f58cb4.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-DCQOne0Q.css",
         "/assets/dist/forum-theme-style-BGXeYAlX.css",
