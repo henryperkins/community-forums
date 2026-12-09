@@ -24,7 +24,15 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 const OUT = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/thread-view-stage1-2026-12-08');
 const database = process.env.DB_DATABASE ?? 'retroboards_e2e';
 
-type Safety = { ledger: string; ledger_id: number; elladan_posts: number[]; unread_post: number; own_topic: string };
+type Safety = {
+  ledger: string;
+  ledger_id: number;
+  elladan_posts: number[];
+  unread_post: number;
+  own_topic: string;
+  last_word: string;
+  last_word_post: number;
+};
 
 function seed(): Safety {
   const env = { ...process.env, DB_DATABASE: database };
@@ -68,6 +76,23 @@ let safety: Safety;
 test.beforeEach(() => {
   safety = seed();
 });
+
+/**
+ * A one-page topic that ends in the member's one-line reply: that reply stands
+ * directly above the sticky reply box, so its menu runs down into the box. Opens
+ * the confirmation there and proves its button takes the pointer. A trial click
+ * runs every actionability check, including that the button itself receives the
+ * click rather than the reply box drawn over it.
+ */
+async function expectLastPostConfirmationReachable(page: Page): Promise<void> {
+  const target = safety.last_word_post;
+  await page.goto(`${safety.last_word}#p${target}`);
+  await expect(page.locator('article[data-post]').last()).toHaveAttribute('id', `p${target}`);
+  const post = page.locator(`#p${target}`);
+  await post.locator('[data-post-menu] > summary').click({ timeout: 5000 });
+  await post.locator('[data-post-delete] > summary').click({ timeout: 5000 });
+  await post.getByRole('button', { name: 'Delete reply' }).click({ trial: true, timeout: 5000 });
+}
 
 test.describe('D1 · delete asks first', () => {
   test('Delete opens a confirmation and submits nothing; Keep it and Escape return to ⋯', async ({ page }, info) => {
@@ -124,6 +149,21 @@ test.describe('D1 · delete asks first', () => {
     await expect(page).toHaveURL(new RegExp(`${safety.ledger}\\?page=3#post-delete-feedback$`));
     await expect(page.locator('#post-delete-feedback')).toHaveText('Reply deleted.');
     await expect(page.locator(`#p${target}`)).toHaveCount(0);
+    await context.close();
+  });
+
+  test('the last post’s confirmation stands above the reply box', async ({ page }) => {
+    await signIn(page);
+    await expectLastPostConfirmationReachable(page);
+    await page.locator(`#p${safety.last_word_post}`).getByRole('button', { name: 'Keep it' }).click({ trial: true, timeout: 5000 });
+  });
+
+  test('without JavaScript the last post’s confirmation stands above the reply box too', async ({ browser }, info) => {
+    test.skip(info.project.name !== 'desktop', 'one no-JavaScript pass covers both layouts');
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await signIn(page);
+    await expectLastPostConfirmationReachable(page);
     await context.close();
   });
 });

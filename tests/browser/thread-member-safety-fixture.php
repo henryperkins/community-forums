@@ -14,14 +14,18 @@ declare(strict_types=1);
  *     with 35 unread replies and a Catch me up strip.
  *   · "A question nobody has answered yet" — Elladan's own topic with no
  *     replies, so its opening post offers Delete topic.
+ *   · "A clean copy outside the archive" — one page, long enough to scroll,
+ *     ending in Elladan's one-line reply. That reply stands directly above the
+ *     sticky reply box, so its menu runs down into the box.
  *
- * Idempotent: every run deletes and recreates both topics' posts and Elladan's
+ * Idempotent: every run deletes and recreates every topic's posts and Elladan's
  * read state. Run after tests/browser/prepare.sh against the same database:
  *
  *   DB_DATABASE=retroboards_e2e php tests/browser/thread-member-safety-fixture.php
  *
  * Prints JSON: {"ledger": "/t/{id}-…", "ledger_id": n, "elladan_posts": [...],
- * "own_topic": "/t/{id}-…", "unread_post": n}. Sign in as elladan@retro.test
+ * "own_topic": "/t/{id}-…", "unread_post": n, "last_word": "/t/{id}-…",
+ * "last_word_post": n}. Sign in as elladan@retro.test
  * with password123.
  */
 
@@ -167,10 +171,22 @@ $db->run(
     'when' => '-2 hours',
 ]]);
 
+// ── a one-page topic that ends in the member's one-line reply ──────────────
+[$lastWordId, $lastWordPosts] = $writeTopic('a-clean-copy-outside-the-archive', 'A clean copy outside the archive', 'erestor', [
+    ['author' => 'erestor', 'when' => '-5 hours', 'body' => 'The watch-orders for the eastern fords were last copied before the flood. Before the next council I would like one clean copy in the archive and one kept outside it, so that a single fire or a single flood cannot take both. Who has a hand free this week?'],
+    ['author' => 'glorfindel', 'when' => '-4 hours', 'body' => 'I can copy the first half. The orders from the second watch are in a worse state: some of the ink has run, and I would rather someone with better eyes than mine read them before anyone copies them.'],
+    ['author' => 'arwen', 'when' => '-210 minutes', 'body' => 'I will read the orders from the second watch tomorrow morning and mark anything I cannot make out, so whoever copies them knows where to leave a gap rather than guess.'],
+    ['author' => 'lindir', 'when' => '-3 hours', 'body' => 'If the copies are to be kept apart, we should agree now where the outside copy lives. The music room has a dry cupboard that nobody opens except me.'],
+    ['author' => 'erestor', 'when' => '-2 hours', 'body' => 'The music room it is, then. Lindir keeps the key, and the cupboard gets a note inside the door saying what is in it and when it was last checked.'],
+    ['author' => 'elladan', 'when' => '-1 hour', 'body' => 'Agreed. I will bring the second copy on Thursday.'],
+]);
+
 echo json_encode([
     'ledger' => '/t/' . $ledgerId . '-keeping-the-ledger',
     'ledger_id' => $ledgerId,
     'elladan_posts' => [$ledgerPosts[44], $ledgerPosts[46], $ledgerPosts[59]],
     'unread_post' => $ledgerPosts[25],
     'own_topic' => '/t/' . $ownId . '-elladans-open-question',
+    'last_word' => '/t/' . $lastWordId . '-a-clean-copy-outside-the-archive',
+    'last_word_post' => $lastWordPosts[5],
 ], JSON_THROW_ON_ERROR) . "\n";

@@ -602,8 +602,10 @@ test('Study layout matches desktop and mobile geometry', async ({ page }, info) 
   expect(box).not.toBeNull();
   expect(box!.width).toBeLessThanOrEqual(646);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  await expect(thread.locator('.thread-facts')).toHaveCSS('flex-wrap', info.project.name === 'desktop' ? 'nowrap' : 'wrap');
-  await expect(thread.locator('.thread-facts-identity')).toHaveCSS('flex-wrap', info.project.name === 'desktop' ? 'nowrap' : 'wrap');
+  // Thread-view audit D6: the facts row wraps at every width, so Star and Topic
+  // tools take a row of their own and the byline is never cut short.
+  await expect(thread.locator('.thread-facts')).toHaveCSS('flex-wrap', 'wrap');
+  await expect(thread.locator('.thread-facts-identity')).toHaveCSS('flex-wrap', 'wrap');
   await expect(thread.locator('#reply textarea.composer-input')).toHaveAttribute('data-rb-enhanced', '1');
   await expect(thread.locator('#reply .composer-toolbar')).toHaveCount(1);
   await expect(thread.locator('#reply .composer-attach-toggle')).toHaveCount(1);
@@ -1023,44 +1025,53 @@ test('standing chips sit above the title and state status as a word alone', asyn
 });
 
 /**
- * Starring and commends share the Fluent star (ADR 0060). The facts row still fits when
- * the action changes from "Star" to "Starred".
+ * Starring and commends share the Fluent star (ADR 0060). The pill draws it in
+ * outline until the topic is starred and filled once it is (ADR 0036; thread-view
+ * audit D9). Changing "Star" to "Starred" never moves the facts row: the controls
+ * have a row of their own (audit D6), so neither label can reflow the byline.
  */
-test('the star pill uses the commend star and never wraps the facts row', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the wrap this guards against is a desktop-width failure');
+test('the star pill draws the outline star until starred and keeps the facts row still', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the reflow this guards against is a desktop-width failure');
   await login(page);
   await openSeedTopic(page);
 
+  const FILLED = 'M9.1 2.9a1 1 0 0 1 1.8 0l1.93 3.91 4.31.63a1 1 0 0 1 .56 1.7l-3.12 3.05.73 4.3a1 1 0 0 1-1.45 1.05L10 15.51l-3.86 2.03a1 1 0 0 1-1.45-1.05l.74-4.3L2.3 9.14a1 1 0 0 1 .56-1.7l4.31-.63z';
   const star = page.locator('.star-btn');
   await expect(star).toHaveCount(1);
   // The SVG is decorative, so the accessible name is exactly the label.
   await expect(star).toHaveAccessibleName(/^Star(red)?$/);
   await expect(star.locator('svg.icon-commend-star')).toHaveCount(1);
   await expect(star.locator('svg')).toHaveAttribute('aria-hidden', 'true');
-  // Star Filled from the 20px artwork in both states: the pill's colour and
-  // label carry the state.
   await expect(star.locator('svg')).toHaveAttribute('viewBox', '0 0 20 20');
-  await expect(star.locator('svg path')).toHaveAttribute(
-    'd',
-    'M9.1 2.9a1 1 0 0 1 1.8 0l1.93 3.91 4.31.63a1 1 0 0 1 .56 1.7l-3.12 3.05.73 4.3a1 1 0 0 1-1.45 1.05L10 15.51l-3.86 2.03a1 1 0 0 1-1.45-1.05l.74-4.3L2.3 9.14a1 1 0 0 1 .56-1.7l4.31-.63z',
-  );
   // No second star glyph anywhere in the head.
   expect(await page.locator('.thread-study-head').innerText()).not.toMatch(/[★☆]/);
+
+  // One glyph, two shapes: Star Regular (the filled contour plus its inner
+  // cut-out) while unset, Star Filled once set.
+  const expectGlyphFor = async (starred: boolean): Promise<void> => {
+    const svg = page.locator('.star-btn svg');
+    if (starred) {
+      await expect(svg).not.toHaveClass(/(^|\s)is-outline(\s|$)/);
+      await expect(svg.locator('path')).toHaveAttribute('d', FILLED);
+      return;
+    }
+    await expect(svg).toHaveClass(/(^|\s)is-outline(\s|$)/);
+    const d = await svg.locator('path').getAttribute('d');
+    expect(d).not.toBe(FILLED);
+    expect(d?.startsWith(FILLED)).toBe(true);
+  };
 
   const rowHeight = async (): Promise<number> =>
     page.locator('.thread-facts').evaluate((el) => el.getBoundingClientRect().height);
   const before = await rowHeight();
   const labelBefore = (await star.innerText()).trim();
   const initiallyStarred = await star.getAttribute('aria-pressed') === 'true';
+  await expectGlyphFor(initiallyStarred);
 
   try {
-    // Toggle to the other label and prove the row is still one line. This is the
-    // layout half of B3: a wrapping flex container breaks its lines from content
-    // widths BEFORE flex-shrink applies, so a shrinkable byline on its own would
-    // not have saved it.
-    await expect(page.locator('.thread-facts')).toHaveCSS('flex-wrap', 'nowrap');
     await star.click();
     await expect(page.locator('.star-btn')).not.toHaveText(labelBefore);
+    await expectGlyphFor(!initiallyStarred);
     const after = await rowHeight();
     expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
 

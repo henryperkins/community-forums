@@ -14,9 +14,9 @@
  *   inbox_action bool    exposes the form to the inbox's `s` shortcut
  *   form_class   string  extra classes for the form, when it is itself a layout cell
  *
- * One glyph in both: the five-point star. The pill keeps it filled and
- * lets its own fill carry the state; the icon draws it in outline until starred,
- * so the two states differ in shape and not only in ink.
+ * One glyph in both: the five-point star, drawn in outline until the topic is
+ * starred and filled once it is (ADR 0036), so the two states differ in shape
+ * and not only in ink.
  */
 $starThreadId = (int) ($thread_id ?? 0);
 $starOn = !empty($starred);
@@ -33,6 +33,6 @@ $starFormClass = trim(($starIcon ? 'star-form' : 'inline star-form') . ' ' . (st
     <?php else: ?>
         <?php /* The label keeps its own <span> so the button's accessible name is
                  exactly "Star" / "Starred". */ ?>
-        <button class="linkbtn star-btn<?= $starOn ? ' star-on' : '' ?>" type="submit" aria-pressed="<?= $starPressed ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?><span><?= $starOn ? 'Starred' : 'Star' ?></span></button>
+        <button class="linkbtn star-btn<?= $starOn ? ' star-on' : '' ?>" type="submit" aria-pressed="<?= $starPressed ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => $starOn ? '' : 'is-outline']) ?><span><?= $starOn ? 'Starred' : 'Star' ?></span></button>
     <?php endif; ?>
 </form>

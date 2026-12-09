@@ -637,6 +637,34 @@ final class AppThreadViewStudyTest extends TestCase
         );
     }
 
+    /**
+     * D9 / ADR 0036: the head's Star pill draws the commend star in outline
+     * until the topic is starred, as the queue's icon toggle already does.
+     */
+    public function test_star_pill_draws_an_outline_star_until_the_topic_is_starred(): void
+    {
+        $author = $this->makeUser(['username' => 'study_star_author']);
+        $reader = $this->makeUser(['username' => 'study_star_reader']);
+        $board = $this->makeBoard($this->makeCategory('Study Star'));
+        $thread = $this->makeThread($board, $author, 'A topic worth keeping', 'Opening record.');
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+
+        $this->actingAs($reader);
+        $html = $this->get($topic)->body();
+        self::assertMatchesRegularExpression(
+            '~<button class="linkbtn star-btn" type="submit" aria-pressed="false"><svg class="icon icon-commend-star is-outline"~',
+            $html,
+        );
+
+        $this->assertRedirect($this->post('/t/' . $thread['thread_id'] . '/star', ['starred' => '1', 'return' => $topic]));
+        $html = $this->get($topic)->body();
+        self::assertMatchesRegularExpression(
+            '~<button class="linkbtn star-btn star-on" type="submit" aria-pressed="true"><svg class="icon icon-commend-star"~',
+            $html,
+        );
+        self::assertDoesNotMatchRegularExpression('~star-btn star-on"[^>]*><svg class="icon icon-commend-star is-outline"~', $html);
+    }
+
     public function test_own_unanswered_topic_delete_names_the_topic(): void
     {
         $author = $this->makeUser(['username' => 'study_delete_topic']);

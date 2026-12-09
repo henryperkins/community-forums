@@ -11449,20 +11449,21 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .thread-status-chip.is-archived,
 .thread-state-chip.is-locked { color: var(--text-muted); background: var(--surface-sunken); }
 .thread-state-chip.is-pinned { color: var(--on-brand-subtle); background: var(--brand-subtle); border-color: var(--border-hair); }
-/* nowrap, deliberately: a wrapping flex container breaks its lines from the items'
-   CONTENT widths BEFORE flex-shrink is applied, so a shrinkable byline alone never
-   gets the chance to give up its width — the Star pill widening to "Starred" pushed
-   the whole control group onto a second line. Identity shrinks to an ellipsis; the
-   controls never do. The row wraps again below 768px, where two lines are right. */
-.thread-facts { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px 16px; margin-top: 10px; }
-.thread-facts-identity { display: flex; align-items: center; flex-wrap: nowrap; gap: 12px; flex: 1 1 auto; min-width: 0; overflow: hidden; }
-.thread-facts-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); flex: 0 0 auto; min-width: 0; max-width: 100%; margin-left: auto; }
+/* Two rows at every width (D6, thread-view audit 2026-12-09): the identity line —
+   byline and roster — then the reader's controls. ADR 0030 kept one nowrap row
+   and let the byline elide rather than push the controls down, but with the
+   roster, "Starred" and "Topic tools · Instant" beside it there was no width left
+   on wider system fonts or with the reader's own inbox note, and the reply count
+   was what disappeared. The controls now own a row, so the byline has the whole
+   measure and is never truncated; on an unusually long one it wraps. */
+.thread-facts { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 10px; }
+.thread-facts-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; flex: 1 1 100%; min-width: 0; }
+.thread-facts-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); flex: 1 1 100%; min-width: 0; max-width: 100%; }
 .thread-facts-actions > * { min-width: 0; max-width: 100%; }
 .thread-facts-actions :is(.topic-tools-open, .star-btn) { white-space: normal; overflow-wrap: anywhere; }
-/* display: block, against imladris.css's `.thread-byline { display: flex }` —
-   a flex container has no text-overflow, so the byline broke onto a second line
-   at the first flex item (the opened-date <time>) instead of eliding. */
-.thread-facts .thread-byline { display: block; margin: 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* display: block, against imladris.css's `.thread-byline { display: flex }`, so a
+   long byline wraps as text rather than breaking at its first flex item. */
+.thread-facts .thread-byline { display: block; margin: 0; min-width: 0; }
 .thread-facts .thread-byline time { white-space: nowrap; }
 .thread-answer-link { display: inline-flex; align-items: center; min-height: var(--control-min-size); font-size: var(--text-meta); }
 /* The roster is ruled off from the byline rather than pushed to the far edge: at
@@ -11491,8 +11492,9 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items: center; gap: 4px; font: 400 max(var(--text-floor), .78rem) var(--font-label); text-decoration: none; }
 .topic-tools-open[hidden], .topic-tools-open[data-topic-tools-fallback],
 [data-thread-study] [data-topic-tools-fallback-close], .topic-tools-close[hidden] { display: none; }
-/* One esteem glyph. The commend star is gold whether or not the topic is starred —
-   the pill's own colour carries the state, as .star-on already does. */
+/* One esteem glyph (ADR 0036). The commend star is gold in both states; its shape
+   carries the state — outline until starred, filled once it is (D9) — alongside
+   the pill's own .star-on colour. */
 .star-btn .icon-commend-star { flex: 0 0 auto; width: 13px; height: 13px; color: var(--star); }
 .post-stream { gap: 0; }
 .first-unread-divider {
@@ -12088,9 +12090,23 @@ body.thread-restructure-open { overflow: hidden; }
     color: var(--text-muted);
 }
 .post-toolbar-button[hidden] { display: none; }
-/* An open menu belongs above the next post's resting toolbar, which comes later
-   in the stream and would otherwise paint over the popover. */
-.post-toolbar:has(.post-menu[open]) { z-index: 31; }
+/* D10 (thread-view audit, 2026-12-09): a grouped follow-on has no name row, so its
+   first line of text started where the pill sits and the resting ⋯ covered its
+   end. On hover-capable layouts the pill rises into the 18px the post above
+   leaves below itself, and the time row holds the rest of it (44px target plus
+   the pill's 8px of padding and border), so text starts below the pill whether
+   it is resting or revealed. The narrow/touch layout keeps its own head row. */
+@media (min-width: 861px) and (hover: hover) and (pointer: fine) {
+    .post-grouped .post-toolbar { top: -18px; }
+    .post-grouped .post-head { min-height: calc(var(--control-min-size) + 8px - 18px); }
+}
+/* An open menu is a popover. It belongs above the next post's resting toolbar,
+   which comes later in the stream, and above the sticky reply dock (chrome - 1):
+   on the last posts the menu, and the delete confirmation inside it, runs down
+   into the dock, which painted over it and took its clicks, with or without
+   JavaScript. Popovers that must cover the chrome start at 42 (see --z-*). The
+   touch layout sets this back to auto and fixes its own menu above the dock. */
+.post-toolbar:has(.post-menu[open]) { z-index: calc(var(--z-chrome, 40) + 2); }
 .post-menu { position: relative; }
 .post-menu-pop {
     position: absolute;
@@ -12246,13 +12262,11 @@ body.thread-restructure-open { overflow: hidden; }
 
 @media (max-width: 768px) {
     .thread-study-title { font-size: 1.75rem; max-width: none; }
-    /* Two lines is the right answer on a phone: the identity group takes the first,
-       the controls the second, and nothing is ellipsised away to reach one line. */
-    .thread-facts { flex-wrap: wrap; }
-    .thread-facts-identity { flex: 1 1 100%; flex-wrap: wrap; overflow: visible; }
-    .thread-facts-actions { margin-left: 0; flex: 1 1 100%; }
+    /* The identity group and the controls already take a row each; on a phone the
+       byline takes its own line inside the identity group, and the controls clear
+       the 44px touch target. */
     .thread-facts-actions :is(.topic-tools-open, .star-btn) { min-height: 44px; }
-    .thread-facts .thread-byline { flex-basis: 100%; overflow: visible; white-space: normal; }
+    .thread-facts .thread-byline { flex-basis: 100%; }
     .thread-facts .thread-participants-rule { padding-left: 0; border-left: 0; }
     @media (scripting: enabled) {
         .topic-tools:not([hidden]) {

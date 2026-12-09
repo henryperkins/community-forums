@@ -53,6 +53,29 @@ function reseed(): void {
   topicPath = seed();
 }
 
+/**
+ * Hide the fixture topic from (or restore it to) Elladan's Inbox. A hidden topic
+ * adds the reader's own note to the byline's tail — the longest byline a member
+ * meets, and the state that cut the reply count off on this machine's fonts.
+ */
+function setInboxHidden(hidden: boolean): void {
+  const php = String.raw`
+require 'vendor/autoload.php';
+\App\Core\Env::load(getcwd() . '/.env');
+$config = \App\Core\Config::fromFile(getcwd() . '/config/config.php');
+$db = new \App\Core\Database($config->get('db'));
+$db->run(
+    "UPDATE thread_user tu JOIN users u ON u.id = tu.user_id JOIN threads t ON t.id = tu.thread_id
+     SET tu.snoozed_indefinitely = ? WHERE u.username = 'elladan' AND t.slug = 'ratified-decisions'",
+    [${hidden ? 1 : 0}],
+);
+`;
+  execFileSync('php', ['-r', php], {
+    cwd: repoRoot,
+    env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' },
+  });
+}
+
 function shot(name: string) {
   fs.mkdirSync(OUT, { recursive: true });
   return path.join(OUT, name);
@@ -275,29 +298,98 @@ test.describe('desktop', () => {
    * competing items on a deliberately nowrap row, the one shrinkable item gave
    * up all of its width and the topic's byline rendered as "Opened by Erestor ·
    * 5 repl".
+   *
+   * D6 (thread-view audit, 2026-12-09): with only the roster, Starred and
+   * "Topic tools · Instant" left beside it, the byline still elided at every
+   * desktop width on wider system fonts — and here, once the reader's own inbox
+   * note joins its tail — and the reply count was what was lost. Star and Topic
+   * tools now take their own row, so the byline keeps the whole measure and is
+   * never truncated from 1024 to 1920px.
    */
-  test('the byline states opener, date and reply count, on one line, unelided', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1200 });
+  /**
+   * D10 (thread-view audit, 2026-12-09): on a grouped follow-on reply — no name
+   * row, so its first line of text starts at the top — the resting ⋯ pill sat
+   * over the end of that line. No post toolbar, resting or revealed by hover,
+   * may cover post text from 1024 to 1920px.
+   */
+  test('no post toolbar covers post text, grouped replies included', async ({ page }) => {
     await signIn(page, 'elladan@retro.test');
+    const settle = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+    for (const width of [1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(topicPath);
+      const posts = page.locator('article[data-post]');
+      const count = await posts.count();
+      expect(count).toBeGreaterThan(4);
+      expect(await page.locator('article.post-grouped').count(), 'the fixture keeps a grouped reply').toBeGreaterThan(0);
+      for (let index = 0; index < count; index += 1) {
+        const post = posts.nth(index);
+        await post.scrollIntoViewIfNeeded();
+        for (const state of ['resting', 'revealed'] as const) {
+          if (state === 'resting') await page.mouse.move(1, 1);
+          else await post.locator('.post-head').hover();
+          await settle();
+          const covered = await post.evaluate((article) => {
+            const toolbar = article.querySelector('.post-toolbar');
+            if (!toolbar) return [];
+            const bar = toolbar.getBoundingClientRect();
+            const hits: string[] = [];
+            const walker = document.createTreeWalker(article.querySelector('.post-main')!, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              const text = (node.textContent ?? '').trim();
+              const parent = node.parentElement;
+              if (!text || !parent || toolbar.contains(parent) || parent.closest('.reaction-tip, .sr-only')) continue;
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              for (const line of Array.from(range.getClientRects())) {
+                if (line.width > 0 && line.height > 0 && line.left < bar.right && line.right > bar.left
+                  && line.top < bar.bottom && line.bottom > bar.top) hits.push(text.slice(0, 48));
+              }
+            }
+            return hits;
+          });
+          const label = await post.getAttribute('id');
+          expect(covered, `${width}px, ${label} (${state}): the toolbar covers no text`).toEqual([]);
+        }
+      }
+    }
+  });
+
+  test('the byline states opener, date and reply count, unelided at every desktop width', async ({ page }) => {
+    await signIn(page, 'elladan@retro.test');
+    try {
+      for (const hidden of [false, true]) {
+        setInboxHidden(hidden);
+        for (const width of [1024, 1280, 1366, 1440, 1600, 1920]) {
+          const state = `${width}px${hidden ? ', hidden from the Inbox' : ''}`;
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(topicPath);
+          const byline = page.locator('.thread-byline');
+          await expect(byline).toContainText('Opened by Erestor');
+          await expect(byline).toContainText('5 replies');
+          if (hidden) await expect(byline).toContainText('Until you turn it back on');
+          const seen = await byline.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+          expect(seen.scrollWidth, `${state}: the byline is not cut off`).toBeLessThanOrEqual(seen.clientWidth);
+          // Star and Topic tools sit on their own row, below the identity line.
+          const identity = (await page.locator('.thread-facts-identity').boundingBox())!;
+          const actions = (await page.locator('.thread-facts-actions').boundingBox())!;
+          expect(actions.y, `${state}: the controls have their own row`).toBeGreaterThanOrEqual(identity.y + identity.height - 1);
+          if (width === 1440 && !hidden) {
+            expect(
+              await byline.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))),
+              'at the audit width the byline is one line',
+            ).toBe(1);
+          }
+        }
+      }
+    } finally {
+      setInboxHidden(false);
+    }
+
+    await page.setViewportSize({ width: 1440, height: 1200 });
     await page.goto(topicPath);
-
-    const byline = page.locator('.thread-byline');
-    await expect(byline).toContainText('Opened by Erestor');
-    await expect(byline).toContainText('5 replies');
-
-    const seen = await byline.evaluate((el) => ({
-      scrollWidth: el.scrollWidth,
-      clientWidth: el.clientWidth,
-      lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
-    }));
-    expect(seen.scrollWidth, 'the byline is not ellipsised').toBeLessThanOrEqual(seen.clientWidth);
-    expect(seen.lines, 'the byline is one line').toBe(1);
-
-    // The facts row itself is one line, and the tags are not on it.
-    const rowLines = await page.locator('.thread-facts').evaluate((el) => el.getBoundingClientRect().height);
     const actionHeight = await page.locator('[data-topic-tools-open]').evaluate(el => el.getBoundingClientRect().height);
     expect(actionHeight).toBeGreaterThanOrEqual(44);
-    expect(rowLines).toBeCloseTo(actionHeight, 0);
     expect(await page.locator('.thread-facts .tag').count()).toBe(0);
     expect(await page.locator('.thread-study-tags .tag').count()).toBe(2);
     // The roster keeps its name without spending a line on it.
