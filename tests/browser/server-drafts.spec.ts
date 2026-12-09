@@ -245,7 +245,7 @@ test('failed submits keep server drafts and successful submits clear them after 
   expect(afterSuccess.draft).toBeNull();
 });
 
-test('composer discard button immediately removes the matching server draft', async ({ page }) => {
+test('composer discard can restore the title and body before it removes the server draft', async ({ page }) => {
   await login(page, 'bob@retro.test');
   await visit(page, '/c/general');
   await openNewTopicComposer(page);
@@ -260,13 +260,24 @@ test('composer discard button immediately removes the matching server draft', as
   await title.fill('Discard synced draft');
   await body.fill('This draft should disappear from both stores');
   await expectServerDraftSaved(page, key, 'This draft should disappear from both stores');
+  await page.clock.install();
 
-  await page.getByRole('button', { name: 'Discard draft' }).click();
+  const discard = page.getByRole('button', { name: 'Discard draft' });
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
+  await discard.click();
+  await expect(body).toHaveValue('');
+  await expect(title).toHaveValue('');
+  await expectServerDraftSaved(page, key, 'This draft should disappear from both stores');
+  await undo.click();
+  await expect(title).toHaveValue('Discard synced draft');
+  await expect(body).toHaveValue('This draft should disappear from both stores');
 
-  const afterDiscard = await page.evaluate(async ({ key }) => {
+  await discard.click();
+  await page.clock.fastForward(10_000);
+  await expect(undo).toBeHidden();
+  await expect.poll(() => page.evaluate(async ({ key }) => {
     const response = await fetch(`/api/drafts/${key}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-    return response.json();
-  }, { key });
-  expect(afterDiscard.draft).toBeNull();
-  expect(await body.inputValue()).toBe('');
+    return (await response.json()).draft;
+  }, { key })).toBeNull();
+  await expect(body).toHaveValue('');
 });

@@ -1341,6 +1341,7 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .composer-meta-draft { white-space: nowrap; }
 .composer-meta-draft[hidden],
 .composer-meta-draft:empty { display: none; }
+.composer-discard-slot { grid-column: 1 / -1; justify-self: end; }
 .composer-discard { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 /* The anonymity notice is a sentence, so it takes its own line. Sharing the row
    it took every spare pixel from the flexible column, and below about 670px the

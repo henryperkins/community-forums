@@ -323,9 +323,10 @@ test('compose destination picker, select, anonymity, and draft status stay synch
   await expect(page.locator('[data-compose-title]')).toHaveValue('A draft title');
   await expect(page.locator('.composer-anonymous-chip')).toBeVisible();
 
-  // Discard explicitly before checking the server's fresh Feedback form.
+  // Navigation ends the Undo window before Feedback loads its fresh form.
   await page.getByRole('button', { name: 'Discard draft', exact: true }).click();
   await expect(page.locator('[data-compose-title]')).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
   await page.goto('/compose?board=feedback');
   await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('Feedback');
   await expect(page).toHaveURL(/\/compose\?board=feedback$/);

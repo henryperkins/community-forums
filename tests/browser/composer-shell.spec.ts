@@ -477,13 +477,17 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   await expect(form.locator('.composer-count')).toBeVisible();
   await expect(form.locator('.composer-count')).toHaveText('18000 / 20000');
   const draftMeta = form.locator('[data-composer-draft-slot]');
-  await expect(draftMeta).toContainText('Draft saved ·');
-  const discard = draftMeta.getByRole('button', { name: 'Discard draft' });
+  await expect(draftMeta).toHaveText('Draft saved', { useInnerText: true });
+  const discard = form.locator('[data-composer-discard-slot]').getByRole('button', { name: 'Discard draft' });
   await expect(discard).toHaveText('Discard');
   await expect(form.locator('.composer-draft-sync')).toContainText('Saved to server drafts.', { timeout: 5000 });
   expect(serverDraftCount()).toBeGreaterThan(0);
+  await page.clock.install();
   await discard.click();
   await expect(textarea).toHaveValue('');
+  await expect(form.getByRole('button', { name: 'Undo', exact: true })).toBeFocused();
+  expect(serverDraftCount()).toBeGreaterThan(0);
+  await page.clock.fastForward(10_000);
   await expect.poll(serverDraftCount).toBe(0);
 
   const previewToggle = form.getByRole('button', { name: 'Preview' });

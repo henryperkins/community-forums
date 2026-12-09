@@ -15,7 +15,7 @@ import { seed, shot, signIn } from './thread-member-safety-helpers';
  */
 
 const repoRoot = path.resolve(__dirname, '..', '..');
-const EVIDENCE_DIR = path.join(repoRoot, 'docs/evidence/browser');
+const EVIDENCE_DIR = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/browser');
 const TEST_EMAIL = 'alice@retro.test';
 
 function runPhp(code: string): string {

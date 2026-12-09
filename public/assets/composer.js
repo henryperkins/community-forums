@@ -764,12 +764,16 @@
             return { version: 1, body: value.body, fields: fields };
         } catch (e) { return null; }
     }
-    function readLocalDraft(key) {
-        var body = storageRead(key);
-        var state = parseDraftState(storageRead(draftStateKey(key)));
+    function storedDraft(key) {
+        return { body: storageRead(key), state: storageRead(draftStateKey(key)) };
+    }
+    function decodeLocalDraft(copy) {
+        var body = copy.body;
+        var state = parseDraftState(copy.state);
         if (state && (sameDraftBody(body, state.body) || (body === null && state.body === ''))) { return state; }
         return body ? { version: 0, body: body, fields: {} } : null;
     }
+    function readLocalDraft(key) { return decodeLocalDraft(storedDraft(key)); }
     function draftHasContent(state) {
         return state && (state.body !== '' || !!state.fields.title || !!state.fields.to || state.fields.is_anonymous === true || (state.fields.tag_ids || []).length > 0);
     }
@@ -916,7 +920,9 @@
         var apiKey = serverDraftKey(context);
         var panel = buildDraftSyncPanel(form);
         var timer = null, revision = 0, draftId = 0, paused = false, loading = true, writing = false;
-        var queued = false, discarded = false, discardRequested = false, alive = true, editedSinceOpen = false;
+        var queued = false, alive = true, editedSinceOpen = false;
+        var heldDraft = null, discardRequested = false, savingToken = '';
+        var discardKey = 'rb-draft:discard:' + localKey;
         var initial = draftSnapshot(form, adapter.getMarkdown());
         var localAtOpen = readLocalDraft(localKey);
         var conflictServer = null;
@@ -934,12 +940,15 @@
             panel.classList.remove('is-conflict'); panel.removeAttribute('aria-label');
             panel.setAttribute('role', 'status'); panel.setAttribute('aria-live', 'polite');
             panel.textContent = text;
-            panel.hidden = text === '';
+            panel.hidden = !!heldDraft || text === '';
         }
-        function request(method, suffix, data) {
+        function request(method, suffix, data, keepalive) {
             var options = { method: method, headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' };
             if (data) { data.append('_token', tokenField(form)); options.body = data; }
-            return composerFetch(form, '/api/drafts/' + apiKey + (suffix || ''), options);
+            var url = '/api/drafts/' + apiKey + (suffix || '');
+            // A committed discard must survive navigation or composer teardown.
+            if (keepalive) { options.keepalive = true; return fetch(url, options); }
+            return composerFetch(form, url, options);
         }
         function applicable(name, state) {
             var control = draftControl(form, name);
@@ -994,7 +1003,8 @@
             paused = true;
             revision = parseInt(server.revision, 10) || revision;
             draftId = parseInt(server.id, 10) || draftId;
-            if (!panel || !alive) { return; }
+            if (!panel || !alive || heldDraft) { return; }
+            panel.hidden = false;
             var local = current(), remote = serverDraftState(server);
             var names = draftFieldNames.filter(function (name) {
                 return !!draftControl(form, name);
@@ -1013,7 +1023,7 @@
                 });
                 return;
             }
-            panel.hidden = false; panel.classList.add('is-conflict');
+            panel.classList.add('is-conflict');
             panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', 'Draft conflict'); panel.setAttribute('aria-live', 'off'); panel.textContent = '';
             var message = document.createElement('p'); message.textContent = 'Draft conflict detected.';
             message.setAttribute('role', 'status');
@@ -1060,22 +1070,50 @@
             });
             panel.appendChild(actions);
         }
-        function sendDiscard(explicit) {
+        function requestDiscard(id, version, keepalive) {
             var data = new FormData();
-            if (!explicit) { data.append('revision', String(revision)); data.append('draft_id', String(draftId)); }
+            data.append('revision', String(version)); data.append('draft_id', String(id));
+            return request('POST', '/discard', data, keepalive);
+        }
+        function rememberDiscard() {
+            var source = serverDraftSource(acceptedServer);
+            if (!source && !savingToken) { return; }
+            // A navigation can interrupt the acknowledgement of an autosave.
+            // The next mount may retry only this row/revision or this exact write.
+            try { sessionStorage.setItem(discardKey, JSON.stringify({ source: source, write: savingToken })); } catch (e) {}
+        }
+        function recoveringDiscard(server) {
+            try {
+                var intent = JSON.parse(sessionStorage.getItem(discardKey));
+                if (!intent) { return false; }
+                if (server && (intent.source === serverDraftSource(server)
+                    || (intent.write && server.metadata && intent.write === server.metadata.save_token))) { return true; }
+                if (server || !intent.write) { sessionStorage.removeItem(discardKey); }
+            } catch (e) {}
+            return false;
+        }
+        function sendDiscard(explicit) {
+            var failure = explicit ? 'Could not discard the server draft. It may still be in Drafts.'
+                : 'Your browser copy is kept; server draft sync is unavailable.';
             writing = true;
-            return request('POST', '/discard', data).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
+            return requestDiscard(draftId, revision, explicit).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
                 .then(function (res) {
                     if (res.status === 409) { renderConflict(res.json.server); }
                     else if (res.status >= 200 && res.status < 300) { revision = 0; draftId = 0; acceptServer(null); showStatus(''); }
-                }).catch(function () { showStatus('Your browser copy is kept; server draft sync is unavailable.'); })
+                    else { showStatus(failure); }
+                }).catch(function () { showStatus(failure); })
                 .then(finishWrite);
         }
         function finishWrite() {
             writing = false;
-            if (!alive) { return; }
-            if (discardRequested) { discardRequested = false; queued = false; sendDiscard(true); }
-            else if (queued && !paused) { queued = false; saveCurrent(); }
+            if (discardRequested) {
+                discardRequested = false;
+                heldDraft = null;
+                if (acceptedServer && draftId) { sendDiscard(true); return; }
+                if (conflictServer) { renderConflict(conflictServer); }
+                else { showStatus(''); }
+            }
+            if (alive && queued && !paused && !heldDraft) { queued = false; saveCurrent(); }
         }
         function saveWithRevision(snapshot) {
             if (!alive) { return; }
@@ -1085,7 +1123,9 @@
             data.append('revision', String(revision)); data.append('title', Object.prototype.hasOwnProperty.call(snapshot.fields, 'title') ? snapshot.fields.title : draftLabel(context));
             data.append('body', snapshot.body);
             var submission = form.querySelector('input[name="idempotency_key"]');
-            data.append('metadata', JSON.stringify({ context: context, path: location.pathname, submission: submission ? submission.value : '', state: { version: 1, fields: snapshot.fields } }));
+            savingToken = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID()
+                : Date.now() + '-' + Math.random().toString(36).slice(2);
+            data.append('metadata', JSON.stringify({ context: context, path: location.pathname, submission: submission ? submission.value : '', save_token: savingToken, state: { version: 1, fields: snapshot.fields } }));
             writing = true;
             return request('POST', '', data).then(function (r) { return r.json().then(function (j) { return {status:r.status, json:j}; }); })
                 .then(function (res) {
@@ -1098,20 +1138,22 @@
                         revision = parseInt(res.json.draft.revision, 10) || revision;
                         draftId = parseInt(res.json.draft.id, 10) || draftId;
                         acceptServer(res.json.draft);
-                        showStatus(sameDraftState(snapshot, current()) ? 'Saved to server drafts.' : 'Saved an earlier version; syncing your latest edits.');
-                        if (!sameDraftState(snapshot, current())) { queued = true; }
+                        var isCurrent = sameDraftState(snapshot, heldDraft || current());
+                        showStatus(isCurrent ? 'Saved to server drafts.' : 'Saved an earlier version; syncing your latest edits.');
+                        if (!isCurrent && !heldDraft) { queued = true; }
                     } else { showStatus('Your browser copy is kept; server draft sync is unavailable.'); }
-                }).catch(function () { showStatus('Your browser copy is kept; server draft sync is unavailable.'); }).then(finishWrite);
+                }).catch(function () { showStatus('Your browser copy is kept; server draft sync is unavailable.'); })
+                .then(function () { savingToken = ''; finishWrite(); });
         }
         function saveCurrent() {
             if (paused || form._rbApplyingDraft || form._rbSubmitting || !alive) { return; }
             if (writing || loading) { queued = true; return; }
+            if (heldDraft) { return; }
             var snapshot = current();
             if (!draftHasContent(snapshot)) { if (revision) { sendDiscard(false); } return; }
             saveWithRevision(snapshot);
         }
         function scheduleSave() {
-            discarded = false;
             editedSinceOpen = true;
             if (conflictServer) { renderConflict(conflictServer); }
             if (paused || form._rbApplyingDraft) { return; }
@@ -1119,11 +1161,24 @@
             timer = setTimeout(saveCurrent, 800);
         }
         request('GET', '').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-            if (!alive || discarded) { return; }
+            if (!alive && !discardRequested) { return; }
             var server = j && j.draft;
+            var retryDiscard = recoveringDiscard(server);
             if (!server) { acceptServer(null); if (localAtOpen && draftHasContent(current())) { queued = true; } return; }
             revision = parseInt(server.revision, 10) || 0;
             draftId = parseInt(server.id, 10) || 0;
+            if (retryDiscard) {
+                acceptServer(server);
+                discardRequested = true;
+                return;
+            }
+            if (heldDraft) {
+                // The load may finish after Discard. Never refill the cleared
+                // editor or claim a different server copy as the held draft.
+                if (sameFormState(heldDraft, serverDraftState(server))) { acceptServer(server); }
+                else { renderConflict(server); }
+                return;
+            }
             var pending = pendingDraftSubmits();
             if (pending.some(function (item) {
                 return item && item.user === draftUser() && item.context === context
@@ -1157,7 +1212,11 @@
             writeLocalDraft(localKey, local);
             if (form._rbDraftDidRestore) { form._rbDraftDidRestore(); }
             updateDiscard(); showStatus('Loaded server draft.');
-        }).catch(function () {}).then(function () { loading = false; if (queued && !paused && !discarded) { queued = false; saveCurrent(); } });
+        }).catch(function () {}).then(function () { loading = false; finishWrite(); });
+        function suspend() {
+            queued = false;
+            if (timer) { clearTimeout(timer); timer = null; }
+        }
         addCleanup(form, function () { alive = false; if (timer) { clearTimeout(timer); } });
         return {
             input: scheduleSave,
@@ -1166,11 +1225,27 @@
                 // snapshot. Keep completion lineage out of content identity.
                 if (acceptedServer) { setDraftSource(form, sameDraftState(current(), serverDraftState(acceptedServer)) ? acceptedServer : null); }
             },
-            suspend: function () { queued = false; if (timer) { clearTimeout(timer); timer = null; } },
-            discard: function () {
-                discarded = true; paused = false; conflictServer = null; queued = false;
-                if (timer) { clearTimeout(timer); timer = null; }
-                if (writing) { discardRequested = true; } else { sendDiscard(true); }
+            suspend: suspend,
+            holdDiscard: function (snapshot) {
+                heldDraft = snapshot;
+                suspend();
+                if (panel) { panel.hidden = true; }
+            },
+            undoDiscard: function (snapshot) {
+                heldDraft = null;
+                if (conflictServer) { renderConflict(conflictServer); }
+                else if (panel) { panel.hidden = panel.textContent === ''; }
+                if (!acceptedServer || !sameFormState(snapshot, serverDraftState(acceptedServer))) { scheduleSave(); }
+            },
+            discard: function (departing) {
+                discardRequested = true;
+                rememberDiscard();
+                if (!writing && !loading) { finishWrite(); }
+                else if (departing && acceptedServer) {
+                    // An in-flight save can advance the revision before this
+                    // document goes away. Only the known version may be erased.
+                    requestDiscard(acceptedServer.id, acceptedServer.revision, true).catch(function () {});
+                }
             }
         };
     }
@@ -1249,29 +1324,6 @@
             }
         } catch (e) {}
     }
-    function buildDiscard(form, adapter, key, discardRemote) {
-        var slot = shellPart(form, '[data-composer-draft-slot]');
-        if (!slot) { return function () {}; }
-        slot.appendChild(document.createTextNode('Draft saved · '));
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'linkbtn composer-discard';
-        b.textContent = 'Discard';
-        b.setAttribute('aria-label', 'Discard draft');
-        slot.appendChild(b);
-        function update() {
-            var hasSaved = false;
-            try { hasSaved = !!readLocalDraft(key); } catch (e) {}
-            slot.firstChild.nodeValue = hasSaved ? 'Draft saved · ' : 'Unsaved draft · ';
-            slot.hidden = !hasSaved && !draftHasContent(draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()));
-        }
-        b.addEventListener('click', function () {
-            if (typeof discardRemote === 'function') { discardRemote(); }
-            update();
-        });
-        update();
-        return update;
-    }
     function wireDrafts(form, adapter) {
         var ta = adapter.ta;
         var who = draftUser();
@@ -1297,15 +1349,74 @@
         }
         var lastState = draftSnapshot(form, adapter.getMarkdown());
         if (earlyEdit) { writeLocalDraft(key, lastState); }
-        var remoteDiscard = null;
-        var updateDiscard = buildDiscard(form, adapter, key, function () {
-            applyDraftSnapshot(form, form._rbComposerAdapter || adapter, { body: '', fields: {title:'',to:'',is_anonymous:false,tag_ids:[]} });
-            removeLocalDraft(key);
-            lastState = draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown());
-            if (remoteDiscard) { remoteDiscard(); }
-        });
+        var status = shellPart(form, '[data-composer-draft-slot]');
+        var message = shellPart(form, '[data-composer-draft-message]');
+        var discardSlot = shellPart(form, '[data-composer-discard-slot]');
+        var undoSlot = shellPart(form, '[data-composer-undo-slot]');
+        var undo = undoSlot && undoSlot.querySelector('button');
+        var pendingDiscard = null;
+        function updateDiscard() {
+            if (!message || !undo || !discardSlot) { return; }
+            var hasSaved = !!readLocalDraft(key);
+            var hasDraft = hasSaved || draftHasContent(draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()));
+            var text = pendingDiscard ? 'Draft discarded' : hasDraft ? (hasSaved ? 'Draft saved' : 'Unsaved draft') : '';
+            if (message.textContent !== text) { message.textContent = text; }
+            status.hidden = !text;
+            undoSlot.hidden = !pendingDiscard;
+            discardSlot.hidden = !!pendingDiscard || !hasDraft;
+        }
+        function closeDiscardWindow() {
+            var pending = pendingDiscard;
+            pendingDiscard = null;
+            clearTimeout(pending.timer);
+            return pending;
+        }
+        function commitDiscard(departing) {
+            if (!pendingDiscard) { return; }
+            var pending = closeDiscardWindow();
+            var restoreFocus = !departing && document.activeElement === undo;
+            // Another tab can replace this browser's saved copy during Undo.
+            var stored = storedDraft(key);
+            if (pending.local && stored.body === pending.local.body && stored.state === pending.local.state) {
+                removeLocalDraft(key);
+            }
+            if (serverDrafts) { serverDrafts.discard(departing); }
+            updateDiscard();
+            if (restoreFocus) { (form._rbComposerAdapter || adapter).focus(); }
+        }
         form._rbDraftDidRestore = function () { lastState = draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()); };
         var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, updateDiscard) : null;
+        if (undo && discardSlot) {
+            listenWithCleanup(form, discardSlot.querySelector('button'), 'click', function () {
+                var active = form._rbComposerAdapter || adapter;
+                var snapshot = draftSnapshot(form, active.getMarkdown());
+                var stored = storedDraft(key);
+                var local = sameDraftState(decodeLocalDraft(stored), snapshot) ? stored : null;
+                pendingDiscard = { snapshot: snapshot, local: local, timer: setTimeout(commitDiscard, 10000) };
+                if (serverDrafts) { serverDrafts.holdDiscard(snapshot); }
+                applyDraftSnapshot(form, active, { body: '', fields: {title:'',to:'',is_anonymous:false,tag_ids:[]} });
+                lastState = draftSnapshot(form, ta.value);
+                updateDiscard();
+                undo.focus();
+            });
+            listenWithCleanup(form, undo, 'click', function () {
+                var pending = closeDiscardWindow();
+                var active = form._rbComposerAdapter || adapter;
+                applyDraftSnapshot(form, active, pending.snapshot);
+                // Milkdown updates the textarea before it replaces its document.
+                lastState = draftSnapshot(form, ta.value);
+                if (!readLocalDraft(key)) { writeLocalDraft(key, lastState); }
+                if (serverDrafts) { serverDrafts.undoDiscard(lastState); }
+                updateDiscard();
+                requestAnimationFrame(function () {
+                    if (!form._rbComposerDestroyed && (document.activeElement === document.body || document.activeElement === undo)) { active.focus(); }
+                });
+            });
+            function discardOnExit() { commitDiscard(true); }
+            listenWithCleanup(form, window, 'pagehide', discardOnExit);
+            addCleanup(form, discardOnExit);
+            updateDiscard();
+        }
         // The one-use server Resume URL can become unavailable after a send
         // commits. Once its permitted form is hydrated, keep the same history
         // entry and tokens at the ordinary composer URL so Back/reload can
@@ -1317,7 +1428,6 @@
             try { history.replaceState(history.state, '', resumeUrl.pathname + resumeUrl.search + resumeUrl.hash); } catch (e) {}
         }
         if (serverDrafts && earlyEdit) { serverDrafts.input(); }
-        if (serverDrafts) { remoteDiscard = serverDrafts.discard; }
         function persistDraft() {
             var active = form._rbComposerAdapter || adapter;
             var markdown = active.getMarkdown();
@@ -1326,6 +1436,7 @@
             if (form._rbApplyingDraft || form._rbRestoringCompletedDraft || (form._rbCompletedDraftClear && markdown === '')) { updateDiscard(); return; }
             var snapshot = draftSnapshot(form, markdown);
             if (sameDraftState(snapshot, lastState)) { return; }
+            commitDiscard(false);
             lastState = snapshot;
             form._rbCompletedDraftClear = false;
             writeLocalDraft(key, snapshot);
@@ -1404,6 +1515,7 @@
         } };
         form.addEventListener('submit', function (event) {
             if (event.defaultPrevented) { return; }
+            commitDiscard(false);
             if (serverDrafts) { serverDrafts.prepareSubmission(); serverDrafts.suspend(); }
             rotateEvictedSubmission();
             rotateEditedSubmission();

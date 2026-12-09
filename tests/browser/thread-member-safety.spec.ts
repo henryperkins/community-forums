@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { seed, shot, signIn, type Safety } from './thread-member-safety-helpers';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { seed, setWysiwygComposer, shot, signIn, type Safety } from './thread-member-safety-helpers';
 
 /**
  * Member safety in the thread view — Stage 1 of the 9 December 2026 audit.
@@ -155,4 +155,184 @@ test.describe('D8 · deleting keeps your place', () => {
     expect(box && box.y >= 0 && box.y < (page.viewportSize()?.height ?? 0), 'the feedback is on screen').toBeTruthy();
     await shot(page, info, 'd8-after-delete');
   });
+});
+
+function replyEditor(form: Locator, rich: boolean): Locator {
+  return rich ? form.locator('.wysiwyg-composer .ProseMirror') : form.locator('textarea[name="body"]');
+}
+
+async function openDraftReply(page: Page, rich: boolean) {
+  await page.goto(safety.last_word, { waitUntil: 'domcontentloaded' });
+  const form = page.locator('#reply');
+  await expect(form).toHaveAttribute('data-composer-dock', '1');
+  const editor = replyEditor(form, rich);
+  const action = (await form.getAttribute('action'))!;
+  const key = encodeURIComponent(action).replace(/%/g, '~');
+  const contextUrl = `/api/drafts/${key}`;
+  return {
+    form, editor, contextUrl,
+    discard: form.getByRole('button', { name: 'Discard draft' }),
+    undo: form.getByRole('button', { name: 'Undo', exact: true }),
+    markdown: form.locator('textarea[name="body"]'),
+    localBody: () => page.evaluate((name) => localStorage.getItem(name), `rb-draft:elladan:${action}`),
+    async serverBody() {
+      const response = await page.request.get(contextUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      expect(response.ok()).toBe(true);
+      return (await response.json()).draft?.body ?? null;
+    },
+  };
+}
+
+for (const rich of [false, true]) {
+  const mode = rich ? 'rich' : 'textarea';
+
+  test(`D2 · Discard keeps both copies for Undo and removes them on expiry (${mode})`, async ({ page }, info) => {
+    setWysiwygComposer(rich);
+    await signIn(page);
+    const reply = await openDraftReply(page, rich);
+    const body = 'I am still deciding whether to send this reply.';
+    await reply.editor.fill(body);
+    await expect.poll(reply.serverBody).toBe(body);
+    const status = reply.form.locator('[data-composer-draft-slot]');
+    await expect(status).toHaveText('Draft saved', { useInnerText: true });
+    await expect(status.getByRole('button', { name: 'Discard draft' })).toHaveCount(0);
+    await page.clock.install();
+
+    await reply.discard.click();
+    await expect(reply.markdown).toHaveValue('');
+    await expect(reply.undo).toBeFocused();
+    await expect(status).toContainText('Draft discarded');
+    expect(await reply.localBody()).toBe(body);
+    expect(await reply.serverBody()).toBe(body);
+    await shot(page, info, `d2-discard-undo-${mode}`);
+
+    await reply.undo.click();
+    await expect(reply.markdown).toHaveValue(body);
+    await expect(reply.editor).toBeFocused();
+    expect(await reply.localBody()).toBe(body);
+    expect(await reply.serverBody()).toBe(body);
+
+    await reply.discard.click();
+    await expect(reply.undo).toBeVisible();
+    await page.clock.fastForward(10_000);
+    await expect(reply.undo).toBeHidden();
+    await expect(reply.markdown).toHaveValue('');
+    expect(await reply.localBody()).toBeNull();
+    await expect.poll(reply.serverBody).toBeNull();
+  });
+
+  test(`D2 · New input and pagehide commit a pending discard (${mode})`, async ({ page }) => {
+    setWysiwygComposer(rich);
+    await signIn(page);
+    const reply = await openDraftReply(page, rich);
+    const first = 'The reply I meant to discard.';
+    // Re-entering the same words is still new input after a rich editor clear.
+    const second = rich ? first : 'This is a new reply with different words.';
+    await reply.editor.fill(first);
+    await expect.poll(reply.serverBody).toBe(first);
+
+    const discarded = () => page.waitForResponse((response) =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === `${reply.contextUrl}/discard`);
+    await reply.discard.click();
+    await expect(reply.undo).toBeVisible();
+    const afterInput = discarded();
+    await reply.editor.fill(second);
+    expect((await afterInput).ok()).toBe(true);
+    await expect(reply.undo).toBeHidden();
+    await expect.poll(reply.serverBody).toBe(second);
+    expect(await reply.localBody()).toBe(second);
+
+    await reply.discard.click();
+    await expect(reply.undo).toBeVisible();
+    await page.goto('/drafts', { waitUntil: 'domcontentloaded' });
+    await expect.poll(reply.serverBody).toBeNull();
+    expect(await reply.localBody()).toBeNull();
+  });
+}
+
+test('D2 · A pending discard preserves a newer draft saved in another tab', async ({ page }) => {
+  setWysiwygComposer(false);
+  await signIn(page);
+  const reply = await openDraftReply(page, false);
+  const original = 'The version this tab is discarding.';
+  const newer = 'The newer edit that the other tab is keeping.';
+  await reply.editor.fill(original);
+  await expect.poll(reply.serverBody).toBe(original);
+  await page.clock.install();
+  await reply.discard.click();
+  await expect(reply.undo).toBeVisible();
+
+  const otherPage = await page.context().newPage();
+  const otherReply = await openDraftReply(otherPage, false);
+  await expect(otherReply.markdown).toHaveValue(original);
+  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+  await otherReply.editor.fill(newer);
+  await expect.poll(otherReply.serverBody).toBe(newer);
+
+  await page.clock.fastForward(10_000);
+  await expect(reply.undo).toBeHidden();
+  await expect(reply.form.getByRole('region', { name: 'Draft conflict' })).toContainText(newer);
+  expect(await reply.localBody()).toBe(newer);
+  expect(await reply.serverBody()).toBe(newer);
+  await otherPage.close();
+});
+
+test('D2 · A stale tab discards its visible draft without deleting a newer saved copy', async ({ page }) => {
+  setWysiwygComposer(false);
+  await signIn(page);
+  const reply = await openDraftReply(page, false);
+  const original = 'These are the words still open in the first tab.';
+  const newer = 'The other tab had already saved an edit.';
+  await reply.editor.fill(original);
+  await expect.poll(reply.serverBody).toBe(original);
+
+  const otherPage = await page.context().newPage();
+  const otherReply = await openDraftReply(otherPage, false);
+  await expect(otherReply.form.locator('.composer-draft-sync')).toHaveText('Loaded server draft.');
+  await otherReply.editor.fill(newer);
+  await expect.poll(otherReply.serverBody).toBe(newer);
+
+  await page.clock.install();
+  await reply.discard.click();
+  await expect(reply.undo).toBeVisible();
+  await page.clock.fastForward(10_000);
+  await expect(reply.form.getByRole('region', { name: 'Draft conflict' })).toContainText(newer);
+  expect(await reply.localBody()).toBe(newer);
+  expect(await reply.serverBody()).toBe(newer);
+  await otherPage.close();
+});
+
+test('D2 · Reload retries a discard when the first autosave response was interrupted', async ({ page }) => {
+  setWysiwygComposer(false);
+  await signIn(page);
+  const reply = await openDraftReply(page, false);
+  let acknowledge!: () => void;
+  let allowResponse!: () => void;
+  const autosaved = new Promise<void>(resolve => { acknowledge = resolve; });
+  const release = new Promise<void>(resolve => { allowResponse = resolve; });
+  await page.route(url => url.pathname === reply.contextUrl, async route => {
+    if (route.request().method() !== 'POST') { await route.continue(); return; }
+    const saved = await route.fetch();
+    expect(saved.ok()).toBe(true);
+    acknowledge();
+    await release;
+    // The original document can disappear before it gets the response.
+    await route.fulfill({ response: saved }).catch(() => {});
+  });
+
+  try {
+    const body = 'The first autosave reached the server before its response.';
+    await reply.editor.fill(body);
+    await autosaved;
+    expect(await reply.serverBody()).toBe(body);
+    await reply.discard.click();
+    await expect(reply.undo).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    await expect.poll(reply.serverBody).toBeNull();
+    await expect(reply.markdown).toHaveValue('');
+    expect(await reply.localBody()).toBeNull();
+  } finally {
+    allowResponse();
+  }
 });

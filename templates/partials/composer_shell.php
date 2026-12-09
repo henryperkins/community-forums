@@ -151,9 +151,14 @@ $shellUploadMax = max(1, (int) ($upload_max_bytes ?? 5242880));
     </div>
     <div class="composer-meta-row">
         <span class="composer-upload-hint" data-composer-upload-hint hidden>Up to <?= $e(\App\Support\UploadLimits::label($shellUploadMax)) ?> per image</span>
-        <span class="composer-meta-draft" data-composer-draft-slot></span>
+        <?php if (!$shellNoDraft): ?>
+            <span class="composer-meta-draft" data-composer-draft-slot hidden><span role="status" data-composer-draft-message></span><span data-composer-undo-slot hidden> · <button type="button" class="linkbtn composer-discard">Undo</button></span></span>
+        <?php endif; ?>
         <?php if ($shellAllowAnonymous): ?><span class="composer-anonymous-disclosure" id="<?= $e($shellAnonymousDisclosureId) ?>" data-compose-anonymous><?= $e($shellAnonymousDisclosure) ?></span><?php endif; ?>
         <span class="composer-meta-count" data-composer-counter-slot></span>
+        <?php if (!$shellNoDraft): ?>
+            <span class="composer-discard-slot" data-composer-discard-slot hidden><button type="button" class="linkbtn composer-discard" aria-label="Discard draft">Discard</button></span>
+        <?php endif; ?>
     </div>
     <div data-composer-after-box></div>
     <span class="sr-only" id="<?= $e($shellSubmitStatusId) ?>" role="status" aria-live="polite" data-composer-submit-status></span>
