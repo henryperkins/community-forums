@@ -57,7 +57,8 @@ async function submit(page: Page, button: Locator, status: number) {
 }
 async function readPage(page: Page, destination: string) {
   // A post fragment on the current document can resolve without making a GET.
-  const response = await page.goto(destination) ?? await page.reload();
+  const options = { waitUntil: 'domcontentloaded' as const };
+  const response = await page.goto(destination, options) ?? await page.reload(options);
   expect(response?.request().method()).toBe('GET');
   expect(response?.status()).toBe(200);
 }
@@ -504,6 +505,32 @@ function outcomeFixture(code: string, ...values: string[]): string {
     $db = new \App\Core\Database($config->get('db'));
   ` + code, ...values], { cwd: root, env: process.env }).toString().trim();
 }
+
+test('T08 previews only the open reply or correction', async ({ page }, info) => {
+  const topic = fixture(false);
+  await login(page);
+  await page.addInitScript(() => localStorage.setItem('rb-composer:preview', 'open'));
+  const previewBodies: string[] = [];
+  await page.route('**/composer/preview', async route => {
+    previewBodies.push(route.request().postData() ?? '');
+    await route.continue();
+  });
+  await readPage(page, topic);
+  const owner = page.locator('article.post:has([data-post-edit-disclosure])').first();
+  await expect(owner.locator('[data-post-edit-disclosure]')).not.toHaveAttribute('open');
+  const reply = page.locator('#reply');
+  const marker = 'A live reply preview with closed corrections';
+  await reply.locator('textarea').fill(marker);
+  await expect(reply.locator('.composer-preview')).toHaveText(marker);
+  const closedCount = previewBodies.length;
+  record(info, 'closed-correction-preview', { closedCount, replyPreviewed: true });
+  expect(previewBodies).toHaveLength(1);
+  const correction = await openEdit(owner, true);
+  const published = await correction.locator('textarea').inputValue();
+  await expect(correction.locator('.composer-preview')).not.toBeEmpty();
+  expect(previewBodies).toHaveLength(2);
+  expect(previewBodies[1]).toContain(published.split(/\r?\n/)[0]);
+});
 
 test('T10 real rate refusal and expired session retain the unsent reply', async ({ page, context }, info) => {
   const topic = fixture(false);

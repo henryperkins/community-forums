@@ -978,8 +978,12 @@
         var stored = storageRead('rb-composer:preview');
         if (stored !== 'open' && stored !== 'closed') { stored = null; }
         var open = stored === 'open' || (stored === null && prefs.showPreview && adapterIsSourceMode(adapter, fallback));
+        var correction = form.closest('details[data-post-edit-disclosure]');
 
         function activeAdapter() { return form._rbComposerAdapter || adapter; }
+        function canRender() {
+            return open && (!correction || correction.open) && form.isConnected && !form._rbComposerDestroyed;
+        }
         function updatePreviewFocus() {
             // The dock clips this shared wrapper. Give plain previews the same
             // keyboard scroll path as previews containing links or controls.
@@ -1007,19 +1011,19 @@
             lastBody = body;
             lastMode = mode;
             cancelRender();
-            if (open && body) {
+            if (canRender() && body) {
                 message.textContent = 'Updating preview…';
                 timer = setTimeout(renderNow, 350);
             } else { message.textContent = ''; }
         }
         function renderNow() {
-            if (!open || form._rbComposerDestroyed) { return; }
+            if (!canRender()) { return; }
             cancelRender();
             var seq = requestSeq, active = activeAdapter();
             var body = lastBody = active.getMarkdown(), mode = lastMode = active.isSourceMode();
             if (!body) { message.textContent = ''; return; }
             function current() {
-                return seq === requestSeq && open && form.isConnected && !form._rbComposerDestroyed
+                return seq === requestSeq && canRender()
                     && active === activeAdapter() && body === active.getMarkdown() && mode === active.isSourceMode();
             }
             message.textContent = 'Updating preview…';
@@ -1078,6 +1082,14 @@
             }
         });
         retry.addEventListener('click', renderNow);
+        if (correction) {
+            // A topic can contain several closed owner forms with published text.
+            // Only render a preview after the member opens that correction.
+            listenWithCleanup(form, correction, 'toggle', function () {
+                if (canRender()) { renderNow(); }
+                else { cancelRender(); message.textContent = ''; }
+            });
+        }
         // The editor remains editable beside Preview. Returning to Write should
         // restore its latest selection, including a range changed while previewing.
         function rememberEditorSelection() {
