@@ -1,16 +1,26 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T01:26:26Z",
+  "generatedAt": "2026-12-10T04:14:28Z",
   "title": "Design System: Forum",
   "extensions": {
     "navigationChrome": {
       "memberRail": "Category boards, personal folders and saved feeds, with public presence in the footer. Explore links to the subject catalogue, followed by ordered Primary tags with a rounded-square dot beside each label. Folder and category board rows share active, unread and visibility state. Direct messages and Inbox filters stay on their own surfaces.",
       "memberDrawer": "At 860px and below, the enhanced drawer owns keyboard focus while the main page is covered and restores visible focus on dismissal or resize. Native fragment links and no-JavaScript navigation remain available.",
       "discussionSubjects": "At 860px and below, Discussions also provides a subject catalogue link and Primary tag shortcuts in the main pane. Replies and activity sit below the discussion title through 767px and align in columns from 768px. Subject links and shortcuts use a minimum 44px target on phones.",
-      "operatorAreas": "Horizontal area links above 860px; a native disclosure headed by the current area at 860px and below. Both presentations use the same ordered, role- and flag-gated destinations."
+      "operatorAreas": "Horizontal area links above 860px; a native disclosure headed by the current area at 860px and below. Both presentations use the same ordered, role- and flag-gated destinations.",
+      "topBar": "A 72px raised bar with the community name, surface links (the active one in action blue at weight 600 with a 3px underline), a bordered 44px search field and account controls. At 860px and below it can grow to two rows (116px); on viewports 480px tall or less it scrolls with the page."
     },
     "primaryTags": {
-      "tones": ["neutral", "blue", "indigo", "violet", "teal", "emerald", "amber", "rose"],
+      "tones": [
+        "neutral",
+        "blue",
+        "indigo",
+        "violet",
+        "teal",
+        "emerald",
+        "amber",
+        "rose"
+      ],
       "fallbackTone": "neutral",
       "lightPaletteSource": "resources/forum/tokens.css",
       "darkPaletteSource": "resources/forum/tag-tones-dark.css",
@@ -20,24 +30,147 @@
       "family": "Fluent System Icons",
       "defaultSize": "16px",
       "largeSize": "20px",
-      "treatment": "Use Regular artwork by default and Filled for selected states. The member Appearance preference selects the matching artwork size. Row marks, reactions and empty-state icons retain their own sizes."
+      "treatment": "Use Regular artwork by default and Filled for selected states. The member Appearance preference selects the matching artwork size. Row marks, reactions and empty-state icons retain their own sizes.",
+      "source": "Artwork in resources/icons/; composer build:icons regenerates src/Support/IconSet.php. Templates draw icons with templates/partials/icon.php; the composer uses its generated copy of the set."
+    },
+    "themeTokens": {
+      "surface": {
+        "cssVariable": "--surface-raised",
+        "light": "#ffffff",
+        "dark": "#1f2937"
+      },
+      "surface-muted": {
+        "cssVariable": "--surface-soft",
+        "light": "#f8fafc",
+        "dark": "#182234"
+      },
+      "surface-sunken": {
+        "cssVariable": "--surface-sunken",
+        "light": "#eef2f6",
+        "dark": "#263445"
+      },
+      "text": {
+        "cssVariable": "--text",
+        "light": "#172b4d",
+        "dark": "#f8fafc"
+      },
+      "text-body": {
+        "cssVariable": "--text-body",
+        "light": "#243247",
+        "dark": "#e5e7eb"
+      },
+      "text-muted": {
+        "cssVariable": "--text-muted",
+        "light": "#475569",
+        "dark": "#cbd5e1"
+      },
+      "text-faint": {
+        "cssVariable": "--text-faint",
+        "light": "#526175",
+        "dark": "#b6c2d1"
+      },
+      "action": {
+        "cssVariable": "--accent",
+        "light": "#1d4ed8",
+        "dark": "#93c5fd"
+      },
+      "brand-hover": {
+        "cssVariable": "--brand-hover",
+        "light": "#1e40af",
+        "dark": "#bfdbfe"
+      },
+      "brand-subtle": {
+        "cssVariable": "--brand-subtle",
+        "light": "#e8efff",
+        "dark": "#243c60"
+      },
+      "on-brand-subtle": {
+        "cssVariable": "--on-brand-subtle",
+        "light": "#1e3a8a",
+        "dark": "#dbeafe"
+      },
+      "focus-ring": {
+        "cssVariable": "--focus-ring",
+        "light": "#0b57d0",
+        "dark": "#bfdbfe"
+      },
+      "control-border": {
+        "cssVariable": "--field-rule",
+        "light": "#64748b",
+        "dark": "#94a3b8"
+      },
+      "border": {
+        "cssVariable": "--border-hair",
+        "light": "#cbd5e1",
+        "dark": "#475569"
+      },
+      "border-soft": {
+        "cssVariable": "--border-soft",
+        "light": "#e2e8f0",
+        "dark": "#334155"
+      },
+      "success": {
+        "cssVariable": "--success",
+        "light": "#18723c",
+        "dark": "#86efac"
+      },
+      "surface-done": {
+        "cssVariable": "--surface-done",
+        "light": "#ecfdf3",
+        "dark": "#173d2d"
+      },
+      "on-done": {
+        "cssVariable": "--on-done",
+        "light": "#14532d",
+        "dark": "#bbf7d0"
+      },
+      "warning": {
+        "cssVariable": "--warning",
+        "light": "#925700",
+        "dark": "#fcd34d"
+      },
+      "surface-review": {
+        "cssVariable": "--surface-review",
+        "light": "#fff7e6",
+        "dark": "#44351b"
+      },
+      "on-review": {
+        "cssVariable": "--on-review",
+        "light": "#744400",
+        "dark": "#fde68a"
+      },
+      "danger": {
+        "cssVariable": "--danger",
+        "light": "#b42318",
+        "dark": "#fda29b"
+      },
+      "surface-danger": {
+        "cssVariable": "--surface-danger",
+        "light": "#fff1f0",
+        "dark": "#472b30"
+      },
+      "on-danger": {
+        "cssVariable": "--on-danger",
+        "light": "#912018",
+        "dark": "#fecaca"
+      }
     },
     "colorMeta": {
-      "action": {
-        "role": "primary",
-        "displayName": "Blue",
-        "tonalRamp": [
-          "#1e3a8a",
-          "#1e40af",
-          "#1d4ed8",
-          "#93c5fd",
-          "#bfdbfe",
-          "#e8efff"
-        ]
-      },
-      "neutral": {
+      "surface": {
         "role": "neutral",
-        "displayName": "Slate",
+        "displayName": "Page white"
+      },
+      "surface-muted": {
+        "role": "neutral",
+        "displayName": "Rail mist"
+      },
+      "surface-sunken": {
+        "role": "neutral",
+        "displayName": "Sunken slate"
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Ink",
         "tonalRamp": [
           "#111827",
           "#172b4d",
@@ -49,40 +182,187 @@
           "#f8fafc",
           "#ffffff"
         ]
+      },
+      "text-body": {
+        "role": "neutral",
+        "displayName": "Body ink"
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Slate"
+      },
+      "text-faint": {
+        "role": "neutral",
+        "displayName": "Faint slate"
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "Action blue",
+        "tonalRamp": [
+          "#1e3a8a",
+          "#1e40af",
+          "#1d4ed8",
+          "#93c5fd",
+          "#bfdbfe",
+          "#dbeafe",
+          "#e8efff",
+          "#eff6ff"
+        ]
+      },
+      "brand-hover": {
+        "role": "primary",
+        "displayName": "Hover blue"
+      },
+      "brand-subtle": {
+        "role": "primary",
+        "displayName": "Selected wash"
+      },
+      "on-brand-subtle": {
+        "role": "primary",
+        "displayName": "Selected wash text"
+      },
+      "focus-ring": {
+        "role": "primary",
+        "displayName": "Focus blue"
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Field slate"
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline"
+      },
+      "border-soft": {
+        "role": "neutral",
+        "displayName": "Soft divider"
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Success green",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#18723c",
+          "#15803d",
+          "#86efac",
+          "#bbf7d0",
+          "#dcfce7",
+          "#ecfdf3"
+        ]
+      },
+      "surface-done": {
+        "role": "status",
+        "displayName": "Success surface"
+      },
+      "on-done": {
+        "role": "status",
+        "displayName": "Success text"
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Caution amber",
+        "tonalRamp": [
+          "#44351b",
+          "#744400",
+          "#925700",
+          "#fcd34d",
+          "#fde68a",
+          "#fff7e6"
+        ]
+      },
+      "surface-review": {
+        "role": "status",
+        "displayName": "Caution surface"
+      },
+      "on-review": {
+        "role": "status",
+        "displayName": "Caution text"
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Danger red",
+        "tonalRamp": [
+          "#472b30",
+          "#912018",
+          "#b42318",
+          "#fda29b",
+          "#fecaca",
+          "#fff1f0"
+        ]
+      },
+      "surface-danger": {
+        "role": "status",
+        "displayName": "Danger surface"
+      },
+      "on-danger": {
+        "role": "status",
+        "displayName": "Danger text"
       }
     },
     "typographyMeta": {
+      "title": {
+        "displayName": "Page title",
+        "purpose": "Page titles (h1): topics, boards and the directory."
+      },
+      "headline": {
+        "displayName": "Section heading",
+        "purpose": "Section headings (h2) and the expanded writing view heading."
+      },
+      "heading": {
+        "displayName": "Subsection heading",
+        "purpose": "Subsection headings (h3)."
+      },
+      "list-title": {
+        "displayName": "Discussion title",
+        "purpose": "Discussion titles in rows; blue and underlined on hover."
+      },
       "body": {
         "displayName": "Interface",
         "purpose": "System sans-serif, 1rem and unitless 1.6 leading."
       },
       "prose": {
         "displayName": "Discussion prose",
-        "purpose": "System sans-serif, 1.125rem, unitless 1.65 leading and 65ch measure."
+        "purpose": "The reader's default sans-serif, 1.125rem, unitless 1.65 leading and 65ch measure; never below 16px in fields on touch screens."
       },
-      "title": {
-        "displayName": "Page title",
-        "purpose": "System sans-serif, 1.875rem and weight 700."
+      "label": {
+        "displayName": "Command label",
+        "purpose": "Buttons and commands, weight 600."
       },
       "meta": {
         "displayName": "Metadata",
         "purpose": "At least .875rem at the default scale, with ordinary-text contrast."
       },
-      "mono": {
+      "code": {
         "displayName": "Code",
-        "purpose": "System monospace; local scrolling for long code."
+        "purpose": "System monospace for code and exact identifiers; local scrolling for long code."
       }
     },
     "shadows": [
       {
         "name": "shadow-xs",
         "value": "0 1px 2px rgb(15 23 42 / .06)",
-        "purpose": "Shallow component elevation."
+        "purpose": "Resting: primary buttons and cards at rest."
+      },
+      {
+        "name": "shadow-sm",
+        "value": "0 2px 6px rgb(15 23 42 / .1)",
+        "purpose": "Raised: menu panels, admin cards and the switch knob."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 4px 16px rgb(15 23 42 / .12)",
+        "purpose": "Lift: hover on board rows and tag cards, the post toolbar, tooltips and the identity menu."
       },
       {
         "name": "shadow-lg",
         "value": "0 12px 32px rgb(15 23 42 / .16)",
-        "purpose": "Overlay elevation; focus uses a separate outline."
+        "purpose": "Float: popovers, menus, the reaction picker and toasts."
+      },
+      {
+        "name": "shadow-xl",
+        "value": "var(--shadow-lg)",
+        "purpose": "Drawers and dialogs; currently the same as shadow-lg. Focus uses a separate outline."
       }
     ],
     "motion": [
@@ -95,32 +375,54 @@
         "name": "dur-base",
         "value": "160ms",
         "purpose": "Disclosure transitions."
+      },
+      {
+        "name": "dur-slow",
+        "value": "200ms",
+        "purpose": "The longest standard transition."
+      },
+      {
+        "name": "ease-calm",
+        "value": "ease",
+        "purpose": "The one easing for standard transitions."
       }
     ],
     "breakpoints": [
       {
-        "name": "shell",
-        "value": "860px"
+        "name": "short-viewport-max-height",
+        "value": "480px"
       },
       {
-        "name": "chrome",
-        "value": "900px"
+        "name": "profile-compact",
+        "value": "560px"
       },
       {
-        "name": "discussion-columns",
-        "value": "768px"
-      },
-      {
-        "name": "pane-density",
-        "value": "760px"
+        "name": "board-phone",
+        "value": "680px"
       },
       {
         "name": "profile-tools-wrap",
         "value": "700px"
       },
       {
-        "name": "profile-compact",
-        "value": "560px"
+        "name": "pane-density",
+        "value": "760px"
+      },
+      {
+        "name": "discussion-columns",
+        "value": "768px"
+      },
+      {
+        "name": "shell",
+        "value": "860px"
+      },
+      {
+        "name": "messages-single-pane",
+        "value": "900px"
+      },
+      {
+        "name": "inbox-reading-pane",
+        "value": "1280px"
       },
       {
         "name": "messages-details-column-board-rail-closed",
@@ -130,16 +432,69 @@
         "name": "messages-details-column-board-rail-open-unconfirmed",
         "value": "1700px"
       }
-    ]
+    ],
+    "layers": {
+      "chrome": 40,
+      "scrim": 55,
+      "drawer": 60,
+      "notes": "Popovers that must cover the header sit at chrome + 1 or + 2; the expanded writing view sits at chrome + 3."
+    }
   },
   "components": [
     {
       "name": "Primary button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Explicit action with a readable filled state and 44px target.",
+      "description": "Explicit action with a filled action surface, a verified contrasting label, a resting shadow and a 44px target.",
       "html": "<button class=\"ds-primary-button\" type=\"button\">Save changes</button>",
-      "css": ".ds-primary-button { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border: 1px solid transparent; border-radius: var(--radius-md, 6px); background: var(--accent, light-dark(#1d4ed8, #93c5fd)); color: var(--accent-contrast, light-dark(#ffffff, #111827)); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; } .ds-primary-button:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-primary-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
+      "css": ".ds-primary-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border-radius: var(--radius-md, 6px); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid transparent; background: var(--accent, light-dark(#1d4ed8, #93c5fd)); color: var(--accent-contrast, light-dark(#ffffff, #111827)); box-shadow: var(--shadow-xs, 0 1px 2px rgb(15 23 42 / .06)); } .ds-primary-button:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-primary-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outline button: raised surface, action-blue label and a field-slate border. On hover it fills like the primary button.",
+      "html": "<button class=\"ds-secondary-button\" type=\"button\">Keep it</button>",
+      "css": ".ds-secondary-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border-radius: var(--radius-md, 6px); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid var(--field-rule, light-dark(#64748b, #94a3b8)); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); color: var(--accent, light-dark(#1d4ed8, #93c5fd)); } .ds-secondary-button:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-secondary-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
+    },
+    {
+      "name": "Danger button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive action, shown in place after a question such as \"Delete this reply?\".",
+      "html": "<button class=\"ds-danger-button\" type=\"button\">Delete reply</button>",
+      "css": ".ds-danger-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border-radius: var(--radius-md, 6px); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid var(--danger, light-dark(#b42318, #fda29b)); background: var(--danger, light-dark(#b42318, #fda29b)); color: var(--danger-contrast, light-dark(#ffffff, #111827)); } .ds-danger-button:hover { background: color-mix(in srgb, var(--danger, light-dark(#b42318, #fda29b)) 82%, #000); } .ds-danger-button:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled native field with a 3:1 field-slate boundary, a 44px target and a 2px danger border when invalid.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Email address</span><input class=\"ds-field-input\" type=\"email\" placeholder=\"you@example.com\"></label>",
+      "css": ".ds-field { display: grid; gap: var(--space-1, .25rem); max-inline-size: 24rem; } .ds-field-label { color: var(--text, light-dark(#172b4d, #f8fafc)); font: 600 max(var(--text-floor, .875rem), var(--text-fine, .875rem))/1.4 var(--font-label, system-ui, sans-serif); } .ds-field-input { box-sizing: border-box; min-block-size: 44px; padding: .625rem .75rem; border: 1px solid var(--field-rule, light-dark(#64748b, #94a3b8)); border-radius: var(--radius-md, 6px); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); color: var(--text, light-dark(#172b4d, #f8fafc)); font: 400 max(1rem, var(--text-field-min, 0px))/1.5 var(--font-ui, system-ui, sans-serif); } .ds-field-input::placeholder { color: var(--text-faint, light-dark(#526175, #b6c2d1)); opacity: 1; } .ds-field-input:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } .ds-field-input[aria-invalid=\"true\"] { border: 2px solid var(--danger, light-dark(#b42318, #fda29b)); }"
+    },
+    {
+      "name": "Status pill",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Short topic state such as Open or New: sunken ground, slate text and a hairline border in a full pill.",
+      "html": "<span class=\"ds-status-pill\">Open</span>",
+      "css": ".ds-status-pill { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid var(--border-hair, light-dark(#cbd5e1, #475569)); border-radius: var(--radius-pill, 999px); background: var(--surface-sunken, light-dark(#eef2f6, #263445)); color: var(--text-muted, light-dark(#475569, #cbd5e1)); font: 400 max(var(--text-floor, .875rem), var(--text-chip, .875rem))/1.5 var(--font-meta, system-ui, sans-serif); }"
+    },
+    {
+      "name": "Board rail",
+      "kind": "nav",
+      "refersTo": "rail-item-active",
+      "description": "The member rail on its mist ground: 44px items in body ink; the selected item takes the selected wash, weight 600 and an action-blue start edge.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Boards\"><p class=\"ds-rail-cat\">Community</p><a class=\"ds-rail-item\" href=\"#general\">General</a><a class=\"ds-rail-item is-active\" aria-current=\"page\" href=\"#announcements\">Announcements</a><a class=\"ds-rail-item\" href=\"#help\">Help and support</a></nav>",
+      "css": ".ds-rail { box-sizing: border-box; display: grid; gap: 2px; inline-size: 240px; padding: 0 .75rem .75rem; background: var(--surface-soft, light-dark(#f8fafc, #182234)); border-inline-end: 1px solid var(--border-hair, light-dark(#cbd5e1, #475569)); } .ds-rail-cat { margin: 0; padding-block: 1.25rem .375rem; color: var(--text-body, light-dark(#243247, #e5e7eb)); font: 600 max(var(--text-floor, .875rem), var(--text-fine, .875rem))/1.4 var(--font-label, system-ui, sans-serif); } .ds-rail-item { box-sizing: border-box; display: flex; align-items: center; min-block-size: 44px; padding: .625rem .75rem; border-inline-start: 2px solid transparent; border-radius: var(--radius-md, 6px); color: var(--text-body, light-dark(#243247, #e5e7eb)); font: 400 1rem/1.4 var(--font-label, system-ui, sans-serif); text-decoration: none; } .ds-rail-item:hover { background: var(--rail-hover, var(--surface-sunken, light-dark(#eef2f6, #263445))); } .ds-rail-item.is-active { border-inline-start-color: var(--accent, light-dark(#1d4ed8, #93c5fd)); background: var(--brand-subtle, light-dark(#e8efff, #243c60)); color: var(--on-brand-subtle, light-dark(#1e3a8a, #dbeafe)); font-weight: 600; } .ds-rail-item:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); }"
+    },
+    {
+      "name": "Primary tag on a discussion row",
+      "kind": "chip",
+      "description": "A semibold subject link with a bordered pill and rounded-square dot. On phones the link target extends beyond the pill.",
+      "html": "<a class=\"ds-primary-tag\" href=\"/tags/local-history\"><span class=\"ds-primary-tag-pill\"><span class=\"ds-primary-tag-dot\" aria-hidden=\"true\"></span><span>Local history</span></span></a>",
+      "css": ".ds-primary-tag { --ds-tag-ink: var(--tag-tone-blue-ink, light-dark(#1e40af, #bfdbfe)); --ds-tag-fill: var(--tag-tone-blue-fill, light-dark(#eff6ff, #1e3555)); --ds-tag-border: var(--tag-tone-blue-border, light-dark(#2563eb, #60a5fa)); display: inline-flex; align-items: center; max-inline-size: 100%; color: var(--ds-tag-ink); font: var(--weight-semibold, 600) max(var(--text-floor, .875rem), var(--text-meta, .875rem))/1.45 var(--font-meta, system-ui, sans-serif); text-decoration: none; overflow-wrap: anywhere; } .ds-primary-tag-pill { display: inline-flex; align-items: center; gap: var(--space-1, .25rem); min-inline-size: 0; padding: var(--tag-pill-inset, .125rem .5rem); border: 1px solid var(--ds-tag-border); border-radius: var(--radius-sm, 4px); background: var(--ds-tag-fill); } .ds-primary-tag-dot { flex: none; box-sizing: border-box; inline-size: var(--tag-dot-size, .75rem); block-size: var(--tag-dot-size, .75rem); border-radius: var(--tag-dot-radius, 3px); background: var(--ds-tag-ink); border: var(--tag-dot-stroke, 1.5px) solid var(--ds-tag-fill); } .ds-primary-tag:hover .ds-primary-tag-pill { border-color: var(--ds-tag-ink); text-decoration: underline; } .ds-primary-tag:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (max-width: 860px) { .ds-primary-tag { min-inline-size: var(--control-min-size, 44px); min-block-size: var(--control-min-size, 44px); } } @media (forced-colors: active) { .ds-primary-tag-pill { border-color: LinkText; background: Canvas; color: LinkText; } .ds-primary-tag-dot { background: Canvas; border: 2px solid currentColor; } }"
     },
     {
       "name": "Discussion prose",
@@ -149,42 +504,110 @@
       "css": ".ds-discussion-prose { font: var(--text-prose, 1.125rem)/1.65 var(--font-prose, sans-serif); max-inline-size: var(--measure-prose, 65ch); text-align: start; overflow-wrap: anywhere; } .ds-discussion-prose p { margin-block: 0 1em; } .ds-discussion-prose a { color: var(--accent, light-dark(#1d4ed8, #93c5fd)); text-decoration: underline; } .ds-discussion-prose a:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; }"
     },
     {
-      "name": "Primary tag on a discussion row",
-      "kind": "chip",
-      "description": "A semibold subject link with a bordered pill and rounded-square dot. On phones the link target extends beyond the pill.",
-      "html": "<a class=\"ds-primary-tag\" href=\"/tags/local-history\"><span class=\"ds-primary-tag-pill\"><span class=\"ds-primary-tag-dot\" aria-hidden=\"true\"></span><span>Local history</span></span></a>",
-      "css": ".ds-primary-tag { --ds-tag-ink: var(--tag-tone-blue-ink, light-dark(#1e40af, #bfdbfe)); --ds-tag-fill: var(--tag-tone-blue-fill, light-dark(#eff6ff, #1e3555)); --ds-tag-border: var(--tag-tone-blue-border, light-dark(#2563eb, #60a5fa)); display: inline-flex; align-items: center; max-inline-size: 100%; color: var(--ds-tag-ink); font: var(--weight-semibold, 600) max(var(--text-floor, .875rem), var(--text-meta, .875rem))/1.45 var(--font-meta, system-ui, sans-serif); text-decoration: none; overflow-wrap: anywhere; } .ds-primary-tag-pill { display: inline-flex; align-items: center; gap: var(--space-1, .25rem); min-inline-size: 0; padding: var(--tag-pill-inset, .125rem .5rem); border: 1px solid var(--ds-tag-border); border-radius: var(--radius-sm, 4px); background: var(--ds-tag-fill); } .ds-primary-tag-dot { flex: none; box-sizing: border-box; inline-size: var(--tag-dot-size, .75rem); block-size: var(--tag-dot-size, .75rem); border-radius: var(--tag-dot-radius, 3px); background: var(--ds-tag-ink); border: var(--tag-dot-stroke, 1.5px) solid var(--ds-tag-fill); } .ds-primary-tag:hover .ds-primary-tag-pill { border-color: var(--ds-tag-ink); text-decoration: underline; } .ds-primary-tag:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (max-width: 860px) { .ds-primary-tag { min-inline-size: var(--control-min-size, 44px); min-block-size: var(--control-min-size, 44px); } } @media (forced-colors: active) { .ds-primary-tag-pill { border-color: LinkText; background: Canvas; color: LinkText; } .ds-primary-tag-dot { background: Canvas; border: 2px solid currentColor; } }"
+      "name": "Composer",
+      "kind": "custom",
+      "refersTo": "composer-box",
+      "description": "The signature component: a calm box that rings as a whole on focus, with compact Format and Insert toggles and a primary send button.",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-composer-input\" rows=\"3\" aria-label=\"Write a reply\" placeholder=\"Write a reply\"></textarea><div class=\"ds-composer-actions\"><div class=\"ds-composer-tools\"><button class=\"ds-composer-tool\" type=\"button\" aria-expanded=\"false\">Format</button><button class=\"ds-composer-tool\" type=\"button\" aria-expanded=\"false\">Insert</button></div><button class=\"ds-composer-send\" type=\"button\">Post reply</button></div></div>",
+      "css": ".ds-composer { box-sizing: border-box; display: grid; gap: var(--space-2, .5rem); max-inline-size: 40rem; padding: var(--space-2, .5rem); border: 1px solid var(--field-rule, light-dark(#64748b, #94a3b8)); border-radius: var(--radius-lg, 8px); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); } .ds-composer:focus-within { border-color: var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } .ds-composer-input { box-sizing: border-box; inline-size: 100%; min-block-size: 44px; field-sizing: content; padding: .25rem .5rem; border: 0; background: transparent; color: var(--text, light-dark(#172b4d, #f8fafc)); font: 400 max(var(--text-prose, 1.125rem), var(--text-field-min, 0px))/1.65 var(--font-prose, sans-serif); resize: vertical; } .ds-composer-input:focus-visible { outline: none; } .ds-composer-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2, .5rem); } .ds-composer-tools { display: flex; gap: var(--space-1, .25rem); } .ds-composer-tool { box-sizing: border-box; display: inline-flex; align-items: center; min-block-size: 2rem; padding: var(--space-1, .25rem) var(--space-2, .5rem); border: 1px solid var(--border-hair, light-dark(#cbd5e1, #475569)); border-radius: var(--radius-sm, 4px); background: var(--surface-raised, light-dark(#ffffff, #1f2937)); color: var(--text-body, light-dark(#243247, #e5e7eb)); font: 400 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; } .ds-composer-tool:hover { background: var(--surface-sunken, light-dark(#eef2f6, #263445)); } .ds-composer-tool:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } .ds-composer-send { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 9px 17px; border-radius: var(--radius-md, 6px); font: 600 1rem/1.35 var(--font-label, system-ui, sans-serif); cursor: pointer; border: 1px solid transparent; background: var(--accent, light-dark(#1d4ed8, #93c5fd)); color: var(--accent-contrast, light-dark(#ffffff, #111827)); } .ds-composer-send:hover { background: var(--brand-primary-hover, var(--brand-hover, light-dark(#1e40af, #bfdbfe))); color: var(--brand-primary-hover-contrast, var(--accent-contrast, light-dark(#ffffff, #111827))); } .ds-composer-send:focus-visible { outline: 3px solid var(--focus-ring, light-dark(#0b57d0, #bfdbfe)); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast, light-dark(#ffffff, #111827)); } @media (max-width: 860px) { .ds-composer-tool { min-block-size: 44px; } }"
     }
   ],
   "narrative": {
     "northStar": "Make reading and participating familiar, clear and accessible.",
-    "overview": "The Forum theme replaces Imladris (ADR 0056) and retires its remaining typography, marks and build (ADR 0057). Neutral surfaces, system interface type, the reader's own sans-serif for discussions, blue actions and ordinary forum language support the existing PHP-rendered Community Inbox.",
+    "overview": "Forum is the built-in presentation of the Community Inbox: durable topics in a three-pane shell of board rail, list and reading column. ADR 0056 made it the default in place of Imladris, and ADR 0057 retired Imladris's remaining typography, marks and build pipeline; the previous guide is kept in `docs/history/DESIGN-imladris.md`. This document governs visual decisions beneath `PRODUCT_DESIGN.md`. It does not change forum behavior, authorization or content.\n\nThe system is deliberately conventional. White and slate surfaces, dark slate text and one blue for action read like the forums and inboxes people already know, so attention goes to the conversation rather than the chrome. Interface text uses the platform's own face; discussion prose uses the reader's own default sans-serif at a larger size within a bounded measure. Density is moderate and adjustable, but never at the cost of legible text or 44px targets.\n\nCharacter comes from precise details rather than ornament: a firm 3px focus outline, explicit field boundaries, tinted subject pills and a composer whose tools stay out of the way until they are wanted. Decorative fantasy stars, textures and photograph backgrounds do not belong behind reading or authentication content.",
     "keyCharacteristics": [
       "System interface fonts and relative text sizes",
       "Discussion prose in the reader's default sans-serif",
       "Independent light and dark palettes",
+      "One blue for action; status and subject colors carry meaning only",
+      "Flat reading surfaces; shadows only on what floats",
       "Visible focus and control boundaries",
       "Responsive rows and bounded reading measure"
     ],
     "rules": [
-      "WCAG 2.2 AA target; verification status must be explicit.",
-      "Primary controls use 44px targets.",
-      "Functional text is sentence case with normal tracking and at least --text-floor (.875rem).",
-      "Metadata uses --font-meta; --font-mono is for code and exact identifiers only.",
-      "Prose links are underlined.",
-      "Preserve native HTML and progressive enhancement.",
-      "Operator branding and stored preference keys retain their contracts."
+      {
+        "name": "The One Blue Rule",
+        "body": "Blue is the only interface accent. Links, actions, selection and focus are all blue, and the legacy `gold`, `star` and `river` token families resolve to these blues and inks. Status hues mean status and tag tones mean subjects; neither is decoration, and no screen adds a second accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Contrast Floor Rule",
+        "body": "Ordinary text, including metadata, help and placeholders, needs at least 4.5:1 against its actual background. Meaningful control boundaries, states and graphics need at least 3:1 against adjacent colors where WCAG 1.4.11 applies. Decorative dividers may be lighter.",
+        "section": "colors"
+      },
+      {
+        "name": "The Not-by-Color-Alone Rule",
+        "body": "Never communicate an error, selection, presence or unread state through color alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Functional text is sentence case with normal letter spacing. Do not set capitals or tracking for labels, chips, tabs, table headers or headings; the Forum layer resets both for the retained layers (ADR 0057), so write labels in sentence case at the source, including labels built from stored values (`label_text()`). Counts, tables and times use tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The Text Floor Rule",
+        "body": "Secondary text starts at `.875rem` (`--text-floor`): any smaller size in the retained layers is written `max(var(--text-floor), <size>)`, so it also scales with the member's text-size preference. Decorative monogram initials and icon glyphs are exempt.",
+        "section": "typography"
+      },
+      {
+        "name": "The 16px Field Rule",
+        "body": "On touch screens (`any-pointer: coarse`), text in fields and the composer never drops below 16px, even with the small text preference, so Safari does not zoom the page when a field takes focus. The `--text-field-min` token carries the floor.",
+        "section": "typography"
+      },
+      {
+        "name": "The Three-Pane Rule",
+        "body": "Boards, Inbox and Messages keep their routes and their three panes. At 860px and below the rail becomes a drawer; it is never removed.",
+        "section": "layout"
+      },
+      {
+        "name": "The Short-Viewport Rule",
+        "body": "On viewports 480px tall or less, nothing sticks: the header and the reply dock scroll with the page.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Reading Rule",
+        "body": "Posts in a topic stream, discussion rows, the authentication card and the composer carry no shadow at rest. A shadow means something floats above the page or answers the pointer.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Focus-Is-Not-Elevation Rule",
+        "body": "Keyboard focus is an outline with a contrasting surround, never a shadow token, and it stays visible above every layer.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Round-Means-Person Rule",
+        "body": "Circles are for people: monograms and presence. Everything else is a rounded rectangle or a pill.",
+        "section": "shapes"
+      },
+      {
+        "name": "The One-Edge Rule",
+        "body": "A colored bar on a single edge means selection, quotation or caution: the 3px underline of the active top-bar surface, the 2px start edge of the selected rail row, the 3px field-slate bar beside blockquotes and the 3px amber bar beside cautionary notices. Do not add one for decoration.",
+        "section": "shapes"
+      }
     ],
     "dos": [
-      "Test actual rendered states in both themes.",
-      "Honor browser sizing, reduced motion and forced colors.",
-      "Use semantic tokens and familiar action labels."
+      "Do test actual rendered states in both themes.",
+      "Do honor browser sizing, reduced motion and forced colors.",
+      "Do use semantic tokens and familiar action labels.",
+      "Do write labels in sentence case at the source, using `label_text()` for stored values.",
+      "Do give primary controls, navigation and icon buttons a 44px target, and phone tag links 44 by 44 CSS pixels.",
+      "Do keep posts, rows and the composer flat at rest, and let menus, popovers, drawers and dialogs carry the shadow.",
+      "Do confirm destructive actions in place, with a danger button and a plain way back.",
+      "Do add or change a color in `resources/forum/tokens.css` for light, explicit dark and system dark together."
     ],
     "donts": [
-      "Do not restore legacy font preloads, Imladris marks or fantasy-only UI labels.",
-      "Do not set tracked capitals or sub-floor sizes for labels, chips or headers.",
-      "Do not claim conformance from automated scans alone.",
-      "Do not rewrite authored content as part of theme migration."
+      "Don't restore legacy font preloads, Imladris marks or fantasy-only UI labels.",
+      "Don't set tracked capitals or sub-floor sizes for labels, chips or headers.",
+      "Don't claim conformance from automated scans alone.",
+      "Don't rewrite authored content as part of theme migration.",
+      "Don't add a second accent, or use status hues and tag tones as decoration.",
+      "Don't restyle focus inside a cascade layer: the Forum theme's unlayered `:focus-visible` rule (in `theme.css`) overrides any outline set in the `application` layer.",
+      "Don't stroke, redraw or hand-draw icons.",
+      "Don't put decorative stars, textures or photograph backgrounds behind reading or authentication content.",
+      "Don't let the header or the reply dock stick on viewports 480px tall or less.",
+      "Don't edit generated CSS in `public/assets/`; edit `resources/forum/` and rebuild.",
+      "Don't add inline styles or scripts; the strict Content Security Policy blocks them."
     ]
   }
 }
