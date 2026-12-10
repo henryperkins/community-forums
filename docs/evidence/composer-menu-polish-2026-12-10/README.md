@@ -3,9 +3,10 @@
 **Date:** 2026-12-10 (UTC) · **Base:** `2b88402`, which records the live
 release `2df53fb1a8c81d16` (built by `4e285b0`) as deployed · **Change:**
 `2241982`, `62594b2` and `69fbfce` (`claude/magical-meitner-o1k5yx`), then
-[merged with `main`](#merged-with-main) at `75fb849`, which records the live
-release `2cdc48d7dc9cdcec` as deployed · Chrome for Testing 158.0.8127.88
-driven by Playwright 1.61.1 · Node 22.23.5 · PHP 8.3.6 · MariaDB 10.11
+[merged with `main`](#merged-with-main) (`bad8360`) through `75fb849`, which
+records its live release `2cdc48d7dc9cdcec` as deployed · Chrome for Testing
+158.0.8127.88 driven by Playwright 1.61.1 · Node 22.23.5 · PHP 8.3.6 · MariaDB
+10.11
 
 Reported with two iPhone Safari captures (dark theme) of a topic reply's
 **Format** and **Insert** menus: "This looks like shit."
@@ -257,8 +258,11 @@ read as on, and Italic does not.
 ## Merged with main
 
 While this branch was open, `1491050` (*Refine responsive discussion
-composer*, merged to `main` as `bad8360`) rebuilt the writing views, and
-`75fb849` recorded its live release, `2cdc48d7dc9cdcec`, as deployed. Merging
+composer*, merged to `main` as `bad8360`) rebuilt the writing views. Its build,
+`2cdc48d7dc9cdcec`, is live. `75fb849`, on top of `bad8360`, records that
+release as deployed, so the rebuild below keeps its files
+([record](../asset-record-2cdc48d7dc9cdcec/README.md)). It differs from
+`bad8360` only in that record, and the runs below call it *main*. Merging
 `75fb849` conflicted in only three places: `config/assets.json`, one rich
 editor bundle, and the list of scripts in `resources/icons/icons.json`. Three
 other parts of main's change meet these menus:
