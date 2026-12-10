@@ -2,7 +2,14 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
-## [Unreleased] - Release 4 phone discovery and CSS modernization
+## [Unreleased] - Subject discovery Release A
+
+- The top bar offers **Discussions** ahead of **Boards** for guests and members, and each route owns its own pages. **Followed tags** in the rail open the subject page. On a phone, signed-in members create from the **+** beside the page title, and the routes keep full labels at or above the text floor, moving to another line when they do not fit. [Decision](docs/adr/0069-subject-discovery-release-a.md#route-ownership) · [Header measurements](docs/evidence/subject-discovery-release-a/README.md)
+- Discussions and subject pages offer an **All** and **Unread** lens to signed-in members. Unread rows show a dot, a bolder title and an **Unread →** link to the first unread post, and a topic never opened shows **New topic**. Rows name their starter, mark private boards, show when a topic opened under Newest, and step with `j` and `k`. [Decision](docs/adr/0069-subject-discovery-release-a.md#the-unread-lens) · [Evidence](docs/evidence/subject-discovery-release-a/README.md)
+- **Back to Discussions** and **Back to tag** now survive the unread jump, replies, edits, deletes and tag changes, and returning focuses the row when it is still listed. [Decision](docs/adr/0069-subject-discovery-release-a.md#the-return-contract) · [Evidence](docs/evidence/subject-discovery-release-a/README.md)
+- An empty Unread view offers **Show all topics**. An empty combination of tags lists each tag with the topics the reader can see, plus **Clear all filters**, **Start a topic with these tags** and, where useful, a keyword search. [Decision](docs/adr/0069-subject-discovery-release-a.md#empty-state-recovery) · [Evidence](docs/evidence/subject-discovery-release-a/README.md)
+
+## [2026-12-10] - Release 4 phone discovery and CSS modernization
 
 - Board actions open a dedicated topic form. Replies expand in place, drafts identify their confirmed copy, and an ordinary edit that encounters newer published text asks its author to review both versions before saving. [Composer decision](docs/adr/0068-discussion-composer-edits.md)
 - On phones, a topic reply's **Format** and **Insert** menus open just above their own buttons and stay on screen. Before, the writing view pinned them a fixed distance above the keyboard, but the reply's notes, draft status and preview sit below the action row, so an open menu covered the menu buttons, the preview toggle and **Reply**, and a second tap could not close or switch a menu. Opening a menu while writing, choosing an item or pinning the formatting row now keeps the keyboard up and the caret in the editor. [Phone reply menu evidence](docs/evidence/phone-reply-menus-2026-12-10/README.md)

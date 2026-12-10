@@ -1,0 +1,4068 @@
+{
+ "about": "Release A Task 3 Step 1: phone route widths with both counts at 99+, measured without JavaScript on /discussions for the Release A fixture members. room = the route row inner width; need = route widths plus gaps. current = the shipped sizes; floor = --text-floor with 6px padding. Chromium contexts here have a 10px classic scrollbar; WebKit and phones overlay theirs. sweep = shipped CSS from 320 to 860px: wrapped lines, bar height, --topbar-h without JavaScript, label font size and sideways overflow for the four-route bar and both three-route bars (routes removed in the page).",
+ "measured": [
+  {
+   "engine": "chromium",
+   "width": 320,
+   "member": "default",
+   "room": 286,
+   "gap": 4,
+   "currentFont": "14px",
+   "currentPadding": "6px",
+   "floorFont": "14px",
+   "textFloor": ".875rem",
+   "fontSizeAttr": "medium",
+   "current": {
+    "discussions": 84.796875,
+    "boards": 55.5,
+    "inbox": 94.109375,
+    "messages": 115.34375
+   },
+   "floor": {
+    "discussions": 84.796875,
+    "boards": 55.5,
+    "inbox": 94.109375,
+    "messages": 115.34375
+   },
+   "needs": {
+    "four": {
+     "current": 361.75,
+     "floorCurrentGap": 361.75,
+     "floorMinGap": 361.75
+    },
+    "noDms": {
+     "current": 242.40625,
+     "floorCurrentGap": 242.40625,
+     "floorMinGap": 242.40625
+    },
+    "noEngagement": {
+     "current": 263.640625,
+     "floorCurrentGap": 263.640625,
+     "floorMinGap": 263.640625
+    }
+   },
+   "naturalHeights": {
+    "four": {
+     "height": 159,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "floorHeights": {
+    "four": {
+     "height": 159,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "token": "163px"
+  },
+  {
+   "engine": "chromium",
+   "width": 320,
+   "member": "large",
+   "room": 283,
+   "gap": 4,
+   "currentFont": "15.75px",
+   "currentPadding": "6px",
+   "floorFont": "15.75px",
+   "textFloor": ".875rem",
+   "fontSizeAttr": "large",
+   "current": {
+    "discussions": 93.890625,
+    "boards": 60.9375,
+    "inbox": 101.765625,
+    "messages": 126.15625
+   },
+   "floor": {
+    "discussions": 93.890625,
+    "boards": 60.9375,
+    "inbox": 101.765625,
+    "messages": 126.15625
+   },
+   "needs": {
+    "four": {
+     "current": 394.75,
+     "floorCurrentGap": 394.75,
+     "floorMinGap": 394.75
+    },
+    "noDms": {
+     "current": 264.59375,
+     "floorCurrentGap": 264.59375,
+     "floorMinGap": 264.59375
+    },
+    "noEngagement": {
+     "current": 288.984375,
+     "floorCurrentGap": 288.984375,
+     "floorMinGap": 288.984375
+    }
+   },
+   "naturalHeights": {
+    "four": {
+     "height": 166.375,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 166.375,
+     "lines": 2
+    }
+   },
+   "floorHeights": {
+    "four": {
+     "height": 166.375,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 166.375,
+     "lines": 2
+    }
+   },
+   "token": "175px"
+  },
+  {
+   "engine": "chromium",
+   "width": 390,
+   "member": "default",
+   "room": 356,
+   "gap": 4,
+   "currentFont": "14px",
+   "currentPadding": "6px",
+   "floorFont": "14px",
+   "textFloor": ".875rem",
+   "fontSizeAttr": "medium",
+   "current": {
+    "discussions": 84.796875,
+    "boards": 55.5,
+    "inbox": 94.109375,
+    "messages": 115.34375
+   },
+   "floor": {
+    "discussions": 84.796875,
+    "boards": 55.5,
+    "inbox": 94.109375,
+    "messages": 115.34375
+   },
+   "needs": {
+    "four": {
+     "current": 361.75,
+     "floorCurrentGap": 361.75,
+     "floorMinGap": 361.75
+    },
+    "noDms": {
+     "current": 242.40625,
+     "floorCurrentGap": 242.40625,
+     "floorMinGap": 242.40625
+    },
+    "noEngagement": {
+     "current": 263.640625,
+     "floorCurrentGap": 263.640625,
+     "floorMinGap": 263.640625
+    }
+   },
+   "naturalHeights": {
+    "four": {
+     "height": 163,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "floorHeights": {
+    "four": {
+     "height": 163,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "token": "163px"
+  },
+  {
+   "engine": "chromium",
+   "width": 390,
+   "member": "large",
+   "room": 353,
+   "gap": 4,
+   "currentFont": "15.75px",
+   "currentPadding": "6px",
+   "floorFont": "15.75px",
+   "textFloor": ".875rem",
+   "fontSizeAttr": "large",
+   "current": {
+    "discussions": 93.890625,
+    "boards": 60.9375,
+    "inbox": 101.765625,
+    "messages": 126.15625
+   },
+   "floor": {
+    "discussions": 93.890625,
+    "boards": 60.9375,
+    "inbox": 101.765625,
+    "messages": 126.15625
+   },
+   "needs": {
+    "four": {
+     "current": 394.75,
+     "floorCurrentGap": 394.75,
+     "floorMinGap": 394.75
+    },
+    "noDms": {
+     "current": 264.59375,
+     "floorCurrentGap": 264.59375,
+     "floorMinGap": 264.59375
+    },
+    "noEngagement": {
+     "current": 288.984375,
+     "floorCurrentGap": 288.984375,
+     "floorMinGap": 288.984375
+    }
+   },
+   "naturalHeights": {
+    "four": {
+     "height": 170.375,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "floorHeights": {
+    "four": {
+     "height": 170.375,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "token": "175px"
+  },
+  {
+   "engine": "webkit",
+   "width": 320,
+   "member": "default",
+   "room": 296,
+   "gap": 4,
+   "currentFont": "14px",
+   "currentPadding": "6px",
+   "floorFont": "14px",
+   "textFloor": ".875rem",
+   "fontSizeAttr": "medium",
+   "current": {
+    "discussions": 84.796875,
+    "boards": 55.5,
+    "inbox": 94.109375,
+    "messages": 115.34375
+   },
+   "floor": {
+    "discussions": 84.796875,
+    "boards": 55.5,
+    "inbox": 94.109375,
+    "messages": 115.34375
+   },
+   "needs": {
+    "four": {
+     "current": 361.75,
+     "floorCurrentGap": 361.75,
+     "floorMinGap": 361.75
+    },
+    "noDms": {
+     "current": 242.40625,
+     "floorCurrentGap": 242.40625,
+     "floorMinGap": 242.40625
+    },
+    "noEngagement": {
+     "current": 263.640625,
+     "floorCurrentGap": 263.640625,
+     "floorMinGap": 263.640625
+    }
+   },
+   "naturalHeights": {
+    "four": {
+     "height": 159,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "floorHeights": {
+    "four": {
+     "height": 159,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "token": "163px"
+  },
+  {
+   "engine": "webkit",
+   "width": 320,
+   "member": "large",
+   "room": 293,
+   "gap": 4,
+   "currentFont": "15.75px",
+   "currentPadding": "6px",
+   "floorFont": "15.75px",
+   "textFloor": ".875rem",
+   "fontSizeAttr": "large",
+   "current": {
+    "discussions": 93.890625,
+    "boards": 60.9375,
+    "inbox": 101.765625,
+    "messages": 126.15625
+   },
+   "floor": {
+    "discussions": 93.890625,
+    "boards": 60.9375,
+    "inbox": 101.765625,
+    "messages": 126.15625
+   },
+   "needs": {
+    "four": {
+     "current": 394.75,
+     "floorCurrentGap": 394.75,
+     "floorMinGap": 394.75
+    },
+    "noDms": {
+     "current": 264.59375,
+     "floorCurrentGap": 264.59375,
+     "floorMinGap": 264.59375
+    },
+    "noEngagement": {
+     "current": 288.984375,
+     "floorCurrentGap": 288.984375,
+     "floorMinGap": 288.984375
+    }
+   },
+   "naturalHeights": {
+    "four": {
+     "height": 166.375,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "floorHeights": {
+    "four": {
+     "height": 166.375,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "token": "175px"
+  },
+  {
+   "engine": "webkit",
+   "width": 390,
+   "member": "default",
+   "room": 366,
+   "gap": 4,
+   "currentFont": "14px",
+   "currentPadding": "6px",
+   "floorFont": "14px",
+   "textFloor": ".875rem",
+   "fontSizeAttr": "medium",
+   "current": {
+    "discussions": 84.796875,
+    "boards": 55.5,
+    "inbox": 94.109375,
+    "messages": 115.34375
+   },
+   "floor": {
+    "discussions": 84.796875,
+    "boards": 55.5,
+    "inbox": 94.109375,
+    "messages": 115.34375
+   },
+   "needs": {
+    "four": {
+     "current": 361.75,
+     "floorCurrentGap": 361.75,
+     "floorMinGap": 361.75
+    },
+    "noDms": {
+     "current": 242.40625,
+     "floorCurrentGap": 242.40625,
+     "floorMinGap": 242.40625
+    },
+    "noEngagement": {
+     "current": 263.640625,
+     "floorCurrentGap": 263.640625,
+     "floorMinGap": 263.640625
+    }
+   },
+   "naturalHeights": {
+    "four": {
+     "height": 116,
+     "lines": 1
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "floorHeights": {
+    "four": {
+     "height": 116,
+     "lines": 1
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "token": "163px"
+  },
+  {
+   "engine": "webkit",
+   "width": 390,
+   "member": "large",
+   "room": 363,
+   "gap": 4,
+   "currentFont": "15.75px",
+   "currentPadding": "6px",
+   "floorFont": "15.75px",
+   "textFloor": ".875rem",
+   "fontSizeAttr": "large",
+   "current": {
+    "discussions": 93.890625,
+    "boards": 60.9375,
+    "inbox": 101.765625,
+    "messages": 126.15625
+   },
+   "floor": {
+    "discussions": 93.890625,
+    "boards": 60.9375,
+    "inbox": 101.765625,
+    "messages": 126.15625
+   },
+   "needs": {
+    "four": {
+     "current": 394.75,
+     "floorCurrentGap": 394.75,
+     "floorMinGap": 394.75
+    },
+    "noDms": {
+     "current": 264.59375,
+     "floorCurrentGap": 264.59375,
+     "floorMinGap": 264.59375
+    },
+    "noEngagement": {
+     "current": 288.984375,
+     "floorCurrentGap": 288.984375,
+     "floorMinGap": 288.984375
+    }
+   },
+   "naturalHeights": {
+    "four": {
+     "height": 170.375,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "floorHeights": {
+    "four": {
+     "height": 170.375,
+     "lines": 2
+    },
+    "noDms": {
+     "height": 116,
+     "lines": 1
+    },
+    "noEngagement": {
+     "height": 116,
+     "lines": 1
+    }
+   },
+   "token": "175px"
+  }
+ ],
+ "sweep": [
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 320,
+   "set": "four",
+   "height": 159,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 320,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 320,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 330,
+   "set": "four",
+   "height": 159,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 330,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 330,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 340,
+   "set": "four",
+   "height": 159,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 340,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 340,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 360,
+   "set": "four",
+   "height": 159.390625,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 360,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 360,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 375,
+   "set": "four",
+   "height": 162.390625,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 375,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 375,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 386,
+   "set": "four",
+   "height": 163,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 386,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 386,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 390,
+   "set": "four",
+   "height": 163,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 390,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 390,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 396,
+   "set": "four",
+   "height": 116,
+   "token": 163,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 396,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 396,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 400,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 400,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 400,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 414,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.1892,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 414,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.1892,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 414,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.1892,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 430,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.4054,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 430,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.4054,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 430,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.4054,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 440,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.5405,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 440,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.5405,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 440,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.5405,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 460,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.8108,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 460,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.8108,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 460,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.8108,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 471,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.9595,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 471,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.9595,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 471,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.9595,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 480,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 480,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 480,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 520,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 520,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 520,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 600,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 600,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 600,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 760,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 760,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 760,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 860,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 860,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "default",
+   "width": 860,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 320,
+   "set": "four",
+   "height": 166.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 320,
+   "set": "noDms",
+   "height": 116,
+   "token": 171,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 320,
+   "set": "noEngagement",
+   "height": 166.375,
+   "token": 171,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 330,
+   "set": "four",
+   "height": 166.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 330,
+   "set": "noDms",
+   "height": 116,
+   "token": 171,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 330,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 171,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 340,
+   "set": "four",
+   "height": 166.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 340,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 340,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 360,
+   "set": "four",
+   "height": 166.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 360,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 360,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 375,
+   "set": "four",
+   "height": 169.171875,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 375,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 375,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 386,
+   "set": "four",
+   "height": 170.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 386,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 386,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 390,
+   "set": "four",
+   "height": 170.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 390,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 390,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 396,
+   "set": "four",
+   "height": 170.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 396,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 396,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 400,
+   "set": "four",
+   "height": 170.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 400,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 400,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 414,
+   "set": "four",
+   "height": 170.875,
+   "token": 175,
+   "lines": 2,
+   "font": 15.8986,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 414,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.8986,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 414,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.8986,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 430,
+   "set": "four",
+   "height": 171.53125,
+   "token": 175,
+   "lines": 2,
+   "font": 16.1149,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 430,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.1149,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 430,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.1149,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 440,
+   "set": "four",
+   "height": 172,
+   "token": 175,
+   "lines": 2,
+   "font": 16.25,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 440,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.25,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 440,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.25,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 460,
+   "set": "four",
+   "height": 172.84375,
+   "token": 175,
+   "lines": 2,
+   "font": 16.5203,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 460,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.5203,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 460,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.5203,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 471,
+   "set": "four",
+   "height": 173.34375,
+   "token": 175,
+   "lines": 2,
+   "font": 16.6689,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 471,
+   "set": "noDms",
+   "height": 116.171875,
+   "token": 116,
+   "lines": 1,
+   "font": 16.6689,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 471,
+   "set": "noEngagement",
+   "height": 116.171875,
+   "token": 116,
+   "lines": 1,
+   "font": 16.6689,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 480,
+   "set": "four",
+   "height": 173.75,
+   "token": 175,
+   "lines": 2,
+   "font": 16.7905,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 480,
+   "set": "noDms",
+   "height": 116.375,
+   "token": 116,
+   "lines": 1,
+   "font": 16.7905,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 480,
+   "set": "noEngagement",
+   "height": 116.375,
+   "token": 116,
+   "lines": 1,
+   "font": 16.7905,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 520,
+   "set": "four",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 520,
+   "set": "noDms",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 520,
+   "set": "noEngagement",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 600,
+   "set": "four",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 600,
+   "set": "noDms",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 600,
+   "set": "noEngagement",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 760,
+   "set": "four",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 760,
+   "set": "noDms",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 760,
+   "set": "noEngagement",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 860,
+   "set": "four",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 860,
+   "set": "noDms",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "chromium",
+   "member": "large",
+   "width": 860,
+   "set": "noEngagement",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": -10
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 320,
+   "set": "four",
+   "height": 159,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 320,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 320,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 330,
+   "set": "four",
+   "height": 159,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 330,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 330,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 340,
+   "set": "four",
+   "height": 159,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 340,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 340,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 360,
+   "set": "four",
+   "height": 161.390625,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 360,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 360,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 375,
+   "set": "four",
+   "height": 163,
+   "token": 163,
+   "lines": 2,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 375,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 375,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 386,
+   "set": "four",
+   "height": 116,
+   "token": 163,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 386,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 386,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 390,
+   "set": "four",
+   "height": 116,
+   "token": 163,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 390,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 390,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 396,
+   "set": "four",
+   "height": 116,
+   "token": 163,
+   "lines": 1,
+   "font": 14.081081,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 396,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.081081,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 396,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.081081,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 400,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.135135,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 400,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.135135,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 400,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.135135,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 414,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.324325,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 414,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.324325,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 414,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.324325,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 430,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.540541,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 430,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.540541,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 430,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.540541,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 440,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.675675,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 440,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.675675,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 440,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.675675,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 460,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.945946,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 460,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.945946,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 460,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 14.945946,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 471,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 471,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 471,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 480,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 480,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 480,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 520,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 520,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 520,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 600,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 600,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 600,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 760,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 760,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 760,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 860,
+   "set": "four",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 860,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "default",
+   "width": 860,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 320,
+   "set": "four",
+   "height": 166.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 320,
+   "set": "noDms",
+   "height": 116,
+   "token": 171,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 320,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 171,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 330,
+   "set": "four",
+   "height": 166.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 330,
+   "set": "noDms",
+   "height": 116,
+   "token": 171,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 330,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 171,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 340,
+   "set": "four",
+   "height": 166.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 340,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 340,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 360,
+   "set": "four",
+   "height": 168.171875,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 360,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 360,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 375,
+   "set": "four",
+   "height": 170.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 375,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 375,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 386,
+   "set": "four",
+   "height": 170.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 386,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 386,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 390,
+   "set": "four",
+   "height": 170.375,
+   "token": 175,
+   "lines": 2,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 390,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 390,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.75,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 396,
+   "set": "four",
+   "height": 170.5,
+   "token": 175,
+   "lines": 2,
+   "font": 15.790541,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 396,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.790541,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 396,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.790541,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 400,
+   "set": "four",
+   "height": 170.6875,
+   "token": 175,
+   "lines": 2,
+   "font": 15.844595,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 400,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.844595,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 400,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 15.844595,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 414,
+   "set": "four",
+   "height": 171.28125,
+   "token": 175,
+   "lines": 2,
+   "font": 16.033783,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 414,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.033783,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 414,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.033783,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 430,
+   "set": "four",
+   "height": 172,
+   "token": 175,
+   "lines": 2,
+   "font": 16.25,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 430,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.25,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 430,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.25,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 440,
+   "set": "four",
+   "height": 172.375,
+   "token": 175,
+   "lines": 2,
+   "font": 16.385136,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 440,
+   "set": "noDms",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.385136,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 440,
+   "set": "noEngagement",
+   "height": 116,
+   "token": 116,
+   "lines": 1,
+   "font": 16.385136,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 460,
+   "set": "four",
+   "height": 173.25,
+   "token": 175,
+   "lines": 2,
+   "font": 16.655405,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 460,
+   "set": "noDms",
+   "height": 116.125,
+   "token": 116,
+   "lines": 1,
+   "font": 16.655405,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 460,
+   "set": "noEngagement",
+   "height": 116.125,
+   "token": 116,
+   "lines": 1,
+   "font": 16.655405,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 471,
+   "set": "four",
+   "height": 173.75,
+   "token": 175,
+   "lines": 2,
+   "font": 16.804054,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 471,
+   "set": "noDms",
+   "height": 116.375,
+   "token": 116,
+   "lines": 1,
+   "font": 16.804054,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 471,
+   "set": "noEngagement",
+   "height": 116.375,
+   "token": 116,
+   "lines": 1,
+   "font": 16.804054,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 480,
+   "set": "four",
+   "height": 174,
+   "token": 175,
+   "lines": 2,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 480,
+   "set": "noDms",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 480,
+   "set": "noEngagement",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 520,
+   "set": "four",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 520,
+   "set": "noDms",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 520,
+   "set": "noEngagement",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 600,
+   "set": "four",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 600,
+   "set": "noDms",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 600,
+   "set": "noEngagement",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 760,
+   "set": "four",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 760,
+   "set": "noDms",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 760,
+   "set": "noEngagement",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 860,
+   "set": "four",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 860,
+   "set": "noDms",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  },
+  {
+   "engine": "webkit",
+   "member": "large",
+   "width": 860,
+   "set": "noEngagement",
+   "height": 116.5,
+   "token": 116,
+   "lines": 1,
+   "font": 16.875,
+   "overflow": 0
+  }
+ ],
+ "desktopAbout": "Desktop 861-1060px on /discussions for the fixture members with a 99+ bell, Inbox and Messages: scroll and client are document widths (scroll <= client means no sideways overflow), with each header child box. Shipped CSS: four-route members at 861-1023px use text-floor labels with .5rem padding, and Large text also .5rem bar gaps.",
+ "desktop": [
+  {
+   "engine": "chromium",
+   "who": "default",
+   "width": 861,
+   "route": "/discussions",
+   "scroll": 851,
+   "client": 861,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:68-445",
+    "span.forum-bar-searchwrap:461-505",
+    "span.forum-bar-right:521-835"
+   ],
+   "right": [
+    "details.create-menu:521-624",
+    "form.inline:638-682",
+    "span.forum-bar-divider:696-697",
+    "a.forum-bar-bell:711-791",
+    "details.identity-menu:805-835"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "default",
+   "width": 880,
+   "route": "/discussions",
+   "scroll": 870,
+   "client": 880,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:87-464",
+    "span.forum-bar-searchwrap:480-524",
+    "span.forum-bar-right:540-854"
+   ],
+   "right": [
+    "details.create-menu:540-643",
+    "form.inline:657-701",
+    "span.forum-bar-divider:715-716",
+    "a.forum-bar-bell:730-810",
+    "details.identity-menu:824-854"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "default",
+   "width": 901,
+   "route": "/discussions",
+   "scroll": 891,
+   "client": 901,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:108-485",
+    "span.forum-bar-searchwrap:501-545",
+    "span.forum-bar-right:561-875"
+   ],
+   "right": [
+    "details.create-menu:561-664",
+    "form.inline:678-722",
+    "span.forum-bar-divider:736-737",
+    "a.forum-bar-bell:751-831",
+    "details.identity-menu:845-875"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "default",
+   "width": 940,
+   "route": "/discussions",
+   "scroll": 930,
+   "client": 940,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:147-524",
+    "span.forum-bar-searchwrap:540-584",
+    "span.forum-bar-right:600-914"
+   ],
+   "right": [
+    "details.create-menu:600-703",
+    "form.inline:717-761",
+    "span.forum-bar-divider:775-776",
+    "a.forum-bar-bell:790-870",
+    "details.identity-menu:884-914"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "default",
+   "width": 980,
+   "route": "/discussions",
+   "scroll": 970,
+   "client": 980,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:171-549",
+    "span.forum-bar-searchwrap:565-609",
+    "span.forum-bar-right:640-954"
+   ],
+   "right": [
+    "details.create-menu:640-743",
+    "form.inline:757-801",
+    "span.forum-bar-divider:815-816",
+    "a.forum-bar-bell:830-910",
+    "details.identity-menu:924-954"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "default",
+   "width": 1023,
+   "route": "/discussions",
+   "scroll": 1013,
+   "client": 1023,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:171-549",
+    "span.forum-bar-searchwrap:565-609",
+    "span.forum-bar-right:683-997"
+   ],
+   "right": [
+    "details.create-menu:683-786",
+    "form.inline:800-844",
+    "span.forum-bar-divider:858-859",
+    "a.forum-bar-bell:873-953",
+    "details.identity-menu:967-997"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "default",
+   "width": 1024,
+   "route": "/discussions",
+   "scroll": 1014,
+   "client": 1024,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:168-608",
+    "span.forum-bar-searchwrap:624-668",
+    "span.forum-bar-right:684-998"
+   ],
+   "right": [
+    "details.create-menu:684-787",
+    "form.inline:801-845",
+    "span.forum-bar-divider:859-860",
+    "a.forum-bar-bell:874-954",
+    "details.identity-menu:968-998"
+   ],
+   "routes": [
+    "Discussions:107",
+    "Boards:74",
+    "Inbox99+:111",
+    "Messages99+:136"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "default",
+   "width": 1060,
+   "route": "/discussions",
+   "scroll": 1050,
+   "client": 1060,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:171-612",
+    "span.forum-bar-searchwrap:628-672",
+    "span.forum-bar-right:720-1034"
+   ],
+   "right": [
+    "details.create-menu:720-823",
+    "form.inline:837-881",
+    "span.forum-bar-divider:895-896",
+    "a.forum-bar-bell:910-990",
+    "details.identity-menu:1004-1034"
+   ],
+   "routes": [
+    "Discussions:107",
+    "Boards:74",
+    "Inbox99+:111",
+    "Messages99+:136"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "large",
+   "width": 861,
+   "route": "/discussions",
+   "scroll": 851,
+   "client": 861,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:49-468",
+    "span.forum-bar-searchwrap:477-521",
+    "span.forum-bar-right:530-836"
+   ],
+   "right": [
+    "details.create-menu:530-642",
+    "form.inline:651-695",
+    "span.forum-bar-divider:704-705",
+    "a.forum-bar-bell:714-797",
+    "details.identity-menu:806-836"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": [
+    "form.inbox-menu-panel:571-931",
+    "label.:581-921",
+    "select.:581-921",
+    "button.btn:581-921"
+   ]
+  },
+  {
+   "engine": "chromium",
+   "who": "large",
+   "width": 880,
+   "route": "/discussions",
+   "scroll": 870,
+   "client": 880,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:68-486",
+    "span.forum-bar-searchwrap:495-539",
+    "span.forum-bar-right:548-854"
+   ],
+   "right": [
+    "details.create-menu:548-660",
+    "form.inline:669-713",
+    "span.forum-bar-divider:722-723",
+    "a.forum-bar-bell:732-815",
+    "details.identity-menu:824-854"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": [
+    "form.inbox-menu-panel:571-931",
+    "label.:581-921",
+    "select.:581-921",
+    "button.btn:581-921"
+   ]
+  },
+  {
+   "engine": "chromium",
+   "who": "large",
+   "width": 901,
+   "route": "/discussions",
+   "scroll": 891,
+   "client": 901,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:89-507",
+    "span.forum-bar-searchwrap:516-560",
+    "span.forum-bar-right:569-875"
+   ],
+   "right": [
+    "details.create-menu:569-681",
+    "form.inline:690-734",
+    "span.forum-bar-divider:743-744",
+    "a.forum-bar-bell:753-836",
+    "details.identity-menu:845-875"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": [
+    "form.inbox-menu-panel:571-931",
+    "label.:581-921",
+    "select.:581-921",
+    "button.btn:581-921"
+   ]
+  },
+  {
+   "engine": "chromium",
+   "who": "large",
+   "width": 940,
+   "route": "/discussions",
+   "scroll": 930,
+   "client": 940,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:128-546",
+    "span.forum-bar-searchwrap:555-599",
+    "span.forum-bar-right:608-914"
+   ],
+   "right": [
+    "details.create-menu:608-720",
+    "form.inline:729-773",
+    "span.forum-bar-divider:782-783",
+    "a.forum-bar-bell:792-875",
+    "details.identity-menu:884-914"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "large",
+   "width": 980,
+   "route": "/discussions",
+   "scroll": 970,
+   "client": 980,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:168-586",
+    "span.forum-bar-searchwrap:595-639",
+    "span.forum-bar-right:648-954"
+   ],
+   "right": [
+    "details.create-menu:648-760",
+    "form.inline:769-813",
+    "span.forum-bar-divider:822-823",
+    "a.forum-bar-bell:832-915",
+    "details.identity-menu:924-954"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "large",
+   "width": 1023,
+   "route": "/discussions",
+   "scroll": 1013,
+   "client": 1023,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:177-596",
+    "span.forum-bar-searchwrap:605-649",
+    "span.forum-bar-right:691-997"
+   ],
+   "right": [
+    "details.create-menu:691-803",
+    "form.inline:812-856",
+    "span.forum-bar-divider:865-866",
+    "a.forum-bar-bell:875-958",
+    "details.identity-menu:967-997"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "large",
+   "width": 1024,
+   "route": "/discussions",
+   "scroll": 1014,
+   "client": 1024,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:103-592",
+    "span.forum-bar-searchwrap:610-654",
+    "span.forum-bar-right:672-998"
+   ],
+   "right": [
+    "details.create-menu:672-784",
+    "form.inline:798-842",
+    "span.forum-bar-divider:856-857",
+    "a.forum-bar-bell:871-954",
+    "details.identity-menu:968-998"
+   ],
+   "routes": [
+    "Discussions:121",
+    "Boards:83",
+    "Inbox99+:123",
+    "Messages99+:151"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "chromium",
+   "who": "large",
+   "width": 1060,
+   "route": "/discussions",
+   "scroll": 1050,
+   "client": 1060,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:139-628",
+    "span.forum-bar-searchwrap:646-690",
+    "span.forum-bar-right:708-1034"
+   ],
+   "right": [
+    "details.create-menu:708-820",
+    "form.inline:834-878",
+    "span.forum-bar-divider:892-893",
+    "a.forum-bar-bell:907-990",
+    "details.identity-menu:1004-1034"
+   ],
+   "routes": [
+    "Discussions:121",
+    "Boards:83",
+    "Inbox99+:123",
+    "Messages99+:151"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "default",
+   "width": 861,
+   "route": "/discussions",
+   "scroll": 861,
+   "client": 861,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:78-455",
+    "span.forum-bar-searchwrap:471-515",
+    "span.forum-bar-right:531-845"
+   ],
+   "right": [
+    "details.create-menu:531-634",
+    "form.inline:648-692",
+    "span.forum-bar-divider:706-707",
+    "a.forum-bar-bell:721-801",
+    "details.identity-menu:815-845"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "default",
+   "width": 880,
+   "route": "/discussions",
+   "scroll": 880,
+   "client": 880,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:97-474",
+    "span.forum-bar-searchwrap:490-534",
+    "span.forum-bar-right:550-864"
+   ],
+   "right": [
+    "details.create-menu:550-653",
+    "form.inline:667-711",
+    "span.forum-bar-divider:725-726",
+    "a.forum-bar-bell:740-820",
+    "details.identity-menu:834-864"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "default",
+   "width": 901,
+   "route": "/discussions",
+   "scroll": 901,
+   "client": 901,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:118-495",
+    "span.forum-bar-searchwrap:511-555",
+    "span.forum-bar-right:571-885"
+   ],
+   "right": [
+    "details.create-menu:571-674",
+    "form.inline:688-732",
+    "span.forum-bar-divider:746-747",
+    "a.forum-bar-bell:761-841",
+    "details.identity-menu:855-885"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "default",
+   "width": 940,
+   "route": "/discussions",
+   "scroll": 940,
+   "client": 940,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:157-534",
+    "span.forum-bar-searchwrap:550-594",
+    "span.forum-bar-right:610-924"
+   ],
+   "right": [
+    "details.create-menu:610-713",
+    "form.inline:727-771",
+    "span.forum-bar-divider:785-786",
+    "a.forum-bar-bell:800-880",
+    "details.identity-menu:894-924"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "default",
+   "width": 980,
+   "route": "/discussions",
+   "scroll": 980,
+   "client": 980,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:171-549",
+    "span.forum-bar-searchwrap:565-609",
+    "span.forum-bar-right:650-964"
+   ],
+   "right": [
+    "details.create-menu:650-753",
+    "form.inline:767-811",
+    "span.forum-bar-divider:825-826",
+    "a.forum-bar-bell:840-920",
+    "details.identity-menu:934-964"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "default",
+   "width": 1023,
+   "route": "/discussions",
+   "scroll": 1023,
+   "client": 1023,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:171-549",
+    "span.forum-bar-searchwrap:565-609",
+    "span.forum-bar-right:693-1007"
+   ],
+   "right": [
+    "details.create-menu:693-796",
+    "form.inline:810-854",
+    "span.forum-bar-divider:868-869",
+    "a.forum-bar-bell:883-963",
+    "details.identity-menu:977-1007"
+   ],
+   "routes": [
+    "Discussions:89",
+    "Boards:60",
+    "Inbox99+:98",
+    "Messages99+:119"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "default",
+   "width": 1024,
+   "route": "/discussions",
+   "scroll": 1024,
+   "client": 1024,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:171-612",
+    "span.forum-bar-searchwrap:628-672",
+    "span.forum-bar-right:694-1008"
+   ],
+   "right": [
+    "details.create-menu:694-797",
+    "form.inline:811-855",
+    "span.forum-bar-divider:869-870",
+    "a.forum-bar-bell:884-964",
+    "details.identity-menu:978-1008"
+   ],
+   "routes": [
+    "Discussions:107",
+    "Boards:74",
+    "Inbox99+:111",
+    "Messages99+:136"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "default",
+   "width": 1060,
+   "route": "/discussions",
+   "scroll": 1060,
+   "client": 1060,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:171-612",
+    "span.forum-bar-searchwrap:628-672",
+    "span.forum-bar-right:730-1044"
+   ],
+   "right": [
+    "details.create-menu:730-833",
+    "form.inline:847-891",
+    "span.forum-bar-divider:905-906",
+    "a.forum-bar-bell:920-1000",
+    "details.identity-menu:1014-1044"
+   ],
+   "routes": [
+    "Discussions:107",
+    "Boards:74",
+    "Inbox99+:111",
+    "Messages99+:136"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "large",
+   "width": 861,
+   "route": "/discussions",
+   "scroll": 861,
+   "client": 861,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:59-477",
+    "span.forum-bar-searchwrap:486-530",
+    "span.forum-bar-right:539-845"
+   ],
+   "right": [
+    "details.create-menu:539-651",
+    "form.inline:660-704",
+    "span.forum-bar-divider:713-714",
+    "a.forum-bar-bell:723-806",
+    "details.identity-menu:815-845"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": [
+    "form.inbox-menu-panel:571-931",
+    "label.:581-921",
+    "select.:581-921",
+    "button.btn:581-921"
+   ]
+  },
+  {
+   "engine": "webkit",
+   "who": "large",
+   "width": 880,
+   "route": "/discussions",
+   "scroll": 880,
+   "client": 880,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:78-496",
+    "span.forum-bar-searchwrap:505-549",
+    "span.forum-bar-right:558-864"
+   ],
+   "right": [
+    "details.create-menu:558-670",
+    "form.inline:679-723",
+    "span.forum-bar-divider:732-733",
+    "a.forum-bar-bell:742-825",
+    "details.identity-menu:834-864"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": [
+    "form.inbox-menu-panel:571-931",
+    "label.:581-921",
+    "select.:581-921",
+    "button.btn:581-921"
+   ]
+  },
+  {
+   "engine": "webkit",
+   "who": "large",
+   "width": 901,
+   "route": "/discussions",
+   "scroll": 901,
+   "client": 901,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:99-517",
+    "span.forum-bar-searchwrap:526-570",
+    "span.forum-bar-right:579-885"
+   ],
+   "right": [
+    "details.create-menu:579-691",
+    "form.inline:700-744",
+    "span.forum-bar-divider:753-754",
+    "a.forum-bar-bell:763-846",
+    "details.identity-menu:855-885"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": [
+    "form.inbox-menu-panel:571-931",
+    "label.:581-921",
+    "select.:581-921",
+    "button.btn:581-921"
+   ]
+  },
+  {
+   "engine": "webkit",
+   "who": "large",
+   "width": 940,
+   "route": "/discussions",
+   "scroll": 940,
+   "client": 940,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:138-556",
+    "span.forum-bar-searchwrap:565-609",
+    "span.forum-bar-right:618-924"
+   ],
+   "right": [
+    "details.create-menu:618-730",
+    "form.inline:739-783",
+    "span.forum-bar-divider:792-793",
+    "a.forum-bar-bell:802-885",
+    "details.identity-menu:894-924"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "large",
+   "width": 980,
+   "route": "/discussions",
+   "scroll": 980,
+   "client": 980,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:177-596",
+    "span.forum-bar-searchwrap:605-649",
+    "span.forum-bar-right:658-964"
+   ],
+   "right": [
+    "details.create-menu:658-770",
+    "form.inline:779-823",
+    "span.forum-bar-divider:832-833",
+    "a.forum-bar-bell:842-925",
+    "details.identity-menu:934-964"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "large",
+   "width": 1023,
+   "route": "/discussions",
+   "scroll": 1023,
+   "client": 1023,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:177-596",
+    "span.forum-bar-searchwrap:605-649",
+    "span.forum-bar-right:701-1007"
+   ],
+   "right": [
+    "details.create-menu:701-813",
+    "form.inline:822-866",
+    "span.forum-bar-divider:875-876",
+    "a.forum-bar-bell:885-968",
+    "details.identity-menu:977-1007"
+   ],
+   "routes": [
+    "Discussions:100",
+    "Boards:67",
+    "Inbox99+:108",
+    "Messages99+:132"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "large",
+   "width": 1024,
+   "route": "/discussions",
+   "scroll": 1024,
+   "client": 1024,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:113-602",
+    "span.forum-bar-searchwrap:620-664",
+    "span.forum-bar-right:682-1008"
+   ],
+   "right": [
+    "details.create-menu:682-794",
+    "form.inline:808-852",
+    "span.forum-bar-divider:866-867",
+    "a.forum-bar-bell:881-964",
+    "details.identity-menu:978-1008"
+   ],
+   "routes": [
+    "Discussions:121",
+    "Boards:83",
+    "Inbox99+:123",
+    "Messages99+:151"
+   ],
+   "wide": []
+  },
+  {
+   "engine": "webkit",
+   "who": "large",
+   "width": 1060,
+   "route": "/discussions",
+   "scroll": 1060,
+   "client": 1060,
+   "kids": [
+    "a.nav-toggle:0-0",
+    "button.nav-toggle:0-0",
+    "span.forum-bar-lockup:0-0",
+    "nav.forum-bar-surfaces:149-638",
+    "span.forum-bar-searchwrap:656-700",
+    "span.forum-bar-right:718-1044"
+   ],
+   "right": [
+    "details.create-menu:718-830",
+    "form.inline:844-888",
+    "span.forum-bar-divider:902-903",
+    "a.forum-bar-bell:917-1000",
+    "details.identity-menu:1014-1044"
+   ],
+   "routes": [
+    "Discussions:121",
+    "Boards:83",
+    "Inbox99+:123",
+    "Messages99+:151"
+   ],
+   "wide": []
+  }
+ ]
+}
