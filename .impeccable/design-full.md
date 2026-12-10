@@ -546,7 +546,8 @@ focus. Flash messages use the success surface and text; toasts float.
 - Menus and popovers use the raised surface, a 1px border, 6px corners and the
   float shadow. The post menu is at least 188px wide.
 - Composer tool panels open upward from their toggle; on phones they are fixed
-  and anchored above it.
+  and anchored above it. Like the post and account menus, each item is a
+  muted icon and a one-line label read from the start edge.
 - Destructive choices confirm in place. Delete opens a short question with a
   danger button and a plain "Keep it" that closes the menu and returns focus to
   its button.
@@ -561,8 +562,16 @@ one step away.
   below 16px on touch screens), and the field grows with its content.
 - **Tools:** Format and Insert groups of compact toggles (2rem tall, 4px
   corners, a 1px hairline border, body-ink text) that grow to 44px at 860px
-  and below. Their panels float upward with the float shadow, and panel
-  actions highlight on sunken slate.
+  and below; the open toggle sits on sunken slate with a strong border. Their
+  panels float upward with the float shadow, at least 12rem wide and otherwise
+  as wide as their labels. Items are a muted 16px or 20px Fluent icon and a
+  one-line label, 2rem rows that grow to 44px with the toggles, highlighting
+  on sunken slate; a format already applied at the caret takes the brand tint
+  and semibold. Format sets its eleven formats in two columns above a hairline
+  and **Show formatting row**, whose check shows while the row is on. Insert is
+  one column, with the image limit as a muted caption under **Attach images**.
+  On phones a panel spans the screen less 8px gutters, at most 24rem, so both
+  fit above the keyboard without scrolling.
 - **Reply dock:** a topic's reply starts as a one-line field in a sticky dock.
   Expand opens the writing view described under Layout; Back to topic returns.
 - **Link dialog:** a native dialog over the scrim.

@@ -292,7 +292,7 @@
         quote: { label: 'Quote', icon: 'quote', before: '\n> ', after: '', prefix: '> ', active: 'line' },
         h2: { label: 'Heading', icon: 'heading', before: '\n## ', after: '', prefix: '## ', active: 'line' },
         list: { label: 'Bullet list', icon: 'list-bullet', before: '\n- ', after: '', prefix: '- ', active: 'line' },
-        task: { label: 'Task list', icon: 'list-bullet', before: '\n- [ ] ', after: '', prefix: '- [ ] ', active: 'line' },
+        task: { label: 'Task list', icon: 'task-list', before: '\n- [ ] ', after: '', prefix: '- [ ] ', active: 'line' },
         orderedList: { label: 'Numbered list', icon: 'list-numbered', before: '\n1. ', after: '', prefix: '1. ', active: 'ordered-line' },
         codeblock: { label: 'Code block', icon: 'code-block', before: '\n```\n', after: '\n```\n', active: 'fence' },
         spoiler: { label: 'Spoiler', icon: 'spoiler', before: '||', after: '||', active: 'inline' },
@@ -313,11 +313,16 @@
         'heading': {20: [['M9.5 4c.28 0 .5.22.5.5v11a.5.5 0 0 1-1 0V10H3v5.5a.5.5 0 0 1-1 0v-11a.5.5 0 0 1 1 0V9h6V4.5c0-.28.22-.5.5-.5m5-.5A3.5 3.5 0 0 1 18 7c0 1.04-.45 1.84-1.07 2.51-.6.65-1.4 1.22-2.13 1.77-1.38 1.03-2.57 2.05-2.77 3.72h5.47a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5c0-2.52 1.7-3.9 3.2-5.03.77-.57 1.47-1.07 2-1.64.5-.55.8-1.12.8-1.83a2.5 2.5 0 0 0-4.97-.42l-.02.1a.5.5 0 0 1-.96-.26l.06-.3A3.5 3.5 0 0 1 14.5 3.5']]},
         'list-bullet': {16: [['M2 4.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2M2 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2m1 3.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0M5.5 3a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1zM5 8c0-.28.22-.5.5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 5 8m.5 4a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1z']], 20: [['M3 5.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2m3-1c0-.28.22-.5.5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5m0 5c0-.28.22-.5.5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5m.5 4.5a.5.5 0 0 0 0 1h11a.5.5 0 0 0 0-1zm-2.5.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-1-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2']]},
         'list-numbered': {16: [['M3.68 1.01c.2.04.33.21.33.4v3.3c0 .22-.19.4-.42.4a.4.4 0 0 1-.43-.4V2.58q-.27.24-.67.44a.44.44 0 0 1-.57-.19.4.4 0 0 1 .2-.55A2.5 2.5 0 0 0 3.2 1.23c.1-.17.29-.26.48-.22M2.15 7.06a.4.4 0 0 1 0-.59h.01l.11-.1.28-.17c.24-.13.6-.26 1.03-.26h.01c.32 0 .67.09.95.29q.46.31.48.95c0 .45-.2.76-.48.99-.22.17-.5.3-.72.4l-.1.06q-.4.17-.61.39a1 1 0 0 0-.15.22H4.6c.23 0 .42.18.42.4s-.19.42-.42.42H2.46a.4.4 0 0 1-.43-.41q.02-.76.44-1.19c.26-.27.6-.44.87-.57l.12-.06q.34-.15.53-.3.18-.13.18-.35-.01-.21-.14-.3a1 1 0 0 0-.45-.12 1.3 1.3 0 0 0-.82.3.44.44 0 0 1-.6 0m.94 5.88c0-.23.2-.41.43-.41.3 0 .46-.08.54-.15a.3.3 0 0 0 .1-.25c0-.16-.15-.42-.64-.42-.35 0-.53.08-.62.13l-.07.07v-.02.02a.44.44 0 0 1-.57.16.4.4 0 0 1-.19-.55l.01-.02.09-.12q.09-.11.26-.22.35-.26 1.1-.28c.87 0 1.47.56 1.5 1.22q.01.46-.35.84c.24.23.36.54.34.84C5 14.44 4.4 15 3.52 15q-.74-.02-1.1-.28a1 1 0 0 1-.34-.34v-.01h-.01a.4.4 0 0 1 .2-.56c.2-.1.44-.03.55.16l.08.07c.09.05.27.14.62.14.49 0 .64-.27.65-.43a.3.3 0 0 0-.11-.25c-.08-.07-.25-.15-.54-.15a.4.4 0 0 1-.43-.4M7.5 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1zm0 4a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1zm0 4a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1z']], 20: [['M5 1.5a.5.5 0 0 0-.39-.49.5.5 0 0 0-.56.27l-.07.12-.25.35c-.22.28-.54.6-.95.8a.5.5 0 1 0 .44.9q.45-.23.78-.53V5.5a.5.5 0 0 0 1 0zM2.65 7.65a.5.5 0 0 0 .7.7l.05-.04.2-.12C3.76 8.09 4 8 4.3 8q.35 0 .53.15.15.1.16.35a.5.5 0 0 1-.21.44q-.22.17-.62.35l-.14.08c-.32.15-.7.36-1 .7q-.51.51-.53 1.43c0 .28.22.5.5.5h2.5a.5.5 0 0 0 0-1H3.59q.06-.16.17-.27a2.4 2.4 0 0 1 .83-.53c.27-.13.59-.29.84-.5.33-.27.57-.65.57-1.2 0-.5-.22-.9-.57-1.15A2 2 0 0 0 4.33 7h-.01a2.5 2.5 0 0 0-1.66.63zm.01-.02-.01.02s.1-.1.01-.02M4.25 15a.5.5 0 1 0 0 1c.34 0 .53.1.63.18q.14.14.13.3c-.01.2-.19.52-.76.52-.41 0-.63-.1-.72-.17l-.1-.07a.5.5 0 0 0-.88.46v.01l.02.02.1.15q.1.12.3.27c.28.18.7.33 1.28.33 1.03 0 1.73-.67 1.76-1.48.01-.37-.12-.74-.4-1.02.28-.28.41-.65.4-1.02-.03-.8-.73-1.48-1.76-1.48-.59 0-1 .15-1.28.33a1.4 1.4 0 0 0-.4.42l-.01.01v.01a.5.5 0 0 0 .87.48l.1-.08c.1-.07.3-.17.72-.17.57 0 .75.33.76.52q0 .16-.13.3c-.1.08-.29.18-.63.18m-.82-.75.01-.02zM8.5 4a.5.5 0 1 0 0 1h8a.5.5 0 0 0 0-1zm0 5a.5.5 0 1 0 0 1h8a.5.5 0 0 0 0-1zM8 14.5c0-.28.22-.5.5-.5h8a.5.5 0 1 1 0 1h-8a.5.5 0 0 1-.5-.5']]},
+        'task-list': {20: [['M5.85 4.35a.5.5 0 1 0-.7-.7L3.5 5.29l-.65-.64a.5.5 0 1 0-.7.7l1 1c.2.2.5.2.7 0zM8.5 5a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1zm0 5a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1zM8 15.5c0-.28.22-.5.5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M5.85 9.85a.5.5 0 1 0-.7-.7L3.5 10.79l-.65-.64a.5.5 0 0 0-.7.7l1 1c.2.2.5.2.7 0zm0 4.3c.2.2.2.5 0 .7l-2 2a.5.5 0 0 1-.7 0l-1-1a.5.5 0 0 1 .7-.7l.65.64 1.65-1.64c.2-.2.5-.2.7 0']]},
         'code-block': {16: [['M4.5 2A2.5 2.5 0 0 0 2 4.5v7A2.5 2.5 0 0 0 4.5 14h7a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 11.5 2zM3 4.5C3 3.67 3.67 3 4.5 3h7c.83 0 1.5.67 1.5 1.5v7c0 .83-.67 1.5-1.5 1.5h-7A1.5 1.5 0 0 1 3 11.5zm6.85 1.15a.5.5 0 1 0-.7.7L10.79 8 9.15 9.65a.5.5 0 0 0 .7.7l2-2a.5.5 0 0 0 0-.7zm-3 .7a.5.5 0 0 0-.7-.7l-2 2a.5.5 0 0 0 0 .7l2 2a.5.5 0 0 0 .7-.7L5.21 8z']], 20: [['M6 3a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3zM4 6c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm4.85 1.85a.5.5 0 1 0-.7-.7l-2.5 2.5a.5.5 0 0 0 0 .7l2.5 2.5a.5.5 0 0 0 .7-.7L6.71 10zm3-.7a.5.5 0 0 0-.7.7L13.29 10l-2.14 2.15a.5.5 0 0 0 .7.7l2.5-2.5a.5.5 0 0 0 0-.7z']]},
         'spoiler': {16: [['m10.12 10.83 4.03 4.02a.5.5 0 0 0 .7-.7l-13-13a.5.5 0 1 0-.7.7l3.23 3.23q-.72.52-1.18 1.1a7 7 0 0 0-1.12 1.99l-.05.14-.01.06s-.08.5.35.61a.5.5 0 0 0 .61-.35L3 8.6a3 3 0 0 1 .2-.52c.16-.34.4-.8.78-1.26q.44-.55 1.13-1.02l1.57 1.58a2.5 2.5 0 1 0 3.45 3.45m-.74-.74a1.5 1.5 0 1 1-1.97-1.97zm-3.06-5.9.85.86Q7.57 5 8 5c2.04 0 3.29.91 4.03 1.82A6 6 0 0 1 13 8.6v.02a.5.5 0 0 0 .97-.25v-.02l-.06-.18-.2-.5a7 7 0 0 0-.92-1.49A6 6 0 0 0 8 4a7 7 0 0 0-1.68.2']], 20: [['M2.85 2.15a.5.5 0 1 0-.7.7l3.5 3.5a8 8 0 0 0-3.37 5.05.5.5 0 1 0 .98.2 7 7 0 0 1 3.1-4.53l1.6 1.59a3.5 3.5 0 1 0 4.88 4.89l4.3 4.3a.5.5 0 0 0 .71-.7zm9.27 10.68a2.5 2.5 0 1 1-3.45-3.45zm-2-4.83 3.38 3.38A3.5 3.5 0 0 0 10.12 8M10 6q-.86 0-1.67.21l-.8-.8A8 8 0 0 1 10 5c3.7 0 6.94 2.67 7.72 6.4a.5.5 0 0 1-.98.2A7 7 0 0 0 10 6']]},
         'link': {16: [['M9.5 4h1a3.5 3.5 0 0 1 .2 7H9.5a.5.5 0 0 1-.1-.99h.1l1-.01a2.5 2.5 0 0 0 .16-5H9.5a.5.5 0 0 1-.09-1zh1zm-4 0h1a.5.5 0 0 1 .09 1H5.5a2.5 2.5 0 0 0-.16 5H6.5a.5.5 0 0 1 .09 1H5.5a3.5 3.5 0 0 1-.2-7zh1zm0 3h5a.5.5 0 0 1 .09 1H5.5a.5.5 0 0 1-.09-1z']], 20: [['M8 6a.5.5 0 0 1 .09 1H6a3 3 0 0 0-.2 6H8a.5.5 0 0 1 .09 1H6a4 4 0 0 1-.22-8H8m6 0a4 4 0 0 1 .22 8H12a.5.5 0 0 1-.09-1H14a3 3 0 0 0 .2-6H12a.5.5 0 0 1-.09-1H14M6 9.5h8a.5.5 0 0 1 .09 1H6a.5.5 0 0 1-.09-1zh8z']]},
+        'mention': {16: [['M8 1a7 7 0 0 1 7 7c0 2.13-1.1 3.5-2.5 3.5-.89 0-1.65-.55-2.1-1.49a3.2 3.2 0 0 1-2.65 1.49C5.92 11.5 4.5 9.9 4.5 8s1.42-3.5 3.25-3.5c.89 0 1.67.37 2.25.97V5a.5.5 0 0 1 1 0v3c0 1.87.9 2.5 1.5 2.5S14 9.87 14 8a6 6 0 1 0-3.75 5.56c.2-.08.44-.04.6.11.24.24.18.65-.14.79Q9.45 14.99 8 15A7 7 0 0 1 8 1m-.25 4.5C6.55 5.5 5.5 6.58 5.5 8s1.05 2.5 2.25 2.5S10 9.42 10 8 8.95 5.5 7.75 5.5']], 20: [['M10 2a8 8 0 0 1 8 8c0 2.5-1.38 4-3 4-1.07 0-2.04-.66-2.57-1.82A3.4 3.4 0 0 1 9.5 14c-2 0-3.5-1.87-3.5-4s1.5-4 3.5-4c1 0 1.88.47 2.5 1.2v-.7a.5.5 0 0 1 1 0V10l.01.39c.13 1.87 1.17 2.6 1.99 2.6.88 0 2-.83 2-2.99a7 7 0 1 0-4.71 6.61q.32-.1.56.13c.25.25.17.67-.16.8Q11.42 18 10 18a8 8 0 0 1 0-16m-.5 5C8.19 7 7 8.27 7 10s1.19 3 2.5 3 2.5-1.27 2.5-3-1.19-3-2.5-3']]},
+        'number-symbol': {16: [['M7 2.6a.5.5 0 1 0-1-.19L5.55 5H3.5a.5.5 0 0 0 0 1h1.86l-.73 4H2.5a.5.5 0 0 0 0 1h1.95L4 13.41a.5.5 0 0 0 .98.18L5.46 11h3.98l-.43 2.4a.5.5 0 0 0 .98.19l.47-2.59h2.04a.5.5 0 0 0 0-1h-1.86l.73-4h2.13a.5.5 0 1 0 0-1h-1.95L12 2.6a.5.5 0 1 0-.98-.19l-.47 2.6H6.55zM6.36 6h3.99l-.73 4H5.64z']], 20: [['M8.99 2.6a.5.5 0 0 0-.98-.2L7.09 7H3.5a.5.5 0 1 0 0 1h3.39l-.8 4H2.5a.5.5 0 0 0 0 1h3.4L5 17.4a.5.5 0 1 0 .98.2l.92-4.6h5l-.9 4.4a.5.5 0 0 0 .98.2l.95-4.6h3.56a.5.5 0 0 0 0-1h-3.36l.82-4h3.54a.5.5 0 1 0 0-1h-3.33l.9-4.39a.5.5 0 1 0-.98-.2l-.95 4.6H8.11zM7.91 8h5.03l-.82 4h-5z']]},
+        'slash-forward': {16: [['M10.44 2.04c.26.1.38.4.27.65l-4.5 11a.5.5 0 0 1-.92-.38l4.5-11a.5.5 0 0 1 .65-.27']], 20: [['M12.66 2.03c.26.08.4.37.31.63l-5 15a.5.5 0 1 1-.94-.32l5-15a.5.5 0 0 1 .63-.31']]},
         'emoji': {16: [['M6.25 7.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5m-.11 1.92a.5.5 0 1 0-.75.66 3.5 3.5 0 0 0 5.22 0 .5.5 0 0 0-.75-.66 2.5 2.5 0 0 1-3.72 0M10.5 7A.75.75 0 1 1 9 7a.75.75 0 0 1 1.5 0M14 8A6 6 0 1 0 2 8a6 6 0 0 0 12 0M3 8a5 5 0 1 1 10 0A5 5 0 0 1 3 8']], 20: [['M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M3 10a7 7 0 1 1 14 0 7 7 0 0 1-14 0m10.5-1.5a1 1 0 1 0-2 0 1 1 0 0 0 2 0m-5 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0m-1.61 4.01a.5.5 0 1 0-.78.63 5 5 0 0 0 7.78 0 .5.5 0 1 0-.78-.63 4 4 0 0 1-6.22 0']]},
         'attach': {16: [['M2.28 7.98a.5.5 0 0 0 .86.35l4.6-4.6A2.5 2.5 0 0 1 12 5.5a2.5 2.5 0 0 1-.73 1.77l-5.3 5.3a1 1 0 0 1-1.71-.7 1 1 0 0 1 .3-.71l5.3-5.3a.5.5 0 0 0-.7-.7l-5.32 5.29a2 2 0 1 0 2.83 2.83l5.3-5.3A3.49 3.49 0 0 0 9.5 2c-.9 0-1.8.34-2.48 1.02l-4.6 4.6a.5.5 0 0 0-.14.35']], 20: [['m4.83 10.48 5.65-5.65a3 3 0 0 1 4.25 4.24L8 15.8a1.5 1.5 0 0 1-2.12-2.12l6-6.01a.5.5 0 1 0-.7-.71l-6 6.01a2.5 2.5 0 0 0 3.53 3.54l6.71-6.72a4 4 0 1 0-5.65-5.66L4.12 9.78a.5.5 0 0 0 .7.7']]},
+        'check': {16: [['M13.86 3.66a.5.5 0 0 1-.02.7l-7.93 7.48a.6.6 0 0 1-.84-.02L2.4 9.1a.5.5 0 0 1 .72-.7l2.4 2.44 7.65-7.2a.5.5 0 0 1 .7.02']], 20: [['M3.37 10.17a.5.5 0 0 0-.74.66l4 4.5c.19.22.52.23.72.02l10.5-10.5a.5.5 0 0 0-.7-.7L7.02 14.27z']]},
         'plus': {16: [['M8 2c.28 0 .5.22.5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5c0-.28.22-.5.5-.5']], 20: [['M10 2.5c.28 0 .5.22.5.5v6.5H17a.5.5 0 0 1 0 1h-6.5V17a.5.5 0 0 1-1 0v-6.5H3a.5.5 0 0 1 0-1h6.5V3c0-.28.22-.5.5-.5']]},
         'x': {16: [['m2.59 2.72.06-.07a.5.5 0 0 1 .63-.06l.07.06L8 7.29l4.65-4.64a.5.5 0 0 1 .7.7L8.71 8l4.64 4.65c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L8 8.71l-4.65 4.64a.5.5 0 0 1-.7-.7L7.29 8 2.65 3.35a.5.5 0 0 1-.06-.63l.06-.07z']], 20: [['m4.09 4.22.06-.07a.5.5 0 0 1 .63-.06l.07.06L10 9.29l5.15-5.14a.5.5 0 0 1 .63-.06l.07.06c.18.17.2.44.06.63l-.06.07L10.71 10l5.14 5.15c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L10 10.71l-5.15 5.14a.5.5 0 0 1-.63.06l-.07-.06a.5.5 0 0 1-.06-.63l.06-.07L9.29 10 4.15 4.85a.5.5 0 0 1-.06-.63l.06-.07z']]}
     };
@@ -450,6 +455,27 @@
         button.textContent = label;
         return button;
     }
+
+    // A Format or Insert menu item reads as the post and account menus do: its
+    // Fluent icon (ADR 0060), then its label.
+    function toolRow(button, icon, label) {
+        var text = document.createElement('span');
+        text.className = 'composer-tool-label';
+        text.textContent = label;
+        button.textContent = '';
+        button.append(icon, text);
+        return button;
+    }
+
+    // The Insert items' icons. Mention, reference and commands draw the
+    // character that starts each one as you type: @, # and /.
+    var INSERT_ICONS = {
+        mention: { icon: 'mention' },
+        reference: { icon: 'number-symbol' },
+        commands: { icon: 'slash-forward' },
+        emoji: { icon: 'emoji' },
+        image: { icon: 'attach' }
+    };
 
     function usableLinkDestination(raw) {
         var href = raw.trim();
@@ -646,19 +672,23 @@
                 var active = document.activeElement;
                 return !form.contains(active) || panel.contains(active);
             }
-            // The phone writing view pins the open menu over the page because
-            // the action row scrolls sideways. Draft status and preview follow
-            // that row, so anchor the menu to this group, not to the keyboard,
-            // and keep it below the top of the writing view.
+            // On phones, and in the writing view whose action row scrolls
+            // sideways, the open menu is pinned over the page. Draft status and
+            // preview follow that row, so anchor the menu to this group, not to
+            // the keyboard. Every menu stays below what covers the top of the
+            // screen: the writing view when it is up, otherwise the sticky
+            // header, which an in-page reply sits under.
             var observer = window.ResizeObserver ? new ResizeObserver(schedulePlace) : null;
             var placing = 0;
             function place() {
                 if (panel.hidden) { return; }
                 var viewport = window.visualViewport;
                 var stage = form.closest('.reply-composer-stage');
-                var bar = document.querySelector('.forum-bar');
+                var header = document.querySelector('.forum-bar');
                 var edge = wrap.getBoundingClientRect().top;
-                var cover = stage ? stage.getBoundingClientRect().top : (bar ? bar.getBoundingClientRect().bottom : 0);
+                var cover = stage && getComputedStyle(stage).position === 'fixed'
+                    ? stage.getBoundingClientRect().top
+                    : (header ? header.getBoundingClientRect().bottom : 0);
                 var top = Math.max(viewport ? viewport.offsetTop : 0, cover);
                 panel.style.setProperty('--composer-tool-panel-bottom', Math.max(0, window.innerHeight - edge) + 'px');
                 panel.style.setProperty('--composer-tool-panel-space', Math.max(44, Math.floor(edge - top - 8)) + 'px');
@@ -721,17 +751,22 @@
         }
         var format = group('Format');
         var insert = group('Insert');
+        // Eleven short formats read in two columns, so the menu fits above a
+        // phone keyboard without scrolling.
+        format.panel.classList.add('composer-tool-panel--grid');
         function action(group, key) {
             var button = makeActionButton(key, true);
             button.className = 'composer-tool-action';
             button.setAttribute('data-composer-tool', key);
+            toolRow(button, actionIcon(ACTIONS[key].icon), ACTIONS[key].label);
             button.addEventListener('click', function () { group.close(false); });
             group.panel.appendChild(button);
         }
         ACTION_ORDER.concat('task').forEach(function (key) {
             action(key === 'link' ? insert : format, key);
         });
-        var pin = toolButton('Show formatting row', 'composer-tool-action');
+        // A view setting, not a format: its check shows while the row is shown.
+        var pin = toolRow(toolButton('', 'composer-tool-action composer-tool-setting'), actionIcon('check'), 'Show formatting row');
         pin.dataset.composerTool = 'format-row';
         pin.setAttribute('aria-controls', bar.id);
         format.panel.appendChild(pin);
@@ -753,7 +788,7 @@
             format.close(true);
         });
         function insertAction(key, name, handler) {
-            var button = toolButton(name, 'composer-tool-action');
+            var button = toolRow(toolButton('', 'composer-tool-action'), actionIcon(INSERT_ICONS[key].icon), name);
             button.dataset.composerTool = key;
             button.addEventListener('click', function () {
                 insert.close(false);

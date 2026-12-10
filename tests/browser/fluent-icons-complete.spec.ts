@@ -38,7 +38,7 @@ const ADMIN = 'admin@retro.test';
 const ARTWORK = ['forum-bar-mark', 'auth-brand-star', 'admin-bar-star', 'brand-mark', 'poll-result-progress', 'branding-revision-swatch', 'profile-cover-star'];
 const ACTION_ICONS: Record<string, string> = {
   bold: 'text-bold', italic: 'text-italic', strike: 'text-strikethrough', code: 'code', quote: 'quote', h2: 'heading',
-  list: 'list-bullet', orderedList: 'list-numbered', codeblock: 'code-block', spoiler: 'spoiler', link: 'link', task: 'list-bullet',
+  list: 'list-bullet', orderedList: 'list-numbered', codeblock: 'code-block', spoiler: 'spoiler', link: 'link', task: 'task-list',
 };
 const NOTIFICATION_ICONS = ['announcement', 'badge', 'comment', 'direct-message', 'follow', 'mention', 'new-topic', 'reaction', 'reply', 'shield', 'solved'];
 
@@ -177,8 +177,9 @@ test('the composer draws Fluent formatting icons at the member\'s icon size', as
     const px = size === 'large' ? 20 : 16;
     for (const icon of icons) {
       expect(icon.cls, icon.action).toBe(`icon icon-${ACTION_ICONS[icon.action]}`);
-      // Fluent draws its H2 at 20px only, so Heading uses that artwork at either size.
-      const art = icon.action === 'h2' ? 20 : px;
+      // Fluent draws its H2 and task list at 20px only, so Heading and Task
+      // list use that artwork at either size.
+      const art = icon.action === 'h2' || icon.action === 'task' ? 20 : px;
       expect(icon.viewBox, icon.action).toBe(`0 0 ${art} ${art}`);
       expect(icon.stroke, icon.action).toBe('none');
       expect(icon.fill, icon.action).not.toBe('none');

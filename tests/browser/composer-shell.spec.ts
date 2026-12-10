@@ -1284,6 +1284,46 @@ for (const rich of [false, true]) {
   }
 }
 
+// On an iPhone the menus were narrow, text-only lists: wrapped labels centred,
+// one-line labels left-aligned, and the list cut off mid-row. Each item is now
+// its Fluent icon and a one-line label, read from the start edge, and both
+// menus fit above the keyboard without scrolling.
+test('phone Format and Insert menus list icon rows that fit above the keyboard', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'the compact writing view is a phone layout');
+  setWysiwygComposer(false);
+  await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+  await login(page);
+  const form = await openReplyComposer(page);
+  await form.locator('textarea.composer-input').tap();
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+  for (const name of ['Format', 'Insert']) {
+    const toggle = form.getByRole('button', { name, exact: true });
+    const menu = form.getByRole('group', { name, exact: true });
+    await toggle.tap();
+    await expect(menu).toBeVisible();
+    const layout = await menu.evaluate((panel) => ({
+      scrolls: panel.scrollHeight > panel.clientHeight + 1,
+      items: Array.from(panel.querySelectorAll<HTMLElement>('button:not([hidden])')).map((button) => {
+        const label = button.querySelector<HTMLElement>(':scope > .composer-tool-label');
+        const size = parseFloat(getComputedStyle(button).fontSize);
+        return {
+          label: label?.textContent ?? button.textContent!.trim(),
+          icon: button.firstElementChild?.matches('svg.icon') ?? false,
+          align: getComputedStyle(button).textAlign,
+          oneLine: !!label && label.getBoundingClientRect().height < size * 2,
+        };
+      }),
+    }));
+    expect(layout.scrolls, name + ' fits without scrolling').toBe(false);
+    expect(layout.items.length, name + ' items').toBeGreaterThan(4);
+    for (const item of layout.items) {
+      expect(item, `${name}: ${item.label}`).toEqual({ label: item.label, icon: true, align: 'start', oneLine: true });
+    }
+    await toggle.tap();
+    await expect(menu).toBeHidden();
+  }
+});
+
 test('Attach images uses the upload pipeline and renders one accessible compact chip', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'file chooser contract is verified once');
   setWysiwygComposer(false);
