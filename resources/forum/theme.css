@@ -112,6 +112,15 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .forum-bar-surface { min-height: 44px; padding: .625rem .75rem; font-size: 1rem; font-weight: 500; letter-spacing: normal; }
 .forum-bar-surface.is-active { color: var(--accent); background: transparent; font-weight: 600; }
 .forum-bar-surface.is-active::after { background: var(--accent); height: 3px; }
+/* A member's four routes with 99+ counts, beside search, create, the rail
+   toggle, a 99+ bell and the account menu, need about 26px more than an 861px
+   bar has, and about 54px more with Large text. Up to 1023px those routes drop
+   to the text floor with narrower padding, never below it (ADR 0069). */
+@media (min-width: 861px) and (max-width: 1023px) {
+    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-bar-surface { font-size: var(--text-floor); padding-inline: .5rem; }
+    /* Large text also needs the bar's gaps, which stay at least 8px apart. */
+    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) :is(.forum-bar, .forum-bar-right) { column-gap: .5rem; }
+}
 .forum-bar-search { min-height: 44px; height: auto; border: 1px solid var(--field-rule); border-radius: var(--radius-md); font-size: .9375rem; background: var(--surface-raised); }
 .forum-bar-kbd { font-size: .875rem; }
 .forum-bar-signin, .forum-bar-signup, .forum-bar-user { min-height: 44px; font-size: .9375rem; letter-spacing: normal; }
@@ -375,7 +384,18 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     /* Leave room for both guest actions beside the drawer and search. */
     .forum-bar:has(.forum-bar-signup) { column-gap: revert-layer; }
     .forum-bar-wordmark { font-size: 1rem; }
-    .forum-bar-surface { font-size: .9375rem; padding-inline: .625rem; }
+    /* Four routes (Discussions, Boards, Inbox and Messages with their counts)
+       share the route row. In the forum-bar container, labels, padding and
+       gaps sit at the text floor, 6px and 4px up to a 366px row (a 390px
+       phone), then grow together to 15px, 10px and 8px by a 440px row. The
+       ramp adds less than a pixel of routes per pixel of row, so routes that
+       fit keep fitting as the phone widens. Narrower rows and Large text wrap;
+       labels are never shrunk below the floor or abbreviated (ADR 0069). */
+    .forum-bar-surface {
+        font-size: clamp(var(--text-floor), calc(var(--text-floor) + (100cqw - 366px) / 74), .9375rem);
+        padding-inline: clamp(6px, calc(6px + (100cqw - 366px) / 18.5), .625rem);
+    }
+    .forum-bar-surfaces { column-gap: clamp(4px, calc(4px + (100cqw - 366px) / 18.5), var(--bar-gap, 8px)); }
     .board-index[data-directory-pane="boards"] { padding: 1.25rem 1rem 2rem; }
     .forum-directory__hero h1 { font-size: var(--text-display-md); }
     .forum-directory__hero > p:not(.forum-directory__stats) { font-size: 1rem; }
@@ -385,6 +405,32 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     .forum-directory__peek li > span:last-child { flex-basis: 100%; }
     .forum-subheader { padding-inline: 1rem; }
     .auth-card { padding: 1.25rem; }
+}
+/* Without JavaScript nothing measures the bar, so --topbar-h must also cover a
+   route row that wraps to a second line. Measured with both counts at 99+
+   (docs/evidence/subject-discovery-release-a/header-widths.json): four
+   routes wrap below about a 396px phone, at up to 163px, and with Large text
+   (whose labels grow to 16.875px) below about 520px, at up to 174px. The
+   three-route Messages bar wraps with Large text only on the narrowest
+   phones, at 166px. Those widths were measured with Windows fonts; phones use
+   their own system font, so each rule reaches about 40px further. Over-
+   estimating only leaves room under the bar; under-estimating would put sticky
+   offsets and fragment targets beneath it. app.js replaces this with the
+   measured height. */
+/* A wrapped bar also pushes the subheader's menus down the page, and nothing
+   measures them without JavaScript either, so their panels give back the
+   height the bar gained (application layer: min(60vh, 420px)). */
+@media (max-width: 439px) {
+    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 163px; }
+    html:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 373px); }
+}
+@media (max-width: 379px) {
+    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) { --topbar-h: 171px; }
+    html[data-font-size="large"]:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 365px); }
+}
+@media (max-width: 559px) {
+    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 175px; }
+    html[data-font-size="large"]:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 361px); }
 }
 @media (max-width: 760px) {
     .forum-directory .directory-viewbar { display: none; }

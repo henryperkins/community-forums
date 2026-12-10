@@ -228,9 +228,15 @@ test('plain error headers expose only real pane targets and preserve member pref
   await expect(page.locator('[data-panel-form="rail"]')).toHaveCount(1);
 });
 
-test('Boards owns tag pages and canonical topics while folder rows share active and unread state', async ({ page }, info) => {
+test('Discussions owns tag pages, Boards owns canonical topics, and folder rows share active and unread state', async ({ page }, info) => {
   await login(page);
-  for (const route of ['/tags', '/tags/chrome-tag', fixture.topic]) {
+  for (const route of ['/tags', '/tags/chrome-tag']) {
+    expect((await page.goto(route))!.status()).toBe(200);
+    await expect(page.locator('[data-primary-route="discussions"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('[data-primary-route="discussions"]')).toHaveAttribute('href', '/discussions');
+    await expect(page.locator('[data-primary-route="boards"]')).not.toHaveAttribute('aria-current', /.+/);
+  }
+  for (const route of [fixture.topic]) {
     expect((await page.goto(route))!.status()).toBe(200);
     await expect(page.locator('[data-primary-route="boards"]')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('[data-primary-route="boards"]')).toHaveAttribute('href', '/?pane=boards');

@@ -1,0 +1,1794 @@
+[
+  {
+    "appearance": "light",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "read title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 8.99,
+    "foreground": [
+      30,
+      58,
+      138
+    ],
+    "background": [
+      232,
+      239,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 8.99,
+    "foreground": [
+      30,
+      58,
+      138
+    ],
+    "background": [
+      232,
+      239,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 8.99,
+    "foreground": [
+      30,
+      58,
+      138
+    ],
+    "background": [
+      232,
+      239,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 8.99,
+    "foreground": [
+      30,
+      58,
+      138
+    ],
+    "background": [
+      232,
+      239,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 12.95,
+    "foreground": [
+      36,
+      50,
+      71
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 8.99,
+    "foreground": [
+      30,
+      58,
+      138
+    ],
+    "background": [
+      232,
+      239,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 12.95,
+    "foreground": [
+      36,
+      50,
+      71
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      255,
+      255,
+      255
+    ],
+    "background": [
+      29,
+      78,
+      216
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      255,
+      255,
+      255
+    ],
+    "background": [
+      29,
+      78,
+      216
+    ]
+  },
+  {
+    "appearance": "light",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "read title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 14.33,
+    "foreground": [
+      229,
+      231,
+      235
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 14.33,
+    "foreground": [
+      229,
+      231,
+      235
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      17,
+      24,
+      39
+    ],
+    "background": [
+      147,
+      197,
+      253
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      17,
+      24,
+      39
+    ],
+    "background": [
+      147,
+      197,
+      253
+    ]
+  },
+  {
+    "appearance": "explicit dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "read title",
+    "minimum": 4.5,
+    "ratio": 14.03,
+    "foreground": [
+      248,
+      250,
+      252
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 14.33,
+    "foreground": [
+      229,
+      231,
+      235
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 8.14,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      31,
+      41,
+      55
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 9.11,
+    "foreground": [
+      219,
+      234,
+      254
+    ],
+    "background": [
+      36,
+      60,
+      96
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 14.33,
+    "foreground": [
+      229,
+      231,
+      235
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      17,
+      24,
+      39
+    ],
+    "background": [
+      147,
+      197,
+      253
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      17,
+      24,
+      39
+    ],
+    "background": [
+      147,
+      197,
+      253
+    ]
+  },
+  {
+    "appearance": "system dark",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 9.84,
+    "foreground": [
+      147,
+      197,
+      253
+    ],
+    "background": [
+      17,
+      24,
+      39
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "read title",
+    "minimum": 4.5,
+    "ratio": 14.1,
+    "foreground": [
+      23,
+      43,
+      77
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread jump",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 4.85,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      219,
+      233,
+      248
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 4.85,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      219,
+      233,
+      248
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "new topic chip",
+    "minimum": 4.5,
+    "ratio": 4.85,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      219,
+      233,
+      248
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 4.85,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      219,
+      233,
+      248
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 12.95,
+    "foreground": [
+      36,
+      50,
+      71
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "unread dot",
+    "minimum": 3,
+    "ratio": 6.7,
+    "foreground": [
+      29,
+      78,
+      216
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 4.85,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      219,
+      233,
+      248
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "read filter link",
+    "minimum": 4.5,
+    "ratio": 12.95,
+    "foreground": [
+      36,
+      50,
+      71
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      255,
+      255,
+      255
+    ],
+    "background": [
+      0,
+      95,
+      204
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      255,
+      255,
+      255
+    ],
+    "background": [
+      0,
+      95,
+      204
+    ]
+  },
+  {
+    "appearance": "package and branding",
+    "name": "recovery link",
+    "minimum": 4.5,
+    "ratio": 5.98,
+    "foreground": [
+      0,
+      95,
+      204
+    ],
+    "background": [
+      255,
+      255,
+      255
+    ]
+  }
+]

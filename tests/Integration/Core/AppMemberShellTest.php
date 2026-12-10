@@ -73,6 +73,7 @@ final class AppMemberShellTest extends TestCase
             $this->assertStatus(200, $response);
             $html = $response->body();
             self::assertStringContainsString('<nav class="forum-bar-surfaces" aria-label="Primary">', $html);
+            self::assertStringContainsString('data-primary-route="discussions"', $html);
             self::assertStringContainsString('data-primary-route="boards"', $html);
             self::assertStringContainsString('data-primary-route="inbox"', $html);
             self::assertStringContainsString('data-primary-route="messages"', $html);
@@ -200,28 +201,39 @@ final class AppMemberShellTest extends TestCase
         self::assertSame(1, $home->query('//*[@data-directory-nav]//a[@data-directory-link="boards" and @aria-current="page"]')->length);
     }
 
-    public function test_boards_primary_route_covers_tag_pages_and_authorized_topics(): void
+    public function test_discussions_and_boards_split_primary_route_ownership(): void
     {
-        $user = $this->makeUser(['username' => 'primary_families']);
-        $board = $this->makeBoard($this->makeCategory());
-        $thread = $this->makeThread($board, $user);
-        (new TagRepository($this->db))->create('shell-tag', 'Shell tag', null, (int) $user['id']);
-        $this->actingAs($user);
-
-        foreach (['/tags', '/tags/shell-tag', '/t/' . $thread['thread_id'] . '-' . $thread['slug']] as $path) {
-            $response = $this->get($path);
-            $this->assertStatus(200, $response);
-            self::assertMatchesRegularExpression(
-                '/data-primary-route="boards"[^>]*href="\/\?pane=boards"[^>]*aria-current="page"/',
-                $this->topbar($response->body()),
-                $path,
-            );
-            if (str_starts_with($path, '/tags')) {
-                $dom = $this->dom($response->body());
-                self::assertSame(1, $dom->query('//*[@data-directory-nav]//a[@data-directory-link="tags" and @aria-current="page"]')->length, $path);
-                self::assertSame(1, $dom->query('//*[@data-directory-nav]//a[@aria-current="page"]')->length, $path);
+        $member = $this->makeUser(['username' => 'route_owner']);
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'route-board']);
+        $topic = $this->makeThread($board, $member);
+        (new TagRepository($this->db))->create('shell-tag', 'Shell tag', null, (int) $member['id']);
+        $current = fn (string $html): array => array_map(
+            static fn (\DOMAttr $route): string => $route->value,
+            iterator_to_array($this->dom($html)->query('//header[@class="forum-bar"]//a[@aria-current="page"]/@data-primary-route')),
+        );
+        foreach ([null, $member] as $viewer) {
+            if ($viewer !== null) { $this->actingAs($viewer); }
+            $links = $this->dom($this->get('/discussions')->body())->query('//nav[@aria-label="Primary"]/a');
+            self::assertSame(['discussions', '/discussions', 'boards'], [
+                $links->item(0)->getAttribute('data-primary-route'), $links->item(0)->getAttribute('href'),
+                $links->item(1)->getAttribute('data-primary-route'),
+            ]);
+            foreach ([['/discussions', []], ['/tags', []], ['/tags/shell-tag', []], ['/', ['pane' => 'tags']]] as [$path, $query]) {
+                $body = $this->get($path, $query)->body();
+                self::assertSame(['discussions'], $current($body), $path);
+                if ($viewer !== null && str_starts_with($path, '/tags')) {
+                    // Kept from the replaced test: the rail's single current item is the Tags link.
+                    $rail = $this->dom($body);
+                    self::assertSame(1, $rail->query('//*[@data-directory-nav]//a[@data-directory-link="tags" and @aria-current="page"]')->length, $path);
+                    self::assertSame(1, $rail->query('//*[@data-directory-nav]//a[@aria-current="page"]')->length, $path);
+                }
+            }
+            foreach ([['/', []], ['/', ['pane' => 'boards']], ['/c/route-board', []], ['/t/' . $topic['thread_id'] . '-' . $topic['slug'], []]] as [$path, $query]) {
+                self::assertSame(['boards'], $current($this->get($path, $query)->body()), $path);
             }
         }
+        (new SettingRepository($this->db))->set('features', ['tags' => false]);
+        self::assertSame(['discussions'], $current($this->get('/discussions')->body()));
 
         // A person's profile Connections tab is distinct from the viewer's
         // home Connections destination, even when both links share a caption.

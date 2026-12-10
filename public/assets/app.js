@@ -1765,6 +1765,31 @@
     var activationTarget = function (target) {
         return !!(target && target.closest && target.closest('a[href], button, summary, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="checkbox"], [role="switch"], [role="option"]'));
     };
+
+    // Discussions and tag pages. A reader returning to #discussion-{id} gets that
+    // row's title focused; the browser's own fragment scroll stands. Inside the
+    // list, j and k step between topic titles from the row that holds focus,
+    // stopping at both ends. As in the Inbox, nothing fires with a modifier held,
+    // from a field, or from inside an open menu or dialog.
+    var discussionList = document.querySelector('.discussion-list');
+    if (discussionList) {
+        var returningTitle = /^#discussion-\d+$/.test(window.location.hash)
+            ? document.getElementById(window.location.hash.slice(1))
+            : null;
+        if (returningTitle && discussionList.contains(returningTitle)) {
+            returningTitle.focus({ preventScroll: true });
+        }
+        discussionList.addEventListener('keydown', function (event) {
+            if ((event.key !== 'j' && event.key !== 'k') || event.ctrlKey || event.metaKey || event.altKey || editableTarget(event.target)) { return; }
+            if (!event.target.closest || event.target.closest('details[open], [role="dialog"], dialog[open]')) { return; }
+            var row = event.target.closest('.discussion-row');
+            var titles = Array.prototype.slice.call(discussionList.querySelectorAll('.discussion-row .discussion-title'));
+            var index = row ? titles.indexOf(row.querySelector('.discussion-title')) : -1;
+            if (index < 0) { return; }
+            event.preventDefault();
+            titles[event.key === 'j' ? Math.min(titles.length - 1, index + 1) : Math.max(0, index - 1)].focus();
+        });
+    }
     var panelField = function (kind) { return kind === 'reading' ? 'inbox_reading_open' : 'rail_open'; };
     var panelIsOpen = function (kind) { return document.body.classList.contains(kind === 'reading' ? 'is-reading-open' : 'is-rail-open'); };
     var renderPanelState = function (kind, open) {

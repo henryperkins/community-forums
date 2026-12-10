@@ -272,6 +272,48 @@ and **All tags**. Choosing a subject opens its page. Filtering still combines
 tags. Open a matching topic and use **Back to tag** to return to its row.
 These links work with the drawer closed and with JavaScript disabled.
 
+**Discussions and catching up (Release A, ADR 0069).** The top bar offers
+**Discussions** ahead of **Boards**, for guests and members. Discussions is
+current on Discussions, the tag catalogue and subject pages; Boards on the
+Boards pane, board pages and topics opened from a board. **Followed tags** in
+the rail open the subject page (`/tags/{slug}`), with its description and
+**Unfollow tag**. On a phone the routes keep full labels at a readable size
+and move to another line when they do not fit. Signed-in members on a phone
+start a topic from the **+** beside the page title.
+
+With `engagement` on, a signed-in member sees **All** and **Unread** above
+Discussions and every subject page. **Unread** lists topics with posts the
+member has not read, by the same rule as board pages: unlike the Inbox, it
+includes muted boards and snoozed topics. The lens keeps the tags and sort,
+and pagination, sort links and **Back to Discussions** or **Back to tag**
+keep the lens. Without `engagement`, or for a guest, the lens is absent and
+`?unread=1` is ignored.
+
+Rows carry these cues:
+
+- An unread topic has a dot in the left gutter, a bolder title and an
+  **Unread →** link to its first unread post. Read and unread titles share one
+  left edge.
+- **New topic** marks an unread topic the member has never opened. Starring,
+  snoozing or marking a topic unread does not make it new.
+- Each row names its starter (**by Anonymous** for an anonymous opening post)
+  and shows a lock on a private board. Sorted by **Newest**, rows show when the
+  topic opened.
+- Focus a topic title and press `j` or `k` to move to the next or previous
+  title. Modified keys, form fields and open menus or dialogs keep their own
+  behaviour.
+
+**Back to Discussions** and **Back to tag** survive replying, editing,
+deleting a post and changing a topic's tags. Deleting the opening post returns
+to the list. Returning to a row that is still listed focuses its title.
+
+An empty **Unread** view says the member is caught up and offers **Show all
+topics**. A combination of two or more tags with no visible topics lists each
+tag with the number of topics the reader can see, so one click relaxes the
+filter. It also offers **Clear all filters**, **Start a topic with these
+tags**, and, when search is on and a tag name gives a word of three or more
+letters, a search for those words.
+
 **On a board page**, the member also controls their own read state directly:
 
 - The **gutter marker** on each row toggles that topic between read and unread

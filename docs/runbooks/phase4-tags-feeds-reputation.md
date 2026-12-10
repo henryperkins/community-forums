@@ -43,6 +43,12 @@ with tagging switched off. Former public slugs redirect to their enabled public
 destination. The five-tag limit applies when creating a topic. See
 [ADR 0061](../adr/0061-tag-first-discussions.md).
 
+The **All** and **Unread** lens, the unread row cues and the **New topic** chip
+on Discussions and subject pages need `engagement` as well; without it they are
+absent and `?unread=1` is ignored. The empty-intersection panel's keyword search
+link needs `search`; its per-tag counts and other links do not. See
+[ADR 0069](../adr/0069-subject-discovery-release-a.md).
+
 A single subject uses `?tag=slug`. Two to five use `?tags=first,second` in sorted canonical order. A related count includes every matching topic across all pages under the current sort filter. Tag-scoped search applies the same board and subject checks to topic titles and replies. In the admin tag catalogue, expand **Aliases** on the destination row to add or remove a spelling. Each merge writes a `tag.merge` moderation event with both tags and the number of assignments moved. [ADR 0062](../adr/0062-multi-tag-discovery.md)
 
 `expanded_feeds` gates:

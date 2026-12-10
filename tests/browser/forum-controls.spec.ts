@@ -192,7 +192,7 @@ test('320px Large text keeps the primary navigation readable and header targets 
     const target = link.getBoundingClientRect();
     return { label: node.textContent!.trim(), text: text.toJSON(), target: target.toJSON() };
   }));
-  expect(labels.map(({ label }) => label)).toEqual(['Boards', 'Inbox', 'Messages']);
+  expect(labels.map(({ label }) => label)).toEqual(['Discussions', 'Boards', 'Inbox', 'Messages']);
   for (const { label, text, target } of labels) {
     expect(text.width, label).toBeGreaterThan(0);
     expect(text.left, label).toBeGreaterThanOrEqual(target.left);
@@ -203,7 +203,7 @@ test('320px Large text keeps the primary navigation readable and header targets 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
   const controls = page.locator('[data-nav-toggle], .forum-bar-search, .forum-bar-bell, .identity-menu > summary, [data-primary-route], [data-create-trigger]:visible');
-  await expect(controls).toHaveCount(8);
+  await expect(controls).toHaveCount(9);
   const targets = await controls.evaluateAll(elements => elements.map(element => ({
     label: element.getAttribute('aria-label') || element.textContent?.trim(),
     ...element.getBoundingClientRect().toJSON(),

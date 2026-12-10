@@ -166,15 +166,20 @@ for (const javaScriptEnabled of [true, false]) {
           }
           await expectLongContext(page, form.getByRole('button', { name: 'Follow tag', exact: true }));
           const pageCreate = page.locator('.tag-view').getByRole('link', { name: 'New topic', exact: true });
-          await expectTarget(pageCreate);
-          const createBox = (await pageCreate.boundingBox())!;
-          const rowBox = (await page.locator('[data-subheader]').boundingBox())!;
-          const viewport = page.viewportSize()!;
-          expect(createBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height - 1);
-          expect(createBox.x).toBeGreaterThanOrEqual(0);
-          expect(createBox.y).toBeGreaterThanOrEqual(0);
-          expect(createBox.x + createBox.width).toBeLessThanOrEqual(viewport.width + 1);
-          expect(createBox.y + createBox.height).toBeLessThanOrEqual(viewport.height + 1);
+          if (width <= 860) {
+            // A signed-in phone creates from the context row's menu (ADR 0063); the in-page button gives way.
+            await expect(pageCreate).toBeHidden();
+          } else {
+            await expectTarget(pageCreate);
+            const createBox = (await pageCreate.boundingBox())!;
+            const rowBox = (await page.locator('[data-subheader]').boundingBox())!;
+            const viewport = page.viewportSize()!;
+            expect(createBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height - 1);
+            expect(createBox.x).toBeGreaterThanOrEqual(0);
+            expect(createBox.y).toBeGreaterThanOrEqual(0);
+            expect(createBox.x + createBox.width).toBeLessThanOrEqual(viewport.width + 1);
+            expect(createBox.y + createBox.height).toBeLessThanOrEqual(viewport.height + 1);
+          }
           await capture(page, info.project.name, `tag-${width}-${theme}-large-${javaScriptEnabled ? 'js' : 'native'}`);
         }
       }
@@ -231,9 +236,13 @@ for (const javaScriptEnabled of [true, false]) {
           const trigger = owner.locator('[data-create-trigger]');
           await expect(page.locator('[data-create-trigger]:visible')).toHaveCount(1);
           const action = page.locator('.discussion-create');
-          await expectTarget(action);
-          const row = (await page.locator('[data-subheader]').boundingBox())!;
-          expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
+          if (width <= 860) {
+            await expect(action).toBeHidden();
+          } else {
+            await expectTarget(action);
+            const row = (await page.locator('[data-subheader]').boundingBox())!;
+            expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
+          }
           const expected = '/compose?tag=shared-subheader-long-context&return=' + encodeURIComponent(origin);
           await expect(action).toHaveAttribute('href', expected);
           if (dms) {

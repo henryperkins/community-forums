@@ -82,7 +82,8 @@ final class AppTagFirstJourneyTest extends TestCase
             $dom = $this->dom($this->get($path, $query));
             $current = $dom->query($currentRail);
             self::assertCount(1, $current);
-            self::assertSame($route, $current->item(0)->getAttribute('href'));
+            // Followed tags open the subject page itself.
+            self::assertSame('/tags/accessibility', $current->item(0)->getAttribute('href'));
             self::assertStringContainsString('is-active', $current->item(0)->getAttribute('class'));
             self::assertCount(1, $dom->query('//*[@data-subheader]//h1'));
             self::assertCount(0, $dom->query('//*[@data-subheader]//a[contains(@class,"discussion-create")]'));
@@ -260,5 +261,24 @@ final class AppTagFirstJourneyTest extends TestCase
         $this->assertDontSeeText($this->get('/discussions'), 'Filter by tag');
         $this->assertDontSeeText($this->get('/search', ['q' => 'keyboard']), 'Matching tags');
         $this->assertDontSeeText($this->get('/sitemap.xml'), '/tags</loc>');
+    }
+
+    public function test_member_create_button_is_marked_for_the_phone_context_row(): void
+    {
+        $owner = $this->makeAdmin();
+        (new TagRepository($this->db))->create('marker', 'Marker', null, (int) $owner['id']);
+        $guest = $this->dom($this->get('/discussions'));
+        self::assertCount(1, $guest->query('//a[contains(@class,"discussion-create")]'));
+        self::assertCount(0, $guest->query('//*[@data-member-create] | //header[@data-create-only]'));
+        $this->actingAs($this->makeUser());
+        $list = $this->dom($this->get('/discussions'));
+        self::assertCount(1, $list->query('//header[@data-create-only]/a[contains(@class,"discussion-create") and @data-member-create]'));
+        self::assertCount(1, $list->query('//header[@data-create-only]/*'));
+        $tagPage = $this->dom($this->get('/tags/marker'));
+        self::assertCount(1, $tagPage->query('//a[contains(@class,"discussion-create") and @data-member-create]'));
+        self::assertCount(0, $tagPage->query('//header[@data-create-only]'), 'the follow help keeps the header');
+        (new SettingRepository($this->db))->set('features', ['expanded_feeds' => false]);
+        $bare = $this->dom($this->get('/tags/marker'));
+        self::assertCount(1, $bare->query('//header[contains(@class,"board-header") and @data-create-only]/*'));
     }
 }

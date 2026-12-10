@@ -80,6 +80,15 @@ async function paint(locator: Locator, property: 'backgroundColor' | 'color') {
     return Array.from(canvas.getImageData(0, 0, 1, 1).data.slice(0, 3));
   }, property);
 }
+/** A pseudo-element's rendered colour, read through the same canvas as paint(). */
+async function paintPseudo(locator: Locator, pseudo: '::before' | '::after', property: 'backgroundColor' | 'color') {
+  return locator.evaluate((element, [pseudoElement, prop]) => {
+    const canvas = document.createElement('canvas').getContext('2d')!;
+    canvas.fillStyle = getComputedStyle(element, pseudoElement)[prop as 'color'];
+    canvas.fillRect(0, 0, 1, 1);
+    return Array.from(canvas.getImageData(0, 0, 1, 1).data.slice(0, 3));
+  }, [pseudo, property] as const);
+}
 function distance(actual: number[], expected: number[]) {
   return Math.max(...actual.map((channel, i) => Math.abs(channel - expected[i])));
 }
@@ -105,8 +114,16 @@ async function compareMode(page: Page, browser: Browser, info: TestInfo, mode: '
   try {
     const gp = await guest.newPage();
     await gp.goto('/');
-    near(await paint(gp.locator('.forum-bar-surface.is-active').first(), 'backgroundColor'), sample.selected, `${mode} selected`);
-    near(await paint(gp.locator('.forum-bar-surface.is-active').first(), 'color'), sample.selectedInk, `${mode} selected ink`);
+    // The public header marks its current route with accent ink and an
+    // underline on a transparent background, so it never draws the preview's
+    // filled selected state. The current rail row does: compare that, then
+    // the route's ink and underline with the link colour (ADR 0066).
+    const selected = gp.locator('[data-directory-nav] a[aria-current="page"]');
+    near(await paint(selected, 'backgroundColor'), sample.selected, `${mode} selected`);
+    near(await paint(selected, 'color'), sample.selectedInk, `${mode} selected ink`);
+    const route = gp.locator('.forum-bar-surface.is-active').first();
+    near(await paint(route, 'color'), sample.link, `${mode} current route ink`);
+    near(await paintPseudo(route, '::after', 'backgroundColor'), sample.link, `${mode} current route underline`);
     near(await paint(gp.locator('.forum-directory__hero a[href="/inbox"]'), 'color'), sample.link, `${mode} link`);
     await gp.goto('/login');
     const button = gp.locator('.auth-form .btn');

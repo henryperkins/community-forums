@@ -28,6 +28,10 @@ These items remain open after candidate qualification.
 
 ### Branding palette regression
 
+**Partly addressed by Release A on 2026-12-10; still open.** The comparison now checks the preview’s selected fill and ink against the current rail row, which draws those roles, and the current route’s accent ink and underline against the link colour, so the header mismatch no longer fails the case. The classic and package cases then fail at the primary button’s hover against the preview sample (light classic off by 6 in one channel, light package off by 142), in both engines and projects, and the corrected spec fails identically on `bad83609`. That is a separate colour defect the earlier comparison hid. Close this regression when the package case passes through both the extreme and cleared palettes in Chromium and WebKit. [Release A evidence](../evidence/subject-discovery-release-a/README.md#adr-0066s-branding-palette-check)
+
+The text below is the original record.
+
 The October qualification recorded 13 passing palette cases per engine. On baseline `5044c328` and application candidate `ac5ea171`, Chromium and WebKit both fail the package case for extreme and cleared per-mode colours at the same selected-state comparison. The public header draws its active cue with accent text and an underline over a transparent background. The preview draws a filled selected state. [October qualification](../evidence/branding-palettes-2026-10-31/README.md#verification) · [Baseline and candidate receipt](../evidence/release-4-discovery/checks.json) · [Header presentation](../../resources/forum/theme.css)
 
 Keep this regression open. Compare the preview’s selected fill and ink with a public control that displays those roles. Check the active header’s accent text and underline separately. Close it when the package case passes through both the extreme and cleared palettes on fresh public pages in Chromium and WebKit. [Branding palette test](../../tests/browser/branding-palettes.spec.ts)

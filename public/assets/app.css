@@ -19038,7 +19038,26 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
 .discussion-subject { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
 .discussion-meta > a { min-inline-size: 0; }
-.discussion-tag, .subject-pill { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* The board link holds the private-board lock, and a target size needs a box. */
+.discussion-tag, .discussion-board, .subject-pill { display: inline-flex; align-items: center; gap: var(--space-1); }
+.discussion-lens { display: inline-flex; flex-wrap: wrap; }
+/* A signed-in reader's rows keep a 20px gutter, read or unread, so every title
+   starts on one edge. The dot sits in the gutter, out of the text flow, centred
+   on the title's first line: at the title's font size its own 1lh is the
+   title's line height. It replaces the shared dot's trailing margin. */
+.discussion-row.has-unread-gutter, .discussion-columns.has-unread-gutter { padding-inline-start: calc(var(--space-1) + 20px); }
+.discussion-row.has-unread-gutter .discussion-subject { position: relative; }
+.discussion-subject > .unread-dot {
+    position: absolute; inset-inline-start: -14px; inset-block-start: calc(.5lh - 4px);
+    margin: 0; font-size: var(--text-thread);
+}
+/* One meaning between 768px and 860px, where both blocks below apply: its own
+   line under the count from 768px, and a 44px target through 860px. */
+.discussion-unread-jump { display: inline-flex; align-items: center; gap: var(--space-1); }
+.discussion-empty-recovery { display: grid; gap: var(--space-3); }
+.discussion-empty-recovery ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; padding: 0; list-style: none; }
+.discussion-empty-recovery li a, .discussion-empty-search { display: inline-flex; align-items: center; gap: var(--space-2); }
+.discussion-empty-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .subject-pill { min-inline-size: 0; max-inline-size: 100%; }
 .subject-pill > span:last-child { min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-replies, .discussion-activity { align-self: center; }
@@ -19054,6 +19073,10 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
     .discussion-columns > :not(:first-child), .discussion-replies, .discussion-activity { text-align: end; }
     .discussion-subject { grid-column: auto; }
     .discussion-replies > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .discussion-row.has-unread-gutter, .discussion-columns.has-unread-gutter { padding-inline-start: calc(var(--space-3) + 20px); }
+    .discussion-unread-jump { display: flex; justify-content: flex-end; }
+    /* The column heading names the date from here, so the row's own label is for screen readers. */
+    .discussion-activity-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 860px) {
     .subject-entry, .subject-shortcuts a {
@@ -19066,9 +19089,12 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
     .subject-shortcuts li { min-inline-size: 0; max-inline-size: 100%; }
     .subject-shortcuts li a { gap: var(--space-2); }
     .subject-shortcuts li a > span:last-child { min-inline-size: 0; }
-    .discussion-meta > .discussion-tag {
+    .discussion-meta > :is(.discussion-board, .discussion-tag) {
         min-inline-size: var(--control-min-size); min-block-size: var(--control-min-size);
         max-inline-size: 100%; overflow-wrap: anywhere;
     }
+    .discussion-unread-jump { min-block-size: var(--control-min-size); min-inline-size: var(--control-min-size); }
+    .discussion-density { display: none; }
+    .discussion-empty-recovery a, .discussion-caught-up a { min-block-size: var(--control-min-size); min-inline-size: var(--control-min-size); }
 }
 }

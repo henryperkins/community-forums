@@ -183,6 +183,32 @@ abstract class Controller
         return $page === false ? [] : ['from_board' => $boardId, 'board_page' => $page];
     }
 
+    /**
+     * The Discussions list a topic was opened from, when it is safe to send the
+     * reader back there: a local URL whose path is /discussions or one tag page.
+     * Read from the form on a POST and from the query on a GET, as
+     * boardOrigin() is, so every covered write keeps it. The fragment is dropped.
+     */
+    protected function discussionReturn(Request $request): string
+    {
+        $source = $request->isPost() ? $request->post(...) : $request->query(...);
+        $url = explode('#', self::localPath($source('return'), ''), 2)[0];
+        $path = explode('?', $url, 2)[0];
+        return $path === '/discussions' || preg_match('~^/tags/[a-z0-9-]+$~D', $path) === 1 ? $url : '';
+    }
+
+    /**
+     * boardOrigin() plus the Discussions return: everything a topic's links,
+     * forms and redirects carry so Back leads where the reader came from.
+     *
+     * @return array<string,int|string>
+     */
+    protected function readingOrigin(Request $request, int $boardId): array
+    {
+        $return = $this->discussionReturn($request);
+        return $this->boardOrigin($request, $boardId) + ($return !== '' ? ['return' => $return] : []);
+    }
+
     protected function discardServerDraftFor(User $user, string $contextKey, ?string $requestFingerprint = null, bool $replay = false): void
     {
         $rawKey = \App\Repository\IdempotencyRepository::normalizeRawKey($this->request()->input('idempotency_key'));

@@ -1,0 +1,47 @@
+
+> test:assets
+> node --test tests/worker/*.test.mjs
+
+✔ confirmed releases keep recent pages and lazy imports working, then retire the oldest release (11565.0287ms)
+✔ repeated local builds and source reverts preserve the deployed baseline (6908.8109ms)
+✔ recording a release requires the exact previously built version and never happens during checks (4919.846ms)
+✔ a write failure preserves published assets and permits a normal retry (3697.6096ms)
+✔ a static-install failure preserves published assets and permits a normal retry (3406.0068ms)
+✔ a manifest-install failure preserves published assets and permits a normal retry (4422.5442ms)
+✔ a overlay-static-install failure preserves published assets and permits a normal retry (5614.8753ms)
+✔ overlayfs directory backups permit publication without losing deployed files (2295.7638ms)
+✔ the real Workers Assets binding serves GET, conditional 304, HEAD and safe 404 responses (1247.4202ms)
+✔ fingerprinted CSS, scripts, lazy chunks and fonts bypass the container and are immutable (50.9259ms)
+✔ only the genuine current version makes source asset URLs immutable (1.5407ms)
+✔ conditional requests retain 304 and validators, and HEAD retains its empty body (1.9349ms)
+✔ range responses and their status survive without exposing Set-Cookie (0.5986ms)
+✔ missing/private assets and unsupported methods never fall through to PHP or an SPA (0.7234ms)
+✔ branding, package themes and application routes retain dynamic response semantics (1.0585ms)
+✔ published manifest verifies asset bytes and active Forum CSS avoids legacy font downloads (104.7208ms)
+✔ requests on the canonical origin pass through untouched (41.1717ms)
+✔ any other hostname is redirected to the same path and query on the canonical origin (2.029ms)
+✔ plain http on the canonical host is upgraded to the canonical scheme (0.5579ms)
+✔ unsafe methods keep their method and body through a 308 (3.2311ms)
+✔ a stray request port is dropped and a non-default canonical port is carried over (0.7076ms)
+✔ loopback hosts (wrangler dev) and an unusable APP_URL fail open (0.6772ms)
+✔ certificate-validation paths on a non-canonical host go to the origin instead of redirecting (2.972ms)
+✔ production deploy leaves the independently provisioned SaaS zone route untouched (29.3102ms)
+✔ production retires the container without losing its migration history or active edge bindings (2.4231ms)
+✔ the assertion is an RS256 JWT signed by the service account, asking for an ID token for the service (49.8969ms)
+✔ a token is reused until five minutes before it expires, then renewed (7.1046ms)
+✔ a burst of requests shares one token exchange (3.591ms)
+✔ a failed exchange rejects and is not cached (9.2291ms)
+✔ a missing or malformed key fails before any network call (0.8322ms)
+✔ dynamic requests reach the service on the same path and query, carrying body, visitor IP and token (7.8097ms)
+✔ paths that look like another authority stay on the service, with the token never leaving it (7.2163ms)
+✔ /healthz, which Cloud Run reserves, reaches the app as /healthz/; other paths are untouched (6.1532ms)
+✔ without CF-Connecting-IP a client-sent X-Forwarded-For is dropped, not passed on (3.658ms)
+✔ the app's redirects and cookies go back to the browser unchanged (3.7297ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43082.4591

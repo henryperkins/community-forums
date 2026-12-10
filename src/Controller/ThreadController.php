@@ -41,13 +41,6 @@ use App\Support\Markdown;
  */
 final class ThreadController extends Controller
 {
-    private function discussionReturn(Request $request): string
-    {
-        $url = explode('#', self::localPath($request->query('return'), ''), 2)[0];
-        $path = explode('?', $url, 2)[0];
-        return $path === '/discussions' || preg_match('~^/tags/[a-z0-9-]+$~D', $path) === 1 ? $url : '';
-    }
-
     /** @param array<string,string> $params */
     public function show(Request $request, array $params): Response
     {
@@ -73,9 +66,8 @@ final class ThreadController extends Controller
             }
             if ($request->query('draft') !== null) { $query .= ($query === '' ? '?' : '&') . 'draft=' . $request->int('draft', 0); }
             if ($request->query('resume') === 'local') { $query .= ($query === '' ? '?' : '&') . 'resume=local'; }
-            $origin = $this->boardOrigin($request, (int) $thread['board_id']);
+            $origin = $this->readingOrigin($request, (int) $thread['board_id']);
             if ($origin) { $query .= ($query === '' ? '?' : '&') . http_build_query($origin); }
-            if ($return = $this->discussionReturn($request)) { $query .= ($query === '' ? '?' : '&') . http_build_query(['return' => $return]); }
             return $this->redirect('/t/' . $id . '-' . $expectedSlug . $query, 301);
         }
 
@@ -139,7 +131,7 @@ final class ThreadController extends Controller
             // after it) clear of the sticky bar instead of under it.
             return $this->redirect(
                 '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
-                . '?' . http_build_query(['page' => $firstUnread['page']] + $origin) . '#first-unread',
+                . '?' . http_build_query(['page' => $firstUnread['page']] + $this->readingOrigin($request, (int) $thread['board_id'])) . '#first-unread',
             );
         }
 
