@@ -1,0 +1,19 @@
+
+Running 7 tests using 1 worker
+
+
+  ✓  1 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea) (2.2s)
+
+  ✓  2 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea) (1.9s)
+
+  ✓  3 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea) (1.9s)
+
+  ✓  4 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich) (1.9s)
+
+  ✓  5 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich) (1.8s)
+
+  ✓  6 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich) (1.7s)
+
+  ✓  7 [mobile] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard (1.5s)
+
+  7 passed (14.3s)

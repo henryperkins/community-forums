@@ -1,0 +1,353 @@
+
+Running 138 tests using 1 worker
+
+
+  ✓    1 [desktop] › composer-shell.spec.ts:195:5 › contained anatomy uses the format row and named action slots (1.9s)
+
+  ✓    2 [desktop] › composer-shell.spec.ts:251:5 › submit state keeps canonical markdown successful and announces sending (1.2s)
+
+  ✓    3 [desktop] › composer-shell.spec.ts:274:5 › textarea Enter keeps list authoring quote and code contexts editorial before sending (1.7s)
+
+  ✓    4 [desktop] › composer-shell.spec.ts:316:5 › textarea list Enter stays editorial when smart continuation is off (1.1s)
+
+  ✓    5 [desktop] › composer-shell.spec.ts:331:5 › textarea Ctrl+Enter sends from a list when the preference is off (1.3s)
+
+  -    6 [desktop] › composer-shell.spec.ts:345:5 › textarea mobile Enter edits and the send button submits
+
+  ✓    7 [desktop] › composer-shell.spec.ts:363:5 › textarea in-flight Enter produces one POST and announces sending (1.7s)
+
+  ✓    8 [desktop] › composer-shell.spec.ts:413:5 › Escape blurs the textarea unless an open suggestion menu consumes it (1.1s)
+
+  ✓    9 [desktop] › composer-shell.spec.ts:430:5 › format row toggle persists and icon tooltips work for pointer and keyboard (1.6s)
+
+  ✓   10 [desktop] › composer-shell.spec.ts:461:5 › draft counter preview and textarea auto-growth stay inside the shell (3.2s)
+
+  ✓   11 [desktop] › composer-shell.spec.ts:574:5 › rich preview defaults closed and fetches only when opened (1.8s)
+
+  ✓   12 [desktop] › composer-shell.spec.ts:598:5 › slash and reference popovers do not reflow the composer box (1.8s)
+
+  ✓   13 [desktop] › composer-shell.spec.ts:630:5 › textarea colon autocomplete respects boundaries and inserts unicode and custom emoji (2.5s)
+
+  ✓   14 [desktop] › composer-shell.spec.ts:666:5 › emoji dialog traps focus, remembers the caret, persists capped recents, and captures evidence (4.5s)
+
+  -   15 [desktop] › composer-shell.spec.ts:820:9 › phone suggestions stay above the keyboard (reply dock, textarea)
+
+  -   16 [desktop] › composer-shell.spec.ts:820:9 › phone suggestions stay above the keyboard (reply dock, rich)
+
+  -   17 [desktop] › composer-shell.spec.ts:820:9 › phone suggestions stay above the keyboard (dedicated topic, textarea)
+
+  -   18 [desktop] › composer-shell.spec.ts:820:9 › phone suggestions stay above the keyboard (dedicated topic, rich)
+
+  -   19 [desktop] › composer-shell.spec.ts:912:5 › phone suggestion height follows live visual viewport changes
+
+  -   20 [desktop] › composer-shell.spec.ts:950:5 › phone suggestions retain keyboard-aware CSS without the Popover API
+
+  -   21 [desktop] › composer-shell.spec.ts:987:7 › phone reference request dismissed with Escape cannot reopen (textarea)
+
+  -   22 [desktop] › composer-shell.spec.ts:987:7 › phone reference request dismissed with Tab cannot reopen (textarea)
+
+  -   23 [desktop] › composer-shell.spec.ts:987:7 › phone reference request dismissed with Tab cannot reopen (rich)
+
+  -   24 [desktop] › composer-shell.spec.ts:1015:5 › phone reference request makes previous options unavailable while a new query loads
+
+  -   25 [desktop] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown
+
+  -   26 [desktop] › composer-shell.spec.ts:1091:5 › phone slash GIPHY status and results fit; dismissed requests cannot reopen
+
+  -   27 [desktop] › composer-shell.spec.ts:1148:7 › phone emoji sheet stays usable above the software keyboard (reply dock, textarea)
+
+  -   28 [desktop] › composer-shell.spec.ts:1148:7 › phone emoji sheet stays usable above the software keyboard (reply dock, rich)
+
+  -   29 [desktop] › composer-shell.spec.ts:1148:7 › phone emoji sheet stays usable above the software keyboard (dedicated topic, textarea)
+
+  -   30 [desktop] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea)
+
+  -   31 [desktop] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea)
+
+  -   32 [desktop] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea)
+
+  -   33 [desktop] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich)
+
+  -   34 [desktop] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich)
+
+  -   35 [desktop] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 844x390 (rich)
+
+  -   36 [desktop] › composer-shell.spec.ts:1291:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+  ✓   37 [desktop] › composer-shell.spec.ts:1327:5 › Attach images uses the upload pipeline and renders one accessible compact chip (2.0s)
+
+  ✓   38 [desktop] › composer-shell.spec.ts:1385:5 › reduced motion keeps composer transitions and sending state static (1.5s)
+
+  -   39 [desktop] › composer-shell.spec.ts:1409:5 › mobile compact dock expands to a contained formatting overflow and anonymous disclosure
+
+  ✓   40 [desktop] › composer-shell.spec.ts:1481:7 › native posting identity › checkbox changes the identity and both guest bylines agree (2.2s)
+
+  ✓   41 [desktop] › composer-shell.spec.ts:1529:5 › restored anonymous draft and board switches show the active identity (1.5s)
+
+  ✘   42 [desktop] › composer-shell.spec.ts:1550:5 › the Inbox reply shows the same posting identity as the full topic (30.1s)
+
+  ✓   43 [desktop] › composer-shell.spec.ts:1624:7 › quote puts only the quoted author's own words under their name (textarea) (2.0s)
+
+  ✓   44 [desktop] › composer-shell.spec.ts:1642:7 › quote prefers the reader's selection inside the post (textarea) (2.3s)
+
+  ✓   45 [desktop] › composer-shell.spec.ts:1676:7 › quote cuts a long opening sentence at a word boundary (textarea) (1.9s)
+
+  ✓   46 [desktop] › composer-shell.spec.ts:1694:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (textarea) (1.9s)
+
+  ✓   47 [desktop] › composer-shell.spec.ts:1731:7 › quote bounds an unpunctuated selection at a word inside 600 characters (textarea) (2.0s)
+
+  ✓   48 [desktop] › composer-shell.spec.ts:1624:7 › quote puts only the quoted author's own words under their name (rich) (2.1s)
+
+  ✓   49 [desktop] › composer-shell.spec.ts:1642:7 › quote prefers the reader's selection inside the post (rich) (2.5s)
+
+  ✓   50 [desktop] › composer-shell.spec.ts:1676:7 › quote cuts a long opening sentence at a word boundary (rich) (2.0s)
+
+  ✓   51 [desktop] › composer-shell.spec.ts:1694:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (rich) (1.9s)
+
+  ✓   52 [desktop] › composer-shell.spec.ts:1731:7 › quote bounds an unpunctuated selection at a word inside 600 characters (rich) (2.0s)
+
+  ✓   53 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.6s)
+
+  ✓   54 [desktop] › composer-toolbar-hardening.spec.ts:101:5 › source toolbar tells italic stars from bold ones (1.2s)
+
+  ✓   55 [desktop] › composer-toolbar-hardening.spec.ts:126:5 › rich toolbar follows caret movement through every supported format (2.0s)
+
+  ✓   56 [desktop] › composer-toolbar-hardening.spec.ts:176:5 › Escape dismisses the active tool group and restores its toggle (1.1s)
+
+  ✓   57 [desktop] › composer-toolbar-hardening.spec.ts:191:5 › format and insert groups remain visible and reachable by keyboard (1.3s)
+
+  ✓   58 [desktop] › composer-toolbar-hardening.spec.ts:221:5 › upload card does not change height while the upload is in flight (4.0s)
+
+  ✓   59 [desktop] › composer-toolbar-hardening.spec.ts:263:5 › a second in-flight upload stacks without disturbing the first card (3.0s)
+
+  ✓   60 [desktop] › composer-toolbar-hardening.spec.ts:321:7 › inline wide image is a capped in-place preview, Preview stays full size (2.3s)
+
+  ✓   61 [desktop] › composer-toolbar-hardening.spec.ts:321:7 › inline tall image is a capped in-place preview, Preview stays full size (2.3s)
+
+  ✓   62 [desktop] › composer-toolbar-hardening.spec.ts:321:7 › inline small image is a capped in-place preview, Preview stays full size (2.1s)
+
+  ✓   63 [desktop] › fluent-icons-complete.spec.ts:122:5 › notification rows draw each type its Fluent icon at the member's icon size (1.8s)
+  ✓   64 [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size (3.0s)
+
+  ✓   65 [desktop] › fluent-icons-complete.spec.ts:222:5 › the verification page draws Fluent emblems at 48px (484ms)
+  ✓   66 [desktop] › fluent-icons-complete.spec.ts:241:5 › marks keep their own sizes while buttons follow the icon size (3.5s)
+  ✓   67 [desktop] › fluent-icons-complete.spec.ts:298:5 › the admin console draws Fluent marks (2.4s)
+
+  ✓   68 [desktop] › fluent-icons-complete.spec.ts:353:5 › no page draws a hand-made or outlined icon (3.2s)
+  ✘   69 [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys (6.4s)
+
+  ✓   70 [mobile] › composer-shell.spec.ts:195:5 › contained anatomy uses the format row and named action slots (1.9s)
+
+  ✓   71 [mobile] › composer-shell.spec.ts:251:5 › submit state keeps canonical markdown successful and announces sending (1.2s)
+
+  -   72 [mobile] › composer-shell.spec.ts:274:5 › textarea Enter keeps list authoring quote and code contexts editorial before sending
+
+  -   73 [mobile] › composer-shell.spec.ts:316:5 › textarea list Enter stays editorial when smart continuation is off
+
+  -   74 [mobile] › composer-shell.spec.ts:331:5 › textarea Ctrl+Enter sends from a list when the preference is off
+
+  ✓   75 [mobile] › composer-shell.spec.ts:345:5 › textarea mobile Enter edits and the send button submits (1.6s)
+
+  -   76 [mobile] › composer-shell.spec.ts:363:5 › textarea in-flight Enter produces one POST and announces sending
+
+  -   77 [mobile] › composer-shell.spec.ts:413:5 › Escape blurs the textarea unless an open suggestion menu consumes it
+
+  -   78 [mobile] › composer-shell.spec.ts:430:5 › format row toggle persists and icon tooltips work for pointer and keyboard
+
+  ✓   79 [mobile] › composer-shell.spec.ts:461:5 › draft counter preview and textarea auto-growth stay inside the shell (3.8s)
+
+  -   80 [mobile] › composer-shell.spec.ts:574:5 › rich preview defaults closed and fetches only when opened
+
+  ✓   81 [mobile] › composer-shell.spec.ts:598:5 › slash and reference popovers do not reflow the composer box (1.8s)
+
+  -   82 [mobile] › composer-shell.spec.ts:630:5 › textarea colon autocomplete respects boundaries and inserts unicode and custom emoji
+
+  ✓   83 [mobile] › composer-shell.spec.ts:666:5 › emoji dialog traps focus, remembers the caret, persists capped recents, and captures evidence (4.3s)
+
+  ✓   84 [mobile] › composer-shell.spec.ts:820:9 › phone suggestions stay above the keyboard (reply dock, textarea) (2.5s)
+
+  ✓   85 [mobile] › composer-shell.spec.ts:820:9 › phone suggestions stay above the keyboard (reply dock, rich) (2.1s)
+
+  ✓   86 [mobile] › composer-shell.spec.ts:820:9 › phone suggestions stay above the keyboard (dedicated topic, textarea) (2.5s)
+
+  ✓   87 [mobile] › composer-shell.spec.ts:820:9 › phone suggestions stay above the keyboard (dedicated topic, rich) (2.1s)
+
+  ✓   88 [mobile] › composer-shell.spec.ts:912:5 › phone suggestion height follows live visual viewport changes (1.5s)
+
+  ✓   89 [mobile] › composer-shell.spec.ts:950:5 › phone suggestions retain keyboard-aware CSS without the Popover API (1.3s)
+
+  ✓   90 [mobile] › composer-shell.spec.ts:987:7 › phone reference request dismissed with Escape cannot reopen (textarea) (1.5s)
+
+  ✓   91 [mobile] › composer-shell.spec.ts:987:7 › phone reference request dismissed with Tab cannot reopen (textarea) (1.5s)
+
+  ✓   92 [mobile] › composer-shell.spec.ts:987:7 › phone reference request dismissed with Tab cannot reopen (rich) (1.6s)
+
+  ✓   93 [mobile] › composer-shell.spec.ts:1015:5 › phone reference request makes previous options unavailable while a new query loads (1.2s)
+
+  ✓   94 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.5s)
+
+  ✓   95 [mobile] › composer-shell.spec.ts:1091:5 › phone slash GIPHY status and results fit; dismissed requests cannot reopen (1.7s)
+
+  ✓   96 [mobile] › composer-shell.spec.ts:1148:7 › phone emoji sheet stays usable above the software keyboard (reply dock, textarea) (1.4s)
+
+  ✓   97 [mobile] › composer-shell.spec.ts:1148:7 › phone emoji sheet stays usable above the software keyboard (reply dock, rich) (1.5s)
+
+  ✓   98 [mobile] › composer-shell.spec.ts:1148:7 › phone emoji sheet stays usable above the software keyboard (dedicated topic, textarea) (1.7s)
+
+  ✓   99 [mobile] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea) (1.7s)
+
+  ✓  100 [mobile] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea) (1.6s)
+
+  ✓  101 [mobile] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea) (1.6s)
+
+  ✓  102 [mobile] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich) (1.8s)
+
+  ✓  103 [mobile] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich) (1.9s)
+
+  ✓  104 [mobile] › composer-shell.spec.ts:1243:9 › phone reply Format and Insert open above the action bar at 844x390 (rich) (1.7s)
+
+  ✓  105 [mobile] › composer-shell.spec.ts:1291:5 › phone Format and Insert menus list icon rows that fit above the keyboard (1.4s)
+
+  -  106 [mobile] › composer-shell.spec.ts:1327:5 › Attach images uses the upload pipeline and renders one accessible compact chip
+
+  -  107 [mobile] › composer-shell.spec.ts:1385:5 › reduced motion keeps composer transitions and sending state static
+
+  ✓  108 [mobile] › composer-shell.spec.ts:1409:5 › mobile compact dock expands to a contained formatting overflow and anonymous disclosure (2.6s)
+
+  ✓  109 [mobile] › composer-shell.spec.ts:1481:7 › native posting identity › checkbox changes the identity and both guest bylines agree (2.2s)
+
+  ✓  110 [mobile] › composer-shell.spec.ts:1529:5 › restored anonymous draft and board switches show the active identity (1.4s)
+
+  ✘  111 [mobile] › composer-shell.spec.ts:1550:5 › the Inbox reply shows the same posting identity as the full topic (30.1s)
+
+  ✓  112 [mobile] › composer-shell.spec.ts:1624:7 › quote puts only the quoted author's own words under their name (textarea) (1.9s)
+
+  ✓  113 [mobile] › composer-shell.spec.ts:1642:7 › quote prefers the reader's selection inside the post (textarea) (2.3s)
+
+  ✓  114 [mobile] › composer-shell.spec.ts:1676:7 › quote cuts a long opening sentence at a word boundary (textarea) (1.7s)
+
+  ✓  115 [mobile] › composer-shell.spec.ts:1694:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (textarea) (1.8s)
+
+  ✓  116 [mobile] › composer-shell.spec.ts:1731:7 › quote bounds an unpunctuated selection at a word inside 600 characters (textarea) (1.8s)
+
+  ✓  117 [mobile] › composer-shell.spec.ts:1624:7 › quote puts only the quoted author's own words under their name (rich) (1.9s)
+
+  ✓  118 [mobile] › composer-shell.spec.ts:1642:7 › quote prefers the reader's selection inside the post (rich) (2.4s)
+
+  ✓  119 [mobile] › composer-shell.spec.ts:1676:7 › quote cuts a long opening sentence at a word boundary (rich) (1.8s)
+
+  ✓  120 [mobile] › composer-shell.spec.ts:1694:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (rich) (1.9s)
+
+  ✓  121 [mobile] › composer-shell.spec.ts:1731:7 › quote bounds an unpunctuated selection at a word inside 600 characters (rich) (1.8s)
+
+  -  122 [mobile] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes
+
+  -  123 [mobile] › composer-toolbar-hardening.spec.ts:101:5 › source toolbar tells italic stars from bold ones
+
+  ✓  124 [mobile] › composer-toolbar-hardening.spec.ts:126:5 › rich toolbar follows caret movement through every supported format (1.8s)
+
+  ✓  125 [mobile] › composer-toolbar-hardening.spec.ts:176:5 › Escape dismisses the active tool group and restores its toggle (1.1s)
+
+  ✓  126 [mobile] › composer-toolbar-hardening.spec.ts:191:5 › format and insert groups remain visible and reachable by keyboard (1.3s)
+
+  ✓  127 [mobile] › composer-toolbar-hardening.spec.ts:221:5 › upload card does not change height while the upload is in flight (3.9s)
+
+  -  128 [mobile] › composer-toolbar-hardening.spec.ts:263:5 › a second in-flight upload stacks without disturbing the first card
+
+  -  129 [mobile] › composer-toolbar-hardening.spec.ts:321:7 › inline wide image is a capped in-place preview, Preview stays full size
+
+  -  130 [mobile] › composer-toolbar-hardening.spec.ts:321:7 › inline tall image is a capped in-place preview, Preview stays full size
+
+  -  131 [mobile] › composer-toolbar-hardening.spec.ts:321:7 › inline small image is a capped in-place preview, Preview stays full size
+
+  ✓  132 [mobile] › fluent-icons-complete.spec.ts:122:5 › notification rows draw each type its Fluent icon at the member's icon size (1.9s)
+  ✓  133 [mobile] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size (3.2s)
+
+  ✓  134 [mobile] › fluent-icons-complete.spec.ts:222:5 › the verification page draws Fluent emblems at 48px (503ms)
+  -  135 [mobile] › fluent-icons-complete.spec.ts:241:5 › marks keep their own sizes while buttons follow the icon size
+  ✓  136 [mobile] › fluent-icons-complete.spec.ts:298:5 › the admin console draws Fluent marks (2.6s)
+
+  ✓  137 [mobile] › fluent-icons-complete.spec.ts:353:5 › no page draws a hand-made or outlined icon (3.2s)
+  ✓  138 [mobile] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys (5.1s)
+
+
+  1) [desktop] › composer-shell.spec.ts:1550:5 › the Inbox reply shows the same posting identity as the full topic 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.focus: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-inbox-preview] form.reply-composer').locator('textarea')
+
+
+      1554 |   await visit(page, '/inbox?t=' + id);
+      1555 |   const form = page.locator('[data-inbox-preview] form.reply-composer');
+    > 1556 |   await form.locator('textarea').focus();
+           |                                  ^
+      1557 |   await expect(form.getByText('Posting as Alice Avery')).toBeVisible();
+      1558 |   await form.getByLabel('Anonymous', { exact: true }).check();
+      1559 |   await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1556:34
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-the-Inbox-r-019fa--identity-as-the-full-topic-desktop/error-context.md
+
+  2) [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: locator('form.composer').first().locator('textarea.composer-input')
+    Timeout: 5000ms
+    - Expected  - 1
+    + Received  + 3
+
+    - ****
+    + Text before. 
+    +
+    + ![](/media/4)****
+
+    Call log:
+      - Expect "toHaveValue" with timeout 5000ms
+      - waiting for locator('form.composer').first().locator('textarea.composer-input')
+        14 × locator resolved to <textarea rows="4" name="body" required="" data-rb-enhanced="1" data-body-max="20000" class="composer-input" aria-label="Topic body" id="composer-body-new-thread-page" aria-describedby="composer-hint-new-thread-page" placeholder="Open with the strongest version of your question…"></textarea>
+           - unexpected value "Text before. 
+    
+    ![](/media/4)****"
+
+
+      716 |   await expect(bold).toBeVisible();
+      717 |   await bold.click();
+    > 718 |   await expect(textarea).toHaveValue('****');
+          |                          ^
+      719 |   await expect(bold).toHaveAttribute('aria-pressed', 'true');
+      720 |
+      721 |   await textarea.fill('Browser evidence **bold** :smile:');
+        at /home/user/community-forums/tests/browser/gate-a.spec.ts:718:26
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/gate-a-phase-3-composer-dr-8d1d3-and-preferences-JS-journeys-desktop/error-context.md
+
+  3) [mobile] › composer-shell.spec.ts:1550:5 › the Inbox reply shows the same posting identity as the full topic 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.focus: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-inbox-preview] form.reply-composer').locator('textarea')
+
+
+      1554 |   await visit(page, '/inbox?t=' + id);
+      1555 |   const form = page.locator('[data-inbox-preview] form.reply-composer');
+    > 1556 |   await form.locator('textarea').focus();
+           |                                  ^
+      1557 |   await expect(form.getByText('Posting as Alice Avery')).toBeVisible();
+      1558 |   await form.getByLabel('Anonymous', { exact: true }).check();
+      1559 |   await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1556:34
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-the-Inbox-r-019fa--identity-as-the-full-topic-mobile/error-context.md
+
+  3 failed
+    [desktop] › composer-shell.spec.ts:1550:5 › the Inbox reply shows the same posting identity as the full topic 
+    [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys 
+    [mobile] › composer-shell.spec.ts:1550:5 › the Inbox reply shows the same posting identity as the full topic 
+  41 skipped
+  94 passed (4.5m)

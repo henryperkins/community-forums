@@ -1,0 +1,29 @@
+
+Running 12 tests using 1 worker
+
+
+  ✓   1 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 320 × 667 (1.5s)
+
+  ✓   2 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 360 × 800 (1.6s)
+
+  ✓   3 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 390 × 844 (1.4s)
+
+  ✓   4 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 430 × 932 (1.4s)
+
+  ✓   5 [chromium] › mobile-board-topic.spec.ts:119:9 › enhanced navigation › page two returns to the same title and keyboard position (776ms)
+
+  ✓   6 [chromium] › mobile-board-topic.spec.ts:143:9 › enhanced navigation › guest reply invitation follows the stream and opens login for this topic (1.0s)
+
+  ✓   7 [chromium] › mobile-board-topic.spec.ts:119:9 › native navigation › page two returns to the same title and keyboard position (628ms)
+
+  ✓   8 [chromium] › mobile-board-topic.spec.ts:143:9 › native navigation › guest reply invitation follows the stream and opens login for this topic (862ms)
+
+  ✓   9 [chromium] › mobile-board-topic.spec.ts:170:5 › phone tools contain the star and return focus to the opener (1.2s)
+
+  ✓  10 [chromium] › mobile-board-topic.spec.ts:190:5 › reply formatting respects saved choices and attachments disclose the file limit (2.3s)
+
+  ✓  11 [chromium] › mobile-board-topic.spec.ts:240:7 › native posting on a phone › board eligibility and the visible reply label follow the native form (1.2s)
+
+  ✓  12 [chromium] › mobile-board-topic.spec.ts:283:5 › enlarged text and short landscape keep the editor controls reachable (1.6s)
+
+  12 passed (16.4s)

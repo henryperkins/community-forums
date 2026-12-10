@@ -1,0 +1,238 @@
+# PHPUnit on the final candidate (69fbfce), 2026-12-10
+# This machine's .env sets no APP_KEY and names MAIL_DRIVER=sendmail with an empty MAIL_FROM.
+# .env was not changed: each run below sets what it names in the process environment, which
+# Env::load does not override. <key> is a throwaway key from `php bin/console key:generate`.
+
+## 1. No APP_KEY (summary)
+$ vendor/bin/phpunit
+Time: 03:10.238, Memory: 114.50 MB
+Tests: 3911, Assertions: 40209, Errors: 34, Failures: 38, Warnings: 2, Skipped: 2.
+Errors and failures by class:
+   24  Tests\Integration\Core\AppOidcProviderTest
+   11  Tests\Integration\Core\AppPasskeyLoginTest
+    8  Tests\Integration\Core\AppMfaTest
+    7  Tests\Integration\Core\AppEmailChangeOAuthTest
+    5  Tests\Integration\Core\AppEmailChangeTest
+    5  Tests\Integration\Service\RecoveryEmailChangeRaceTest
+    3  Tests\Integration\Core\AppLocalReturnTest
+    3  Tests\Integration\Core\AppUnsubscribeTest
+    2  Tests\Integration\Admin\AppAdminProvidersTest
+    2  Tests\Integration\Core\AppPasskeyRecoveryTest
+    1  Tests\Integration\Admin\AdminWebhookTest
+    1  Tests\Integration\ThreadIntelligence\ThreadIntelligenceOperationsServiceTest
+Occurrences of the key messages in the output:
+   44  APP_KEY is required for secret encryption
+   11  APP_KEY is required for enumeration-safe passkey login decoys
+   11  missing_app_key
+
+## 2. APP_KEY set; sendmail driver with no From address
+$ APP_KEY=<key> vendor/bin/phpunit
+(progress lines omitted)
+Time: 03:09.805, Memory: 116.50 MB
+
+There was 1 failure:
+
+1) Tests\Integration\Core\AppEmailChangeTest::test_request_keeps_the_old_contact_and_shows_pending_address
+Expected a redirect status.
+Failed asserting that an array contains 422.
+
+/home/user/community-forums/tests/Support/TestCase.php:451
+/home/user/community-forums/tests/Integration/Core/AppEmailChangeTest.php:90
+
+FAILURES!
+Tests: 3911, Assertions: 40842, Failures: 1, Skipped: 2.
+
+## 3. Only the email change tests, on a new private database
+$ APP_KEY=<key> DB_TEST_DATABASE=retroboards_test_rerun vendor/bin/phpunit tests/Integration/Core/AppEmailChangeTest.php
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.6
+Configuration: /home/user/community-forums/phpunit.xml
+
+...F........                                                      12 / 12 (100%)
+
+Time: 00:00.615, Memory: 20.00 MB
+
+There was 1 failure:
+
+1) Tests\Integration\Core\AppEmailChangeTest::test_request_keeps_the_old_contact_and_shows_pending_address
+Expected a redirect status.
+Failed asserting that an array contains 422.
+
+/home/user/community-forums/tests/Support/TestCase.php:451
+/home/user/community-forums/tests/Integration/Core/AppEmailChangeTest.php:90
+
+FAILURES!
+Tests: 12, Assertions: 75, Failures: 1.
+
+## 4. The refusal behind the 422 (a scratch test outside the repository)
+$ APP_KEY=<key> DB_TEST_DATABASE=retroboards_test_rerun vendor/bin/phpunit <scratch>/probe/EmailChangeMessageProbeTest.php
+# It makes the failing request from section 3 and asserts a 422 whose page says "Email sending is
+# not configured. Contact the forum operator before changing your email address." Its source:
+#   <?php
+#
+#   declare(strict_types=1);
+#
+#   namespace Scratch;
+#
+#   use App\Repository\SettingRepository;
+#   use Tests\Support\TestCase;
+#
+#   /** Shows which refusal the email change test meets with this machine's mail settings. */
+#   final class EmailChangeMessageProbeTest extends TestCase
+#   {
+#       public function test_request_refusal_message(): void
+#       {
+#           $this->makeAdmin();
+#           (new SettingRepository($this->db))->set('features', ['email_change' => true]);
+#           $user = $this->makeUser(['email' => 'original@example.test', 'password' => 'correct-current-password']);
+#           $this->actingAs($user);
+#           $response = $this->post('/settings/account/email', ['new_email' => 'next@example.test', 'current_password' => 'correct-current-password']);
+#           $this->assertStatus(422, $response);
+#           self::assertStringContainsString('Email sending is not configured. Contact the forum operator before changing your email address.', $response->body());
+#       }
+#   }
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.6
+Configuration: /home/user/community-forums/phpunit.xml
+
+.                                                                   1 / 1 (100%)
+
+Time: 00:00.064, Memory: 14.00 MB
+
+OK (1 test, 2 assertions)
+
+## 5. The email change tests with the array mailer
+$ APP_KEY=<key> MAIL_DRIVER=array DB_TEST_DATABASE=retroboards_test_rerun vendor/bin/phpunit tests/Integration/Core/AppEmailChangeTest.php
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.6
+Configuration: /home/user/community-forums/phpunit.xml
+
+............                                                      12 / 12 (100%)
+
+Time: 00:00.513, Memory: 20.00 MB
+
+OK (12 tests, 78 assertions)
+
+## 6. The full suite with the array mailer
+$ APP_KEY=<key> MAIL_DRIVER=array DB_TEST_DATABASE=retroboards_test_rerun vendor/bin/phpunit
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.6
+Configuration: /home/user/community-forums/phpunit.xml
+
+.............................................................   61 / 3911 (  1%)
+.............................................................  122 / 3911 (  3%)
+.............................................................  183 / 3911 (  4%)
+.............................................................  244 / 3911 (  6%)
+.............................................................  305 / 3911 (  7%)
+.............................................................  366 / 3911 (  9%)
+.............................................................  427 / 3911 ( 10%)
+.............................................................  488 / 3911 ( 12%)
+.............................................................  549 / 3911 ( 14%)
+.............................................................  610 / 3911 ( 15%)
+.............................................................  671 / 3911 ( 17%)
+.............................................................  732 / 3911 ( 18%)
+.............................................................  793 / 3911 ( 20%)
+.............................................................  854 / 3911 ( 21%)
+.............................................................  915 / 3911 ( 23%)
+.............................................................  976 / 3911 ( 24%)
+................[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+................[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+....[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+.[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+........................ 1037 / 3911 ( 26%)
+............................................................. 1098 / 3911 ( 28%)
+............................................................. 1159 / 3911 ( 29%)
+............................................................. 1220 / 3911 ( 31%)
+............................................................. 1281 / 3911 ( 32%)
+............................................................. 1342 / 3911 ( 34%)
+............................................................. 1403 / 3911 ( 35%)
+............................................................. 1464 / 3911 ( 37%)
+............................................................. 1525 / 3911 ( 38%)
+............................................................. 1586 / 3911 ( 40%)
+............................................................. 1647 / 3911 ( 42%)
+............................................................. 1708 / 3911 ( 43%)
+............................................................. 1769 / 3911 ( 45%)
+.......................................[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+...................... 1830 / 3911 ( 46%)
+............................................................. 1891 / 3911 ( 48%)
+............................................................. 1952 / 3911 ( 49%)
+...........................................[RetroBoards] Two-factor secret (enabled) for user #868 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #868 cannot be opened with the configured APP_KEY.
+..[RetroBoards] Two-factor secret (enabled) for user #877 cannot be opened with the configured APP_KEY.
+.[RetroBoards] Ignoring invalid key configuration: APP_PREVIOUS_KEY_VERIFY_IDS entry 2 is not a 16-character lowercase hex HMAC key id. APP_PREVIOUS_KEY_VERIFY_IDS lists ffffffffffffffff, which is not the HMAC key id of any configured previous key.
+............... 2013 / 3911 ( 51%)
+............................................................. 2074 / 3911 ( 53%)
+............................................................. 2135 / 3911 ( 54%)
+.......[RetroBoards] Two-factor secret (enabled) for user #1263 cannot be opened with the configured APP_KEY.
+.[RetroBoards] Two-factor secret (enabled) for user #1265 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1265 cannot be opened with the configured APP_KEY.
+.[RetroBoards] Two-factor secret (enabled) for user #1267 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1267 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1267 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1267 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1267 cannot be opened with the configured APP_KEY.
+..[RetroBoards] Two-factor secret (enabled) for user #1272 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1272 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1272 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1272 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1272 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1272 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1272 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1272 cannot be opened with the configured APP_KEY.
+.[RetroBoards] Two-factor secret (enabled) for user #1274 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1274 cannot be opened with the configured APP_KEY.
+.[RetroBoards] Two-factor secret (pending enrollment) for user #1276 cannot be opened with the configured APP_KEY.
+.[RetroBoards] Two-factor secret (enabled) for user #1278 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1278 cannot be opened with the configured APP_KEY.
+.[RetroBoards] Two-factor secret (enabled) for user #1280 cannot be opened with the configured APP_KEY.
+.............................................. 2196 / 3911 ( 56%)
+............................................................. 2257 / 3911 ( 57%)
+............................................................. 2318 / 3911 ( 59%)
+............................................................. 2379 / 3911 ( 60%)
+............................................................. 2440 / 3911 ( 62%)
+............................................................. 2501 / 3911 ( 63%)
+............................................................. 2562 / 3911 ( 65%)
+............................................................. 2623 / 3911 ( 67%)
+............................................................. 2684 / 3911 ( 68%)
+............................................................. 2745 / 3911 ( 70%)
+............................................................. 2806 / 3911 ( 71%)
+............................................................. 2867 / 3911 ( 73%)
+.........................S................................... 2928 / 3911 ( 74%)
+..................................................[RetroBoards] {"route":"\/upload","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":2097152,"php_post_bytes":8388608}
+[RetroBoards] {"route":"\/upload","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":2097152,"php_post_bytes":8388608}
+[RetroBoards] {"route":"\/upload","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":2097152,"php_post_bytes":8388608}
+[RetroBoards] {"route":"\/upload\/file","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":2097152,"php_post_bytes":8388608}
+[RetroBoards] {"route":"\/upload\/file","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":2097152,"php_post_bytes":8388608}
+[RetroBoards] {"route":"\/upload\/file","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":2097152,"php_post_bytes":8388608}
+..[RetroBoards] {"route":"\/upload","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":2097152,"php_post_bytes":8388608}
+......... 2989 / 3911 ( 76%)
+............................................................. 3050 / 3911 ( 77%)
+............................................................. 3111 / 3911 ( 79%)
+............................................................. 3172 / 3911 ( 81%)
+............................................................. 3233 / 3911 ( 82%)
+............................................................. 3294 / 3911 ( 84%)
+............................................................. 3355 / 3911 ( 85%)
+............................................................. 3416 / 3911 ( 87%)
+............................................................. 3477 / 3911 ( 88%)
+............................................................. 3538 / 3911 ( 90%)
+............................................................. 3599 / 3911 ( 92%)
+............................................................. 3660 / 3911 ( 93%)
+...........S................................................. 3721 / 3911 ( 95%)
+............................................................. 3782 / 3911 ( 96%)
+............................................................. 3843 / 3911 ( 98%)
+............................................................. 3904 / 3911 ( 99%)
+.......                                                       3911 / 3911 (100%)
+
+Time: 03:11.274, Memory: 116.50 MB
+
+OK, but some tests were skipped!
+Tests: 3911, Assertions: 40845, Skipped: 2.

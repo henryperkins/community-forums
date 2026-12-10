@@ -1,0 +1,13 @@
+
+Running 4 tests using 1 worker
+
+
+  ✓  1 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 320 × 667 (1.4s)
+
+  ✓  2 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 360 × 800 (1.2s)
+
+  ✓  3 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 390 × 844 (1.3s)
+
+  ✓  4 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 430 × 932 (1.3s)
+
+  4 passed (6.0s)
