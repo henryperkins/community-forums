@@ -696,14 +696,20 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
    estimating only leaves room under the bar; under-estimating would put sticky
    offsets and fragment targets beneath it. app.js replaces this with the
    measured height. */
+/* A wrapped bar also pushes the subheader's menus down the page, and nothing
+   measures them without JavaScript either, so their panels give back the
+   height the bar gained (application layer: min(60vh, 420px)). */
 @media (max-width: 439px) {
     :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 163px; }
+    html:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 373px); }
 }
 @media (max-width: 379px) {
     :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) { --topbar-h: 171px; }
+    html[data-font-size="large"]:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 365px); }
 }
 @media (max-width: 559px) {
     :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 175px; }
+    html[data-font-size="large"]:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 361px); }
 }
 @media (max-width: 760px) {
     .forum-directory .directory-viewbar { display: none; }
