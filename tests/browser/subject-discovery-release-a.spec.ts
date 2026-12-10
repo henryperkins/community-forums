@@ -398,9 +398,12 @@ test('j and k step between topic titles and leave form fields alone', async ({ p
   await page.locator('.discussion-control').last().locator('summary').click();
   await page.locator('#discussion-tag').focus();
   await page.keyboard.press('j');
-  // With touch emulation the key opens the native picker and the page loses focus,
-  // so check the active element rather than toBeFocused().
-  expect(await page.evaluate(() => document.activeElement?.id)).toBe('discussion-tag');
+  // j must not move focus to a title. With touch emulation the key can open the
+  // native picker, which takes focus from the page, so only a pointer device
+  // also checks that the select keeps it.
+  const active = await page.evaluate(() => ({ id: document.activeElement?.id ?? '', title: !!document.activeElement?.matches('.discussion-title') }));
+  expect(active.title).toBe(false);
+  if (!test.info().project.use.hasTouch) expect(active.id).toBe('discussion-tag');
 });
 test('a return to a listed row focuses its title', async ({ page }) => {
   await signInAs(page, data.members.default);
