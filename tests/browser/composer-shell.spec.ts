@@ -1066,6 +1066,10 @@ test('phone suggestion lifecycle repositions on resize and closes on dismissal a
   await expect(page).toHaveURL(/\/compose\?/);
   expect(await editor.getAttribute('aria-activedescendant')).toBeNull();
 
+  // Empty the body first. An Escaped query stays dismissed until the composer
+  // sees a different one, and fill() selects and retypes the same '@bo' so
+  // quickly that Chromium can report the selection only after the new text.
+  await editor.fill('');
   await editor.fill('@bo');
   await expectPhoneSuggestion(menu, option);
   await form.locator('input[name="title"]').tap();
