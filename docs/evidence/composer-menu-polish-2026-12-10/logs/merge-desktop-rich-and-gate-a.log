@@ -1,0 +1,327 @@
+# Merged candidate 0a4445a619404527, desktop: wysiwyg-composer and gate-a. One worker, database reseeded first.
+
+Running 62 tests using 1 worker
+
+[1/62] [desktop] › gate-a.spec.ts:240:5 › public pages render and capture
+
+[2/62] [desktop] › gate-a.spec.ts:266:5 › quiet thread rows stay stationary on hover in comfortable and compact density
+
+[3/62] [desktop] › gate-a.spec.ts:302:5 › admin + member pages render and capture
+
+[4/62] [desktop] › gate-a.spec.ts:341:5 › private board access for a member
+
+[5/62] [desktop] › gate-a.spec.ts:349:5 › phase 4 poll vote works through the server-rendered thread flow
+
+[6/62] [desktop] › gate-a.spec.ts:384:5 › phase 4 topic workflow: status, snooze, and assignment via the server-rendered thread
+
+[7/62] [desktop] › gate-a.spec.ts:461:5 › role editor: create a custom role and simulate a decision (no-JS forms)
+
+[8/62] [desktop] › gate-a.spec.ts:491:5 › package registry: staff-only read-only catalogue browse (Inc 2)
+
+[9/62] [desktop] › gate-a.spec.ts:523:5 › package lifecycle: plan, consent, enable, and update re-consent (Inc 3)
+
+[10/62] [desktop] › gate-a.spec.ts:569:5 › theme packages: preview, activate, safe mode, and LKG rollback (Inc 4)
+
+  1) [desktop] › gate-a.spec.ts:569:5 › theme packages: preview, activate, safe mode, and LKG rollback (Inc 4) 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for getByRole('region', { name: 'Installed theme packages' }).locator('tbody tr').filter({ hasText: 'acme/theme-evidence-alt' }).first().getByRole('button', { name: 'Activate' })
+        - locator resolved to <button type="submit" class="btn theme-row-button">Activate</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+        - waiting 20ms
+
+      174 |   await expect(row).toBeVisible();
+      175 |   await row.locator('form[action$="/activate"] input[name="current_password"]').fill('password123');
+    > 176 |   await row.getByRole('button', { name: 'Activate' }).click();
+          |                                                       ^
+      177 |   await expect(page.getByRole('status').getByText('Theme activated.')).toBeVisible();
+      178 | }
+      179 |
+        at activateTheme (/home/user/community-forums/tests/browser/gate-a.spec.ts:176:55)
+        at /home/user/community-forums/tests/browser/gate-a.spec.ts:650:5
+
+    Error Context: <scratch>/pw/evidence-rest/.artifacts/gate-a-theme-packages-prev-74d26-ode-and-LKG-rollback-Inc-4--desktop/error-context.md
+
+[11/62] [desktop] › gate-a.spec.ts:665:5 › mobile no-JS keeps navigation reachable and role decoration optional
+[12/62] [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys
+
+  2) [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('.composer-preview strong').first()
+    Expected: "bold"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" with timeout 5000ms
+      - waiting for locator('.composer-preview strong').first()
+
+      722 |   const preview = composer.getByRole('button', { name: 'Preview', exact: true });
+      723 |   if (await preview.isVisible()) await preview.click();
+    > 724 |   await expect(page.locator('.composer-preview strong').first()).toHaveText('bold');
+          |                                                                  ^
+      725 |   await expect(page.locator('.composer-preview').first()).toContainText('😄');
+      726 |   // server_drafts graduated to default-on: the composer now syncs to the server.
+      727 |   // Wait for the confirmed save before reloading so the debounced POST is not lost.
+        at /home/user/community-forums/tests/browser/gate-a.spec.ts:724:66
+
+    Error Context: <scratch>/pw/evidence-rest/.artifacts/gate-a-phase-3-composer-dr-8d1d3-and-preferences-JS-journeys-desktop/error-context.md
+
+[13/62] [desktop] › gate-a.spec.ts:780:5 › phase 4 content references render read-gated cards for public targets and redact private targets
+
+[14/62] [desktop] › gate-a.spec.ts:840:5 › phase 4 profile media: avatar upload, signature, and admin moderation
+
+[15/62] [desktop] › gate-a.spec.ts:888:5 › phase 4 custom emoji: admin catalogue, Markdown render, and reaction
+
+[16/62] [desktop] › gate-a.spec.ts:982:5 › phase 4 slash menu inserts approved snippets and GIPHY media
+
+[17/62] [desktop] › gate-a.spec.ts:1076:5 › phase 4 slash status rows consume Enter when enter-to-send is enabled
+
+  3) [desktop] › gate-a.spec.ts:1076:5 › phase 4 slash status rows consume Enter when enter-to-send is enabled 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/c\/general$/
+    Received string:  "http://localhost:8011/compose?board=general&origin=board&return=%2Fc%2Fgeneral"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        14 × unexpected value "http://localhost:8011/compose?board=general&origin=board&return=%2Fc%2Fgeneral"
+
+      1101 |   expect(await submitted).toBe(false);
+      1102 |   await expect(textarea).toHaveValue('/gif');
+    > 1103 |   await expect(page).toHaveURL(/\/c\/general$/);
+           |                      ^
+      1104 | });
+      1105 |
+      1106 | test('phase 3 branding preview and product-tour replay', async ({ page, browser, baseURL }, info) => {
+        at /home/user/community-forums/tests/browser/gate-a.spec.ts:1103:22
+
+    Error Context: <scratch>/pw/evidence-rest/.artifacts/gate-a-phase-4-slash-statu-34659-en-enter-to-send-is-enabled-desktop/error-context.md
+
+[18/62] [desktop] › gate-a.spec.ts:1106:5 › phase 3 branding preview and product-tour replay
+
+  4) [desktop] › gate-a.spec.ts:1106:5 › phase 3 branding preview and product-tour replay ──────────
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.brand-preview-bar')
+    Expected: "rgb(250, 246, 236)"
+    Received: "rgb(255, 255, 255)"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" with timeout 5000ms
+      - waiting for locator('.brand-preview-bar')
+        14 × locator resolved to <div class="brand-preview-bar">…</div>
+           - unexpected value "rgb(255, 255, 255)"
+
+      1121 |   await expect(page.locator('[data-brand-preview]')).toHaveCSS('--preview-accent', '#005fcc');
+      1122 |   // The sample header now uses the public raised surface and branded identity.
+    > 1123 |   await expect(page.locator('.brand-preview-bar')).toHaveCSS('background-color', 'rgb(250, 246, 236)');
+           |                                                    ^
+      1124 |   await expect(page.locator('.brand-preview-bar')).toHaveCSS('color', 'rgb(0, 95, 204)');
+      1125 |   await expect(page.locator('.brand-preview-body .btn')).toHaveCSS('background-color', 'rgb(0, 95, 204)');
+      1126 |   await expect(page.locator('.brand-preview-accent')).toHaveCSS('background-color', 'rgb(163, 51, 0)');
+        at /home/user/community-forums/tests/browser/gate-a.spec.ts:1123:52
+
+    Error Context: <scratch>/pw/evidence-rest/.artifacts/gate-a-phase-3-branding-preview-and-product-tour-replay-desktop/error-context.md
+
+[19/62] [desktop] › gate-a.spec.ts:1218:5 › admin API tokens: mint shows the secret once, then revoke
+
+[20/62] [desktop] › gate-a.spec.ts:1264:5 › admin webhooks: register shows the secret once, domain event delivers
+
+[21/62] [desktop] › gate-a.spec.ts:1367:5 › admin per-user record: badges + title
+
+[22/62] [desktop] › gate-a.spec.ts:1409:5 › phase 4 badge rules: create, preview, enable, backfill, disable, revoke
+
+[23/62] [desktop] › gate-a.spec.ts:1481:5 › phase 4 account lifecycle: export, deactivate/reactivate, request/cancel deletion
+
+[24/62] [desktop] › gate-a.spec.ts:1530:5 › admin can reorder and archive boards
+
+[25/62] [desktop] › gate-a.spec.ts:1578:5 › site announcement banner: publish, render, dismiss, and persist
+
+[26/62] [desktop] › gate-a.spec.ts:1619:5 › admin email delivery: dashboard, suppress/release, and a test-send
+
+[27/62] [desktop] › gate-a.spec.ts:1662:5 › admin notifications keep filters, tabs, counter, and email warning useful without JavaScript
+
+[28/62] [desktop] › gate-a.spec.ts:1699:5 › phase 4 split/merge: moderator splits a reply out then merges it back
+
+[29/62] [desktop] › gate-a.spec.ts:1753:5 › phase 4 custom profile fields: member self-edit and public display
+
+[30/62] [desktop] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus
+
+[desktop] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus
+
+  5) [desktop] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('#reply').locator('.ProseMirror')
+    Expected: "29.7px"
+    Received: "25.56px"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" with timeout 5000ms
+      - waiting for locator('#reply').locator('.ProseMirror')
+        14 × locator resolved to <div translate="no" role="textbox" aria-required="true" aria-multiline="true" contenteditable="true" class="ProseMirror editor" aria-placeholder="Reply to this topic…" aria-label="Reply to “Welcome to RetroBoards”" aria-describedby="composer-hint-reply-thread-1">…</div>
+           - unexpected value "25.56px"
+
+      170 |   const post = page.locator('.post-body.formatted-content').first();
+      171 |   for (const property of ['font-family', 'font-size', 'line-height']) {
+    > 172 |     await expect(editor).toHaveCSS(property, await post.evaluate((p, key) => getComputedStyle(p).getPropertyValue(key), property));
+          |                          ^
+      173 |   }
+      174 |   const box = form.locator('.composer-box');
+      175 |   await page.keyboard.press('Tab');
+        at /home/user/community-forums/tests/browser/wysiwyg-composer.spec.ts:172:26
+
+    Error Context: <scratch>/pw/evidence-rest/.artifacts/wysiwyg-composer-the-defau-72ffe-ing-type-and-keyboard-focus-desktop/error-context.md
+
+[31/62] [desktop] › wysiwyg-composer.spec.ts:207:5 › textarea composer inserts @ mention from keyboard picker
+
+[desktop] › wysiwyg-composer.spec.ts:207:5 › textarea composer inserts @ mention from keyboard picker
+
+[32/62] [desktop] › wysiwyg-composer.spec.ts:254:5 › textarea # picker inserts board reference and does not steal headings
+
+[desktop] › wysiwyg-composer.spec.ts:254:5 › textarea # picker inserts board reference and does not steal headings
+
+[33/62] [desktop] › wysiwyg-composer.spec.ts:266:5 › wysiwyg kill switch keeps textarea composer fallback
+
+[desktop] › wysiwyg-composer.spec.ts:266:5 › wysiwyg kill switch keeps textarea composer fallback
+
+[34/62] [desktop] › wysiwyg-composer.spec.ts:276:5 › wysiwyg assets load under strict CSP without violations
+
+[desktop] › wysiwyg-composer.spec.ts:276:5 › wysiwyg assets load under strict CSP without violations
+
+[35/62] [desktop] › wysiwyg-composer.spec.ts:308:5 › pages without a composer do not fetch Milkdown, including a later inbox insertion
+
+[desktop] › wysiwyg-composer.spec.ts:308:5 › pages without a composer do not fetch Milkdown, including a later inbox insertion
+
+[36/62] [desktop] › wysiwyg-composer.spec.ts:351:5 › a failed editor entry leaves enhanced textarea controls and a working submit
+
+[desktop] › wysiwyg-composer.spec.ts:351:5 › a failed editor entry leaves enhanced textarea controls and a working submit
+
+[37/62] [desktop] › wysiwyg-composer.spec.ts:351:5 › a failed editor chunk leaves enhanced textarea controls and a working submit
+
+[desktop] › wysiwyg-composer.spec.ts:351:5 › a failed editor chunk leaves enhanced textarea controls and a working submit
+
+[38/62] [desktop] › wysiwyg-composer.spec.ts:376:5 › fingerprinted styles preserve a JavaScript-disabled composer submit
+
+[desktop] › wysiwyg-composer.spec.ts:376:5 › fingerprinted styles preserve a JavaScript-disabled composer submit
+
+[39/62] [desktop] › wysiwyg-composer.spec.ts:397:5 › new topic WYSIWYG compose and submit
+
+[desktop] › wysiwyg-composer.spec.ts:397:5 › new topic WYSIWYG compose and submit
+
+[40/62] [desktop] › wysiwyg-composer.spec.ts:415:5 › rich upload reordering is preserved in canonical Markdown on submit
+
+[desktop] › wysiwyg-composer.spec.ts:415:5 › rich upload reordering is preserved in canonical Markdown on submit
+
+[41/62] [desktop] › wysiwyg-composer.spec.ts:455:5 › source mode edits canonical Markdown and switches back
+
+[desktop] › wysiwyg-composer.spec.ts:455:5 › source mode edits canonical Markdown and switches back
+
+[42/62] [desktop] › wysiwyg-composer.spec.ts:478:5 › wysiwyg toolbar actions update the rich editor canonical markdown
+
+[desktop] › wysiwyg-composer.spec.ts:478:5 › wysiwyg toolbar actions update the rich editor canonical markdown
+
+[43/62] [desktop] › wysiwyg-composer.spec.ts:493:5 › wysiwyg bold toolbar toggles bold typing at an empty caret without inserting a rule
+
+[desktop] › wysiwyg-composer.spec.ts:493:5 › wysiwyg bold toolbar toggles bold typing at an empty caret without inserting a rule
+
+[44/62] [desktop] › wysiwyg-composer.spec.ts:511:5 › wysiwyg inline mark toolbar toggles rich typing at an empty caret
+
+[desktop] › wysiwyg-composer.spec.ts:511:5 › wysiwyg inline mark toolbar toggles rich typing at an empty caret
+
+[45/62] [desktop] › wysiwyg-composer.spec.ts:546:5 › wysiwyg reference selections become chips and serialize to markdown
+
+[desktop] › wysiwyg-composer.spec.ts:546:5 › wysiwyg reference selections become chips and serialize to markdown
+
+[46/62] [desktop] › wysiwyg-composer.spec.ts:562:5 › wysiwyg slash menu inserts snippets and GIPHY media
+
+[desktop] › wysiwyg-composer.spec.ts:562:5 › wysiwyg slash menu inserts snippets and GIPHY media
+
+[47/62] [desktop] › wysiwyg-composer.spec.ts:613:5 › wysiwyg image drop uploads and inserts markdown at the rich selection
+
+[desktop] › wysiwyg-composer.spec.ts:613:5 › wysiwyg image drop uploads and inserts markdown at the rich selection
+
+[48/62] [desktop] › wysiwyg-composer.spec.ts:629:5 › unsupported file drops are cancelled in rich and source composer modes
+
+[desktop] › wysiwyg-composer.spec.ts:629:5 › unsupported file drops are cancelled in rich and source composer modes
+
+[49/62] [desktop] › wysiwyg-composer.spec.ts:644:5 › wysiwyg Enter sends from a plain rich paragraph on desktop
+
+[desktop] › wysiwyg-composer.spec.ts:644:5 › wysiwyg Enter sends from a plain rich paragraph on desktop
+
+[50/62] [desktop] › wysiwyg-composer.spec.ts:664:5 › wysiwyg colon autocomplete and emoji dialog insert at the rich remembered caret
+
+[desktop] › wysiwyg-composer.spec.ts:664:5 › wysiwyg colon autocomplete and emoji dialog insert at the rich remembered caret
+
+[51/62] [desktop] › wysiwyg-composer.spec.ts:704:5 › wysiwyg Enter preserves list authoring blockquote and code editing before sending
+
+[desktop] › wysiwyg-composer.spec.ts:704:5 › wysiwyg Enter preserves list authoring blockquote and code editing before sending
+
+[52/62] [desktop] › wysiwyg-composer.spec.ts:766:5 › wysiwyg Meta+Enter sends from a list when the preference is off
+
+[desktop] › wysiwyg-composer.spec.ts:766:5 › wysiwyg Meta+Enter sends from a list when the preference is off
+
+[53/62] [desktop] › wysiwyg-composer.spec.ts:782:5 › wysiwyg mobile Enter edits and the send button submits
+
+[desktop] › wysiwyg-composer.spec.ts:782:5 › wysiwyg mobile Enter edits and the send button submits
+
+[54/62] [desktop] › wysiwyg-composer.spec.ts:801:5 › wysiwyg in-flight Enter produces one POST and announces sending
+
+[desktop] › wysiwyg-composer.spec.ts:801:5 › wysiwyg in-flight Enter produces one POST and announces sending
+
+[55/62] [desktop] › wysiwyg-composer.spec.ts:851:5 › wysiwyg Escape blurs unless an open suggestion menu consumes it
+
+[desktop] › wysiwyg-composer.spec.ts:851:5 › wysiwyg Escape blurs unless an open suggestion menu consumes it
+
+[56/62] [desktop] › wysiwyg-composer.spec.ts:868:5 › pasted internal topic url becomes canonical markdown chip
+
+[desktop] › wysiwyg-composer.spec.ts:868:5 › pasted internal topic url becomes canonical markdown chip
+
+[57/62] [desktop] › wysiwyg-composer.spec.ts:895:5 › pasted HTML slice contexts reject invalid list and image attributes
+
+[desktop] › wysiwyg-composer.spec.ts:895:5 › pasted HTML slice contexts reject invalid list and image attributes
+
+[58/62] [desktop] › wysiwyg-composer.spec.ts:927:5 › pasted markdown source becomes rich structure, not literal text
+
+[desktop] › wysiwyg-composer.spec.ts:927:5 › pasted markdown source becomes rich structure, not literal text
+
+[59/62] [desktop] › wysiwyg-composer.spec.ts:968:5 › pasted text stays literal inside a code fence and under paste-as-plain-text
+
+[desktop] › wysiwyg-composer.spec.ts:968:5 › pasted text stays literal inside a code fence and under paste-as-plain-text
+
+[60/62] [desktop] › wysiwyg-composer.spec.ts:997:5 › no-op edit does not rewrite body
+
+[desktop] › wysiwyg-composer.spec.ts:997:5 › no-op edit does not rewrite body
+
+[61/62] [desktop] › wysiwyg-composer.spec.ts:1032:5 › server preview matches final rendered post for supported syntax
+
+[desktop] › wysiwyg-composer.spec.ts:1032:5 › server preview matches final rendered post for supported syntax
+
+[62/62] [desktop] › wysiwyg-composer.spec.ts:1065:5 › mobile WYSIWYG edits and submits through rich mode without textarea fallback
+
+[desktop] › wysiwyg-composer.spec.ts:1065:5 › mobile WYSIWYG edits and submits through rich mode without textarea fallback
+
+  5 failed
+    [desktop] › gate-a.spec.ts:569:5 › theme packages: preview, activate, safe mode, and LKG rollback (Inc 4) 
+    [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys 
+    [desktop] › gate-a.spec.ts:1076:5 › phase 4 slash status rows consume Enter when enter-to-send is enabled 
+    [desktop] › gate-a.spec.ts:1106:5 › phase 3 branding preview and product-tour replay ───────────
+    [desktop] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus 
+  3 skipped
+  54 passed (3.4m)
+pw exit 1

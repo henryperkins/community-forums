@@ -1,0 +1,39 @@
+# Merged candidate: as menu-assertions-main.log.
+
+Running 6 tests using 1 worker
+
+  -  1 [desktop] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard
+
+  -  2 [desktop] › zz-scratch-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+  ✓  3 [desktop] › zz-scratch-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit (1.7s)
+
+  ✘  4 [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard (1.7s)
+
+  ✓  5 [mobile] › zz-scratch-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard (1.8s)
+
+  ✓  6 [mobile] › zz-scratch-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit (1.8s)
+
+  1) [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      119 |         return bounds.top >= box.top && bounds.bottom <= box.bottom;
+      120 |       });
+    > 121 |     })).toBe(true);
+          |         ^
+      122 |     await fold.click();
+      123 |     await expect(rich.locator('blockquote')).toBeVisible();
+      124 |     await fold.click();
+        at /home/user/community-forums/tests/browser/zz-scratch-journeys.spec.ts:121:9
+
+    Error Context: <scratch>/pw/evidence-redgreen-merge/.artifacts/zz-scratch-journeys-a-320p-34e1d-he-tools-above-the-keyboard-mobile/error-context.md
+
+  1 failed
+    [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+  2 skipped
+  3 passed (10.4s)
+pw exit 1

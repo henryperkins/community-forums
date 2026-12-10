@@ -91,6 +91,6 @@
     "flash-error": {"fluent": "warning", "sizes": [16]}
   },
   "scripts": {
-    "public/assets/composer.js": ["text-bold", "text-italic", "text-strikethrough", "code", "quote", "heading", "list-bullet", "list-numbered", "task-list", "code-block", "spoiler", "link", "mention", "number-symbol", "slash-forward", "emoji", "attach", "check", "plus", "x"]
+    "public/assets/composer.js": ["text-bold", "text-italic", "text-strikethrough", "code", "quote", "heading", "list-bullet", "list-numbered", "task-list", "code-block", "spoiler", "link", "mention", "number-symbol", "slash-forward", "emoji", "attach", "check", "plus", "x", "eye", "chevron-down"]
   }
 }

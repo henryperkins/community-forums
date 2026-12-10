@@ -1,0 +1,8 @@
+# Merged candidate, mobile: as journey-320-main.log.
+
+Running 1 test using 1 worker
+
+  ✓  1 [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard (2.2s)
+
+  1 passed (3.5s)
+pw exit 0

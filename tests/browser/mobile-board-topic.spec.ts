@@ -1,3 +1,4 @@
+import { openPostingIdentity, openTopicDetails } from './composer-discussion-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -205,9 +206,24 @@ test('reply formatting respects saved choices and attachments disclose the file 
     await formats.click();
     await expect(pin).toHaveAttribute('aria-pressed', 'false');
     await pin.click();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('rb-composer:format-row'))).toBe('open');
     await page.reload();
+    await expect(reply).toHaveAttribute('data-composer-format-row', 'open');
     await editor.click();
+    await expect(reply).toHaveClass(/is-expanded/);
     await expect(reply.locator('.composer-toolbar')).toBeVisible();
+    const toolbar = reply.locator('.composer-toolbar');
+    await toolbar.locator('[data-composer-action="task"]').scrollIntoViewIfNeeded();
+    expect(await toolbar.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const expand = page.locator('[data-reply-expand-disclosure] > summary');
+    await expand.click();
+    await expect(reply).toHaveAttribute('data-writing-layout', 'page');
+    await formats.click({ trial: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expand.click();
+    await expect(reply).toHaveAttribute('data-writing-layout', 'inline');
+    await editor.click();
     await formats.click();
     await expect(pin).toHaveAttribute('aria-pressed', 'true');
     await pin.click();
@@ -223,7 +239,14 @@ test('reply formatting respects saved choices and attachments disclose the file 
     await editor.pressSequentially('Reply draft');
     await editor.press('Enter');
     await expect(reply.locator('textarea')).toHaveValue('Reply draft\n');
-    await reply.getByLabel('Anonymous', { exact: true }).check();
+    const anonymous = reply.getByLabel('Anonymous', { exact: true });
+    await anonymous.dispatchEvent('change');
+    await expect(editor).toBeFocused();
+    await openPostingIdentity(reply);
+    const anonymousRow = reply.locator('.composer-anonymous-chip label');
+    expect((await anonymousRow.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await anonymousRow.tap();
+    await expect(anonymous).toBeChecked();
     const preview = reply.locator('.composer-preview-toggle');
     if (await preview.getAttribute('aria-expanded') !== 'true') await preview.click();
     await expect(reply.locator('.composer-preview')).toContainText('Reply draft');
@@ -242,8 +265,10 @@ test.describe('native posting on a phone', () => {
     await login(page);
     await page.goto('/compose?board=general');
     const compose = page.locator('.compose-topic-form');
+    await openPostingIdentity(compose);
     await compose.getByLabel('Anonymous', { exact: true }).check();
     await expect(compose.getByText('Posting anonymously', { exact: true })).toBeVisible();
+    await openTopicDetails(compose);
     await compose.locator('select').selectOption({ label: 'Feedback' });
     await expect(compose.locator('[name=is_anonymous]')).toBeHidden();
     await expect(compose.getByText(/Posting as Bob/)).toBeVisible();
@@ -254,6 +279,7 @@ test.describe('native posting on a phone', () => {
     await expect(form.getByText('Reply', { exact: true })).toBeVisible();
     expect((await form.locator('.composer-send-word').boundingBox())!.width).toBeGreaterThan(20);
     const anonymous = form.getByLabel('Anonymous', { exact: true });
+    await openPostingIdentity(form);
     const label = form.locator('label[for="composer-anonymous-' + await form.getAttribute('data-composer-instance') + '"]');
     await label.scrollIntoViewIfNeeded();
     const targets = await form.evaluate(f => {

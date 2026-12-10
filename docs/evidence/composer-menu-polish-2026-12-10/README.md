@@ -2,9 +2,10 @@
 
 **Date:** 2026-12-10 (UTC) · **Base:** `2b88402`, which records the live
 release `2df53fb1a8c81d16` (built by `4e285b0`) as deployed · **Change:**
-`2241982`, `62594b2` and `69fbfce` (`claude/magical-meitner-o1k5yx`) · Chrome
-for Testing 158.0.8127.88 driven by Playwright 1.61.1 · Node 22.23.5 · PHP
-8.3.6 · MariaDB 10.11
+`2241982`, `62594b2` and `69fbfce` (`claude/magical-meitner-o1k5yx`), then
+[merged with `main`](#merged-with-main) at `75fb849`, which records the live
+release `2cdc48d7dc9cdcec` as deployed · Chrome for Testing 158.0.8127.88
+driven by Playwright 1.61.1 · Node 22.23.5 · PHP 8.3.6 · MariaDB 10.11
 
 Reported with two iPhone Safari captures (dark theme) of a topic reply's
 **Format** and **Insert** menus: "This looks like shit."
@@ -253,6 +254,200 @@ Format, at 324px, scrolls there. The pressed capture applies Bold and Bullet
 list and pins the formatting row: Bold, Bullet list and *Show formatting row*
 read as on, and Italic does not.
 
+## Merged with main
+
+While this branch was open, `1491050` (*Refine responsive discussion
+composer*, merged to `main` as `bad8360`) rebuilt the writing views, and
+`75fb849` recorded its live release, `2cdc48d7dc9cdcec`, as deployed. Merging
+`75fb849` conflicted in only three places: `config/assets.json`, one rich
+editor bundle, and the list of scripts in `resources/icons/icons.json`. Three
+other parts of main's change meet these menus:
+
+- **Unlayered menu rules.** `resources/forum/writing.css` styles the menus
+  inside a writing form. It gives each item a row at least 2.5rem (40px) high
+  with 12px side padding, a hairline between neighbouring items and a `font`
+  reset to the form's. At 360px and narrower it makes Discard a block. The file
+  is built into `public/assets/forum-theme.css` outside any cascade layer, so
+  its rules beat this change's layered rules in `app.css`, whatever their
+  specificity.
+- **Source and Discard in the Format menu.** `wireWritingLayout()` in
+  `composer.js` moves each control between its desktop and phone places. At
+  360px and narrower it moves **Source** and **Discard** into the Format menu,
+  and in a phone's post edit it moves **Source** there.
+- **Tools near the top.** On the desktop New topic page and in a phone's
+  expanded reply, the Format and Insert buttons sit near the top of the screen.
+
+Merged unchanged, the two clashed. Desktop rows grew to 40px. Hairlines crossed
+both columns of Format's grid. At 320px, *Numbered list* wrapped inside the
+12px padding. `place()` capped each menu at the room above its button, which is
+small where the tools sit near the top. On the desktop New topic page the menus
+scrolled, with *Show formatting row* out of view. In the phone's writing view,
+Format shrank to 167px. These were seen while merging, and no captures were
+kept. The table below compares main with the merged build.
+
+### Reconciliation
+
+- **`resources/forum/writing.css`.** Main's row height, side padding and
+  hairlines no longer apply to menu items, so the menus keep this change's icon
+  rows. Items still take the form's type size, even in a post's edit form, but
+  `font` is no longer reset. That reset would have removed the semibold of a
+  format applied at the caret. When Source and Discard move into the Format
+  menu, each takes a full row after *Show formatting row*. Its label sits on the
+  same edge as the other labels, in the rows' type, colour and hover, and the
+  row is 44px high at 860px and narrower. These rules replace main's 360px rule
+  for Discard.
+- **`resources/forum/application/shell-and-features.css`.** A menu marked
+  `data-opens-below` opens 4px under its button. On phones it is fixed there
+  from `--composer-tool-panel-top`, in the compact reply too. At 360px and
+  narrower, Format's grid items keep 4px of end padding, so *Numbered list*
+  fits at 320px.
+- **`place()` in `public/assets/composer.js`.** A menu that does not fit above
+  its button opens below when there is more room there. Its height is then
+  capped by the room on the side it opens.
+
+### Tests
+
+- `composer-shell.spec.ts` › *writing view Format and Insert menus open below
+  their toggle and fit* (new, desktop and mobile). On the desktop New topic page
+  and in a phone's expanded reply, each menu opens below its button, ends on
+  screen and does not scroll.
+- `composer-phase3-journeys.spec.ts` › *a 320px reply keeps both paragraphs,
+  its attributed quote and the tools above the keyboard* (main's test). After
+  main's check that Source and Discard are in the Format menu, it now also
+  checks that both span the menu and start their labels on the format labels'
+  edge.
+- *phone Format and Insert menus list icon rows that fit above the keyboard*
+  now checks where each icon and label sit (`fromStart`) instead of reading
+  `text-align`.
+
+Main's 320px journey fails in this container on both builds at its first
+check. The editor measures 127.9px and the test asks for at least 140px
+([`logs/merge-mobile.log`](logs/merge-mobile.log),
+[`logs/triage-main-3-mobile.log`](logs/triage-main-3-mobile.log)). Main's
+evidence records 148px and 147px on the machine where it was made
+([design QA](../composer-writing-views/design-qa.md)). Here the posting
+identity, *Bob Brooks*, takes two lines in this container's fonts. The test
+therefore stops before it reaches the Format menu. To reach the new check, a
+scratch copy takes out the two checks that need the 140px editor
+([`journey-320-scratch.patch`](journey-320-scratch.patch)).
+
+| Test | main `75fb849` | Merged | Logs |
+|---|---|---|---|
+| writing view menus open below (desktop) | failed: Format scrolls | passed | [main](logs/menu-assertions-main.log) · [merged](logs/menu-assertions-merge.log) |
+| writing view menus open below (mobile) | failed: Format opens above and scrolls | passed | same |
+| phone menus list icon rows (mobile) | failed: Format scrolls | passed | same |
+| 320px journey, scratch copy (mobile) | failed: main's menu items have no label element | passed | [main](logs/journey-320-main.log) · [merged](logs/journey-320-merge.log) |
+| 320px journey, scratch copy, merged build with main's theme stylesheet | | failed: Source and Discard neither span the menu nor sit on the labels' edge | [log](logs/journey-320-main-menu-css.log) |
+
+The last row serves main's `forum-theme` stylesheet in place of the merged one.
+That stylesheet is the merged build without its `writing.css` changes, since
+main changed nothing else under `resources/forum/`. For the copies of the shell
+tests, main's checkout ran the merged `composer-shell.spec.ts` unchanged.
+
+### Browser runs on the merged candidate
+
+Each run used one worker in Chromium on a database reseeded first.
+
+| Specs | Project | Result | Log |
+|---|---|---|---|
+| the menu tests and the 320px journey | desktop, mobile | 9 passed, 1 failed (the 320px journey), 8 skipped | [`logs/merge-focused.log`](logs/merge-focused.log) |
+| community-inbox-theme, composer-expansion, composer-phase3-journeys, composer-phase3-tools, composer-shell, composer-toolbar-hardening, fluent-icons-complete, mobile-board-topic, thread-view-study | desktop | 110 passed, 13 failed, 48 skipped, 4 did not run | [`logs/merge-desktop.log`](logs/merge-desktop.log) |
+| wysiwyg-composer, gate-a | desktop | 54 passed, 5 failed, 3 skipped | [`logs/merge-desktop-rich-and-gate-a.log`](logs/merge-desktop-rich-and-gate-a.log) |
+| all eleven | mobile | 164 passed, 21 failed, 52 skipped | [`logs/merge-mobile.log`](logs/merge-mobile.log) |
+
+A first attempt at these runs lost its PHP server partway through, to a
+background time limit on this machine, and was discarded.
+
+Each failure was then run alone on main's checkout and on the merged build,
+after reseeding. None of them comes from this branch:
+
+- **Main fails them too, with the same error and measurements**
+  ([`logs/triage-main-1.log`](logs/triage-main-1.log),
+  [`logs/triage-main-2.log`](logs/triage-main-2.log) and
+  [`logs/triage-merge-2.log`](logs/triage-merge-2.log),
+  [`logs/triage-main-3-desktop.log`](logs/triage-main-3-desktop.log) and
+  [`logs/triage-merge-3-desktop.log`](logs/triage-merge-3-desktop.log),
+  [`logs/triage-main-3-mobile.log`](logs/triage-main-3-mobile.log) and
+  [`logs/triage-merge-3-mobile.log`](logs/triage-merge-3-mobile.log)):
+  - **Desktop:** composer-expansion 358, 581 (plain text and rich) and 628;
+    fluent-icons-complete 151, where the top bar covers the emoji picker's
+    close button; mobile-board-topic 120 (enhanced and native), 171 and 191;
+    thread-view-study 589; wysiwyg-composer 150; gate-a 569, 697, 1076 and
+    1106. fluent-icons-complete runs in order, so its last four tests did not
+    run after 151. They pass alone on the merged build.
+  - **Mobile:** community-inbox-theme 324, 443, 509 and 525;
+    composer-expansion 358 and 628; composer-phase3-journeys 84;
+    composer-shell 457 and 816 (reply dock, plain text); wysiwyg-composer 150;
+    gate-a 569, 1076 and 1106.
+- **They pass alone on both builds.** They depend on what the earlier tests
+  left behind:
+  - mobile-board-topic 67 at 320 and 360 (desktop) and at 360 (mobile), as
+    recorded above.
+  - On mobile, wysiwyg-composer 1032 and 1065 and gate-a 697, 888 and 982 got
+    HTTP 429 from the posting rate limit (30 posts in ten minutes) after the
+    run's earlier posts. gate-a 349 and 384 could not find the seeded topic
+    on the first page of #General, where the run's new topics had pushed it
+    down.
+  - composer-toolbar-hardening 62 (desktop) failed once: after Ctrl+B in the
+    rich editor, Bold stayed on. It passed alone on both builds. It passed
+    on both builds when the specs before it in that run were replayed in the
+    same order
+    ([`logs/order-replay-main.log`](logs/order-replay-main.log),
+    [`logs/order-replay-merge.log`](logs/order-replay-merge.log)). It passed
+    20 times out of 20 on each build
+    ([`logs/toolbar-marks-20-main.log`](logs/toolbar-marks-20-main.log),
+    [`logs/toolbar-marks-20-merge.log`](logs/toolbar-marks-20-merge.log)). The
+    step that failed runs main's rich editor, which this branch does not change.
+
+### PHPUnit, generated files and asset release
+
+- `vendor/bin/phpunit` passed the full suite on the merged candidate: 3912
+  tests, 40846 assertions, 2 skipped. It ran with the same throwaway `APP_KEY`
+  and `MAIL_DRIVER=array` as before, and `.env` was not changed
+  ([`logs/merge-phpunit.log`](logs/merge-phpunit.log)).
+- The icon, Forum CSS and asset checks report their outputs current, and
+  `npm run test:assets` passes 35 of 35
+  ([`logs/merge-assets.log`](logs/merge-assets.log)).
+- The candidate is `0a4445a619404527`. Its new files are
+  `app-style-AVRvBt6S.css`, `composer-518b1db86755543d.js` and
+  `forum-theme-style-CMgkDUvw.css`. The earlier candidate's
+  `app-style-COtMTtud.css` and `composer-de925519c0636c77.js` were never
+  deployed, so they are removed. The manifest keeps the files of the live
+  release `2cdc48d7dc9cdcec` and of `2df53fb1a8c81d16` and `852f2ea177adf252`
+  before it ([record](../asset-record-2cdc48d7dc9cdcec/README.md)).
+
+### Captures
+
+[`capture-merge.cjs`](capture-merge.cjs) takes these on the seeded topic, signed
+in as Bob, with the plain-text editor unless the case says rich text. Phones
+are 393×852 with touch at 2× pixels; the small phone is 320×568; desktop is
+1280×800. For *main*, it serves the live release's copies of the stylesheets and
+composer bundle. `capture-merge-main.json` and `capture-merge-merged.json` hold
+the measurements, in CSS pixels.
+
+| Case | Menu | main, live `2cdc48d7dc9cdcec`: size, content | Merged: size, content | Captures |
+|---|---|---|---|---|
+| Phone reply, keyboard up, dark | Format | 377×288, 488px: scrolls | 377×326, fits | [main](merge-main-phone-keyboard-dark-format.png) · [merged](merge-merged-phone-keyboard-dark-format.png) |
+| Phone reply, keyboard up, dark | Insert | 377×280, fits | 377×293, fits | [main](merge-main-phone-keyboard-dark-insert.png) · [merged](merge-merged-phone-keyboard-dark-insert.png) |
+| Phone expanded reply, dark | Format | 208×288 above its button, top 131px off screen; scrolls | 377×326 below its button, fits | [main](merge-main-phone-writing-view-dark-format.png) · [merged](merge-merged-phone-writing-view-dark-format.png) |
+| Phone New topic, dark | Format | 208×288, 488px: scrolls | 377×326, fits | [main](merge-main-phone-new-topic-dark-format.png) · [merged](merge-merged-phone-new-topic-dark-format.png) |
+| Desktop reply, light | Format | 208×288, 488px: scrolls | 305×242, fits | [main](merge-main-desktop-reply-light-format.png) · [merged](merge-merged-desktop-reply-light-format.png) |
+| Desktop New topic, light | Format | 208×288 below, 488px: scrolls | 305×242 below, fits | [main](merge-main-desktop-new-topic-light-format.png) · [merged](merge-merged-desktop-new-topic-light-format.png) |
+| Desktop New topic, light | Insert | 208×288 below, 300px: scrolls | 285×221 below, fits | [main](merge-main-desktop-new-topic-light-insert.png) · [merged](merge-merged-desktop-new-topic-light-insert.png) |
+| Phone reply, Bold and Bullet list applied, dark | Format | 208×288, 488px: scrolls; Italic also on | 377×326, fits; Italic off | [main](merge-main-phone-pressed-dark-format.png) · [merged](merge-merged-phone-pressed-dark-format.png) |
+| 320×568 reply, rich text, draft saved, dark | Format | 208×256, 576px: scrolls | 304×295, 412px: scrolls | [main](merge-main-small-rich-dark-format.png) · [merged](merge-merged-small-rich-dark-format.png) |
+| Phone post edit, rich text, dark | Format | 208×288, 532px: scrolls | 377×370, fits | [main](merge-main-phone-edit-rich-dark-format.png) · [merged](merge-merged-phone-edit-rich-dark-format.png) |
+
+On main, items are text only, in 40px rows with a hairline between them. In
+the desktop Insert menu, *Reference a board, topic or tag* wraps to a 61px
+row. Source in the Format menu is set at 14px medium, with its label 5px off
+the other labels' edge. Discard is an 82px link at the end of its row. Merged,
+every item has its icon and a one-line label, in 44px rows on phones and 32px
+rows on desktop. Source and Discard are full rows in the rows' 16px type, with
+labels on the same edge as Bold's. At 320×568, Format still scrolls: its 14
+rows need 412px, and the room above its button is 295px, more than the room
+below.
+
 ## Not covered
 
 - **Other engines and real devices.** Only Chromium was available. Safari on
@@ -262,6 +457,9 @@ read as on, and Italic does not.
   field lands on the action bar, which overlaps it, on both builds, so
   `capture.cjs` has no 320×568 case. The 320×568 cases in the regression specs
   pass. This was not investigated further.
+- **A phone replay on main.** The phone failures of the merged candidate that
+  passed alone were not replayed in the full run's order on main's checkout.
+  Five of them show the posting rate limit's HTTP 429 page.
 
 ## Files
 
@@ -269,6 +467,11 @@ read as on, and Italic does not.
   `capture-before.json` and `capture-after.json`.
 - [`suggestion-probe.patch`](suggestion-probe.patch): the event log used on the
   suggestion test.
+- [`capture-merge.cjs`](capture-merge.cjs), the `merge-main-*.png` and
+  `merge-merged-*.png` captures, `capture-merge-main.json` and
+  `capture-merge-merged.json`.
+- [`journey-320-scratch.patch`](journey-320-scratch.patch): the scratch copy of
+  the 320px journey.
 - `logs/`: the runs above, with terminal colours removed and this machine's
   scratch directory written as `<scratch>`. Their *Error Context* paths point
   to Playwright artifacts that were not kept.

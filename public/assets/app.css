@@ -18470,6 +18470,8 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
     background: var(--surface-raised); box-shadow: var(--shadow-lg);
 }
 .composer-tool-panel--grid:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-1); }
+/* Without room above and with more below, composer.js opens it downward. */
+.composer-tool-panel[data-opens-below]:not([hidden]) { inset-block: calc(100% + var(--space-1)) auto; }
 /* Items read like the post and account menus: a muted Fluent icon, then the
    label, from the start edge. A format active at the caret takes the selected
    wash and weight; the formatting-row setting shows its check instead. */
@@ -18501,6 +18503,11 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
         inset-block: auto calc(var(--composer-tool-panel-bottom, calc(var(--keyboard-inset) + 48px)) + var(--space-1));
         inline-size: min(24rem, calc(100% - 2 * var(--space-2))); min-inline-size: 0;
     }
+    .composer-tool-panel[data-opens-below]:not([hidden]) { inset-block: calc(var(--composer-tool-panel-top, 0px) + var(--space-1)) auto; }
+}
+/* On the narrowest phones the two columns give each label its trailing pad. */
+@media (max-width: 360px) {
+    .composer-tool-panel--grid .composer-tool-action { padding-inline-end: var(--space-1); }
 }
 .composer-link-dialog { inline-size: min(26rem, calc(100% - 2rem)); max-block-size: var(--visual-viewport-height, 90dvh); overflow: auto; }
 .composer-link-dialog::backdrop { background: var(--scrim); }
@@ -18617,6 +18624,9 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
         position: fixed; inset-inline: var(--space-2) auto;
         inset-block: auto calc(var(--composer-tool-panel-bottom, calc(var(--keyboard-inset) + 48px)) + var(--space-1));
         inline-size: min(24rem, calc(100% - 2 * var(--space-2))); min-inline-size: 0;
+    }
+    html[data-compact-writing] #reply .composer-tool-panel[data-opens-below]:not([hidden]) {
+        inset-block: calc(var(--composer-tool-panel-top, 0px) + var(--space-1)) auto;
     }
 }
 

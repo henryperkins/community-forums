@@ -79,6 +79,22 @@ final class Str
         return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
     }
 
+    /** A short contribution in the writer's context panel, attributed to this post's author. */
+    public static function discussionExcerpt(string $html): string
+    {
+        if (str_contains($html, '<blockquote') || str_contains($html, 'class="spoiler"')) {
+            $doc = new \DOMDocument();
+            if (!$doc->loadHTML('<?xml encoding="UTF-8"><div>' . $html . '</div>', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+                return '';
+            }
+            foreach ((new \DOMXPath($doc))->query('//blockquote | //span[@class="spoiler"]') as $node) {
+                $node->parentNode?->replaceChild($doc->createTextNode($node->nodeName === 'blockquote' ? ' ' : '[Spoiler]'), $node);
+            }
+            $html = (string) $doc->saveHTML();
+        }
+        return self::snippet(self::plainText($html), 160);
+    }
+
     /** Plain-text snippet (no markdown/html) capped at $length chars. */
     public static function snippet(string $text, int $length = 140): string
     {

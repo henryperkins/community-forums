@@ -1061,3 +1061,447 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
         border: 1px solid LinkText; background: Canvas; color: LinkText;
     }
 }
+
+/* Discussion writers. The native form is the baseline; enhanced layouts move
+   the same controls between the tool row, byline and phone header. */
+.writing-form {
+    --writing-height: 10.35rem;
+    --writing-pad: var(--space-4);
+    min-inline-size: 0;
+    color: var(--text-strong);
+}
+.writing-form[data-writing-layout="page"] { --writing-height: 15.2rem; --writing-pad: var(--space-5); }
+.writing-form.compose-topic-form { --writing-height: 11.6rem; }
+.writing-body-label, .writing-rest-avatar, .writing-rest-mark { display: none; }
+.thread-dock:has(.writing-form) { background: var(--surface-page); }
+.writing-form[data-writing-layout="inline"]:not([data-composer-format-row="open"]) .composer-toolbar,
+.writing-form[data-writing-layout="inline"]:not([data-composer-format-row="open"]) .composer-format-slot:not(:has([data-composer-minimize]:not([hidden]))) { display: none; }
+.writing-context-line, .writing-recent, .writing-header-submit:empty, .writing-edit-back, .writing-edit-topic, .writing-edit-author,
+.writing-form .writing-reference, .writing-form .writing-inline-label, .writing-reference-topic { display: none; }
+.writing-form .composer-box {
+    margin: 0; padding: 0; min-inline-size: 0; overflow: visible;
+    border: 1px solid var(--field-rule); border-radius: var(--radius-lg);
+    background: var(--surface-raised); box-shadow: none;
+}
+.writing-form .composer-box:focus-within { outline: 0; box-shadow: none; border-color: var(--field-rule); }
+.writing-form[data-writing-layout="inline"] .composer-box:has(.composer-input-wrap :focus) {
+    outline: 2px solid var(--focus-ring); outline-offset: 2px;
+}
+.writing-form[data-writing-layout="page"] .composer-input-wrap:focus-within {
+    outline: 2px solid var(--focus-ring); outline-offset: -2px;
+}
+.writing-form .composer-input-wrap { min-inline-size: 0; }
+.writing-form :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) {
+    display: block; inline-size: 100%; max-inline-size: none; min-block-size: var(--writing-height);
+    block-size: auto; max-block-size: min(55dvh, 28rem); overflow-y: auto; margin: 0;
+    padding: var(--space-4) var(--writing-pad); color: var(--text-strong);
+    font: var(--weight-regular) max(var(--text-prose), var(--text-field-min))/1.42 var(--font-prose);
+}
+.writing-form .composer-input.is-wysiwyg-source-hidden { display: none; }
+.writing-form .ProseMirror p { margin: 0 0 .6em; }
+.writing-form .ProseMirror blockquote {
+    margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-3);
+    border-inline-start: 3px solid var(--field-rule); background: var(--surface-soft);
+    color: var(--text-body); font-size: max(var(--text-floor), .94em);
+}
+.writing-form .ProseMirror blockquote p { margin: 0; }
+.writing-form[data-writing-layout="page"] .ProseMirror blockquote { max-inline-size: 62ch; }
+.writing-form .ProseMirror blockquote p + p { margin-block-start: var(--space-1); }
+.writing-form .ProseMirror blockquote p:first-child a[href*="/posts/"] { color: var(--accent); font: var(--weight-medium) var(--text-meta)/1.4 var(--font-ui); }
+.writing-form :is(.composer-toolbar, .composer-format-slot, .composer-actions-bar, .composer-actions-start, .composer-actions-end,
+    [data-composer-actions-start-slot], [data-composer-actions-end-slot], .writing-modes, .composer-meta-row, .writing-status) {
+    display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; margin: 0;
+}
+.writing-form .composer-format-slot { position: relative; flex-wrap: wrap; padding: 0 var(--space-2); }
+.writing-form .composer-toolbar { order: 0; flex: 0 1 auto; flex-wrap: wrap; padding: 0; border: 0; }
+.writing-form .composer-format-aside { margin-inline-start: auto; }
+.writing-form .composer-toolbar-sep, .writing-form [hidden] { display: none; }
+.writing-form .composer-toolbar:not([hidden]) { background: transparent; }
+.writing-form .composer-toolbar-action:not(.is-essential) { display: none; }
+.writing-form[data-composer-format-row="open"] .composer-toolbar-action { display: inline-flex; }
+.writing-form .composer-actions-bar {
+    justify-content: flex-start; flex-wrap: wrap; padding: var(--space-1) var(--space-2);
+    border-block-start: 1px solid var(--border-hair); background: var(--surface-soft); border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.writing-form .composer-actions-start, .writing-form .composer-actions-end {
+    flex: 0 1 auto; flex-wrap: wrap; overflow: visible; margin: 0;
+}
+.writing-form .composer-actions-end { flex: 1 1 auto; }
+.writing-form .composer-actions-end > .composer-send { margin-inline-start: auto; }
+.writing-form :is(.composer-tool-toggle, .composer-preview-toggle, .writing-write, .wysiwyg-source-toggle, .composer-toolbar-action) {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+    min-inline-size: 2.25rem; min-block-size: var(--control-min-size); padding: 0 var(--space-2); margin: 0;
+    border: 0; border-radius: var(--radius-sm); background: transparent; box-shadow: none;
+    color: var(--text-strong); font: var(--weight-medium) var(--text-meta)/1.25 var(--font-ui); cursor: pointer;
+}
+.writing-form :is(.composer-tool-toggle, .composer-preview-toggle, .writing-write, .wysiwyg-source-toggle, .composer-toolbar-action):is(:hover, [aria-expanded="true"], [aria-pressed="true"]) {
+    color: var(--accent); background: var(--brand-subtle);
+}
+.writing-form .composer-tool-panel { min-inline-size: min(13rem, 85vw); border-radius: var(--radius-md); }
+/* The menu items keep the shared icon rows (app.css), in the writer's own type
+   even inside a post's actions. Where the action row is too narrow, composer.js
+   moves Source and Discard into the Format menu: each takes a full row after the
+   formatting-row setting, its label on the labels' edge. */
+.writing-form .composer-tool-action { font-size: inherit; }
+.writing-form .composer-tool-panel > :is([data-composer-mode-slot], .composer-discard-slot) { grid-column: 1 / -1; justify-self: stretch; margin: 0; }
+.writing-form .composer-tool-panel > [data-composer-mode-slot]:empty { display: none; }
+.writing-form .composer-tool-panel :is(.wysiwyg-source-toggle, .composer-discard) {
+    display: flex; align-items: center; justify-content: start; inline-size: 100%; min-block-size: 2rem;
+    padding: var(--space-1) var(--space-2) var(--space-1) calc(2 * var(--space-2) + var(--icon-size));
+    border-radius: var(--radius-sm); background: transparent; color: var(--text-body);
+    font: inherit; line-height: 1.35; text-align: start; text-decoration: none;
+}
+.writing-form .composer-tool-panel :is(.wysiwyg-source-toggle, .composer-discard):is(:hover, :focus-visible) { background: var(--surface-sunken); color: var(--text-strong); }
+.writing-form .writing-modes {
+    gap: var(--space-1); padding-inline: var(--space-3); background: var(--surface-soft);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-block-end: 1px solid var(--border-hair);
+}
+.writing-form .writing-modes[hidden] { display: none; }
+.writing-form [data-writing-source] { margin-inline-start: auto; }
+.writing-form:not([data-writing-preview-open]) .writing-write,
+.writing-form[data-writing-preview-open] [data-writing-preview] button {
+    border-radius: 0; box-shadow: inset 0 -3px var(--accent); color: var(--accent);
+}
+.writing-form .composer-send {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    width: auto; height: auto; min-inline-size: var(--control-min-size); min-block-size: var(--control-min-size);
+    margin: 0; padding-inline: var(--space-4); border: 0; border-radius: var(--radius-md);
+    color: var(--accent-contrast); background: var(--accent); font: var(--weight-bold) var(--text-meta)/1.2 var(--font-ui);
+}
+.writing-form .composer-send-word { position: static; width: auto; height: auto; margin: 0; clip: auto; overflow: visible; }
+.writing-form .composer-send-mark { display: inline-flex; order: -1; }
+.writing-form .composer-meta-row, .writing-form .writing-status {
+    flex-wrap: wrap; min-block-size: 0; padding: var(--space-1) 0;
+    gap: 0 var(--space-3); color: var(--text-muted); font: var(--weight-regular) var(--text-meta)/1.4 var(--font-meta);
+}
+.writing-form .composer-meta-row > :empty, .writing-form .composer-meta-count:not(:has(.near,.over)):has(.composer-counter:empty),
+.writing-form .composer-meta-row > .composer-upload-hint { display: none; }
+.writing-form .composer-meta-row > .composer-send-cue { margin-inline-start: auto; }
+.writing-form [data-writing-footer-submit] { margin-inline-start: auto; }
+.writing-form .composer-send-cue:not([hidden]) ~ [data-writing-footer-submit] { margin-inline-start: 0; }
+.writing-form .writing-status { padding: var(--space-2) var(--space-3); background: var(--surface-soft); border-top: 1px solid var(--border-hair); }
+.writing-status { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.writing-form .writing-status:not(:has(> :not([hidden]))) { display: none; }
+.writing-form [data-composer-draft-slot] { order: 0; }
+.writing-save-check { display: none; }
+[data-draft-confirmed] > .writing-save-check { display: inline-block; color: var(--success); vertical-align: text-bottom; margin-inline-end: var(--space-1); }
+.writing-status [data-composer-mode-slot], .composer-meta-row > [data-composer-mode-slot] { margin-inline-start: auto; order: 1; }
+.writing-status .wysiwyg-source-toggle, .composer-meta-row .wysiwyg-source-toggle { color: var(--text-muted); font-weight: var(--weight-regular); }
+.writing-form .composer-discard-slot { margin-inline-start: auto; }
+.writing-form .composer-meta-row > [data-composer-draft-slot] { order: -1; }
+.writing-form [data-writing-footer-identity] { order: -2; }
+.writing-form .composer-discard { min-block-size: 2rem; font: inherit; }
+.writing-identity { position: relative; min-inline-size: 0; max-inline-size: 100%; }
+.writing-identity summary, .writing-reference summary, .writing-edit-view summary { list-style: none; cursor: pointer; }
+.writing-form summary::-webkit-details-marker { display: none; }
+.writing-identity summary, span.writing-identity { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: var(--control-min-size); }
+.writing-form .composer-identity { display: inline-flex; align-items: center; gap: var(--space-1); max-width: none; min-width: 0; color: var(--text-muted); }
+.writing-form .composer-identity strong, .writing-form .composer-identity-masked { color: var(--text-strong); font-weight: var(--weight-semibold); }
+.writing-form .composer-identity .monogram, .writing-excerpt .monogram { inline-size: 1.55rem; block-size: 1.55rem; flex: none; }
+.writing-identity-panel, .writing-reference[open] .writing-reference-body {
+    padding: var(--space-3); border: 1px solid var(--field-rule); border-radius: var(--radius-md);
+    background: var(--surface-raised); color: var(--text-body);
+}
+.writing-identity-panel { position: absolute; z-index: calc(var(--z-chrome) + 2); inset-block-end: 100%; inset-inline-start: 0; inline-size: min(18rem, 85vw); box-shadow: var(--shadow-lg); }
+.writing-identity-panel .composer-anonymous-chip { margin-block: var(--space-2); display: flex; width: fit-content; }
+.writing-identity-panel .composer-anonymous-chip label { display: inline-flex; align-items: center; gap: var(--space-2); }
+.writing-identity-panel .composer-anonymous-disclosure { display: block; font-size: var(--text-meta); }
+.writing-named-only { display: none; }
+.compose-topic-form:not([data-compose-fixed-board]):not(:has(option:checked[data-board-anonymous="1"])) .writing-named-only { display: block; }
+.writing-form .compose-details-section { margin: 0; }
+.writing-quote-toggle:not([hidden]) {
+    display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: 0 var(--space-2);
+    background: none; color: var(--accent); border: 0; font: var(--weight-medium) var(--text-meta)/1.25 var(--font-ui); cursor: pointer;
+}
+.writing-form[data-writing-fold-quote] .ProseMirror > blockquote:first-child { display: none; }
+.writing-page-heading h1, .reply-expand-heading { margin: 0; color: var(--text-strong); font: var(--weight-bold) var(--text-display-lg)/1.25 var(--font-display); }
+.writing-page-heading .compose-back-link, .reply-expand-bar { font: var(--weight-medium) var(--text-meta)/1.4 var(--font-ui); text-decoration: none; }
+.reply-stage-inline-label > span:first-of-type { font-size: var(--text-thread); }
+.reply-expand-bar { padding-inline: 0; }
+.reply-expand-bar .reply-stage-topic { display: none; }
+.reply-expand-context { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-meta); }
+.writing-excerpt { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-1) var(--space-2); padding-block: var(--space-3); border-block-start: 1px solid var(--border-hair); }
+.writing-excerpt strong { font-size: var(--text-meta); }
+.writing-excerpt p { grid-column: 1 / -1; margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.writing-reference-body button { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--control-min-size); }
+.writing-fixed-board { margin: var(--space-1) 0 var(--space-4); }
+.writing-form .compose-title-field { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); }
+.writing-form .compose-title-input { min-height: 44px; padding: var(--space-2) var(--space-3); font-weight: var(--weight-semibold); }
+.writing-form .compose-details-summary::before { display: none; }
+.writing-form .compose-details-summary { justify-content: space-between; gap: var(--space-1); }
+.writing-form .compose-details-summary .icon { flex: none; }
+.writing-form .composer-tags { min-width: 0; }
+.writing-form .writing-edit-open, .writing-edit-view[open] .writing-edit-back { display: inline-flex; align-items: center; gap: var(--space-1); }
+.writing-form .writing-edit-view[open] .writing-edit-open { display: none; }
+.post-edit[data-post-edit-disclosure]:has(.writing-edit-view[open]) {
+    position: fixed; z-index: calc(var(--z-chrome) + 4); inset: var(--visual-viewport-top, 0px) 0 auto;
+    height: var(--visual-viewport-height, 100dvh); overflow: auto; overscroll-behavior: contain;
+    margin: 0; padding: var(--space-5) max(var(--space-4), calc((100% - 52rem) / 2)); background: var(--surface-page); text-align: start;
+}
+.post-edit:has(.writing-edit-view[open]) > summary { display: none; }
+.post-edit-head:has(.writing-edit-view[open]) { display: grid; gap: var(--space-2); }
+.post-edit-head:has(.writing-edit-view[open]) .writing-edit-view { order: -1; justify-self: start; margin: 0; }
+.post-edit-head:has(.writing-edit-view[open]) .post-edit-title { font-size: var(--text-display-lg); }
+.writing-edit-view[open] ~ .writing-edit-topic, .writing-edit-view[open] ~ .writing-edit-author { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-muted); }
+.writing-edit-view[open] ~ .writing-edit-author { color: var(--text-strong); font-weight: var(--weight-semibold); }
+.writing-edit-author .monogram { width: 1.55rem; height: 1.55rem; }
+.writing-form[data-edit-dirty] .post-edit-lifetime strong { display: block; }
+.post-edit-head .writing-edit-view { order: 1; margin-inline-start: auto; color: var(--accent); }
+.writing-form .post-edit-lifetime { margin: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--surface-review); color: var(--on-review); border: 1px solid var(--warning); border-radius: var(--radius-md); }
+.writing-form[data-edit-post-id] .post-edit-lifetime { font: var(--weight-regular) var(--text-meta)/1.4 var(--font-ui); }
+.post-edit-lifetime strong { display: none; }
+.post-edit-conflict { padding: 0; background: var(--surface-raised); border: none; }
+.writing-review-heading { margin-block-end: var(--space-4); }
+.writing-review-heading a, .writing-review-heading p { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-meta); }
+.writing-review-heading h2 { margin: var(--space-2) 0; font: var(--weight-bold) var(--text-display-lg)/1.25 var(--font-display); }
+.writing-review-heading p { margin: 0; color: var(--text-muted); }
+.post-edit-conflict-banner { padding: var(--space-3) var(--space-4); border: 1px solid var(--warning); border-radius: var(--radius-md); background: var(--surface-review); color: var(--on-review); }
+.post-edit-conflict-banner :is(h3,p) { margin: 0; }
+.post-edit-conflict-grid { margin-block: var(--space-3); }
+.post-edit-conflict-card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.post-edit-conflict-card-head { display: grid; gap: var(--space-1); font-size: var(--text-meta); }
+.post-edit-conflict-card .post-edit-conflict-body, .post-edit-conflict-card .post-edit-conflict-pre { margin-block: var(--space-3); }
+.post-edit-conflict-pre { color: var(--text-body); font: inherit; }
+.writing-form :is(.composer-preview, .composer-draft-sync, .composer-upload-card) { overflow-wrap: anywhere; }
+.writing-form :focus-visible, .writing-edit-view summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+@media (min-width: 861px) {
+    .thread-study:has(.writing-form) { --measure: 50.25rem; }
+    body[data-route="compose"] .forum-subheader { display: none; }
+    body:has(.compose-surface.is-fixed-board) .app-shell { grid-template-columns: minmax(0, 1fr); }
+    body:has(.compose-surface.is-fixed-board) .app-shell > .board-rail { display: none; }
+    body:has(.compose-surface.is-fixed-board) .main { grid-column: 1 / -1; }
+    body:has(.compose-surface.is-fixed-board, .reply-expand-disclosure[open]) [data-panel-form="rail"] { display: none; }
+    .compose-surface, .has-js .reply-composer-stage:has(.reply-expand-disclosure[open]) {
+        --writing-gutter: max(var(--space-5), calc((100% - 71.25rem) / 2));
+        inline-size: 100%; max-inline-size: none; padding: var(--space-4) var(--writing-gutter) var(--space-5);
+    }
+    .compose-surface .compose-column { max-width: none; }
+    .writing-page-heading { margin-block-end: var(--space-4); }
+    .writing-page-heading h1 { margin-block-start: var(--space-2); }
+    .writing-form[data-writing-layout="page"] .composer-actions-bar:not(:has(.composer-cancel:not([hidden]))) { display: none; }
+    .writing-form[data-writing-layout="page"] .composer-format-slot { min-block-size: 44px; border-block-end: 1px solid var(--border-hair); }
+    .writing-form[data-writing-layout="page"] .composer-format-aside { display: none; }
+    .writing-form[data-writing-layout="page"] :is(.composer-tool-panel, .composer-format-overflow) { inset-block: 100% auto; }
+    .writing-form[data-writing-layout="page"] .composer-meta-row { padding-block: var(--space-3); }
+    .compose-surface .compose-topic-form, .reply-expand-disclosure[open] + .writing-form {
+        position: relative; width: 73%; max-width: none; margin: 0;
+    }
+    .writing-form .compose-details-section, .writing-form[data-writing-layout="page"] .writing-reference {
+        display: block; position: absolute; left: calc(100% + var(--space-5)); top: 0;
+        width: calc(37% - var(--space-5)); padding: 0 0 0 var(--space-4);
+        border: 0; border-inline-start: 1px solid var(--border-hair); border-radius: 0; background: transparent;
+    }
+    .writing-form .compose-details-dest, .writing-form .compose-details-summary .icon { display: none; }
+    .writing-form .compose-details-summary, .writing-reference summary { min-height: auto; padding: 0; font: var(--weight-bold) var(--text-thread)/1.4 var(--font-ui); }
+    .writing-reference summary .icon { display: none; }
+    .writing-reference[open] .writing-reference-body { padding: 0; margin-block-start: var(--space-2); border: 0; }
+    .reply-expand-disclosure[open] + .writing-form .writing-context-line { display: contents; }
+    .reply-expand-disclosure[open] .reply-expand-head { padding: var(--space-2) 0 var(--space-4); }
+    .has-js .reply-composer-stage:has(.reply-expand-disclosure[open]) {
+        inset-block-start: var(--topbar-h); block-size: calc(100dvh - var(--topbar-h));
+    }
+}
+@media (max-width: 860px) {
+    body[data-route="compose"] :is(.forum-bar, .forum-subheader) { display: none; }
+    body[data-route="compose"] .app-shell, body[data-route="compose"] .main { margin: 0; padding: 0; min-block-size: 0; }
+    .compose-surface { position: relative; inline-size: 100%; max-inline-size: none; padding: 0 var(--space-3) var(--space-3); }
+    .compose-column { max-inline-size: none; }
+    .writing-page-heading, .reply-expand-disclosure[open] .reply-expand-bar, .post-edit-head:has(.writing-edit-view[open]) {
+        min-height: 50px; padding-inline-end: 7.5rem; border-block-end: 1px solid var(--border-hair); background: var(--surface-soft);
+    }
+    .writing-page-heading { display: flex; align-items: center; gap: var(--space-3); margin: 0 calc(-1 * var(--space-3)); padding-inline-start: var(--space-3); }
+    .writing-page-heading h1, .reply-expand-heading, .post-edit-title { font: var(--weight-bold) var(--text-size-body)/1.2 var(--font-ui); }
+    .writing-back-destination, .reply-expand-disclosure[open] .reply-expand-context { display: none; }
+    .writing-form .writing-header-submit:not(:empty) { position: absolute; z-index: 2; inset: var(--space-1) var(--space-2) auto auto; display: block; }
+    .writing-form .writing-header-submit .composer-send-mark { display: none; }
+    .writing-form[data-writing-layout="page"] .writing-context-line, .reply-composer.is-expanded .writing-context-line {
+        display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+        min-height: 44px; padding-inline: var(--space-1); position: relative;
+    }
+    .reply-composer:not(.is-expanded) .writing-context-line, .writing-form[data-edit-post-id] .writing-context-line { display: none; }
+    .writing-context-line .writing-inline-label { display: inline; }
+    .writing-form[data-writing-layout="page"] .writing-inline-label { display: none; }
+    .writing-form .writing-as { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .writing-context-line > [data-writing-phone-identity] { min-width: 0; max-width: 55%; margin-inline-start: auto; }
+    .writing-identity-panel { inset: auto auto 100% 0; }
+    [data-writing-phone-identity] .writing-identity-panel { inset: 100% 0 auto auto; }
+    .writing-identity-panel .composer-anonymous-chip { width: 100%; padding: 0; border-radius: var(--radius-md); }
+    .writing-identity-panel .composer-anonymous-chip label { width: 100%; min-block-size: 44px; padding-inline: var(--space-3); }
+    .writing-form .compose-details-section { padding: 0; border: 0; position: static; min-width: 0; }
+    .writing-form .compose-details-summary { flex-wrap: nowrap; min-block-size: 44px; font: var(--weight-medium) var(--text-meta)/1.25 var(--font-ui); }
+    .writing-form .compose-details-summary > span:first-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    .writing-form .compose-details-dest { color: var(--text-strong); }
+    .writing-context-line .compose-details-body, .writing-context-line .writing-reference[open] .writing-reference-body {
+        position: absolute; z-index: 4; inset: 100% 0 auto; padding: var(--space-3);
+        max-block-size: min(55dvh, calc(var(--visual-viewport-height, 100dvh) - 6rem)); overflow: auto;
+        border: 1px solid var(--field-rule); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-lg);
+    }
+    .writing-form .compose-title-field { margin-block: var(--space-1) var(--space-2); }
+    .compose-topic-form > .compose-title-field > .compose-title-label-row { margin: 0; padding: 0; line-height: 1.25; }
+    .writing-form .compose-title-input { font-weight: var(--weight-regular); }
+    .writing-form .composer-box { border-color: var(--field-rule); }
+    .writing-form { --writing-height: 7rem; --writing-pad: var(--space-3); }
+    .writing-form[data-writing-layout="page"] { --writing-height: clamp(10rem, 37dvh, 26rem); --writing-pad: var(--space-3); }
+    .writing-form :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { padding: var(--space-3); }
+    .writing-form .composer-actions-bar { flex-wrap: nowrap; padding: 0 var(--space-1); }
+    .writing-form :is(.composer-actions-start, .composer-actions-end, .composer-toolbar) { flex-wrap: nowrap; gap: 0; }
+    .writing-form .composer-actions-start { flex: 0 1 auto; }
+    .writing-form .composer-actions-end { justify-content: space-between; flex: 1 0 auto; }
+    .writing-form .composer-actions-end [data-composer-actions-end-slot] { margin: 0; }
+    .writing-form .composer-actions-start > [data-composer-actions-start-slot] { flex-wrap: nowrap; gap: 0; }
+    .writing-form :is(.composer-preview-toggle, .composer-tool-toggle, .composer-toolbar-action) { min-width: 44px; padding-inline: var(--space-1); min-height: 44px; }
+    .writing-form .composer-tool-panel :is(.wysiwyg-source-toggle, .composer-discard) { min-block-size: 44px; }
+    .writing-form .composer-toolbar-action:is([data-composer-action="list"], [data-composer-action="link"]) { display: none; }
+    .writing-form[data-composer-format-row="open"] .composer-toolbar {
+        max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain;
+    }
+    .writing-form[data-composer-format-row="open"] .composer-toolbar-action { display: inline-flex; flex: none; }
+    .reply-expand-disclosure[open] + .writing-form .writing-reference { display: block; position: static; min-width: 0; }
+    .writing-reference summary { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; font-size: var(--text-meta); }
+    .writing-reference-topic { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .writing-reference-title { display: none; }
+    .has-js .reply-composer-stage:has(.reply-expand-disclosure[open]) { padding: 0 var(--space-3) var(--space-1); }
+    .reply-expand-disclosure[open] { position: relative; }
+    .reply-expand-disclosure[open] .reply-expand-close-label { white-space: nowrap; gap: var(--space-1); }
+    .reply-expand-close-label .writing-back-destination { display: none; }
+    .reply-expand-disclosure[open] .reply-expand-head { display: block; position: absolute; left: 4.25rem; top: 50%; transform: translateY(-50%); padding: 0; pointer-events: none; }
+    .reply-expand-disclosure[open] .reply-expand-heading { font-size: var(--text-size-body); }
+    .compose-topic-form .writing-context-line { border-block-end: 1px solid var(--border-hair); }
+    .writing-form .composer-meta-row { gap: 0 var(--space-2); }
+    .writing-form .composer-send-cue { display: none; }
+    .writing-form .composer-send { padding-inline: var(--space-2); }
+    .writing-form .composer-box .composer-input-wrap:focus-within { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+    .writing-form[data-writing-layout="inline"] .composer-box:has(.composer-input-wrap :focus) { outline: 0; }
+    .writing-form[data-writing-layout="inline"] :is(.composer-input, .wysiwyg-composer .ProseMirror) {
+        font-size: max(var(--text-size-body), var(--text-field-min)); line-height: 1.4;
+    }
+    .writing-form .composer-minimize { min-block-size: 44px; }
+    .writing-form .writing-context-line .composer-minimize { order: -1; min-inline-size: 32px; }
+    .writing-form[data-writing-layout="page"] .composer-minimize { display: none; }
+    .writing-form .writing-body-label { display: block; margin: 0 0 var(--space-1); font: var(--weight-semibold) var(--text-meta)/1.2 var(--font-ui); }
+    .post-edit[data-post-edit-disclosure]:has(.writing-edit-view[open]) { padding: 0 var(--space-3) var(--space-3); }
+    .post-edit:has(.writing-edit-view[open]) > .writing-form { margin: 0; padding: 0; }
+    .post-edit-head:has(.writing-edit-view[open]) {
+        display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 var(--space-2);
+        margin: 0; padding: 0; border: 0; background: transparent; font-size: var(--text-meta);
+    }
+    .post-edit-head:has(.writing-edit-view[open]) .writing-edit-view { grid-area: 1 / 1; margin: 0; }
+    .post-edit-head:has(.writing-edit-view[open]) summary { display: flex; align-items: center; min-height: 48px; }
+    .post-edit-head:has(.writing-edit-view[open]) .post-edit-title { grid-area: 1 / 2 / 2 / 4; padding-inline-end: 6.5rem; font-size: var(--text-size-body); }
+    .writing-edit-view[open] ~ .writing-edit-topic { grid-area: 2 / 1 / 3 / 4; min-height: 44px; border-block: 1px solid var(--border-hair); }
+    .writing-edit-view[open] ~ .writing-edit-author { grid-area: 3 / 1 / 4 / 3; min-height: 44px; }
+    .writing-edit-view[open] ~ .post-edit-target { grid-area: 3 / 3; font-size: var(--text-meta); }
+    .writing-form .composer-emoji-dialog { max-height: min(24rem, max(12rem, calc(var(--visual-viewport-height, 100dvh) * .6))); }
+}
+@media (scripting: enabled) {
+    .reply-composer[data-composer-dock]:not(.is-expanded) .composer-box {
+        display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); min-height: 52px;
+    }
+    .reply-composer[data-composer-dock]:not(.is-expanded) :is(.composer-format-slot, .composer-actions-bar, .composer-meta-row, .writing-context-line) { display: none; }
+    .reply-composer[data-composer-dock]:not(.is-expanded) .composer-input-wrap { flex: 1; min-width: 0; }
+    .reply-composer[data-composer-dock]:not(.is-expanded) :is(.writing-rest-avatar, .writing-rest-mark) { display: inline-flex; align-items: center; flex: none; pointer-events: none; }
+    .writing-rest-avatar .monogram { width: 1.55rem; height: 1.55rem; }
+    .reply-composer:has([name="is_anonymous"]:enabled:checked) .writing-rest-avatar { visibility: hidden; }
+    .reply-composer[data-composer-dock]:not(.is-expanded) .writing-rest-mark { order: 1; }
+}
+@media (max-width: 860px) and (scripting: enabled) {
+    html[data-compact-writing] .reply-composer-stage:has(#reply.is-expanded) {
+        padding: 0 var(--space-2); overflow-y: auto; gap: 0;
+    }
+    html[data-compact-writing] .reply-stage-inline-label > span:first-of-type { display: none; }
+    html[data-compact-writing] .reply-expand-bar .reply-stage-topic { display: inline; color: var(--text-strong); font-size: var(--text-size-body); }
+    html[data-compact-writing] .reply-expand-bar { border-block-end: 1px solid var(--border-hair); min-block-size: 44px; }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded { flex: 1 1 0%; min-block-size: 0; gap: 0; max-block-size: none; padding: 0; }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-box {
+        flex: 1 1 auto; min-block-size: 5.5rem; padding: 0; overflow: visible; border: 0;
+    }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-input-wrap { display: flex; flex-direction: column; flex: 1 1 0%; min-block-size: 44px; overflow: visible; }
+    html[data-compact-writing] #reply.is-expanded .wysiwyg-composer:not([hidden]) { flex: 1; min-height: 0; }
+    html[data-compact-writing] #reply.is-expanded .milkdown { height: 100%; }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded :is(.composer-input, .ProseMirror) {
+        min-block-size: 0; block-size: 100%; max-block-size: none; field-sizing: fixed;
+        padding: var(--space-2) var(--space-3); overflow-y: auto;
+    }
+    html[data-compact-writing] #reply.is-expanded .composer-input-wrap { border: 1px solid var(--field-rule); border-radius: var(--radius-md); }
+    html[data-compact-writing] #reply.is-expanded .writing-quote-toggle { flex: none; }
+    html[data-compact-writing] #reply.is-expanded .writing-quote-toggle:not([hidden]) + .composer-input-mirror ~ .wysiwyg-composer .ProseMirror { padding-block-start: 0; }
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-actions-bar {
+        min-block-size: 44px; padding: 0; margin: 0; border: 0; background: var(--surface-raised);
+    }
+    html[data-compact-writing] #reply.is-expanded .composer-actions-start { flex: 0 1 auto; overflow: visible; }
+    html[data-compact-writing] #reply.is-expanded .composer-actions-end { flex: 1 0 auto; }
+    html[data-compact-writing] #reply.is-expanded .composer-identity { max-inline-size: 100%; }
+    html[data-compact-writing] #reply.is-expanded .composer-meta-row { max-block-size: none; overflow: visible; min-height: 0; }
+    html[data-compact-writing] #reply.is-expanded .composer-meta-row:not(:has(.wysiwyg-source-toggle, [data-composer-draft-slot]:not([hidden]), .near, .over)) { padding: 0; }
+    html[data-compact-writing] .reply-composer-stage:has([data-composer-suggesting]) #reply.is-expanded .composer-input-wrap { margin-block-end: var(--result-space); }
+    html[data-compact-writing] #reply.is-expanded .composer-suggestion-popover:not([hidden]) {
+        inset: auto var(--space-2) var(--writing-list-bottom, 3rem) var(--space-2); height: var(--result-space); max-height: var(--result-space);
+    }
+    html[data-compact-writing] .reply-composer-stage:has([data-composer-suggesting]) .writing-recent { display: none; }
+    html[data-compact-writing] #reply.is-expanded .writing-status { padding-block: 0; }
+    html[data-compact-writing] .writing-form .ProseMirror blockquote { margin-block-end: var(--space-2); }
+    html[data-keyboard-open] body[data-route="compose"] .compose-surface {
+        display: flex; flex-direction: column; block-size: var(--visual-viewport-height, 100dvh); padding-block-end: 0;
+        overflow-y: auto; overscroll-behavior: contain;
+    }
+    html[data-keyboard-open] :is(.compose-column, .compose-topic-form, .compose-topic-form .composer-box) {
+        display: flex; flex-direction: column; flex: 1 0 0%; min-block-size: min-content;
+    }
+    html[data-keyboard-open] .compose-topic-form .composer-input-wrap { flex: 1 0 44px; min-block-size: 44px; }
+    html[data-keyboard-open] .compose-topic-form :is(.wysiwyg-composer, .milkdown, textarea.composer-input, .ProseMirror) {
+        height: 100%; min-height: 44px; max-height: none; field-sizing: fixed;
+    }
+    html[data-keyboard-open] .compose-topic-form .composer-meta-row { padding: 0; }
+    html[data-keyboard-open] .compose-topic-form .writing-status { padding-block: 0; }
+    html[data-keyboard-open] .post-edit:has(.writing-edit-view[open]) :is(.composer-input, .wysiwyg-composer .ProseMirror) {
+        --writing-height: max(4rem, calc(var(--visual-viewport-height, 100dvh) - 18.75rem));
+        block-size: var(--writing-height); max-block-size: var(--writing-height); field-sizing: fixed;
+    }
+    html[data-keyboard-open] .post-edit:has(.writing-edit-view[open]) .post-edit-lifetime { margin: var(--space-2) 0; }
+    html[data-keyboard-open] .writing-page-heading { position: sticky; top: 0; z-index: 2; }
+    html[data-keyboard-open] .compose-topic-form [data-writing-header-submit] { position: fixed; top: calc(var(--visual-viewport-top, 0px) + var(--space-1)); z-index: 3; }
+}
+@media (min-width: 361px) and (max-width: 860px) {
+    html[data-keyboard-open] #reply[data-writing-layout="inline"] .writing-recent { display: block; height: 64px; overflow: hidden; }
+    .writing-recent .writing-excerpt { border-block: 0 1px solid var(--border-hair); padding: var(--space-2) 0; gap: 0 var(--space-2); }
+    .writing-recent .writing-excerpt .monogram { grid-row: 1 / 3; }
+    .writing-recent .writing-excerpt p { grid-column: 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-size: var(--text-meta); }
+}
+@media (max-width: 360px) {
+    .writing-form:not([data-composer-format-row="open"]) .composer-toolbar { display: none; }
+    .writing-form .composer-tool-toggle .icon, .writing-form .composer-preview-toggle .icon { width: .875rem; }
+    .writing-form[data-writing-layout="page"] :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { font-size: max(var(--text-size-body), var(--text-field-min)); line-height: 1.4; }
+    .writing-form .ProseMirror p { margin-block-end: var(--space-1); }
+    .writing-form .ProseMirror p:last-child { margin-block-end: 0; }
+    .writing-page-heading, .reply-expand-disclosure[open] .reply-expand-bar { min-height: 44px; }
+    .writing-form .writing-header-submit:not(:empty) { inset-block-start: 0; }
+    html[data-compact-writing] #reply.is-expanded :is(.writing-status, .composer-meta-row):has([data-composer-draft-slot]:not([hidden])) { padding-block: var(--space-1); }
+    html[data-keyboard-open] .compose-topic-form .writing-status:has([data-composer-draft-slot]:not([hidden])) { padding-block: var(--space-1); }
+    html[data-keyboard-open] .compose-topic-form [data-writing-header-submit] { top: var(--visual-viewport-top, 0px); }
+    html[data-keyboard-open] .compose-topic-form .compose-title-field {
+        grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2);
+        margin: var(--space-1) 0; padding: 0;
+    }
+    html[data-keyboard-open] .compose-topic-form:has(.composer-input-wrap :focus) .writing-body-label {
+        position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%);
+    }
+    html[data-keyboard-open] .compose-topic-form .composer-actions-bar { min-block-size: 44px; padding-block: 0; }
+}
+@media (max-width: 860px) and (max-height: 480px) {
+    html[data-compact-writing] .thread-dock .reply-composer-stage:has(#reply.is-expanded[data-composer-suggesting]) {
+        inset-block: var(--visual-viewport-top, 0px) auto; block-size: var(--visual-viewport-height, 100dvh); z-index: calc(var(--z-chrome) + 2);
+    }
+}
+@media (max-width: 300px) {
+    .writing-form .composer-actions-bar, .writing-form .composer-actions-end, .writing-form [data-composer-actions-start-slot] { flex-wrap: wrap; }
+    .writing-form .composer-tool-toggle .icon, .writing-form .composer-preview-toggle .icon, .writing-form .composer-send-mark { display: none; }
+}
+@media (forced-colors: active) {
+    .writing-form .composer-box, .writing-form .composer-send { border: 1px solid ButtonText; }
+    .writing-form :focus-visible, .writing-form .composer-box:focus-within { outline-color: Highlight; }
+}
+@media (max-width: 860px) and (scripting: none) {
+    body[data-route="compose"] .app-shell > .board-rail { display: none; }
+    .writing-form .composer-actions-bar, .writing-form .composer-actions-start { flex-wrap: wrap; }
+}

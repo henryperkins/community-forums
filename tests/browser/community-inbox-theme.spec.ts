@@ -1,4 +1,4 @@
-import { chooseInsert } from './composer-discussion-helpers';
+import { chooseInsert, openPostingIdentity } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -538,23 +538,29 @@ test('canonical mobile composer keeps formatting and anonymous controls containe
   await editor.focus();
   await expect(composer).toHaveClass(/\bis-expanded\b/);
 
-  const toolbar = composer.locator('.composer-toolbar');
-  await expect(toolbar).toBeVisible();
-  const toolbarLayout = await toolbar.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { flexWrap: style.flexWrap, overflowX: style.overflowX, right: element.getBoundingClientRect().right };
+  const format = composer.getByRole('button', { name: 'Format', exact: true });
+  await format.tap();
+  const menu = composer.getByRole('group', { name: 'Format', exact: true });
+  await expect(menu).toBeVisible();
+  for (const action of ['bold', 'list']) {
+    await menu.locator(`[data-composer-tool="${action}"]`).tap({ trial: true });
+  }
+  const menuWithinViewport = await menu.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= document.documentElement.clientWidth + 1;
   });
-  expect(toolbarLayout.flexWrap).toBe('nowrap');
-  expect(toolbarLayout.overflowX).toBe('hidden');
-  await expect(toolbar.getByRole('button', { name: 'More formatting' })).toBeVisible();
+  expect(menuWithinViewport).toBe(true);
+  await format.tap();
+  await expect(menu).toBeHidden();
 
+  await openPostingIdentity(composer);
   const anonymous = composer.locator('.composer-anonymous-chip');
   const disclosure = composer.locator('.composer-anonymous-disclosure');
   await expect(anonymous).toBeVisible();
   await expect(disclosure).toBeVisible();
   const containment = await composer.evaluate((element) => {
     const composerRect = element.getBoundingClientRect();
-    const toolbarRect = element.querySelector('.composer-toolbar')!.getBoundingClientRect();
+    const toolbarRect = element.querySelector('.composer-actions-bar')!.getBoundingClientRect();
     const anonymousRect = element.querySelector('.composer-anonymous-chip')!.getBoundingClientRect();
     return {
       toolbarContained: toolbarRect.right <= composerRect.right + 1,
@@ -579,6 +585,7 @@ test('the Inbox reading pane reply box keeps its identity, Anonymous choice and 
   await page.route('**/api/drafts/*', route => route.request().method() === 'POST' ? route.abort() : route.continue());
   await editor.fill(`Pane draft ${Date.now()}`);
   await expect(form.locator('[data-composer-draft-slot]')).toContainText('Saved on this device', { timeout: 5000 });
+  await openPostingIdentity(form);
   await expect(form.locator('.composer-anonymous-disclosure')).toBeVisible();
 
   const geometry = await form.locator('.composer-anonymous-chip').evaluate(el => ({
@@ -658,6 +665,7 @@ test('the no-JavaScript 390px journey keeps disclosure and submits the server re
     await topic.click();
     await expect(page).toHaveURL(new RegExp(`${href!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
     await expect(page.locator('.thread-dock #reply textarea[name="body"]')).toBeVisible();
+    await openPostingIdentity(page.locator('#reply'));
     const disclosure = page.locator('#reply .composer-anonymous-disclosure');
     const anonymous = page.getByRole('checkbox', { name: 'Anonymous' });
     await expect(disclosure).toBeVisible();

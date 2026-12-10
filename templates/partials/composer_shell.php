@@ -67,7 +67,11 @@ $shellHiddenFields = is_array($hidden_fields ?? null) ? $hidden_fields : [];
 $shellFormAttrs = is_array($form_attrs ?? null) ? $form_attrs : [];
 
 $shellNativeMaxlength = $shellContext === 'dm' || ($shellContext === 'edit' && !isset($shellFormAttrs['data-edit-post-id']));
+$discussionWriter = in_array($shellContext, ['reply', 'new_thread'], true) || isset($shellFormAttrs['data-edit-post-id']);
 $shellClasses = 'composer composer-shell';
+if ($discussionWriter) {
+    $shellClasses .= ' writing-form';
+}
 if ($shellFormClass !== '') {
     $shellClasses .= ' ' . $shellFormClass;
 }
@@ -97,9 +101,31 @@ $shellDescribedBy = array_values(array_filter([
     <?php foreach ($shellHiddenFields as $hiddenName => $hiddenValue): ?>
         <input type="hidden" name="<?= $e((string) $hiddenName) ?>" value="<?= $e((string) $hiddenValue) ?>">
     <?php endforeach; ?>
-    <?php if ($shellWrapperSlot !== null): ?><?php $shellWrapperSlot(); ?><?php endif; ?>
+    <?php if ($shellWrapperSlot !== null && $shellContext !== 'new_thread'): ?><?php $shellWrapperSlot(); ?><?php endif; ?>
+    <?php if ($discussionWriter): ?>
+        <div class="writing-context-line">
+            <?php if ($shellThreadComposer): ?><strong class="writing-inline-label">Your reply</strong><?php endif; ?>
+            <?php if (($writing_context_slot ?? null) instanceof \Closure): ?><?php $writing_context_slot(); ?><?php endif; ?>
+            <span data-writing-phone-identity></span>
+        </div>
+        <span class="writing-header-submit" data-writing-header-submit></span>
+    <?php endif; ?>
+    <?php if ($shellWrapperSlot !== null && $shellContext === 'new_thread'): ?><?php $shellWrapperSlot(); ?><?php endif; ?>
+    <?php if ($shellContext === 'new_thread'): ?><label class="writing-body-label" for="<?= $e($shellBodyId) ?>">Body</label><?php endif; ?>
     <div class="composer-box" data-composer-avatars="<?= $shellShowAvatars ? '1' : '0' ?>">
+        <?php if ($shellThreadComposer): ?>
+            <?php if ($shellShowAvatars && $shellIdentity !== null): ?>
+                <span class="writing-rest-avatar" aria-hidden="true"><?= $this->partial('partials/monogram', ['name' => $shellIdentity['display_name'], 'username' => $shellIdentity['username'], 'avatar_path' => $shellIdentity['avatar_path'] ?? null]) ?></span>
+            <?php endif; ?>
+            <span class="writing-rest-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'reply']) ?></span>
+        <?php endif; ?>
         <?php if ($shellHeaderSlot !== null): ?><div class="composer-header"><?php $shellHeaderSlot(); ?></div><?php endif; ?>
+        <?php if ($discussionWriter): ?>
+            <div class="writing-modes" hidden>
+                <button type="button" class="writing-write" data-writing-write><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?> Write</button>
+                <span data-writing-preview></span><span data-writing-source></span>
+            </div>
+        <?php endif; ?>
         <div class="composer-format-slot" data-composer-format-slot>
             <span class="composer-format-aside">
                 <span data-composer-mode-slot></span>
@@ -114,6 +140,7 @@ $shellDescribedBy = array_values(array_filter([
         </div>
         <?php if ($shellBodyError !== ''): ?><p class="field-error" id="<?= $e($shellBodyErrorId) ?>"><?= $e($shellBodyError) ?></p><?php endif; ?>
         <div class="composer-input-wrap">
+            <?php if ($shellThreadComposer): ?><button type="button" class="writing-quote-toggle" hidden><?= $this->partial('partials/icon', ['name' => 'quote']) ?> <span></span> <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></button><?php endif; ?>
             <div class="composer-input-mirror" aria-hidden="true"></div>
             <textarea class="composer-input" id="<?= $e($shellBodyId) ?>" name="<?= $e($shellBodyName) ?>" rows="4"<?= $shellNativeMaxlength ? ' maxlength="' . $shellMaxlength . '"' : '' ?> data-body-max="<?= $shellMaxlength ?>" placeholder="<?= $e($shellPlaceholder) ?>"<?= !empty($body_label) ? ' aria-label="' . $e($body_label) . '"' : '' ?><?= $shellDescribedBy !== [] ? ' aria-describedby="' . $e(implode(' ', $shellDescribedBy)) . '"' : '' ?><?= $shellBodyError !== '' ? ' aria-invalid="true"' . ($shellBodyErrorFocus ? ' autofocus' : '') : '' ?> required><?= (str_starts_with($shellBodyValue, "\n") || str_starts_with($shellBodyValue, "\r") ? "\n" : '') . $e($shellBodyValue) ?></textarea>
         </div>
@@ -124,7 +151,13 @@ $shellDescribedBy = array_values(array_filter([
         <div class="composer-actions-bar">
             <div class="composer-actions-start">
                 <span data-composer-actions-start-slot></span>
-                <?php if ($shellIdentity !== null): ?>
+                <?php if ($discussionWriter && $shellIdentity !== null): ?>
+                    <?= $this->partial('partials/writing_identity', [
+                        'identity' => $shellIdentity, 'allow' => $shellAllowAnonymous, 'checked' => $shellAnonymousChecked,
+                        'enabled' => $anonymous_enabled ?? true,
+                        'checkbox_id' => $shellAnonymousId, 'disclosure_id' => $shellAnonymousDisclosureId, 'disclosure' => $shellAnonymousDisclosure,
+                    ]) ?>
+                <?php elseif ($shellIdentity !== null): ?>
                     <?php
                     $shellIdentityName = (string) ($shellIdentity['display_name'] ?? '');
                     $shellIdentityUsername = (string) ($shellIdentity['username'] ?? '');
@@ -144,7 +177,7 @@ $shellDescribedBy = array_values(array_filter([
                         <?php endif; ?>
                     </span>
                 <?php endif; ?>
-                <?php if ($shellAllowAnonymous): ?>
+                <?php if ($shellAllowAnonymous && !$discussionWriter): ?>
                     <span class="composer-anonymous-chip" data-compose-anonymous>
                         <input type="checkbox" id="<?= $e($shellAnonymousId) ?>" name="is_anonymous" value="1" aria-describedby="<?= $e($shellAnonymousDisclosureId) ?>"<?= $shellAnonymousChecked ? ' checked' : '' ?>>
                         <label for="<?= $e($shellAnonymousId) ?>">Anonymous</label>
@@ -156,20 +189,27 @@ $shellDescribedBy = array_values(array_filter([
                 <?php if ($shellBeforeSubmitSlot !== null): ?><?php $shellBeforeSubmitSlot(); ?><?php endif; ?>
                 <button type="submit" class="btn composer-send" aria-label="<?= $e($shellSubmitLabel) ?>" aria-describedby="<?= $e($shellUploadStatusId) ?>">
                     <span class="composer-send-word"><?= $e($shellSubmitLabel) ?></span>
-                    <span class="composer-send-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'arrow-up']) ?></span>
+                    <span class="composer-send-mark" aria-hidden="true"><?= match (true) {
+                        $shellContext === 'new_thread' => $this->partial('partials/icon', ['name' => 'plus']),
+                        $discussionWriter && $shellContext === 'edit' => $this->partial('partials/icon', ['name' => 'check']),
+                        default => $this->partial('partials/icon', ['name' => 'arrow-up']),
+                    } ?></span>
                 </button>
             </div>
         </div>
+        <?php if ($discussionWriter): ?><div class="writing-status" data-writing-status></div><?php endif; ?>
     </div>
     <div class="composer-meta-row">
+        <?php if ($discussionWriter): ?><span data-writing-footer-identity></span><?php endif; ?>
         <span class="composer-upload-hint" data-composer-upload-hint hidden>Up to <?= $e(\App\Support\UploadLimits::label($shellUploadMax)) ?> per image</span>
-        <span class="composer-meta-draft" data-composer-draft-slot hidden><?php if (!$shellNoDraft): ?><span role="status" data-composer-draft-message></span><span data-composer-undo-slot hidden> · <button type="button" class="linkbtn composer-discard">Undo</button></span><?php endif; ?></span>
-        <?php if ($shellAllowAnonymous): ?><span class="composer-anonymous-disclosure" id="<?= $e($shellAnonymousDisclosureId) ?>" data-compose-anonymous><?= $e($shellAnonymousDisclosure) ?></span><?php endif; ?>
+        <span class="composer-meta-draft" data-composer-draft-slot hidden><?php if (!$shellNoDraft): ?><?php if ($discussionWriter): ?><?= $this->partial('partials/icon', ['name' => 'check', 'class' => 'writing-save-check']) ?><?php endif; ?><span role="status" data-composer-draft-message<?= $shellContext === 'new_thread' ? ' data-compose-draft-copy' : '' ?>></span><span data-composer-undo-slot hidden> · <button type="button" class="linkbtn composer-discard">Undo</button></span><?php endif; ?></span>
+        <?php if ($shellAllowAnonymous && !$discussionWriter): ?><span class="composer-anonymous-disclosure" id="<?= $e($shellAnonymousDisclosureId) ?>" data-compose-anonymous><?= $e($shellAnonymousDisclosure) ?></span><?php endif; ?>
         <span class="composer-send-cue" id="<?= $e($shellHintId) ?>" data-composer-send-cue hidden></span>
         <span class="composer-meta-count" data-composer-counter-slot></span>
         <?php if (!$shellNoDraft): ?>
             <span class="composer-discard-slot" data-composer-discard-slot hidden><button type="button" class="linkbtn composer-discard" aria-label="Discard draft">Discard</button></span>
         <?php endif; ?>
+        <?php if ($discussionWriter): ?><span data-writing-footer-submit></span><?php endif; ?>
     </div>
     <div data-composer-after-box></div>
     <span class="sr-only" id="<?= $e($shellSubmitStatusId) ?>" role="status" aria-live="polite" data-composer-submit-status></span>

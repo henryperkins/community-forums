@@ -1,0 +1,185 @@
+# main at 75fb849, desktop, alone: the mobile-board-topic, thread-view-study and wysiwyg-composer failures of merge-desktop.log and merge-desktop-rich-and-gate-a.log. Database reseeded first.
+
+Running 10 tests using 1 worker
+
+[1/10] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667
+
+[2/10] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800
+
+[3/10] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 390 × 844
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 390 × 844
+
+[4/10] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 430 × 932
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 430 × 932
+
+[5/10] [desktop] › mobile-board-topic.spec.ts:120:9 › enhanced navigation › page two returns to the same title and keyboard position
+
+[desktop] › mobile-board-topic.spec.ts:120:9 › enhanced navigation › page two returns to the same title and keyboard position
+
+  1) [desktop] › mobile-board-topic.spec.ts:120:9 › enhanced navigation › page two returns to the same title and keyboard position 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.boundingBox: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('link', { name: /Back to / })
+
+      133 |       await page.bringToFront();
+      134 |       const back = page.getByRole('link', { name: /Back to / });
+    > 135 |       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          |                          ^
+      136 |       await back.click();
+      137 |       await expect(page).toHaveURL(url => url.pathname === '/c/ti-briefs' && url.searchParams.get('page') === '2' && url.hash === '#' + anchor);
+      138 |       await expect(topic).toBeInViewport();
+        at /<scratch>/record-wt2/tests/browser/mobile-board-topic.spec.ts:135:26
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/mobile-board-topic-enhance-77e65-title-and-keyboard-position-desktop/error-context.md
+
+[6/10] [desktop] › mobile-board-topic.spec.ts:120:9 › native navigation › page two returns to the same title and keyboard position
+
+[desktop] › mobile-board-topic.spec.ts:120:9 › native navigation › page two returns to the same title and keyboard position
+
+  2) [desktop] › mobile-board-topic.spec.ts:120:9 › native navigation › page two returns to the same title and keyboard position 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.boundingBox: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('link', { name: /Back to / })
+
+      133 |       await page.bringToFront();
+      134 |       const back = page.getByRole('link', { name: /Back to / });
+    > 135 |       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          |                          ^
+      136 |       await back.click();
+      137 |       await expect(page).toHaveURL(url => url.pathname === '/c/ti-briefs' && url.searchParams.get('page') === '2' && url.hash === '#' + anchor);
+      138 |       await expect(topic).toBeInViewport();
+        at /<scratch>/record-wt2/tests/browser/mobile-board-topic.spec.ts:135:26
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/mobile-board-topic-native--44c63-title-and-keyboard-position-desktop/error-context.md
+
+[7/10] [desktop] › mobile-board-topic.spec.ts:171:5 › phone tools contain the star and return focus to the opener
+
+[desktop] › mobile-board-topic.spec.ts:171:5 › phone tools contain the star and return focus to the opener
+
+  3) [desktop] › mobile-board-topic.spec.ts:171:5 › phone tools contain the star and return focus to the opener 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('details').filter({ has: locator('.thread-participants') }).locator('summary')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('details').filter({ has: locator('.thread-participants') }).locator('summary')
+        13 × locator resolved to <summary>2 participants</summary>
+           - unexpected value "hidden"
+
+      175 |   await page.goto(new URL(href!, page.url()).pathname);
+      176 |   const participants = page.locator('details').filter({ has: page.locator('.thread-participants') });
+    > 177 |   await expect(participants.locator('summary')).toBeVisible();
+          |                                                 ^
+      178 |   await participants.locator('summary').click();
+      179 |   await expect(participants.getByRole('list', { name: 'Participants' })).toBeVisible();
+      180 |   await participants.locator('summary').click();
+        at /<scratch>/record-wt2/tests/browser/mobile-board-topic.spec.ts:177:49
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/mobile-board-topic-phone-t-e0bf2--return-focus-to-the-opener-desktop/error-context.md
+
+[8/10] [desktop] › mobile-board-topic.spec.ts:191:5 › reply formatting respects saved choices and attachments disclose the file limit
+
+[desktop] › mobile-board-topic.spec.ts:191:5 › reply formatting respects saved choices and attachments disclose the file limit
+
+  4) [desktop] › mobile-board-topic.spec.ts:191:5 › reply formatting respects saved choices and attachments disclose the file limit 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 320
+    Received: 310
+
+      216 |     await toolbar.locator('[data-composer-action="task"]').scrollIntoViewIfNeeded();
+      217 |     expect(await toolbar.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+    > 218 |     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+          |                                                                             ^
+      219 |     const expand = page.locator('[data-reply-expand-disclosure] > summary');
+      220 |     await expand.click();
+      221 |     await expect(reply).toHaveAttribute('data-writing-layout', 'page');
+        at /<scratch>/record-wt2/tests/browser/mobile-board-topic.spec.ts:218:77
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/mobile-board-topic-reply-f-24c1d-nts-disclose-the-file-limit-desktop/error-context.md
+
+[9/10] [desktop] › thread-view-study.spec.ts:589:5 › Study layout matches desktop and mobile geometry
+
+  5) [desktop] › thread-view-study.spec.ts:589:5 › Study layout matches desktop and mobile geometry 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('[data-thread-study]')
+    Expected: "646px"
+    Received: "804px"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" with timeout 5000ms
+      - waiting for locator('[data-thread-study]')
+        14 × locator resolved to <article data-thread-id="2" data-thread-study="" data-thread-enhanced="1" class="thread thread-conversation thread-study">…</article>
+           - unexpected value "804px"
+
+      599 |   // gutter. It was 860px with prose capped separately at 70ch, so the byline
+      600 |   // ran 200px past its own sentence.
+    > 601 |   await expect(thread).toHaveCSS('width', info.project.name === 'desktop' ? '646px' : '362px');
+          |                        ^
+      602 |   const box = await thread.boundingBox();
+      603 |   expect(box).not.toBeNull();
+      604 |   expect(box!.width).toBeLessThanOrEqual(646);
+        at /<scratch>/record-wt2/tests/browser/thread-view-study.spec.ts:601:24
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/thread-view-study-Study-la-35714-desktop-and-mobile-geometry-desktop/error-context.md
+
+[10/10] [desktop] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus
+
+[desktop] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus
+
+  6) [desktop] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('#reply').locator('.ProseMirror')
+    Expected: "29.7px"
+    Received: "25.56px"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" with timeout 5000ms
+      - waiting for locator('#reply').locator('.ProseMirror')
+        14 × locator resolved to <div translate="no" role="textbox" aria-required="true" aria-multiline="true" contenteditable="true" class="ProseMirror editor" aria-placeholder="Reply to this topic…" aria-label="Reply to “Welcome to RetroBoards”" aria-describedby="composer-hint-reply-thread-1">…</div>
+           - unexpected value "25.56px"
+
+      170 |   const post = page.locator('.post-body.formatted-content').first();
+      171 |   for (const property of ['font-family', 'font-size', 'line-height']) {
+    > 172 |     await expect(editor).toHaveCSS(property, await post.evaluate((p, key) => getComputedStyle(p).getPropertyValue(key), property));
+          |                          ^
+      173 |   }
+      174 |   const box = form.locator('.composer-box');
+      175 |   await page.keyboard.press('Tab');
+        at /<scratch>/record-wt2/tests/browser/wysiwyg-composer.spec.ts:172:26
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/wysiwyg-composer-the-defau-72ffe-ing-type-and-keyboard-focus-desktop/error-context.md
+
+  6 failed
+    [desktop] › mobile-board-topic.spec.ts:120:9 › enhanced navigation › page two returns to the same title and keyboard position 
+    [desktop] › mobile-board-topic.spec.ts:120:9 › native navigation › page two returns to the same title and keyboard position 
+    [desktop] › mobile-board-topic.spec.ts:171:5 › phone tools contain the star and return focus to the opener 
+    [desktop] › mobile-board-topic.spec.ts:191:5 › reply formatting respects saved choices and attachments disclose the file limit 
+    [desktop] › thread-view-study.spec.ts:589:5 › Study layout matches desktop and mobile geometry ─
+    [desktop] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus 
+  4 passed (1.6m)
+pw exit 1

@@ -1,3 +1,4 @@
+import { openPostingIdentity } from './composer-discussion-helpers';
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -47,6 +48,7 @@ for (const javaScriptEnabled of [true, false]) {
           await expect(page.locator('[data-compose-board-name]')).toHaveText('Posting to ' + name);
           const anonymous = page.locator('input[name="is_anonymous"]');
           if (allowed) {
+            await openPostingIdentity(page.locator('#compose-topic-form'));
             await expect(page.locator('.composer-anonymous-chip')).toBeVisible();
             await expect(page.locator('.composer-anonymous-disclosure')).toBeVisible();
             await expect(anonymous).toBeEnabled();

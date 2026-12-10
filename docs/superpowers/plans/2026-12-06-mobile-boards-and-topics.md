@@ -2,7 +2,7 @@
 
 **Goal** Help members find a board, open a topic, read the opening post, and reply with confidence about which name other readers will see. Start with the authorship bug because it changes a member’s decision to send.
 
-**Scope** The board directory, individual boards, the full topic page, and their shared composer. Keep the server-rendered links and forms usable with JavaScript off. Use the existing Forum visual system and PHP, CSS, and progressive JavaScript. This work needs no schema migration or new feature flag. The measurements below come from the [mobile review](../../../output/playwright/mobile-forum-review-20261206/review.md).
+**Scope** The board directory, individual boards, the full topic page, and their shared composer. Keep the server-rendered links and forms usable with JavaScript off. Use the existing Forum visual system and PHP, CSS, and progressive JavaScript. This work needs no schema migration or new feature flag. The measurements below come from the [mobile review](../../evidence/mobile-forum-review-2026-12-06/README.md).
 
 **Implementation order** Ship the six changes in the order below. Each checkbox describes a verifiable step. Before editing styles, state the intended rules. Edit the Forum source styles and rebuild the generated assets. The [product design](../../../PRODUCT_DESIGN.md), [Forum visual system](../../../DESIGN.md), [composer contract](../../../COMPOSER.md), and [locked decisions](../../../DECISIONS.md) govern the changes.
 

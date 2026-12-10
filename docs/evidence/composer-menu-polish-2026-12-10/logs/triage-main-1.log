@@ -1,0 +1,167 @@
+# main at 75fb849 (live release 2cdc48d7dc9cdcec), desktop, alone: the composer-expansion and fluent-icons-complete failures of merge-desktop.log, and mobile-board-topic 67. Database reseeded first.
+
+Running 9 tests using 1 worker
+
+[1/9] [desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card
+
+[desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card
+
+  1) [desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card 
+
+    Error: the box paints the focus ring
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "none"
+
+      404 |     };
+      405 |   });
+    > 406 |   expect(rings.box!.boxShadow, 'the box paints the focus ring').not.toBe('none');
+          |                                                                     ^
+      407 |   for (const [name, ringed] of Object.entries(rings)) {
+      408 |     if (name === 'box' || !ringed) { continue; }
+      409 |     expect(ringed, `${name} must not stack a second focus ring`).toEqual({ boxShadow: 'none', outlineStyle: 'none' });
+        at /<scratch>/record-wt2/tests/browser/composer-expansion.spec.ts:406:69
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/composer-expansion-the-rep-c7b19--with-no-nested-editor-card-desktop/error-context.md
+
+[2/9] [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea)
+
+[desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea)
+
+  2) [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea) 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1106.34375
+    Received:    1142
+
+      604 |     const editBox = (await edit.boundingBox())!;
+      605 |     expect(editBox.width).toBeGreaterThanOrEqual(postBox.width * 0.95);
+    > 606 |     expect(editBox.x + editBox.width).toBeLessThanOrEqual(postBox.x + postBox.width + 1);
+          |                                       ^
+      607 |
+      608 |     const save = edit.getByRole('button', { name: 'Save changes' });
+      609 |     const label = save.getByText('Save changes');
+        at /<scratch>/record-wt2/tests/browser/composer-expansion.spec.ts:606:39
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/composer-expansion-inline--ddb13-es-the-reply-dock-textarea--desktop/error-context.md
+
+[3/9] [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich)
+
+[desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich)
+
+  3) [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich) 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1106.34375
+    Received:    1142
+
+      604 |     const editBox = (await edit.boundingBox())!;
+      605 |     expect(editBox.width).toBeGreaterThanOrEqual(postBox.width * 0.95);
+    > 606 |     expect(editBox.x + editBox.width).toBeLessThanOrEqual(postBox.x + postBox.width + 1);
+          |                                       ^
+      607 |
+      608 |     const save = edit.getByRole('button', { name: 'Save changes' });
+      609 |     const label = save.getByText('Save changes');
+        at /<scratch>/record-wt2/tests/browser/composer-expansion.spec.ts:606:39
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/composer-expansion-inline--c5fd3-places-the-reply-dock-rich--desktop/error-context.md
+
+[4/9] [desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript
+
+[desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript
+
+  4) [desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript 
+
+    Error: locator.click: Error: strict mode violation: locator('#p340').locator('details[id^="post-edit-"]').locator('summary') resolved to 2 elements:
+        1) <summary class="linkbtn">Edit</summary> aka locator('#post-edit-340').getByText('Edit', { exact: true })
+        2) <summary>…</summary> aka getByText('Expand Back to topic')
+
+    Call log:
+      - waiting for locator('#p340').locator('details[id^="post-edit-"]').locator('summary')
+
+      634 |     const summary = edit.locator('summary');
+      635 |     const dock = page.locator('.thread-dock');
+    > 636 |     await summary.click();
+          |                   ^
+      637 |     await expect(dock).toBeHidden();
+      638 |     await expect(edit.getByRole('button', { name: 'Cancel' })).toBeHidden();
+      639 |     await summary.click();
+        at /<scratch>/record-wt2/tests/browser/composer-expansion.spec.ts:636:19
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/composer-expansion-native--bab0c--submits-without-JavaScript-desktop/error-context.md
+
+[5/9] [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size
+
+[desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size
+
+  5) [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('#compose-topic-form').locator('.composer-emoji-dialog').locator('.composer-emoji-close')
+        - locator resolved to <button type="button" aria-label="Close emoji" class="composer-emoji-close">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <header class="forum-bar">…</header> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <header class="forum-bar">…</header> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        53 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <header class="forum-bar">…</header> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+
+      203 |     expect((await iconBox(dialog.locator('.composer-emoji-close > svg'))).width).toBe(px);
+      204 |     expect(await strayIcons(page)).toEqual([]);
+    > 205 |     await dialog.locator('.composer-emoji-close').click();
+          |                                                   ^
+      206 |     await expect(dialog).toBeHidden();
+      207 |
+      208 |     // Direct messages keep the standalone icon controls at the member's chosen size.
+        at /<scratch>/record-wt2/tests/browser/fluent-icons-complete.spec.ts:205:51
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/fluent-icons-complete-the--92fdb-s-at-the-member-s-icon-size-desktop/error-context.md
+
+    Error Context: <scratch>/pw/evidence-main/.artifacts/fluent-icons-complete-the--92fdb-s-at-the-member-s-icon-size-desktop/error-context.md
+
+[6/9] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667
+
+[7/9] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800
+
+[8/9] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 390 × 844
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 390 × 844
+
+[9/9] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 430 × 932
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 430 × 932
+
+  5 failed
+    [desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card 
+    [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea) 
+    [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich) 
+    [desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript 
+    [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size 
+  4 passed (52.4s)
+pw exit 1

@@ -202,7 +202,10 @@ final class AppComposerShellTest extends TestCase
 
         self::assertStringContainsString('id="' . $checkboxId . '"', $reply);
         self::assertStringContainsString('aria-describedby="' . $disclosureId . '"', $reply);
-        self::assertStringContainsString('for="' . $checkboxId . '">Anonymous</label>', $reply);
+        self::assertMatchesRegularExpression(
+            '/<label for="' . $checkboxId . '">\s*<input\b[^>]*\bid="' . $checkboxId . '"[^>]*>\s*Anonymous\s*<\/label>/',
+            $reply,
+        );
         self::assertStringContainsString('id="' . $disclosureId . '"', $reply);
         self::assertStringContainsString('Select Anonymous to hide your name from other members. Moderators can still see it.', $reply);
         self::assertDoesNotMatchRegularExpression('/<input\b[^>]*name="is_anonymous"[^>]*\bchecked\b[^>]*>/', $reply);

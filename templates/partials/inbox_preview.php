@@ -77,9 +77,9 @@ $opTier = ($opAuthor !== null && $opAuthor['profile_url'] !== null)
         <p class="joinbar">This topic is locked. You can read the discussion, but new replies are closed.</p>
     <?php elseif ($can_reply): ?>
         <div class="inbox-preview-reply">
-            <span class="eyebrow">Write a reply</span>
             <?= $this->partial('partials/composer', [
                 'thread' => $thread,
+                'context_posts' => $posts,
                 'reply_errors' => [],
                 'reply_old' => [],
                 'page' => 1,

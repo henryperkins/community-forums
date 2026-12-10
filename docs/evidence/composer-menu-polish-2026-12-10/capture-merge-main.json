@@ -1,0 +1,2050 @@
+{
+ "phone-keyboard-dark Format": {
+  "layout": "inline",
+  "menu": [
+   8,
+   168,
+   377,
+   288
+  ],
+  "toggle": [
+   8,
+   456,
+   75,
+   44
+  ],
+  "opens": "above",
+  "scrolls": true,
+  "scrollHeight": 488,
+  "visible": [
+   0,
+   516
+  ],
+  "rows": [
+   {
+    "label": "Bold",
+    "box": [
+     13,
+     173,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     13,
+     213,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     13,
+     253,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     13,
+     293,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     13,
+     333,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     13,
+     373,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     13,
+     413,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     13,
+     453,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     13,
+     493,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     13,
+     533,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     13,
+     573,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     13,
+     613,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   }
+  ]
+ },
+ "phone-keyboard-dark Insert": {
+  "layout": "inline",
+  "menu": [
+   8,
+   176,
+   377,
+   280
+  ],
+  "toggle": [
+   83,
+   456,
+   66,
+   44
+  ],
+  "opens": "above",
+  "scrolls": false,
+  "scrollHeight": 278,
+  "visible": [
+   0,
+   516
+  ],
+  "rows": [
+   {
+    "label": "Link",
+    "box": [
+     13,
+     181,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Mention a member",
+    "box": [
+     13,
+     221,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Reference a board, topic or tag",
+    "box": [
+     13,
+     261,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Emoji",
+    "box": [
+     13,
+     301,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Attach images",
+    "box": [
+     13,
+     341,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Up to 5 MiB per image",
+    "box": [
+     17,
+     385,
+     359,
+     22
+    ],
+    "icon": false,
+    "labelLeft": null,
+    "lines": 0,
+    "fontSize": null,
+    "fontWeight": null,
+    "rule": null,
+    "pressed": false
+   },
+   {
+    "label": "Commands",
+    "box": [
+     13,
+     411,
+     367,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 26,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   }
+  ]
+ },
+ "phone-writing-view-dark Format": {
+  "layout": "page",
+  "menu": [
+   21,
+   -131,
+   208,
+   288
+  ],
+  "toggle": [
+   21,
+   157,
+   75,
+   44
+  ],
+  "opens": "above",
+  "scrolls": true,
+  "scrollHeight": 488,
+  "visible": [
+   0,
+   852
+  ],
+  "rows": [
+   {
+    "label": "Bold",
+    "box": [
+     26,
+     -126,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     26,
+     -86,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     26,
+     -46,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     26,
+     -6,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     26,
+     34,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     26,
+     74,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     26,
+     114,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     26,
+     154,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     26,
+     194,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     26,
+     234,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     26,
+     274,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     26,
+     314,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 39,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": true
+   }
+  ]
+ },
+ "phone-new-topic-dark Format": {
+  "layout": "page",
+  "menu": [
+   105,
+   226,
+   208,
+   288
+  ],
+  "toggle": [
+   105,
+   514,
+   75,
+   44
+  ],
+  "opens": "above",
+  "scrolls": true,
+  "scrollHeight": 488,
+  "visible": [
+   0,
+   852
+  ],
+  "rows": [
+   {
+    "label": "Bold",
+    "box": [
+     110,
+     231,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     110,
+     271,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     110,
+     311,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     110,
+     351,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     110,
+     391,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     110,
+     431,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     110,
+     471,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     110,
+     511,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     110,
+     551,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     110,
+     591,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     110,
+     631,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     110,
+     671,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 123,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": true
+   }
+  ]
+ },
+ "desktop-reply-light Format": {
+  "layout": "inline",
+  "menu": [
+   362,
+   363,
+   208,
+   288
+  ],
+  "toggle": [
+   362,
+   651,
+   83,
+   44
+  ],
+  "opens": "above",
+  "scrolls": true,
+  "scrollHeight": 488,
+  "visible": [
+   0,
+   800
+  ],
+  "rows": [
+   {
+    "label": "Bold",
+    "box": [
+     367,
+     368,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     367,
+     408,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     367,
+     448,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     367,
+     488,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     367,
+     528,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     367,
+     568,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     367,
+     608,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     367,
+     648,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     367,
+     688,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     367,
+     728,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     367,
+     768,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     367,
+     808,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 380,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   }
+  ]
+ },
+ "desktop-new-topic-light Format": {
+  "layout": "page",
+  "menu": [
+   234,
+   372,
+   208,
+   288
+  ],
+  "toggle": [
+   234,
+   328,
+   83,
+   44
+  ],
+  "opens": "below",
+  "scrolls": true,
+  "scrollHeight": 488,
+  "visible": [
+   0,
+   800
+  ],
+  "rows": [
+   {
+    "label": "Bold",
+    "box": [
+     239,
+     377,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     239,
+     417,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     239,
+     457,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     239,
+     497,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     239,
+     537,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     239,
+     577,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     239,
+     617,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     239,
+     657,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     239,
+     697,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     239,
+     737,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     239,
+     777,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     239,
+     817,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 252,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": true
+   }
+  ]
+ },
+ "desktop-new-topic-light Insert": {
+  "layout": "page",
+  "menu": [
+   321,
+   372,
+   208,
+   288
+  ],
+  "toggle": [
+   321,
+   328,
+   74,
+   44
+  ],
+  "opens": "below",
+  "scrolls": true,
+  "scrollHeight": 300,
+  "visible": [
+   0,
+   800
+  ],
+  "rows": [
+   {
+    "label": "Link",
+    "box": [
+     326,
+     377,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 339,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Mention a member",
+    "box": [
+     326,
+     417,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 339,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Reference a board, topic or tag",
+    "box": [
+     326,
+     457,
+     198,
+     61
+    ],
+    "icon": false,
+    "labelLeft": 353,
+    "lines": 2,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Emoji",
+    "box": [
+     326,
+     518,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 339,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Attach images",
+    "box": [
+     326,
+     558,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 339,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Up to 5 MiB per image",
+    "box": [
+     330,
+     602,
+     190,
+     22
+    ],
+    "icon": false,
+    "labelLeft": null,
+    "lines": 0,
+    "fontSize": null,
+    "fontWeight": null,
+    "rule": null,
+    "pressed": false
+   },
+   {
+    "label": "Commands",
+    "box": [
+     326,
+     628,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 339,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   }
+  ]
+ },
+ "phone-pressed-dark Format": {
+  "layout": "inline",
+  "menu": [
+   23,
+   323,
+   208,
+   288
+  ],
+  "toggle": [
+   23,
+   611,
+   75,
+   44
+  ],
+  "opens": "above",
+  "scrolls": true,
+  "scrollHeight": 488,
+  "visible": [
+   0,
+   852
+  ],
+  "rows": [
+   {
+    "label": "Bold",
+    "box": [
+     28,
+     328,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": true
+   },
+   {
+    "label": "Italic",
+    "box": [
+     28,
+     368,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": true
+   },
+   {
+    "label": "Strike",
+    "box": [
+     28,
+     408,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     28,
+     448,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     28,
+     488,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     28,
+     528,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     28,
+     568,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": true
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     28,
+     608,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     28,
+     648,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     28,
+     688,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     28,
+     728,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     28,
+     768,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   }
+  ]
+ },
+ "small-rich-dark Format": {
+  "layout": "inline",
+  "menu": [
+   23,
+   164,
+   208,
+   256
+  ],
+  "toggle": [
+   23,
+   420,
+   73,
+   44
+  ],
+  "opens": "above",
+  "scrolls": true,
+  "scrollHeight": 576,
+  "visible": [
+   0,
+   568
+  ],
+  "rows": [
+   {
+    "label": "Bold",
+    "box": [
+     28,
+     -153,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     28,
+     -113,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     28,
+     -73,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     28,
+     -33,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     28,
+     7,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     28,
+     47,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     28,
+     87,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     28,
+     127,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     28,
+     167,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     28,
+     207,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     28,
+     247,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     28,
+     287,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 41,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Source",
+    "box": [
+     28,
+     327,
+     198,
+     44
+    ],
+    "icon": false,
+    "labelLeft": 36,
+    "lines": 1,
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "rule": "0px",
+    "pressed": false
+   },
+   {
+    "label": "Discard",
+    "box": [
+     144,
+     371,
+     82,
+     44
+    ],
+    "icon": false,
+    "labelLeft": 156,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "0px",
+    "pressed": false
+   }
+  ]
+ },
+ "phone-edit-rich-dark Format": {
+  "layout": "page",
+  "menu": [
+   66,
+   219,
+   208,
+   288
+  ],
+  "toggle": [
+   66,
+   507,
+   75,
+   44
+  ],
+  "opens": "above",
+  "scrolls": true,
+  "scrollHeight": 532,
+  "visible": [
+   0,
+   852
+  ],
+  "rows": [
+   {
+    "label": "Bold",
+    "box": [
+     71,
+     224,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     71,
+     264,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     71,
+     304,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     71,
+     344,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     71,
+     384,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     71,
+     424,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     71,
+     464,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     71,
+     504,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     71,
+     544,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     71,
+     584,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     71,
+     624,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     71,
+     664,
+     198,
+     40
+    ],
+    "icon": false,
+    "labelLeft": 84,
+    "lines": 1,
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "rule": "1px",
+    "pressed": true
+   },
+   {
+    "label": "Source",
+    "box": [
+     71,
+     704,
+     198,
+     44
+    ],
+    "icon": false,
+    "labelLeft": 79,
+    "lines": 1,
+    "fontSize": "14px",
+    "fontWeight": "500",
+    "rule": "0px",
+    "pressed": false
+   }
+  ]
+ }
+}

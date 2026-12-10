@@ -1,3 +1,4 @@
+import { openPostingIdentity, openTopicDetails } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -21,7 +22,7 @@ const visualSurfaces = [
   { name: '01-board-index', route: '/?sort=unanswered&peek=3', width: 924, heading: 'Every board in the valley' },
   { name: '02-forum-inbox', route: '/inbox?scope=for_you&order=active', width: 924, heading: 'Inbox' },
   { name: '03-search', route: '/search?q=keyboard&scope=all&order=relevance', width: 924, heading: 'Search the council' },
-  { name: '04-compose', route: '/compose?board=general', width: 909, heading: 'Open a topic' },
+  { name: '04-compose', route: '/compose?board=general', width: 909, heading: 'New topic' },
 ] as const;
 
 function seedFixture(): void {
@@ -251,7 +252,7 @@ test('inbox menu, selection, cursor, preview, and fallback remain canonical', as
 test('compose destination picker, select, anonymity, and draft status stay synchronized', async ({ page }, info) => {
   await login(page);
   await page.goto('/compose?board=general');
-  await expect(page.locator('.forum-bar')).toBeInViewport();
+  await expect(page.locator('.writing-page-heading')).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   const richEditor = page.locator('.wysiwyg-composer .ProseMirror');
   if (await richEditor.count()) {
@@ -260,12 +261,14 @@ test('compose destination picker, select, anonymity, and draft status stay synch
   }
   const anonymous = page.locator('input[name="is_anonymous"]');
   await expect(anonymous).toBeEnabled();
+  await openPostingIdentity(page.locator('#compose-topic-form'));
   await anonymous.check();
 
   if (info.project.name === 'desktop') {
     await expect(page.locator('[data-compose-board-disabled="announcements"]')).toBeVisible();
     await page.locator('[data-compose-board-picker="feedback"]').click();
   } else {
+    await openTopicDetails(page.locator('#compose-topic-form'));
     await expect(page.locator('[data-compose-board-select] option', { hasText: 'Announcements' })).toHaveAttribute('disabled', '');
     await page.locator('[data-compose-board-select]').selectOption({ label: 'Feedback' });
   }
@@ -281,12 +284,14 @@ test('compose destination picker, select, anonymity, and draft status stay synch
   await expect(anonymous).toBeDisabled();
   await expect(anonymous).not.toBeChecked();
 
+  await openTopicDetails(page.locator('#compose-topic-form'));
   await page.locator('[data-compose-board-select]').selectOption({ label: 'General' });
   await expect(page).toHaveURL(/\/compose\?board=general$/);
   await expect(page.locator('[data-compose-board-picker="general"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-compose-board-picker="general"] .board-rail-note')).toHaveText('posting here');
   await expect(page.locator('[data-compose-board-picker="feedback"] .board-rail-note')).toHaveCount(0);
   await expect(page.locator('[data-compose-board-picker] .board-rail-note')).toHaveCount(1);
+  await openPostingIdentity(page.locator('#compose-topic-form'));
   await expect(page.locator('.composer-anonymous-chip')).toBeVisible();
   await expect(anonymous).toBeEnabled();
   await expect(anonymous).not.toBeChecked();
@@ -295,7 +300,7 @@ test('compose destination picker, select, anonymity, and draft status stay synch
   await expect(page.locator('[data-compose-draft-copy]')).toBeVisible();
   await expectNoOverflow(page);
   if (info.project.name === 'mobile') {
-    const composer = page.locator('.composer-box');
+    const composer = page.locator('#compose-topic-form');
     const composerBox = await composer.boundingBox();
     expect(composerBox).not.toBeNull();
     for (const control of await composer.locator('.composer-actions-bar button:visible, .composer-anonymous-chip:visible').all()) {
@@ -304,6 +309,7 @@ test('compose destination picker, select, anonymity, and draft status stay synch
       expect(box!.x).toBeGreaterThanOrEqual(composerBox!.x);
       expect(box!.x + box!.width).toBeLessThanOrEqual(composerBox!.x + composerBox!.width);
     }
+    await openPostingIdentity(composer);
     const anonymityClip = await composer.locator('.composer-anonymous-chip').evaluate((element) => ({
       client: element.clientWidth,
       scroll: element.scrollWidth,
@@ -321,6 +327,7 @@ test('compose destination picker, select, anonymity, and draft status stay synch
   await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
   await expect(page).toHaveURL(/\/compose\?board=general$/);
   await expect(page.locator('[data-compose-title]')).toHaveValue('A draft title');
+  await openPostingIdentity(page.locator('#compose-topic-form'));
   await expect(page.locator('.composer-anonymous-chip')).toBeVisible();
 
   // Navigation ends the Undo window before Feedback loads its fresh form.
@@ -336,7 +343,9 @@ test('compose destination picker, select, anonymity, and draft status stay synch
   const outputDir = path.join(memberSurfaceEvidence, info.project.name);
   fs.mkdirSync(outputDir, { recursive: true });
   await page.screenshot({ path: path.join(outputDir, 'compose-feedback-anonymity-hidden.png'), fullPage: true, animations: 'disabled' });
+  await openTopicDetails(page.locator('#compose-topic-form'));
   await page.locator('[data-compose-board-select]').selectOption({ label: 'General' });
+  await openPostingIdentity(page.locator('#compose-topic-form'));
   await expect(page.locator('.composer-anonymous-chip')).toBeVisible();
   await expect(anonymous).toBeEnabled();
   await page.screenshot({ path: path.join(outputDir, 'compose-general-anonymity-enabled.png'), fullPage: true, animations: 'disabled' });

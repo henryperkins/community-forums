@@ -33,4 +33,12 @@ final class StrTest extends TestCase
         self::assertSame('AL', Str::initials('alice'));
         self::assertSame('?', Str::initials(''));
     }
+
+    public function test_discussion_excerpt_attributes_only_the_authors_own_visible_words(): void
+    {
+        $html = '<blockquote><p>Someone else’s words.</p><blockquote>Earlier reply</blockquote></blockquote>'
+            . '<p>Je préfère <span class="spoiler" tabindex="0"><strong>the surprise</strong></span> &amp; tea.</p>';
+        self::assertSame('Je préfère [Spoiler] & tea.', Str::discussionExcerpt($html));
+        self::assertSame('', Str::discussionExcerpt('<blockquote>Only a quote</blockquote>'));
+    }
 }

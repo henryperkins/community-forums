@@ -1,3 +1,4 @@
+import { openPostingIdentity, openTopicDetails } from './composer-discussion-helpers';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -161,6 +162,7 @@ test('delayed A acknowledgement cannot label unpersisted B as saved; Retry saves
 for (const rich of [false,true]) test('delayed initial lookup keeps early clears and advances the unchanged account base ' + (rich ? 'rich' : 'source'), async ({page}) => {
   await start(page);
   await title(page).fill('Old title');
+  await openPostingIdentity(form(page));
   await form(page).locator('[name=is_anonymous]').check();
   await body(page).fill('Unchanged base body');
   await expect(status(page)).toHaveText('Saved to your account');
@@ -185,7 +187,9 @@ for (const rich of [false,true]) test('delayed initial lookup keeps early clears
   await expect(status(page)).toHaveText('Checking draft…');
   await title(page).fill('Transient');
   await title(page).fill('');
+  await openPostingIdentity(form(page));
   await form(page).locator('[name=is_anonymous]').check();
+  await openPostingIdentity(form(page));
   await form(page).locator('[name=is_anonymous]').uncheck();
   bundle.release(); await requested.wait; get.release();
   await expect(status(page)).toHaveText('Saved to your account');
@@ -452,6 +456,7 @@ test('device-only and legacy destinations must be chosen before composing on a f
   await choice.getByRole('link',{name:'Resume device draft'}).click();
   await expect(form(page).locator('select[name=board_id]')).toHaveValue('');
   await expect(body(page)).toHaveValue('Legacy body with no destination');
+  await openTopicDetails(form(page));
   await form(page).locator('select[name=board_id]').selectOption({label:'General'});
   await expect(status(page)).toHaveText('Saved on this device');
   await open(page,'/compose?board=feedback&origin=board');
@@ -609,7 +614,9 @@ test('a legacy body never confirms a newly chosen wrapper or permits leaving aft
   });
   await page.route('**'+endpoint,route=>route.request().method()==='POST' ? route.fulfill({status:503,json:{}}) : route.continue());
   await open(page); await expect(body(page)).toHaveValue('Legacy row body');
+  await openTopicDetails(form(page));
   await form(page).locator('select[name=board_id]').selectOption({label:'General'});
+  await openPostingIdentity(form(page));
   await form(page).locator('[name=is_anonymous]').check();
   await expect(form(page).locator('.composer-draft-sync')).toContainText('Account drafts unavailable.');
   await expect(status(page)).toHaveText('Unsaved in this tab');

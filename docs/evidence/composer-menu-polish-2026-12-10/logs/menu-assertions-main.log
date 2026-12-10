@@ -1,0 +1,126 @@
+# main at 75fb849: the merged composer-shell.spec.ts (copied as zz-scratch-shell.spec.ts) at 1287 and 1332,
+# and the merged 320px journey (zz-scratch-journeys.spec.ts, first version of journey-320-scratch.patch: height check only). Database reseeded first.
+
+Running 6 tests using 1 worker
+
+  -  1 [desktop] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard
+
+  -  2 [desktop] › zz-scratch-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+  ✘  3 [desktop] › zz-scratch-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit (5.5s)
+  ✘  4 [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard (2.0s)
+
+  ✘  5 [mobile] › zz-scratch-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard (1.6s)
+
+  ✘  6 [mobile] › zz-scratch-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit (6.8s)
+
+  1) [desktop] › zz-scratch-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit 
+
+    Error: Format
+
+    Format
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "below": true,
+        "onScreen": true,
+    -   "scrolls": false,
+    +   "scrolls": true,
+      }
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      1357 |         scrolls: panel.scrollHeight > panel.clientHeight + 1,
+      1358 |       };
+    > 1359 |     }), name).toEqual({ below: true, onScreen: true, scrolls: false });
+           |               ^
+      1360 |     await (isMobile ? toggle.tap() : toggle.click());
+      1361 |     await expect(menu).toBeHidden();
+      1362 |   }
+        at /<scratch>/record-wt2/tests/browser/zz-scratch-shell.spec.ts:1359:15
+
+    Error Context: <scratch>/pw/evidence-redgreen-main/.artifacts/zz-scratch-shell-writing-v-9ff0b--below-their-toggle-and-fit-desktop/error-context.md
+
+  2) [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      119 |         return bounds.top >= box.top && bounds.bottom <= box.bottom;
+      120 |       });
+    > 121 |     })).toBe(true);
+          |         ^
+      122 |     await fold.click();
+      123 |     await expect(rich.locator('blockquote')).toBeVisible();
+      124 |     await fold.click();
+        at /<scratch>/record-wt2/tests/browser/zz-scratch-journeys.spec.ts:121:9
+
+    Error Context: <scratch>/pw/evidence-redgreen-main/.artifacts/zz-scratch-journeys-a-320p-34e1d-he-tools-above-the-keyboard-mobile/error-context.md
+
+  3) [mobile] › zz-scratch-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard 
+
+    Error: Format fits without scrolling
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      1317 |       }),
+      1318 |     }));
+    > 1319 |     expect(layout.scrolls, name + ' fits without scrolling').toBe(false);
+           |                                                              ^
+      1320 |     expect(layout.items.length, name + ' items').toBeGreaterThan(4);
+      1321 |     for (const item of layout.items) {
+      1322 |       expect(item, `${name}: ${item.label}`).toEqual({ label: item.label, icon: true, fromStart: true, oneLine: true });
+        at /<scratch>/record-wt2/tests/browser/zz-scratch-shell.spec.ts:1319:62
+
+    Error Context: <scratch>/pw/evidence-redgreen-main/.artifacts/zz-scratch-shell-phone-For-c0048-that-fit-above-the-keyboard-mobile/error-context.md
+
+  4) [mobile] › zz-scratch-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit 
+
+    Error: Format
+
+    Format
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "below": true,
+    +   "below": false,
+        "onScreen": true,
+    -   "scrolls": false,
+    +   "scrolls": true,
+      }
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      1357 |         scrolls: panel.scrollHeight > panel.clientHeight + 1,
+      1358 |       };
+    > 1359 |     }), name).toEqual({ below: true, onScreen: true, scrolls: false });
+           |               ^
+      1360 |     await (isMobile ? toggle.tap() : toggle.click());
+      1361 |     await expect(menu).toBeHidden();
+      1362 |   }
+        at /<scratch>/record-wt2/tests/browser/zz-scratch-shell.spec.ts:1359:15
+
+    Error Context: <scratch>/pw/evidence-redgreen-main/.artifacts/zz-scratch-shell-writing-v-9ff0b--below-their-toggle-and-fit-mobile/error-context.md
+
+  4 failed
+    [desktop] › zz-scratch-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit 
+    [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+    [mobile] › zz-scratch-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard 
+    [mobile] › zz-scratch-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit 
+  2 skipped
+pw exit 1

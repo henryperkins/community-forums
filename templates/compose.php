@@ -1,7 +1,7 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php
 $this->layout('layout');
-$this->section('title', 'Open a topic');
+$this->section('title', 'New topic');
 $this->section('route', 'compose');
 $composeSelectedBoard = $selected_board_row;
 $composeSelectedSlug = $draft_board_missing ? '' : (string) $composeSelectedBoard['slug'];
@@ -68,22 +68,23 @@ $composeWrapper = function () use (
         <input type="hidden" name="origin" value="board">
         <input type="hidden" name="origin_board_id" value="<?= (int) $selected_board ?>">
         <?= field_error($errors, 'board_id') ?>
-        <?php if ($composeTagsPresent): ?>
             <details class="compose-details-section" data-compose-details<?= $composeDetailsOpen ? ' open' : '' ?>>
                 <summary class="compose-details-summary">
                     <span>Topic details</span>
                     <span class="compose-details-dest muted">#<?= $e((string) $composeSelectedBoard['name']) ?></span>
+                    <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
                 </summary>
                 <div class="compose-details-body">
-                    <?= $this->partial('partials/composer_tags', ['tags' => $composer_tags, 'fixed_disabled' => empty($composeSelectedBoard['can_tag']), 'errors' => $errors]) ?>
+                    <strong>Board</strong><p class="writing-fixed-board"><?= $e((string) $composeSelectedBoard['name']) ?></p>
+                    <?php if ($composeTagsPresent): ?><?= $this->partial('partials/composer_tags', ['tags' => $composer_tags, 'fixed_disabled' => empty($composeSelectedBoard['can_tag']), 'errors' => $errors]) ?><?php endif; ?>
                 </div>
             </details>
-        <?php endif; ?>
     <?php else: ?>
         <details class="compose-details-section" data-compose-details<?= $composeDetailsOpen ? ' open' : '' ?>>
             <summary class="compose-details-summary">
                 <span>Topic details</span>
                 <span class="compose-details-dest muted" data-compose-details-dest><?= $draft_board_missing ? 'Choose a board' : '#' . $e((string) $composeSelectedBoard['name']) ?></span>
+                <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
             </summary>
             <div class="compose-details-body">
                 <label class="field compose-board-field">
@@ -128,12 +129,11 @@ if ($composeCrossBoard !== null) {
 ?>
 <div class="compose-surface<?= $composeFixedBoard ? ' is-fixed-board' : '' ?>" data-compose<?= $errors !== [] ? ' data-compose-rejected' : '' ?> data-compose-selected-board="<?= $e($composeSelectedSlug) ?>"<?= $composeFixedBoard ? ' data-compose-fixed-board="' . (int) $selected_board . '"' : '' ?>>
     <div class="compose-column">
-        <?php if ($composeFixedBoard): ?>
-            <p class="compose-back-row"><a class="compose-back-link" href="<?= $e($composeBackHref) ?>"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span>Back to #<?= $e($composeSelectedName) ?></span></a></p>
-        <?php endif; ?>
-        <p class="compose-eyebrow" data-compose-board-name><?= $draft_board_missing ? 'Choose a board' : 'Posting to ' . $e($composeSelectedName) ?></p>
-        <?= $this->partial('partials/page_heading', ['heading' => 'Open a topic']) ?>
-        <p class="compose-lede">Describe your question or idea and include any details that will help others respond.</p>
+        <header class="writing-page-heading">
+            <a class="compose-back-link" href="<?= $e($composeBackHref) ?>" data-compose-cancel><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span>Back<span class="writing-back-destination"><?= $composeFixedBoard ? ' to #' . $e($composeSelectedName) : ' to forums' ?></span></span></a>
+            <h1>New topic</h1>
+        </header>
+        <span class="sr-only" data-compose-board-name aria-live="polite"><?= $draft_board_missing ? 'Choose a board' : 'Posting to ' . $e($composeSelectedName) ?></span>
 
         <?php if ($composeCrossBoard !== null): ?>
             <?php $otherBoardLabel = !empty($composeCrossBoard['board_name']) ? '#' . (string) $composeCrossBoard['board_name'] : 'another board'; ?>
@@ -190,6 +190,7 @@ if ($composeCrossBoard !== null) {
             'allow_anonymous' => $anonymousBoards !== [],
             'anonymous_boards' => $composeFixedBoard ? 'fixed' : implode(',', $anonymousBoards),
             'anonymous_checked' => $composeAllowsAnonymous && !empty($old['is_anonymous']),
+            'anonymous_enabled' => $composeAllowsAnonymous,
             'anonymous_disclosure' => $composeFixedBoard
                 ? 'Select Anonymous to hide your name from other members. Moderators can still see it.'
                 : 'Select Anonymous on boards that allow it to hide your name from other members. Moderators can still see it.',
@@ -197,9 +198,5 @@ if ($composeCrossBoard !== null) {
         ]) ?>
 
         <?php if ($composeCrossBoard !== null): ?></fieldset><?php endif; ?>
-        <footer class="compose-footer">
-            <a href="<?= $e($composeBackHref) ?>" class="compose-cancel" data-compose-cancel>Cancel</a>
-            <span class="compose-draft-copy" data-compose-draft-copy hidden></span>
-        </footer>
     </div>
 </div>

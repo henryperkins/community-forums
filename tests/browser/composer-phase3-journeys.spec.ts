@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from '@playwrigh
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { emulateSoftwareKeyboard, openBoardTopic } from './composer-discussion-helpers';
+import { emulateSoftwareKeyboard, openBoardTopic, openPostingIdentity, openTopicDetails } from './composer-discussion-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = process.env.RB_EVIDENCE_DIR;
@@ -41,6 +41,142 @@ function record(info: TestInfo, name: string, data: unknown) {
     writeFileSync(path.join(dir, name + '.json'), JSON.stringify(data, null, 2));
   }
 }
+
+test('the dedicated topic writer keeps one publish action while moving from desktop to a phone keyboard', async ({ page }, info) => {
+  fixture(true);
+  await emulateSoftwareKeyboard(page, 336);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await login(page);
+  await page.goto('/c/general');
+  const writer = await openBoardTopic(page);
+  const box = writer.locator('.composer-box');
+  const details = writer.locator('[data-compose-details]');
+  await expect(details).toHaveJSProperty('open', true);
+  const bounds = (await box.boundingBox())!;
+  expect((await details.boundingBox())!.x).toBeGreaterThan(bounds.x + bounds.width);
+  await expect(writer.locator('[data-writing-footer-submit] .composer-send')).toBeVisible();
+  const key = await writer.locator('[name=idempotency_key]').inputValue();
+  await writer.getByLabel('Title', { exact: true }).fill('Mobile writing view ' + Date.now());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(details).toHaveJSProperty('open', false);
+  const body = writer.locator('.ProseMirror');
+  const text = 'I can still write and publish after rotating the screen.';
+  await body.fill(text);
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+  const button = writer.getByRole('button', { name: 'Create topic', exact: true });
+  await expect(button).toHaveCount(1);
+  await expect(button).toBeEnabled();
+  const toolbar = (await writer.locator('.composer-actions-bar').boundingBox())!;
+  const edit = (await body.boundingBox())!;
+  const visible = await page.evaluate(() => visualViewport!.height + visualViewport!.offsetTop);
+  expect((await button.boundingBox())!.y).toBeLessThan(12);
+  expect(edit.height).toBeGreaterThan(150);
+  expect(toolbar.y).toBeGreaterThanOrEqual(edit.y + edit.height - 1);
+  expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(visible + 1);
+  await expect(writer.locator('[name=idempotency_key]')).toHaveValue(key);
+  record(info, 'responsive-topic-writer', { edit, toolbar, visible });
+  await submit(page, button, 303);
+  await page.waitForURL(/\/t\/\d+/);
+  await readPage(page, page.url());
+  await expect(page.locator('article.post .post-body').first()).toHaveText(text);
+});
+
+test('a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The phone projects supply a touch keyboard.');
+  const topic = fixture(true);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await emulateSoftwareKeyboard(page, 260);
+  await login(page);
+  await readPage(page, topic);
+  const form = page.locator('#reply');
+  const rich = form.locator('.ProseMirror');
+  await rich.click();
+  await form.evaluate((f: any) => {
+    const editor = f._rbComposerAdapter;
+    editor.setMarkdown('> [Quoted from Alice Avery](/posts/1)\n>\n> Which passage should we open with on Friday?\n\nI’d start with the last paragraph in chapter three.\n\nThe margin note changes the opening line.');
+    editor.focus();
+  });
+  await rich.press('Control+End');
+  await rich.press('Space');
+  await rich.press('Backspace');
+  const source = form.locator('textarea[name="body"]');
+  const draft = await source.inputValue();
+  const fold = form.getByRole('button', { name: 'Quote from Alice Avery' });
+  const expand = page.locator('[data-reply-expand-disclosure] > summary');
+  for (const expanded of [false, true]) {
+    if (expanded) { await expand.click(); await rich.focus(); }
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await expect(form.locator('[data-composer-draft-message]')).toContainText(/Saved/);
+    const editorBox = (await form.locator('.composer-input-wrap').boundingBox())!;
+    expect(editorBox.height).toBeGreaterThanOrEqual(140);
+    expect(await rich.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const paragraphs = Array.from(el.querySelectorAll(':scope > p'));
+      return [paragraphs[0], paragraphs.at(-1)!].every(p => {
+        const lines = document.createRange();
+        lines.selectNodeContents(p);
+        const bounds = lines.getBoundingClientRect();
+        return bounds.top >= box.top && bounds.bottom <= box.bottom;
+      });
+    })).toBe(true);
+    await fold.click();
+    await expect(rich.locator('blockquote')).toBeVisible();
+    await fold.click();
+    await rich.focus();
+    await expect(source).toHaveValue(draft);
+  }
+  await form.getByRole('button', { name: 'Format', exact: true }).click();
+  await expect(form.getByRole('button', { name: 'Source', exact: true })).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Discard draft' })).toBeVisible();
+  // In the menu they read as its rows: the full width, labels on the format labels' edge.
+  expect(await form.getByRole('group', { name: 'Format', exact: true }).evaluate((panel) => {
+    const start = (node: Element) => {
+      const text = document.createRange();
+      text.selectNodeContents(node);
+      return Math.round(text.getBoundingClientRect().left);
+    };
+    const row = Math.round(panel.querySelector('.composer-tool-setting')!.getBoundingClientRect().width);
+    const edge = start(panel.querySelector('[data-composer-tool="bold"] .composer-tool-label')!);
+    return ['.wysiwyg-source-toggle', '.composer-discard'].map((selector) => {
+      const button = panel.querySelector(selector)!;
+      return { fullWidth: Math.round(button.getBoundingClientRect().width) === row, labelEdge: start(button) === edge };
+    });
+  })).toEqual([{ fullWidth: true, labelEdge: true }, { fullWidth: true, labelEdge: true }]);
+});
+
+test('expanded correction keeps its target and text, with a reachable Save changes action', async ({ page }) => {
+  fixture(false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await emulateSoftwareKeyboard(page, 336);
+  await login(page);
+  await page.goto('/compose?board=general&origin=board');
+  const writer = page.locator('#compose-topic-form');
+  await writer.getByLabel('Title', { exact: true }).fill('A correction ' + Date.now());
+  await writer.locator('textarea').fill('An initial reading.');
+  await submit(page, writer.locator('.composer-send'), 303);
+  await page.waitForURL(/\/t\/\d+/);
+  const article = page.locator('article.post').first();
+  const edit = await openEdit(article, true);
+  const base = await edit.locator('[name=edit_base]').inputValue();
+  const input = edit.locator('textarea');
+  await input.fill('A more careful reading.');
+  await edit.locator('.writing-edit-view summary').click();
+  await input.focus();
+  await expect(edit.locator('.writing-edit-view')).toHaveJSProperty('open', true);
+  await expect(edit.locator('[data-writing-header-submit] .composer-send')).toBeEnabled();
+  const tools = (await edit.locator('.composer-actions-bar').boundingBox())!;
+  expect(tools.y + tools.height).toBeLessThanOrEqual(await page.evaluate(() => visualViewport!.height + visualViewport!.offsetTop + 1));
+  const rect = (await edit.boundingBox())!;
+  expect(rect.y).toBeLessThan(2);
+  expect(rect.width).toBeGreaterThanOrEqual(375);
+  await expect(edit.locator('[name=edit_base]')).toHaveValue(base);
+  await edit.locator('.writing-edit-view summary').click();
+  await expect(input).toHaveValue('A more careful reading.');
+  await expect(article.locator('.post-body')).toHaveText('An initial reading.');
+  await submit(page, edit.locator('.composer-send'), 303);
+  await readPage(page, page.url());
+  await expect(article.locator('.post-body')).toHaveText('A more careful reading.');
+});
 async function submit(page: Page, button: Locator, status: number) {
   const [response] = await Promise.all([
     page.waitForResponse(r => r.request().isNavigationRequest() && r.request().method() === 'POST'),
@@ -92,6 +228,7 @@ test.describe('native discussion writes', () => {
     const form = page.locator('#compose-topic-form');
     await form.getByLabel('Title', { exact: true }).fill(title);
     await form.locator('textarea').fill('Initial published body.');
+    await openTopicDetails(form);
     await form.locator('select[name=board_id]').selectOption({ label: 'Feedback' });
     await submit(page, form.getByRole('button', { name: 'Update board' }), 200);
     await expect(form.getByLabel('Title', { exact: true })).toHaveValue(title);
@@ -226,8 +363,13 @@ test('touch composer restores the reading position after Done and keeps the draf
   await root.evaluate(el => { el.dataset.fontSize = 'large'; });
   expect(await body.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(16);
 
+  // A long draft makes the document scrollable even with the compact page header.
+  await body.fill(Array.from({ length: 30 }, (_, i) => 'Reading note ' + i).join('\n'));
+  await body.blur();
+  await openTopicDetails(form);
   const readPosition = await page.evaluate(() => {
-    window.scrollTo(0, 80);
+    // This position also exists once the long draft has been replaced by one line.
+    window.scrollTo({ top: 24, behavior: 'instant' });
     return window.scrollY;
   });
   expect(readPosition).toBeGreaterThan(0);
@@ -478,6 +620,7 @@ test('T02 a masked quote and pending upload stay in the reply while an ordinary 
   const reply = page.locator('#reply');
   const original = 'Original masked passage ' + Date.now();
   await reply.locator('textarea').fill(original);
+  await openPostingIdentity(reply);
   await reply.getByLabel('Anonymous', { exact: true }).check();
   const acceptedPage = await submit(page, reply.locator('.composer-send'), 303);
   await expect(reply.locator('textarea')).toHaveValue('');
@@ -500,6 +643,7 @@ test('T02 a masked quote and pending upload stay in the reply while an ordinary 
   await expect(edit.locator('textarea')).toHaveValue('Unpublished correction in this tab');
   await edit.getByRole('button', { name: 'Cancel', exact: true }).click();
   await edit.getByRole('button', { name: 'Discard changes' }).click();
+  await openPostingIdentity(reply);
   await reply.getByLabel('Anonymous', { exact: true }).check();
   const key = await reply.locator('[name=idempotency_key]').inputValue();
   const action = await reply.getAttribute('action');

@@ -116,10 +116,11 @@ Discussion writers group marks and blocks under **Format**. **Insert** offers Li
 | Text | **Bold**, *Italic*, ~~Strikethrough~~, `Inline code` |
 | Blocks | Code block, Blockquote, Bulleted list, Numbered list, Heading, Spoiler |
 | Insert formatting | Link (Table remains P2) |
-| Action bar start | Format, Insert, posting identity and Anonymous where allowed |
-| Action bar end | Preview toggle, Send |
+| Inline reply tools | Format, Insert, Preview, Reply |
+| Dedicated desktop writer | Write, Preview and Source above the editor, with formatting and insertion below the mode row |
+| Dedicated phone writer | Back and the publish action in the header, with formatting, Insert and Preview below the editor |
 
-- The identity beside the submit button reads **Posting as {display name}** until the member selects **Anonymous** on an eligible board. Then it reads **Posting anonymously** and replaces the identifying avatar. Conditional help explains that moderators can still see the name. Replies and new topics use the same rule, including after validation or draft recovery. The server retains the text and asks the member to review their identity if the board stops allowing anonymity while the form is open. It enforces the selected board’s policy when the form posts.
+- The posting identity appears beneath the desktop writer and above the phone editor. On an eligible board the member can open their name to read the moderator disclosure and select **Anonymous**. The control then reads **Posting anonymously** and hides the identifying avatar. Replies and new topics use the same rule, including after validation or draft recovery. The server retains the text and asks the member to review their identity if the board stops allowing anonymity while the form is open. It enforces the selected board’s policy when the form posts.
 - **Active-state reflection:** toggling is idempotent (B on bold text un-bolds it).
 - Controls are real buttons (keyboard-focusable, labelled), not icon-only without `aria-label`.
 
@@ -310,10 +311,10 @@ Safety notes: the rich surface **never** stores HTML — Markdown only, rendered
 
 ## 13. Responsive & Mobile
 
-- On a full topic the compact reply dock opens on input. The expanded phone editor keeps the body, posting identity, and labeled **Reply** button in view. Formatting starts closed unless the member saved an open or closed preference. Format, Insert, Preview and Minimize stay reachable. Minimize preserves text and identity.
+- On a full topic the one-line reply dock opens on input. **Expand** opens the same draft in a dedicated writer. Desktop shows excerpts from the discussion beside it. Phones place topic context and posting identity above the body, and keep **Reply** above the keyboard. **Back** returns to the inline reply with its contents intact. At widths up to 360 CSS pixels an attributed opening quote can fold, and Source and Discard move into Format. Minimize preserves text and identity.
 - On phones **Insert** exposes the image action and its per-image limit. Selected files, upload errors, validation errors, and draft recovery can expand the form. In viewports 480 CSS px high or shorter, and on phones with scripting off, the reply form stays in document flow.
-- **New Thread on mobile:** a **full-screen** composer (title + body), launched by the FAB (PRODUCT_DESIGN.md §6.1).
-- **Toolbar:** an essential set + a **“+”** overflow; tap targets ≥44px; formatting is toolbar-driven (no reliance on shortcuts).
+- A new topic on mobile opens a dedicated page with **Create topic** in the header. The destination disclosure contains board and tag details. On desktop these appear beside the title and body.
+- Discussion writers put formatting under **Format** and links, references, emoji and uploads under **Insert**. On phones, tool buttons have at least 44 px tap targets. When a member pins the full formatting row, it scrolls horizontally within the editor.
 - **Send vs Enter on mobile:** soft-keyboard `Enter` inserts a newline; sending is the explicit button (override of the desktop Enter-to-send default).
 - **Attachments:** camera / photo-library picker; clipboard image paste supported.
 - At 640 CSS px and below, the emoji picker and inline suggestions for mentions, references, emoji, and slash commands open as bottom sheets. Both sheets sit above the software keyboard and fit within the visible viewport as it resizes. The emoji picker's search field can raise the keyboard when it receives focus.
