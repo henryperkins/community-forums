@@ -1,0 +1,208 @@
+
+Running 6 tests using 1 worker
+
+
+  ✘  1 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea) (6.6s)
+
+  ✘  2 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea) (6.8s)
+
+  ✘  3 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea) (6.5s)
+
+  ✘  4 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich) (6.4s)
+
+  ✘  5 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich) (6.5s)
+
+  ✘  6 [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich) (6.4s)
+
+
+  1) [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea) 
+
+    Error: expect(locator).toHaveAttribute() failed
+
+    Locator:  locator('html')
+    Expected: have attribute
+    Received: attribute not present
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" with timeout 5000ms
+      - waiting for locator('html')
+        14 × locator resolved to <html lang="en" class="has-js" data-theme="system" data-font-size="medium" data-icon-size="standard" data-density="comfortable">…</html>
+           - unexpected value "attribute not present"
+
+
+      1262 |           // Opening a menu must not take focus from the editor: that drops the
+      1263 |           // keyboard and collapses the writing view under the member's finger.
+    > 1264 |           await expect(root).toHaveAttribute('data-keyboard-open');
+           |                              ^
+      1265 |           await expect(editor).toBeFocused();
+      1266 |         }
+      1267 |         await toggle.tap();
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1264:30
+
+    Error Context: ../../../../../tmp/claude-0/s/707380798539/scratchpad/head-evidence/.artifacts/composer-shell-phone-reply-5abea-with-the-keyboard-textarea--mobile/error-context.md
+
+  2) [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea) 
+
+    Error: expect(locator).toHaveAttribute() failed
+
+    Locator:  locator('html')
+    Expected: have attribute
+    Received: attribute not present
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" with timeout 5000ms
+      - waiting for locator('html')
+        14 × locator resolved to <html lang="en" class="has-js" data-theme="system" data-font-size="medium" data-icon-size="standard" data-density="comfortable">…</html>
+           - unexpected value "attribute not present"
+
+
+      1262 |           // Opening a menu must not take focus from the editor: that drops the
+      1263 |           // keyboard and collapses the writing view under the member's finger.
+    > 1264 |           await expect(root).toHaveAttribute('data-keyboard-open');
+           |                              ^
+      1265 |           await expect(editor).toBeFocused();
+      1266 |         }
+      1267 |         await toggle.tap();
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1264:30
+
+    Error Context: ../../../../../tmp/claude-0/s/707380798539/scratchpad/head-evidence/.artifacts/composer-shell-phone-reply-ff62b-with-the-keyboard-textarea--mobile/error-context.md
+
+  3) [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea) 
+
+    Error: Format opens above the action bar without covering it
+
+    Format opens above the action bar without covering it
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 7
+
+      Object {
+    -   "aboveToggle": true,
+    +   "aboveToggle": false,
+        "onScreen": true,
+    -   "unreachable": Array [],
+    +   "unreachable": Array [
+    +     "Format",
+    +     "Insert",
+    +     "Preview",
+    +     "Reply",
+    +   ],
+      }
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      1258 |         await expect(menu).toBeVisible();
+      1259 |         await expect.poll(() => replyMenuPlacement(form, name), name + ' opens above the action bar without covering it')
+    > 1260 |           .toEqual({ aboveToggle: true, onScreen: true, unreachable: [] });
+           |            ^
+      1261 |         if (keyboard) {
+      1262 |           // Opening a menu must not take focus from the editor: that drops the
+      1263 |           // keyboard and collapses the writing view under the member's finger.
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1260:12
+
+    Error Context: ../../../../../tmp/claude-0/s/707380798539/scratchpad/head-evidence/.artifacts/composer-shell-phone-reply-b00d7-on-bar-at-844x390-textarea--mobile/error-context.md
+
+  4) [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich) 
+
+    Error: expect(locator).toHaveAttribute() failed
+
+    Locator:  locator('html')
+    Expected: have attribute
+    Received: attribute not present
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" with timeout 5000ms
+      - waiting for locator('html')
+        14 × locator resolved to <html lang="en" class="has-js" data-theme="system" data-font-size="medium" data-icon-size="standard" data-density="comfortable">…</html>
+           - unexpected value "attribute not present"
+
+
+      1262 |           // Opening a menu must not take focus from the editor: that drops the
+      1263 |           // keyboard and collapses the writing view under the member's finger.
+    > 1264 |           await expect(root).toHaveAttribute('data-keyboard-open');
+           |                              ^
+      1265 |           await expect(editor).toBeFocused();
+      1266 |         }
+      1267 |         await toggle.tap();
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1264:30
+
+    Error Context: ../../../../../tmp/claude-0/s/707380798539/scratchpad/head-evidence/.artifacts/composer-shell-phone-reply-d0634-844-with-the-keyboard-rich--mobile/error-context.md
+
+  5) [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich) 
+
+    Error: expect(locator).toHaveAttribute() failed
+
+    Locator:  locator('html')
+    Expected: have attribute
+    Received: attribute not present
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" with timeout 5000ms
+      - waiting for locator('html')
+        14 × locator resolved to <html lang="en" class="has-js" data-theme="system" data-font-size="medium" data-icon-size="standard" data-density="comfortable">…</html>
+           - unexpected value "attribute not present"
+
+
+      1262 |           // Opening a menu must not take focus from the editor: that drops the
+      1263 |           // keyboard and collapses the writing view under the member's finger.
+    > 1264 |           await expect(root).toHaveAttribute('data-keyboard-open');
+           |                              ^
+      1265 |           await expect(editor).toBeFocused();
+      1266 |         }
+      1267 |         await toggle.tap();
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1264:30
+
+    Error Context: ../../../../../tmp/claude-0/s/707380798539/scratchpad/head-evidence/.artifacts/composer-shell-phone-reply-95422-568-with-the-keyboard-rich--mobile/error-context.md
+
+  6) [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich) 
+
+    Error: Format opens above the action bar without covering it
+
+    Format opens above the action bar without covering it
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 7
+
+      Object {
+    -   "aboveToggle": true,
+    +   "aboveToggle": false,
+        "onScreen": true,
+    -   "unreachable": Array [],
+    +   "unreachable": Array [
+    +     "Format",
+    +     "Insert",
+    +     "Preview",
+    +     "Reply",
+    +   ],
+      }
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      1258 |         await expect(menu).toBeVisible();
+      1259 |         await expect.poll(() => replyMenuPlacement(form, name), name + ' opens above the action bar without covering it')
+    > 1260 |           .toEqual({ aboveToggle: true, onScreen: true, unreachable: [] });
+           |            ^
+      1261 |         if (keyboard) {
+      1262 |           // Opening a menu must not take focus from the editor: that drops the
+      1263 |           // keyboard and collapses the writing view under the member's finger.
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1260:12
+
+    Error Context: ../../../../../tmp/claude-0/s/707380798539/scratchpad/head-evidence/.artifacts/composer-shell-phone-reply-24bfa-action-bar-at-844x390-rich--mobile/error-context.md
+
+  6 failed
+    [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea) 
+    [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea) 
+    [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea) 
+    [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich) 
+    [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich) 
+    [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich) 
