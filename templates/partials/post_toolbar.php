@@ -212,7 +212,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 ?>
                 <section class="post-edit-conflict" data-edit-conflict role="alert" aria-labelledby="post-edit-conflict-title-<?= $postIdInt ?>">
                     <div class="post-edit-conflict-banner">
-                        <h3 class="post-edit-conflict-title" id="post-edit-conflict-title-<?= $postIdInt ?>"><?= $e($conflictHeading) ?></h3>
+                        <h3 class="post-edit-conflict-title" id="post-edit-conflict-title-<?= $postIdInt ?>" tabindex="-1" autofocus><?= $e($conflictHeading) ?></h3>
                         <p class="post-edit-conflict-copy"><?= $e((string) ($postConflict['message'] ?? 'Your correction is still here. Review the published text before saving.')) ?></p>
                     </div>
                     <div class="post-edit-conflict-grid">

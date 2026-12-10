@@ -632,10 +632,13 @@
             toggle.setAttribute('aria-expanded', 'false');
             wrap.append(toggle, panel);
             slot.appendChild(wrap);
-            panel.addEventListener('mousedown', function (event) {
-                // WebKit moves focus to main before a button's click. Keep
-                // the panel open until its action has received the release.
-                if (event.button === 0 && event.target.closest('button')) { event.preventDefault(); }
+            wrap.addEventListener('mousedown', function (event) {
+                // WebKit can dismiss the keyboard and move the reply dock
+                // before the click. Keep focus in place until activation.
+                if (event.button !== 0 || !event.target.closest('button')) { return; }
+                if (panel.contains(event.target) || document.documentElement.hasAttribute('data-keyboard-open')) {
+                    event.preventDefault();
+                }
             });
             function close(restoreToggle) {
                 if (panel.hidden) { return; }
@@ -1016,7 +1019,7 @@
                 timer = setTimeout(renderNow, 350);
             } else { message.textContent = ''; }
         }
-        function renderNow() {
+        function renderNow(reveal) {
             if (!canRender()) { return; }
             cancelRender();
             var seq = requestSeq, active = activeAdapter();
@@ -1038,10 +1041,12 @@
                     pane.innerHTML = j.html;
                     message.textContent = '';
                     updatePreviewFocus();
+                    if (reveal === true) { pane.scrollIntoView({ block: 'nearest' }); }
                 }).catch(function () {
                     if (!current()) { return; }
                     message.textContent = 'Preview unavailable';
                     retry.hidden = false;
+                    if (reveal === true) { feedback.scrollIntoView({ block: 'nearest' }); }
                 });
         }
         function setOpen(nextOpen, persist, fetchOnOpen) {
@@ -1053,7 +1058,11 @@
             if (!open) {
                 cancelRender();
                 message.textContent = '';
-            } else if (fetchOnOpen) { renderNow(); }
+            } else if (fetchOnOpen) {
+                // Only an explicit Preview action on the dedicated topic form
+                // should move the page. Draft restores and edits refresh in place.
+                renderNow(persist && form.dataset.composerContext === 'new_thread');
+            }
             if (persist) { storageWrite('rb-composer:preview', open ? 'open' : 'closed'); }
         }
         function attach(nextAdapter) {

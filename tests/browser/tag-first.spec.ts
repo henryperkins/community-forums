@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { openBoardTopic } from './composer-discussion-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/tag-first');
@@ -226,6 +227,30 @@ async function fromSubject(page: Page, origin = '/discussions?tag=accessibility'
   await expect(await global.count() ? global : page.locator('[data-create-trigger]:visible')).toHaveAttribute('href', href!);
   await direct.click();
 }
+
+test('a topic started from its board can be tagged', async ({ page }) => {
+  await login(page);
+  await resetDraft(page);
+  await page.goto('/c/untagged-browser');
+  const unavailable = await openBoardTopic(page);
+  await unavailable.getByText('Topic details', { exact: true }).click();
+  await expect(unavailable.getByText('Tags are unavailable on this board.')).toBeVisible();
+
+  await page.goto('/c/general');
+  const form = await openBoardTopic(page);
+  await form.getByText('Topic details', { exact: true }).click();
+  await expect(form.getByText('Tags are unavailable on this board.')).toBeHidden();
+  await form.getByRole('combobox', { name: 'Search tags' }).fill('Switches');
+  await form.getByRole('option', { name: 'Switches', exact: true }).click();
+  await expect(form.getByRole('button', { name: 'Remove Switches' })).toBeVisible();
+  await form.getByRole('textbox', { name: 'Title', exact: true }).fill('Keyboard workshop ' + Date.now());
+  await form.getByRole('textbox', { name: 'Topic body' }).fill('Which switches should we try next?');
+  await form.getByRole('button', { name: 'Create topic', exact: true }).click();
+  await page.waitForURL(/\/t\/\d+-/);
+  await page.reload();
+  await expect(page.locator('.thread-study-tags').getByRole('link', { name: 'Switches', exact: true })).toBeVisible();
+});
+
 test('enhanced picker, disabled board, local and server drafts, submit and replay', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
@@ -233,6 +258,7 @@ test('enhanced picker, disabled board, local and server drafts, submit and repla
   await fromSubject(page);
   const form = page.locator('form[data-composer-context=new_thread]');
   const board = form.locator('[name=board_id]');
+  await expect(form.getByRole('button', { name: 'Update board' })).toBeHidden();
   const picker = form.getByRole('combobox', { name: 'Search tags' });
   await expect(form.getByRole('button', { name: 'Remove Accessibility' })).toBeVisible();
   await board.selectOption({ label: 'Untagged board' });

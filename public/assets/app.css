@@ -271,7 +271,7 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     box-shadow: var(--shadow-inset);
 }
 .input-narrow { width: 80px; }
-.composer-input { resize: vertical; font-family: var(--font); }
+.composer-input { resize: vertical; font-family: var(--font); field-sizing: content; }
 .field { display: block; margin-bottom: 14px; }
 .field > span { display: block; font-weight: 600; margin-bottom: 5px; font-size: .9rem; }
 .field-error { color: var(--danger); font-size: max(var(--text-floor), .85rem); margin: 4px 0; }
@@ -18535,11 +18535,14 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
     html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-input-wrap {
         flex: 1 0 auto; min-block-size: calc(2lh + var(--space-2)); overflow: visible;
     }
-    html[data-compact-writing] .reply-composer-stage #reply.is-expanded :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) {
+    html[data-compact-writing] .reply-composer-stage #reply.is-expanded :is(.composer-input, .ProseMirror) {
         min-block-size: calc(2lh + var(--space-2));
         block-size: clamp(calc(2lh + var(--space-2)), calc(var(--visual-viewport-height, 100dvh) - 205px - var(--result-space)), 18rem);
         max-block-size: clamp(calc(2lh + var(--space-2)), calc(var(--reply-writing-height, var(--visual-viewport-height, 100dvh)) - 205px - var(--result-space)), 18rem);
         padding: var(--space-1) var(--space-2); overflow-y: auto;
+    }
+    @supports (field-sizing: content) {
+        html[data-compact-writing] .reply-composer-stage #reply.is-expanded textarea.composer-input { block-size: auto; }
     }
     html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-actions-bar {
         display: flex; flex-wrap: nowrap; align-items: center; padding: 0;

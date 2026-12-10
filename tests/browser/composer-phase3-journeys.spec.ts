@@ -116,6 +116,9 @@ test.describe('native discussion writes', () => {
     await second.locator('textarea').fill('Second reviewed correction.');
     await submit(page, first.getByRole('button', { name: 'Save changes' }), 303);
     await submit(other, second.getByRole('button', { name: 'Save changes' }), 409);
+    const conflictHeading = second.locator('[data-edit-conflict]').getByRole('heading', { name: 'This post changed while you were editing' });
+    await expect(conflictHeading).toBeFocused();
+    await expect(conflictHeading).toBeInViewport();
     await expect(second.locator('[data-edit-conflict-current]')).toContainText('First published correction.');
     await expect(second.locator('[data-edit-conflict-proposed]')).toContainText('Second reviewed correction.');
     await readPage(page, topic);
@@ -203,6 +206,80 @@ test('T05 dirty cancellation and reopen retain only the published correction', a
   await readPage(page, postedPage);
   await expect(article.locator('.post-body')).toHaveText(message);
   record(info, 'edit-lifetime', { persisted: message });
+});
+
+test('touch composer restores the reading position after Done and keeps the draft editable', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Touch viewport and software keyboard simulation.');
+  fixture(false);
+  await page.setViewportSize({ width: 390, height: 540 });
+  await login(page);
+  await page.goto('/compose?board=general');
+  const root = page.locator('html');
+  const form = page.locator('#compose-topic-form');
+  const title = form.getByRole('textbox', { name: 'Title', exact: true });
+  const body = form.locator('textarea.composer-input');
+  const board = form.locator('select[name=board_id]');
+  await root.evaluate(el => { el.dataset.fontSize = 'small'; });
+  for (const field of [title, body, board]) {
+    expect(await field.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(16);
+  }
+  await root.evaluate(el => { el.dataset.fontSize = 'large'; });
+  expect(await body.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(16);
+
+  const readPosition = await page.evaluate(() => {
+    window.scrollTo(0, 80);
+    return window.scrollY;
+  });
+  expect(readPosition).toBeGreaterThan(0);
+
+  async function setViewport(heightLoss: number, offsetTop: number, scrollY?: number) {
+    await page.evaluate(({ heightLoss, offsetTop, scrollY }) => {
+      const viewport = window.visualViewport!;
+      Object.defineProperties(viewport, {
+        height: { configurable: true, value: window.innerHeight - heightLoss },
+        offsetTop: { configurable: true, value: offsetTop },
+      });
+      if (scrollY !== undefined) window.scrollTo({ top: scrollY, behavior: 'instant' });
+      viewport.dispatchEvent(new Event('resize'));
+    }, { heightLoss, offsetTop, scrollY });
+  }
+
+  await title.evaluate(el => el.focus({ preventScroll: true }));
+  await setViewport(280, 24, 0);
+  await expect(root).toHaveAttribute('data-keyboard-open');
+  await expect(root).toHaveCSS('--visual-viewport-top', '24px');
+
+  // The accessory arrows move focus between fields while the keyboard stays up.
+  await body.evaluate(el => el.focus({ preventScroll: true }));
+  await expect(body).toBeFocused();
+  await expect(root).toHaveAttribute('data-keyboard-open');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const draft = 'Keep this draft through Done.';
+  await body.fill(draft);
+  await body.blur();
+  await expect(root).toHaveAttribute('data-keyboard-open');
+  await setViewport(24, 24, 0);
+  await expect(root).not.toHaveAttribute('data-keyboard-open');
+  await expect(root).toHaveCSS('--visual-viewport-top', '0px');
+  await expect(root).toHaveCSS('--keyboard-inset', '0px');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(readPosition);
+  await expect(body).toHaveValue(draft);
+
+  // Re-selecting keeps the draft, and a subsequent user scroll owns the page.
+  await page.clock.install();
+  await body.evaluate(el => el.focus({ preventScroll: true }));
+  await setViewport(280, 24, 0);
+  await expect(body).toBeFocused();
+  await expect(root).toHaveAttribute('data-keyboard-open');
+  await expect(body).toHaveValue(draft);
+  await page.evaluate(() => document.dispatchEvent(new Event('touchmove')));
+  await body.blur();
+  await setViewport(24, 24, 0);
+  await page.clock.runFor(200);
+  await expect(root).toHaveCSS('--visual-viewport-top', '0px');
+  await expect(root).not.toHaveAttribute('data-keyboard-open');
+  await expect(body).toHaveValue(draft);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 for (const [width, height, keyboard] of [[390, 844, 336], [320, 568, 260], [844, 390, 0]]) {
@@ -482,6 +559,9 @@ test('T04 T05 copying and resuming a correction publish only on explicit Save ch
   await submit(page, left.getByRole('button', { name: 'Save changes', exact: true }), 303);
   await submit(other, right.getByRole('button', { name: 'Save changes', exact: true }), 409);
   const review = other.locator('[data-edit-conflict]');
+  const conflictHeading = review.getByRole('heading', { name: 'This post changed while you were editing' });
+  await expect(conflictHeading).toBeFocused();
+  await expect(conflictHeading).toBeInViewport();
   await expect(review.locator('[data-edit-conflict-current]')).toContainText('Published from the first tab');
   const copy = review.getByRole('button', { name: 'Copy my correction' });
   await copy.click();

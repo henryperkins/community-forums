@@ -461,6 +461,42 @@ final class AppComposerCommittedRaceTest extends TestCase
         });
     }
 
+    public static function failedThreadResponses(): array
+    {
+        return ['reply validation' => ['reply', 422], 'edit validation' => ['edit', 422], 'edit conflict' => ['edit', 409]];
+    }
+
+    #[DataProvider('failedThreadResponses')]
+    public function test_error_render_releases_the_posting_locks(string $operation, int $expectedStatus): void
+    {
+        $this->committedFixture(function (array $board, array $admin, array $member) use ($operation, $expectedStatus): void {
+            $thread = $this->makeThread($board, $member, 'Thread with recoverable errors');
+            $threadId = (int) $thread['thread_id'];
+            $postId = (int) $thread['post_id'];
+            $path = $operation === 'reply' ? '/t/' . $threadId . '/reply' : '/posts/' . $postId . '/edit';
+            $payload = $expectedStatus === 409
+                ? ['body' => 'Correction missing its published base']
+                : ['body' => '', 'edit_base' => $this->editBase($postId)];
+
+            $child = $this->launch($member, $path, $payload, 'thread_render');
+            $this->ready($child);
+            try {
+                // A second posting transaction can acquire the same rows while
+                // the first request is paused in the thread renderer.
+                $this->db->transaction(function () use ($threadId, $board, $member): void {
+                    self::assertSame($threadId, (int) $this->db->fetchValue('SELECT id FROM threads WHERE id = ? FOR UPDATE NOWAIT', [$threadId]));
+                    self::assertSame($board['id'], (int) $this->db->fetchValue('SELECT id FROM boards WHERE id = ? FOR UPDATE NOWAIT', [$board['id']]));
+                    self::assertSame($member['id'], (int) $this->db->fetchValue('SELECT id FROM users WHERE id = ? FOR UPDATE NOWAIT', [$member['id']]));
+                });
+            } finally {
+                touch($child . '.go');
+            }
+            $response = $this->finish($child);
+            self::assertSame($expectedStatus, $response['status']);
+            self::assertStringContainsString('Thread with recoverable errors', $response['body']);
+        });
+    }
+
     public static function responseOutcomes(): iterable
     {
         foreach (['saved', 'replayed', 'validation', 'conflict'] as $outcome) {

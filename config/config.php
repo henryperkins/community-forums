@@ -193,7 +193,8 @@ return [
     'limits' => [
         // Post/thread body maximum (COMPOSER.md ~20,000 chars).
         'post_body_max' => max(1, (int) Env::get('LIMIT_POST_BODY_MAX', '20000')),
-        'thread_title_max' => max(3, (int) Env::get('LIMIT_THREAD_TITLE_MAX', '160')),
+        // threads.title is VARCHAR(160).
+        'thread_title_max' => min(160, max(3, (int) Env::get('LIMIT_THREAD_TITLE_MAX', '160'))),
         'bio_max' => 1000,
         'display_name_max' => 64,
         'location_max' => 64,
