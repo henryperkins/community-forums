@@ -18565,8 +18565,13 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
         max-block-size: calc(var(--result-space) - 8px); min-block-size: 44px;
         margin: 0; overflow-y: auto;
     }
+    /* The action row scrolls sideways, so its menus are pinned. composer.js
+       anchors them above their own toggle: draft status and preview follow
+       the row, so a fixed offset from the keyboard would cover it. */
     html[data-compact-writing] #reply .composer-tool-panel:not([hidden]) {
-        position: fixed; inset-inline: var(--space-2); inset-block: auto calc(var(--keyboard-inset) + 48px);
+        position: fixed; inset-inline: var(--space-2);
+        inset-block: auto var(--composer-tool-panel-bottom, calc(var(--keyboard-inset) + 48px));
+        max-block-size: min(18rem, var(--composer-tool-panel-space, 45dvh));
     }
 }
 

@@ -1202,6 +1202,84 @@ for (const scenario of [
   });
 }
 
+// What a member can see and tap while a reply tool menu is open in the phone
+// writing view: the menu opens above its own toggle, inside the visual
+// viewport, and draws over none of the action bar's controls.
+async function replyMenuPlacement(form: Locator, name: string) {
+  return form.evaluate((element, name) => {
+    const vv = window.visualViewport!;
+    const top = vv.offsetTop, bottom = vv.offsetTop + vv.height;
+    const toggles = Array.from(element.querySelectorAll<HTMLElement>('.composer-tool-toggle'));
+    const toggle = toggles.find(button => button.textContent!.trim() === name)!;
+    const panel = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+    const reachable = (node: Element | null) => {
+      if (!node) return false;
+      const rect = node.getBoundingClientRect();
+      if (!rect.width || !rect.height || rect.top < top - 1 || rect.bottom > bottom + 1) return false;
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return !!hit && node.contains(hit);
+    };
+    const controls: [string, Element | null][] = [
+      ...toggles.map(button => [button.textContent!.trim(), button] as [string, Element]),
+      ['Preview', element.querySelector('.composer-preview-toggle')],
+      ['Reply', element.querySelector('.composer-send')],
+      ['first item', panel.querySelector('button')],
+    ];
+    const menu = panel.getBoundingClientRect(), opener = toggle.getBoundingClientRect();
+    return {
+      aboveToggle: menu.bottom <= opener.top + 1,
+      onScreen: menu.top >= top - 1 && menu.bottom <= bottom + 1,
+      unreachable: controls.filter(([, node]) => !reachable(node)).map(([label]) => label),
+    };
+  }, name);
+}
+
+for (const rich of [false, true]) {
+  for (const [width, height, keyboard] of [[390, 844, PHONE_KEYBOARD_HEIGHT], [320, 568, 260], [844, 390, 0]] as const) {
+    test(`phone reply Format and Insert open above the action bar at ${width}x${height}${keyboard ? ' with the keyboard' : ''} (${rich ? 'rich' : 'textarea'})`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'mobile', 'the compact writing view is a phone layout');
+      setWysiwygComposer(rich);
+      if (keyboard) await emulateSoftwareKeyboard(page, keyboard);
+      await page.setViewportSize({ width, height });
+      await login(page);
+      const form = await openReplyComposer(page);
+      const editor = rich ? form.locator('.wysiwyg-composer .ProseMirror') : form.locator('textarea.composer-input');
+      const root = page.locator('html');
+      await editor.tap();
+      // Both the raised keyboard and a short touch screen select the compact writing view.
+      await expect(root).toHaveAttribute('data-compact-writing');
+      if (keyboard) await expect(root).toHaveAttribute('data-keyboard-open');
+
+      for (const name of ['Format', 'Insert']) {
+        const toggle = form.getByRole('button', { name, exact: true });
+        const menu = form.getByRole('group', { name, exact: true });
+        await toggle.tap();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(menu).toBeVisible();
+        await expect.poll(() => replyMenuPlacement(form, name), name + ' opens above the action bar without covering it')
+          .toEqual({ aboveToggle: true, onScreen: true, unreachable: [] });
+        if (keyboard) {
+          // Opening a menu must not take focus from the editor: that drops the
+          // keyboard and collapses the writing view under the member's finger.
+          await expect(root).toHaveAttribute('data-keyboard-open');
+          await expect(editor).toBeFocused();
+        }
+        await toggle.tap();
+        await expect(menu).toBeHidden();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      }
+
+      await form.getByRole('button', { name: 'Format', exact: true }).tap();
+      await form.getByRole('group', { name: 'Format', exact: true }).getByRole('button', { name: 'Bold (Ctrl+B)', exact: true }).tap();
+      await expect(form.getByRole('group', { name: 'Format', exact: true })).toBeHidden();
+      if (keyboard) await expect(root).toHaveAttribute('data-keyboard-open');
+      await expect(editor).toBeFocused();
+      await page.keyboard.type('bold');
+      await expect(form.locator('textarea.composer-input')).toHaveValue(/\*\*bold\*\*/);
+    });
+  }
+}
+
 test('Attach images uses the upload pipeline and renders one accessible compact chip', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'file chooser contract is verified once');
   setWysiwygComposer(false);
