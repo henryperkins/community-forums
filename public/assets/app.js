@@ -28,18 +28,15 @@
         if (window.ResizeObserver) { new ResizeObserver(syncMemberBarHeight).observe(memberBar); }
     }
 
-    // Auto-grow composer textareas as you type.
-    function autosize(el) {
-        el.style.height = 'auto';
-        el.style.height = el.scrollHeight + 'px';
+    // Older browsers still need an input handler to grow composer textareas.
+    if (!window.CSS || !CSS.supports('field-sizing', 'content')) {
+        document.addEventListener('input', function (event) {
+            var field = event.target;
+            if (!field.matches || !field.matches('textarea.composer-input:not(.is-wysiwyg-source-hidden)')) { return; }
+            field.style.height = 'auto';
+            field.style.height = field.scrollHeight + 'px';
+        });
     }
-
-    document.addEventListener('input', function (e) {
-        var t = e.target;
-        if (t && t.classList && t.classList.contains('composer-input')) {
-            autosize(t);
-        }
-    });
 
     // Existing chips and the touch picker share one toggle path. The desktop
     // add disclosure remains a native POST; cloned touch chips retain the
@@ -1622,21 +1619,93 @@
         }
     });
 
+    var keyboardViewport = window.visualViewport;
+    function readKeyboardViewport() {
+        var height = keyboardViewport ? keyboardViewport.height : window.innerHeight;
+        var top = keyboardViewport ? keyboardViewport.offsetTop : 0;
+        var heightLoss = window.innerHeight - height;
+        var unzoomed = !keyboardViewport || Math.abs(1 - keyboardViewport.scale) < 0.01;
+        var closed = unzoomed && heightLoss < 50;
+        // Safari can leave offsetTop positive after dismissal. Rebase to zero
+        // while keeping the bottom edge within the layout viewport.
+        if (closed && top > 0) {
+            height = Math.min(window.innerHeight, top + height);
+            top = 0;
+        }
+        return {
+            height: height,
+            top: top,
+            keyboardOpen: unzoomed && heightLoss > 100,
+            unzoomed: unzoomed,
+            closed: closed
+        };
+    }
+
+    function watchComposerKeyboard() {
+        var position = null;
+        var restoreTimer = 0;
+        function forgetPosition() {
+            window.clearTimeout(restoreTimer);
+            position = null;
+        }
+        function composerField(target) {
+            return target.closest && target.closest('form.composer') && (target.isContentEditable ||
+                (target.matches('input, textarea') && !target.readOnly && target.inputMode !== 'none' &&
+                    /^(text|search|email|url|tel|password|number|textarea)$/.test(target.type)));
+        }
+        function restoreWhenClosed(bounds) {
+            if (!position) { return; }
+            window.clearTimeout(restoreTimer);
+            if (!bounds.unzoomed || window.innerWidth !== position.width) { forgetPosition(); return; }
+            position.raised = position.raised || bounds.keyboardOpen;
+            if (!bounds.closed || document.activeElement !== document.body) { return; }
+            // Wait for viewport events to settle. The accessory arrows move
+            // focus to another field without ending this keyboard session.
+            restoreTimer = window.setTimeout(function () {
+                var saved = position;
+                forgetPosition();
+                if (!saved || !saved.raised || !readKeyboardViewport().closed || document.activeElement !== document.body) { return; }
+                if (window.scrollY !== saved.top || window.scrollX !== saved.left || keyboardViewport.offsetTop > 0) {
+                    window.scrollTo({ top: saved.top, left: saved.left, behavior: 'instant' });
+                }
+            }, 100);
+        }
+        document.addEventListener('focusin', function (event) {
+            if (!composerField(event.target)) { forgetPosition(); return; }
+            window.clearTimeout(restoreTimer);
+            if (!position && readKeyboardViewport().closed) {
+                position = { top: window.scrollY, left: window.scrollX, width: window.innerWidth, raised: false };
+            }
+        });
+        document.addEventListener('focusout', function () {
+            if (!position) { return; }
+            window.requestAnimationFrame(function () { restoreWhenClosed(readKeyboardViewport()); });
+        });
+        document.addEventListener('pointerdown', function (event) {
+            if (position && !composerField(event.target)) { forgetPosition(); }
+        }, { passive: true, capture: true });
+        document.addEventListener('touchmove', forgetPosition, { passive: true });
+        document.addEventListener('wheel', forgetPosition, { passive: true });
+        window.addEventListener('pagehide', forgetPosition);
+        return restoreWhenClosed;
+    }
+
+    var syncKeyboardScroll = keyboardViewport && window.matchMedia('(any-pointer: coarse)').matches
+        ? watchComposerKeyboard() : null;
     function syncKeyboardInset() {
-        var viewport = window.visualViewport;
-        var inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+        var bounds = readKeyboardViewport();
+        var inset = Math.max(0, window.innerHeight - bounds.height - bounds.top);
         var root = document.documentElement;
         root.style.setProperty('--keyboard-inset', inset + 'px');
-        root.style.setProperty('--visual-viewport-top', (viewport ? viewport.offsetTop : 0) + 'px');
+        root.style.setProperty('--visual-viewport-top', bounds.top + 'px');
         // Zoom also shrinks visualViewport. Only the unzoomed soft-keyboard
         // reduction should switch the dock into the compact writing layout.
-        root.toggleAttribute('data-keyboard-open', !!viewport && (viewport.scale || 1) <= 1.05
-            && window.innerHeight - viewport.height > 100);
+        root.toggleAttribute('data-keyboard-open', bounds.keyboardOpen);
         root.toggleAttribute('data-compact-writing', root.hasAttribute('data-keyboard-open') ||
             (window.innerHeight <= 480 && window.innerWidth <= 860 && matchMedia('(pointer: coarse)').matches));
         // What stays visible above the keyboard: phone bottom sheets fit it.
-        document.documentElement.style.setProperty('--visual-viewport-height',
-            (viewport ? viewport.height : window.innerHeight) + 'px');
+        root.style.setProperty('--visual-viewport-height', bounds.height + 'px');
+        if (syncKeyboardScroll) { syncKeyboardScroll(bounds); }
     }
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncKeyboardInset);
@@ -1653,10 +1722,10 @@
     if (threadDock) {
         var syncThreadDockHeight = function () {
             document.documentElement.style.setProperty('--thread-dock-height', Math.ceil(threadDock.getBoundingClientRect().height) + 'px');
-            var viewport = window.visualViewport;
-            var bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+            var bounds = readKeyboardViewport();
+            var bottom = bounds.top + bounds.height;
             var bar = document.querySelector('.forum-bar');
-            var top = Math.max(viewport ? viewport.offsetTop : 0, bar ? bar.getBoundingClientRect().bottom : 0);
+            var top = Math.max(bounds.top, bar ? bar.getBoundingClientRect().bottom : 0);
             document.documentElement.style.setProperty('--thread-dock-available-height', Math.max(0, Math.floor(bottom - top - 8)) + 'px');
         };
         syncThreadDockHeight();

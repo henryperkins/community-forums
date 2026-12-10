@@ -41,6 +41,7 @@ $pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [ComposerRaceStatement::class, [fu
         'delete_post' => !$after && str_starts_with($sql, 'UPDATE posts SET is_deleted = 1'),
         'tag' => !$after && str_starts_with($sql, 'SELECT id FROM tags WHERE is_enabled = 1'),
         'membership' => !$after && str_starts_with($sql, 'SELECT 1 FROM board_members') && str_contains($sql, 'FOR UPDATE'),
+        'thread_render' => !$after && $sawEditLock && str_starts_with($sql, 'SELECT COUNT(*) FROM posts WHERE thread_id = ?'),
         'response', 'after_response_hint' => $sawEditLock && $sql === 'SELECT * FROM posts WHERE id = ?'
             && $after === ($input['point'] === 'after_response_hint'),
     };

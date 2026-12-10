@@ -170,6 +170,7 @@ if ($composeCrossBoard !== null) {
             'submission_key' => $compose_submission_key ?? null,
             'form_id' => 'compose-topic-form',
             'placeholder' => 'Open with the strongest version of your question…',
+            'body_label' => 'Topic body',
             'maxlength' => $composeBodyMax,
             'body_value' => (string) ($old['body'] ?? ''),
             'draft_source' => $old['draft_source'] ?? '',

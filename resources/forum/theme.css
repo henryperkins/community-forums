@@ -1,6 +1,14 @@
 /* The active presentation layer. Foundations and application behavior stay in
    lower cascade layers so these rules do not need a specificity contest. */
-html { font-size: 100%; }
+html {
+    font-size: 100%;
+    --text-field-min: 0px;
+    --text-field: max(1rem, var(--text-field-min));
+}
+/* Keep Safari from zooming into a touch field, including with Small text. */
+@media (any-pointer: coarse) {
+    html { --text-field-min: 16px; }
+}
 html[data-font-size="small"] { font-size: 87.5%; }
 html[data-font-size="medium"] { font-size: 100%; }
 html[data-font-size="large"] { font-size: 112.5%; }
@@ -10,7 +18,9 @@ html[data-icon-size="large"] { --icon-size: 20px; }
    rule that strokes an svg from outlining one. */
 svg.icon { fill: currentColor; stroke: none; }
 body { font-family: var(--font-body); font-size: 1rem; line-height: 1.6; background-color: var(--surface-page); }
-button, input, select, textarea { font-family: var(--font-label); font-size: 1rem; }
+button, input, select, textarea { font-family: var(--font-label); }
+button { font-size: 1rem; }
+input, select, textarea { font-size: var(--text-field); }
 h1, h2, h3, h4, h5, h6, .page-title, .display { font-family: var(--font-display); font-weight: var(--weight-bold); line-height: 1.25; letter-spacing: normal; }
 h1, .page-title { font-size: var(--text-display-lg); }
 h2 { font-size: var(--text-display-sm); }
@@ -70,7 +80,7 @@ a:hover { text-decoration-color: currentColor; }
 .btn-danger:hover, .btn.btn-danger:hover, .btn.danger:hover { background: color-mix(in srgb, var(--danger) 82%, #000); color: var(--danger-contrast); }
 .input, .input-engraved, .textarea-engraved, select, textarea.input {
     border: 1px solid var(--field-rule); border-radius: var(--radius-md);
-    background: var(--surface-raised); color: var(--text); font-size: 1rem;
+    background: var(--surface-raised); color: var(--text); font-size: var(--text-field);
     line-height: 1.5; box-shadow: none;
 }
 .input, .input-engraved, select { min-height: 44px; padding: .625rem .75rem; }
@@ -122,8 +132,9 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .composer-tags [role="listbox"] { max-block-size: 12rem; overflow: auto; }
 .composer-tags-unavailable { display: none; }
 .composer-tags.is-unavailable .composer-tags-unavailable,
-.compose-topic-form:not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-unavailable { display: block; }
-.compose-topic-form:not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-controls { display: none; }
+.compose-topic-form:not([data-compose-fixed-board]):not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-unavailable { display: block; }
+.compose-topic-form:not([data-compose-fixed-board]):not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-controls { display: none; }
+.compose-board-switch-native[hidden] { display: none; }
 
 /* The composer's board picker states its choice beneath the name, so a name
    never breaks mid-word to make room for the note. */
@@ -269,7 +280,9 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     min-width: var(--control-min-size); min-height: var(--control-min-size);
 }
 .pagination a.page { align-content: center; text-align: center; }
-.composer-input, .composer-box textarea, .wysiwyg-composer .ProseMirror { font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65; }
+.composer-input, .composer-box textarea, .wysiwyg-composer .ProseMirror {
+    font-family: var(--font-prose); font-size: max(var(--text-prose), var(--text-field-min)); line-height: 1.65;
+}
 .composer-box, .composer-shell, .scribe-panel { border-radius: var(--radius-lg); box-shadow: none; }
 .composer-box:focus-within {
     border-color: var(--focus-ring); outline: 3px solid var(--focus-ring);
@@ -307,7 +320,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .auth-title { font-size: 1.75rem; font-weight: 600; }
 .auth-lede, .auth-link, .auth-form .field > span:first-child { font-size: 1rem; }
 .auth-card .btn { font-size: 1rem; }
-.auth-card input { font-size: 1rem; }
+.auth-card input { font-size: var(--text-field); }
 .admin-console, .account-shell { font-family: var(--font-body); }
 .admin-bar, .admin-tier, .account-bar { background: var(--surface-raised); }
 .admin-brand, .account-title, .pane-title { font-family: var(--font-display); font-weight: 600; }
@@ -316,7 +329,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .admin-console :is(th, td), .admin-console .audit :is(th, td),
 .admin-console :is(.pager-label, .filter-result-count, .field-note, .form-note),
 .account-shell :is(.field-note, .form-note) { font-size: .875rem; line-height: 1.5; letter-spacing: normal; text-transform: none; }
-.admin-console :is(button, select, input), .account-shell :is(button, select, input) { font-size: 1rem; }
+.admin-console button, .account-shell button { font-size: 1rem; }
+.admin-console :is(select, input), .account-shell :is(select, input) { font-size: var(--text-field); }
 /* Keep the blocked identity readable before its reauthentication form. Wrap
    the action onto its own line when the row cannot fit both; other package
    lists and key-revocation forms retain their existing layout. */
@@ -497,7 +511,9 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send-word { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip: auto; }
     :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send-mark { display: none; }
     :root:not([data-compact-writing]) .thread-dock #reply.is-expanded :is(.composer-input, .wysiwyg-composer .ProseMirror) { min-block-size: 3.5rem; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded textarea.composer-input { block-size: 4rem; }
+    @supports not (field-sizing: content) {
+        :root:not([data-compact-writing]) .thread-dock #reply.is-expanded textarea.composer-input { block-size: 4rem; }
+    }
     .thread-dock:has(#reply.is-expanded) { padding-block-start: var(--space-1); }
 }
 

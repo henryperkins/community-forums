@@ -535,6 +535,25 @@ final class AppComposerIntegrityTest extends TestCase
         }
     }
 
+    public function test_configured_title_limit_cannot_exceed_the_thread_title_column(): void
+    {
+        $previous = getenv('LIMIT_THREAD_TITLE_MAX');
+        putenv('LIMIT_THREAD_TITLE_MAX=500');
+        try {
+            $fileConfig = Config::fromFile(dirname(__DIR__, 3) . '/config/config.php');
+            $cfg = $this->config->all();
+            $cfg['limits']['thread_title_max'] = $fileConfig->get('limits.thread_title_max');
+        } finally {
+            putenv($previous === false ? 'LIMIT_THREAD_TITLE_MAX' : 'LIMIT_THREAD_TITLE_MAX=' . $previous);
+        }
+        $this->app = new App(new Config($cfg), $this->db, $this->rateLimiter);
+        $this->assertSeeText($this->get('/compose'), 'data-title-max="160"');
+        $title = str_repeat('🪴', 161);
+        $response = $this->post('/threads', ['board_id' => $this->board['id'], 'title' => $title, 'body' => 'A valid body.']);
+        $this->assertStatus(422, $response);
+        $this->assertSeeText($response, $title);
+    }
+
     public function test_resent_edit_replays_after_edit_window_closes(): void
     {
         $this->db->run('UPDATE boards SET edit_window_seconds = 60 WHERE id = ?', [$this->board['id']]);

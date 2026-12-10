@@ -190,13 +190,12 @@ final class PostController extends Controller
             $replyResult = $posting->replyWithResult($user, $threadId, $input);
             $postId = $replyResult['post_id'];
         } catch (ValidationException $e) {
-            return $posting->withReadableThread($user, $threadId, function () use ($request, $threadId, $e): Response {
-                $this->session()->refreshUser();
-                $thread = $this->container->get(ThreadRepository::class)->findWithBoard($threadId);
-                return (new ThreadController($this->container))->renderThread($request, $thread, [
-                    'reply_errors' => $e->errors, 'reply_old' => $e->old, 'render_page' => max(1, $request->int('page', 1)),
-                ])->withStatus(422);
-            });
+            $posting->withReadableThread($user, $threadId, static fn (): bool => true);
+            $this->refreshComposerActor();
+            $thread = $this->container->get(ThreadReadService::class)->loadForUser($this->requireUser(), $threadId);
+            return (new ThreadController($this->container))->renderThread($request, $thread, [
+                'reply_errors' => $e->errors, 'reply_old' => $e->old, 'render_page' => max(1, $request->int('page', 1)),
+            ])->withStatus(422);
         }
 
         $response = $posting->withReadablePost($user, $postId, function (array $thread, array $board, array $post, User $actor) use ($request, $threadId, $postId, $replyResult): Response {
@@ -257,27 +256,32 @@ final class PostController extends Controller
         try {
             $post = $posting->editOwnPost($user, $postId, $input);
         } catch (EditConflictException | ValidationException $e) {
-            return $posting->withReadablePost($user, $postId, function (array $thread, array $board, array $current) use ($request, $input, $postId, $e): Response {
-                $this->session()->refreshUser();
-                $threadView = $this->container->get(ThreadRepository::class)->findWithBoard((int) $thread['id']);
-                $proposed = (string) ($input['body'] ?? '');
-                $data = ['edit_post_id' => $postId, 'edit_old' => $proposed];
-                if ($e instanceof EditConflictException) {
-                    $base = SubmissionFingerprint::editBase($postId, (string) $current['body']);
-                    $data['edit_base'] = $base;
-                    $data['edit_conflict'] = [
-                        'post_id' => $postId, 'reason' => $e->reason, 'message' => $e->getMessage(),
-                        'proposed_body' => $proposed, 'current_body' => $current['body'], 'current_body_html' => $current['body_html'],
-                        'current_edit_base' => $base, 'current_edited_at' => $current['edited_at'],
-                    ];
-                    $status = 409;
-                } else {
-                    $data['edit_base'] = $e->old['edit_base'] ?? '';
-                    $data['edit_error'] = $e->first();
-                    $status = 422;
-                }
-                return (new ThreadController($this->container))->renderThread($request, $threadView, $data)->withStatus($status);
-            });
+            // End the locked access check before loading the page. Re-read the
+            // post's location so a move goes through the normal read gate.
+            $posting->withReadablePost($user, $postId, static fn (): bool => true);
+            $this->refreshComposerActor();
+            $current = $this->container->get(PostRepository::class)->find($postId);
+            if ($current === null || !empty($current['is_deleted'])) {
+                throw new NotFoundException('Post not found.');
+            }
+            $threadView = $this->container->get(ThreadReadService::class)->loadForUser($this->requireUser(), (int) $current['thread_id']);
+            $proposed = (string) ($input['body'] ?? '');
+            $data = ['edit_post_id' => $postId, 'edit_old' => $proposed];
+            if ($e instanceof EditConflictException) {
+                $base = SubmissionFingerprint::editBase($postId, (string) $current['body']);
+                $data['edit_base'] = $base;
+                $data['edit_conflict'] = [
+                    'post_id' => $postId, 'reason' => $e->reason, 'message' => $e->getMessage(),
+                    'proposed_body' => $proposed, 'current_body' => $current['body'], 'current_body_html' => $current['body_html'],
+                    'current_edit_base' => $base, 'current_edited_at' => $current['edited_at'],
+                ];
+                $status = 409;
+            } else {
+                $data['edit_base'] = $e->old['edit_base'] ?? '';
+                $data['edit_error'] = $e->first();
+                $status = 422;
+            }
+            return (new ThreadController($this->container))->renderThread($request, $threadView, $data)->withStatus($status);
         }
 
         return $posting->withReadablePost($user, $postId, function (array $thread) use ($request, $input, $postId, $post): Response {

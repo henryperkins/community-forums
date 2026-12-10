@@ -600,7 +600,7 @@ final class PostingService
         throw new NotFoundException('Post not found.');
     }
 
-    /** Keep current linkage, board, actor and access stable through the callback, including rendered responses. */
+    /** Keep current linkage, board, actor and access stable during the posting decision. */
     public function withReadableThread(User $actor, int $threadId, callable $action, ?int $postId = null): mixed
     {
         return $this->db->transaction(function () use ($actor, $postId, $threadId, $action): mixed {

@@ -473,6 +473,16 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   const initialHeight = await textarea.evaluate((element) => element.getBoundingClientRect().height);
   await textarea.fill('one\ntwo\nthree\nfour\nfive\nsix\nseven\neight');
   await expect.poll(() => textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight);
+  const nativeSizing = await textarea.evaluate((element) => ({
+    supported: CSS.supports('field-sizing', 'content'),
+    mode: getComputedStyle(element).getPropertyValue('field-sizing'),
+    heightOverride: element.style.height,
+  }));
+  if (nativeSizing.supported) {
+    expect(nativeSizing).toMatchObject({ mode: 'content', heightOverride: '' });
+  } else {
+    expect(nativeSizing.heightOverride).toMatch(/^\d+px$/);
+  }
 
   await textarea.fill('a'.repeat(18_000));
   await expect(form.locator('.composer-count')).toBeVisible();
@@ -824,6 +834,15 @@ for (const mount of ['reply dock', 'dedicated topic'] as const) {
       const reference = form.locator('.composer-reference-menu');
       const slash = form.locator('.composer-slash-menu');
       await editor.tap();
+
+      if (mount === 'reply dock' && !rich) {
+        await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+        await textarea.fill('Short reply.');
+        const shortHeight = await textarea.evaluate(element => element.getBoundingClientRect().height);
+        await textarea.fill('Longer reply.\n'.repeat(40));
+        await expect.poll(() => textarea.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThan(shortHeight);
+        expect(await textarea.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+      }
 
       await editor.fill('@bo');
       const bob = reference.getByRole('option').filter({ hasText: '@bob' });

@@ -430,8 +430,11 @@ for (const rich of [false, true]) {
     });
     const pane = form.locator('.composer-preview');
     await editor.fill('Previous visible preview');
-    await form.getByRole('button', { name: 'Preview', exact: true }).click();
+    const preview = form.getByRole('button', { name: 'Preview', exact: true });
+    await preview.evaluate(button => button.scrollIntoView({ block: 'end' }));
+    await preview.click();
     await expect(pane).toContainText('Previous visible preview');
+    await expect(pane).toBeInViewport();
     await editor.fill('Delayed version A');
     await expect(pane).not.toContainText('Previous visible preview');
     await beganA;
