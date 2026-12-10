@@ -319,7 +319,9 @@
         'emoji': {16: [['M6.25 7.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5m-.11 1.92a.5.5 0 1 0-.75.66 3.5 3.5 0 0 0 5.22 0 .5.5 0 0 0-.75-.66 2.5 2.5 0 0 1-3.72 0M10.5 7A.75.75 0 1 1 9 7a.75.75 0 0 1 1.5 0M14 8A6 6 0 1 0 2 8a6 6 0 0 0 12 0M3 8a5 5 0 1 1 10 0A5 5 0 0 1 3 8']], 20: [['M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M3 10a7 7 0 1 1 14 0 7 7 0 0 1-14 0m10.5-1.5a1 1 0 1 0-2 0 1 1 0 0 0 2 0m-5 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0m-1.61 4.01a.5.5 0 1 0-.78.63 5 5 0 0 0 7.78 0 .5.5 0 1 0-.78-.63 4 4 0 0 1-6.22 0']]},
         'attach': {16: [['M2.28 7.98a.5.5 0 0 0 .86.35l4.6-4.6A2.5 2.5 0 0 1 12 5.5a2.5 2.5 0 0 1-.73 1.77l-5.3 5.3a1 1 0 0 1-1.71-.7 1 1 0 0 1 .3-.71l5.3-5.3a.5.5 0 0 0-.7-.7l-5.32 5.29a2 2 0 1 0 2.83 2.83l5.3-5.3A3.49 3.49 0 0 0 9.5 2c-.9 0-1.8.34-2.48 1.02l-4.6 4.6a.5.5 0 0 0-.14.35']], 20: [['m4.83 10.48 5.65-5.65a3 3 0 0 1 4.25 4.24L8 15.8a1.5 1.5 0 0 1-2.12-2.12l6-6.01a.5.5 0 1 0-.7-.71l-6 6.01a2.5 2.5 0 0 0 3.53 3.54l6.71-6.72a4 4 0 1 0-5.65-5.66L4.12 9.78a.5.5 0 0 0 .7.7']]},
         'plus': {16: [['M8 2c.28 0 .5.22.5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5c0-.28.22-.5.5-.5']], 20: [['M10 2.5c.28 0 .5.22.5.5v6.5H17a.5.5 0 0 1 0 1h-6.5V17a.5.5 0 0 1-1 0v-6.5H3a.5.5 0 0 1 0-1h6.5V3c0-.28.22-.5.5-.5']]},
-        'x': {16: [['m2.59 2.72.06-.07a.5.5 0 0 1 .63-.06l.07.06L8 7.29l4.65-4.64a.5.5 0 0 1 .7.7L8.71 8l4.64 4.65c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L8 8.71l-4.65 4.64a.5.5 0 0 1-.7-.7L7.29 8 2.65 3.35a.5.5 0 0 1-.06-.63l.06-.07z']], 20: [['m4.09 4.22.06-.07a.5.5 0 0 1 .63-.06l.07.06L10 9.29l5.15-5.14a.5.5 0 0 1 .63-.06l.07.06c.18.17.2.44.06.63l-.06.07L10.71 10l5.14 5.15c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L10 10.71l-5.15 5.14a.5.5 0 0 1-.63.06l-.07-.06a.5.5 0 0 1-.06-.63l.06-.07L9.29 10 4.15 4.85a.5.5 0 0 1-.06-.63l.06-.07z']]}
+        'x': {16: [['m2.59 2.72.06-.07a.5.5 0 0 1 .63-.06l.07.06L8 7.29l4.65-4.64a.5.5 0 0 1 .7.7L8.71 8l4.64 4.65c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L8 8.71l-4.65 4.64a.5.5 0 0 1-.7-.7L7.29 8 2.65 3.35a.5.5 0 0 1-.06-.63l.06-.07z']], 20: [['m4.09 4.22.06-.07a.5.5 0 0 1 .63-.06l.07.06L10 9.29l5.15-5.14a.5.5 0 0 1 .63-.06l.07.06c.18.17.2.44.06.63l-.06.07L10.71 10l5.14 5.15c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L10 10.71l-5.15 5.14a.5.5 0 0 1-.63.06l-.07-.06a.5.5 0 0 1-.06-.63l.06-.07L9.29 10 4.15 4.85a.5.5 0 0 1-.06-.63l.06-.07z']]},
+        'eye': {16: [['M2.98 8.62a.5.5 0 0 1-.6.36c-.44-.11-.36-.6-.36-.6l.01-.07.05-.14q.06-.2.2-.5c.18-.4.47-.95.92-1.49C4.1 5.08 5.6 4 8 4s3.9 1.09 4.8 2.18a7 7 0 0 1 1.18 2.17v.02a.5.5 0 0 1-.96.26L13 8.6a3 3 0 0 0-.2-.52 6 6 0 0 0-.78-1.26A5 5 0 0 0 8 5c-2.04 0-3.29.91-4.03 1.82A6 6 0 0 0 3 8.6zM8 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6.5 9.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0']], 20: [['M3.26 11.6A7 7 0 0 1 10 6c3.2 0 6.06 2.33 6.74 5.6a.5.5 0 0 0 .98-.2A8 8 0 0 0 10 5a8 8 0 0 0-7.72 6.4.5.5 0 0 0 .98.2M10 8a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7m-2.5 3.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0']]},
+        'chevron-down': {16: [['M3.15 5.65c.2-.2.5-.2.7 0L8 9.79l4.15-4.14a.5.5 0 0 1 .7.7l-4.5 4.5a.5.5 0 0 1-.7 0l-4.5-4.5a.5.5 0 0 1 0-.7']], 20: [['M15.85 7.65c.2.2.2.5 0 .7l-5.46 5.49a.55.55 0 0 1-.78 0L4.15 8.35a.5.5 0 1 1 .7-.7L10 12.8l5.15-5.16c.2-.2.5-.2.7 0']]}
     };
     // END GENERATED ICONS
 
@@ -622,6 +624,8 @@
             var wrap = document.createElement('span');
             wrap.className = 'composer-tool-group';
             var toggle = toolButton(name, 'composer-tool-toggle');
+            if (name === 'Format') { toggle.appendChild(actionIcon('chevron-down')); }
+            else { toggle.prepend(actionIcon('plus')); }
             var panel = document.createElement('span');
             panel.id = bar.id + '-' + name.toLowerCase();
             panel.className = 'composer-tool-panel';
@@ -1092,12 +1096,22 @@
                     if (reveal === true) { feedback.scrollIntoView({ block: 'nearest' }); }
                 });
         }
+        function updateLabel() {
+            var tabs = form.querySelector('.writing-modes');
+            var tabBar = tabs && !tabs.hidden;
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggle.textContent = open && !tabBar ? 'Write' : 'Preview';
+            toggle.setAttribute('aria-label', toggle.textContent);
+            if (form.classList.contains('writing-form')) {
+                toggle.prepend(actionIcon('eye'));
+                form.toggleAttribute('data-writing-preview-open', open);
+                if (tabs) { tabs.querySelector('[data-writing-write]').setAttribute('aria-pressed', String(!open)); }
+            }
+        }
         function setOpen(nextOpen, persist, fetchOnOpen) {
             open = !!nextOpen;
             pane.hidden = feedback.hidden = !open;
-            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            toggle.textContent = open ? 'Write' : 'Preview';
-            toggle.setAttribute('aria-label', toggle.textContent);
+            updateLabel();
             if (!open) {
                 cancelRender();
                 message.textContent = '';
@@ -1160,7 +1174,7 @@
         listenWithCleanup(form, form, 'input', changed);
         attach(adapter);
         setOpen(open, false, true);
-        form._rbPreviewController = { reconcile: reconcile };
+        form._rbPreviewController = { reconcile: reconcile, updateLabel: updateLabel };
         addCleanup(form, function () { open = false; cancelRender(); });
     }
 
@@ -2287,7 +2301,10 @@
         var message = form.querySelector('[data-composer-draft-message]');
         var slot = form.querySelector('[data-composer-draft-slot]');
         if (message && message.textContent !== draftMessages[state]) { message.textContent = draftMessages[state]; }
-        if (slot) { slot.hidden = state === 'empty'; }
+        if (slot) {
+            slot.hidden = state === 'empty';
+            slot.toggleAttribute('data-draft-confirmed', state === 'account' || state === 'device');
+        }
         if (!form._rbDraftStatus || form._rbDraftStatus.state !== state) {
             form._rbDraftStatus = {state:state, message:draftMessages[state], recoverable:state === 'account' || state === 'device'};
             form.dispatchEvent(new CustomEvent('rb:draft-status', {bubbles:true, detail:form._rbDraftStatus}));
@@ -3822,7 +3839,13 @@
             return !!next && next.control === ticket.control && next.key === ticket.key;
         }
         function position() {
-            if (!current || window.matchMedia('(max-width: 640px)').matches) { return; }
+            if (!current) { return; }
+            if (form.matches('.reply-composer') && document.documentElement.hasAttribute('data-compact-writing') && window.matchMedia('(max-width: 860px)').matches) {
+                var actions = form.querySelector('.composer-actions-bar').getBoundingClientRect();
+                current.surface.menu.style.setProperty('--writing-list-bottom', Math.round(innerHeight - actions.top) + 'px');
+                return;
+            }
+            if (window.matchMedia('(max-width: 640px)').matches) { return; }
             var rect = (adapter.selectionCoords && adapter.selectionCoords()) || textareaCaret(ta);
             var menu = current.surface.menu;
             var viewport = window.visualViewport;
@@ -4836,26 +4859,34 @@
         // the click target is settled: shrinking a sticky dock on pointerdown
         // can clamp document scrolling and move the pressed post action before
         // pointerup. Capture keeps an unrelated stopPropagation from hiding it.
-        function collapseOutside(target) {
+        var pressedDock = null;
+        function collapseOutside(target, origin) {
             // Only wireExpansion stamps data-composer-dock, so it alone names a dock.
             var open = document.querySelectorAll('.is-expanded[data-composer-dock="1"]');
             for (var i = 0; i < open.length; i++) {
                 var form = open[i];
-                if (form.contains(target)) { continue; }
+                if (form === origin || form.contains(target)) { continue; }
                 if (form._rbExpansion) { form._rbExpansion.collapseIfEmpty(); }
             }
         }
-        document.addEventListener('pointerdown', function () { dockPointerActive = true; }, true);
+        document.addEventListener('pointerdown', function (event) {
+            dockPointerActive = true;
+            // Focusing the resting editor can expand it under the pointer before release.
+            pressedDock = event.target.closest('[data-composer-dock]');
+        }, true);
         document.addEventListener('click', function (event) {
             dockPointerActive = false;
-            collapseOutside(event.target);
+            collapseOutside(event.target, event.detail ? pressedDock : null);
+            pressedDock = null;
         }, true);
         function releasePointer(event) {
+            var origin = pressedDock;
+            if (event.type === 'pointercancel') { pressedDock = null; }
             // A drag or cancelled gesture may produce no click. Native click
             // dispatch completes before this task; Quote has then filled its dock.
             window.setTimeout(function () {
                 dockPointerActive = false;
-                collapseOutside(event.target);
+                collapseOutside(event.target, origin);
             }, 0);
         }
         document.addEventListener('pointerup', releasePointer, true);
@@ -4863,12 +4894,15 @@
     }
 
     function wireReplyPresentation(form, engage) {
-        var stage = form.closest('[data-reply-stage]');
-        var disclosure = stage && stage.querySelector('[data-reply-expand-disclosure]');
+        var stage = form.closest('[data-reply-stage], [data-post-edit-disclosure]');
+        var disclosure = stage && stage.querySelector('[data-reply-expand-disclosure], .writing-edit-view');
         if (!disclosure) { return; }
         var toggle = disclosure.querySelector('summary');
         var scrollPositions = [];
         var inertSiblings = [];
+        var header = stage.hasAttribute('data-reply-stage') && document.querySelector('body > .forum-bar');
+        var headerWasInert = header && header.inert;
+        var phone = window.matchMedia('(max-width: 860px)');
         var fromEditor = false;
         var mark = null;
         var opened = false;
@@ -4884,7 +4918,9 @@
             fromEditor = textbox() === document.activeElement || textbox().contains(document.activeElement);
             var editor = adapter();
             mark = editor && editor.rememberSelection();
-            stage.parentElement.style.setProperty('--reply-inline-size', stage.offsetHeight + 'px');
+            if (stage.hasAttribute('data-reply-stage')) {
+                stage.parentElement.style.setProperty('--reply-inline-size', stage.offsetHeight + 'px');
+            }
             scrollPositions = [];
             for (var node = stage.parentElement; node; node = node.parentElement) {
                 if (node === document.scrollingElement || /auto|scroll/.test(getComputedStyle(node).overflowY)) {
@@ -4893,6 +4929,7 @@
             }
         }
         function restorePage() {
+            if (header) { header.inert = headerWasInert; }
             inertSiblings.forEach(function (node) { node.inert = false; });
             inertSiblings = [];
             scrollPositions.forEach(function (position) {
@@ -4914,12 +4951,13 @@
                 // only siblings on its ancestor chain, preserving existing inertness.
                 for (var branch = stage; branch && branch !== document.body; branch = branch.parentElement) {
                     Array.from(branch.parentElement.children).forEach(function (node) {
-                        if (node !== branch && !node.inert && !/^(SCRIPT|LINK|STYLE)$/.test(node.tagName)) {
+                        if (node !== branch && node !== header && !node.inert && !/^(SCRIPT|LINK|STYLE)$/.test(node.tagName)) {
                             node.inert = true;
                             inertSiblings.push(node);
                         }
                     });
                 }
+                if (header) { header.inert = headerWasInert || phone.matches; }
                 if (fromEditor && mark && adapter().restoreSelection) { adapter().restoreSelection(mark); }
                 else { toggle.focus({ preventScroll: true }); }
             } else {
@@ -4930,7 +4968,158 @@
                 requestAnimationFrame(function () { if (!opened && stage.isConnected) { restorePage(); } });
             }
         });
+        listenWithCleanup(form, phone, 'change', function () {
+            if (opened && header) { header.inert = headerWasInert || phone.matches; }
+        });
+        if (stage.hasAttribute('data-post-edit-disclosure')) {
+            listenWithCleanup(form, stage, 'toggle', function () {
+                if (!stage.open) { disclosure.open = false; }
+            });
+        }
         addCleanup(form, function () { if (opened) { restorePage(); } });
+    }
+
+    // Each action and field has one owner throughout the writing session.
+    // Move the controls between their desktop and phone slots, keeping the
+    // editor, selection, native form and draft controller mounted in place.
+    function wireWritingLayout(form) {
+        if (!form.classList.contains('writing-form')) { return; }
+        var find = function (selector) { return form.querySelector(selector); };
+        var stage = form.closest('[data-reply-stage]');
+        var expand = stage ? stage.querySelector('[data-reply-expand-disclosure]') : find('.writing-edit-view');
+        var phone = window.matchMedia('(max-width: 860px)');
+        var narrow = window.matchMedia('(max-width: 360px)');
+        var topic = form.dataset.composerContext === 'new_thread';
+        var bar = find('.composer-toolbar');
+        var formatSlot = find('[data-composer-format-slot]');
+        var start = find('.composer-actions-start');
+        var end = find('.composer-actions-end');
+        var tools = find('[data-composer-actions-start-slot]');
+        var source = find('[data-composer-mode-slot]');
+        var minimize = find('[data-composer-minimize]');
+        var preview = find('.composer-preview-toggle');
+        var modes = find('.writing-modes');
+        var identity = find('.writing-identity');
+        var send = find('.composer-send');
+        var draft = find('[data-composer-draft-slot]');
+        var discard = find('[data-composer-discard-slot]');
+        var meta = find('.composer-meta-row');
+        var details = find('[data-compose-details]');
+        var formatMenu = find('.composer-tool-panel[aria-label="Format"]');
+        var reference = find('.writing-reference');
+        var detailsAnchor = details && document.createComment('Topic details');
+        if (details) { details.before(detailsAnchor); }
+        function move(node, parent, before) {
+            if (node && parent && node.parentNode !== parent) { parent.insertBefore(node, before || null); }
+        }
+        function layout() {
+            var dedicated = topic || !!(expand && expand.open);
+            var desktopPage = dedicated && !phone.matches;
+            var phonePage = dedicated && phone.matches;
+            form.dataset.writingLayout = dedicated ? 'page' : 'inline';
+            if (reference) { reference.open = desktopPage; }
+            if (details) {
+                if (phone.matches) { move(details, find('.writing-context-line'), find('[data-writing-phone-identity]')); }
+                else { move(details, form, detailsAnchor.nextSibling); }
+                details.open = !phone.matches || !!details.querySelector('[aria-invalid="true"]') ||
+                    !!details.querySelector('option:checked[value=""]') || !!details.querySelector('[data-compose-prefilled-tag]');
+            }
+            move(identity, find(phone.matches ? '[data-writing-phone-identity]' : '[data-writing-footer-identity]'));
+            move(minimize, phone.matches ? find('.writing-context-line') : find('.composer-format-aside'), phone.matches ? find('.writing-inline-label') : null);
+            move(send, phonePage ? find('[data-writing-header-submit]') : desktopPage ? find('[data-writing-footer-submit]') : end);
+            move(tools, desktopPage ? formatSlot : start);
+            move(bar, phonePage ? start : formatSlot, phonePage ? start.firstChild : formatSlot.firstChild);
+            var status = dedicated ? find('[data-writing-status]') : meta;
+            var compactMenu = narrow.matches && formatMenu;
+            var sourceMenu = compactMenu || (phonePage && form.hasAttribute('data-edit-post-id') && formatMenu);
+            move(source, sourceMenu || (desktopPage ? find('[data-writing-source]') : status));
+            move(preview, desktopPage ? find('[data-writing-preview]') : find('[data-composer-actions-end-slot]'));
+            modes.hidden = !desktopPage;
+            move(draft, status);
+            move(discard, compactMenu || status);
+            form._rbPreviewController?.updateLabel();
+        }
+        layout();
+        listenWithCleanup(form, phone, 'change', layout);
+        listenWithCleanup(form, narrow, 'change', layout);
+        if (expand) { listenWithCleanup(form, expand, 'toggle', layout); }
+        if (formatMenu) {
+            listenWithCleanup(form, formatMenu, 'click', function (event) {
+                if (event.target.closest('.wysiwyg-source-toggle, .composer-discard')) {
+                    var toggle = formatMenu.previousElementSibling;
+                    if (toggle.getAttribute('aria-expanded') === 'true') { toggle.click(); }
+                }
+            });
+        }
+        var write = find('[data-writing-write]');
+        listenWithCleanup(form, write, 'click', function () {
+            if (preview.getAttribute('aria-expanded') === 'true') { preview.click(); }
+            else { form._rbComposerAdapter.focus(); }
+        });
+        if (reference) {
+            var back = reference.querySelector('[data-writing-return]');
+            back.hidden = false;
+            listenWithCleanup(form, back, 'click', function () { expand.open = false; });
+        }
+        if (identity && identity.tagName === 'DETAILS') {
+            listenWithCleanup(form, identity, 'change', function (event) {
+                if (identity.open && event.isTrusted && event.target.matches('[name="is_anonymous"]')) {
+                    identity.open = false;
+                    identity.querySelector('summary').focus({ preventScroll: true });
+                }
+            });
+            listenWithCleanup(form, document, 'click', function (event) {
+                if (identity.open && !identity.contains(event.target)) { identity.open = false; }
+            });
+            listenWithCleanup(form, identity, 'keydown', function (event) {
+                if (event.key === 'Escape' && identity.open) {
+                    event.stopPropagation();
+                    identity.open = false;
+                    identity.querySelector('summary').focus();
+                }
+            });
+        }
+        if (expand && !stage) { wireReplyPresentation(form, function () {}); }
+        var fold = find('.writing-quote-toggle');
+        if (fold) { wireQuoteDisclosure(form, fold); }
+    }
+
+    function wireQuoteDisclosure(form, button) {
+        var small = window.matchMedia('(max-width: 360px)');
+        var current = null;
+        var attribution = '';
+        function show(open) {
+            button.setAttribute('aria-expanded', String(open));
+            form.toggleAttribute('data-writing-fold-quote', !open);
+        }
+        function sync() {
+            var quote = form.querySelector('.wysiwyg-composer:not([hidden]) .ProseMirror > blockquote:first-child');
+            var link = quote && quote.querySelector('p:first-child > a:only-child');
+            var eligible = small.matches && !form._rbComposerAdapter.isSourceMode() && link
+                && /^\/posts\/\d+$/.test(link.getAttribute('href')) && quote.nextElementSibling;
+            button.hidden = !eligible;
+            if (!eligible) { current = null; attribution = ''; show(true); return; }
+            var label = link.textContent.replace(/^Quoted from /, 'Quote from ');
+            current = quote;
+            if (attribution !== link.getAttribute('href')) {
+                attribution = link.getAttribute('href');
+                show(quote.contains(window.getSelection().anchorNode));
+            }
+            if (button.querySelector('span').textContent !== label) { button.querySelector('span').textContent = label; }
+        }
+        var observer = new MutationObserver(sync);
+        observer.observe(form.querySelector('.composer-input-wrap'), { childList: true, characterData: true, subtree: true });
+        addCleanup(form, function () { observer.disconnect(); });
+        listenWithCleanup(form, small, 'change', sync);
+        listenWithCleanup(form, form, 'retroboards:composer-modechange', sync);
+        listenWithCleanup(form, button, 'mousedown', function (event) {
+            if (event.button === 0 && form.querySelector('.ProseMirror:focus')) { event.preventDefault(); }
+        });
+        listenWithCleanup(form, button, 'click', function () { show(button.getAttribute('aria-expanded') !== 'true'); });
+        listenWithCleanup(form, document, 'selectionchange', function () {
+            if (current && current.contains(window.getSelection().anchorNode)) { show(true); }
+        });
+        sync();
     }
 
     function wireExpansion(form) {
@@ -5235,6 +5424,7 @@
         // leave a misleading, unrecoverable draft that the next load discards.
         if (draftsEnabled() && !form.hasAttribute('data-no-draft')) { wireDrafts(form, adapter); }
         wireUploads(form, adapter);
+        wireWritingLayout(form);
         // Last: emptiness is read through the active adapter, so the dock must
         // be wired after the WYSIWYG upgrade and the draft restore have settled.
         wireExpansion(form);

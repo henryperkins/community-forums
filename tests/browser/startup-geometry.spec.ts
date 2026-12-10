@@ -1,3 +1,4 @@
+import { openPostingIdentity } from './composer-discussion-helpers';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -443,6 +444,7 @@ test('no JavaScript retains the natural rail, readable thread, and full native f
     expect(natural.railPosition).not.toBe('fixed');
     await expect(page.locator('[data-topic-tools]')).toBeVisible();
     const form = page.locator('#reply');
+    await openPostingIdentity(form);
     await expect(form.locator('.composer-anonymous-disclosure')).toBeVisible();
     await expect(form.getByRole('checkbox', { name: 'Anonymous', exact: true })).toBeVisible();
     await form.locator('textarea[name="body"]').fill('Plain HTML is still writable.');

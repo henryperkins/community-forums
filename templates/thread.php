@@ -375,6 +375,7 @@ $this->start('subheader_leading');
         <div class="thread-dock">
             <?= $this->partial('partials/composer', [
                 'thread' => $thread,
+                'context_posts' => $posts,
                 'reply_errors' => $reply_errors,
                 'reply_old' => $reply_old,
                 'board_origin' => $boardOrigin,

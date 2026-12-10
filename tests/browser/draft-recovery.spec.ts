@@ -1,3 +1,4 @@
+import { openPostingIdentity, openTopicDetails } from './composer-discussion-helpers';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -60,6 +61,7 @@ for (const rich of [false, true]) test.describe(rich ? 'rich' : 'source', () => 
 
   test('reload and wrapper-only edits preserve the complete draft', async ({ page }, info) => {
     await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);
+    await openPostingIdentity(form(page));
     await form(page).getByLabel('Anonymous', { exact: true }).check();
     await editor(page, rich).fill(text);
     await expect.poll(async () => (await remote(page))?.body).toBe(text);
@@ -69,6 +71,7 @@ for (const rich of [false, true]) test.describe(rich ? 'rich' : 'source', () => 
     await expect.poll(() => form(page).locator('textarea[name=body]').inputValue()).toBe(text);
     await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Title-only change — β');
     await expect.poll(async () => (await remote(page))?.title).toBe('Title-only change — β');
+    await openPostingIdentity(form(page));
     await form(page).getByLabel('Anonymous', { exact: true }).uncheck();
     await expect.poll(async () => (await remote(page))?.metadata?.state?.fields?.is_anonymous).toBe(false);
     await capture(page, info, (rich?'rich':'source')+'-restored-fields');
@@ -86,6 +89,7 @@ for (const rich of [false, true]) test.describe(rich ? 'rich' : 'source', () => 
   test('local-only fallback retains fields and board destination', async ({ page }) => {
     flags(rich,false);await open(page,rich);
     await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);await editor(page,rich).fill(text);
+    await openTopicDetails(form(page));
     await form(page).locator('select[name=board_id]').selectOption({label:'Feedback'});
     await page.reload();await expect(form(page).getByRole('textbox', { name:'Title', exact:true })).toHaveValue(title);
     await expect(form(page).locator('select[name=board_id]').locator('option:checked')).toHaveText('Feedback');
@@ -124,7 +128,10 @@ for(const changed of ['equal','title','anonymous','title-and-anonymous','body'])
   await expect.poll(async()=>(await remote(page))?.body).toBe(text);
   const saved=await remote(page);await saveRemote(page,saved.revision,text,{...saved.metadata.state.fields,title,board_id:'2',is_anonymous:false});
   if(changed.includes('title'))await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Local title only');
-  if(changed.includes('anonymous'))await form(page).getByLabel('Anonymous',{exact:true}).check();
+  if (changed.includes('anonymous')) {
+    await openPostingIdentity(form(page));
+    await form(page).getByLabel('Anonymous',{exact:true}).check();
+  }
   await editor(page,true).fill(text+' temporary');await editor(page,true).fill(changed==='body'?'Different local body':text);
   const panel=page.locator('.composer-draft-sync.is-conflict');await expect(panel).toBeVisible();
   await expect(panel.getByRole('region',{name:'In this browser',exact:true})).toContainText(changed==='body'?'Different local body':text);
@@ -132,7 +139,9 @@ for(const changed of ['equal','title','anonymous','title-and-anonymous','body'])
   const differences=panel.locator('[data-draft-differences]');
   if(changed==='equal')await expect(differences).toContainText('same');
   if(changed.includes('title'))await expect(differences).toContainText('Title');
-  if(changed.includes('anonymous'))await expect(differences).toContainText('Anonymous');
+  if (changed.includes('anonymous')) {
+    await expect(differences).toContainText('Anonymous');
+  }
   if(changed==='body')await expect(differences).toContainText('Body');
   await capture(page,info,'conflict-'+changed);
   if(changed==='title'){
@@ -214,6 +223,7 @@ for (const serverResume of [false, true]) test('an unavailable browser draft boa
   await expect(panel.getByRole('region', { name: 'In this browser', exact: true })).toContainText('Saved board is unavailable');
   await panel.getByRole('button', { name: 'Keep device copy', exact: true }).click();
   expect(await board.evaluate(node => (node as HTMLSelectElement).checkValidity())).toBe(false);
+  await openTopicDetails(form(page));
   await board.selectOption('2');
   await expect(board).toHaveValue('2');
   expect(await board.evaluate(node => (node as HTMLSelectElement).checkValidity())).toBe(true);
@@ -233,10 +243,13 @@ test('late legacy hydration respects explicitly cleared and unchecked fields', a
   await open(page, false);
   // This device's legacy body has no saved board. Choose the destination
   // before using its board-conditioned anonymous checkbox.
+  await openTopicDetails(form(page));
   await form(page).locator('select[name=board_id]').selectOption('2');
   await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('Temporary title');
   await form(page).getByRole('textbox', { name:'Title', exact:true }).fill('');
+  await openPostingIdentity(form(page));
   await form(page).getByLabel('Anonymous', { exact: true }).check();
+  await openPostingIdentity(form(page));
   await form(page).getByLabel('Anonymous', { exact: true }).uncheck();
   release();
   const panel = page.locator('.composer-draft-sync.is-conflict');
@@ -308,6 +321,7 @@ test('a group-title-only conflict shows both titles and keeps the selected serve
 test('a board rail edit alone saves the destination and restores the anonymity gate', async ({ page }) => {
   await reset(page, false);
   await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);
+  await openPostingIdentity(form(page));
   await form(page).getByLabel('Anonymous', { exact: true }).check();
   await editor(page, false).fill(text);
   await expect.poll(async () => (await remote(page))?.body).toBe(text);
@@ -325,6 +339,7 @@ test('body-only typing during import retains untouched local-only wrapper fields
   await reset(page, false);
   flags(false, false); await open(page, false);
   await form(page).getByRole('textbox', { name:'Title', exact:true }).fill(title);
+  await openPostingIdentity(form(page));
   await form(page).getByLabel('Anonymous', { exact: true }).check();
   await editor(page, false).fill(text);
   flags(true, false);

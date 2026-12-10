@@ -4,7 +4,7 @@
     <p class="field-hint composer-tags-unavailable">Tags are unavailable on this board.</p>
     <?php if (!$fixed_disabled): ?>
         <div class="composer-tags-controls">
-            <p class="field-hint">Choose up to five tags.</p>
+            <p class="field-hint"><?= empty($tags['options']) ? 'No tags available.' : 'Choose up to five tags.' ?></p>
             <?= field_error($errors, 'tag_ids') ?>
             <div data-tag-checkboxes>
                 <?php foreach ($tags['options'] as $option): ?>

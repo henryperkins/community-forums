@@ -580,6 +580,23 @@ class MilkdownComposerAdapter {
     this.toggle.disabled = disabled;
   }
 
+  // A keyboard command can precede WebKit's selectionchange notification.
+  // Capture the range the member actually selected before opening a dialog.
+  private activeSelection(view: EditorView) {
+    const dom = view.dom.ownerDocument.getSelection();
+    if (view.hasFocus() && dom?.rangeCount) {
+      const range = dom.getRangeAt(0);
+      if (view.dom.contains(range.startContainer) && view.dom.contains(range.endContainer)) {
+        const start = view.posAtDOM(range.startContainer, range.startOffset);
+        const end = view.posAtDOM(range.endContainer, range.endOffset);
+        if (start !== view.state.selection.from || end !== view.state.selection.to) {
+          return TextSelection.between(view.state.doc.resolve(start), view.state.doc.resolve(end));
+        }
+      }
+    }
+    return view.state.selection;
+  }
+
   rememberSelection(): RememberedSelection {
     if (!this.richMode || this.failed || this.destroyed) {
       return { ...this.fallback.rememberSelection(), sourceMode: true };
@@ -588,7 +605,8 @@ class MilkdownComposerAdapter {
     if (!view) {
       return { ...this.fallback.rememberSelection(), sourceMode: true };
     }
-    return { start: view.state.selection.from, end: view.state.selection.to, sourceMode: false };
+    const { from, to } = this.activeSelection(view);
+    return { start: from, end: to, sourceMode: false };
   }
 
   restoreSelection(mark: RememberedSelection): void {
@@ -622,9 +640,9 @@ class MilkdownComposerAdapter {
       const max = view.state.doc.content.size;
       const from = Math.max(0, Math.min(max, mark.start));
       const to = Math.max(from, Math.min(max, mark.end));
+      view.focus();
       const tr = view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to));
       view.dispatch(tr.scrollIntoView());
-      view.focus();
     } catch {
       this.focus();
     }
@@ -681,7 +699,8 @@ class MilkdownComposerAdapter {
     if (!view) {
       return { text: '', href: '', isExistingLink: false, start: 0, end: 0, sourceMode: false };
     }
-    const { selection, doc, schema } = view.state;
+    const { doc, schema } = view.state;
+    const selection = this.activeSelection(view);
     const { $from, $to, from, to } = selection;
     if ($from.sameParent($to)) {
       // Coalesce adjoining text nodes with the same link. A different mark

@@ -51,8 +51,8 @@ final class AppComposeMemberSurfaceTest extends TestCase
         $page = $this->get('/compose', ['board' => 'member-room']);
         $this->assertStatus(200, $page);
         $this->assertSeeText($page, 'Posting to Member Room');
-        $this->assertSeeText($page, 'Open a topic');
-        $this->assertSeeText($page, 'Describe your question or idea and include any details that will help others respond.');
+        $this->assertSeeText($page, 'New topic');
+        $this->assertSeeText($page, 'Topic details');
         self::assertStringContainsString('data-compose-selected-board="member-room"', $page->body());
         self::assertStringContainsString('data-compose-board-picker="public-room"', $page->body());
         self::assertStringContainsString('data-compose-board-picker="member-room"', $page->body());
@@ -195,12 +195,12 @@ final class AppComposeMemberSurfaceTest extends TestCase
         $origin = '/c/original?order=newest';
 
         $form = $this->get('/compose', ['board' => 'original', 'return' => $origin]);
-        $this->assertSeeText($form, 'href="' . $origin . '" class="compose-cancel"');
+        $this->assertSeeText($form, 'href="' . $origin . '" data-compose-cancel');
         self::assertMatchesRegularExpression('~<form class="compose-board-picker-form"[^>]*>[^<]*<button.*?</button>\s*<input[^>]+name="return" value="/c/original\?order=newest"~s', $form->body());
         $changed = $this->get('/compose', ['board' => 'destination', 'return' => $origin]);
         $this->assertSelectedComposeBoard($changed->body(), $destination);
         $this->assertSeeText($changed, 'name="return" value="' . $origin . '"');
-        $this->assertSeeText($changed, 'href="' . $origin . '" class="compose-cancel"');
+        $this->assertSeeText($changed, 'href="' . $origin . '" data-compose-cancel');
 
         $draft = ['board_id' => (int) $destination['id'], 'title' => 'Hi', 'body' => 'Keep this draft text.'];
         $retry = $this->post('/threads', $draft + ['return' => $origin]);
@@ -208,7 +208,7 @@ final class AppComposeMemberSurfaceTest extends TestCase
         $this->assertSelectedComposeBoard($retry->body(), $destination);
         $this->assertSeeText($retry, 'Keep this draft text.');
         $this->assertSeeText($retry, 'name="return" value="' . $origin . '"');
-        $this->assertSeeText($retry, 'href="' . $origin . '" class="compose-cancel"');
+        $this->assertSeeText($retry, 'href="' . $origin . '" data-compose-cancel');
         $this->assertSeeText($retry, 'name="return" value="/compose?board=destination&amp;return=' . rawurlencode($origin) . '"');
 
         foreach ([
@@ -216,7 +216,7 @@ final class AppComposeMemberSurfaceTest extends TestCase
             $this->get('/compose', ['return' => 'https://example.test']),
             $this->post('/threads', $draft + ['return' => 'https://example.test']),
         ] as $page) {
-            $this->assertSeeText($page, 'href="/" class="compose-cancel"');
+            $this->assertSeeText($page, 'href="/" data-compose-cancel');
             $this->assertDontSeeText($page, 'https://example.test');
         }
 
@@ -330,9 +330,9 @@ final class AppComposeMemberSurfaceTest extends TestCase
         $this->assertStatus(200, $get);
         self::assertStringContainsString('data-compose-board-select', $get->body());
         self::assertStringContainsString('data-compose-board-picker="draft-room"', $get->body());
-        self::assertStringContainsString('href="/" class="compose-cancel"', $get->body());
+        self::assertStringContainsString('href="/" data-compose-cancel', $get->body());
         self::assertStringContainsString('data-composer-draft-slot', $get->body());
-        self::assertStringContainsString('data-compose-draft-copy hidden', $get->body());
+        self::assertStringContainsString('data-composer-draft-message data-compose-draft-copy', $get->body());
         self::assertStringNotContainsString('Draft kept on this device.', $get->body());
         self::assertStringNotContainsString('forum-bar-compose', $get->body());
         self::assertStringNotContainsString('Topic opened in', $get->body());

@@ -43,7 +43,7 @@ $outputs = [
     // These tokens and rules deliberately remain unlayered. They supersede
     // the historical application layer while package and operator styles
     // retain the final position in the document's stylesheet order.
-    'forum-theme.css' => $banner . $tokens . "\n" . $section('theme.css') . "\n" . $section('discovery.css'),
+    'forum-theme.css' => $banner . $tokens . "\n" . $section('theme.css') . "\n" . $section('discovery.css') . "\n" . $section('writing.css'),
 ];
 
 $stale = [];

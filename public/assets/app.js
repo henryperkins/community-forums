@@ -1164,6 +1164,13 @@
             || !!(form._rbUploadController && form._rbUploadController.blocksSubmit());
     }
 
+    function updateEditNotice(event) {
+        var form = event.target.closest('form[data-edit-published-body]');
+        if (form) { form.toggleAttribute('data-edit-dirty', dirtyCorrection(form)); }
+    }
+    document.addEventListener('input', updateEditNotice);
+    document.addEventListener('retroboards:uploads-change', updateEditNotice);
+
     function confirmEditExit(disclosure) {
         var form = disclosure && disclosure.querySelector('[data-edit-published-body]');
         if (!form || !dirtyCorrection(form)) { return false; }
@@ -2554,7 +2561,6 @@
         var composeReturn = composeForm && composeForm.querySelector('input[name="return"]');
         var composeName = composeSurface.querySelector('[data-compose-board-name]');
         var composeDestination = composeSurface.querySelector('[data-compose-details-dest]');
-        var composeDraft = composeSurface.querySelector('[data-compose-draft-copy]');
         var composePickers = document.querySelectorAll('[data-compose-board-picker]');
         var optionBySlug = function (slug) {
             if (!composeSelect) { return null; }
@@ -2620,16 +2626,6 @@
                 composeSelect.dispatchEvent(new Event('change', { bubbles: true }));
             });
         });
-        function showComposeStatus(status) {
-            if (!composeDraft) { return; }
-            composeDraft.textContent = status && status.message || '';
-            composeDraft.hidden = !composeDraft.textContent;
-        }
-        composeSurface.addEventListener('rb:draft-status', function (event) {
-            if (event.target === composeForm) { showComposeStatus(event.detail); }
-        });
-        if (composeForm) { showComposeStatus(composeForm._rbDraftStatus); }
-
     }
 
     // The reply dock's expand/minimize state lives in composer.js: deciding

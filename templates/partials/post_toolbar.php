@@ -157,17 +157,22 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     $editTargetLabel = $opRemoval ? 'Opening post' : 'Your post';
     $editTargetTime = post_datetime($p['created_at']);
     $editLifetimeId = 'post-edit-lifetime-' . $postIdInt;
-    $editWrapperSlot = static function () use ($editTargetLabel, $editTargetTime, $e): void {
+    $editWrapperSlot = function () use ($editTargetLabel, $editTargetTime, $thread, $display_author, $edit_avatars, $e): void {
         ?>
         <div class="post-edit-head">
-            <strong class="post-edit-title">Editing your post</strong>
+            <details class="writing-edit-view">
+                <summary><span class="writing-edit-open"><?= $this->partial('partials/icon', ['name' => 'panel-right']) ?> Expand</span><span class="writing-edit-back"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span>Back<span class="writing-back-destination"> to topic</span></span></span></summary>
+            </details>
+            <strong class="post-edit-title">Edit your post</strong>
+            <span class="writing-edit-topic"><?php if (!empty($thread['board_name'])): ?><?= $e($thread['board_name']) ?> <?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?> <?php endif; ?><?= $e($thread['title']) ?></span>
+            <span class="writing-edit-author"><?php if ($edit_avatars): ?><?= $this->partial('partials/monogram', ['name' => $display_author['mono_name'], 'username' => $display_author['mono_seed'], 'avatar_path' => $display_author['avatar_path']]) ?><?php endif; ?><?= $e($display_author['label']) ?></span>
             <span class="post-edit-target muted"><?= $e($editTargetLabel) ?> · <?= $e($editTargetTime) ?></span>
         </div>
         <?php
     };
     $editNoticeSlot = static function () use ($editLifetimeId): void {
         ?>
-        <p class="post-edit-lifetime" id="<?= $editLifetimeId ?>" data-edit-lifetime-notice>This edit stays only in this tab until you save changes. Refreshing or closing this tab will lose unsaved edits.</p>
+        <p class="post-edit-lifetime" id="<?= $editLifetimeId ?>" data-edit-lifetime-notice><strong>Unsaved changes</strong> This edit is only in this tab.</p>
         <?php
     };
     $editShellHtml = $this->partial('partials/composer_shell', [
@@ -211,6 +216,11 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 };
                 ?>
                 <section class="post-edit-conflict" data-edit-conflict role="alert" aria-labelledby="post-edit-conflict-title-<?= $postIdInt ?>">
+                    <header class="writing-review-heading">
+                        <a class="linkbtn" href="#p<?= $postIdInt ?>"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?> Back to post</a>
+                        <h2>Edit your post</h2>
+                        <p><?= $e($thread['title']) ?> <?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?> <?= $e($editTargetLabel) ?></p>
+                    </header>
                     <div class="post-edit-conflict-banner">
                         <h3 class="post-edit-conflict-title" id="post-edit-conflict-title-<?= $postIdInt ?>" tabindex="-1" autofocus><?= $e($conflictHeading) ?></h3>
                         <p class="post-edit-conflict-copy"><?= $e((string) ($postConflict['message'] ?? 'Your correction is still here. Review the published text before saving.')) ?></p>

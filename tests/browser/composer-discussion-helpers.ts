@@ -1,5 +1,19 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+export async function openPostingIdentity(form: Locator) {
+  const details = form.locator('details.writing-identity');
+  if (await details.count() && !await details.evaluate(node => (node as HTMLDetailsElement).open)) {
+    await details.locator('summary').click();
+  }
+}
+
+export async function openTopicDetails(form: Locator) {
+  const details = form.locator('details[data-compose-details]');
+  if (await details.count() && !await details.evaluate(node => (node as HTMLDetailsElement).open)) {
+    await details.locator('summary').click();
+  }
+}
+
 export async function openBoardTopic(page: Page) {
   const link = page.locator('[data-board-new-topic]:visible, [data-board-new-topic-fab]:visible').first();
   await expect(link).toHaveAttribute('href', /\/compose\?.*origin=board/);

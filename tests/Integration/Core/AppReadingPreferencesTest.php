@@ -70,10 +70,10 @@ final class AppReadingPreferencesTest extends TestCase
         $this->actingAs($reader);
         $url = '/inbox/preview/' . $t['thread_id'];
 
-        // The preview is a fragment (no topbar): the byline, the reply and the
-        // reply composer's own identity each draw one monogram by default.
+        // Two post bylines, the resting and expanded posting identity, and the
+        // three excerpt bylines in the phone and desktop context views.
         $on = $this->get($url)->body();
-        self::assertSame(3, substr_count($on, 'class="monogram'));
+        self::assertSame(7, substr_count($on, 'class="monogram'));
         self::assertStringContainsString('data-composer-avatars="1"', $on);
 
         (new \App\Repository\ThreadUserRepository($this->db))->setStar((int) $reader['id'], (int) $t['thread_id'], true);

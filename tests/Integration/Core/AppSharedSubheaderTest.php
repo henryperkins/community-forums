@@ -143,7 +143,7 @@ final class AppSharedSubheaderTest extends TestCase
     {
         $this->makeBoard($this->makeCategory());
         $this->actingAs($this->makeUser());
-        foreach (['/messages', '/search', '/compose', '/notifications', '/settings/account', '/settings/appearance',
+        foreach (['/messages', '/search', '/notifications', '/settings/account', '/settings/appearance',
             '/settings/security', '/settings/notifications', '/feed', '/tags', '/drafts', '/users-online'] as $path) {
             $response = $this->get($path);
             $this->assertStatus(200, $response);
