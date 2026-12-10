@@ -103,7 +103,8 @@ $tagCounts = $tag_counts ?? [];
     <?php endif; ?>
     <?php if (count($active_tags) >= 2): ?>
         <section class="discussion-empty-recovery" aria-labelledby="discussion-empty-heading">
-            <h2 id="discussion-empty-heading">No visible topics use all of these tags yet.</h2>
+            <?php /* Under the Unread lens the counts are unread topics, and read ones may still match. */ ?>
+            <h2 id="discussion-empty-heading"><?= $onlyUnread ? 'No unread topics use all of these tags.' : 'No visible topics use all of these tags yet.' ?></h2>
             <p id="discussion-relax-heading">Relax to one subject</p>
             <ul aria-labelledby="discussion-relax-heading">
                 <?php foreach ($active_tags as $activeTag): ?>
@@ -114,7 +115,7 @@ $tagCounts = $tag_counts ?? [];
                     <li><a href="<?= $e(TagFilter::url('/tags/' . rawurlencode((string) $activeTag['slug']), $sortQuery + $unreadQuery)) ?>" data-tag-kind="<?= $e($relaxKind) ?>" data-tag-tone="<?= $e(TagTaxonomy::normalizeTone($activeTag['tone'] ?? null)) ?>">
                         <?php if ($relaxKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php endif; ?>
                         <span><?= $e($activeTag['name']) ?></span>
-                        <span class="discussion-related-count"><?= $relaxCount ?> <?= $relaxCount === 1 ? 'topic' : 'topics' ?></span>
+                        <span class="discussion-related-count"><?= $relaxCount ?> <?= $onlyUnread ? 'unread ' : '' ?><?= $relaxCount === 1 ? 'topic' : 'topics' ?></span>
                     </a></li>
                 <?php endforeach; ?>
             </ul>

@@ -112,6 +112,15 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .forum-bar-surface { min-height: 44px; padding: .625rem .75rem; font-size: 1rem; font-weight: 500; letter-spacing: normal; }
 .forum-bar-surface.is-active { color: var(--accent); background: transparent; font-weight: 600; }
 .forum-bar-surface.is-active::after { background: var(--accent); height: 3px; }
+/* A member's four routes with 99+ counts, beside search, create, the rail
+   toggle, a 99+ bell and the account menu, need about 26px more than an 861px
+   bar has, and about 54px more with Large text. Up to 1023px those routes drop
+   to the text floor with narrower padding, never below it (ADR 0069). */
+@media (min-width: 861px) and (max-width: 1023px) {
+    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-bar-surface { font-size: var(--text-floor); padding-inline: .5rem; }
+    /* Large text also needs the bar's gaps, which stay at least 8px apart. */
+    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) :is(.forum-bar, .forum-bar-right) { column-gap: .5rem; }
+}
 .forum-bar-search { min-height: 44px; height: auto; border: 1px solid var(--field-rule); border-radius: var(--radius-md); font-size: .9375rem; background: var(--surface-raised); }
 .forum-bar-kbd { font-size: .875rem; }
 .forum-bar-signin, .forum-bar-signup, .forum-bar-user { min-height: 44px; font-size: .9375rem; letter-spacing: normal; }
@@ -403,16 +412,18 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
    routes wrap below about a 396px phone, at up to 163px, and with Large text
    (whose labels grow to 16.875px) below about 520px, at up to 174px. The
    three-route Messages bar wraps with Large text only on the narrowest
-   phones, at 166px. Over-estimating only leaves room under the bar;
-   under-estimating would put sticky offsets and fragment targets beneath it.
-   app.js replaces this with the measured height. */
-@media (max-width: 399px) {
+   phones, at 166px. Those widths were measured with Windows fonts; phones use
+   their own system font, so each rule reaches about 40px further. Over-
+   estimating only leaves room under the bar; under-estimating would put sticky
+   offsets and fragment targets beneath it. app.js replaces this with the
+   measured height. */
+@media (max-width: 439px) {
     :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 163px; }
 }
-@media (max-width: 339px) {
+@media (max-width: 379px) {
     :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) { --topbar-h: 171px; }
 }
-@media (max-width: 519px) {
+@media (max-width: 559px) {
     :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 175px; }
 }
 @media (max-width: 760px) {

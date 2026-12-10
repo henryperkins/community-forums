@@ -127,6 +127,13 @@ final class AppReadingOriginTest extends TestCase
         $this->assertRedirect($this->post('/posts/' . $topic['post_id'] . '/delete', ['reason' => 'Duplicate', 'return' => self::RETURN]), self::RETURN);
         $plain = $this->makeThread($board, $author, 'No list to return to');
         $this->assertRedirect($this->post('/posts/' . $plain['post_id'] . '/delete', ['reason' => 'Duplicate']), '/c/' . $board['slug']);
+        // Removing an opening post is the one place return becomes the whole
+        // Location, so an unsafe value falls back to the board.
+        $hostile = $this->makeThread($board, $author, 'Removed with a hostile return');
+        $this->assertRedirect($this->post('/posts/' . $hostile['post_id'] . '/delete', ['reason' => 'Duplicate', 'return' => 'https://evil.example/discussions']), '/c/' . $board['slug']);
+        $this->actingAs($writer);
+        $retracted = $this->makeThread($board, $writer, 'Retracted with a hostile return');
+        $this->assertRedirect($this->post('/posts/' . $retracted['post_id'] . '/delete', ['confirm' => '1', 'return' => '//evil.example/discussions']), '/c/' . $board['slug']);
     }
 
     public function test_tag_update_returns_to_the_same_page_and_origin(): void

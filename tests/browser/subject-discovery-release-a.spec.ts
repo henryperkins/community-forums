@@ -267,13 +267,16 @@ for (const js of [true, false]) {
     }
   }
 }
-for (const [width, height] of [[1024, 800], [1280, 800], [1440, 900]] as const) {
+// 861 px is the narrowest desktop bar and 901 px the one header-hardening treats as
+// the narrowest desktop; the Large text member checks the route sizing there.
+for (const [width, height] of [[861, 800], [901, 800], [1024, 800], [1280, 800], [1440, 900]] as const) {
   test(`desktop header ${width} px keeps complete routes and every control on one row`, async ({ browser, baseURL }) => {
-    for (const member of [true, false]) {
+    for (const who of ['default', 'large', 'guest'] as const) {
+      const member = who !== 'guest';
       const context = await browser.newContext({ baseURL, viewport: { width, height } });
       try {
         const page = await context.newPage();
-        if (member) { await signInAs(page, data.members.default); await widestCounts(page); }
+        if (who !== 'guest') { await signInAs(page, data.members[who]); await widestCounts(page); }
         await page.goto('/discussions');
         if (member) await widestInbox(page, true);
         const m = await headerFacts(page);
@@ -292,7 +295,7 @@ for (const [width, height] of [[1024, 800], [1280, 800], [1440, 900]] as const) 
           expect(box.y + box.height / 2).toBeGreaterThan(band.top);
           expect(box.y + box.height / 2).toBeLessThan(band.bottom);
         }
-        await capture(page, `header-desktop-${width}-${member ? 'member' : 'guest'}`);
+        await capture(page, `header-desktop-${width}-${who === 'guest' ? 'guest' : who === 'large' ? 'member-large' : 'member'}`);
       } finally { await context.close(); }
     }
   });

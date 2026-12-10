@@ -107,7 +107,9 @@ final class AppDiscussionRecoveryTest extends TestCase
         $unanswered = $this->dom($this->get('/discussions', ['tags' => 'alpha,beta', 'sort' => 'unanswered']));
         self::assertStringContainsString('1 topic', $unanswered->evaluate("normalize-space($panel//a[@href='/tags/alpha?sort=unanswered'])"));
         $lens = $this->dom($this->get('/discussions', ['tags' => 'alpha,beta', 'unread' => '1']));
-        self::assertStringContainsString('1 topic', $lens->evaluate("normalize-space($panel//a[@href='/tags/alpha?unread=1'])"));
+        // Read topics may still match, so the lens says what it counts.
+        self::assertStringContainsString('1 unread topic', $lens->evaluate("normalize-space($panel//a[@href='/tags/alpha?unread=1'])"));
+        self::assertSame('No unread topics use all of these tags.', $lens->evaluate("normalize-space($panel/h2)"));
         self::assertSame('/discussions?tags=alpha,beta', $lens->evaluate('string(//a[normalize-space(.)="Show all topics"]/@href)'));
     }
 

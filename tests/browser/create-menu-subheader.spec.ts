@@ -185,10 +185,17 @@ async function contract(page: Page, route: string, width: number, theme: string,
         await expect(page.locator('[data-create-trigger]')).toHaveCount(0);
     const expectedHeaderHeight = width <= 860 && signedIn ? 116 : 72;
     const header = page.locator('header.forum-bar');
-    await expect.poll(async () => {
-        const height = await header.evaluate(el => el.getBoundingClientRect().height);
-        return Math.abs(height - expectedHeaderHeight);
-    }, { message: `${route}: header height near ${expectedHeaderHeight}px` }).toBeLessThanOrEqual(1);
+    // Four member routes wrap to another line on narrow phones rather than
+    // shrinking below the text floor (ADR 0069). A wrapped bar is taller than
+    // 116px, and --topbar-h still covers it; otherwise the bar keeps 116px.
+    await expect.poll(async () => header.evaluate((el, expected) => {
+        const height = el.getBoundingClientRect().height;
+        const lines = new Set(Array.from(el.querySelectorAll('.forum-bar-surfaces > .forum-bar-surface'))
+            .filter(link => link.getClientRects().length > 0)
+            .map(link => Math.round(link.getBoundingClientRect().top))).size;
+        const token = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'));
+        return lines > 1 ? (height > expected && token >= height - 1 ? 0 : Math.max(1.5, height - token)) : Math.abs(height - expected);
+    }, expectedHeaderHeight), { message: `${route}: header height near ${expectedHeaderHeight}px, or a wrapped route row under --topbar-h` }).toBeLessThanOrEqual(1);
     const g = await page.evaluate(() => {
         const send = document.querySelector('.dm-shell[data-dm-conversation] .dm-composer .composer-send')?.getBoundingClientRect();
         const sendVisibleIntersection = send
