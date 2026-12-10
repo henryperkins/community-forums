@@ -98,6 +98,31 @@ test('toolbar reflects active marks across rich and source modes', async ({ page
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('source toolbar tells italic stars from bold ones', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'selection semantics are viewport-independent');
+  await login(page, 'bob@retro.test');
+  const form = await openNewTopicComposer(page);
+  const textarea = form.locator('textarea.composer-input');
+  await textarea.fill('**bold** *italic* ***both***');
+  for (const [word, bold, italic] of [['bold', true, false], ['italic', false, true], ['both', true, true]] as const) {
+    await test.step(word, async () => {
+      await textarea.evaluate((element: HTMLTextAreaElement, text) => {
+        const start = element.value.indexOf(text);
+        element.setSelectionRange(start, start + text.length);
+        element.dispatchEvent(new Event('select', { bubbles: true }));
+      }, word);
+      // The formatting row and the Format menu report the same state.
+      for (const [key, pressed] of [['bold', bold], ['italic', italic]] as const) {
+        const controls = form.locator(`[data-composer-action="${key}"], [data-composer-tool="${key}"]`);
+        await expect(controls).toHaveCount(2);
+        for (const control of await controls.all()) {
+          await expect(control, `${key} on "${word}"`).toHaveAttribute('aria-pressed', String(pressed));
+        }
+      }
+    });
+  }
+});
+
 test('rich toolbar follows caret movement through every supported format', async ({ page }) => {
   setWysiwygComposer(true);
   await login(page, 'bob@retro.test');

@@ -395,9 +395,18 @@
         if (!action.active) { return false; }
         var s = ta.selectionStart, e = ta.selectionEnd, v = ta.value;
         if (action.active === 'inline') {
-            return s >= action.before.length
-                && v.slice(s - action.before.length, s) === action.before
-                && v.slice(e, e + action.after.length) === action.after;
+            if (s < action.before.length
+                || v.slice(s - action.before.length, s) !== action.before
+                || v.slice(e, e + action.after.length) !== action.after) { return false; }
+            // A star also marks bold, so the stars around **bold** are not
+            // italic. Count each run: one star or three is italic.
+            if (action.before === '*') {
+                var open = 0, close = 0;
+                while (open < s && v.charAt(s - open - 1) === '*') { open++; }
+                while (e + close < v.length && v.charAt(e + close) === '*') { close++; }
+                return Math.min(open, close) % 2 === 1;
+            }
+            return true;
         }
         if (action.active === 'line') {
             return currentLine(ta).indexOf(action.prefix || '') === 0;
