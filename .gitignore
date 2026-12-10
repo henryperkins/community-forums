@@ -60,6 +60,22 @@ Thumbs.db
 .superpowers/
 .claude/worktrees/
 /.cline/remote-config/
+.agents/skills/impeccable/
+.claude/skills/impeccable/
+.cursor/skills/impeccable/
+.github/skills/impeccable/
+.claude/agents/impeccable-*
+.codex/agents/impeccable-*
+.cursor/agents/impeccable-*
+.github/agents/impeccable-*
+.gemini/
+
+# Local-only working material. The merge plan keeps session transcripts,
+# Copilot memory and output/ captures out of the repo:
+# docs/superpowers/plans/2026-12-08-merge-release-4-and-phone-composer.md
+/output/
+/session-*.md
+/.github/copilot-memories.jsonl
 
 # wrangler local state (the deployment worktree writes this on every deploy)
 .wrangler/
