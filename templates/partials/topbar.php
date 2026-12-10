@@ -8,9 +8,10 @@
  * One register, identical on every app route: house lockup · surface
  * pills · search · creation · pane controls · the viewer. At the drawer
  * breakpoint creation shares the page's context row and the primary
- * routes use their own row so all labels remain readable; app.js moves that row
- * last in the reading order to match, and a lone route is not drawn there because
- * the lockup leads to the same place (ADR 0042, 2026-10-07). The established
+ * routes use their own row so all labels remain readable, wrapping to another
+ * line rather than shrinking below the text floor; app.js moves that row last
+ * in the reading order to match. Every viewer has at least Discussions and
+ * Boards, so the row is always drawn (ADR 0042, 2026-10-07). The established
  * .forum-bar* class vocabulary is styled by the layered forum-base.css and the
  * Forum presentation in forum-theme.css; app.css carries only what those cannot
  * express — see its "Member chrome" block. The 2026-08-27 transfer copies of this
@@ -26,9 +27,12 @@
 $path = (string) ($request_path ?? '/');
 $hasBoardRail = !empty($has_board_rail);
 $hasReadingPane = !empty($has_reading_pane);
-$isBoards = $hasBoardRail && (($path === '/' && ($home_pane ?? null) !== 'notices') || str_starts_with($path, '/c/')
-    || $path === '/discussions' || $path === '/tags' || str_starts_with($path, '/tags/')
-    || (int) ($active_thread_board_id ?? 0) > 0);
+// Route ownership is mutually exclusive: Discussions owns the subject routes,
+// Boards owns the board directory, boards and authorized canonical topics.
+$isDiscussions = $hasBoardRail && ($path === '/discussions' || $path === '/tags' || str_starts_with($path, '/tags/')
+    || ($path === '/' && ($home_pane ?? null) === 'tags'));
+$isBoards = $hasBoardRail && (($path === '/' && !in_array($home_pane ?? null, ['notices', 'tags'], true))
+    || str_starts_with($path, '/c/') || (int) ($active_thread_board_id ?? 0) > 0);
 $isInbox = $hasBoardRail && ($path === '/inbox' || str_starts_with($path, '/inbox/'));
 $isMessages = $hasBoardRail && ($path === '/messages' || str_starts_with($path, '/messages/'));
 // The bell is the Notifications surface's entry, so it is current there.
@@ -82,12 +86,17 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
 
     <?php
     // The active pill keeps its href, where the component renders it inert: a
-    // surface here spans a family of routes (Boards covers /, /c/*, /tags/* and
-    // authorized canonical topics),
+    // surface here spans a family of routes (Discussions covers /discussions,
+    // /tags and /tags/*; Boards covers /, /c/* and authorized canonical topics),
     // so the pill is still the way back to the surface's root (ADR 0028's
     // shared-navigation contract).
     ?>
     <nav class="forum-bar-surfaces" aria-label="Primary">
+        <?php if ($isDiscussions): ?>
+            <a data-primary-route="discussions" class="forum-bar-surface is-active" href="/discussions" aria-current="page">Discussions</a>
+        <?php else: ?>
+            <a data-primary-route="discussions" class="forum-bar-surface" href="/discussions">Discussions</a>
+        <?php endif; ?>
         <?php if ($isBoards): ?>
             <a data-primary-route="boards" class="forum-bar-surface is-active" href="/?pane=boards" aria-current="page">Boards</a>
         <?php else: ?>

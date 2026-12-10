@@ -153,6 +153,7 @@ $this->start('subheader_leading');
         'subscription_old' => $subscription_old ?? [],
         'thread_page_url' => $threadPageUrl,
         'page' => $page,
+        'reading_origin' => $readingOrigin,
         'notifications_on' => $notifications_on,
         'workflow_on' => $workflow_on,
         'my_snooze' => $my_snooze,
@@ -289,7 +290,9 @@ $this->start('subheader_leading');
                     'grouped' => $grouped,
                     'thread' => $thread,
                     'page' => $page,
+                    // The report form keeps board_origin; edits and deletes carry the whole reading origin.
                     'board_origin' => $boardOrigin,
+                    'reading_origin' => $readingOrigin,
                     'features' => $features ?? [],
                     'can_write' => $can_write ?? false,
                     'can_reply' => $can_reply ?? false,
@@ -378,7 +381,7 @@ $this->start('subheader_leading');
                 'context_posts' => $posts,
                 'reply_errors' => $reply_errors,
                 'reply_old' => $reply_old,
-                'board_origin' => $boardOrigin,
+                'reading_origin' => $readingOrigin,
                 'page' => $page,
                 'show_avatars' => $show_avatars ?? true,
             ]) ?>

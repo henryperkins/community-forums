@@ -18,10 +18,17 @@
     margin: 0; min-inline-size: 0; color: var(--text-strong);
     font-size: clamp(var(--text-title), 3vw, var(--text-display-lg)); font-weight: var(--weight-bold); overflow-wrap: anywhere;
 }
-.discussion-create, .discussion-chip, .discussion-return, .discussion-control > summary {
+.discussion-create, .discussion-chip, .discussion-return, .discussion-control > summary, .discussion-lens a {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: 44px;
 }
 .discussion-create { flex: none; white-space: nowrap; }
+/* A signed-in phone creates from the context row's menu (ADR 0063). Its in-page
+   button, and any wrapper that would be left empty, give way there. This must
+   stay unlayered: the display rules above beat the application layer. */
+@media (max-width: 860px) {
+    .discussion-create[data-member-create],
+    :is(.discussion-heading, .board-header)[data-create-only] { display: none; }
+}
 .discussion-controls { margin-block: var(--space-3); }
 .board-topic-tags, .discussion-related, .discussion-related ul {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-inline-size: 0;
@@ -61,7 +68,9 @@
 .discussion-chip > .icon { flex: none; }
 .discussion-list, .tag-catalogue-list { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--border-hair); }
 .discussion-row { border-block-end: 1px solid var(--border-hair); }
-.discussion-title { font-size: var(--text-thread); font-weight: var(--weight-bold); color: var(--text-strong); text-decoration: none; }
+.discussion-title { font-size: var(--text-thread); font-weight: var(--weight-semibold); color: var(--text-strong); text-decoration: none; }
+/* Weight is one of the unread cues; the dot and the jump link carry the others. */
+.discussion-row.is-unread .discussion-title { font-weight: var(--weight-bold); }
 .discussion-title:hover, .discussion-meta a:hover, .tag-catalogue-list a:hover strong { text-decoration: underline; }
 .discussion-title:target { scroll-margin-block-start: calc(var(--topbar-h) + var(--space-3)); }
 .followed-tags .board-rail-item {
@@ -237,10 +246,52 @@
         min-block-size: 44px; padding-inline: var(--space-2);
     }
 }
+/* The Read filter, the jump to the first unread reply, row density, and the
+   ways forward from an empty view. */
+/* No overflow clipping on the group, so a link's focus ring stays whole; the
+   end links round their own outer corners instead. */
+.discussion-lens {
+    border: 1px solid var(--field-rule); border-radius: var(--radius-md); background: var(--surface-page);
+}
+.discussion-lens a {
+    padding-inline: var(--space-3); color: var(--text-body); font-size: max(var(--text-floor), var(--text-fine)); text-decoration: none;
+}
+.discussion-lens a:first-child {
+    border-start-start-radius: calc(var(--radius-md) - 1px); border-end-start-radius: calc(var(--radius-md) - 1px);
+}
+.discussion-lens a:last-child {
+    border-start-end-radius: calc(var(--radius-md) - 1px); border-end-end-radius: calc(var(--radius-md) - 1px);
+}
+.discussion-lens a:hover { text-decoration: underline; }
+.discussion-lens a[aria-current="page"] {
+    background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: var(--weight-semibold);
+}
+.discussion-unread-jump { color: var(--accent); text-decoration: underline; text-underline-offset: .15em; white-space: nowrap; }
+.discussion-density {
+    margin: 0 0 var(--space-2); color: var(--text-muted); font: max(var(--text-floor), var(--text-meta))/1.45 var(--font-meta);
+}
+/* As on Boards (.directory-viewbar__density a). */
+.discussion-density a { text-decoration: underline; }
+.discussion-caught-up { padding: var(--space-4) var(--space-1); border-block-start: 1px solid var(--border-hair); }
+.discussion-caught-up p { margin: 0 0 var(--space-3); color: var(--text-body); }
+.discussion-empty-recovery { padding: var(--space-4) var(--space-1); border-block-start: 1px solid var(--border-hair); }
+.discussion-empty-recovery h2 {
+    margin: 0; color: var(--text-strong); font: var(--weight-semibold) var(--text-size-body)/1.45 var(--font-ui);
+}
+.discussion-empty-recovery p { margin: 0; }
+.discussion-empty-recovery h2 + p { color: var(--text-muted); font: max(var(--text-floor), var(--text-meta))/1.45 var(--font-meta); }
+.discussion-empty-recovery li a, .discussion-empty-search {
+    min-block-size: 44px; color: var(--accent); overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: .15em;
+}
 @media (forced-colors: active) {
     .subject-entry, .subject-shortcuts a { color: LinkText; }
     .subject-shortcuts { border-color: CanvasText; }
     .discussion-chip, .tag-followed, .discussion-create { border: 1px solid ButtonText; }
+    .discussion-row .unread-dot { forced-color-adjust: none; background: Highlight; border: 1px solid Highlight; }
+    .chip-new { border: 1px solid ButtonText; }
+    .discussion-title:focus-visible { outline: 3px solid Highlight; }
+    .discussion-lens { border-color: ButtonText; }
+    .discussion-lens a[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
     .primary-tag-dot { background: Canvas; border: 2px solid currentColor; forced-color-adjust: auto; }
     .subject-pill, .tag[data-tag-kind="primary"],
     .board-topic-tags a[data-tag-kind="primary"],

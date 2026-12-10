@@ -53,35 +53,48 @@ $activityAt = (string) (($t['last_post_at'] ?? null) ?: $t['created_at']);
 $replyCount = (int) ($t['reply_count'] ?? 0);
 $replyNoun = $replyCount === 1 ? 'reply' : 'replies';
 $boardName = (string) ($t['board_name'] ?? $t['board_slug'] ?? '');
-if ($presentation === 'discussion'): ?>
-<li class="discussion-row" data-discussion-id="<?= $threadId ?>">
+if ($presentation === 'discussion'):
+    // A signed-in reader with engagement on gets the unread gutter on every row,
+    // so read and unread titles share one left edge (unread_enabled). The dot,
+    // the heavier title and the jump link mark the same rows the Unread lens lists.
+    $rowGutter = !empty($unread_enabled);
+    $rowUnread = $rowGutter && $unread;
+    $rowClasses = 'discussion-row' . ($rowGutter ? ' has-unread-gutter' : '') . ($rowUnread ? ' is-unread' : '');
+    $rowHref = $topicUrl . '?' . http_build_query(($rowUnread ? ['unread' => 1] : []) + ['return' => $return_to]);
+    $openedSort = ($sort ?? 'active') === 'newest';
+    $rowTime = $openedSort ? (string) $t['created_at'] : $activityAt;
+    ?>
+<li class="<?= $rowClasses ?>" data-discussion-id="<?= $threadId ?>">
     <div class="discussion-subject">
-        <a class="discussion-title" id="discussion-<?= $threadId ?>" href="<?= $e($topicUrl . '?' . http_build_query(['return' => $return_to])) ?>"><?= $e($title) ?></a>
+        <?php /* No whitespace between the dot and the title: unread and read titles share one left edge. */ ?>
+        <?php if ($rowUnread): ?><span class="unread-dot" aria-hidden="true"></span><?php endif; ?><a class="discussion-title" id="discussion-<?= $threadId ?>" href="<?= $e($rowHref) ?>"><?= $e($title) ?></a>
+        <?php /* Only a topic this reader has never opened is new; starring, snoozing or marking unread is not opening. */ ?>
+        <?php if ($rowUnread && !empty($t['is_unopened_new'])): ?><span class="chip chip-new">New topic</span><?php endif; ?>
         <?php if ($statusChip !== null): ?><span class="chip <?= $e($statusChip[0]) ?>"><?= $e($statusChip[1]) ?></span><?php endif; ?>
         <?php if ($locked): ?><span class="chip chip-locked">Locked</span><?php endif; ?>
         <?php if ($pinned): ?><span class="chip chip-pinned">Pinned</span><?php endif; ?>
-        <?php if ($show_board || $tags): ?>
-            <div class="discussion-meta">
-                <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?= $e($boardName) ?></a><?php endif; ?>
-                <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
-                    <?php
-                    $subjectKind = \App\Support\TagTaxonomy::normalizeKind($subject['kind'] ?? null);
-                    $subjectTone = \App\Support\TagTaxonomy::normalizeTone($subject['tone'] ?? null);
-                    ?>
-                    <a class="discussion-tag" href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>">
-                        <?php if ($subjectKind === 'primary'): ?>
-                            <span class="subject-pill"><span class="primary-tag-dot" aria-hidden="true"></span><span><?= $e($subject['name']) ?></span></span>
-                        <?php else: ?>
-                            <?= $this->partial('partials/icon', ['name' => 'tag']) ?><span><?= $e($subject['name']) ?></span>
-                        <?php endif; ?>
-                    </a>
-                <?php endforeach; ?>
-                <?php if (count($tags) > 2): ?><span>+<?= count($tags) - 2 ?><span class="sr-only"> more tags</span></span><?php endif; ?>
-            </div>
-        <?php endif; ?>
+        <div class="discussion-meta">
+            <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?php if (($t['board_visibility'] ?? 'public') === 'private'): ?><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only">Private board </span><?php endif; ?><?= $e($boardName) ?></a><?php endif; ?>
+            <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
+                <?php
+                $subjectKind = \App\Support\TagTaxonomy::normalizeKind($subject['kind'] ?? null);
+                $subjectTone = \App\Support\TagTaxonomy::normalizeTone($subject['tone'] ?? null);
+                ?>
+                <a class="discussion-tag" href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>">
+                    <?php if ($subjectKind === 'primary'): ?>
+                        <span class="subject-pill"><span class="primary-tag-dot" aria-hidden="true"></span><span><?= $e($subject['name']) ?></span></span>
+                    <?php else: ?>
+                        <?= $this->partial('partials/icon', ['name' => 'tag']) ?><span><?= $e($subject['name']) ?></span>
+                    <?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+            <?php if (count($tags) > 2): ?><span>+<?= count($tags) - 2 ?><span class="sr-only"> more tags</span></span><?php endif; ?>
+            <?php /* Plain text, not another tab stop; masked when the opening post is anonymous. */ ?>
+            <span class="discussion-author">by <?= $e($a['label']) ?></span>
+        </div>
     </div>
-    <span class="discussion-replies"><?= $replyCount ?> <span><?= $replyNoun ?></span></span>
-    <span class="discussion-activity"><span class="sr-only">Last activity </span><time datetime="<?= $e(iso_datetime($activityAt)) ?>" title="<?= $e(human_datetime($activityAt)) ?>"><?= $e(relative_datetime($activityAt)) ?></time></span>
+    <span class="discussion-replies"><?= $replyCount ?> <span><?= $replyNoun ?></span><?php if ($rowUnread): ?> <a class="discussion-unread-jump" href="<?= $e($rowHref) ?>" aria-label="Jump to first unread in <?= $e($title) ?>">Unread <span aria-hidden="true">→</span></a><?php endif; ?></span>
+    <span class="discussion-activity"><?php if ($openedSort): ?><span class="discussion-activity-label">Opened</span> <?php else: ?><span class="sr-only">Last activity </span><?php endif; ?><time datetime="<?= $e(iso_datetime($rowTime)) ?>" title="<?= $e(human_datetime($rowTime)) ?>"><?= $e(relative_datetime($rowTime)) ?></time></span>
 </li>
 <?php return; endif;
 $rowClasses = 'thread-row' . ($presentation === 'default' ? '' : ' thread-row-' . $presentation);

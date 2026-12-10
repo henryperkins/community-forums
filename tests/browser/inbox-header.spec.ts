@@ -56,7 +56,7 @@ test('topics appear early and every primary destination fits without horizontal 
       expect(first!.y, `${theme}, ${width}px: topics should precede secondary help/settings`).toBeLessThan(360);
       const nav = page.getByRole('navigation', { name: 'Primary', exact: true });
       const bounds = (await nav.boundingBox())!;
-      for (const name of ['Boards', 'Inbox', 'Messages']) {
+      for (const name of ['Discussions', 'Boards', 'Inbox', 'Messages']) {
         const box = (await nav.getByRole('link', { name: new RegExp(`^${name}`) }).boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(bounds.x - 1);
         expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);

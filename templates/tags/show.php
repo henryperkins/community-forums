@@ -5,6 +5,12 @@ $this->section('title', 'Tag: ' . $tag['name']);
 $this->section('canonical', '/tags/' . $tag['slug']);
 $this->section('route', 'tag');
 $isPrimaryTag = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null) === 'primary';
+$showDescription = !empty($tag['description']);
+$showFollowHelp = $current_user !== null && $expanded_feeds
+    && (!$isPrimaryTag || !empty($features['engagement']) || !empty($features['community']));
+// With neither paragraph, a member's header holds only the create button, which
+// phones hide; the marker lets them hide the empty bordered header too.
+$createOnlyHeader = $current_user !== null && !$showDescription && !$showFollowHelp;
 ?>
 <?php if ($current_user !== null): $this->start('subheader_leading'); ?>
     <div class="page-toolbar tag-toolbar">
@@ -23,7 +29,7 @@ $isPrimaryTag = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null) ==
     </div>
 <?php $this->stop(); endif; ?>
 <div class="read-main read-pad tag-view discussion-view">
-    <header class="board-header">
+    <header class="board-header"<?= $createOnlyHeader ? ' data-create-only' : '' ?>>
         <?php if ($current_user === null): ?>
             <p class="breadcrumb"><a href="/tags">Tags</a></p>
             <div class="discussion-heading">
@@ -33,15 +39,13 @@ $isPrimaryTag = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null) ==
         <?php else: ?>
             <?= $this->partial('partials/discussion_create', ['href' => $compose_href]) ?>
         <?php endif; ?>
-        <?php if (!empty($tag['description'])): ?><p class="muted"><?= $e($tag['description']) ?></p><?php endif; ?>
-        <?php if ($current_user !== null && $expanded_feeds): ?>
-            <?php if (!$isPrimaryTag || !empty($features['engagement']) || !empty($features['community'])): ?>
+        <?php if ($showDescription): ?><p class="muted"><?= $e($tag['description']) ?></p><?php endif; ?>
+        <?php if ($showFollowHelp): ?>
             <p class="muted" data-tag-follow-help>
                 <?php if (!$isPrimaryTag): ?>Following this tag adds it to Followed tags in your navigation.<?php endif; ?>
                 <?php if (!empty($features['engagement'])): ?>See its topics in <a href="/inbox?scope=for_you">For You</a>.<?php endif; ?>
                 <?php if (!empty($features['community'])): ?>See its activity in <a href="/feed">Following</a>.<?php endif; ?>
             </p>
-            <?php endif; ?>
         <?php endif; ?>
     </header>
 

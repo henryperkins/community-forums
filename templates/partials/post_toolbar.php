@@ -86,6 +86,9 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                             <p class="post-delete-question"><strong><?= $opRemoval ? 'Delete this topic?' : 'Delete this reply?' ?></strong> <?= $opRemoval ? 'You can’t undo this.' : $e($reply_restore_notice) ?></p>
                             <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete" class="post-delete-actions">
                                 <?= $this->csrfField() ?>
+                                <?php foreach (($reading_origin ?? []) as $originName => $originValue): ?>
+                                    <input type="hidden" name="<?= $e($originName) ?>" value="<?= $e((string) $originValue) ?>">
+                                <?php endforeach; ?>
                                 <button class="btn btn-small danger" type="submit" name="confirm" value="1"><?= $opRemoval ? 'Delete topic' : 'Delete reply' ?></button>
                                 <button class="btn btn-small btn-secondary" type="button" data-post-delete-keep hidden>Keep it</button>
                             </form>
@@ -188,7 +191,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         'body_error' => $editingThis ? (string) ($edit_error ?? '') : '',
         'body_describedby' => $editLifetimeId,
         'no_draft' => true,
-        'hidden_fields' => ['edit_base' => $formEditBase],
+        'hidden_fields' => ['edit_base' => $formEditBase] + ($reading_origin ?? []),
         'form_attrs' => [
             'data-edit-post-id' => (string) $postIdInt,
             'data-edit-published-body' => $publishedBody,
@@ -285,6 +288,9 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
             <?php endif; ?>
             <form method="post" action="/posts/<?= (int) $p['id'] ?>/delete" class="composer">
                 <?= $this->csrfField() ?>
+                <?php foreach (($reading_origin ?? []) as $originName => $originValue): ?>
+                    <input type="hidden" name="<?= $e($originName) ?>" value="<?= $e((string) $originValue) ?>">
+                <?php endforeach; ?>
                 <input type="text" name="reason" class="input" placeholder="Reason (required)" aria-label="Reason for removal (required)" maxlength="255" required>
                 <button class="btn btn-small danger" type="submit"><?= $opRemoval ? 'Remove topic' : 'Remove post' ?></button>
             </form>

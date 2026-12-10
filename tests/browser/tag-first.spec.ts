@@ -165,11 +165,17 @@ for (const width of [390, 1440]) {
   });
 }
 
-async function checkMemberDiscussionActions(page: Page) {
+async function checkMemberDiscussionActions(page: Page, heading = 'Discussions') {
   const toolbar = page.locator('[data-subheader]');
-  await expect(toolbar.getByRole('heading', { name: 'Discussions' })).toBeVisible();
+  await expect(toolbar.getByRole('heading', { name: heading })).toBeVisible();
   const action = page.locator('.discussion-create');
   await expect(toolbar.locator('.discussion-create')).toHaveCount(0);
+  if (page.viewportSize()!.width <= 860) {
+    // A signed-in phone creates from the context row's menu (ADR 0063); the in-page button gives way.
+    await expect(action).toBeHidden();
+    await targets(page, '[data-subheader] [data-create-trigger]');
+    return;
+  }
   await targets(page, '.discussion-create, [data-create-trigger]:visible');
   const toolbarBox = (await toolbar.boundingBox())!;
   expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
@@ -199,14 +205,15 @@ test('follow a subject and use its personalized rail shortcut', async ({ page })
   await inspect(page, 'for-you-dark-large-390');
   await page.setViewportSize({ width: 1440, height: 900 });
   await shortcut.click();
-  await expect(page).toHaveURL(/discussions\?tag=accessibility/);
+  // Followed tags open the subject page, whose context row is headed by the tag's name.
+  await expect(page).toHaveURL(/\/tags\/accessibility$/);
   await expect(shortcut).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('[data-sidebar] a[aria-current="page"]')).toHaveCount(1);
   await expect(page.locator('.discussion-title', { hasText: topic })).toBeVisible();
-  await checkMemberDiscussionActions(page);
+  await checkMemberDiscussionActions(page, 'Accessibility');
   await inspect(page, 'discussions-dark-large');
   await page.setViewportSize({ width: 390, height: 844 });
-  await checkMemberDiscussionActions(page);
+  await checkMemberDiscussionActions(page, 'Accessibility');
   await inspect(page, 'member-discussions-dark-large-390');
 });
 
@@ -225,7 +232,20 @@ async function fromSubject(page: Page, origin = '/discussions?tag=accessibility'
   expect(compose.searchParams.get('return')).toBe(origin);
   const global = page.locator('[data-create-menu]:visible a').first();
   await expect(await global.count() ? global : page.locator('[data-create-trigger]:visible')).toHaveAttribute('href', href!);
-  await direct.click();
+  if (await direct.isVisible()) {
+    await direct.click();
+    return;
+  }
+  // A signed-in phone creates from the context row (ADR 0063): its menu's New
+  // topic link, or the trigger itself when there is no menu.
+  const trigger = page.locator('[data-subheader] [data-create-trigger]');
+  const menu = page.locator('[data-subheader] [data-create-menu]');
+  if (await menu.count()) {
+    await trigger.click();
+    await menu.getByRole('link', { name: 'New topic', exact: true }).click();
+  } else {
+    await trigger.click();
+  }
 }
 
 test('a topic started from its board can be tagged', async ({ page }) => {
@@ -415,7 +435,7 @@ for (const width of [320, 390]) {
       await expect(shortcut).toHaveAttribute('aria-current', 'page');
       await shortcut.click();
       await expect(shortcut).toHaveAttribute('aria-current', 'page');
-      await checkMemberDiscussionActions(page);
+      await checkMemberDiscussionActions(page, 'Accessibility');
       await inspect(page, width === 320 ? 'native-member-discussions-320' : undefined, false);
       await page.goto('/tags/accessibility');
       await page.locator('.tag-view').getByRole('link', { name: 'For You' }).click();

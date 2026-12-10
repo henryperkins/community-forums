@@ -13,11 +13,32 @@ final class ThreadRepository
     {
     }
 
-    /** @param list<int> $tagIds Resolved, distinct public tags, all required on each topic. */
-    public function discussions(int $viewerId, bool $isAdmin, array $tagIds, string $sort, int $requestedPage, int $perPage, bool $workflow): array
-    {
+    /**
+     * The cross-board discussion list behind /discussions and /tags/{slug}.
+     *
+     * A non-null $unreadCutover (a signed-in viewer with engagement on) joins
+     * the viewer's reading state once and adds `is_unread` and
+     * `is_unopened_new` to each row; $onlyUnread then narrows the total, the
+     * rows, the page count and the related tags with the same predicate the
+     * dots use. Without a cutover no per-viewer state is joined.
+     *
+     * @param list<int> $tagIds Resolved, distinct public tags, all required on each topic.
+     */
+    public function discussions(
+        int $viewerId,
+        bool $isAdmin,
+        array $tagIds,
+        string $sort,
+        int $requestedPage,
+        int $perPage,
+        bool $workflow,
+        ?string $unreadCutover = null,
+        bool $onlyUnread = false,
+    ): array {
         [$listed, $params] = BoardRepository::listedPredicate($viewerId, $isAdmin);
         $boards = $this->db->fetchAll("SELECT b.visibility FROM boards b WHERE $listed LIMIT 2", $params);
+        $annotate = $unreadCutover !== null && $viewerId > 0;
+        $filter = $annotate && $onlyUnread;
         $from = ' FROM threads t JOIN boards b ON b.id = t.board_id';
         $where = " WHERE t.is_deleted = 0 AND t.is_pending = 0 AND $listed";
         if ($tagIds !== []) {
@@ -28,41 +49,112 @@ final class ThreadRepository
                 $params[] = $tagId;
             }
         }
-        $solved = $workflow ? "(t.status = 'solved' OR t.accepted_answer_post_id IS NOT NULL)" : 't.accepted_answer_post_id IS NOT NULL';
-        $where .= match ($sort) {
-            'solved' => ' AND ' . $solved,
-            'unanswered' => ' AND t.reply_count = 0',
-            default => '',
-        };
-        $total = (int) $this->db->fetchValue('SELECT COUNT(*)' . $from . $where, $params);
+        $where .= $this->sortPredicate($sort, $workflow);
+        if ($filter) {
+            $where .= ' AND (' . ThreadUserRepository::unreadStatePredicateSql() . ')';
+            $params[] = $unreadCutover;
+        }
+        // Positional bindings follow the SQL text: the viewer join's user id
+        // precedes every WHERE placeholder.
+        $filterFrom = $from . ($filter ? self::viewerStateJoin() : '');
+        $filterParams = $filter ? [$viewerId, ...$params] : $params;
+        $total = (int) $this->db->fetchValue('SELECT COUNT(*)' . $filterFrom . $where, $filterParams);
         $perPage = max(1, $perPage);
         $pages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($requestedPage, $pages));
         $order = $sort === 'newest' ? 't.created_at' : 't.last_post_at';
         $status = $workflow ? 't.status' : "CASE WHEN t.accepted_answer_post_id IS NOT NULL THEN 'solved' ELSE 'open' END";
+        $viewerColumns = $annotate
+            ? ', (' . ThreadUserRepository::unreadStatePredicateSql() . ') AS is_unread,
+              (tu.thread_id IS NULL AND t.created_at > ?) AS is_unopened_new'
+            : '';
+        // The opening-post join copies listBoardRows(): no deleted or pending
+        // filter, so a soft-deleted anonymous opening post still masks the starter.
         $rows = $this->db->fetchAll("SELECT t.id, t.title, t.slug, t.is_locked, t.is_pinned,
             t.created_at, t.last_post_at, t.reply_count, b.name AS board_name,
-            b.slug AS board_slug, b.tags_enabled AS board_tags_enabled,
-            $status AS status" . $from . $where .
-            " ORDER BY $order DESC, t.id DESC LIMIT " . $perPage . ' OFFSET ' . (($page - 1) * $perPage), $params);
+            b.slug AS board_slug, b.tags_enabled AS board_tags_enabled, b.visibility AS board_visibility,
+            u.username AS author_username, u.display_name AS author_display_name, u.role AS author_role,
+            u.avatar_path AS author_avatar_path, COALESCE(op.is_anonymous, 0) AS op_is_anonymous,
+            $status AS status" . $viewerColumns . $from . ($annotate ? self::viewerStateJoin() : '') . '
+            JOIN users u ON u.id = t.user_id
+            LEFT JOIN posts op ON op.thread_id = t.id AND op.is_op = 1' . $where .
+            " ORDER BY $order DESC, t.id DESC LIMIT " . $perPage . ' OFFSET ' . (($page - 1) * $perPage),
+            [...($annotate ? [$unreadCutover, $unreadCutover, $viewerId] : []), ...$params],
+        );
 
         $related = [];
         if ($tagIds !== [] && count($tagIds) < TagFilter::MAX_TAGS && $total > 0) {
             // One (thread_id, tag_id) assignment per candidate. Count the full
             // filtered set, including matches beyond the current page.
             $selected = implode(',', array_fill(0, count($tagIds), '?'));
-            $related = $this->db->fetchAll("SELECT tg.name, tg.slug, COUNT(*) AS thread_count" . $from . "
+            $related = $this->db->fetchAll("SELECT tg.name, tg.slug, COUNT(*) AS thread_count" . $filterFrom . "
                 JOIN thread_tags candidate ON candidate.thread_id = t.id
                 JOIN tags tg ON tg.id = candidate.tag_id" . $where . "
                 AND tg.is_enabled = 1 AND tg.visibility = 'public' AND tg.id NOT IN ($selected)
                 GROUP BY tg.id, tg.name, tg.slug ORDER BY thread_count DESC, tg.name ASC, tg.id ASC LIMIT 8",
-                [...$params, ...$tagIds],
+                [...$filterParams, ...$tagIds],
             );
         }
         return [
             'threads' => $rows, 'page' => $page, 'pages' => $pages, 'related_tags' => $related,
             'show_board' => count($boards) !== 1 || $boards[0]['visibility'] !== 'public',
         ];
+    }
+
+    /**
+     * Visible topics per requested tag for one viewer, for the empty
+     * intersection's "Relax to one subject" links. Applies the same read
+     * scope, sort and (when $unreadCutover is set) unread predicate as
+     * discussions(); never memoized, because it is per viewer.
+     *
+     * @param list<int> $tagIds
+     * @return array<int,int> every requested tag id, in request order => topic count
+     */
+    public function tagCountsForViewer(int $viewerId, bool $isAdmin, array $tagIds, string $sort, bool $workflow, ?string $unreadCutover): array
+    {
+        $tagIds = array_values(array_unique(array_map('intval', $tagIds)));
+        if ($tagIds === []) {
+            return [];
+        }
+        [$listed, $listedParams] = BoardRepository::listedPredicate($viewerId, $isAdmin);
+        $filter = $unreadCutover !== null && $viewerId > 0;
+        $place = implode(',', array_fill(0, count($tagIds), '?'));
+        $rows = $this->db->fetchAll(
+            'SELECT tt.tag_id, COUNT(*) AS topic_count
+             FROM threads t JOIN boards b ON b.id = t.board_id' . ($filter ? self::viewerStateJoin() : '') . "
+             JOIN thread_tags tt ON tt.thread_id = t.id
+             JOIN tags tg ON tg.id = tt.tag_id AND tg.is_enabled = 1 AND tg.visibility = 'public'
+             WHERE t.is_deleted = 0 AND t.is_pending = 0 AND $listed AND b.tags_enabled = 1
+               AND tt.tag_id IN ($place)" . $this->sortPredicate($sort, $workflow)
+               . ($filter ? ' AND (' . ThreadUserRepository::unreadStatePredicateSql() . ')' : '') . '
+             GROUP BY tt.tag_id',
+            [...($filter ? [$viewerId] : []), ...$listedParams, ...$tagIds, ...($filter ? [$unreadCutover] : [])],
+        );
+        $counts = array_fill_keys($tagIds, 0);
+        foreach ($rows as $row) {
+            $counts[(int) $row['tag_id']] = (int) $row['topic_count'];
+        }
+        return $counts;
+    }
+
+    /** The viewer's reading state, joined the way ThreadUserRepository's unread queries join it. One user-id binding. */
+    private static function viewerStateJoin(): string
+    {
+        return '
+            LEFT JOIN thread_user tu ON tu.thread_id = t.id AND tu.user_id = ?
+            LEFT JOIN posts read_post ON read_post.id = tu.last_read_post_id AND read_post.thread_id = t.id
+                AND read_post.is_deleted = 0 AND read_post.is_pending = 0';
+    }
+
+    /** `''`, or `' AND …'` narrowing the list to solved or unanswered topics. */
+    private function sortPredicate(string $sort, bool $workflow): string
+    {
+        $solved = $workflow ? "(t.status = 'solved' OR t.accepted_answer_post_id IS NOT NULL)" : 't.accepted_answer_post_id IS NOT NULL';
+        return match ($sort) {
+            'solved' => ' AND ' . $solved,
+            'unanswered' => ' AND t.reply_count = 0',
+            default => '',
+        };
     }
 
     public function create(int $boardId, int $userId, string $title, string $slug, bool $pending = false): int

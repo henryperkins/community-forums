@@ -199,6 +199,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'thread' => $thread,
             'page' => $page,
             'board_origin' => $board_origin ?? [],
+            'reading_origin' => $reading_origin ?? [],
             'can_write' => $canWrite,
             'can_reply' => $can_reply ?? false,
             'reply_restore_notice' => $reply_restore_notice,

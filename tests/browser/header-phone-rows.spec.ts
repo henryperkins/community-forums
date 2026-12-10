@@ -128,7 +128,7 @@ test('the phone rows give every control a 44px target, 8px apart, and the routes
       expect(box.width, `${where}: ${box.name} width`).toBeGreaterThanOrEqual(box.name === 'lockup' ? 34 : 44);
     }
     expect(Math.min(...m.gaps), `${where}: space between targets`).toBeGreaterThanOrEqual(width >= 340 ? 7.5 : 3.5);
-    expect(m.routes).toHaveLength(3);
+    expect(m.routes).toHaveLength(4);
     for (const route of m.routes) {
       expect(route.top, `${where}: the routes take the second row`).toBeGreaterThanOrEqual(m.row[0].bottom);
       expect(route.fontSize, `${where}: route labels`).toBeGreaterThanOrEqual(13);
@@ -171,7 +171,7 @@ test('the reading and focus order follow the rows', async ({ page }, info) => {
   // Tab walks the first row left to right, then the routes' row.
   await page.locator('body').focus();
   const visited: { name: string; top: number; left: number }[] = [];
-  for (let step = 0; step < 16 && visited.length < 8; step++) {
+  for (let step = 0; step < 16 && visited.length < 9; step++) {
     await page.keyboard.press('Tab');
     const stop = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
@@ -183,7 +183,7 @@ test('the reading and focus order follow the rows', async ({ page }, info) => {
   }
   expect(visited.map((stop) => stop.name)).toEqual([
     'Open board rail', 'RetroBoards', 'Search the council',
-    expect.stringMatching(/^Notifications/), 'Account menu for Alice Avery', 'Boards', expect.stringMatching(/^Inbox/), expect.stringMatching(/^Messages/),
+    expect.stringMatching(/^Notifications/), 'Account menu for Alice Avery', 'Discussions', 'Boards', expect.stringMatching(/^Inbox/), expect.stringMatching(/^Messages/),
   ]);
   // Row by row: the top never climbs back, and within a row the stops run left to right.
   for (let i = 1; i < visited.length; i++) {
@@ -192,18 +192,24 @@ test('the reading and focus order follow the rows', async ({ page }, info) => {
   }
 });
 
-test('a guest\'s phone bar keeps one row, the community\'s name and 44px sign-in targets', async ({ page }, info) => {
+test('a guest\'s phone bar shows Discussions and Boards on its second row', async ({ page }, info) => {
   await page.goto('/');
   if (info.project.name === 'desktop') {
-    // Wide bars keep the route: it is the guest's current surface beside the search.
+    // Wide bars keep the routes beside the search.
     await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeVisible();
     expect((await bar(page)).height).toBe(62);
     return;
   }
   const m = await bar(page);
-  expect(m.height, 'one row: Boards alone does not take a second').toBe(62);
-  expect(m.token).toBe('62px');
-  await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeHidden();
+  // Two routes take the second row, so a guest switches between Discussions and
+  // Boards with the drawer closed.
+  await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeVisible();
+  expect(m.routes).toHaveLength(2);
+  for (const route of m.routes) {
+    expect(route.top, 'the routes take the second row').toBeGreaterThanOrEqual(m.row[0].bottom);
+    expect(route.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(parseFloat(m.token), 'sticky offsets clear both rows').toBeGreaterThanOrEqual(m.height);
   await expect(page.locator('.forum-bar-brand')).toHaveAttribute('href', '/');
   expect(m.row.map((box) => box.name)).toEqual(['opener', 'lockup', 'search', 'signup', 'signin']);
   for (const box of m.row) expect(box.height, box.name).toBeGreaterThanOrEqual(44);
@@ -213,14 +219,14 @@ test('a guest\'s phone bar keeps one row, the community\'s name and 44px sign-in
   for (const theme of ['light', 'dark'] as const) {
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     await page.waitForTimeout(300);
-    await page.screenshot({ path: shot(`guest-390-${theme}.png`, info.project.name), clip: { x: 0, y: 0, width: 390, height: 70 } });
+    await page.screenshot({ path: shot(`guest-390-${theme}.png`, info.project.name), clip: { x: 0, y: 0, width: 390, height: Math.ceil(m.height) } });
   }
-  // The drawer and its scrim start under the one row.
+  // The drawer and its scrim start under both rows.
   await page.locator('[data-nav-toggle]').click();
   const rail = (await page.locator('#sidebar-nav').boundingBox())!;
   const scrim = (await page.locator('[data-nav-scrim]').boundingBox())!;
-  expect(Math.round(rail.y)).toBe(62);
-  expect(Math.round(scrim.y)).toBe(62);
+  expect(Math.round(rail.y)).toBe(Math.round(m.height));
+  expect(Math.round(scrim.y)).toBe(Math.round(m.height));
 });
 
 test('the community\'s name shortens, and drops whole rather than to a stub', async ({ page }, info) => {

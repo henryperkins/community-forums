@@ -164,7 +164,7 @@ async function contract(page: Page, route: string, width: number, theme: string,
                     if (index) expect(control.left).toBeGreaterThanOrEqual(positions[index - 1].right - 1);
                 }
                 const nav = page.locator('[data-primary-route]:visible');
-                await expect(nav).toHaveCount(dms ? 3 : 2);
+                await expect(nav).toHaveCount(dms ? 4 : 3);
                 expect((await nav.first().boundingBox())!.y).toBeGreaterThanOrEqual(Math.max(...positions.map(control => control.bottom)) - 1);
             }
         } else {

@@ -375,7 +375,18 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     /* Leave room for both guest actions beside the drawer and search. */
     .forum-bar:has(.forum-bar-signup) { column-gap: revert-layer; }
     .forum-bar-wordmark { font-size: 1rem; }
-    .forum-bar-surface { font-size: .9375rem; padding-inline: .625rem; }
+    /* Four routes (Discussions, Boards, Inbox and Messages with their counts)
+       share the route row. In the forum-bar container, labels, padding and
+       gaps sit at the text floor, 6px and 4px up to a 366px row (a 390px
+       phone), then grow together to 15px, 10px and 8px by a 440px row. The
+       ramp adds less than a pixel of routes per pixel of row, so routes that
+       fit keep fitting as the phone widens. Narrower rows and Large text wrap;
+       labels are never shrunk below the floor or abbreviated (ADR 0069). */
+    .forum-bar-surface {
+        font-size: clamp(var(--text-floor), calc(var(--text-floor) + (100cqw - 366px) / 74), .9375rem);
+        padding-inline: clamp(6px, calc(6px + (100cqw - 366px) / 18.5), .625rem);
+    }
+    .forum-bar-surfaces { column-gap: clamp(4px, calc(4px + (100cqw - 366px) / 18.5), var(--bar-gap, 8px)); }
     .board-index[data-directory-pane="boards"] { padding: 1.25rem 1rem 2rem; }
     .forum-directory__hero h1 { font-size: var(--text-display-md); }
     .forum-directory__hero > p:not(.forum-directory__stats) { font-size: 1rem; }
@@ -385,6 +396,24 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     .forum-directory__peek li > span:last-child { flex-basis: 100%; }
     .forum-subheader { padding-inline: 1rem; }
     .auth-card { padding: 1.25rem; }
+}
+/* Without JavaScript nothing measures the bar, so --topbar-h must also cover a
+   route row that wraps to a second line. Measured with both counts at 99+
+   (docs/evidence/subject-discovery-release-a/header-widths.json): four
+   routes wrap below about a 396px phone, at up to 163px, and with Large text
+   (whose labels grow to 16.875px) below about 520px, at up to 174px. The
+   three-route Messages bar wraps with Large text only on the narrowest
+   phones, at 166px. Over-estimating only leaves room under the bar;
+   under-estimating would put sticky offsets and fragment targets beneath it.
+   app.js replaces this with the measured height. */
+@media (max-width: 399px) {
+    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 163px; }
+}
+@media (max-width: 339px) {
+    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) { --topbar-h: 171px; }
+}
+@media (max-width: 519px) {
+    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 175px; }
 }
 @media (max-width: 760px) {
     .forum-directory .directory-viewbar { display: none; }
