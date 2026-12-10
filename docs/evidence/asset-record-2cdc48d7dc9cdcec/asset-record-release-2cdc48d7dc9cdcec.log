@@ -1,0 +1,20 @@
+
+> assets:record-release
+> node bin/build-assets.mjs --record-release 2cdc48d7dc9cdcec
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 866 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../AppData/Local/Temp/retroboards-assets-1QkHKk/.vite/manifest.json               1.18 kB │ gzip:   0.34 kB
+../../../../AppData/Local/Temp/retroboards-assets-1QkHKk/wysiwyg-composer-6aYAJBzX.css     1.31 kB │ gzip:   0.54 kB
+../../../../AppData/Local/Temp/retroboards-assets-1QkHKk/forum-theme-style-DsUGd_dG.css   85.31 kB │ gzip:  15.62 kB
+../../../../AppData/Local/Temp/retroboards-assets-1QkHKk/forum-base-style-DCQOne0Q.css    98.27 kB │ gzip:  16.17 kB
+../../../../AppData/Local/Temp/retroboards-assets-1QkHKk/app-style-9cig0Z_C.css          501.32 kB │ gzip:  76.68 kB
+../../../../AppData/Local/Temp/retroboards-assets-1QkHKk/wysiwyg-composer-BKQEh5GK.js      1.66 kB │ gzip:   0.88 kB
+../../../../AppData/Local/Temp/retroboards-assets-1QkHKk/milkdown-adapter-D8doiH_3.js    473.48 kB │ gzip: 141.79 kB
+
+✓ built in 1.31s
+Built 18 delivery files; staged 26 public assets for Workers.
+Recorded deployed asset release 2cdc48d7dc9cdcec.
