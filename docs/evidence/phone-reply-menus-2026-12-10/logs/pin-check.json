@@ -1,0 +1,16 @@
+{
+  "pin": {
+    "keyboardOpen": true,
+    "focus": "editor",
+    "formatRow": "open",
+    "rowVisible": true,
+    "menuOpen": false
+  },
+  "unpin": {
+    "keyboardOpen": true,
+    "focus": "editor",
+    "formatRow": "closed",
+    "rowVisible": false,
+    "menuOpen": false
+  }
+}

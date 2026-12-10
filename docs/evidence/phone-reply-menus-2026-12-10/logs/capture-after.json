@@ -1,0 +1,92 @@
+{
+  "844x390 Format +40ms": {
+    "keyboardOpen": false,
+    "visibleHeight": 390,
+    "menu": [
+      16,
+      281
+    ],
+    "toggle": [
+      281,
+      325
+    ],
+    "togglesTappable": true,
+    "replyTappable": true,
+    "focus": "composer-tool-toggle"
+  },
+  "844x390 Format settled": {
+    "keyboardOpen": false,
+    "visibleHeight": 390,
+    "menu": [
+      16,
+      281
+    ],
+    "toggle": [
+      281,
+      325
+    ],
+    "togglesTappable": true,
+    "replyTappable": true,
+    "focus": "composer-tool-toggle"
+  },
+  "390x844-keyboard Format +40ms": {
+    "keyboardOpen": true,
+    "visibleHeight": 508,
+    "menu": [
+      111,
+      399
+    ],
+    "toggle": [
+      399,
+      443
+    ],
+    "togglesTappable": true,
+    "replyTappable": true,
+    "focus": "editor"
+  },
+  "390x844-keyboard Format settled": {
+    "keyboardOpen": true,
+    "visibleHeight": 508,
+    "menu": [
+      111,
+      399
+    ],
+    "toggle": [
+      399,
+      443
+    ],
+    "togglesTappable": true,
+    "replyTappable": true,
+    "focus": "editor"
+  },
+  "320x568-keyboard Format +40ms": {
+    "keyboardOpen": true,
+    "visibleHeight": 308,
+    "menu": [
+      8,
+      199
+    ],
+    "toggle": [
+      199,
+      243
+    ],
+    "togglesTappable": true,
+    "replyTappable": true,
+    "focus": "editor"
+  },
+  "320x568-keyboard Format settled": {
+    "keyboardOpen": true,
+    "visibleHeight": 308,
+    "menu": [
+      8,
+      199
+    ],
+    "toggle": [
+      199,
+      243
+    ],
+    "togglesTappable": true,
+    "replyTappable": true,
+    "focus": "editor"
+  }
+}

@@ -640,11 +640,52 @@
                     event.preventDefault();
                 }
             });
+            // Focus outside the form, or on a menu item about to be hidden.
+            // A focused editor stays put: moving focus drops a phone keyboard.
+            function focusStranded() {
+                var active = document.activeElement;
+                return !form.contains(active) || panel.contains(active);
+            }
+            // The phone writing view pins the open menu over the page because
+            // the action row scrolls sideways. Draft status and preview follow
+            // that row, so anchor the menu to this group, not to the keyboard,
+            // and keep it below the top of the writing view.
+            var observer = window.ResizeObserver ? new ResizeObserver(schedulePlace) : null;
+            var placing = 0;
+            function place() {
+                if (panel.hidden) { return; }
+                var viewport = window.visualViewport;
+                var stage = form.closest('.reply-composer-stage');
+                var bar = document.querySelector('.forum-bar');
+                var edge = wrap.getBoundingClientRect().top;
+                var cover = stage ? stage.getBoundingClientRect().top : (bar ? bar.getBoundingClientRect().bottom : 0);
+                var top = Math.max(viewport ? viewport.offsetTop : 0, cover);
+                panel.style.setProperty('--composer-tool-panel-bottom', Math.max(0, window.innerHeight - edge) + 'px');
+                panel.style.setProperty('--composer-tool-panel-space', Math.max(44, Math.floor(edge - top - 8)) + 'px');
+            }
+            function schedulePlace() {
+                if (panel.hidden || placing) { return; }
+                placing = window.requestAnimationFrame(function () { placing = 0; place(); });
+            }
+            listenWithCleanup(form, window, 'resize', schedulePlace);
+            listenWithCleanup(form, document, 'scroll', function (event) {
+                if (!panel.contains(event.target)) { schedulePlace(); }
+            }, true);
+            if (window.visualViewport) {
+                listenWithCleanup(form, window.visualViewport, 'resize', schedulePlace);
+                listenWithCleanup(form, window.visualViewport, 'scroll', schedulePlace);
+            }
+            addCleanup(form, function () {
+                if (observer) { observer.disconnect(); }
+                if (placing) { window.cancelAnimationFrame(placing); }
+            });
             function close(restoreToggle) {
                 if (panel.hidden) { return; }
+                var restore = restoreToggle && focusStranded();
                 panel.hidden = true;
                 toggle.setAttribute('aria-expanded', 'false');
-                if (restoreToggle) { toggle.focus(); }
+                if (observer) { observer.disconnect(); }
+                if (restore) { toggle.focus(); }
             }
             toggle.addEventListener('click', function () {
                 var open = panel.hidden;
@@ -652,11 +693,13 @@
                 if (open) {
                     // WebKit leaves focus on the page after a pointer activation
                     // of a button. Keep an empty dock engaged around its menu.
-                    toggle.focus({ preventScroll: true });
+                    if (focusStranded()) { toggle.focus({ preventScroll: true }); }
                     if (form._rbSuggestions) { form._rbSuggestions.dismiss(); }
                     panel.hidden = false;
                     toggle.setAttribute('aria-expanded', 'true');
                     updateState();
+                    place();
+                    if (observer) { observer.observe(form); }
                 }
             });
             wrap.addEventListener('keydown', function (event) {
