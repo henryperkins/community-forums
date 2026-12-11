@@ -2493,6 +2493,7 @@ final class App
             $c->get(WriteGate::class),
             $c->get(FeatureFlags::class),
             $c->get(AntiAbuseService::class),
+            $c->get(BoardRepository::class),
             $c->get(\App\Service\BrandingRevisionService::class),
         ));
         $c->bind(FeatureFlagAdminService::class, fn (Container $c) => new FeatureFlagAdminService(
@@ -2770,6 +2771,7 @@ final class App
         $r->get('/admin/settings', [AdminSettingsController::class, 'general']);
         $r->post('/admin/settings', [AdminSettingsController::class, 'obsoleteCombinedUpdate']);
         $r->post('/admin/settings/public-home', [AdminSettingsController::class, 'updatePublicHome']);
+        $r->post('/admin/settings/default-compose-board', [AdminSettingsController::class, 'updateDefaultComposeBoard']);
         $r->post('/admin/settings/registration', [AdminSettingsController::class, 'updateRegistration']);
         $r->get('/admin/moderation', [AdminSettingsController::class, 'moderation']);
         $r->post('/admin/moderation', [AdminSettingsController::class, 'updateAntiAbuse']);

@@ -29,6 +29,7 @@ final class AuditEntryPresenter
     ];
     private const FIELDS = [
         'site_name' => 'Community name', 'registration_mode' => 'Registration',
+        'default_compose_board_id' => 'Default topic board',
         'antiabuse_mode' => 'Anti-abuse mode', 'antiabuse_blocked_words' => 'Blocked phrases',
         'anti_abuse_settings' => 'Anti-abuse settings', 'role' => 'Role', 'status' => 'Account state',
         'name' => 'Name', 'slug' => 'URL name', 'position' => 'Position', 'visibility' => 'Visibility',
