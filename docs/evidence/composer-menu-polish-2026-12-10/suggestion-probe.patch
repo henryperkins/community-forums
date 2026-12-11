@@ -1,0 +1,101 @@
+--- a/tests/browser/composer-shell.spec.ts
++++ b/tests/browser/composer-shell.spec.ts
+@@ -1038,6 +1038,66 @@
+   test.skip(info.project.name !== 'mobile', 'phone promotion lifecycle');
+   setWysiwygComposer(false);
+   await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
++  // Event log (evidence probe, not committed).
++  await page.addInitScript(() => {
++    const log: string[] = [];
++    (window as any).__rbLog = log;
++    const t0 = performance.now();
++    const d = (n: any): string => {
++      if (!n) return String(n);
++      if (n === document) return 'document';
++      if (n === window) return 'window';
++      if (!n.tagName) return String(n.nodeName || n);
++      let s = n.tagName.toLowerCase();
++      if (n.id) s += '#' + n.id;
++      const name = n.getAttribute && n.getAttribute('name');
++      if (name) s += '[name=' + name + ']';
++      if (typeof n.className === 'string' && n.className) s += '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.');
++      return s;
++    };
++    const add = (s: string) => log.push((performance.now() - t0).toFixed(1) + ' ' + s);
++    (window as any).__rbAdd = add;
++    for (const type of ['focusin', 'focusout']) {
++      document.addEventListener(type, (e: any) => add(type + ' ' + d(e.target) + ' rel=' + d(e.relatedTarget)), true);
++    }
++    const menuState = (form: any) => {
++      const m = form && form.querySelector('.composer-reference-menu');
++      return m ? ' menuHidden=' + m.hidden + ' kids=' + m.childElementCount + ' suggesting=' + form.getAttribute('data-composer-suggesting') : '';
++    };
++    document.addEventListener('input', (e: any) => add('input(capture) ' + d(e.target) + ' val=' + JSON.stringify(e.target.value)
++      + ' active=' + d(document.activeElement) + ' dialog=' + (e.target.form && e.target.form.getAttribute('data-composer-dialog'))
++      + ' composing=' + (e.target.form && e.target.form._rbComposing) + menuState(e.target.form)), true);
++    document.addEventListener('input', (e: any) => add('input(bubble) ' + d(e.target) + ' active=' + d(document.activeElement) + menuState(e.target.form)), false);
++    document.addEventListener('selectionchange', () => add('selectionchange active=' + d(document.activeElement)));
++    for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'click', 'select', 'beforeinput', 'keydown', 'compositionstart', 'compositionend']) {
++      document.addEventListener(type, (e: any) => add(type + ' ' + d(e.target) + (e.key ? ' key=' + e.key : '')), true);
++    }
++    window.addEventListener('resize', () => add('window.resize ' + innerWidth + 'x' + innerHeight));
++    const wire = () => {
++      if (window.visualViewport) window.visualViewport.addEventListener('resize', () => add('vv.resize h=' + window.visualViewport!.height));
++      new MutationObserver(records => {
++        for (const r of records) {
++          const el = r.target as Element;
++          if (r.type === 'attributes') {
++            const name = r.attributeName!;
++            if (name === 'class' && !(el as any).matches?.('.composer-reference-menu, form.composer, html')) continue;
++            if (name === 'style' || name === 'aria-selected' || name === 'id' || name === 'value') continue;
++            add('attr ' + d(el) + ' ' + name + ': ' + JSON.stringify(r.oldValue) + ' -> ' + JSON.stringify(el.getAttribute(name)));
++          } else if (r.type === 'childList' && (el as any).matches?.('.composer-reference-menu')) {
++            add('children ' + d(el) + ' +' + r.addedNodes.length + ' -' + r.removedNodes.length + ' now=' + el.childElementCount);
++          }
++        }
++      }).observe(document.documentElement, { attributes: true, childList: true, subtree: true, attributeOldValue: true });
++    };
++    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
++  });
++  const flakeDump = async (kind: string) => {
++    const fs = await import('node:fs');
++    const dir = (process.env.FLAKE_DIR || 'flake-logs') + '/' + (process.env.FLAKE_LABEL || 'run');
++    fs.mkdirSync(dir, { recursive: true });
++    const log = await page.evaluate(() => ((window as any).__rbLog || []).join('\n'));
++    fs.writeFileSync(dir + '/' + kind + '-' + info.repeatEachIndex + '.log', log + '\n');
++  };
+   await login(page);
+   const form = await openBoardComposer(page);
+   const editor = form.locator('textarea.composer-input');
+@@ -1066,12 +1126,29 @@
+   await expect(page).toHaveURL(/\/compose\?/);
+   expect(await editor.getAttribute('aria-activedescendant')).toBeNull();
+ 
++  await page.evaluate(() => (window as any).__rbAdd('---- before refill(@bo)'));
+   await editor.fill('@bo');
+-  await expectPhoneSuggestion(menu, option);
++  await page.evaluate(() => (window as any).__rbAdd('---- after refill(@bo)'));
++  try {
++    await expectPhoneSuggestion(menu, option);
++  } catch (error) {
++    await flakeDump('fail-reopen');
++    throw error;
++  }
++  await page.evaluate(() => (window as any).__rbAdd('---- before title tap'));
+   await form.locator('input[name="title"]').tap();
++  await page.evaluate(() => (window as any).__rbAdd('---- after title tap'));
+   await expectSuggestionClosed(menu);
++  await page.evaluate(() => (window as any).__rbAdd('---- before fill(:thumbs)'));
+   await editor.fill(':thumbs');
+-  await expectPhoneSuggestion(menu, menu.getByRole('option', { name: /thumbs up/i }));
++  await page.evaluate(() => (window as any).__rbAdd('---- after fill(:thumbs)'));
++  try {
++    await expectPhoneSuggestion(menu, menu.getByRole('option', { name: /thumbs up/i }));
++  } catch (error) {
++    await flakeDump('fail');
++    throw error;
++  }
++  await flakeDump('pass');
+   await editor.press('Escape');
+   await expectSuggestionClosed(menu);
+   await editor.fill('@bo');

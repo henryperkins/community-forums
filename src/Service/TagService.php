@@ -86,10 +86,10 @@ final class TagService
     }
 
     /**
-     * Replace a topic's tags. One transaction locks the thread, the board, the
-     * membership row, the tags and then the topic's tag rows, in that order, so
-     * concurrent saves, moves, archives and merges serialize and the audit's
-     * before and after stay true. A 404 always comes before any 403.
+     * Replace a topic's enabled public tags. Lock the thread, board, membership
+     * and requested tags before writing links. The audit reads the actual
+     * associations before and after the write in the same transaction.
+     * A 404 always comes before any 403.
      *
      * @param list<string> $requestedIds ComposerDraft::tagIds() output
      */
@@ -134,20 +134,20 @@ final class TagService
                 $remove = $excess === 1 ? 'one tag' : "{$excess} tags";
                 throw new ValidationException(['tag_ids' => "Remove $remove to save tags."], ['tag_ids' => $requestedIds]);
             }
-            // Emulated prepares return strings; compare integer lists.
-            $before = array_map('intval', array_column($this->db->fetchAll(
-                'SELECT tag_id FROM thread_tags WHERE thread_id = ? ORDER BY tag_id FOR UPDATE',
-                [$threadId],
-            ), 'tag_id'));
+            $before = $this->tags->threadTagIdsForUpdate($threadId);
             $this->tags->setForThread($threadId, $resolved, $user->id());
-            if (!$user->owns((int) $thread['user_id']) && $before !== $resolved) {
+            if ($user->owns((int) $thread['user_id'])) {
+                return;
+            }
+            $after = $this->tags->threadTagIdsForUpdate($threadId);
+            if ($before !== $after) {
                 $this->log->log([
                     'actor_id' => $user->id(),
                     'action' => 'update_thread_tags',
                     'target_type' => 'thread',
                     'target_id' => $threadId,
                     'before' => ['tag_ids' => $before],
-                    'after' => ['tag_ids' => $resolved],
+                    'after' => ['tag_ids' => $after],
                 ]);
             }
         });

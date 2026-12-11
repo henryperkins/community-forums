@@ -27,7 +27,9 @@ Both arms go through `AuthorityGate`, and a parity test over the seven actors of
 
 **Behaviour changes.** A board's moderators and administrators can now edit any topic's tags on that board, and each change they make to someone else's tags is audited as `update_thread_tags` with the tag IDs before and after. Members can no longer edit tags on other members' topics. An actor who cannot read a topic gets 404 before any 403.
 
-`TagService::updateThreadTags()` saves in one transaction that locks the thread, the board, the membership row, the tags and then the topic's tag rows. A save of more than five tags is refused with `Remove one tag to save tags.` or `Remove {N} tags to save tags.`; Topic Tools reopens on its tags section with every submitted tag still checked, with or without JavaScript and on phones.
+`TagService::updateThreadTags()` saves in one transaction that locks the thread, board, membership, requested tags and topic associations. It replaces only enabled public choices. Hidden and disabled associations are preserved, with their attribution, and do not use a slot in the five-choice form. The audit records the actual associations before and after the save; a save with no change produces no entry.
+
+A save of more than five eligible tags is refused with `Remove one tag to save tags.` or `Remove {N} tags to save tags.`. Topic Tools reopens on its tags section with the visible choices still checked. The server-rendered error stays available inline when `app.js` does not load, including on phones with scripting enabled.
 
 A move that hides a topic's visible tags, because the destination takes none, says so: `Thread moved. Tags are hidden on #{Board} because tagging is disabled there.`
 

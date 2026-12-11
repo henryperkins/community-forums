@@ -862,6 +862,17 @@ class MilkdownComposerAdapter {
       const node = view.state.selection.$from.node(depth);
       if (activeNodes.includes(node.type.name)) {
         if (key === 'task') return node.attrs.checked != null;
+        // A task item lives in a bullet list. The bullet control follows the
+        // item at the caret, not an outer task that contains a nested bullet.
+        if (key === 'list') {
+          for (let itemDepth = view.state.selection.$from.depth; itemDepth >= 0; itemDepth--) {
+            const item = view.state.selection.$from.node(itemDepth);
+            if (item.type.name === 'list_item' || item.type.name === 'listItem') {
+              if (item.attrs.checked != null) return false;
+              break;
+            }
+          }
+        }
         return key !== 'h2' || Number(node.attrs.level) === 2;
       }
     }

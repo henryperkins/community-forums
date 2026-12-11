@@ -128,6 +128,20 @@ test('a 320px reply keeps both paragraphs, its attributed quote and the tools ab
   await form.getByRole('button', { name: 'Format', exact: true }).click();
   await expect(form.getByRole('button', { name: 'Source', exact: true })).toBeVisible();
   await expect(form.getByRole('button', { name: 'Discard draft' })).toBeVisible();
+  // In the menu they read as its rows: the full width, labels on the format labels' edge.
+  expect(await form.getByRole('group', { name: 'Format', exact: true }).evaluate((panel) => {
+    const start = (node: Element) => {
+      const text = document.createRange();
+      text.selectNodeContents(node);
+      return Math.round(text.getBoundingClientRect().left);
+    };
+    const row = Math.round(panel.querySelector('.composer-tool-setting')!.getBoundingClientRect().width);
+    const edge = start(panel.querySelector('[data-composer-tool="bold"] .composer-tool-label')!);
+    return ['.wysiwyg-source-toggle', '.composer-discard'].map((selector) => {
+      const button = panel.querySelector(selector)!;
+      return { fullWidth: Math.round(button.getBoundingClientRect().width) === row, labelEdge: start(button) === edge };
+    });
+  })).toEqual([{ fullWidth: true, labelEdge: true }, { fullWidth: true, labelEdge: true }]);
 });
 
 test('expanded correction keeps its target and text, with a reachable Save changes action', async ({ page }) => {

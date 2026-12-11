@@ -7,6 +7,7 @@ namespace Tests\Integration\Core;
 use App\Core\App;
 use App\Core\Config;
 use App\Core\Response;
+use App\Repository\BoardModeratorRepository;
 use App\Repository\SettingRepository;
 use App\Repository\TagRepository;
 use Tests\Support\TagEditActors;
@@ -116,6 +117,57 @@ final class AppThreadTagGovernanceTest extends TestCase
         self::assertSame([(int) $this->admin['id'], 'thread', (int) $topic['thread_id']], [(int) $rows[0]['actor_id'], $rows[0]['target_type'], (int) $rows[0]['target_id']]);
         self::assertSame(['tag_ids' => [$this->tagId]], json_decode($rows[0]['before_json'], true));
         self::assertSame(['tag_ids' => [$this->tagId, $second]], json_decode($rows[0]['after_json'], true));
+    }
+
+    public function test_staff_can_replace_public_tags_without_removing_unavailable_associations(): void
+    {
+        $author = $this->makeUser();
+        $deputy = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $topic = $this->makeThread($board, $author);
+        $threadId = (int) $topic['thread_id'];
+        (new BoardModeratorRepository($this->db))->assign((int) $board['id'], (int) $deputy['id']);
+        $repo = new TagRepository($this->db);
+        $adminId = (int) $this->admin['id'];
+        $disabled = $repo->create('disabled-fixture', 'Disabled fixture tag', null, $adminId);
+        $hidden = $repo->create('hidden-fixture', 'Hidden fixture tag', null, $adminId);
+        $replacement = $repo->create('replacement-fixture', 'Replacement fixture tag', null, $adminId);
+        $repo->setForThread($threadId, [$this->tagId, $disabled, $hidden], (int) $author['id']);
+        $repo->update($disabled, 'disabled-fixture', 'Disabled fixture tag', null, false);
+        $repo->update($hidden, 'hidden-fixture', 'Hidden fixture tag', null, true, 'hidden');
+
+        $links = fn (): array => $this->db->fetchAll(
+            'SELECT tag_id, added_by, created_at FROM thread_tags WHERE thread_id = ? ORDER BY tag_id',
+            [$threadId],
+        );
+        $audits = fn (): array => $this->db->fetchAll(
+            "SELECT actor_id, before_json, after_json FROM moderation_log
+             WHERE action = 'update_thread_tags' AND target_type = 'thread' AND target_id = ? ORDER BY id",
+            [$threadId],
+        );
+        $before = $links();
+        $this->actingAs($deputy);
+        $page = $this->get($this->topicUrl($topic));
+        $this->assertSeeText($page, 'Edit tags');
+        $this->assertDontSeeText($page, 'Disabled fixture tag');
+        $this->assertDontSeeText($page, 'Hidden fixture tag');
+
+        $this->assertRedirect($this->saveTags($topic, [$this->tagId]));
+        self::assertSame($before, $links());
+        self::assertSame([], $audits());
+
+        $this->assertRedirect($this->saveTags($topic, [$replacement]));
+        self::assertSame([$replacement], array_map('intval', array_column($repo->forThread($threadId), 'id')));
+        self::assertSame(array_slice($before, 1), array_slice($links(), 0, 2));
+        $audit = $audits();
+        self::assertCount(1, $audit);
+        self::assertSame((int) $deputy['id'], (int) $audit[0]['actor_id']);
+        self::assertSame(['tag_ids' => [$this->tagId, $disabled, $hidden]], json_decode($audit[0]['before_json'], true));
+        self::assertSame(['tag_ids' => [$disabled, $hidden, $replacement]], json_decode($audit[0]['after_json'], true));
+
+        $this->assertRedirect($this->saveTags($topic, []));
+        self::assertSame([], $repo->forThread($threadId));
+        self::assertSame(array_slice($before, 1), $links());
     }
 
     public function test_more_than_five_tags_reopen_the_tags_section_with_every_choice_kept(): void

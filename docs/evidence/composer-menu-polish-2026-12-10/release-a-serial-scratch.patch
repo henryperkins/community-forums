@@ -1,0 +1,10 @@
+--- a/tests/browser/subject-discovery-release-a.spec.ts
++++ b/tests/browser/zz-scratch-release-a.spec.ts
+@@ -15,7 +15,6 @@
+ const EVIDENCE = path.resolve(ROOT, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/subject-discovery-release-a');
+ const OUT = path.join(EVIDENCE, ENGINE);
+ test.use({ browserName: ENGINE });
+-test.describe.configure({ mode: 'serial' });
+ 
+ type Topic = { id: number; slug: string; title: string };
+ type TopicKey = 'new' | 'replied' | 'marked' | 'read' | 'private' | 'anonymous';

@@ -325,8 +325,10 @@ not match says which board it went to.
 
 A topic's author can change its tags from **Topic tools**, and so can the
 board's moderators and administrators. Other members cannot. The same
-five-tag limit applies, and a save with too many tags keeps every choice on
-screen with a note saying how many to remove.
+five-tag limit applies to the choices shown. Hidden or disabled tags that were
+already associated with the topic stay in place. A save with too many choices
+keeps them on screen with a note saying how many to remove, even if the drawer
+script fails to load.
 
 **On a board page**, the member also controls their own read state directly:
 

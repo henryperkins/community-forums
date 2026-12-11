@@ -1,0 +1,252 @@
+# Release A merge candidate ea000c4217a8b217: icon, Forum CSS and asset checks, and the Worker tests.
+
+$ php bin/build-icons.php --check
+Icon set is current.
+$ php bin/build-forum-css.php --check
+Forum CSS is current.
+$ npm run check:assets
+
+> check:assets
+> node bin/build-assets.mjs --check
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 866 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../tmp/retroboards-assets-I3FbGF/.vite/manifest.json               1.18 kB │ gzip:   0.34 kB
+../../../tmp/retroboards-assets-I3FbGF/wysiwyg-composer-6aYAJBzX.css     1.31 kB │ gzip:   0.54 kB
+../../../tmp/retroboards-assets-I3FbGF/forum-theme-style-BRSWHPwh.css   89.47 kB │ gzip:  16.31 kB
+../../../tmp/retroboards-assets-I3FbGF/forum-base-style-DCQOne0Q.css    98.27 kB │ gzip:  16.17 kB
+../../../tmp/retroboards-assets-I3FbGF/app-style-BwNaC2Jl.css          505.31 kB │ gzip:  77.24 kB
+../../../tmp/retroboards-assets-I3FbGF/wysiwyg-composer-BKQEh5GK.js      1.66 kB │ gzip:   0.88 kB
+../../../tmp/retroboards-assets-I3FbGF/milkdown-adapter-D8doiH_3.js    473.48 kB │ gzip: 141.79 kB
+
+✓ built in 345ms
+Generated assets and manifest are current.
+$ npm run test:assets
+
+> test:assets
+> node --test tests/worker/*.test.mjs
+
+TAP version 13
+# Subtest: confirmed releases keep recent pages and lazy imports working, then retire the oldest release
+ok 1 - confirmed releases keep recent pages and lazy imports working, then retire the oldest release
+  ---
+  duration_ms: 2593.934084
+  type: 'test'
+  ...
+# Subtest: repeated local builds and source reverts preserve the deployed baseline
+ok 2 - repeated local builds and source reverts preserve the deployed baseline
+  ---
+  duration_ms: 2585.857858
+  type: 'test'
+  ...
+# Subtest: recording a release requires the exact previously built version and never happens during checks
+ok 3 - recording a release requires the exact previously built version and never happens during checks
+  ---
+  duration_ms: 1873.585645
+  type: 'test'
+  ...
+# Subtest: a write failure preserves published assets and permits a normal retry
+ok 4 - a write failure preserves published assets and permits a normal retry
+  ---
+  duration_ms: 1233.776352
+  type: 'test'
+  ...
+# Subtest: a static-install failure preserves published assets and permits a normal retry
+ok 5 - a static-install failure preserves published assets and permits a normal retry
+  ---
+  duration_ms: 1243.906647
+  type: 'test'
+  ...
+# Subtest: a manifest-install failure preserves published assets and permits a normal retry
+ok 6 - a manifest-install failure preserves published assets and permits a normal retry
+  ---
+  duration_ms: 1253.076024
+  type: 'test'
+  ...
+# Subtest: a overlay-static-install failure preserves published assets and permits a normal retry
+ok 7 - a overlay-static-install failure preserves published assets and permits a normal retry
+  ---
+  duration_ms: 1276.224648
+  type: 'test'
+  ...
+# Subtest: overlayfs directory backups permit publication without losing deployed files
+ok 8 - overlayfs directory backups permit publication without losing deployed files
+  ---
+  duration_ms: 825.168259
+  type: 'test'
+  ...
+# Subtest: the real Workers Assets binding serves GET, conditional 304, HEAD and safe 404 responses
+ok 9 - the real Workers Assets binding serves GET, conditional 304, HEAD and safe 404 responses
+  ---
+  duration_ms: 394.113839
+  type: 'test'
+  ...
+# Subtest: fingerprinted CSS, scripts, lazy chunks and fonts bypass the container and are immutable
+ok 10 - fingerprinted CSS, scripts, lazy chunks and fonts bypass the container and are immutable
+  ---
+  duration_ms: 18.656436
+  type: 'test'
+  ...
+# Subtest: only the genuine current version makes source asset URLs immutable
+ok 11 - only the genuine current version makes source asset URLs immutable
+  ---
+  duration_ms: 1.461484
+  type: 'test'
+  ...
+# Subtest: conditional requests retain 304 and validators, and HEAD retains its empty body
+ok 12 - conditional requests retain 304 and validators, and HEAD retains its empty body
+  ---
+  duration_ms: 0.500454
+  type: 'test'
+  ...
+# Subtest: range responses and their status survive without exposing Set-Cookie
+ok 13 - range responses and their status survive without exposing Set-Cookie
+  ---
+  duration_ms: 0.301344
+  type: 'test'
+  ...
+# Subtest: missing/private assets and unsupported methods never fall through to PHP or an SPA
+ok 14 - missing/private assets and unsupported methods never fall through to PHP or an SPA
+  ---
+  duration_ms: 0.311111
+  type: 'test'
+  ...
+# Subtest: branding, package themes and application routes retain dynamic response semantics
+ok 15 - branding, package themes and application routes retain dynamic response semantics
+  ---
+  duration_ms: 0.297334
+  type: 'test'
+  ...
+# Subtest: published manifest verifies asset bytes and active Forum CSS avoids legacy font downloads
+ok 16 - published manifest verifies asset bytes and active Forum CSS avoids legacy font downloads
+  ---
+  duration_ms: 20.789993
+  type: 'test'
+  ...
+# Subtest: requests on the canonical origin pass through untouched
+ok 17 - requests on the canonical origin pass through untouched
+  ---
+  duration_ms: 14.99507
+  type: 'test'
+  ...
+# Subtest: any other hostname is redirected to the same path and query on the canonical origin
+ok 18 - any other hostname is redirected to the same path and query on the canonical origin
+  ---
+  duration_ms: 0.75938
+  type: 'test'
+  ...
+# Subtest: plain http on the canonical host is upgraded to the canonical scheme
+ok 19 - plain http on the canonical host is upgraded to the canonical scheme
+  ---
+  duration_ms: 0.238314
+  type: 'test'
+  ...
+# Subtest: unsafe methods keep their method and body through a 308
+ok 20 - unsafe methods keep their method and body through a 308
+  ---
+  duration_ms: 1.141292
+  type: 'test'
+  ...
+# Subtest: a stray request port is dropped and a non-default canonical port is carried over
+ok 21 - a stray request port is dropped and a non-default canonical port is carried over
+  ---
+  duration_ms: 0.311948
+  type: 'test'
+  ...
+# Subtest: loopback hosts (wrangler dev) and an unusable APP_URL fail open
+ok 22 - loopback hosts (wrangler dev) and an unusable APP_URL fail open
+  ---
+  duration_ms: 0.270556
+  type: 'test'
+  ...
+# Subtest: certificate-validation paths on a non-canonical host go to the origin instead of redirecting
+ok 23 - certificate-validation paths on a non-canonical host go to the origin instead of redirecting
+  ---
+  duration_ms: 0.812721
+  type: 'test'
+  ...
+# ▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+# Subtest: production deploy leaves the independently provisioned SaaS zone route untouched
+ok 24 - production deploy leaves the independently provisioned SaaS zone route untouched
+  ---
+  duration_ms: 5.717858
+  type: 'test'
+  ...
+# Subtest: production retires the container without losing its migration history or active edge bindings
+ok 25 - production retires the container without losing its migration history or active edge bindings
+  ---
+  duration_ms: 0.945381
+  type: 'test'
+  ...
+# Subtest: the assertion is an RS256 JWT signed by the service account, asking for an ID token for the service
+ok 26 - the assertion is an RS256 JWT signed by the service account, asking for an ID token for the service
+  ---
+  duration_ms: 22.062439
+  type: 'test'
+  ...
+# Subtest: a token is reused until five minutes before it expires, then renewed
+ok 27 - a token is reused until five minutes before it expires, then renewed
+  ---
+  duration_ms: 4.214555
+  type: 'test'
+  ...
+# Subtest: a burst of requests shares one token exchange
+ok 28 - a burst of requests shares one token exchange
+  ---
+  duration_ms: 1.810314
+  type: 'test'
+  ...
+# Subtest: a failed exchange rejects and is not cached
+ok 29 - a failed exchange rejects and is not cached
+  ---
+  duration_ms: 4.066073
+  type: 'test'
+  ...
+# Subtest: a missing or malformed key fails before any network call
+ok 30 - a missing or malformed key fails before any network call
+  ---
+  duration_ms: 0.475313
+  type: 'test'
+  ...
+# Subtest: dynamic requests reach the service on the same path and query, carrying body, visitor IP and token
+ok 31 - dynamic requests reach the service on the same path and query, carrying body, visitor IP and token
+  ---
+  duration_ms: 3.180199
+  type: 'test'
+  ...
+# Subtest: paths that look like another authority stay on the service, with the token never leaving it
+ok 32 - paths that look like another authority stay on the service, with the token never leaving it
+  ---
+  duration_ms: 2.733852
+  type: 'test'
+  ...
+# Subtest: /healthz, which Cloud Run reserves, reaches the app as /healthz/; other paths are untouched
+ok 33 - /healthz, which Cloud Run reserves, reaches the app as /healthz/; other paths are untouched
+  ---
+  duration_ms: 3.445251
+  type: 'test'
+  ...
+# Subtest: without CF-Connecting-IP a client-sent X-Forwarded-For is dropped, not passed on
+ok 34 - without CF-Connecting-IP a client-sent X-Forwarded-For is dropped, not passed on
+  ---
+  duration_ms: 2.13497
+  type: 'test'
+  ...
+# Subtest: the app's redirects and cookies go back to the browser unchanged
+ok 35 - the app's redirects and cookies go back to the browser unchanged
+  ---
+  duration_ms: 1.980804
+  type: 'test'
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12930.686242

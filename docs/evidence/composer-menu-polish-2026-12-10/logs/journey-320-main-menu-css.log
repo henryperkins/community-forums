@@ -1,0 +1,43 @@
+# Merged candidate, mobile: as journey-320-merge.log, with main's theme stylesheet (forum-theme-style-DsUGd_dG.css) served in place of the
+# merge's, i.e. without the merge's writing.css changes (journey-320-scratch.patch, last hunk).
+
+Running 1 test using 1 worker
+
+  ✘  1 [mobile] › zz-scratch-journeys-naive.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard (2.1s)
+
+  1) [mobile] › zz-scratch-journeys-naive.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 4
+    + Received  + 4
+
+      Array [
+        Object {
+    -     "fullWidth": true,
+    -     "labelEdge": true,
+    +     "fullWidth": false,
+    +     "labelEdge": false,
+        },
+        Object {
+    -     "fullWidth": true,
+    -     "labelEdge": true,
+    +     "fullWidth": false,
+    +     "labelEdge": false,
+        },
+      ]
+
+      133 |       return { fullWidth: Math.round(button.getBoundingClientRect().width) === row, labelEdge: start(button) === edge };
+      134 |     });
+    > 135 |   })).toEqual([{ fullWidth: true, labelEdge: true }, { fullWidth: true, labelEdge: true }]);
+          |       ^
+      136 | });
+      137 |
+      138 | test('expanded correction keeps its target and text, with a reachable Save changes action', async ({ page }) => {
+        at /home/user/community-forums/tests/browser/zz-scratch-journeys-naive.spec.ts:135:7
+
+    Error Context: <scratch>/pw/evidence-naive/.artifacts/zz-scratch-journeys-naive--1829b-he-tools-above-the-keyboard-mobile/error-context.md
+
+  1 failed
+    [mobile] › zz-scratch-journeys-naive.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+pw exit 1

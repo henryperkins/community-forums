@@ -1,0 +1,80 @@
+
+Running 27 tests using 1 worker
+
+
+  ✓   1 [chromium] › composer-phase3-tools.spec.ts:83:9 › T09 native › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings (1.9s)
+
+  ✓   2 [chromium] › composer-phase3-tools.spec.ts:83:9 › T09 source › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings (2.0s)
+
+  ✓   3 [chromium] › composer-phase3-tools.spec.ts:83:9 › T09 rich › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings (2.5s)
+
+  ✓   4 [chromium] › composer-phase3-tools.spec.ts:143:5 › T09 effective send preference, touch, structured Enter and IME reach the correct POST once (1.7s)
+
+  ✓   5 [chromium] › composer-phase3-tools.spec.ts:193:5 › T11 DM and wiki keep their own submit, identity, draft and revision fields (2.8s)
+
+  ✓   6 [chromium] › composer-phase3-tools.spec.ts:248:5 › T11 missing rich module keeps keyboard tools and the native posting form (1.3s)
+
+  ✓   7 [chromium] › composer-phase3-tools.spec.ts:274:7 › T08 source confirms and edits a literal link and persists the server rendering (2.1s)
+
+  ✓   8 [chromium] › composer-phase3-tools.spec.ts:350:7 › T06 source owns one exact suggestion range and restores the typing position (1.9s)
+
+  ✓   9 [chromium] › composer-phase3-tools.spec.ts:413:7 › T08 source withdraws stale previews and retries the latest canonical body (2.4s)
+
+  ✓  10 [chromium] › composer-phase3-tools.spec.ts:274:7 › T08 rich confirms and edits a literal link and persists the server rendering (1.9s)
+
+  ✓  11 [chromium] › composer-phase3-tools.spec.ts:350:7 › T06 rich owns one exact suggestion range and restores the typing position (1.8s)
+
+  ✓  12 [chromium] › composer-phase3-tools.spec.ts:413:7 › T08 rich withdraws stale previews and retries the latest canonical body (2.4s)
+
+  ✓  13 [chromium] › composer-phase3-tools.spec.ts:456:5 › T08 Source Undo and Redo preserve a newer edit in the title (1.6s)
+
+  ✓  14 [chromium] › composer-phase3-tools.spec.ts:510:5 › T06 disabled slash and upload settings remove their Insert paths (957ms)
+
+  ✓  15 [chromium] › composer-phase3-tools.spec.ts:527:5 › T06 late references, empty results, retry, Escape and emoji dialog focus (2.1s)
+
+  ✓  16 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 320 × 667 (1.5s)
+
+  ✘  17 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 360 × 800 (1.4s)
+
+  ✓  18 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 390 × 844 (1.5s)
+
+  ✓  19 [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 430 × 932 (1.5s)
+
+  ✓  20 [chromium] › mobile-board-topic.spec.ts:119:9 › enhanced navigation › page two returns to the same title and keyboard position (857ms)
+
+  ✓  21 [chromium] › mobile-board-topic.spec.ts:143:9 › enhanced navigation › guest reply invitation follows the stream and opens login for this topic (1.0s)
+
+  ✓  22 [chromium] › mobile-board-topic.spec.ts:119:9 › native navigation › page two returns to the same title and keyboard position (755ms)
+
+  ✓  23 [chromium] › mobile-board-topic.spec.ts:143:9 › native navigation › guest reply invitation follows the stream and opens login for this topic (904ms)
+
+  ✓  24 [chromium] › mobile-board-topic.spec.ts:170:5 › phone tools contain the star and return focus to the opener (1.3s)
+
+  ✓  25 [chromium] › mobile-board-topic.spec.ts:190:5 › reply formatting respects saved choices and attachments disclose the file limit (2.4s)
+
+  ✓  26 [chromium] › mobile-board-topic.spec.ts:240:7 › native posting on a phone › board eligibility and the visible reply label follow the native form (1.3s)
+
+  ✓  27 [chromium] › mobile-board-topic.spec.ts:283:5 › enlarged text and short landscape keep the editor controls reachable (1.8s)
+
+
+  1) [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 360 × 800 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 722
+    Received:    725.421875
+
+       99 |       if (directory) fs.writeFileSync(path.join(directory, browserName, width + '-metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
+      100 |       if (width === 390) expect.soft(metrics.firstBoard).toBeLessThanOrEqual(390);
+    > 101 |       if (width === 360) expect.soft(metrics.secondRowBottom).toBeLessThanOrEqual(Math.min(height, createButton.y));
+          |                                                               ^
+      102 |       if (width === 320) {
+      103 |         expect.soft(metrics.paragraphBottom).toBeLessThanOrEqual(metrics.dockTop);
+      104 |         expect.soft(metrics.expandedHeight).toBeLessThanOrEqual(height / 2);
+        at /home/user/community-forums/tests/browser/mobile-board-topic.spec.ts:101:63
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/mobile-board-topic-directo-e3bb1-raph-and-reply-at-360-×-800-chromium/error-context.md
+
+  1 failed
+    [chromium] › mobile-board-topic.spec.ts:66:7 › directory, board, opening paragraph and reply at 360 × 800 
+  26 passed (47.2s)

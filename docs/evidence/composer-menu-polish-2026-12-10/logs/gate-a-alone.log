@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys (4.8s)
+  ✓  2 [mobile] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys (4.9s)
+
+  2 passed (11.1s)

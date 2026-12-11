@@ -1,0 +1,104 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [mobile] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable (835ms)
+  ✘  2 [mobile] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route (5.7s)
+  ✘  3 [mobile] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained (5.8s)
+
+  ✘  4 [mobile] › composer-shell.spec.ts:1506:5 › the Inbox reply shows the same posting identity as the full topic (30.1s)
+
+
+  1) [mobile] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 64
+    Received:    116
+
+      448 |   const topbarBox = await topbar.boundingBox();
+      449 |   expect(topbarBox).not.toBeNull();
+    > 450 |   expect(topbarBox!.height).toBeLessThanOrEqual(64);
+          |                             ^
+      451 |   await expect(page.locator('.topbar-search')).toBeHidden();
+      452 |   const search = page.locator('.forum-bar-search');
+      453 |   await expect(search).toBeVisible();
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:450:29
+
+    Error Context: ../../../../..<scratch>/pw/evidence-head/.artifacts/community-inbox-theme-mobi-0296a-nd-Search-remains-reachable-mobile/error-context.md
+
+  2) [mobile] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/t\/\d+/
+    Received string:  "http://localhost:8011/inbox"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        13 × unexpected value "http://localhost:8011/inbox"
+
+
+      519 |
+      520 |   await page.locator('[data-inbox-list] .thread-title').first().click();
+    > 521 |   await expect(page).toHaveURL(/\/t\/\d+/);
+          |                      ^
+      522 |   await expect(page.locator('.thread-conversation')).toBeVisible();
+      523 | });
+      524 |
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:521:22
+
+    Error Context: ../../../../..<scratch>/pw/evidence-head/.artifacts/community-inbox-theme-fail-187d7-o-the-canonical-topic-route-mobile/error-context.md
+
+  3) [mobile] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-inbox-list] [data-inbox-row]').filter({ hasText: 'Share your favourite keyboard shortcuts' }).locator('.thread-title')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for locator('[data-inbox-list] [data-inbox-row]').filter({ hasText: 'Share your favourite keyboard shortcuts' }).locator('.thread-title')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      530 |     .filter({ hasText: 'Share your favourite keyboard shortcuts' })
+      531 |     .locator('.thread-title');
+    > 532 |   await expect(generalTopic).toHaveCount(1);
+          |                              ^
+      533 |   await page.goto((await generalTopic.getAttribute('href'))!);
+      534 |
+      535 |   const composer = page.locator('.reply-composer');
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:532:30
+
+    Error Context: ../../../../..<scratch>/pw/evidence-head/.artifacts/community-inbox-theme-cano-724d7-nonymous-controls-contained-mobile/error-context.md
+
+  4) [mobile] › composer-shell.spec.ts:1506:5 › the Inbox reply shows the same posting identity as the full topic 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.focus: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-inbox-preview] form.reply-composer').locator('textarea')
+
+
+      1510 |   await visit(page, '/inbox?t=' + id);
+      1511 |   const form = page.locator('[data-inbox-preview] form.reply-composer');
+    > 1512 |   await form.locator('textarea').focus();
+           |                                  ^
+      1513 |   await expect(form.getByText('Posting as Alice Avery')).toBeVisible();
+      1514 |   await form.getByLabel('Anonymous', { exact: true }).check();
+      1515 |   await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1512:34
+
+    Error Context: ../../../../..<scratch>/pw/evidence-head/.artifacts/composer-shell-the-Inbox-r-019fa--identity-as-the-full-topic-mobile/error-context.md
+
+  4 failed
+    [mobile] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable 
+    [mobile] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route 
+    [mobile] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained 
+    [mobile] › composer-shell.spec.ts:1506:5 › the Inbox reply shows the same posting identity as the full topic 

@@ -430,7 +430,19 @@ final class TagRepository
         return array_map(static fn (array $row): int => (int) $row['id'], $rows);
     }
 
-    /** @param list<int> $tagIds */
+    /** @return list<int> All associations, including unavailable tags, for an audit in the save transaction. */
+    public function threadTagIdsForUpdate(int $threadId): array
+    {
+        return array_map('intval', array_column($this->db->fetchAll(
+            'SELECT tag_id FROM thread_tags WHERE thread_id = ? ORDER BY tag_id FOR UPDATE',
+            [$threadId],
+        ), 'tag_id'));
+    }
+
+    /**
+     * Replace the enabled public choices, preserving all other links.
+     * @param list<int> $tagIds
+     */
     public function setForThread(int $threadId, array $tagIds, int $actorId): void
     {
         $tagIds = array_values(array_unique(array_filter(array_map('intval', $tagIds), fn (int $id): bool => $id > 0)));
@@ -438,7 +450,14 @@ final class TagRepository
             // Serialize assignment with merges and disablement. A merge that
             // acquires the tag first must not leave new associations on its retired source.
             $tagIds = $this->enabledPublicIds($tagIds, true);
-            $this->db->run('DELETE FROM thread_tags WHERE thread_id = ?', [$threadId]);
+            // A tag absent from the picker cannot be removed by the form.
+            // Keep unchanged links too, including their original attribution.
+            $keep = $tagIds === [] ? '' : ' AND tt.tag_id NOT IN (' . implode(',', array_fill(0, count($tagIds), '?')) . ')';
+            $this->db->run(
+                "DELETE tt FROM thread_tags tt JOIN tags t ON t.id = tt.tag_id
+                 WHERE tt.thread_id = ? AND t.is_enabled = 1 AND t.visibility = 'public'" . $keep,
+                [$threadId, ...$tagIds],
+            );
             foreach ($tagIds as $tagId) {
                 $this->db->run(
                     'INSERT IGNORE INTO thread_tags (thread_id, tag_id, added_by, created_at)

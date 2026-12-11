@@ -194,7 +194,9 @@ Expected behavior checks:
   no **Edit tags** in **Topic tools** and `POST /t/{id}/tags` returns `403`; the
   board's moderator sees it, and their save writes one `update_thread_tags` row
   to the moderation log. A topic the actor cannot read returns `404`, and more
-  than five tags return `422` with every submitted tag still checked
+  than five eligible tags return `422` with all visible choices still checked,
+  including with `app.js` blocked. Hidden and disabled associations are retained
+  on ordinary saves; the audit compares the actual links
   (`AppThreadTagGovernanceTest`).
 
 For a release candidate, run `composer test` and the focused browser checks

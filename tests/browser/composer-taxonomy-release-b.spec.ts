@@ -80,6 +80,32 @@ test('the board hint follows the selected board', async ({ page }) => {
   await capture(page, 'board-hint');
 });
 
+test('a saved default board starts a new topic for an eligible member', async ({ page }) => {
+  await signInAs(page, 'admin');
+  await page.goto('/admin/settings');
+  const board = page.locator('#admin-default-compose-board');
+  const save = page.getByRole('button', { name: 'Save default board' });
+  const previous = await board.inputValue();
+  await board.selectOption({ label: data.boards.quiet.name });
+  await save.click();
+  await expect(page.getByText('Default topic board updated.')).toBeVisible();
+
+  try {
+    await page.context().clearCookies();
+    await signInAs(page, data.members.default);
+    await page.goto('/compose');
+    const form = page.locator('#compose-topic-form');
+    await openTopicDetails(form);
+    await expect(form.locator('select[name="board_id"] option:checked')).toHaveText(data.boards.quiet.name);
+  } finally {
+    await page.context().clearCookies();
+    await signInAs(page, 'admin');
+    await page.goto('/admin/settings');
+    await board.selectOption(previous);
+    await save.click();
+  }
+});
+
 test('a board change keeps the tag prefill in the address', async ({ page }) => {
   await signInAs(page, data.members.default);
   const [a, b] = data.facets;
@@ -210,6 +236,17 @@ test.describe('enhanced picker', () => {
     await form.getByRole('button', { name: 'Remove ' + name(0) }).click();
     await expect(limit).toHaveText('4 of 5 tags selected.');
     await expect(second).toBeEnabled();
+
+    // The landed menu code and the picker run on the same new-topic form.
+    for (const [menuName, item] of [['Format', /^Bold/], ['Insert', /^Link/]] as const) {
+      const toggle = form.getByRole('button', { name: menuName, exact: true });
+      const menu = form.getByRole('group', { name: menuName, exact: true });
+      await toggle.click();
+      await expect(menu.getByRole('button', { name: item })).toBeInViewport({ ratio: 1 });
+      await toggle.click();
+      await expect(menu).toBeHidden();
+    }
+    await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(4);
   });
 
   test('a rejected six-tag topic keeps six chips and says how many to remove', async ({ page }) => {
@@ -279,13 +316,13 @@ test.describe('enhanced picker', () => {
 });
 
 /** Save six tags from Topic Tools and check the rejection keeps every choice on screen. */
-async function rejectSixTopicTags(page: Page, width: number, js: boolean) {
+async function rejectSixTopicTags(page: Page, width: number, mode: 'js' | 'nojs' | 'app-blocked') {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
   await signInAs(page, data.members.default);
   const topic = data.topics.tools;
   await page.goto(`/t/${topic.id}-${topic.slug}`);
   const tools = page.locator('.topic-tools');
-  if (js) {
+  if (mode !== 'nojs') {
     await page.getByRole('button', { name: /^Topic tools/ }).click();
   } else if (width === 390) {
     await page.locator('[data-topic-tools-fallback]').click();
@@ -294,31 +331,50 @@ async function rejectSixTopicTags(page: Page, width: number, js: boolean) {
   if (!await tags.evaluate((node) => (node as HTMLDetailsElement).open)) await tags.locator(':scope > summary').click();
   // The topic carries two facets; four more make six.
   for (const tag of [...data.primary, data.facets[2]]) await tags.getByRole('checkbox', { name: tag.name }).check();
+  let scriptBlocked = false;
+  if (mode === 'app-blocked') {
+    // Let the initial drawer open normally; only the returned page loses app.js.
+    await page.route(/\/assets\/dist\/app-[a-f0-9]{16}\.js$/, async (route) => {
+      scriptBlocked = true;
+      await route.abort();
+    });
+  }
   const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /^\/t\/\d+\/tags$/.test(new URL(r.url()).pathname));
   await tags.getByRole('button', { name: 'Save tags' }).click();
   expect((await saved).status()).toBe(422);
   const error = page.locator(`#err-thread-tags-${topic.id}`);
   await expect(tools).toBeVisible();
   expect(await tags.evaluate((node) => (node as HTMLDetailsElement).open)).toBe(true);
+  await expect(error).toBeVisible();
   await expect(error).toHaveText('Remove one tag to save tags.');
   await expect(tools.locator('input[name="tag_ids[]"]:checked')).toHaveCount(6);
-  if (js) await expect(error).toBeFocused();
-  await capture(page, `topic-tools-422-${width}-${js ? 'js' : 'nojs'}`);
+  if (mode === 'js') await expect(error).toBeFocused();
+  if (mode === 'app-blocked') {
+    expect(scriptBlocked).toBe(true);
+    await expect(page.locator('[data-thread-study]')).not.toHaveAttribute('data-thread-enhanced', '1');
+    await expect(tools).toHaveCSS('position', 'static');
+    await expect(error).toBeInViewport();
+  }
+  await capture(page, `topic-tools-422-${width}-${mode}`);
 }
 
 test.describe('Topic Tools tag limit', () => {
   for (const width of [390, 1280]) {
     test(`a six-tag save stays on screen with JavaScript at ${width} px`, async ({ page }) => {
-      await rejectSixTopicTags(page, width, true);
+      await rejectSixTopicTags(page, width, 'js');
     });
   }
+});
+
+test('a rejected mobile tag save stays visible when app.js fails to load', async ({ page }) => {
+  await rejectSixTopicTags(page, 390, 'app-blocked');
 });
 
 test.describe('Topic Tools tag limit without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   for (const width of [390, 1280]) {
     test(`a six-tag save stays on screen without JavaScript at ${width} px`, async ({ page }) => {
-      await rejectSixTopicTags(page, width, false);
+      await rejectSixTopicTags(page, width, 'nojs');
     });
   }
 });
@@ -539,3 +595,29 @@ test('every picker, hint and Topic Tools cue keeps its contrast in each appearan
   }
 });
 
+test('only an eligible editor sees the tag form and a staff save appears in the audit log', async ({ page }) => {
+  const { id, slug } = data.topics.tools;
+  const topic = `/t/${id}-${slug}`;
+  const action = `/t/${id}/tags`;
+  const form = page.locator(`form[action="${action}"]`);
+  await signInAs(page, data.members.large);
+  await page.goto(topic);
+  await expect(form).toHaveCount(0);
+
+  await page.context().clearCookies();
+  await signInAs(page, 'admin');
+  await page.goto(topic);
+  await page.getByRole('button', { name: /^Topic tools/ }).click();
+  await page.locator('[data-topic-tools-section="tags"] > summary').click();
+  await expect(form).toBeVisible();
+  await form.getByRole('checkbox', { name: data.primary[0].name }).check();
+  const saved = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === action);
+  await form.getByRole('button', { name: 'Save tags' }).click();
+  expect((await saved).status()).toBe(303);
+
+  await page.goto(`/admin/audit?action=update_thread_tags&target_type=thread&target_id=${id}`);
+  const audit = page.getByRole('row').filter({ hasText: 'Updated topic tags' });
+  await expect(audit).toHaveCount(1);
+  await expect(audit).toContainText(`Thread #${id}`);
+  await expect(audit).toContainText('Tag IDs');
+});

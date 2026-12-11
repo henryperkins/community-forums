@@ -1,0 +1,27 @@
+# main plus the Release A record (647bef8): composer-toolbar-hardening.spec.ts:62 ten times, desktop, one worker, database reseeded first.
+
+
+Running 10 tests using 1 worker
+
+  ✓   1 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (2.4s)
+
+  ✓   2 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.8s)
+
+  ✓   3 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.8s)
+
+  ✓   4 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.7s)
+
+  ✓   5 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.7s)
+
+  ✓   6 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.6s)
+
+  ✓   7 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.6s)
+
+  ✓   8 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.6s)
+
+  ✓   9 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.5s)
+
+  ✓  10 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.6s)
+
+  10 passed (25.2s)
+pw exit 0

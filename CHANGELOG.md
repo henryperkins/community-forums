@@ -4,7 +4,13 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 
 ## [Unreleased] - Composer taxonomy Release B
 
-- A new topic starts on a board every member can post in that takes tags, or on the administrator's new **Default topic board**, and a line under the board says who can see it and who can post there. Primary tags come first, with one-tap choices, a live five-tag count and a search that matches older tag names and says when nothing matches. A topic published outside the filter it started from says where it went. Only a topic's author and its board's moderators and administrators can change its tags; staff edits are audited, the five-tag limit applies there too, and a move that hides a topic's tags says so. [Decision](docs/adr/0070-composer-taxonomy-and-tag-governance.md) · [Evidence](docs/evidence/composer-taxonomy-release-b/README.md)
+- A new topic starts on the administrator's **Default topic board** when the member can post there. Automatic selection prefers open boards that take tags. The composer says who can see the board and who can post there. Primary tags come first, with one-tap choices, a live five-tag count and a search that matches older tag names and says when nothing matches. A topic published outside its starting tag filter says where it went.
+- Only a topic's author, its board's moderators and administrators can edit its tags. Saving changes the enabled public choices and preserves hidden and disabled associations. Staff edits are audited. A save over the five-tag limit keeps the choices and error on screen, including when the drawer script fails to load. A move that hides a topic's tags says so. [Decision](docs/adr/0070-composer-taxonomy-and-tag-governance.md) · [Evidence](docs/evidence/composer-taxonomy-release-b/README.md)
+
+## [2026-12-11] - Composer Format and Insert menus
+
+- **Format** and **Insert** use start-aligned icon rows. On phones they widen to fit more choices; on short screens they can scroll. Format uses two columns, highlights the formats at the caret, and shows a check when **Show formatting row** is on. When the menu repositions, its lower edge stays between rows even after scrolling. Menus can open below their buttons when there is more room there, and **Source** and **Discard** become full-width Format rows when moved into the menu on narrow phones.
+- Format distinguishes bold-only text from italic in the plain-text editor, and task items from bullet items in both editors. [Composer menu evidence](docs/evidence/composer-menu-polish-2026-12-10/README.md)
 
 ## [2026-12-10] - Subject discovery Release A
 

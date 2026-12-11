@@ -1,0 +1,18 @@
+# Generated-file checks on the merged candidate 0a4445a619404527, 2026-12-10
+$ php bin/build-icons.php --check; php bin/build-forum-css.php --check; npm run check:assets; npm run test:assets
+Icon set is current.
+icons-check exit 0
+Forum CSS is current.
+forum-css-check exit 0
+<tmp>/milkdown-adapter-D8doiH_3.js    473.48 kB │ gzip: 141.79 kB
+
+✓ built in 611ms
+Generated assets and manifest are current.
+check:assets exit 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22496.124586
+test:assets exit 0

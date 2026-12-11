@@ -1,0 +1,46 @@
+Scratch copy of tests/browser/composer-phase3-journeys.spec.ts behind logs/journey-320-*.log and
+logs/menu-assertions-*.log. Each run copied it into the checkout under test as
+tests/browser/zz-scratch-journeys.spec.ts and deleted it afterwards; it was never committed.
+
+- First hunk: takes out the two checks that need a 140px editor. This container's fonts leave the
+  editor at 128px on both builds (logs/merge-mobile.log, logs/triage-main-3-mobile.log), so the
+  committed test stops there and never reaches the Format menu. logs/menu-assertions-*.log ran an
+  earlier version that took out only the height check and stopped at the next one.
+- Second hunk, only for logs/journey-320-main-menu-css.log: serves main's theme stylesheet in place
+  of the merged one, which is the merged build without its writing.css changes. <main> is main's
+  checkout at 75fb849.
+
+--- a/tests/browser/composer-phase3-journeys.spec.ts
++++ b/tests/browser/zz-scratch-journeys.spec.ts
+@@ -108,17 +108,8 @@
+     await expect(fold).toHaveAttribute('aria-expanded', 'false');
+     await expect(form.locator('[data-composer-draft-message]')).toContainText(/Saved/);
+     const editorBox = (await form.locator('.composer-input-wrap').boundingBox())!;
+-    expect(editorBox.height).toBeGreaterThanOrEqual(140);
+-    expect(await rich.evaluate(el => {
+-      const box = el.getBoundingClientRect();
+-      const paragraphs = Array.from(el.querySelectorAll(':scope > p'));
+-      return [paragraphs[0], paragraphs.at(-1)!].every(p => {
+-        const lines = document.createRange();
+-        lines.selectNodeContents(p);
+-        const bounds = lines.getBoundingClientRect();
+-        return bounds.top >= box.top && bounds.bottom <= box.bottom;
+-      });
+-    })).toBe(true);
++    test.info().annotations.push({ type: "editor-height", description: String(editorBox.height) }); // scratch: this container's fonts make it 128px on both builds
++    // scratch: the paragraph check above needs the 140px editor, which this container's fonts leave at 128px on both builds
+     await fold.click();
+     await expect(rich.locator('blockquote')).toBeVisible();
+     await fold.click();
+@@ -874,3 +865,11 @@
+   expect(stored.replace(/\r\n/g, '\n')).toBe(leadingBody);
+   record(info, 'leading-newline-clean', { beforeUnloadFired, preserved: true });
+ });
++
++// scratch: serve main's theme stylesheet, which is this build without the merge's
++// writing.css changes (main changed nothing else under resources/forum/).
++test.beforeEach(async ({ page }) => {
++  await page.route('**/assets/dist/forum-theme-style-CMgkDUvw.css', route => route.fulfill({
++    path: '<main>/public/assets/dist/forum-theme-style-DsUGd_dG.css', contentType: 'text/css; charset=utf-8',
++  }));
++});

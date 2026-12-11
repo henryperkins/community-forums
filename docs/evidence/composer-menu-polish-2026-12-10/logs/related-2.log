@@ -1,0 +1,421 @@
+
+Running 112 tests using 1 worker
+
+
+  ✘    1 [desktop] › a11y.spec.ts:493:5 › wysiwyg composer toolbar and reference picker have no serious axe violations (6.3s)
+Seeded the design's forum-inbox dataset (sign in as erestor@retro.test).
+  ✓    2 [desktop] › inbox-reading-hardening.spec.ts:103:5 › an open reading pane scrolls itself, never the page, and its reply box is reachable (2.0s)
+  ✓    3 [desktop] › inbox-reading-hardening.spec.ts:139:5 › the queue is the list rail and the topic being read takes the rest of the frame (1.6s)
+  ✘    4 [desktop] › inbox-reading-hardening.spec.ts:169:5 › the pane's reply box rests on one line, opens to answer and folds away (6.4s)
+Seeded the design's forum-inbox dataset (sign in as erestor@retro.test).
+  ✓    5 [desktop] › inbox-reading-hardening.spec.ts:235:5 › the whole queue row opens its preview, and its controls keep their own clicks (1.2s)
+  ✓    6 [desktop] › inbox-reading-hardening.spec.ts:260:5 › the view menus print every label in the menu type and every count by class (1.2s)
+  ✓    7 [desktop] › inbox-reading-hardening.spec.ts:292:5 › a scope holding nothing recedes, unless it is the scope being shown (1.0s)
+  ✓    8 [desktop] › inbox-reading-hardening.spec.ts:328:5 › the queue in twilight draws its checkboxes in the dark scheme (2.1s)
+  ✓    9 [desktop] › inbox-reading-hardening.spec.ts:352:5 › the queue meta wraps in lines, and the pager is a 44px target (1.0s)
+  ✓   10 [desktop] › inbox-reading-hardening.spec.ts:371:5 › a guest sent from the Inbox is told why, and the passkey stands apart (377ms)
+  ✓   11 [desktop] › inbox-reading-hardening.spec.ts:389:5 › the welcome tour stands beside what it describes (2.2s)
+
+  ✓   12 [desktop] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus (1.6s)
+
+  ✓   13 [desktop] › wysiwyg-composer.spec.ts:207:5 › textarea composer inserts @ mention from keyboard picker (1.2s)
+
+  ✓   14 [desktop] › wysiwyg-composer.spec.ts:254:5 › textarea # picker inserts board reference and does not steal headings (1.2s)
+
+  ✓   15 [desktop] › wysiwyg-composer.spec.ts:266:5 › wysiwyg kill switch keeps textarea composer fallback (1.1s)
+
+  ✓   16 [desktop] › wysiwyg-composer.spec.ts:276:5 › wysiwyg assets load under strict CSP without violations (1.1s)
+
+  ✓   17 [desktop] › wysiwyg-composer.spec.ts:308:5 › pages without a composer do not fetch Milkdown, including a later inbox insertion (1.7s)
+
+  ✓   18 [desktop] › wysiwyg-composer.spec.ts:351:5 › a failed editor entry leaves enhanced textarea controls and a working submit (1.5s)
+
+  ✓   19 [desktop] › wysiwyg-composer.spec.ts:351:5 › a failed editor chunk leaves enhanced textarea controls and a working submit (1.5s)
+
+  ✓   20 [desktop] › wysiwyg-composer.spec.ts:376:5 › fingerprinted styles preserve a JavaScript-disabled composer submit (1.1s)
+
+  ✓   21 [desktop] › wysiwyg-composer.spec.ts:397:5 › new topic WYSIWYG compose and submit (1.4s)
+
+  ✓   22 [desktop] › wysiwyg-composer.spec.ts:415:5 › rich upload reordering is preserved in canonical Markdown on submit (1.7s)
+
+  ✓   23 [desktop] › wysiwyg-composer.spec.ts:455:5 › source mode edits canonical Markdown and switches back (1.5s)
+
+  ✓   24 [desktop] › wysiwyg-composer.spec.ts:478:5 › wysiwyg toolbar actions update the rich editor canonical markdown (1.3s)
+
+  ✓   25 [desktop] › wysiwyg-composer.spec.ts:493:5 › wysiwyg bold toolbar toggles bold typing at an empty caret without inserting a rule (1.5s)
+
+  ✓   26 [desktop] › wysiwyg-composer.spec.ts:511:5 › wysiwyg inline mark toolbar toggles rich typing at an empty caret (2.1s)
+
+  ✓   27 [desktop] › wysiwyg-composer.spec.ts:546:5 › wysiwyg reference selections become chips and serialize to markdown (1.4s)
+
+  ✓   28 [desktop] › wysiwyg-composer.spec.ts:562:5 › wysiwyg slash menu inserts snippets and GIPHY media (1.7s)
+
+  ✓   29 [desktop] › wysiwyg-composer.spec.ts:613:5 › wysiwyg image drop uploads and inserts markdown at the rich selection (1.4s)
+
+  ✓   30 [desktop] › wysiwyg-composer.spec.ts:629:5 › unsupported file drops are cancelled in rich and source composer modes (1.3s)
+
+  ✓   31 [desktop] › wysiwyg-composer.spec.ts:644:5 › wysiwyg Enter sends from a plain rich paragraph on desktop (1.4s)
+
+  ✓   32 [desktop] › wysiwyg-composer.spec.ts:664:5 › wysiwyg colon autocomplete and emoji dialog insert at the rich remembered caret (2.1s)
+
+  ✓   33 [desktop] › wysiwyg-composer.spec.ts:704:5 › wysiwyg Enter preserves list authoring blockquote and code editing before sending (2.4s)
+
+  ✓   34 [desktop] › wysiwyg-composer.spec.ts:766:5 › wysiwyg Meta+Enter sends from a list when the preference is off (1.7s)
+
+  -   35 [desktop] › wysiwyg-composer.spec.ts:782:5 › wysiwyg mobile Enter edits and the send button submits
+
+  ✓   36 [desktop] › wysiwyg-composer.spec.ts:801:5 › wysiwyg in-flight Enter produces one POST and announces sending (1.9s)
+
+  ✓   37 [desktop] › wysiwyg-composer.spec.ts:851:5 › wysiwyg Escape blurs unless an open suggestion menu consumes it (1.3s)
+
+  ✓   38 [desktop] › wysiwyg-composer.spec.ts:868:5 › pasted internal topic url becomes canonical markdown chip (1.4s)
+
+  ✓   39 [desktop] › wysiwyg-composer.spec.ts:895:5 › pasted HTML slice contexts reject invalid list and image attributes (1.3s)
+
+  ✓   40 [desktop] › wysiwyg-composer.spec.ts:927:5 › pasted markdown source becomes rich structure, not literal text (1.8s)
+
+  ✓   41 [desktop] › wysiwyg-composer.spec.ts:968:5 › pasted text stays literal inside a code fence and under paste-as-plain-text (1.7s)
+
+  ✓   42 [desktop] › wysiwyg-composer.spec.ts:997:5 › no-op edit does not rewrite body (2.1s)
+
+  ✓   43 [desktop] › wysiwyg-composer.spec.ts:1032:5 › server preview matches final rendered post for supported syntax (2.5s)
+
+  -   44 [desktop] › wysiwyg-composer.spec.ts:1065:5 › mobile WYSIWYG edits and submits through rich mode without textarea fallback
+
+  -   45 [desktop] › chrome-consistency.spec.ts:45:5 › the open board drawer owns keyboard focus and restores it on dismissal and resize
+
+  ✓   46 [desktop] › chrome-consistency.spec.ts:90:5 › document-scrolling rails stay below the header and fill the remaining viewport (2.9s)
+
+  ✘   47 [desktop] › chrome-consistency.spec.ts:112:5 › every member route, the inbox included, shares one centred shell frame (2.6s)
+
+  ✘   48 [desktop] › chrome-consistency.spec.ts:163:5 › the inbox reading pane keeps every formatting command reachable inside the shared frame (30.1s)
+
+  ✓   49 [desktop] › chrome-consistency.spec.ts:215:5 › plain error headers expose only real pane targets and preserve member preferences (1.9s)
+
+  ✓   50 [desktop] › chrome-consistency.spec.ts:231:5 › Boards owns tag pages and canonical topics while folder rows share active and unread state (1.4s)
+
+  ✓   51 [desktop] › chrome-consistency.spec.ts:255:5 › reading an inbox preview updates every folder and category unread pill (1.2s)
+
+  -   52 [desktop] › chrome-consistency.spec.ts:268:5 › the current admin area remains visible on narrow screens in both themes
+
+  -   53 [desktop] › chrome-consistency.spec.ts:294:7 › long subscription names fit the settings content with JavaScript on
+
+  -   54 [desktop] › chrome-consistency.spec.ts:294:7 › long subscription names fit the settings content with JavaScript off
+
+  -   55 [desktop] › chrome-consistency.spec.ts:332:5 › native admin area navigation and board shortcuts work without JavaScript
+  ✓   56 [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys (5.0s)
+
+  ✘   57 [mobile] › a11y.spec.ts:493:5 › wysiwyg composer toolbar and reference picker have no serious axe violations (6.2s)
+Seeded the design's forum-inbox dataset (sign in as erestor@retro.test).
+  ✓   58 [mobile] › inbox-reading-hardening.spec.ts:103:5 › an open reading pane scrolls itself, never the page, and its reply box is reachable (1.6s)
+  -   59 [mobile] › inbox-reading-hardening.spec.ts:139:5 › the queue is the list rail and the topic being read takes the rest of the frame
+  ✘   60 [mobile] › inbox-reading-hardening.spec.ts:169:5 › the pane's reply box rests on one line, opens to answer and folds away (6.1s)
+Seeded the design's forum-inbox dataset (sign in as erestor@retro.test).
+  ✓   61 [mobile] › inbox-reading-hardening.spec.ts:235:5 › the whole queue row opens its preview, and its controls keep their own clicks (1.1s)
+  ✓   62 [mobile] › inbox-reading-hardening.spec.ts:260:5 › the view menus print every label in the menu type and every count by class (933ms)
+  -   63 [mobile] › inbox-reading-hardening.spec.ts:292:5 › a scope holding nothing recedes, unless it is the scope being shown
+  -   64 [mobile] › inbox-reading-hardening.spec.ts:328:5 › the queue in twilight draws its checkboxes in the dark scheme
+  ✓   65 [mobile] › inbox-reading-hardening.spec.ts:352:5 › the queue meta wraps in lines, and the pager is a 44px target (873ms)
+  ✓   66 [mobile] › inbox-reading-hardening.spec.ts:371:5 › a guest sent from the Inbox is told why, and the passkey stands apart (372ms)
+  ✓   67 [mobile] › inbox-reading-hardening.spec.ts:389:5 › the welcome tour stands beside what it describes (2.0s)
+
+  ✓   68 [mobile] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus (1.7s)
+
+  ✓   69 [mobile] › wysiwyg-composer.spec.ts:207:5 › textarea composer inserts @ mention from keyboard picker (1.3s)
+
+  ✓   70 [mobile] › wysiwyg-composer.spec.ts:254:5 › textarea # picker inserts board reference and does not steal headings (1.2s)
+
+  ✓   71 [mobile] › wysiwyg-composer.spec.ts:266:5 › wysiwyg kill switch keeps textarea composer fallback (1.2s)
+
+  ✓   72 [mobile] › wysiwyg-composer.spec.ts:276:5 › wysiwyg assets load under strict CSP without violations (1.2s)
+
+  -   73 [mobile] › wysiwyg-composer.spec.ts:308:5 › pages without a composer do not fetch Milkdown, including a later inbox insertion
+
+  ✓   74 [mobile] › wysiwyg-composer.spec.ts:351:5 › a failed editor entry leaves enhanced textarea controls and a working submit (1.7s)
+
+  ✓   75 [mobile] › wysiwyg-composer.spec.ts:351:5 › a failed editor chunk leaves enhanced textarea controls and a working submit (1.5s)
+
+  ✓   76 [mobile] › wysiwyg-composer.spec.ts:376:5 › fingerprinted styles preserve a JavaScript-disabled composer submit (1.3s)
+
+  ✓   77 [mobile] › wysiwyg-composer.spec.ts:397:5 › new topic WYSIWYG compose and submit (1.4s)
+
+  -   78 [mobile] › wysiwyg-composer.spec.ts:415:5 › rich upload reordering is preserved in canonical Markdown on submit
+
+  ✓   79 [mobile] › wysiwyg-composer.spec.ts:455:5 › source mode edits canonical Markdown and switches back (1.6s)
+
+  ✓   80 [mobile] › wysiwyg-composer.spec.ts:478:5 › wysiwyg toolbar actions update the rich editor canonical markdown (1.3s)
+
+  ✓   81 [mobile] › wysiwyg-composer.spec.ts:493:5 › wysiwyg bold toolbar toggles bold typing at an empty caret without inserting a rule (1.5s)
+
+  ✓   82 [mobile] › wysiwyg-composer.spec.ts:511:5 › wysiwyg inline mark toolbar toggles rich typing at an empty caret (2.0s)
+
+  ✓   83 [mobile] › wysiwyg-composer.spec.ts:546:5 › wysiwyg reference selections become chips and serialize to markdown (1.2s)
+
+  ✓   84 [mobile] › wysiwyg-composer.spec.ts:562:5 › wysiwyg slash menu inserts snippets and GIPHY media (1.6s)
+
+  ✓   85 [mobile] › wysiwyg-composer.spec.ts:613:5 › wysiwyg image drop uploads and inserts markdown at the rich selection (1.3s)
+
+  ✓   86 [mobile] › wysiwyg-composer.spec.ts:629:5 › unsupported file drops are cancelled in rich and source composer modes (1.1s)
+
+  -   87 [mobile] › wysiwyg-composer.spec.ts:644:5 › wysiwyg Enter sends from a plain rich paragraph on desktop
+
+  -   88 [mobile] › wysiwyg-composer.spec.ts:664:5 › wysiwyg colon autocomplete and emoji dialog insert at the rich remembered caret
+
+  -   89 [mobile] › wysiwyg-composer.spec.ts:704:5 › wysiwyg Enter preserves list authoring blockquote and code editing before sending
+
+  -   90 [mobile] › wysiwyg-composer.spec.ts:766:5 › wysiwyg Meta+Enter sends from a list when the preference is off
+
+  ✓   91 [mobile] › wysiwyg-composer.spec.ts:782:5 › wysiwyg mobile Enter edits and the send button submits (1.4s)
+
+  -   92 [mobile] › wysiwyg-composer.spec.ts:801:5 › wysiwyg in-flight Enter produces one POST and announces sending
+
+  -   93 [mobile] › wysiwyg-composer.spec.ts:851:5 › wysiwyg Escape blurs unless an open suggestion menu consumes it
+
+  ✓   94 [mobile] › wysiwyg-composer.spec.ts:868:5 › pasted internal topic url becomes canonical markdown chip (1.3s)
+
+  ✓   95 [mobile] › wysiwyg-composer.spec.ts:895:5 › pasted HTML slice contexts reject invalid list and image attributes (1.2s)
+
+  ✓   96 [mobile] › wysiwyg-composer.spec.ts:927:5 › pasted markdown source becomes rich structure, not literal text (1.5s)
+
+  -   97 [mobile] › wysiwyg-composer.spec.ts:968:5 › pasted text stays literal inside a code fence and under paste-as-plain-text
+
+  ✓   98 [mobile] › wysiwyg-composer.spec.ts:997:5 › no-op edit does not rewrite body (1.8s)
+
+  ✓   99 [mobile] › wysiwyg-composer.spec.ts:1032:5 › server preview matches final rendered post for supported syntax (2.3s)
+
+  ✓  100 [mobile] › wysiwyg-composer.spec.ts:1065:5 › mobile WYSIWYG edits and submits through rich mode without textarea fallback (1.4s)
+
+  ✓  101 [mobile] › chrome-consistency.spec.ts:45:5 › the open board drawer owns keyboard focus and restores it on dismissal and resize (1.6s)
+
+  -  102 [mobile] › chrome-consistency.spec.ts:90:5 › document-scrolling rails stay below the header and fill the remaining viewport
+
+  -  103 [mobile] › chrome-consistency.spec.ts:112:5 › every member route, the inbox included, shares one centred shell frame
+
+  -  104 [mobile] › chrome-consistency.spec.ts:163:5 › the inbox reading pane keeps every formatting command reachable inside the shared frame
+
+  ✓  105 [mobile] › chrome-consistency.spec.ts:215:5 › plain error headers expose only real pane targets and preserve member preferences (1.9s)
+
+  ✓  106 [mobile] › chrome-consistency.spec.ts:231:5 › Boards owns tag pages and canonical topics while folder rows share active and unread state (1.5s)
+
+  ✓  107 [mobile] › chrome-consistency.spec.ts:255:5 › reading an inbox preview updates every folder and category unread pill (1.3s)
+
+  ✓  108 [mobile] › chrome-consistency.spec.ts:268:5 › the current admin area remains visible on narrow screens in both themes (5.1s)
+
+  ✘  109 [mobile] › chrome-consistency.spec.ts:294:7 › long subscription names fit the settings content with JavaScript on (1.6s)
+
+  ✘  110 [mobile] › chrome-consistency.spec.ts:294:7 › long subscription names fit the settings content with JavaScript off (1.5s)
+
+  ✓  111 [mobile] › chrome-consistency.spec.ts:332:5 › native admin area navigation and board shortcuts work without JavaScript (2.2s)
+  ✓  112 [mobile] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys (5.8s)
+
+
+  1) [desktop] › a11y.spec.ts:493:5 › wysiwyg composer toolbar and reference picker have no serious axe violations 
+
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+
+    Locator:  locator('form.composer').first().locator('.wysiwyg-composer .ProseMirror')
+    Expected: "Open with the strongest version of your question…"
+    Received: "Topic body"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleName" with timeout 5000ms
+      - waiting for locator('form.composer').first().locator('.wysiwyg-composer .ProseMirror')
+        14 × locator resolved to <div translate="no" role="textbox" aria-required="true" aria-multiline="true" contenteditable="true" aria-label="Topic body" class="ProseMirror editor" aria-describedby="composer-hint-new-thread-page" aria-placeholder="Open with the strongest version of your question…">…</div>
+           - unexpected value "Topic body"
+
+
+      500 |     const editor = form.locator('.wysiwyg-composer .ProseMirror');
+      501 |     await expect(editor).toBeVisible();
+    > 502 |     await expect(editor).toHaveAccessibleName(await form.locator('textarea.composer-input').getAttribute('placeholder') as string);
+          |                          ^
+      503 |     await expect(editor).toHaveAttribute('aria-multiline', 'true');
+      504 |     await expect(form.locator('.composer-toolbar')).toBeVisible();
+      505 |
+        at /home/user/community-forums/tests/browser/a11y.spec.ts:502:26
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/a11y-wysiwyg-composer-tool-a47fe-e-no-serious-axe-violations-desktop/error-context.md
+
+  2) [desktop] › chrome-consistency.spec.ts:112:5 › every member route, the inbox included, shares one centred shell frame 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1280
+    Received:    1430
+
+      135 |       expect(measured, `${route} at ${width}px`).toEqual(reference);
+      136 |     }
+    > 137 |     expect(reference!.shell[1]).toBeLessThanOrEqual(1280);
+          |                                 ^
+      138 |     // Once the window clears --maxw and the bar's 22px gutters, the rail starts under the lockup.
+      139 |     if (width >= 1440) expect(reference!.rail[0]).toBe(reference!.lockup);
+      140 |     await noOverflow(page);
+        at /home/user/community-forums/tests/browser/chrome-consistency.spec.ts:137:33
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/chrome-consistency-every-m-d0264-res-one-centred-shell-frame-desktop/error-context.md
+
+  3) [desktop] › chrome-consistency.spec.ts:163:5 › the inbox reading pane keeps every formatting command reachable inside the shared frame 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.scrollIntoViewIfNeeded: Test timeout of 30000ms exceeded.
+    Call log:
+      - attempting scroll into view action
+        2 × waiting for element to be stable
+          - element is not visible
+        - retrying scroll into view action
+        - waiting 20ms
+        2 × waiting for element to be stable
+          - element is not visible
+        - retrying scroll into view action
+          - waiting 100ms
+        56 × waiting for element to be stable
+           - element is not visible
+         - retrying scroll into view action
+           - waiting 500ms
+
+
+      175 |     await reply.locator('.composer-input:visible, .ProseMirror:visible').first().click();
+      176 |     await expect(reply).toHaveClass(/\bis-expanded\b/);
+    > 177 |     await reply.locator('.composer-toolbar').scrollIntoViewIfNeeded();
+          |                                              ^
+      178 |   };
+      179 |   const formattingRow = () => page.evaluate(() => {
+      180 |     const pane = document.querySelector('[data-inbox-reading]')!.getBoundingClientRect();
+        at openPreview (/home/user/community-forums/tests/browser/chrome-consistency.spec.ts:177:46)
+        at /home/user/community-forums/tests/browser/chrome-consistency.spec.ts:196:3
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/chrome-consistency-the-inb-d2123-ble-inside-the-shared-frame-desktop/error-context.md
+
+  4) [desktop] › inbox-reading-hardening.spec.ts:169:5 › the pane's reply box rests on one line, opens to answer and folds away 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('.inbox-preview-reply .reply-composer').locator('.composer-toolbar')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('.inbox-preview-reply .reply-composer').locator('.composer-toolbar')
+        13 × locator resolved to <div role="group" id="composer-toolbar-1" aria-label="Formatting" class="composer-toolbar">…</div>
+           - unexpected value "hidden"
+
+
+      214 |   await reply.locator('.composer-input:visible, .ProseMirror:visible').first().click();
+      215 |   await expect(reply).toHaveClass(/\bis-expanded\b/);
+    > 216 |   await expect(reply.locator('.composer-toolbar')).toBeVisible();
+          |                                                    ^
+      217 |
+      218 |   // The composer's own Emoji control is chrome, so it is drawn rather than printed.
+      219 |   const emoji = reply.locator('.composer-emoji-toggle');
+        at /home/user/community-forums/tests/browser/inbox-reading-hardening.spec.ts:216:52
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/inbox-reading-hardening-th-02e7f-ns-to-answer-and-folds-away-desktop/error-context.md
+
+  5) [mobile] › a11y.spec.ts:493:5 › wysiwyg composer toolbar and reference picker have no serious axe violations 
+
+    Error: expect(locator).toHaveAccessibleName(expected) failed
+
+    Locator:  locator('form.composer').first().locator('.wysiwyg-composer .ProseMirror')
+    Expected: "Open with the strongest version of your question…"
+    Received: "Topic body"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAccessibleName" with timeout 5000ms
+      - waiting for locator('form.composer').first().locator('.wysiwyg-composer .ProseMirror')
+        14 × locator resolved to <div translate="no" role="textbox" aria-required="true" aria-multiline="true" contenteditable="true" aria-label="Topic body" class="ProseMirror editor" aria-describedby="composer-hint-new-thread-page" aria-placeholder="Open with the strongest version of your question…">…</div>
+           - unexpected value "Topic body"
+
+
+      500 |     const editor = form.locator('.wysiwyg-composer .ProseMirror');
+      501 |     await expect(editor).toBeVisible();
+    > 502 |     await expect(editor).toHaveAccessibleName(await form.locator('textarea.composer-input').getAttribute('placeholder') as string);
+          |                          ^
+      503 |     await expect(editor).toHaveAttribute('aria-multiline', 'true');
+      504 |     await expect(form.locator('.composer-toolbar')).toBeVisible();
+      505 |
+        at /home/user/community-forums/tests/browser/a11y.spec.ts:502:26
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/a11y-wysiwyg-composer-tool-a47fe-e-no-serious-axe-violations-mobile/error-context.md
+
+  6) [mobile] › chrome-consistency.spec.ts:294:7 › long subscription names fit the settings content with JavaScript on 
+
+    Error: 719px: the off action follows the controls
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 1257.9375
+    Received:    1214.9375
+
+      318 |           if (row.titleWidth >= row.width * .9) {
+      319 |             expect(row.controlsTop, `${width}px: controls follow the title`).toBeGreaterThanOrEqual(row.titleBottom - 1);
+    > 320 |             expect(row.offTop, `${width}px: the off action follows the controls`).toBeGreaterThanOrEqual(row.controlsBottom - 1);
+          |                                                                                   ^
+      321 |           }
+      322 |           if (width === 390) {
+      323 |             await name.scrollIntoViewIfNeeded();
+        at /home/user/community-forums/tests/browser/chrome-consistency.spec.ts:320:83
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/chrome-consistency-long-su-3927a--content-with-JavaScript-on-mobile/error-context.md
+
+  7) [mobile] › chrome-consistency.spec.ts:294:7 › long subscription names fit the settings content with JavaScript off 
+
+    Error: 719px: the off action follows the controls
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 1433.9375
+    Received:    1390.9375
+
+      318 |           if (row.titleWidth >= row.width * .9) {
+      319 |             expect(row.controlsTop, `${width}px: controls follow the title`).toBeGreaterThanOrEqual(row.titleBottom - 1);
+    > 320 |             expect(row.offTop, `${width}px: the off action follows the controls`).toBeGreaterThanOrEqual(row.controlsBottom - 1);
+          |                                                                                   ^
+      321 |           }
+      322 |           if (width === 390) {
+      323 |             await name.scrollIntoViewIfNeeded();
+        at /home/user/community-forums/tests/browser/chrome-consistency.spec.ts:320:83
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/chrome-consistency-long-su-068c2-content-with-JavaScript-off-mobile/error-context.md
+
+  8) [mobile] › inbox-reading-hardening.spec.ts:169:5 › the pane's reply box rests on one line, opens to answer and folds away 
+
+    Error: expect(locator).toHaveClass(expected) failed
+
+    Locator: locator('.inbox-preview-reply .reply-composer')
+    Expected pattern: /\bis-expanded\b/
+    Received string:  "composer composer-shell reply-composer thread-composer-card composer-discussion-tools"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveClass" with timeout 5000ms
+      - waiting for locator('.inbox-preview-reply .reply-composer')
+        14 × locator resolved to <form id="reply" method="post" action="/t/35/reply" data-body-max="20000" data-composer-dock="1" data-thread-composer="" data-composer-uploads="1" data-composer-target-id="35" data-composer-context="reply" data-upload-max-bytes="5242880" data-composer-format-row="auto" data-composer-instance="reply-thread-35" class="composer composer-shell reply-composer thread-composer-card composer-discussion-tools">…</form>
+           - unexpected value "composer composer-shell reply-composer thread-composer-card composer-discussion-tools"
+
+
+      213 |
+      214 |   await reply.locator('.composer-input:visible, .ProseMirror:visible').first().click();
+    > 215 |   await expect(reply).toHaveClass(/\bis-expanded\b/);
+          |                       ^
+      216 |   await expect(reply.locator('.composer-toolbar')).toBeVisible();
+      217 |
+      218 |   // The composer's own Emoji control is chrome, so it is drawn rather than printed.
+        at /home/user/community-forums/tests/browser/inbox-reading-hardening.spec.ts:215:23
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/inbox-reading-hardening-th-02e7f-ns-to-answer-and-folds-away-mobile/error-context.md
+
+  8 failed
+    [desktop] › a11y.spec.ts:493:5 › wysiwyg composer toolbar and reference picker have no serious axe violations 
+    [desktop] › chrome-consistency.spec.ts:112:5 › every member route, the inbox included, shares one centred shell frame 
+    [desktop] › chrome-consistency.spec.ts:163:5 › the inbox reading pane keeps every formatting command reachable inside the shared frame 
+    [desktop] › inbox-reading-hardening.spec.ts:169:5 › the pane's reply box rests on one line, opens to answer and folds away 
+    [mobile] › a11y.spec.ts:493:5 › wysiwyg composer toolbar and reference picker have no serious axe violations 
+    [mobile] › chrome-consistency.spec.ts:294:7 › long subscription names fit the settings content with JavaScript on 
+    [mobile] › chrome-consistency.spec.ts:294:7 › long subscription names fit the settings content with JavaScript off 
+    [mobile] › inbox-reading-hardening.spec.ts:169:5 › the pane's reply box rests on one line, opens to answer and folds away 
+  22 skipped
+  82 passed (3.5m)

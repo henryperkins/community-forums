@@ -1266,9 +1266,20 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     color: var(--accent); background: var(--brand-subtle);
 }
 .writing-form .composer-tool-panel { min-inline-size: min(13rem, 85vw); border-radius: var(--radius-md); }
-.writing-form .composer-tool-action { gap: var(--space-2); padding-inline: var(--space-3); min-block-size: 2.5rem; font: inherit; }
-.writing-form .composer-tool-action + .composer-tool-action { border-block-start: 1px solid var(--border-soft); }
-.writing-form .composer-tool-panel .wysiwyg-source-toggle { width: 100%; justify-content: start; }
+/* The menu items keep the shared icon rows (app.css), in the writer's own type
+   even inside a post's actions. Where the action row is too narrow, composer.js
+   moves Source and Discard into the Format menu: each takes a full row after the
+   formatting-row setting, its label on the labels' edge. */
+.writing-form .composer-tool-action { font-size: inherit; }
+.writing-form .composer-tool-panel > :is([data-composer-mode-slot], .composer-discard-slot) { grid-column: 1 / -1; justify-self: stretch; margin: 0; }
+.writing-form .composer-tool-panel > [data-composer-mode-slot]:empty { display: none; }
+.writing-form .composer-tool-panel :is(.wysiwyg-source-toggle, .composer-discard) {
+    display: flex; align-items: center; justify-content: start; inline-size: 100%; min-block-size: 2rem;
+    padding: var(--space-1) var(--space-2) var(--space-1) calc(2 * var(--space-2) + var(--icon-size));
+    border-radius: var(--radius-sm); background: transparent; color: var(--text-body);
+    font: inherit; line-height: 1.35; text-align: start; text-decoration: none;
+}
+.writing-form .composer-tool-panel :is(.wysiwyg-source-toggle, .composer-discard):is(:hover, :focus-visible) { background: var(--surface-sunken); color: var(--text-strong); }
 .writing-form .writing-modes {
     gap: var(--space-1); padding-inline: var(--space-3); background: var(--surface-soft);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-block-end: 1px solid var(--border-hair);
@@ -1470,6 +1481,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .writing-form .composer-actions-end [data-composer-actions-end-slot] { margin: 0; }
     .writing-form .composer-actions-start > [data-composer-actions-start-slot] { flex-wrap: nowrap; gap: 0; }
     .writing-form :is(.composer-preview-toggle, .composer-tool-toggle, .composer-toolbar-action) { min-width: 44px; padding-inline: var(--space-1); min-height: 44px; }
+    .writing-form .composer-tool-panel :is(.wysiwyg-source-toggle, .composer-discard) { min-block-size: 44px; }
     .writing-form .composer-toolbar-action:is([data-composer-action="list"], [data-composer-action="link"]) { display: none; }
     .writing-form[data-composer-format-row="open"] .composer-toolbar {
         max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain;
@@ -1589,7 +1601,6 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 @media (max-width: 360px) {
     .writing-form:not([data-composer-format-row="open"]) .composer-toolbar { display: none; }
     .writing-form .composer-tool-toggle .icon, .writing-form .composer-preview-toggle .icon { width: .875rem; }
-    .writing-form .composer-tool-panel .composer-discard { display: block; width: 100%; min-height: 44px; padding-inline: var(--space-3); text-align: start; }
     .writing-form[data-writing-layout="page"] :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { font-size: max(var(--text-size-body), var(--text-field-min)); line-height: 1.4; }
     .writing-form .ProseMirror p { margin-block-end: var(--space-1); }
     .writing-form .ProseMirror p:last-child { margin-block-end: 0; }
