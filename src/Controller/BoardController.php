@@ -124,7 +124,7 @@ final class BoardController extends Controller
             'total' => $total,
             'per_page' => $perPage,
             'can_post' => $canPost,
-            'composer_tags' => $canPost ? $this->composerTags($request) : [],
+            'composer_tags' => $canPost ? $this->composerTags($request, withOptions: false) : [],
             'can_tag' => $canPost && !empty($board['tags_enabled']) && $gate->allows(
                 fn (): bool => $policy->canPost($board, $user, $isMember),
                 $user, Cap::THREAD_TAG, ['board_id' => (int) $board['id']], 'BoardController::show',

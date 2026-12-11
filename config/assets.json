@@ -1,9 +1,9 @@
 {
-  "version": "0b290030519a4165",
+  "version": "7b9908d7058f5e5f",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-DCQOne0Q.css",
     "app.css": "/assets/dist/app-style-DbsGlzrG.css",
-    "forum-theme.css": "/assets/dist/forum-theme-style-C0ZCx8fS.css",
+    "forum-theme.css": "/assets/dist/forum-theme-style-1NCCE5lM.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-d48e10dfb718585e.js",
     "composer.js": "/assets/dist/composer-346a0ac9649c36a2.js",
@@ -73,6 +73,10 @@
       "sha256": "dc4cbd1ae024f6035e4dfe3505dd2654441b03b41475bfc3d4fe974c3c169114",
       "immutable": true
     },
+    "/assets/dist/forum-theme-style-1NCCE5lM.css": {
+      "sha256": "ec7ad1e56e3b2233ef346925be159e2e4bca818dae1a05d6f82f9c4438d5a1bf",
+      "immutable": true
+    },
     "/assets/dist/forum-theme-style-3beO3jj6.css": {
       "sha256": "94951602e0996054615b735d356ec822919904f3850f9d4a7c87b4aefc4a6780",
       "immutable": true
@@ -118,7 +122,7 @@
       "immutable": false
     },
     "/assets/forum-theme.css": {
-      "sha256": "9ec8ca54647df6a2bcfd77076a186f38ce1117244734b9254e4fae7e71958e23",
+      "sha256": "72849335d5561ec777ec70c67f7234b1b826b97fcb67a825040427b1694bbe80",
       "immutable": false
     },
     "/assets/passkeys.js": {
@@ -132,14 +136,14 @@
   },
   "releases": [
     {
-      "version": "0b290030519a4165",
+      "version": "7b9908d7058f5e5f",
       "files": [
         "/assets/dist/app-d48e10dfb718585e.js",
         "/assets/dist/app-style-DbsGlzrG.css",
         "/assets/dist/composer-346a0ac9649c36a2.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-DCQOne0Q.css",
-        "/assets/dist/forum-theme-style-C0ZCx8fS.css",
+        "/assets/dist/forum-theme-style-1NCCE5lM.css",
         "/assets/dist/milkdown-adapter-D8doiH_3.js",
         "/assets/dist/passkeys-abc14d1e680e3beb.js",
         "/assets/dist/tour-22625e758b3946b3.js",

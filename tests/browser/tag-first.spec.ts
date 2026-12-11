@@ -324,6 +324,9 @@ test.describe('Native tag submission', () => {
     await form.locator('[name=board_id]').selectOption({ label: 'Untagged board' });
     await expect(form.getByText('Tags are unavailable on this board.')).toBeVisible();
     await form.locator('[name=board_id]').selectOption({ label: 'General' });
+    // Secondary tags sit behind a closed More tags whenever any Primary tag is enabled.
+    const more = form.locator('details.composer-tags-secondary');
+    if (await more.count() && !await more.evaluate(n => (n as HTMLDetailsElement).open)) await more.locator('summary').click();
     for (const name of ['Switches','Keycaps','Layouts','Shortcuts','Ergonomics']) {
       await form.getByRole('checkbox', { name, exact: true }).check();
     }

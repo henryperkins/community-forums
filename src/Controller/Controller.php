@@ -253,8 +253,13 @@ abstract class Controller
         return \App\Support\ComposerDraft::values($draft);
     }
 
-    /** Draft selections, including an explicit empty set, take precedence over URL suggestions. */
-    protected function composerTags(Request $request, array $old = []): array
+    /**
+     * Draft selections, including an explicit empty set, take precedence over URL suggestions.
+     * Options come Primary first, each with its alias slugs for the picker's search. A caller
+     * that needs only the canonical prefill query passes $withOptions = false, which reads
+     * no tag or alias list.
+     */
+    protected function composerTags(Request $request, array $old = [], bool $withOptions = true): array
     {
         if (!$this->container->get(FeatureFlags::class)->enabled('tags')) { return []; }
         $tags = $this->container->get(TagRepository::class);
@@ -265,7 +270,16 @@ abstract class Controller
             $selected = array_map('strval', $filter->ids());
             $prefill = $filter->query();
         }
-        return ['options' => $tags->allEnabled(), 'selected' => $selected, 'query' => $prefill];
+        $options = [];
+        if ($withOptions) {
+            $options = $tags->allEnabledOrdered();
+            $aliases = $tags->aliasesForTags(array_map('intval', array_column($options, 'id')));
+            foreach ($options as &$option) {
+                $option['aliases'] = array_column($aliases[(int) $option['id']] ?? [], 'slug');
+            }
+            unset($option);
+        }
+        return ['options' => $options, 'selected' => $selected, 'query' => $prefill];
     }
 
     /** Require an authenticated user, otherwise bounce to the login page. */

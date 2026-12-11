@@ -100,5 +100,30 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('[data-compose-board-helper]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
+
+  for (const width of [320, 390]) {
+    test(`Primary tags lead and More tags starts closed at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await signInAs(page, data.members.default);
+      await page.goto(`/compose?board=${data.boards.open.slug}`);
+      const form = page.locator('#compose-topic-form');
+      await expect(form.locator('.composer-tags-primary')).toBeVisible();
+      await expect(form.locator('#composer-tags-primary-label')).toHaveText('Primary tags');
+      const more = form.locator('details.composer-tags-secondary');
+      await expect(more.locator('summary')).toHaveText(/More tags \(\d+\)/);
+      expect(await more.evaluate((n) => (n as HTMLDetailsElement).open)).toBe(false);
+      expect((await more.locator('summary').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await capture(page, `tags-native-${width}`);
+    });
+  }
+
+  test('a Secondary prefill opens More tags', async ({ page }) => {
+    await signInAs(page, data.members.default);
+    await page.goto(`/compose?board=${data.boards.open.slug}&tag=${data.facets[0].slug}`);
+    const more = page.locator('#compose-topic-form details.composer-tags-secondary');
+    expect(await more.evaluate((n) => (n as HTMLDetailsElement).open)).toBe(true);
+    await expect(more.getByRole('checkbox', { name: data.facets[0].name })).toBeChecked();
+  });
 });
 

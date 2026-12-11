@@ -10,7 +10,8 @@ export async function openPostingIdentity(form: Locator) {
 export async function openTopicDetails(form: Locator) {
   const details = form.locator('details[data-compose-details]');
   if (await details.count() && !await details.evaluate(node => (node as HTMLDetailsElement).open)) {
-    await details.locator('summary').click();
+    // Only the section's own summary: More tags nests a second one inside it.
+    await details.locator(':scope > summary').click();
   }
 }
 
