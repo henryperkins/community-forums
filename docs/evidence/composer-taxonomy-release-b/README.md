@@ -64,7 +64,7 @@ With `forcedColors: 'active'` in Chromium, a pressed quick-pick keeps a border o
 
 ## PHP and assets
 
-- **Integration:** run on `retroboards_test_r3` on the final candidate. The totals are in the release receipt below.
-- **Unit:** run on the same database. The totals are in the release receipt below.
+- **Integration:** one run on `retroboards_test_r3` on the final candidate. The totals are recorded in the commit that follows the run.
+- **Unit:** one run on the same database. The totals are recorded in the commit that follows the run.
 - `composer check:forum` and `npm run check:assets` report current outputs. `npm run test:assets` passes 35/35.
 - The live asset release `0237ae448f49b359` stays pinned and its bytes still match. The local manifest advanced to `a398a1d22963e72b` for the board-hint CSS move.
