@@ -125,6 +125,11 @@ $returnToTools = $thread_page_url . '#' . $toolsId;
                     <h3>Edit tags</h3>
                     <form method="post" action="/t/<?= (int) $thread['id'] ?>/tags">
                         <?= $this->csrfField() ?>
+                        <?php /* Saving returns to this page, keeping where the reader came from. */ ?>
+                        <input type="hidden" name="page" value="<?= (int) $page ?>">
+                        <?php foreach (($reading_origin ?? []) as $originName => $originValue): ?>
+                            <input type="hidden" name="<?= $e($originName) ?>" value="<?= $e((string) $originValue) ?>">
+                        <?php endforeach; ?>
                         <?php $selected = array_flip(array_map(static fn (array $tag): int => (int) $tag['id'], $thread_tags ?? [])); ?>
                         <?php foreach (($all_tags ?? []) as $tag): ?>
                             <label class="checkline"><input type="checkbox" name="tag_ids[]" value="<?= (int) $tag['id'] ?>"<?= isset($selected[(int) $tag['id']]) ? ' checked' : '' ?>><?= $e($tag['name']) ?></label>

@@ -93,6 +93,14 @@ final class TagRepository
         );
     }
 
+    /** Enabled public tags, Primary subjects first in their curated order, then the rest by name. @return array<int,array<string,mixed>> */
+    public function allEnabledOrdered(): array
+    {
+        return $this->db->fetchAll(
+            "SELECT * FROM tags t WHERE t.is_enabled = 1 AND t.visibility = 'public' ORDER BY " . TagTaxonomy::subjectOrderSql('t'),
+        );
+    }
+
     /** Enabled public Primary tags for the global side rail and phone drawer (ADR 0065).
      * @return list<array<string,mixed>>
      */

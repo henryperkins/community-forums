@@ -53,7 +53,8 @@ $contextRow = function (array $row) use ($e, $show_avatars): void {
         'form_class' => 'reply-composer thread-composer-card',
         'expanded' => $replyExpanded,
         'body_error' => (string) ($reply_errors['body'] ?? ''),
-        'hidden_fields' => ['page' => max(1, (int) ($page ?? 1))] + ($board_origin ?? []),
+        // The reading origin (from_board/board_page and the Discussions return) survives the reply.
+        'hidden_fields' => ['page' => max(1, (int) ($page ?? 1))] + ($reading_origin ?? []),
         'identity' => [
             'display_name' => $current_user->displayName(),
             'username' => $current_user->username(),

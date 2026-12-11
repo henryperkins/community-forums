@@ -258,7 +258,10 @@ final class TagController extends Controller
 
         $tagIds = array_map('intval', (array) $request->post('tag_ids', []));
         $this->container->get(TagRepository::class)->setForThread($threadId, $tagIds, $user->id());
-        return $this->redirectWithFlash('/t/' . $threadId . '-' . (string) $thread['slug'], 'Tags updated.');
+        // Return to the page the form was on, keeping where the reader came from.
+        $page = max(1, $request->int('page', 1));
+        $query = http_build_query(($page > 1 ? ['page' => $page] : []) + $this->readingOrigin($request, $boardId));
+        return $this->redirectWithFlash('/t/' . $threadId . '-' . (string) $thread['slug'] . ($query !== '' ? '?' . $query : ''), 'Tags updated.');
     }
 
     private function requireTags(): void

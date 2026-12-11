@@ -740,8 +740,19 @@ final class ThreadUserRepository
 
     private function unreadStateSql(): string
     {
+        return self::unreadStatePredicateSql();
+    }
+
+    /**
+     * The per-topic unread CASE that the board count, unreadFlags(), the Inbox
+     * fragments and the Discussions lens all share, so a row's dot and every
+     * unread filter agree. It reads the aliases `t`, `tu` and `read_post` and
+     * binds the engagement cutover once, through $cutoverPlaceholder.
+     */
+    public static function unreadStatePredicateSql(string $cutoverPlaceholder = '?'): string
+    {
         return 'CASE
-                  WHEN tu.thread_id IS NULL THEN (t.last_post_at IS NOT NULL AND t.last_post_at > ?)
+                  WHEN tu.thread_id IS NULL THEN (t.last_post_at IS NOT NULL AND t.last_post_at > ' . $cutoverPlaceholder . ')
                   ELSE (
                     t.last_post_id IS NOT NULL
                     AND (

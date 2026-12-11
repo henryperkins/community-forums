@@ -202,7 +202,7 @@ final class PostController extends Controller
             if ((int) $thread['id'] !== $threadId) { throw new NotFoundException('Post not found.'); }
             $duplicate = !empty($replyResult['duplicate']);
             $this->discardServerDraftFor($actor, $request->path(), $replyResult['request_fingerprint'], $duplicate);
-            $origin = $this->boardOrigin($request, (int) $board['id']);
+            $origin = $this->readingOrigin($request, (int) $board['id']);
             if (!empty($post['is_pending'])) {
                 $location = '/t/' . $threadId . '-' . $thread['slug'] . ($origin ? '?' . http_build_query($origin) : '');
                 return $this->redirectWithFlash($location, 'Your reply was submitted and is awaiting moderator approval.');
@@ -284,12 +284,13 @@ final class PostController extends Controller
             return (new ThreadController($this->container))->renderThread($request, $threadView, $data)->withStatus($status);
         }
 
-        return $posting->withReadablePost($user, $postId, function (array $thread) use ($request, $input, $postId, $post): Response {
+        return $posting->withReadablePost($user, $postId, function (array $thread, array $board) use ($request, $input, $postId, $post): Response {
             $key = IdempotencyRepository::normalizeRawKey($input['idempotency_key'] ?? null);
             if ($key !== null) {
                 $this->session()->completeComposerSubmission($request->path(), $key, $post['request_fingerprint']);
             }
-            $location = $this->postLocation((int) $thread['id'], (string) $thread['slug'], $postId);
+            // A replayed submission reuses this location, origin included.
+            $location = $this->postLocation((int) $thread['id'], (string) $thread['slug'], $postId, $this->readingOrigin($request, (int) $board['id']));
             return !empty($post['edit_replayed'])
                 ? $this->redirectWithFlash($location, 'This correction was accepted earlier.', 'post-feedback-' . $postId)
                 : $this->redirect($location);
@@ -319,6 +320,10 @@ final class PostController extends Controller
             }
         }
         $threadUrl = $this->threadUrl($post);
+        // Every redirect below keeps where the reader came from; a removed topic
+        // returns to the Discussions list it was opened from, when there is one.
+        $origin = $this->readingOrigin($request, (int) $post['board_id']);
+        $listReturn = $this->discussionReturn($request);
 
         if ($user->owns((int) $post['user_id'])) {
             $threadId = (int) $post['thread_id'];
@@ -336,31 +341,33 @@ final class PostController extends Controller
             } catch (ValidationException $e) {
                 // Unconfirmed, or the opening post of a topic others have joined:
                 // nothing changed, so say so beside the post itself.
-                $url = $this->postLocation($threadId, (string) $post['thread_slug'], $postId, [], $includeDeleted);
+                $url = $this->postLocation($threadId, (string) $post['thread_slug'], $postId, $origin, $includeDeleted);
                 return $this->redirectWithFlash($url, $e->first(), 'post-feedback-' . $postId, true);
             }
             // Deleting the opening post retracts the whole topic — send the author
-            // back to the board rather than to a now-removed thread.
+            // back to the list they came from, or to the board, rather than to a
+            // now-removed thread.
             if (!empty($result['topic_retracted'])) {
-                return $this->redirectWithFlash('/c/' . $post['board_slug'], 'Your topic was deleted.');
+                return $this->redirectWithFlash($listReturn !== '' ? $listReturn : '/c/' . $post['board_slug'], 'Your topic was deleted.');
             }
             $action = $result['did_delete_reply'] ? 'Reply deleted.' : 'This reply is already hidden.';
             $notice = $action . ' ' . ModerationService::replyRestoreNotice($permissions['restore']);
             if ($includeDeleted && (int) $post['is_pending'] === 0) {
-                return $this->redirectToStaffPost($post, $notice);
+                return $this->redirectToStaffPost($post, $notice, origin: $origin);
             }
             if ((int) $post['is_deleted'] === 1) {
                 // A repeat from an ordinary author has no public stub or original
                 // page to rank. Keep the neutral notice rather than inventing one.
-                return $this->redirectWithFlash($threadUrl, $notice);
+                return $this->redirectWithFlash($threadUrl . ($origin ? '?' . http_build_query($origin) : ''), $notice);
             }
             // Back to the page that held the reply — or the last page, when it
             // was the only post on a page that no longer exists — with the
             // feedback standing where the reply was (D8).
             $pages = max(1, (int) ceil($posts->countByThread($threadId, $includeDeleted) / $perPage));
             $page = min($page, $pages);
+            $query = http_build_query(($page > 1 ? ['page' => $page] : []) + $origin);
             return $this->redirectWithFlash(
-                $threadUrl . ($page > 1 ? '?page=' . $page : '') . '#post-delete-feedback',
+                $threadUrl . ($query !== '' ? '?' . $query : '') . '#post-delete-feedback',
                 $notice,
                 $next !== null ? 'post-gap-' . $next : 'post-gap-end',
             );
@@ -371,30 +378,34 @@ final class PostController extends Controller
             try {
                 $post = $moderation->deletePost($user, $postId, $request->str('reason'));
             } catch (ValidationException $e) {
-                return $this->redirectToStaffPost($post, $e->first(), error: true);
+                return $this->redirectToStaffPost($post, $e->first(), error: true, origin: $origin);
             }
             // Removing the opening post removes the whole topic — the thread is
-            // gone, so send the moderator back to the board, not to a dead URL.
+            // gone, so send the moderator back to the list they came from, or to
+            // the board, not to a dead URL.
             if ((int) $post['is_op'] === 1) {
-                return $this->redirectWithFlash('/c/' . $post['board_slug'], 'Topic removed.');
+                return $this->redirectWithFlash($listReturn !== '' ? $listReturn : '/c/' . $post['board_slug'], 'Topic removed.');
             }
             $notice = $post['did_delete_reply'] ? 'Reply removed.' : 'This reply is already hidden.';
             if ((int) $post['is_pending'] === 0) {
                 $canRestore = $moderation->canModerate($user, (int) $post['board_id'], Cap::POST_RESTORE);
                 $notice .= ' ' . ModerationService::replyRestoreNotice($canRestore);
             }
-            return $this->redirectToStaffPost($post, $notice);
+            return $this->redirectToStaffPost($post, $notice, origin: $origin);
         }
 
         throw new ForbiddenException('You can only delete your own posts.');
     }
 
-    /** @param array<string,mixed> $post post row from findWithContext */
-    private function redirectToStaffPost(array $post, string $notice, bool $error = false): Response
+    /**
+     * @param array<string,mixed> $post post row from findWithContext
+     * @param array<string,int|string> $origin readingOrigin(); every caller passes it
+     */
+    private function redirectToStaffPost(array $post, string $notice, bool $error = false, array $origin = []): Response
     {
         // Approval-held replies have no place in the thread's staff stream.
         if ((int) $post['is_pending'] === 1) {
-            return $this->redirectWithFlash($this->threadUrl($post), $notice, error: $error);
+            return $this->redirectWithFlash($this->threadUrl($post) . ($origin ? '?' . http_build_query($origin) : ''), $notice, error: $error);
         }
         $postId = (int) $post['id'];
         $feedback = 'post-feedback-' . $postId;
@@ -402,6 +413,7 @@ final class PostController extends Controller
             (int) $post['thread_id'],
             (string) $post['thread_slug'],
             $postId,
+            $origin,
             includeDeleted: true,
             anchor: $feedback,
         );

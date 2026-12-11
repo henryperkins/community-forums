@@ -86,7 +86,7 @@ $unreadPill = static function (int $unread) use ($e): string {
             <span class="board-rail-cat">Followed tags</span>
             <?php foreach ($followedTags as $followedTag): ?>
                 <?php $active = ($active_tag_slug ?? null) === $followedTag['slug']; ?>
-                <a class="board-rail-item<?= $active ? ' is-active' : '' ?>" href="/discussions?tag=<?= $e(rawurlencode($followedTag['slug'])) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'tag']) ?><span class="board-rail-name"><?= $e($followedTag['name']) ?></span></a>
+                <a class="board-rail-item<?= $active ? ' is-active' : '' ?>" href="/tags/<?= $e(rawurlencode((string) $followedTag['slug'])) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'tag']) ?><span class="board-rail-name"><?= $e($followedTag['name']) ?></span></a>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>

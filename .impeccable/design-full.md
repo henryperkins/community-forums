@@ -310,8 +310,8 @@ Underline links within prose and help text.
 
 ## Layout
 
-Preserve the existing Boards, Inbox and Messages routes and three-pane
-behavior. Desktop chrome has a quiet 72px header, a clearly separated 240px
+Preserve the existing Discussions, Boards, Inbox and Messages routes, and the
+three-pane behavior of Boards, Inbox and Messages. Desktop chrome has a quiet 72px header, a clearly separated 240px
 board rail and a readable content column, within a 1440px maximum width. Use
 explicit list rows, filters, timestamps and reply counts. Keep density
 settings, but do not make text illegible to fit more rows.
@@ -319,7 +319,14 @@ settings, but do not make text illegible to fit more rows.
 - **At 860px and below,** the rail becomes the existing accessible drawer, the
   header can grow to two rows (116px), composer tools and tag links grow to
   44px targets, and operator areas fold into a disclosure headed by the
-  current area.
+  current area. A member's route row (Discussions, Boards, Inbox and Messages
+  with their counts) wraps to another line rather than shrinking labels below
+  `--text-floor` or abbreviating them: below about a 396px phone with default
+  text and a 520px phone with Large text. Without JavaScript `--topbar-h`
+  covers the wrapped bar (ADR 0069).
+- **From 861px to 1023px,** a member's four routes use the text floor with
+  .5rem padding (and .5rem bar gaps with Large text), so the desktop bar keeps
+  one row beside search, create, the bell and the account menu.
 - **At 900px and below,** Messages becomes a single pane that moves between the
   list and the conversation.
 - **From 768px,** discussion rows align replies and activity in columns beside
@@ -464,6 +471,9 @@ exceptions are documented separately.
   hairline border in a full pill, .875rem with 3px 10px padding.
 - **Role badges** ("OP", "Staff"): the selected wash and its dark blue text
   with a hairline border, in a pill.
+- **New topic chip:** the base chip's brand-subtle fill and ink, beside an
+  unread title the reader has never opened. In forced colors it takes a
+  `ButtonText` border.
 - **Presence count:** success surface and success text, in a pill.
 - **Reactions:** pills with a hairline border and a tabular count. The picker
   shows all nine reactions at once, three to a row, each with its name; an
@@ -498,6 +508,26 @@ in columns from 768 px. Primary subject headings carry a dot in both the
 guest page and member context bar. Edit the light palette in `tokens.css` and
 the shared explicit-dark and system-dark palette in `tag-tones-dark.css`.
 [Light palette](../resources/forum/tokens.css) · [Dark palette](../resources/forum/tag-tones-dark.css) · [Phone examples](../docs/evidence/release-4-discovery/README.md)
+
+### Discussion rows
+
+For a signed-in member with read tracking on, every row on Discussions and
+subject pages reserves a 20px start gutter, so read and unread titles share
+one left edge. An unread row puts the 8px unread dot (`--accent-2`, as on
+board rows and the Inbox) in that gutter, sets its title at weight 700, and
+adds an **Unread →** link to the first unread post beside the
+reply count. Read titles, and every title for guests, stay at weight 600. The
+dot is never the only cue: the weight, the jump link and the **All | Unread**
+lens carry the state, and in forced colors the dot uses `Highlight`.
+
+The meta line names the starter as plain text (**by Anonymous** for an
+anonymous opening post) and puts a lock icon before a private board's name.
+Sorted by Newest, the time column reads **Opened**. The title stays an
+ordinary link, never a stretched overlay, so the board, tag and **Unread →**
+targets keep their own 44px boxes on a 320px phone. Text must reach 4.5:1 and
+the dot 3:1 in light, explicit dark, system dark and under a package with
+operator branding.
+[Measurements](../docs/evidence/subject-discovery-release-a/README.md)
 
 ### Cards / Containers
 
@@ -545,8 +575,10 @@ focus. Flash messages use the success surface and text; toasts float.
 
 - Menus and popovers use the raised surface, a 1px border, 6px corners and the
   float shadow. The post menu is at least 188px wide.
-- Composer tool panels open upward from their toggle; on phones they are fixed
-  and anchored above it. Like the post and account menus, each item is a
+- Composer tool panels open upward from their toggle. One that doesn't fit
+  above and has more room below opens 4px below it instead, as on the desktop
+  New topic page and in a phone's expanded reply. On phones they are fixed and
+  anchored to the toggle. Like the post and account menus, each item is a
   muted icon and a one-line label read from the start edge.
 - Destructive choices confirm in place. Delete opens a short question with a
   danger button and a plain "Keep it" that closes the menu and returns focus to
@@ -563,8 +595,9 @@ one step away.
 - **Tools:** Format and Insert groups of compact toggles (2rem tall, 4px
   corners, a 1px hairline border, body-ink text) that grow to 44px at 860px
   and below; the open toggle sits on sunken slate with a strong border. Their
-  panels float upward with the float shadow, at least 12rem wide and otherwise
-  as wide as their labels. Items are a muted 16px or 20px Fluent icon and a
+  panels float with the float shadow, above the toggle or below it as Menus
+  and popovers describes, at least 12rem wide and otherwise as wide as their
+  labels. Items are a muted 16px or 20px Fluent icon and a
   one-line label, 2rem rows that grow to 44px with the toggles, highlighting
   on sunken slate; a format already applied at the caret takes the brand tint
   and semibold. Format sets its eleven formats in two columns above a hairline

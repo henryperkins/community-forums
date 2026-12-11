@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T04:14:28Z",
+  "generatedAt": "2026-12-10T22:07:35Z",
   "title": "Design System: Forum",
   "extensions": {
     "navigationChrome": {
       "memberRail": "Category boards, personal folders and saved feeds, with public presence in the footer. Explore links to the subject catalogue, followed by ordered Primary tags with a rounded-square dot beside each label. Folder and category board rows share active, unread and visibility state. Direct messages and Inbox filters stay on their own surfaces.",
       "memberDrawer": "At 860px and below, the enhanced drawer owns keyboard focus while the main page is covered and restores visible focus on dismissal or resize. Native fragment links and no-JavaScript navigation remain available.",
-      "discussionSubjects": "At 860px and below, Discussions also provides a subject catalogue link and Primary tag shortcuts in the main pane. Replies and activity sit below the discussion title through 767px and align in columns from 768px. Subject links and shortcuts use a minimum 44px target on phones.",
+      "discussionSubjects": "At 860px and below, Discussions also provides a subject catalogue link and Primary tag shortcuts in the main pane. Replies and activity sit below the discussion title through 767px and align in columns from 768px. Subject links and shortcuts use a minimum 44px target on phones. For a signed-in member with read tracking on, rows reserve a 20px start gutter so read and unread titles share one edge; an unread row adds the 8px --accent-2 dot in the gutter, a weight-700 title and an Unread → link, and an unread topic never opened adds a New topic chip. An All | Unread lens precedes the sort. Rows name the starter as plain text and put a lock before a private board.",
       "operatorAreas": "Horizontal area links above 860px; a native disclosure headed by the current area at 860px and below. Both presentations use the same ordered, role- and flag-gated destinations.",
-      "topBar": "A 72px raised bar with the community name, surface links (the active one in action blue at weight 600 with a 3px underline), a bordered 44px search field and account controls. At 860px and below it can grow to two rows (116px); on viewports 480px tall or less it scrolls with the page."
+      "topBar": "A 72px raised bar with the community name, surface links (Discussions, Boards, Inbox and Messages; the active one in action blue at weight 600 with a 3px underline), a bordered 44px search field and account controls. At 860px and below it grows to two rows (116px), and a member's route row wraps to a further line rather than shrinking labels below --text-floor or abbreviating them; without JavaScript --topbar-h covers the wrapped bar. From 861px to 1023px a member's four routes use the text floor with .5rem padding so the bar keeps one row. On viewports 480px tall or less it scrolls with the page."
     },
     "primaryTags": {
       "tones": [

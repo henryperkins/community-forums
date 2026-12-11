@@ -1,24 +1,22 @@
 # Recorded live release `2cdc48d7dc9cdcec`
 
-**Date:** 2026-12-10 (UTC) · **Base:** `bad8360` (`main`, clean worktree) ·
-**Node:** 22.23.5
+**Date:** 2026-12-10 (UTC) · **Base:** `bad83609` (`main` and `origin/main`, clean worktree) ·
+**Node:** 24.15.0
 
 `forum.candidary.online` serves asset release `2cdc48d7dc9cdcec`, built by
-`1491050` (*Refine responsive discussion composer*) and current on `main`. It
+`14910505` (responsive discussion composer) and published with `bad83609`. It
 was the committed build candidate but was not pinned in `config/assets.json`
-`deployedReleases` (`2df53fb1a8c81d16`, `852f2ea177adf252`,
-`525328f6189a0f31`). The builder drops an unpinned candidate as soon as a
-build produces a different version. Merging `main` into
-`claude/magical-meitner-o1k5yx` (PR #111) rebuilds the assets, so without this
-record the Worker would stop serving `app-2ae5e0e4fd6f3001.js` and
-`forum-theme-style-DsUGd_dG.css`, which every live page references, and
-`composer-346a0ac9649c36a2.js`, which live topic pages load.
+`deployedReleases` (`2df53fb1a8c81d16`, `852f2ea177adf252`, `525328f6189a0f31`).
+The builder drops an unpinned candidate as soon as a build produces a different
+version. Release A's first local build did exactly that: it removed
+`app-2ae5e0e4fd6f3001.js` and `forum-theme-style-DsUGd_dG.css`, which every live
+page references.
 
-## Live check (`live-check.json`, 17:38:51Z)
+## Live check (`live-check.json`, 21:13:22Z)
 
 GET-only, with
 [`asset-retention-check-2026-11-08/live-check.py`](../asset-retention-check-2026-11-08/live-check.py)
-against the manifest at `bad8360`:
+against the manifest at `bad83609`:
 
 - `/` returned 200. Its HTML and its `Link: rel=preload` header reference only
   `app-2ae5e0e4fd6f3001.js`, `app-style-9cig0Z_C.css`,
@@ -34,7 +32,7 @@ Not established: which Cloud Run revision or commit rendered the HTML.
 
 ## Record
 
-In a clean worktree of `main` at `bad8360`:
+In a clean worktree of `main` at `bad83609`:
 
 1. `npm run check:assets` reported the committed outputs current
    (`asset-check-before-record.log`).
@@ -47,8 +45,8 @@ In a clean worktree of `main` at `bad8360`:
 `852f2ea177adf252`. Recording retires `525328f6189a0f31` and its 4 exclusive
 files: `app-d408afe95449b1fd.js`, `app-style-BaT3mEHE.css`,
 `composer-b9beb9e6b80a6722.js` and `forum-theme-style-CFhdPa5I.css`. They leave
-the Worker allowlist and `public/assets/dist`. The candidate, its URLs and
-every remaining digest are unchanged.
+the Worker allowlist and `public/assets/dist`.
 
-The proxy warning in the `test:assets` log comes from this machine's outbound
-proxy settings; terminal colour codes were stripped from the logs.
+The record is carried into the Release A branch (`release-a/subject-discovery`)
+ahead of its first build, so that build keeps the live files. Terminal colour
+codes were stripped from the logs.

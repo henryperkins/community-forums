@@ -77,7 +77,7 @@ function contained(m: Awaited<ReturnType<typeof headerGeometry>>, where: string)
     expect(control.height, `${where}: ${control.name} target height`).toBeGreaterThanOrEqual(44);
     expect(control.width, `${where}: ${control.name} target width`).toBeGreaterThanOrEqual(control.name === 'RetroBoards' ? 34 : 44);
   }
-  expect(m.routes).toHaveLength(3);
+  expect(m.routes).toHaveLength(4);
   for (const route of m.routes) {
     expect(route.top, `${where}: routes follow the controls`).toBeGreaterThanOrEqual(m.controls[0].bottom);
     expect(route.bottom, `${where}: route stays inside the header`).toBeLessThanOrEqual(m.header.bottom);

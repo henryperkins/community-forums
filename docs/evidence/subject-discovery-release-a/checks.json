@@ -1,0 +1,432 @@
+{
+ "release": "Subject discovery Release A",
+ "date": "2026-12-10",
+ "source": {
+  "base": "bad83609",
+  "candidateCode": "f3e180f5",
+  "branch": "release-a/subject-discovery",
+  "assetManifestVersion": "0237ae448f49b359",
+  "recordedLiveRelease": "2cdc48d7dc9cdcec"
+ },
+ "environment": {
+  "os": "Windows 11",
+  "php": "8.3.37",
+  "mariadb": "10.11.19",
+  "node": "24.15.0",
+  "playwright": "1.61.1",
+  "chromium": "149.0.7827.55",
+  "webkit": "26.5"
+ },
+ "newSpec": {
+  "file": "tests/browser/subject-discovery-release-a.spec.ts",
+  "chromium": {
+   "passed": 74,
+   "failed": 0,
+   "projects": [
+    "desktop",
+    "mobile"
+   ]
+  },
+  "webkit": {
+   "passed": 74,
+   "failed": 0,
+   "projects": [
+    "desktop",
+    "mobile"
+   ]
+  },
+  "note": "Final evidence runs on the candidate code; the spec also passed twice more in Chromium after its last change."
+ },
+ "baselineComparison": {
+  "method": "The same specs on bad83609 (old specs) and on the candidate, each spec from a fresh prepare.sh; failures matched by project, spec and title.",
+  "chromium": {
+   "baseline": {
+    "specs": 20,
+    "passed": 183,
+    "failed": 97,
+    "flaky": 0,
+    "skipped": 56,
+    "did_not_run": 0
+   },
+   "candidate": {
+    "specs": 21,
+    "passed": 256,
+    "failed": 93,
+    "flaky": 0,
+    "skipped": 56,
+    "did_not_run": 5
+   },
+   "newFailures": [
+    "desktop › header-phone-rows.spec.ts › a guest's phone bar shows Discussions and Boards on its second row"
+   ],
+   "nowPassingOrRenamed": [
+    "desktop › header-phone-rows.spec.ts › a guest's phone bar keeps one row, the community's name and 44px sign-in targets",
+    "mobile › header-phone-rows.spec.ts › a guest's phone bar keeps one row, the community's name and 44px sign-in targets",
+    "desktop › branding-palettes.spec.ts › a dark override from the suggestion fixes dark mode without touching light",
+    "desktop › branding-palettes.spec.ts › retro: extreme and cleared per-mode colours match fresh public pages",
+    "mobile › branding-palettes.spec.ts › a dark override from the suggestion fixes dark mode without touching light",
+    "mobile › branding-palettes.spec.ts › retro: extreme and cleared per-mode colours match fresh public pages"
+   ],
+   "carried": [
+    "desktop › chrome-consistency.spec.ts › every member route, the inbox included, shares one centred shell frame",
+    "desktop › chrome-consistency.spec.ts › the inbox reading pane keeps every formatting command reachable inside the shared frame",
+    "mobile › chrome-consistency.spec.ts › long subscription names fit the settings content with JavaScript on",
+    "mobile › chrome-consistency.spec.ts › long subscription names fit the settings content with JavaScript off",
+    "desktop › header-phone-rows.spec.ts › the community's name shortens, and drops whole rather than to a stub",
+    "desktop › header-phone-rows.spec.ts › touch screens above the drawer breakpoint keep the 44px floor",
+    "mobile › header-phone-rows.spec.ts › the phone rows give every control a 44px target, 8px apart, and the routes 13px labels",
+    "mobile › header-phone-rows.spec.ts › the reading and focus order follow the rows ──────",
+    "mobile › header-phone-rows.spec.ts › the community's name shortens, and drops whole rather than to a stub",
+    "desktop › header-regressions.spec.ts › classic desktop scrollbars do not create a third header row at narrow widths",
+    "desktop › header-regressions.spec.ts › Large text and capped unread counts keep every phone route inside the viewport",
+    "mobile › header-regressions.spec.ts › Large text and capped unread counts keep every phone route inside the viewport",
+    "desktop › header-hardening.spec.ts › New topic opens the composer on the board being read",
+    "mobile › header-hardening.spec.ts › a wide operator logo scales down on the first row ─",
+    "desktop › header-polish.spec.ts › a focused control keeps its own corner and wears the gold halo",
+    "desktop › header-polish.spec.ts › shortcut hints appear only where the shortcut works, in the platform's own modifier",
+    "desktop › header-polish.spec.ts › without JavaScript › no shortcut is claimed, because nothing answers it",
+    "desktop › header-polish.spec.ts › the bell is current on the notifications page, as a route is on its own",
+    "mobile › header-polish.spec.ts › a focused control keeps its own corner and wears the gold halo",
+    "mobile › header-polish.spec.ts › on a phone the lockup holds only what it shows ───────",
+    "mobile › header-polish.spec.ts › the bell is current on the notifications page, as a route is on its own",
+    "desktop › header-unread-marks.spec.ts › the Inbox count leads and the other counts share one quiet chip (day)",
+    "desktop › header-unread-marks.spec.ts › the Inbox count leads and the other counts share one quiet chip (twilight)",
+    "desktop › header-unread-marks.spec.ts › the bell keeps its square target when it has nothing to count",
+    "mobile › header-unread-marks.spec.ts › the Inbox count leads and the other counts share one quiet chip (day)",
+    "mobile › header-unread-marks.spec.ts › the Inbox count leads and the other counts share one quiet chip (twilight)",
+    "desktop › forum-controls.spec.ts › Forum emoji dialog contains keyboard focus and returns it to the right control",
+    "mobile › forum-controls.spec.ts › Forum emoji dialog contains keyboard focus and returns it to the right control",
+    "desktop › unified-chrome.spec.ts › the bar and the rail are the design system's, at its geometry, in both registers",
+    "desktop › unified-chrome.spec.ts › persistent bell keeps complete primary routes and mobile controls reachable at 320px",
+    "desktop › unified-chrome.spec.ts › narrow primary navigation without JavaScript › all three full primary labels remain native destinations at 320px",
+    "mobile › unified-chrome.spec.ts › the bar and the rail are the design system's, at its geometry, in both registers",
+    "mobile › unified-chrome.spec.ts › persistent bell keeps complete primary routes and mobile controls reachable at 320px",
+    "mobile › unified-chrome.spec.ts › narrow primary navigation without JavaScript › all three full primary labels remain native destinations at 320px",
+    "desktop › inbox-accessibility-hardening.spec.ts › enlarged Inbox text keeps controls and queue content within their panes",
+    "mobile › inbox-accessibility-hardening.spec.ts › enlarged Inbox text keeps controls and queue content within their panes",
+    "desktop › create-menu-subheader.spec.ts › member route matrix 861px ───────────────────",
+    "desktop › create-menu-subheader.spec.ts › member route matrix 1024px ──────────────────",
+    "desktop › create-menu-subheader.spec.ts › member route matrix 1280px ──────────────────",
+    "desktop › create-menu-subheader.spec.ts › member route matrix 1440px ──────────────────",
+    "desktop › create-menu-subheader.spec.ts › native with JS › guest and dms-off routes retain the conditional row",
+    "desktop › create-menu-subheader.spec.ts › native with JS › direct New topic returns to General with Messages disabled",
+    "desktop › create-menu-subheader.spec.ts › native without JS › guest and dms-off routes retain the conditional row",
+    "desktop › create-menu-subheader.spec.ts › native without JS › direct New topic returns to General with Messages disabled",
+    "desktop › create-menu-subheader.spec.ts › no JavaScript › member route matrix and native creation preserve leading content and draft errors",
+    "mobile › create-menu-subheader.spec.ts › member route matrix 320px ───────────────────",
+    "mobile › create-menu-subheader.spec.ts › member route matrix 390px ───────────────────",
+    "mobile › create-menu-subheader.spec.ts › member route matrix 860px ───────────────────",
+    "mobile › create-menu-subheader.spec.ts › native with JS › guest and dms-off routes retain the conditional row",
+    "mobile › create-menu-subheader.spec.ts › native with JS › direct New topic returns to General with Messages disabled",
+    "mobile › create-menu-subheader.spec.ts › native without JS › guest and dms-off routes retain the conditional row",
+    "mobile › create-menu-subheader.spec.ts › native without JS › direct New topic returns to General with Messages disabled",
+    "mobile › create-menu-subheader.spec.ts › no JavaScript › member route matrix and native creation preserve leading content and draft errors",
+    "desktop › create-menu-regressions.spec.ts › recipient suggestions remain selectable by pointer",
+    "mobile › create-menu-regressions.spec.ts › shared creation opens a visible modal from every Messages pane through the 900px boundary",
+    "mobile › create-menu-regressions.spec.ts › recipient suggestions remain selectable by pointer",
+    "desktop › shared-subheader-context.spec.ts › page headings and creation remain reachable enhanced",
+    "desktop › shared-subheader-context.spec.ts › page headings and creation remain reachable native",
+    "mobile › shared-subheader-context.spec.ts › page headings and creation remain reachable enhanced",
+    "mobile › shared-subheader-context.spec.ts › page headings and creation remain reachable native",
+    "desktop › shared-subheader-long-contexts.spec.ts › tag and filtered Discussions creation preserve the subject and return URL enhanced",
+    "desktop › shared-subheader-long-contexts.spec.ts › tag and filtered Discussions creation preserve the subject and return URL native",
+    "mobile › shared-subheader-long-contexts.spec.ts › tag and filtered Discussions creation preserve the subject and return URL enhanced",
+    "mobile › shared-subheader-long-contexts.spec.ts › tag and filtered Discussions creation preserve the subject and return URL native",
+    "desktop › tag-first.spec.ts › a topic started from its board can be tagged ────────────",
+    "desktop › tag-first.spec.ts › server draft explicitly clearing tags overrides board URL prefill",
+    "mobile › tag-first.spec.ts › a topic started from its board can be tagged ─────────────",
+    "mobile › tag-first.spec.ts › server draft explicitly clearing tags overrides board URL prefill",
+    "desktop › branding-palettes.spec.ts › classic: extreme and cleared per-mode colours match fresh public pages",
+    "desktop › branding-palettes.spec.ts › package: extreme and cleared per-mode colours match fresh public pages",
+    "mobile › branding-palettes.spec.ts › classic: extreme and cleared per-mode colours match fresh public pages",
+    "mobile › branding-palettes.spec.ts › package: extreme and cleared per-mode colours match fresh public pages",
+    "desktop › branding-public-theme.spec.ts › classic light: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › classic dark: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › retro light: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › retro dark: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › package light: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › package dark: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › no-JavaScript admin save and clear restore the public base palette",
+    "mobile › branding-public-theme.spec.ts › classic light: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › classic dark: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › retro light: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › retro dark: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › package light: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › package dark: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › no-JavaScript admin save and clear restore the public base palette",
+    "desktop › member-navigation.spec.ts › Registration through Sign up › a retry returns the reader to page 2 of the topic",
+    "desktop › member-navigation.spec.ts › Registration through Log in › a retry returns the reader to page 2 of the topic",
+    "desktop › member-navigation.spec.ts › composer Cancel returns to the originating discussion or board and defaults to the directory",
+    "desktop › member-navigation.spec.ts › enhanced composer › composer Cancel keeps the origin after enhanced board changes and validation",
+    "desktop › member-navigation.spec.ts › native composer › composer Cancel keeps the origin after native board changes and validation"
+   ]
+  },
+  "webkit": {
+   "baseline": {
+    "specs": 18,
+    "passed": 160,
+    "failed": 98,
+    "flaky": 0,
+    "skipped": 38,
+    "did_not_run": 0
+   },
+   "candidate": {
+    "specs": 19,
+    "passed": 241,
+    "failed": 91,
+    "flaky": 0,
+    "skipped": 38,
+    "did_not_run": 0
+   },
+   "newFailures": [
+    "desktop › header-phone-rows.spec.ts › a guest's phone bar shows Discussions and Boards on its second row"
+   ],
+   "nowPassingOrRenamed": [
+    "desktop › header-phone-rows.spec.ts › a guest's phone bar keeps one row, the community's name and 44px sign-in targets",
+    "mobile › header-phone-rows.spec.ts › a guest's phone bar keeps one row, the community's name and 44px sign-in targets",
+    "desktop › unified-chrome.spec.ts › a rail row without an avatar keeps a dot with a box",
+    "mobile › create-menu-subheader.spec.ts › keyboard creation, shared menu dismissal and Messages focus/draft recovery",
+    "desktop › branding-palettes.spec.ts › a dark override from the suggestion fixes dark mode without touching light",
+    "desktop › branding-palettes.spec.ts › retro: extreme and cleared per-mode colours match fresh public pages",
+    "mobile › branding-palettes.spec.ts › a dark override from the suggestion fixes dark mode without touching light",
+    "mobile › branding-palettes.spec.ts › retro: extreme and cleared per-mode colours match fresh public pages"
+   ],
+   "carried": [
+    "desktop › chrome-consistency.spec.ts › every member route, the inbox included, shares one centred shell frame",
+    "desktop › chrome-consistency.spec.ts › the inbox reading pane keeps every formatting command reachable inside the shared frame",
+    "mobile › chrome-consistency.spec.ts › long subscription names fit the settings content with JavaScript on",
+    "mobile › chrome-consistency.spec.ts › long subscription names fit the settings content with JavaScript off",
+    "desktop › header-phone-rows.spec.ts › the community's name shortens, and drops whole rather than to a stub",
+    "desktop › header-phone-rows.spec.ts › touch screens above the drawer breakpoint keep the 44px floor",
+    "mobile › header-phone-rows.spec.ts › the phone rows give every control a 44px target, 8px apart, and the routes 13px labels",
+    "mobile › header-phone-rows.spec.ts › the reading and focus order follow the rows ──────",
+    "mobile › header-phone-rows.spec.ts › the community's name shortens, and drops whole rather than to a stub",
+    "desktop › header-regressions.spec.ts › classic desktop scrollbars do not create a third header row at narrow widths",
+    "desktop › header-regressions.spec.ts › Large text and capped unread counts keep every phone route inside the viewport",
+    "mobile › header-regressions.spec.ts › Large text and capped unread counts keep every phone route inside the viewport",
+    "desktop › header-hardening.spec.ts › New topic opens the composer on the board being read",
+    "mobile › header-hardening.spec.ts › a wide operator logo scales down on the first row ─",
+    "desktop › header-polish.spec.ts › a focused control keeps its own corner and wears the gold halo",
+    "desktop › header-polish.spec.ts › shortcut hints appear only where the shortcut works, in the platform's own modifier",
+    "desktop › header-polish.spec.ts › without JavaScript › no shortcut is claimed, because nothing answers it",
+    "desktop › header-polish.spec.ts › the bell is current on the notifications page, as a route is on its own",
+    "mobile › header-polish.spec.ts › a focused control keeps its own corner and wears the gold halo",
+    "mobile › header-polish.spec.ts › on a phone the lockup holds only what it shows ───────",
+    "mobile › header-polish.spec.ts › the bell is current on the notifications page, as a route is on its own",
+    "desktop › header-unread-marks.spec.ts › the Inbox count leads and the other counts share one quiet chip (day)",
+    "desktop › header-unread-marks.spec.ts › the Inbox count leads and the other counts share one quiet chip (twilight)",
+    "desktop › header-unread-marks.spec.ts › the bell keeps its square target when it has nothing to count",
+    "mobile › header-unread-marks.spec.ts › the Inbox count leads and the other counts share one quiet chip (day)",
+    "mobile › header-unread-marks.spec.ts › the Inbox count leads and the other counts share one quiet chip (twilight)",
+    "desktop › unified-chrome.spec.ts › the bar and the rail are the design system's, at its geometry, in both registers",
+    "desktop › unified-chrome.spec.ts › long stored account names fit the bar and keep the account menu reachable › 40-character name at 1100px in light",
+    "desktop › unified-chrome.spec.ts › persistent bell keeps complete primary routes and mobile controls reachable at 320px",
+    "desktop › unified-chrome.spec.ts › narrow primary navigation without JavaScript › all three full primary labels remain native destinations at 320px",
+    "mobile › unified-chrome.spec.ts › the bar and the rail are the design system's, at its geometry, in both registers",
+    "mobile › unified-chrome.spec.ts › long stored account names fit the bar and keep the account menu reachable › 40-character name at 390px in light",
+    "mobile › unified-chrome.spec.ts › persistent bell keeps complete primary routes and mobile controls reachable at 320px",
+    "mobile › unified-chrome.spec.ts › narrow primary navigation without JavaScript › all three full primary labels remain native destinations at 320px",
+    "desktop › inbox-accessibility-hardening.spec.ts › enlarged Inbox text keeps controls and queue content within their panes",
+    "mobile › inbox-accessibility-hardening.spec.ts › enlarged Inbox text keeps controls and queue content within their panes",
+    "desktop › create-menu-subheader.spec.ts › member route matrix 861px ───────────────────",
+    "desktop › create-menu-subheader.spec.ts › member route matrix 1024px ──────────────────",
+    "desktop › create-menu-subheader.spec.ts › member route matrix 1280px ──────────────────",
+    "desktop › create-menu-subheader.spec.ts › member route matrix 1440px ──────────────────",
+    "desktop › create-menu-subheader.spec.ts › native with JS › guest and dms-off routes retain the conditional row",
+    "desktop › create-menu-subheader.spec.ts › native with JS › direct New topic returns to General with Messages disabled",
+    "desktop › create-menu-subheader.spec.ts › native without JS › guest and dms-off routes retain the conditional row",
+    "desktop › create-menu-subheader.spec.ts › native without JS › direct New topic returns to General with Messages disabled",
+    "desktop › create-menu-subheader.spec.ts › no JavaScript › member route matrix and native creation preserve leading content and draft errors",
+    "mobile › create-menu-subheader.spec.ts › member route matrix 320px ───────────────────",
+    "mobile › create-menu-subheader.spec.ts › member route matrix 390px ───────────────────",
+    "mobile › create-menu-subheader.spec.ts › member route matrix 860px ───────────────────",
+    "mobile › create-menu-subheader.spec.ts › native with JS › guest and dms-off routes retain the conditional row",
+    "mobile › create-menu-subheader.spec.ts › native with JS › direct New topic returns to General with Messages disabled",
+    "mobile › create-menu-subheader.spec.ts › native without JS › guest and dms-off routes retain the conditional row",
+    "mobile › create-menu-subheader.spec.ts › native without JS › direct New topic returns to General with Messages disabled",
+    "mobile › create-menu-subheader.spec.ts › no JavaScript › member route matrix and native creation preserve leading content and draft errors",
+    "desktop › create-menu-regressions.spec.ts › shared creation opens a visible modal from every Messages pane through the 900px boundary",
+    "desktop › create-menu-regressions.spec.ts › recipient suggestions remain selectable by pointer",
+    "mobile › create-menu-regressions.spec.ts › shared creation opens a visible modal from every Messages pane through the 900px boundary",
+    "mobile › create-menu-regressions.spec.ts › recipient suggestions remain selectable by pointer",
+    "desktop › shared-subheader-context.spec.ts › page headings and creation remain reachable enhanced",
+    "desktop › shared-subheader-context.spec.ts › page headings and creation remain reachable native",
+    "mobile › shared-subheader-context.spec.ts › page headings and creation remain reachable enhanced",
+    "mobile › shared-subheader-context.spec.ts › page headings and creation remain reachable native",
+    "desktop › shared-subheader-long-contexts.spec.ts › tag and filtered Discussions creation preserve the subject and return URL enhanced",
+    "desktop › shared-subheader-long-contexts.spec.ts › tag and filtered Discussions creation preserve the subject and return URL native",
+    "mobile › shared-subheader-long-contexts.spec.ts › tag and filtered Discussions creation preserve the subject and return URL enhanced",
+    "mobile › shared-subheader-long-contexts.spec.ts › tag and filtered Discussions creation preserve the subject and return URL native",
+    "desktop › tag-first.spec.ts › a topic started from its board can be tagged ────────────",
+    "desktop › tag-first.spec.ts › server draft explicitly clearing tags overrides board URL prefill",
+    "mobile › tag-first.spec.ts › a topic started from its board can be tagged ─────────────",
+    "mobile › tag-first.spec.ts › Native tag submission › retains six selected tags and text on 422",
+    "mobile › tag-first.spec.ts › server draft explicitly clearing tags overrides board URL prefill",
+    "mobile › tag-first.spec.ts › Native member 320 › Large catalogue, tag detail, For You and destination change",
+    "mobile › tag-first.spec.ts › Native member 390 › Large catalogue, tag detail, For You and destination change",
+    "desktop › branding-palettes.spec.ts › classic: extreme and cleared per-mode colours match fresh public pages",
+    "desktop › branding-palettes.spec.ts › package: extreme and cleared per-mode colours match fresh public pages",
+    "mobile › branding-palettes.spec.ts › classic: extreme and cleared per-mode colours match fresh public pages",
+    "mobile › branding-palettes.spec.ts › package: extreme and cleared per-mode colours match fresh public pages",
+    "desktop › branding-public-theme.spec.ts › classic light: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › classic dark: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › retro light: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › retro dark: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › package light: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › package dark: admin save reaches public selections and honours member preference",
+    "desktop › branding-public-theme.spec.ts › no-JavaScript admin save and clear restore the public base palette",
+    "mobile › branding-public-theme.spec.ts › classic light: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › classic dark: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › retro light: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › retro dark: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › package light: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › package dark: admin save reaches public selections and honours member preference",
+    "mobile › branding-public-theme.spec.ts › no-JavaScript admin save and clear restore the public base palette"
+   ]
+  },
+  "newFailureRuling": "The one new title in each engine is header-phone-rows.spec.ts \"a guest’s phone bar shows Discussions and Boards on its second row\", the renamed \"a guest’s phone bar keeps one row…\". On the desktop project it stops at the same stale 62px assertion that failed at baseline under the old name; Task 3 leaves those stale heights unchanged.",
+  "candidateChromiumNote": "The candidate Chromium run of the new spec had one touch-emulation failure in the j/k form-field check (5 serial tests did not run); f3e180f5 fixed the test and the spec then passed 74/74 three times."
+ },
+ "branding": {
+  "spec": "tests/browser/branding-palettes.spec.ts",
+  "chromium": {
+   "passed": 9,
+   "failed": 4
+  },
+  "webkit": {
+   "passed": 9,
+   "failed": 4
+  },
+  "remaining": "classic and package \"extreme and cleared per-mode colours\" fail at the primary button hover against the preview sample (light: 24,64,177 off by 6; 172,144,80 off by 142) in both projects and engines. The corrected spec fails identically on bad83609, so this predates Release A."
+ },
+ "contrast": {
+  "chromium": {
+   "pairs": 112,
+   "lowest": {
+    "unread title": {
+     "minimum": 4.5,
+     "light": 14.1,
+     "explicit dark": 14.03,
+     "system dark": 14.03,
+     "package and branding": 14.1
+    },
+    "read title": {
+     "minimum": 4.5,
+     "light": 14.1,
+     "explicit dark": 14.03,
+     "system dark": 14.03,
+     "package and branding": 14.1
+    },
+    "unread jump": {
+     "minimum": 4.5,
+     "light": 6.7,
+     "explicit dark": 8.14,
+     "system dark": 8.14,
+     "package and branding": 5.98
+    },
+    "new topic chip": {
+     "minimum": 4.5,
+     "light": 8.99,
+     "explicit dark": 9.11,
+     "system dark": 9.11,
+     "package and branding": 4.85
+    },
+    "read filter link": {
+     "minimum": 4.5,
+     "light": 8.99,
+     "explicit dark": 9.11,
+     "system dark": 9.11,
+     "package and branding": 4.85
+    },
+    "unread dot": {
+     "minimum": 3,
+     "light": 6.7,
+     "explicit dark": 8.14,
+     "system dark": 8.14,
+     "package and branding": 6.7
+    },
+    "recovery link": {
+     "minimum": 4.5,
+     "light": 6.7,
+     "explicit dark": 9.84,
+     "system dark": 9.84,
+     "package and branding": 5.98
+    }
+   }
+  },
+  "webkit": {
+   "pairs": 112,
+   "lowest": {
+    "unread title": {
+     "minimum": 4.5,
+     "light": 14.1,
+     "explicit dark": 14.03,
+     "system dark": 14.03,
+     "package and branding": 14.1
+    },
+    "read title": {
+     "minimum": 4.5,
+     "light": 14.1,
+     "explicit dark": 14.03,
+     "system dark": 14.03,
+     "package and branding": 14.1
+    },
+    "unread jump": {
+     "minimum": 4.5,
+     "light": 6.7,
+     "explicit dark": 8.14,
+     "system dark": 8.14,
+     "package and branding": 5.98
+    },
+    "new topic chip": {
+     "minimum": 4.5,
+     "light": 8.99,
+     "explicit dark": 9.11,
+     "system dark": 9.11,
+     "package and branding": 4.85
+    },
+    "read filter link": {
+     "minimum": 4.5,
+     "light": 8.99,
+     "explicit dark": 9.11,
+     "system dark": 9.11,
+     "package and branding": 4.85
+    },
+    "unread dot": {
+     "minimum": 3,
+     "light": 6.7,
+     "explicit dark": 8.14,
+     "system dark": 8.14,
+     "package and branding": 6.7
+    },
+    "recovery link": {
+     "minimum": 4.5,
+     "light": 6.7,
+     "explicit dark": 9.84,
+     "system dark": 9.84,
+     "package and branding": 5.98
+    }
+   }
+  }
+ },
+ "phpunit": {
+  "database": "retroboards_test_r2",
+  "integration": {
+   "tests": 3081,
+   "failures": 6,
+   "skipped": 2
+  },
+  "unit": {
+   "tests": 857,
+   "failures": 13,
+   "warnings": 1
+  },
+  "note": "All 19 failures and the warning fail identically on bad83609 on this machine: AppEmailChangeTest (1), AppRegistryFormErrorsTest (5), CloudRunBrowserCi*/CloudRunDeployment contract tests (10), KeyCheckCommandTest (1), IconsTest (2).",
+  "ranOn": "c39e9f83; after fd1fbd91 (CSS only) ForumRuntimeAssetTest and AppForumRuntimeTest passed 14/14; f3e180f5 changed a browser test only"
+ },
+ "assets": {
+  "composer check:forum": "current",
+  "npm run check:assets": "current",
+  "npm run test:assets": "35/35 on the candidate"
+ }
+}

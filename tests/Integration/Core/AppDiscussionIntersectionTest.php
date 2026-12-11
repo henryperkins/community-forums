@@ -259,7 +259,7 @@ final class AppDiscussionIntersectionTest extends TestCase
         $empty = $this->dom($this->get('/discussions', ['tags' => 'alpha,unused']));
         self::assertCount(0, $empty->query('//*[@data-discussion-id or @data-related-tag] | //*[@class="discussion-related"]'));
         self::assertCount(2, $empty->query('//a[@class="discussion-chip"]'));
-        self::assertStringContainsString('No visible topics', $empty->evaluate('string(//p[@class="empty"])'));
+        self::assertSame('No visible topics use all of these tags yet.', $empty->evaluate('normalize-space(//section[@class="discussion-empty-recovery"]/h2)'));
         $settings->set('features', ['tags' => false]);
         $this->assertStatus(404, $this->get('/discussions', ['tags' => 'alpha,beta']));
         $plain = $this->dom($this->get('/discussions'));

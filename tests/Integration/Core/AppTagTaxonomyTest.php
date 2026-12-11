@@ -313,7 +313,7 @@ final class AppTagTaxonomyTest extends TestCase
         $this->assertRedirect($this->post('/tags/secondary-only/follow'));
         $both = $this->dom($this->get('/discussions'));
         self::assertSame(1, $both->query('//*[contains(@class,"followed-tags")]//a')->length);
-        self::assertSame('/discussions?tag=secondary-only', $both->query('//*[contains(@class,"followed-tags")]//a')->item(0)->getAttribute('href'));
+        self::assertSame('/tags/secondary-only', $both->query('//*[contains(@class,"followed-tags")]//a')->item(0)->getAttribute('href'));
 
         // Primary tag helper omits entire paragraph when engagement and community are both off.
         $settings = new SettingRepository($this->db);
