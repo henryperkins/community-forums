@@ -2,7 +2,11 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
-## [Unreleased] - Subject discovery Release A
+## [Unreleased] - Composer taxonomy Release B
+
+- A new topic starts on a board every member can post in that takes tags, or on the administrator's new **Default topic board**, and a line under the board says who can see it and who can post there. Primary tags come first, with one-tap choices, a live five-tag count and a search that matches older tag names and says when nothing matches. A topic published outside the filter it started from says where it went. Only a topic's author and its board's moderators and administrators can change its tags; staff edits are audited, the five-tag limit applies there too, and a move that hides a topic's tags says so. [Decision](docs/adr/0070-composer-taxonomy-and-tag-governance.md) · [Evidence](docs/evidence/composer-taxonomy-release-b/README.md)
+
+## [2026-12-10] - Subject discovery Release A
 
 - The top bar offers **Discussions** ahead of **Boards** for guests and members, and each route owns its own pages. **Followed tags** in the rail open the subject page. On a phone, signed-in members create from the **+** beside the page title, and the routes keep full labels at or above the text floor, moving to another line when they do not fit. [Decision](docs/adr/0069-subject-discovery-release-a.md#route-ownership) · [Header measurements](docs/evidence/subject-discovery-release-a/README.md)
 - Discussions and subject pages offer an **All** and **Unread** lens to signed-in members. Unread rows show a dot, a bolder title and an **Unread →** link to the first unread post, and a topic never opened shows **New topic**. Rows name their starter, mark private boards, show when a topic opened under Newest, and step with `j` and `k`. [Decision](docs/adr/0069-subject-discovery-release-a.md#the-unread-lens) · [Evidence](docs/evidence/subject-discovery-release-a/README.md)

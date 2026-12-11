@@ -798,8 +798,9 @@ final class PostController extends Controller
     /**
      * With no board requested, start on the configured board when this member
      * can post there; otherwise on the first open board that takes tags, the
-     * first open board, then any postable board. Staff-only rooms such as
-     * Announcements come last, so an administrator is never dropped there.
+     * first open board, then any postable board. The automatic tiers put
+     * staff-only rooms such as Announcements last, so an administrator who has
+     * not chosen a default is never dropped there.
      *
      * @param list<array<string,mixed>> $boards
      * @return array<string,mixed>|null

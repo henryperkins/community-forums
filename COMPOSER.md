@@ -1,6 +1,6 @@
 # RetroBoards — Composer (Unified Input) Design
 
-**Status:** v0.17 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-09
+**Status:** v0.18 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-11
 **Companion to [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md), [ADMIN.md](ADMIN.md), [USER.md](USER.md).** This doc owns **the composer** — the single text-input component used to write content. Same conventions (P0/P1/P2; PHP/MySQL, server-rendered + progressive enhancement).
 
 ## Scope
@@ -52,14 +52,14 @@ Each form mounts the shared composer with a context, a target, a submission acti
 
 | Aspect | New Thread | Reply | Message User (DM) |
 |---|---|---|---|
-| Wrapper adds | Title and destination, with optional tags and identity | Inline reply, Expand and quotes from this thread | Recipient and conversation header |
+| Wrapper adds | Title and destination, with optional tags and identity. A hint under the board states who can see it and who can post there. Tags offer up to eight Primary quick-picks, a removable chip per chosen tag, a live count (`2 of 5 tags selected.`), and a search that matches names, slugs, descriptions and aliases and says when nothing matches | Inline reply, Expand and quotes from this thread | Recipient and conversation header |
 | New composition placeholder | “Open with the strongest version of your question…” | “Reply to this topic…” | “Message @recipient…” |
 | Submit target | `POST /threads` (creates thread; first post = OP) | `POST /t/{id}/reply` | `POST /messages` (new conversation) · `POST /messages/{conversationId}` (reply) |
-| On success | Navigate to the new thread | Full navigation (optimistic insert **deferred** — ADR 0020) | Full navigation (optimistic insert **deferred** — ADR 0020) |
+| On success | Navigate to the new thread. A topic published from a tag filter it does not match says which board it went to | Full navigation (optimistic insert **deferred** — ADR 0020) | Full navigation (optimistic insert **deferred** — ADR 0020) |
 | Who can use it | Members (board `post_min_role`); guests see join-bar | Members who can reply. Guests see “Log in to reply” after the posts on writable topics | Members; gated by recipient's "Allow DMs" + block list (USER.md §4.7) |
 | Context-scoped limits | Title required; board-level image/limit settings | Locked thread disables it | DM length cap; no thread-only affordances |
 
-Board actions, including the mobile action and the legacy `#new-topic` target, link to the dedicated topic page. The board entry fixes its destination and carries the return path through sign-in and validation. The global page supports board selection and slug preselection. Its rail and **Update board** submit the existing fields on a native board change. A cross-board draft offers resume, return and revision-matched discard. A draft without a destination needs a board choice.
+Board actions, including the mobile action and the legacy `#new-topic` target, link to the dedicated topic page. The board entry fixes its destination and carries the return path through sign-in and validation. The global page supports board selection and slug preselection. With no board chosen, it starts on the administrator's **Default topic board** when the member can post there, then on the first open board that takes tags, the first open board, and finally any board the member can post in (ADR 0070). Changing the board keeps the address's tag prefill. Its rail and **Update board** submit the existing fields on a native board change. A cross-board draft offers resume, return and revision-matched discard. A draft without a destination needs a board choice.
 
 A topic and its Inbox preview each mount a reply with the thread action. **Expand** and **Back to topic** change the presentation of the same editor. Quote inserts the selected passage or bounded excerpt using the post’s displayed author and permalink. **Minimize reply** folds the inline writer. Ordinary owner edits remain at their post.
 
@@ -314,6 +314,7 @@ Safety notes: the rich surface **never** stores HTML — Markdown only, rendered
 - On a full topic the one-line reply dock opens on input. **Expand** opens the same draft in a dedicated writer. Desktop shows excerpts from the discussion beside it. Phones place topic context and posting identity above the body, and keep **Reply** above the keyboard. **Back** returns to the inline reply with its contents intact. At widths up to 360 CSS pixels an attributed opening quote can fold, and Source and Discard move into Format. Minimize preserves text and identity.
 - On phones **Insert** exposes the image action and its per-image limit. Selected files, upload errors, validation errors, and draft recovery can expand the form. In viewports 480 CSS px high or shorter, and on phones with scripting off, the reply form stays in document flow.
 - A new topic on mobile opens a dedicated page with **Create topic** in the header. The destination disclosure contains board and tag details. On desktop these appear beside the title and body.
+  - At 860 px and narrower the disclosure starts closed, because it floats over the title and body when open. It opens on load only for an error, a missing board, or a tag prefill the board can take. Wider than 860 px it is an open sidebar. Without JavaScript it opens in general mode, on a fixed board that takes tags, and on an error (ADR 0070).
 - Discussion writers put formatting under **Format** and links, references, emoji and uploads under **Insert**. On phones, tool buttons have at least 44 px tap targets. When a member pins the full formatting row, it scrolls horizontally within the editor.
 - **Send vs Enter on mobile:** soft-keyboard `Enter` inserts a newline; sending is the explicit button (override of the desktop Enter-to-send default).
 - **Attachments:** camera / photo-library picker; clipboard image paste supported.
@@ -424,6 +425,7 @@ This surface specification has no separate decision backlog.
 
 | Version | Date | Notes |
 |---|---|---|
+| v0.18 | 2026-12-11 | Release B (ADR 0070): the four-tier default board and the admin **Default topic board** setting, the board hint, the tag prefill kept across a board change, Primary-first tags with **More tags** without JavaScript, the enhanced picker (quick-picks, live five-tag count, alias matching, a truthful no-match line), the placement notice, and when the phone destination disclosure opens. [Evidence](docs/evidence/composer-taxonomy-release-b/README.md). |
 | v0.17 | 2026-12-09 | Dedicated topic entry, inline reply and Expand, confirmed draft status, ordinary edit comparison and discussion submission receipts. |
 | v0.16 | 2026-12-07 | §13: the phone emoji sheet rests on the software keyboard that its search field raises (`--keyboard-inset`) and fits the space still visible (`--visual-viewport-height`). It had stayed fixed to the layout viewport's bottom, behind the keyboard, and ran past the visible area. While open, the sheet is a manual popover in the top layer: the New Topic modal's transform had made the modal its containing block, and the reply dock's stacking context had left the sticky top bar over its header and search. Without the Popover API it stays in its mount. [Evidence](docs/evidence/phone-emoji-sheet-2026-12-07/README.md). |
 | v0.15 | 2026-11-07 | The Inbox reading pane's reply box is the shared resting dock: one line with a 44px Reply until someone answers, opened by focus or a draft, and folded again by Minimize at 860px and below, which had changed nothing there. Beside the 410px queue the pane is now about 600px with the board rail open, so its reply box shows the whole formatting row; the 30rem pane rule (v0.14) still applies to any narrower pane. The Emoji trigger draws a stroked glyph instead of printing a colour emoji into the chrome (PRODUCT.md, Emoji). ADR 0029 follow-up (2026-11-07, critique). |

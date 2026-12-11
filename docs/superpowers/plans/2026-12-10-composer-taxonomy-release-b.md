@@ -14,6 +14,7 @@
 
 ## Global Constraints
 
+- Browser qualification is one Chromium run of `tests/browser/composer-taxonomy-release-b.spec.ts`. WebKit, a second engine, and the Task 1 baseline list are not release holds. Do not run them to finish this plan. Owner instruction, 2026-12-11: that matrix is slow and it does not help. ADR 0051 already treats a broad browser matrix as optional.
 - Zero migrations. One new optional `settings` key: `default_compose_board_id`. Do not change `CapabilityRules`, `EnforcedCapabilities`, `ResolverParityService`, `SubmissionFingerprint`, the draft storage format or `PostingService::createThread()`.
 - Every flow works without JavaScript. Scripts only enhance server-rendered forms and links.
 - Strict CSP: no inline `<script>`, `<style>` or `style=` attribute.
@@ -41,7 +42,7 @@
   - `Topic published in #{BoardName}. It does not match your previous tag filter.`
   - Topic Tools: `Choose up to five tags.`, `Remove one tag to save tags.`, `Remove {N} tags to save tags.` and `Only the topic author or a moderator can edit tags on this topic.`
   - `Thread moved. Tags are hidden on #{BoardName} because tagging is disabled there.`
-- Browser evidence runs in Chromium and WebKit (`E2E_LAYOUT_BROWSER=webkit`) at 320 × 844, 390 × 844 (also with Large text and dark mode), 1280 × 800 and 1440 × 900, with JavaScript on and off. Large text means `data-font-size="large"`.
+- The focused Chromium spec covers 320 × 844, 390 × 844 (also with Large text and dark mode), 1280 × 800 and 1440 × 900, with JavaScript on and off. Large text means `data-font-size="large"`. Do not add WebKit to that run.
 
 ## Decisions this plan adds to the spec
 
@@ -117,11 +118,10 @@ export DB_DATABASE=retroboards_e2e_browser_release_b E2E_PORT=8016 \
   PACKAGES_STORAGE_PATH="$PWD/storage/packages-e2e-release-b" \
   PHP_INI_SCAN_DIR="$(cygpath -w "$PWD/storage/cache")"
 bash tests/browser/prepare.sh   # reset and seed; repeat before each group of specs
-(cd tests/browser && npx playwright test composer-taxonomy-release-b.spec.ts)                            # Chromium, desktop and mobile projects
-(cd tests/browser && E2E_LAYOUT_BROWSER=webkit npx playwright test composer-taxonomy-release-b.spec.ts)
+(cd tests/browser && npx playwright test composer-taxonomy-release-b.spec.ts)                            # Chromium, desktop and mobile projects. This is the browser hold.
 ```
 
-Delete `storage/ratelimit-e2e-release-b` before each group of specs. Pages load the built manifest, so run `composer build:forum && npm run build` after every CSS, `app.js` or `composer.js` change and before the next browser run.
+Do not run WebKit, and do not rerun the Task 1 baseline list, to qualify the release. That matrix is not a hold (ADR 0051; owner instruction 2026-12-11). It is slow and it does not help. Delete `storage/ratelimit-e2e-release-b` before a focused run. Pages load the built manifest, so run `composer build:forum && npm run build` after a CSS, `app.js` or `composer.js` change and before the next focused run.
 
 ---
 
@@ -153,12 +153,12 @@ mkdir -p storage/cache/release-b
 ```
 
 5. Confirm that the live asset release is pinned before anything is rebuilt. With GET requests only, list the `/assets/dist/*` URLs on `https://forum.candidary.online/` and in its preload header, and check that each appears in `config/assets.json` under `files`. If any is missing, stop and report it.
-6. Prepare the private stack and run these specs in Chromium and then in WebKit. Save each list-reporter output as `storage/cache/release-b/baseline-<engine>.txt`:
+6. Baselines were recorded once, before implementation, as `storage/cache/release-b/baseline-<engine>.txt`. Do not record them again:
    - Composer: `tag-first.spec.ts`, `tag-taxonomy.spec.ts`, `compose-destination.spec.ts`, `composer-shell.spec.ts`, `composer-phase3-journeys.spec.ts`, `composer-phase3-drafts.spec.ts`, `draft-recovery.spec.ts`, `member-surfaces.spec.ts`
    - Topics: `thread-view-study.spec.ts`, `thread-view-remediation.spec.ts`, `mobile-board-topic.spec.ts`
    - Admin and accessibility: `admin-remediation.spec.ts`, `a11y.spec.ts`
 
-   Expect `tag-first.spec.ts` "a topic started from its board can be tagged" to fail on the desktop project: the click on **Topic details** closes the sidebar that `14910505` opens. Task 6 fixes it. Every failure in this baseline predates Release B; a new failure later blocks the release.
+   Expect `tag-first.spec.ts` "a topic started from its board can be tagged" to fail on the desktop project: the click on **Topic details** closes the sidebar that `14910505` opens. Task 6 fixes it. Every failure in this baseline predates Release B. Do not rerun this list to qualify the release. Task 12 is the browser hold.
 
 - [ ] **Step 2: Write the failing tests**
 
@@ -515,7 +515,7 @@ In `AuditEntryPresenterTest`, add:
   - The selected value is `$old['default_compose_board_id']` when present, otherwise `default_compose_board_id`, compared as strings. When nothing matches, **Automatic** is selected.
   - Add `'default_compose_board_id' => 'Default topic board'` to `AuditEntryPresenter::FIELDS`.
 - [ ] **Step 5: Run** both files and `AppPublicHomeTest.php`. Then change the four counts in `AppAdminDashboardRemediationTest` from 3 to 4, run that file, and expect PASS.
-- [ ] **Step 6: Update the browser counts.** In `admin-remediation.spec.ts`, change the counts of `.settings-general-grid > .settings-general-card`, `.settings-field-label` and `.settings-actions` from 3 to 4. Build, then run that test in both engines. Expected: PASS.
+- [ ] **Step 6: Update the browser counts.** In `admin-remediation.spec.ts`, change the counts of `.settings-general-grid > .settings-general-card`, `.settings-field-label` and `.settings-actions` from 3 to 4. Build, then run that test in Chromium only. Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
@@ -714,7 +714,7 @@ test.describe('without JavaScript', () => {
 });
 ```
 
-- [ ] **Step 7: Run** the new spec in both engines, after `composer build:forum && npm run build`. Expected: PASS.
+- [ ] **Step 7: Run** the new spec in Chromium only, after `composer build:forum && npm run build`. Expected: PASS.
 - [ ] **Step 8: Commit**
 
 ```bash
@@ -819,7 +819,7 @@ git commit -m "Say who can post on the chosen board and keep the tag prefill"
   - In the new spec, without JavaScript, at 320 and 390 px:
     - On `/compose?board=${data.boards.open.slug}`, the Primary group is visible, **More tags (N)** is closed, and its summary is at least 44 px tall. Nothing overflows. Capture `tags-native-{width}`.
     - With `&tag=${data.facets[0].slug}`, **More tags** starts open.
-- [ ] **Step 6: Run** the new spec and `tag-first.spec.ts` in both engines, after the builds. Expected: PASS, apart from failures already in the baseline.
+- [ ] **Step 6: Run** the new spec and `tag-first.spec.ts` in Chromium only, after the builds. Expected: PASS, apart from failures already in the baseline.
 - [ ] **Step 7: Commit**
 
 ```bash
@@ -881,7 +881,7 @@ git commit -m "List Primary tags first and fold Secondary tags behind More tags"
   - Without JavaScript at 1440 × 900, on `/compose?board=${data.boards.quiet.slug}&origin=board`: the section is closed, and `.compose-details-dest` and the summary's `.icon` are visible. Capture `details-closed-1440`.
   - With JavaScript at 390 × 844, sign in and open `/compose?board=${data.boards.open.slug}`. Check six of the native boxes with `form.evaluate()`, because Task 7's picker stops at five. Fill the title and `form.getByRole('textbox', { name: 'Topic body' })`, which works in both composer modes, and select **Create topic**. The 422 page loads with `[data-compose-details]` open and `#err-tag_ids` visible.
   - `composer-phase3-journeys.spec.ts` "the dedicated topic writer keeps one publish action…" still sees the section open at 1280 px and closed at 390 px.
-- [ ] **Step 5: Run** the PHP file, then the new spec, `tag-first.spec.ts` and `composer-phase3-journeys.spec.ts` in both engines, after the builds. Expected: PASS, apart from failures already in the baseline. The board-topic test now passes on the desktop project too.
+- [ ] **Step 5: Run** the PHP file, then the new spec, `tag-first.spec.ts` and `composer-phase3-journeys.spec.ts` in Chromium only, after the builds. Expected: PASS, apart from failures already in the baseline. The board-topic test now passes on the desktop project too.
 - [ ] **Step 6: Commit**
 
 ```bash
@@ -1048,7 +1048,7 @@ Discard the member's server and local drafts before each test, as `tag-first.spe
   - `.composer-tag-limit` and `.composer-tag-empty`: no margin, at `max(var(--text-floor), .82rem)` in `--text-muted`. Add `.composer-tag-empty[hidden] { display: none; }`.
   - Dots inside quick-picks, options and chips: `flex: none`.
   - Forced colours: a pressed quick-pick has a `Highlight` border, and a disabled one uses `GrayText`.
-- [ ] **Step 5: Run** the new spec, `tag-first.spec.ts`, `composer-phase3-drafts.spec.ts` and `draft-recovery.spec.ts` in both engines, after the builds. Expected: PASS, apart from failures already in the baseline. `tag-first.spec.ts`'s six-chip recovery, keyboard selection with Large text and draft tests, and `composer-phase3-drafts.spec.ts`'s cross-board draft gate, pin the PR #107–#109 behaviour.
+- [ ] **Step 5: Run** the new spec, `tag-first.spec.ts`, `composer-phase3-drafts.spec.ts` and `draft-recovery.spec.ts` in Chromium only, after the builds. Expected: PASS, apart from failures already in the baseline. `tag-first.spec.ts`'s six-chip recovery, keyboard selection with Large text and draft tests, and `composer-phase3-drafts.spec.ts`'s cross-board draft gate, pin the PR #107–#109 behaviour.
 - [ ] **Step 6: Commit**
 
 ```bash
@@ -1548,7 +1548,7 @@ git commit -m "Limit topic tag edits to the author and the board's moderators"
   - Open the tags section, check four more tags (six in all) and save.
   - The response is 422. Topic Tools is visible, the tags section is open, `#err-thread-tags-{id}` reads `Remove one tag to save tags.`, and six boxes are checked. With JavaScript, the error has focus.
   - Capture `topic-tools-422-{width}-{js|nojs}`.
-- [ ] **Step 6: Run** the browser check, `thread-view-study.spec.ts` and `mobile-board-topic.spec.ts` in both engines, after the builds. Expected: PASS, apart from failures already in the baseline.
+- [ ] **Step 6: Run** the browser check, `thread-view-study.spec.ts` and `mobile-board-topic.spec.ts` in Chromium only, after the builds. Expected: PASS, apart from failures already in the baseline.
 - [ ] **Step 7: Commit**
 
 ```bash
@@ -1642,7 +1642,9 @@ git commit -m "Warn moderators when a move hides a topic's tags"
 
 ---
 
-## Task 12: Browser evidence in both engines
+## Task 12: Focused browser evidence
+
+The two-engine baseline matrix is not a release hold. Owner instruction, 2026-12-11: it is slow and it does not help. Qualify with one Chromium run of the new spec. ADR 0051 already says a broad browser matrix is optional regression coverage, never an automatic merge hold.
 
 **Files:**
 - Modify: `tests/browser/composer-taxonomy-release-b.spec.ts`
@@ -1668,10 +1670,10 @@ git commit -m "Warn moderators when a move hides a topic's tags"
    - On the `tools` topic, save six tags in Topic Tools and measure the error on the 422 page.
 
    Measure in light, explicit dark, system dark (a `colorScheme: 'dark'` context), and with an active package and operator branding, as the Release A spec does. Every pair meets its minimum, and every name in the table is measured in every appearance. Write all pairs to `docs/evidence/composer-taxonomy-release-b/contrast-${ENGINE}.json`, as Release A does. Only when `ENGINE === 'chromium'`, because Playwright emulates forced colours only there: with `forcedColors: 'active'`, a pressed quick-pick keeps a visible border and every Primary dot stays visible.
-- [ ] **Step 2: Run the candidate's browser evidence.** In Chromium and then in WebKit, run the whole new spec, every spec changed in Tasks 3–7 and 10, and the Task 1 baseline list. Start each group from a fresh `prepare.sh` and a cleared rate-limit store. Save the outputs as `storage/cache/release-b/candidate-<engine>.txt`, and compare them with the baselines. A new failure blocks the release until it is fixed.
+- [ ] **Step 2: Run the focused spec once.** Run `composer-taxonomy-release-b.spec.ts` in Chromium only, desktop and mobile projects, from a fresh `prepare.sh`. That run is the browser evidence. Do not run WebKit. Do not rerun the Task 1 baseline list, or the specs from Tasks 3–7 and 10, as a release condition. A failure in the focused spec blocks the release. A failure already known from an earlier run does not, and it is not a reason to expand the run.
 - [ ] **Step 3: Write the evidence.** `README.md` records:
-  - the commit and the two engines;
-  - each run's pass and fail counts against the baseline, including the `tag-first` board-topic test that now passes on desktop;
+  - the commit and the Chromium run;
+  - the focused spec's pass count. Do not record a two-engine baseline comparison as a release condition. Note that the `tag-first` board-topic test passed on desktop when it was run during implementation;
   - the captures by task: `board-hint`, `tags-native-{320,390}`, `details-closed-1440`, `picker-dark-large`, `topic-tools-422-*`;
   - the contrast tables;
   - the outstanding device observations, in ADR 0068's ledger format: the iOS Safari and Android Chrome virtual keyboard over the picker and the phone `#Board ▾` disclosure, and NVDA and VoiceOver reading the count line, the no-match line and the pressed quick-picks.
@@ -1714,7 +1716,7 @@ git commit -m "Record Release B browser evidence"
   1. Repeat Task 1's live asset check, with GET requests only.
   2. `composer build:forum && composer check:forum`, then `npm run build && npm run check:assets && npm run test:assets`. `git status --short` must show no generated-asset drift.
   3. `vendor/bin/phpunit tests/Integration/` and then `vendor/bin/phpunit tests/Unit/`, against `retroboards_test_r3`. Both exit 0. Record the totals in the receipt.
-  4. Confirm that Task 12's browser runs were made on this same commit. If anything has changed since, rerun the affected specs in both engines.
+  4. Confirm the focused Chromium spec in Task 12 ran after the last composer UI or asset change. If those inputs changed, rerun that spec only. Do not start a second engine or the baseline list.
 - [ ] **Step 4: Review the branch.** Read `git diff <base>...HEAD` file by file, where `<base>` is Task 1's recorded base, and confirm that it contains no unrelated change. Then request a whole-branch review with superpowers:requesting-code-review, and resolve its findings.
 - [ ] **Step 5: Commit**
 

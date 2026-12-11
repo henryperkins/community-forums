@@ -314,6 +314,20 @@ filter. It also offers **Clear all filters**, **Start a topic with these
 tags**, and, when search is on and a tag name gives a word of three or more
 letters, a search for those words.
 
+**Tagging a topic (ADR 0070).** In the composer, a line under the board says
+who can see it and who can post there. Primary tags come first: up to eight
+appear as one-tap buttons, each chosen tag shows as a removable chip, and a
+live count reads, for example, **2 of 5 tags selected.** A topic takes at most
+five tags. **Search tags** also matches a tag's older names and says when no
+existing tag matches; tags are curated by staff. Without JavaScript, Secondary
+tags sit behind **More tags**. A topic started from a tag filter that it does
+not match says which board it went to.
+
+A topic's author can change its tags from **Topic tools**, and so can the
+board's moderators and administrators. Other members cannot. The same
+five-tag limit applies, and a save with too many tags keeps every choice on
+screen with a note saying how many to remove.
+
 **On a board page**, the member also controls their own read state directly:
 
 - The **gutter marker** on each row toggles that topic between read and unread
