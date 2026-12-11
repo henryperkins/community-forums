@@ -65,6 +65,23 @@ final class SettingRepository
         return $this->get('public_home') === 'discussions' ? 'discussions' : 'boards';
     }
 
+    /**
+     * The board a new topic starts in when the member has not chosen one.
+     * Only a positive integer, or a digit string without a leading zero,
+     * names a board; anything else means Automatic.
+     */
+    public function defaultComposeBoardId(): ?int
+    {
+        $value = $this->get('default_compose_board_id');
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (is_string($value) && preg_match('/^[1-9][0-9]{0,18}$/D', $value) === 1) {
+            return (int) $value;
+        }
+        return null;
+    }
+
     public function set(string $key, mixed $value): void
     {
         $json = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

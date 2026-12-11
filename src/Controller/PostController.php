@@ -18,6 +18,7 @@ use App\Repository\BoardRepository;
 use App\Repository\IdempotencyRepository;
 use App\Repository\PostRepository;
 use App\Repository\ServerDraftRepository;
+use App\Repository\SettingRepository;
 use App\Repository\ThreadRepository;
 use App\Security\AuthorityGate;
 use App\Security\BoardPolicy;
@@ -470,7 +471,12 @@ final class PostController extends Controller
                 $fixedBoard = true;
             }
         } else {
-            $selected = $this->resolveComposeBoard($boards, $requested, $preferSlug);
+            $selected = $this->resolveComposeBoard(
+                $boards,
+                $requested,
+                $preferSlug,
+                $this->container->get(SettingRepository::class)->defaultComposeBoardId(),
+            );
         }
 
         if ($resuming && !$missingDestination
@@ -701,7 +707,7 @@ final class PostController extends Controller
     }
 
     /** @param list<array<string,mixed>> $boards @return array<string,mixed>|null */
-    private function resolveComposeBoard(array $boards, mixed $requested, bool $preferSlug): ?array
+    private function resolveComposeBoard(array $boards, mixed $requested, bool $preferSlug, ?int $defaultBoardId = null): ?array
     {
         $requestedString = is_string($requested) || is_int($requested) ? trim((string) $requested) : '';
         $slugMatch = null;
@@ -734,9 +740,31 @@ final class PostController extends Controller
                 }
             }
         }
-        foreach ($boards as $board) {
-            if (!empty($board['can_post'])) {
-                return $board;
+        return $this->defaultComposeBoard($boards, $defaultBoardId);
+    }
+
+    /**
+     * With no board requested, start on the configured board when this member
+     * can post there; otherwise on the first open board that takes tags, the
+     * first open board, then any postable board. Staff-only rooms such as
+     * Announcements come last, so an administrator is never dropped there.
+     *
+     * @param list<array<string,mixed>> $boards
+     * @return array<string,mixed>|null
+     */
+    private function defaultComposeBoard(array $boards, ?int $configured): ?array
+    {
+        $tiers = [
+            static fn (array $b): bool => $configured !== null && (int) $b['id'] === $configured,
+            static fn (array $b): bool => (string) ($b['post_min_role'] ?? 'user') === 'user' && !empty($b['tags_enabled']),
+            static fn (array $b): bool => (string) ($b['post_min_role'] ?? 'user') === 'user',
+            static fn (array $b): bool => true,
+        ];
+        foreach ($tiers as $matches) {
+            foreach ($boards as $board) {
+                if (!empty($board['can_post']) && $matches($board)) {
+                    return $board;
+                }
             }
         }
         return null;
