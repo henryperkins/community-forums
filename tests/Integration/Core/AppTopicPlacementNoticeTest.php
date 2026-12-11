@@ -68,6 +68,51 @@ final class AppTopicPlacementNoticeTest extends TestCase
         }
     }
 
+    public function test_over_budget_returns_skip_all_placement_lookups_on_replay(): void
+    {
+        $admin = $this->makeAdmin();
+        $board = $this->makeBoard($this->makeCategory());
+        $repo = new TagRepository($this->db);
+        $alpha = $repo->create('alpha', 'Alpha', null, (int) $admin['id']);
+        $repo->insertAlias($alpha, 'old-alpha');
+        foreach (['one', 'two', 'three', 'four'] as $slug) {
+            $repo->create($slug, ucfirst($slug), null, (int) $admin['id']);
+        }
+        $this->actingAs($admin);
+        $input = [
+            'board_id' => (int) $board['id'], 'title' => 'Placement budget', 'body' => 'Body for placement budget',
+            'idempotency_key' => 'placement-budget',
+        ];
+        $created = $this->post('/threads', $input);
+        $this->assertRedirectContains($created, '/t/');
+        $topic = (string) parse_url((string) $created->getHeader('location'), PHP_URL_PATH);
+
+        // Compare like-for-like replays so the cost of creating a topic is excluded.
+        $replay = function (string $return, bool $notice = false) use ($input, $topic): int {
+            $before = $this->db->metrics()['queries'];
+            $response = $this->post('/threads', $input + ['return' => $return]);
+            $queries = $this->db->metrics()['queries'] - $before;
+            $this->assertRedirectContains($response, $topic);
+            $page = $this->get($topic);
+            if ($notice) {
+                $this->assertSeeText($page, self::NOTICE);
+            } else {
+                $this->assertDontSeeText($page, self::NOTICE);
+            }
+            return $queries;
+        };
+        $baseline = $replay('/discussions');
+        $atLimit = str_pad('/tags/one?tags=two,three,four&tag=old-alpha&sort=', 2048, 'x');
+        foreach ([
+            '/discussions?tags=a,b,c,d,e,f',
+            '/tags/a?tags=b,c,d&tag=e%2Cf',
+            $atLimit . 'x',
+        ] as $return) {
+            self::assertSame($baseline, $replay($return));
+        }
+        self::assertGreaterThan($baseline, $replay($atLimit, true));
+    }
+
     public function test_an_untagged_board_and_a_replayed_submission_get_the_same_notice(): void
     {
         $admin = $this->makeAdmin();

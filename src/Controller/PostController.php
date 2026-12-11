@@ -41,6 +41,8 @@ use App\Support\TagFilter;
  */
 final class PostController extends Controller
 {
+    private const MAX_PLACEMENT_RETURN_BYTES = 2048;
+
     public function compose(Request $request): Response
     {
         if ($this->currentUser() === null) {
@@ -168,8 +170,7 @@ final class PostController extends Controller
     /**
      * When the author started from a tag filter (a Discussions or tag-page
      * return) and the new topic does not carry every filtered tag, say where
-     * it went. The return comes from the request, so a crafted one (an array
-     * parameter, more than five tags, unknown slugs) only ever skips the notice.
+     * it went. An oversized filter skips only this optional notice.
      *
      * @param array<string,mixed> $board
      */
@@ -179,7 +180,7 @@ final class PostController extends Controller
             return null;
         }
         $return = $this->discussionReturn($request);
-        if ($return === '') {
+        if ($return === '' || strlen($return) > self::MAX_PLACEMENT_RETURN_BYTES) {
             return null;
         }
         $query = [];
@@ -188,6 +189,12 @@ final class PostController extends Controller
         $tags = is_string($query['tags'] ?? null) ? $query['tags'] : '';
         if (preg_match('~^/tags/([a-z0-9-]+)$~D', (string) parse_url($return, PHP_URL_PATH), $path) === 1) {
             $tags = $tags === '' ? $path[1] : $path[1] . ',' . $tags;
+        }
+        // The board is locked here. Count inputs before looking up aliases
+        // or missing slugs, which do not count towards the resolved tag limit.
+        $candidates = array_filter(explode(',', $tags . ',' . $tag), 'strlen');
+        if (count($candidates) > TagFilter::MAX_TAGS) {
+            return null;
         }
         $repo = $this->container->get(TagRepository::class);
         try {
