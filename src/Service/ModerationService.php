@@ -339,7 +339,7 @@ final class ModerationService
             $this->readService->assertReadableRows($mod, $thread, $source);
             $this->assertCanModerate($mod, $srcBoardId, Cap::THREAD_MOVE);
             if ($srcBoardId === $destBoardId) {
-                return ['thread' => $thread, 'moved' => false];
+                return ['thread' => $thread, 'moved' => false, 'tags_hidden' => false, 'dest_board_name' => ''];
             }
             $dest = $lockedBoards[$destBoardId] ?? null;
             if ($dest === null) {
@@ -374,6 +374,13 @@ final class ModerationService
             }
             $this->boards->recomputeLastPost($srcBoardId);
             $this->boards->recomputeLastPost($destBoardId);
+            // A board without tags hides the topic's tags. Only a tag readers
+            // could see counts: a disabled or hidden tag was never shown.
+            $tagsHidden = (int) ($dest['tags_enabled'] ?? 1) === 0 && $this->db->fetchValue(
+                "SELECT 1 FROM thread_tags tt JOIN tags tg ON tg.id = tt.tag_id AND tg.is_enabled = 1 AND tg.visibility = 'public'
+                 WHERE tt.thread_id = ? LIMIT 1",
+                [$threadId],
+            ) !== false;
             $this->log->log([
                 'actor_id' => $mod->id(),
                 'action' => 'move_thread',
@@ -386,7 +393,7 @@ final class ModerationService
                 $threadId,
                 ThreadIntelligenceQueue::TRIGGER_THREAD_MOVED,
             );
-            return ['thread' => $thread, 'moved' => true];
+            return ['thread' => $thread, 'moved' => true, 'tags_hidden' => $tagsHidden, 'dest_board_name' => (string) $dest['name']];
         });
     }
 

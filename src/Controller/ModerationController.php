@@ -60,7 +60,11 @@ final class ModerationController extends Controller
             ]);
         }
 
-        return $this->redirectWithFlash($this->threadUrl($result['thread']), $result['moved'] ? 'Thread moved.' : 'Thread already in that board.');
+        $message = $result['moved'] ? 'Thread moved.' : 'Thread already in that board.';
+        if ($result['moved'] && $result['tags_hidden'] && $this->container->get(FeatureFlags::class)->enabled('tags')) {
+            $message = 'Thread moved. Tags are hidden on #' . $result['dest_board_name'] . ' because tagging is disabled there.';
+        }
+        return $this->redirectWithFlash($this->threadUrl($result['thread']), $message);
     }
 
     /** @param array<string,string> $params */
