@@ -238,6 +238,8 @@ test.describe('enhanced picker', () => {
     await expect(second).toBeEnabled();
 
     // The landed menu code and the picker run on the same new-topic form.
+    await search.press('Escape');
+    await expect(form.getByRole('listbox')).toBeHidden();
     for (const [menuName, item] of [['Format', /^Bold/], ['Insert', /^Link/]] as const) {
       const toggle = form.getByRole('button', { name: menuName, exact: true });
       const menu = form.getByRole('group', { name: menuName, exact: true });
