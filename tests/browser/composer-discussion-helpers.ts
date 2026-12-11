@@ -30,17 +30,29 @@ export async function chooseInsert(form: Locator, tool: string) {
   await form.locator('[data-composer-tool="' + tool + '"]').click();
 }
 
-export async function emulateSoftwareKeyboard(page: Page, keyboardHeight: number): Promise<void> {
-  await page.addInitScript((height: number) => {
+export async function emulateSoftwareKeyboard(page: Page, keyboardHeight: number, offsetTop = 0): Promise<void> {
+  await page.addInitScript((options: { height: number; offsetTop: number }) => {
     const layoutHeight = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!;
+    const layoutOffset = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'offsetTop')?.get;
     let raised = false;
     Object.defineProperty(VisualViewport.prototype, 'height', {
       configurable: true,
       get(this: VisualViewport) {
         const full = layoutHeight.call(this) as number;
-        return raised ? Math.max(0, full - height) : full;
+        return raised ? Math.max(0, full - options.height) : full;
       },
     });
+    // Safari can scroll the visual viewport while the layout viewport, and
+    // position:fixed, stay put. The offset is layout-viewport coordinates.
+    if (layoutOffset && options.offsetTop) {
+      Object.defineProperty(VisualViewport.prototype, 'offsetTop', {
+        configurable: true,
+        get(this: VisualViewport) {
+          const base = layoutOffset.call(this) as number;
+          return raised ? base + options.offsetTop : base;
+        },
+      });
+    }
     const takesText = (node: Element | null): boolean => !!node && (
       node.matches('textarea, input:not([type="button"], [type="checkbox"], [type="radio"], [type="submit"], [type="hidden"])')
       || (node as HTMLElement).isContentEditable
@@ -54,5 +66,5 @@ export async function emulateSoftwareKeyboard(page: Page, keyboardHeight: number
     // A focus move settles before the keyboard reacts to it.
     document.addEventListener('focusin', () => window.setTimeout(sync, 0), true);
     document.addEventListener('focusout', () => window.setTimeout(sync, 0), true);
-  }, keyboardHeight);
+  }, { height: keyboardHeight, offsetTop });
 }

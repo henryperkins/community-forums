@@ -451,7 +451,27 @@ every item has its icon and a one-line label, in 44px rows on phones and 32px
 rows on desktop. Source and Discard are full rows in the rows' 16px type, with
 labels on the same edge as Bold's. At 320×568, Format still scrolls: its 14
 rows need 412px, and the room above its button is 295px, more than the room
-below.
+below. That capture predates the row window below.
+
+## Follow-up
+
+A task line is not a bullet. In the plain-text editor, `- [ ] `, `- [x] ` and
+`- [X] ` mark **Task list** only; a plain `- ` marks **Bullet list** only. An
+indented marker stays inactive. The rich editor uses the same split: the list
+item at the caret, not an outer task that contains a nested bullet.
+
+Eight 44px rows cannot fit the 295px above the toggle at 320×568 without
+covering the button or shrinking the touch target. When the menu must scroll,
+`place()` shortens the window to the last whole row, so the visible label is
+not cut in half. The phone fit test still expects no scroll at 390×844.
+
+The keyboard double can now set `visualViewport.offsetTop`. The menu stays on
+its toggle inside that viewport, one `--space-1` above the button. Fixed
+positioning remains layout-viewport relative, which is the model `place()` and
+the writing stage already use. Real iPhone Safari is still untested.
+
+Focused Playwright checks passed: task versus bullet in both editors, the
+offset viewport, and the phone menu cases including 320×568 and 390×844.
 
 ## Merged with Release A
 
@@ -561,7 +581,8 @@ covers the top bar, so Release A's header does not reach the menus.
 
 - **Other engines and real devices.** Only Chromium was available. Safari on
   iPhone, where the report came from, other WebKit browsers and Firefox were
-  not tested. The keyboard is a test double.
+  not tested. The keyboard double can set `visualViewport.offsetTop`, but it
+  is still not a device.
 - **The 320×568 dock.** At 320×568, a tap at the centre of the folded reply
   field lands on the action bar, which overlaps it, on both builds, so
   `capture.cjs` has no 320×568 case. The 320×568 cases in the regression specs

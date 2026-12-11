@@ -1226,10 +1226,23 @@ async function replyMenuPlacement(form: Locator, name: string) {
       ['first item', panel.querySelector('button')],
     ];
     const menu = panel.getBoundingClientRect(), opener = toggle.getBoundingClientRect();
+    const style = getComputedStyle(panel);
+    const visibleTop = menu.top + parseFloat(style.borderTopWidth);
+    const visibleBottom = visibleTop + panel.clientHeight;
+    const clipped = Array.from(panel.querySelectorAll<HTMLElement>('.composer-tool-action, .wysiwyg-source-toggle, .composer-discard'))
+      .filter((row) => {
+        const box = row.getBoundingClientRect();
+        if (box.height < 1) return false;
+        const overlaps = box.bottom > visibleTop + 1 && box.top < visibleBottom - 1;
+        const fully = box.top >= visibleTop - 1 && box.bottom <= visibleBottom + 1;
+        return overlaps && !fully;
+      })
+      .map((row) => (row.querySelector('.composer-tool-label')?.textContent || row.textContent || '').trim());
     return {
       aboveToggle: menu.bottom <= opener.top + 1,
       onScreen: menu.top >= top - 1 && menu.bottom <= bottom + 1,
       unreachable: controls.filter(([, node]) => !reachable(node)).map(([label]) => label),
+      clipped,
     };
   }, name);
 }
@@ -1257,7 +1270,7 @@ for (const rich of [false, true]) {
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         await expect(menu).toBeVisible();
         await expect.poll(() => replyMenuPlacement(form, name), name + ' opens above the action bar without covering it')
-          .toEqual({ aboveToggle: true, onScreen: true, unreachable: [] });
+          .toEqual({ aboveToggle: true, onScreen: true, unreachable: [], clipped: [] });
         if (keyboard) {
           // Opening a menu must not take focus from the editor: that drops the
           // keyboard and collapses the writing view under the member's finger.
@@ -1279,6 +1292,43 @@ for (const rich of [false, true]) {
     });
   }
 }
+
+test('phone Format menu stays on its toggle when the visual viewport is offset', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'the compact writing view is a phone layout');
+  const offsetTop = 96;
+  await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT, offsetTop);
+  await login(page);
+  const form = await openReplyComposer(page);
+  const editor = form.locator('textarea.composer-input');
+  await editor.tap();
+  await expect.poll(() => page.evaluate(() => Math.round(window.visualViewport!.offsetTop))).toBe(offsetTop);
+  const toggle = form.getByRole('button', { name: 'Format', exact: true });
+  const menu = form.getByRole('group', { name: 'Format', exact: true });
+  await toggle.tap();
+  await expect(menu).toBeVisible();
+  await expect.poll(() => page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    const opener = document.querySelector<HTMLElement>('.composer-tool-toggle[aria-expanded="true"]')!;
+    const panel = document.getElementById(opener.getAttribute('aria-controls')!)!;
+    const menuBox = panel.getBoundingClientRect();
+    const openerBox = opener.getBoundingClientRect();
+    const top = viewport.offsetTop;
+    const bottom = viewport.offsetTop + viewport.height;
+    const gap = openerBox.top - menuBox.bottom;
+    // The custom property is a length token (0.25rem), not a used pixel value.
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;block-size:var(--space-1)';
+    document.documentElement.appendChild(probe);
+    const space = probe.getBoundingClientRect().height;
+    probe.remove();
+    return {
+      offset: Math.round(top),
+      anchored: Math.abs(gap - space) <= 2,
+      inside: menuBox.top >= top - 1 && menuBox.bottom <= bottom + 1,
+      clearOfToggle: menuBox.bottom <= openerBox.top + 1,
+    };
+  })).toEqual({ offset: offsetTop, anchored: true, inside: true, clearOfToggle: true });
+});
 
 // On an iPhone the menus were narrow, text-only lists: wrapped labels centred,
 // one-line labels left-aligned, and the list cut off mid-row. Each item is now

@@ -292,7 +292,7 @@
         quote: { label: 'Quote', icon: 'quote', before: '\n> ', after: '', prefix: '> ', active: 'line' },
         h2: { label: 'Heading', icon: 'heading', before: '\n## ', after: '', prefix: '## ', active: 'line' },
         list: { label: 'Bullet list', icon: 'list-bullet', before: '\n- ', after: '', prefix: '- ', active: 'line' },
-        task: { label: 'Task list', icon: 'task-list', before: '\n- [ ] ', after: '', prefix: '- [ ] ', active: 'line' },
+        task: { label: 'Task list', icon: 'task-list', before: '\n- [ ] ', after: '', prefix: '- [ ] ', active: 'task-line' },
         orderedList: { label: 'Numbered list', icon: 'list-numbered', before: '\n1. ', after: '', prefix: '1. ', active: 'ordered-line' },
         codeblock: { label: 'Code block', icon: 'code-block', before: '\n```\n', after: '\n```\n', active: 'fence' },
         spoiler: { label: 'Spoiler', icon: 'spoiler', before: '||', after: '||', active: 'inline' },
@@ -393,6 +393,12 @@
         return ((before.match(/^```/gm) || []).length % 2) === 1;
     }
 
+    // A task marker is a bullet plus a checkbox. Completed boxes count; an
+    // indented marker is not at the line start and stays inactive.
+    function taskLine(line) {
+        return /^- \[[ xX]\]( |$)/.test(line);
+    }
+
     function actionActive(ta, action) {
         if (!action.active) { return false; }
         var s = ta.selectionStart, e = ta.selectionEnd, v = ta.value;
@@ -411,7 +417,12 @@
             return true;
         }
         if (action.active === 'line') {
-            return currentLine(ta).indexOf(action.prefix || '') === 0;
+            var line = currentLine(ta);
+            if ((action.prefix || '') === '- ' && taskLine(line)) { return false; }
+            return line.indexOf(action.prefix || '') === 0;
+        }
+        if (action.active === 'task-line') {
+            return taskLine(currentLine(ta));
         }
         if (action.active === 'ordered-line') {
             return /^\s*\d+[.)]\s/.test(currentLine(ta));
@@ -714,7 +725,38 @@
                 panel.style.setProperty('--composer-tool-panel-top', Math.max(0, edge.bottom) + 'px');
                 panel.toggleAttribute('data-opens-below', height > above && below > above);
                 var opensBelow = panel.getBoundingClientRect().top >= edge.bottom - 1;
-                panel.style.setProperty('--composer-tool-panel-space', Math.max(44, opensBelow ? below : above) + 'px');
+                var room = Math.max(44, opensBelow ? below : above);
+                panel.style.setProperty('--composer-tool-panel-space', room + 'px');
+                // Eight 44px rows cannot fit a 320px screen without covering the
+                // toggle. When the menu must scroll, end the window on a whole
+                // row so the last visible label is not cut in half.
+                if (panel.scrollHeight <= panel.clientHeight + 1) { return; }
+                var border = (parseFloat(frame.borderTopWidth) || 0) + (parseFloat(frame.borderBottomWidth) || 0);
+                var limit = panel.clientHeight;
+                var origin = panel.getBoundingClientRect().top + (parseFloat(frame.borderTopWidth) || 0) - panel.scrollTop;
+                var rows = [];
+                var nodes = panel.children;
+                for (var i = 0; i < nodes.length; i++) {
+                    var node = nodes[i];
+                    if (!node.offsetHeight) { continue; }
+                    var box = node.getBoundingClientRect();
+                    var rowTop = box.top - origin;
+                    var rowBottom = box.bottom - origin;
+                    var row = rows[rows.length - 1];
+                    if (!row || Math.abs(row.top - rowTop) > 1) { rows.push({ top: rowTop, bottom: rowBottom }); }
+                    else if (rowBottom > row.bottom) { row.bottom = rowBottom; }
+                }
+                var fitted = 0;
+                var nextTop = 0;
+                for (var r = 0; r < rows.length; r++) {
+                    if (rows[r].bottom > limit + 1) { nextTop = rows[r].top; break; }
+                    fitted = rows[r].bottom;
+                }
+                var visible = nextTop > fitted ? nextTop : fitted;
+                var snapped = Math.floor(visible + border);
+                if (snapped >= 44 && snapped + 1 < room) {
+                    panel.style.setProperty('--composer-tool-panel-space', snapped + 'px');
+                }
             }
             function schedulePlace() {
                 if (panel.hidden || placing) { return; }

@@ -98,6 +98,74 @@ test('toolbar reflects active marks across rich and source modes', async ({ page
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('source toolbar tells a task line from a bullet', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'selection semantics are viewport-independent');
+  await login(page, 'bob@retro.test');
+  const form = await openNewTopicComposer(page);
+  const textarea = form.locator('textarea.composer-input');
+  await textarea.fill(['- bullet', '- [ ] open', '- [x] done', '- [X] done too', '  - nested'].join('\n'));
+  for (const [line, bullet, task] of [
+    ['- bullet', true, false],
+    ['- [ ] open', false, true],
+    ['- [x] done', false, true],
+    ['- [X] done too', false, true],
+    ['  - nested', false, false],
+  ] as const) {
+    await test.step(line, async () => {
+      await textarea.evaluate((element: HTMLTextAreaElement, text) => {
+        const start = element.value.indexOf(text);
+        element.setSelectionRange(start + 2, start + 2);
+        element.dispatchEvent(new Event('select', { bubbles: true }));
+      }, line);
+      for (const [key, pressed] of [['list', bullet], ['task', task]] as const) {
+        const controls = form.locator(`[data-composer-action="${key}"], [data-composer-tool="${key}"]`);
+        await expect(controls).toHaveCount(2);
+        for (const control of await controls.all()) {
+          await expect(control, `${key} on "${line}"`).toHaveAttribute('aria-pressed', String(pressed));
+        }
+      }
+    });
+  }
+});
+
+test('rich toolbar tells a task item from a bullet', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'selection semantics are viewport-independent');
+  setWysiwygComposer(true);
+  await login(page, 'bob@retro.test');
+  const form = await openNewTopicComposer(page);
+  await form.getByRole('button', { name: 'Source' }).click();
+  await form.locator('textarea.composer-input').fill(['- bullet', '', '- [ ] open', '', '- [x] done'].join('\n'));
+  await form.getByRole('button', { name: 'Rich text' }).click();
+  const editor = form.locator('.wysiwyg-composer .ProseMirror');
+  await expect(editor.locator('li[data-item-type="task"]')).toHaveCount(2);
+
+  async function placeCaret(selector: string): Promise<void> {
+    await editor.locator(selector).evaluate((element) => {
+      element.closest<HTMLElement>('[contenteditable]')!.focus();
+      const text = element.firstChild;
+      if (!text || text.nodeType !== Node.TEXT_NODE) throw new Error('expected a text caret');
+      window.getSelection()!.setBaseAndExtent(text, 1, text, 1);
+    });
+  }
+
+  for (const [name, selector, bullet, task] of [
+    ['bullet', 'li:not([data-item-type="task"]) p', true, false],
+    ['open task', 'li[data-checked="false"] p', false, true],
+    ['done task', 'li[data-checked="true"] p', false, true],
+  ] as const) {
+    await test.step(name, async () => {
+      await placeCaret(selector);
+      for (const [key, pressed] of [['list', bullet], ['task', task]] as const) {
+        const controls = form.locator(`[data-composer-action="${key}"], [data-composer-tool="${key}"]`);
+        await expect(controls).toHaveCount(2);
+        for (const control of await controls.all()) {
+          await expect(control, `${key} on ${name}`).toHaveAttribute('aria-pressed', String(pressed));
+        }
+      }
+    });
+  }
+});
+
 test('source toolbar tells italic stars from bold ones', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'selection semantics are viewport-independent');
   await login(page, 'bob@retro.test');
