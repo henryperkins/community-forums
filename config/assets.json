@@ -1,12 +1,12 @@
 {
-  "version": "60186f15f9ef4621",
+  "version": "40e5ed76d33776d1",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-DCQOne0Q.css",
     "app.css": "/assets/dist/app-style-BwNaC2Jl.css",
     "forum-theme.css": "/assets/dist/forum-theme-style-BRSWHPwh.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-4c31bc3ca9ed0673.js",
-    "composer.js": "/assets/dist/composer-4efb09b286cf8c82.js",
+    "composer.js": "/assets/dist/composer-41f658f1be662b56.js",
     "passkeys.js": "/assets/dist/passkeys-abc14d1e680e3beb.js",
     "tour.js": "/assets/dist/tour-22625e758b3946b3.js",
     "wysiwyg-composer.js": "/assets/dist/wysiwyg-composer-DsWi90ds.js",
@@ -22,7 +22,7 @@
       "immutable": false
     },
     "/assets/composer.js": {
-      "sha256": "c626ec85cd3a36c131095679c674f10920b7447853ebb74110ecb7c19e43d924",
+      "sha256": "c709a2c45c347016bbb176824b84aa47dd6d49a0f3b778e0f1039d042fe13927",
       "immutable": false
     },
     "/assets/conversation-entry.js": {
@@ -61,8 +61,8 @@
       "sha256": "346a0ac9649c36a2e4746df5af3b03fae4862aabf7c45cb5a7a2554168837c5d",
       "immutable": true
     },
-    "/assets/dist/composer-4efb09b286cf8c82.js": {
-      "sha256": "4efb09b286cf8c8265bcbb2df027246e1807790d10b7ed8d924cd6ba5d28abb5",
+    "/assets/dist/composer-41f658f1be662b56.js": {
+      "sha256": "41f658f1be662b565049c084e0e65a2da9bde06b31f7ac0ebfebc8ce4c40f8f7",
       "immutable": true
     },
     "/assets/dist/conversation-entry-74964ff3b56c482d.js": {
@@ -144,11 +144,11 @@
   },
   "releases": [
     {
-      "version": "60186f15f9ef4621",
+      "version": "40e5ed76d33776d1",
       "files": [
         "/assets/dist/app-4c31bc3ca9ed0673.js",
         "/assets/dist/app-style-BwNaC2Jl.css",
-        "/assets/dist/composer-4efb09b286cf8c82.js",
+        "/assets/dist/composer-41f658f1be662b56.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-DCQOne0Q.css",
         "/assets/dist/forum-theme-style-BRSWHPwh.css",

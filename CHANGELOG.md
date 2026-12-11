@@ -2,13 +2,17 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
-## [Unreleased] - Subject discovery Release A
+## [Unreleased] - Composer Format and Insert menus
+
+- **Format** and **Insert** use start-aligned icon rows. On phones they widen to fit more choices; on short screens they can scroll. Format uses two columns, highlights the formats at the caret, and shows a check when **Show formatting row** is on. When the menu repositions, its lower edge stays between rows even after scrolling. Menus can open below their buttons when there is more room there, and **Source** and **Discard** become full-width Format rows when moved into the menu on narrow phones.
+- Format distinguishes bold-only text from italic in the plain-text editor, and task items from bullet items in both editors. [Composer menu evidence](docs/evidence/composer-menu-polish-2026-12-10/README.md)
+
+## [2026-12-10] - Subject discovery Release A
 
 - The top bar offers **Discussions** ahead of **Boards** for guests and members, and each route owns its own pages. **Followed tags** in the rail open the subject page. On a phone, signed-in members create from the **+** beside the page title, and the routes keep full labels at or above the text floor, moving to another line when they do not fit. [Decision](docs/adr/0069-subject-discovery-release-a.md#route-ownership) · [Header measurements](docs/evidence/subject-discovery-release-a/README.md)
 - Discussions and subject pages offer an **All** and **Unread** lens to signed-in members. Unread rows show a dot, a bolder title and an **Unread →** link to the first unread post, and a topic never opened shows **New topic**. Rows name their starter, mark private boards, show when a topic opened under Newest, and step with `j` and `k`. [Decision](docs/adr/0069-subject-discovery-release-a.md#the-unread-lens) · [Evidence](docs/evidence/subject-discovery-release-a/README.md)
 - **Back to Discussions** and **Back to tag** now survive the unread jump, replies, edits, deletes and tag changes, and returning focuses the row when it is still listed. [Decision](docs/adr/0069-subject-discovery-release-a.md#the-return-contract) · [Evidence](docs/evidence/subject-discovery-release-a/README.md)
 - An empty Unread view offers **Show all topics**. An empty combination of tags lists each tag with the topics the reader can see, plus **Clear all filters**, **Start a topic with these tags** and, where useful, a keyword search. [Decision](docs/adr/0069-subject-discovery-release-a.md#empty-state-recovery) · [Evidence](docs/evidence/subject-discovery-release-a/README.md)
-- The composer's **Format** and **Insert** menus read like the post and account menus: each item is its icon and a one-line label, aligned to the start edge. On a phone both menus span the screen and fit above the keyboard without scrolling. Format sets its formats in two columns, marks those applied at the caret, and shows a check while **Show formatting row** is on. Before, the menus were 160px-wide text lists: longer labels wrapped and were centred, and the list was cut off mid-row. In the plain-text editor, **Italic** no longer shows as applied inside bold text, in the menu or on the formatting row. A task line, including a completed box, marks **Task list** and not **Bullet list**, in both editors. On a short screen where Format cannot show every 44px row without covering its button, the open menu ends on a whole row instead of cutting the last label in half. Where the buttons sit near the top of the screen, on the desktop New topic page and in a phone's expanded reply, the menus open below them and fit. On the narrowest phones, **Source** and **Discard** sit in the Format menu as full rows aligned with the others. [Composer menu evidence](docs/evidence/composer-menu-polish-2026-12-10/README.md)
 
 ## [2026-12-10] - Release 4 phone discovery and CSS modernization
 

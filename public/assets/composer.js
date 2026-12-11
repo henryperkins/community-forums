@@ -720,28 +720,28 @@
                 var above = Math.floor(edge.top - top - 8);
                 var below = Math.floor(bottom - edge.bottom - 8);
                 var frame = getComputedStyle(panel);
-                var height = panel.scrollHeight + parseFloat(frame.borderTopWidth) + parseFloat(frame.borderBottomWidth);
+                var borderTop = parseFloat(frame.borderTopWidth) || 0;
+                var border = borderTop + (parseFloat(frame.borderBottomWidth) || 0);
+                var height = panel.scrollHeight + border;
                 panel.style.setProperty('--composer-tool-panel-bottom', Math.max(0, window.innerHeight - edge.top) + 'px');
                 panel.style.setProperty('--composer-tool-panel-top', Math.max(0, edge.bottom) + 'px');
                 panel.toggleAttribute('data-opens-below', height > above && below > above);
                 var opensBelow = panel.getBoundingClientRect().top >= edge.bottom - 1;
                 var room = Math.max(44, opensBelow ? below : above);
                 panel.style.setProperty('--composer-tool-panel-space', room + 'px');
-                // Eight 44px rows cannot fit a 320px screen without covering the
-                // toggle. When the menu must scroll, end the window on a whole
-                // row so the last visible label is not cut in half.
+                // Repositioning can happen after scrolling. Measure row edges
+                // from the visible panel, so its lower edge stops between rows.
                 if (panel.scrollHeight <= panel.clientHeight + 1) { return; }
-                var border = (parseFloat(frame.borderTopWidth) || 0) + (parseFloat(frame.borderBottomWidth) || 0);
                 var limit = panel.clientHeight;
-                var origin = panel.getBoundingClientRect().top + (parseFloat(frame.borderTopWidth) || 0) - panel.scrollTop;
+                var visibleTop = panel.getBoundingClientRect().top + borderTop;
                 var rows = [];
                 var nodes = panel.children;
                 for (var i = 0; i < nodes.length; i++) {
                     var node = nodes[i];
                     if (!node.offsetHeight) { continue; }
                     var box = node.getBoundingClientRect();
-                    var rowTop = box.top - origin;
-                    var rowBottom = box.bottom - origin;
+                    var rowTop = box.top - visibleTop;
+                    var rowBottom = box.bottom - visibleTop;
                     var row = rows[rows.length - 1];
                     if (!row || Math.abs(row.top - rowTop) > 1) { rows.push({ top: rowTop, bottom: rowBottom }); }
                     else if (rowBottom > row.bottom) { row.bottom = rowBottom; }
@@ -816,8 +816,7 @@
         }
         var format = group('Format');
         var insert = group('Insert');
-        // Eleven short formats read in two columns, so the menu fits above a
-        // phone keyboard without scrolling.
+        // Eleven short formats read in two columns to fit more above a phone keyboard.
         format.panel.classList.add('composer-tool-panel--grid');
         function action(group, key) {
             var button = makeActionButton(key, true);

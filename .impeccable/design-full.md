@@ -603,8 +603,9 @@ one step away.
   and semibold. Format sets its eleven formats in two columns above a hairline
   and **Show formatting row**, whose check shows while the row is on. Insert is
   one column, with the image limit as a muted caption under **Attach images**.
-  On phones a panel spans the screen less 8px gutters, at most 24rem, so both
-  fit above the keyboard without scrolling.
+  On phones a panel spans the screen less 8px gutters, at most 24rem. Short
+  viewports can require scrolling; opening or repositioning a scrolling
+  panel aligns its lower edge between rows.
 - **Reply dock:** a topic's reply starts as a one-line field in a sticky dock.
   Expand opens the writing view described under Layout; Back to topic returns.
 - **Link dialog:** a native dialog over the scrim.

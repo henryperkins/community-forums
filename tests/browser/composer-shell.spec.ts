@@ -1293,6 +1293,45 @@ for (const rich of [false, true]) {
   }
 }
 
+test('320px Format menu keeps its lower edge clear of rows after scrolling and resizing', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'short phone writing view');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await emulateSoftwareKeyboard(page, 260);
+  await login(page);
+  const form = await openReplyComposer(page);
+  await form.locator('textarea.composer-input').tap();
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+
+  const toggle = form.getByRole('button', { name: 'Format', exact: true });
+  const menu = form.getByRole('group', { name: 'Format', exact: true });
+  await toggle.tap();
+  await expect(menu).toBeVisible();
+  const scrollOffset = 63;
+  const initialHeight = await menu.evaluate((panel, offset) => {
+    panel.scrollTop = offset;
+    return panel.clientHeight;
+  }, scrollOffset);
+  await expect.poll(() => menu.evaluate(panel => panel.scrollTop)).toBe(scrollOffset);
+
+  await page.setViewportSize({ width: 320, height: 522 });
+  await expect.poll(() => menu.evaluate(panel => panel.clientHeight)).toBeLessThan(initialHeight);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(() => menu.evaluate((panel) => {
+    const box = panel.getBoundingClientRect();
+    const opener = panel.previousElementSibling!.getBoundingClientRect();
+    const bottom = box.top + panel.clientTop + panel.clientHeight;
+    const clipped = [...panel.children].filter((row) => {
+      const rowBox = row.getBoundingClientRect();
+      return rowBox.top < bottom - 1 && rowBox.bottom > bottom + 1;
+    }).map(row => row.textContent?.trim());
+    return { scrollTop: panel.scrollTop, anchored: box.bottom <= opener.top + 1, clipped };
+  })).toEqual({ scrollTop: scrollOffset, anchored: true, clipped: [] });
+  await page.screenshot({ path: info.outputPath('format-scrolled-resized.png') });
+
+  await menu.evaluate(panel => { panel.scrollTop = panel.scrollHeight; });
+  await expect(menu.getByRole('button', { name: 'Show formatting row' })).toBeInViewport({ ratio: 1 });
+});
+
 test('phone Format menu stays on its toggle when the visual viewport is offset', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'the compact writing view is a phone layout');
   const offsetTop = 96;

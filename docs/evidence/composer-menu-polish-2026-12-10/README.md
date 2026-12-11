@@ -461,17 +461,30 @@ indented marker stays inactive. The rich editor uses the same split: the list
 item at the caret, not an outer task that contains a nested bullet.
 
 Eight 44px rows cannot fit the 295px above the toggle at 320×568 without
-covering the button or shrinking the touch target. When the menu must scroll,
-`place()` shortens the window to the last whole row, so the visible label is
-not cut in half. The phone fit test still expects no scroll at 390×844.
+covering the button or shrinking the touch target. The menu can scroll. When it
+opens or repositions, `place()` aligns its lower edge between rows. Row edges
+are relative to the visible scroll window, so this also works if the member
+has already scrolled. The phone fit test still expects no scroll at 390×844.
 
 The keyboard double can now set `visualViewport.offsetTop`. The menu stays on
 its toggle inside that viewport, one `--space-1` above the button. Fixed
 positioning remains layout-viewport relative, which is the model `place()` and
 the writing stage already use. Real iPhone Safari is still untested.
 
-Focused Playwright checks passed: task versus bullet in both editors, the
-offset viewport, and the phone menu cases including 320×568 and 390×844.
+On `0065715`, the 320px regression scrolled Format by 63px and resized the
+viewport from 568px to 522px high. The menu stayed anchored but clipped the
+**Code block** and **Spoiler** row. On asset release `40e5ed76d33776d1`, the
+same test kept the scroll position and aligned the lower edge; scrolling to
+the end exposed **Show formatting row** in full.
+[Capture after resize](format-scrolled-resized-320.png).
+
+Focused Chromium verification on that asset release: 27 passed, 15 skipped
+by project, across 1280px desktop, 390px phone, the 320px resize and phone
+landscape. The run covered both menus, keyboard navigation and dismissal,
+task and bullet state, marks and switching between source and rich editing,
+and the phone suggestion lifecycle. The composer bundle to verify live is
+`composer-41f658f1be662b56.js`; the CSS filenames and SHA-256 digests are
+in [`config/assets.json`](../../../config/assets.json).
 
 ## Merged with Release A
 
