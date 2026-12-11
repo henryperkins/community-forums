@@ -19,6 +19,7 @@ use App\Repository\IdempotencyRepository;
 use App\Repository\PostRepository;
 use App\Repository\ServerDraftRepository;
 use App\Repository\SettingRepository;
+use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
 use App\Security\AuthorityGate;
 use App\Security\BoardPolicy;
@@ -150,12 +151,63 @@ final class PostController extends Controller
             }
             $return = $this->localReturn($request, '');
             $topic = '/t/' . $thread['id'] . '-' . $thread['slug'];
+            // Read inside the readable-thread callback, so a fresh topic and an
+            // idempotent replay get the same notice.
+            $notice = $this->placementNotice($request, (int) $thread['id'], $board);
+            if ($notice !== null) {
+                $this->flash()->add($notice);
+            }
             return $this->redirect($topic . ($return !== '' ? '?return=' . rawurlencode($return) : ''));
         });
         if (empty($result['duplicate'])) {
             $this->awardBadges($user->id());
         }
         return $response;
+    }
+
+    /**
+     * When the author started from a tag filter (a Discussions or tag-page
+     * return) and the new topic does not carry every filtered tag, say where
+     * it went. The return comes from the request, so a crafted one (an array
+     * parameter, more than five tags, unknown slugs) only ever skips the notice.
+     *
+     * @param array<string,mixed> $board
+     */
+    private function placementNotice(Request $request, int $threadId, array $board): ?string
+    {
+        if (!$this->container->get(FeatureFlags::class)->enabled('tags')) {
+            return null;
+        }
+        $return = $this->discussionReturn($request);
+        if ($return === '') {
+            return null;
+        }
+        $query = [];
+        parse_str((string) parse_url($return, PHP_URL_QUERY), $query);
+        $tag = is_string($query['tag'] ?? null) ? $query['tag'] : '';
+        $tags = is_string($query['tags'] ?? null) ? $query['tags'] : '';
+        if (preg_match('~^/tags/([a-z0-9-]+)$~D', (string) parse_url($return, PHP_URL_PATH), $path) === 1) {
+            $tags = $tags === '' ? $path[1] : $path[1] . ',' . $tags;
+        }
+        $repo = $this->container->get(TagRepository::class);
+        try {
+            $filter = TagFilter::resolve($repo, $tag, $tags, ignoreMissing: true)->ids();
+        } catch (HttpException) {
+            return null;
+        }
+        if ($filter === []) {
+            return null;
+        }
+        // Compare as integers: emulated prepares return the saved IDs as strings.
+        $saved = empty($board['tags_enabled'])
+            ? []
+            : array_map('intval', array_column($repo->forThread($threadId), 'id'));
+        foreach ($filter as $id) {
+            if (!in_array((int) $id, $saved, true)) {
+                return 'Topic published in #' . (string) $board['name'] . '. It does not match your previous tag filter.';
+            }
+        }
+        return null;
     }
 
     /** @param array<string,string> $params */
