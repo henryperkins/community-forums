@@ -264,7 +264,7 @@ $this->start('subheader_leading');
                         'reply_restore_notice' => $reply_restore_notice,
                     ]) ?>
                     <?php // A soft-deleted opening post still opens the topic, so the poll
-                          // and the brief still follow it — a warden reading the staff
+                          // and the brief still follow it — a moderator reading the staff
                           // variant sees them where every other reader does. ?>
                     <?php if ((int) $p['is_op'] === 1): ?><?= $afterOpeningPost ?><?php $afterOpeningPost = ''; endif; ?>
                     <?php continue; ?>

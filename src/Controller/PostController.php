@@ -583,7 +583,7 @@ final class PostController extends Controller
             $board['post_block_reason'] = (int) ($board['is_archived'] ?? 0) === 1
                 ? 'This board is archived; new topics are closed.'
                 : ((string) ($board['post_min_role'] ?? 'user') === 'admin'
-                    ? 'Only wardens may open a topic here'
+                    ? 'Only administrators can open a topic here.'
                     : 'You do not have permission to open a topic here.');
             $listed[] = $board;
         }
