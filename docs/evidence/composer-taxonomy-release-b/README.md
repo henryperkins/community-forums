@@ -64,7 +64,9 @@ With `forcedColors: 'active'` in Chromium, a pressed quick-pick keeps a border o
 
 ## PHP and assets
 
-- **Integration:** one run on `retroboards_test_r3` on the final candidate. The totals are recorded in the commit that follows the run.
-- **Unit:** one run on the same database. The totals are recorded in the commit that follows the run.
+- **Integration:** 3107 tests, 6 failures and 2 skipped on `retroboards_test_r3` on the final candidate. The six are the known `AppEmailChangeTest` failure and five `AppRegistryFormErrorsTest` failures, and they fail the same way on the base. The `AppImladrisFidelityTest` failure from the earlier run is gone after the board-hint rule moved out of the mirrored block.
+- **Unit:** 862 tests, 14 failures and 2 warnings on the same database. Thirteen are the known Windows set: the Cloud Run browser-CI and deployment contract tests, `KeyCheckCommandTest` and the two `IconsTest` cases. The fourteenth, `CloudRunDeploymentContractTest::test_console_batch_runs_every_command_in_order_and_reports_any_failure`, fails with `proc_open(): CreateProcess failed, error code: 2`; it fails identically on the base when run alone. Both warnings are the same Windows `symlink()`/`proc_open()` limitations.
+- `composer check:forum` and `npm run check:assets` report current outputs. `npm run test:assets` passes 35/35.
+- The live asset release `0237ae448f49b359` stays pinned and its bytes still match. The local manifest advanced to `a398a1d22963e72b` for the board-hint CSS move.
 - `composer check:forum` and `npm run check:assets` report current outputs. `npm run test:assets` passes 35/35.
 - The live asset release `0237ae448f49b359` stays pinned and its bytes still match. The local manifest advanced to `a398a1d22963e72b` for the board-hint CSS move.
