@@ -51,6 +51,24 @@ final class AdminSettingsController extends Controller
     }
 
     /** @param array<string,string> $params */
+    public function updateDefaultComposeBoard(Request $request, array $params): Response
+    {
+        $admin = $this->requireAdmin();
+        try {
+            // The raw value, not str(): an array must be rejected, not read as Automatic.
+            $this->container->get(AdminSettingsService::class)
+                ->updateDefaultComposeBoard($admin, $request->post('default_compose_board_id'));
+        } catch (ValidationException $e) {
+            return $this->generalView([
+                'settings_errors' => $e->errors,
+                'settings_old' => array_intersect_key($e->old, ['default_compose_board_id' => true]),
+            ], 422);
+        }
+
+        return $this->redirectWithFlash('/admin/settings', 'Default topic board updated.');
+    }
+
+    /** @param array<string,string> $params */
     public function updateRegistration(Request $request, array $params): Response
     {
         $admin = $this->requireAdmin();

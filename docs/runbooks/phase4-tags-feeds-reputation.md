@@ -40,8 +40,12 @@ Discussions stays available without tags. The directory, tag search matches,
 and filtered topic lists count approved, undeleted topics on tag-enabled boards
 listed for the current viewer. An unfiltered list also includes topics on boards
 with tagging switched off. Former public slugs redirect to their enabled public
-destination. The five-tag limit applies when creating a topic. See
-[ADR 0061](../adr/0061-tag-first-discussions.md).
+destination. The five-tag limit applies when creating a topic and when editing
+a topic's tags. Only the topic's author and the board's assigned moderators and
+administrators can edit its tags; a staff edit to someone else's topic is
+audited as `update_thread_tags`. See
+[ADR 0061](../adr/0061-tag-first-discussions.md) and
+[ADR 0070](../adr/0070-composer-taxonomy-and-tag-governance.md).
 
 The **All** and **Unread** lens, the unread row cues and the **New topic** chip
 on Discussions and subject pages need `engagement` as well; without it they are
@@ -114,6 +118,12 @@ In **Admin → Settings → General & registration** (`/admin/settings`), set **
 
 To switch back, choose **Boards** and save. The next signed-out visit to `/` serves the directory. Each save records the operator and both values under `update_setting` with reason `public_home`. The setting uses the existing settings table. [Decision](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Browser evidence](../evidence/public-home/README.md)
 
+## Choose the default topic board
+
+In the same page, set **Board for new topics** under **Default topic board** and select **Save default board**. **Automatic**, the default, starts a new topic on the first board every member can post in that takes tags, so the automatic choice never lands an administrator in a staff-only board. The list offers every board that is neither archived nor hidden. A private board applies only to its members; everyone else gets the automatic choice.
+
+To verify, open `/compose` in a fresh window as a member who can post on the chosen board, and check that the board picker starts on it. Then sign in as a member who cannot post there and check that `/compose` starts on the automatic choice. To switch back, choose **Automatic** and save. A board that is later archived, hidden or deleted falls back the same way, and the card then shows Automatic. A board made staff-only keeps applying to administrators, who can still post there. Each save records the operator and both values under `update_setting` with reason `default_compose_board_id`. [Decision](../adr/0070-composer-taxonomy-and-tag-governance.md)
+
 ## Roll back / re-enable
 
 The Release 4 presentation uses the existing schema and home setting. To
@@ -180,6 +190,14 @@ Expected behavior checks:
   `404`.
 - `reputation_ledger` on: `/leaderboard?window=week` renders Week/Month/All time
   tabs; off: the route still returns `200` but the window tabs are absent.
+- Tag-edit authority: on a topic by another member, a member who can post sees
+  no **Edit tags** in **Topic tools** and `POST /t/{id}/tags` returns `403`; the
+  board's moderator sees it, and their save writes one `update_thread_tags` row
+  to the moderation log. A topic the actor cannot read returns `404`, and more
+  than five eligible tags return `422` with all visible choices still checked,
+  including with `app.js` blocked. Hidden and disabled associations are retained
+  on ordinary saves; the audit compares the actual links
+  (`AppThreadTagGovernanceTest`).
 
 For a release candidate, run `composer test` and the focused browser checks
 for the affected surfaces. The Drop 1 evidence includes the two-engine tag

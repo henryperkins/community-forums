@@ -2586,6 +2586,10 @@
         var composeReturn = composeForm && composeForm.querySelector('input[name="return"]');
         var composeName = composeSurface.querySelector('[data-compose-board-name]');
         var composeDestination = composeSurface.querySelector('[data-compose-details-dest]');
+        var composeHelper = composeSurface.querySelector('[data-compose-board-helper]');
+        // The server's canonical, alias-resolved tag prefill (tag=… or tags=…),
+        // kept in the address when the board changes so a reload keeps it.
+        var composeTagQuery = composeSurface.getAttribute('data-compose-tag-query') || '';
         var composePickers = document.querySelectorAll('[data-compose-board-picker]');
         var optionBySlug = function (slug) {
             if (!composeSelect) { return null; }
@@ -2603,6 +2607,11 @@
             if (composeForm) { composeForm.setAttribute('data-composer-target-id', option.value); }
             if (composeDestination) { composeDestination.textContent = option.value ? '#' + name : 'Choose a board'; }
             if (composeName) { composeName.textContent = option.value ? 'Posting to ' + name : 'Choose a board'; }
+            if (composeHelper) {
+                var helperText = option.getAttribute('data-board-helper') || '';
+                composeHelper.textContent = helperText;
+                composeHelper.hidden = option.value === '' || helperText === '';
+            }
             Array.prototype.forEach.call(composePickers, function (picker) {
                 var active = picker.getAttribute('data-compose-board-picker') === slug;
                 picker.classList.toggle('is-active', active);
@@ -2628,6 +2637,7 @@
             if (replaceUrl && slug) {
                 var url = '/compose?board=' + encodeURIComponent(slug);
                 if (composeReturn) { url += '&return=' + encodeURIComponent(composeReturn.value); }
+                if (composeTagQuery !== '') { url += '&' + composeTagQuery; }
                 history.replaceState(history.state, '', url);
             }
             // A restore/initial render is never a member edit.

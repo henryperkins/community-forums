@@ -58,7 +58,7 @@ final class AppComposeMemberSurfaceTest extends TestCase
         self::assertStringContainsString('data-compose-board-picker="member-room"', $page->body());
         self::assertStringContainsString('data-compose-board-disabled="warden-room"', $page->body());
         self::assertStringContainsString('data-compose-board-disabled="old-room"', $page->body());
-        self::assertStringContainsString('title="Only wardens may open a topic here"', $page->body());
+        self::assertStringContainsString('title="Only administrators can open a topic here."', $page->body());
         self::assertStringNotContainsString('Other Room', $page->body());
         self::assertStringNotContainsString('Hidden Room', $page->body());
         self::assertMatchesRegularExpression('/<option value="' . (int) $privateMember['id'] . '"[^>]*selected[^>]*>Member Room<\/option>/', $page->body());

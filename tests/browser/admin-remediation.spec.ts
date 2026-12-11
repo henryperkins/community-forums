@@ -414,14 +414,14 @@ test('general settings site-name 422 keeps the typed value on both viewports', a
   await page.goto('/admin/settings');
   await expect(page.getByRole('heading', { level: 1, name: 'General & intelligence' })).toBeVisible();
   await expect(page.locator('span.admin-tab.is-active[aria-current="page"]')).toHaveText('General & registration');
-  await expect(page.locator('.settings-general-grid > .settings-general-card')).toHaveCount(3);
+  await expect(page.locator('.settings-general-grid > .settings-general-card')).toHaveCount(4);
   await expect(page.getByRole('heading', { level: 2, name: 'Public home' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Identity' })).toBeVisible();
   await expect(page.getByText('The name this community goes by — in the topbar, in every email, and on the sign-in page.')).toBeVisible();
   await expect(page.locator('.admin-pane > .pane-intro')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save name', exact: true })).toBeVisible();
-  await expect(page.locator('.settings-field-label')).toHaveCount(3);
-  await expect(page.locator('.settings-actions')).toHaveCount(3);
+  await expect(page.locator('.settings-field-label')).toHaveCount(4);
+  await expect(page.locator('.settings-actions')).toHaveCount(4);
   await expect(page.getByText('Invitations feature is enabled')).toHaveCount(0);
 
   // Model the stale-form threat the server contract exists for (PR #44 §5): a

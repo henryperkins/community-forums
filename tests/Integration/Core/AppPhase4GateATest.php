@@ -401,7 +401,9 @@ final class AppPhase4GateATest extends TestCase
 
         $this->actingAs($author);
         $this->assertRedirect($this->post('/t/' . $thread['thread_id'] . '/tags', ['tag_ids' => [$newId]]));
-        self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM thread_tags WHERE thread_id = ?', [$thread['thread_id']]));
+        // Release B keeps associations the form can no longer offer: hidden and
+        // disabled tags survive a routine save instead of being silently deleted.
+        self::assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM thread_tags WHERE thread_id = ?', [$thread['thread_id']]));
     }
 
     public function testWikiBoardToggleIsEnforced(): void

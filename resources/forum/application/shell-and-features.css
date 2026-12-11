@@ -11801,7 +11801,10 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
 body.topic-tools-visible,
 body.thread-restructure-open { overflow: hidden; }
 @media (scripting: enabled) {
-    .topic-tools:not([hidden]) {
+    /* A server-rendered error stays inline until enhancement or a native
+       fragment opens the drawer. Scripting can be enabled without app.js. */
+    [data-thread-enhanced] .topic-tools:not([hidden]),
+    .topic-tools:target:not([hidden]) {
         position: fixed;
         inset: 0 0 0 auto;
         z-index: 80;
@@ -11815,7 +11818,7 @@ body.thread-restructure-open { overflow: hidden; }
         box-shadow: var(--shadow-xl);
         animation: study-slide-in 260ms var(--ease-calm);
     }
-    [data-thread-study]:not([data-thread-enhanced]) .topic-tools:not(:target) { display: none; }
+    [data-thread-study]:not([data-thread-enhanced]) .topic-tools:not(:target, [data-topic-tools-error]) { display: none; }
     [data-thread-study]:not([data-thread-enhanced]) [data-topic-tools-fallback],
     [data-thread-study]:not([data-thread-enhanced]) [data-topic-tools-fallback-close] { display: inline-flex; }
 }
@@ -12241,7 +12244,8 @@ body.thread-restructure-open { overflow: hidden; }
     .thread-facts .thread-byline { flex-basis: 100%; }
     .thread-facts .thread-participants-rule { padding-left: 0; border-left: 0; }
     @media (scripting: enabled) {
-        .topic-tools:not([hidden]) {
+        [data-thread-enhanced] .topic-tools:not([hidden]),
+        .topic-tools:target:not([hidden]) {
             inset: auto 0 0 0;
             width: 100%;
             max-height: 86dvh;
@@ -17161,6 +17165,18 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
     .composer-shell.is-submitting .composer-send .icon { animation: none; }
 }
 /* ══ End member surfaces production transfer ══ */
+/* Release B board hint, beside the compose board field but outside the mirrored
+   member-surfaces block above. It sits after the label, so the select can point
+   at it without folding it into its accessible name. */
+.compose-board-helper {
+    display: block;
+    max-width: 280px;
+    margin: var(--space-1) 0 0;
+    font-size: max(var(--text-floor), .82rem);
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+.compose-board-helper[hidden] { display: none; }
 /* ══ Inbox triage and reading, kept outside the generated bridge above ══════
    The bridge is a byte-for-byte copy of the Imladris source section
    (AppImladrisFidelityTest), so what the 2026-11-07 critique changed in it is

@@ -20,6 +20,7 @@ use App\Security\BoardPolicy;
 use App\Security\Cap;
 use App\Security\WriteGate;
 use App\Service\PreferenceService;
+use App\Service\TagService;
 use App\Service\CommunityMemoryService;
 use App\Service\ContentReferenceService;
 use App\Service\CustomEmojiService;
@@ -425,32 +426,18 @@ final class ThreadController extends Controller
         if ($tagsOn && (int) ($thread['board_tags_enabled'] ?? 1) === 1) {
             $tagRepo = $this->container->get(TagRepository::class);
             $threadTags = $tagRepo->forThread((int) $thread['id']);
-            if ($user !== null && $this->container->get(WriteGate::class)->canWrite($user)) {
-                // Display mirrors TagController::updateThread one-to-one:
-                // posting rights are the single tagging gate — no staff
-                // carve-out ([STATE-KEEP]) — so there is exactly one arm. A
-                // staff-only moderator arm here was a phantom control (shown,
-                // then 403 on submit) and, paired with the user-baseline
-                // core.thread.tag key, emitted a resolver shadow mismatch on
-                // nearly every member thread view (V7).
-                $canEditTags = $gate->allows(
-                    fn (): bool => $policy->canPost(
-                        [
-                            'visibility' => $thread['board_visibility'],
-                            'post_min_role' => $thread['board_post_min_role'] ?? 'user',
-                            'is_archived' => $thread['board_is_archived'] ?? 0,
-                        ],
-                        $user,
-                        $isMember,
-                    ),
-                    $user,
-                    Cap::THREAD_TAG,
-                    ['board_id' => (int) $thread['board_id']],
-                    'ThreadController::renderThread',
-                );
+            if ($user !== null) {
+                // Display and write share one method, so the control is never
+                // shown for a save that would be refused. It has two arms: the
+                // topic's author through Cap::THREAD_TAG (posting rights on the
+                // board), and the board's moderators and administrators through
+                // Cap::THREAD_MANAGE_WORKFLOW. Neither runs on an archived board
+                // or for an account that cannot write. Both go through the gate,
+                // so legacy and resolver decisions agree (Release B, spec B3.1).
+                $canEditTags = $this->container->get(TagService::class)->canEditThreadTags($user, $thread, $isMember);
             }
             if ($canEditTags) {
-                $allTags = $tagRepo->allEnabled();
+                $allTags = $tagRepo->allEnabledOrdered();
             }
         }
 
@@ -611,6 +598,8 @@ final class ThreadController extends Controller
             'can_create_poll' => $canCreatePoll,
             'move_boards' => $moveBoards,
             'move_error' => '',
+            'tags_error' => '',
+            'tags_old' => null,
             'move_selected' => 0,
             'restructure_error' => '',
             'restructure_context' => '',

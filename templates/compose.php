@@ -36,7 +36,14 @@ if ($composeFixedBoard) {
 }
 $composeDetailsHasError = isset($errors['board_id']) || isset($errors['tag_ids']) || $draft_board_missing;
 $composeTagsPresent = !empty($composer_tags);
-$composeDetailsOpen = $composeDetailsHasError || !empty($composer_tags['selected']) || !empty($composer_tags['query']) || !$composeFixedBoard;
+// The server-rendered state (spec B2.2): general mode opens; a fixed board opens
+// only when it takes tags and has some to offer, and a selection or prefill counts
+// only on a board that takes tags. With JavaScript, wireWritingLayout() decides
+// per width.
+$composeTakesTags = !$draft_board_missing && !empty($composeSelectedBoard['can_tag']);
+$composeDetailsOpen = $composeDetailsHasError
+    || !$composeFixedBoard
+    || ($composeTakesTags && (!empty($composer_tags['options']) || !empty($composer_tags['selected']) || !empty($composer_tags['query'])));
 $composeWrapper = function () use (
     $boards,
     $selected_board,
@@ -76,6 +83,7 @@ $composeWrapper = function () use (
                 </summary>
                 <div class="compose-details-body">
                     <strong>Board</strong><p class="writing-fixed-board"><?= $e((string) $composeSelectedBoard['name']) ?></p>
+                    <p class="field-hint compose-board-helper" id="compose-board-helper" data-compose-board-helper><?= $e(\App\Support\BoardAccessHint::for($composeSelectedBoard)) ?></p>
                     <?php if ($composeTagsPresent): ?><?= $this->partial('partials/composer_tags', ['tags' => $composer_tags, 'fixed_disabled' => empty($composeSelectedBoard['can_tag']), 'errors' => $errors]) ?><?php endif; ?>
                 </div>
             </details>
@@ -91,7 +99,7 @@ $composeWrapper = function () use (
                     <span>Board</span>
                     <span class="compose-board-control-row">
                         <span class="compose-board-select-wrap">
-                            <select name="board_id" class="input input-engraved compose-board-select" data-compose-board-select<?= field_attrs($errors, 'board_id') ?> required>
+                            <select name="board_id" class="input input-engraved compose-board-select" data-compose-board-select<?= field_attrs($errors, 'board_id', null, 'compose-board-helper') ?> required>
                                 <?php if ($draft_board_missing): ?><option value="" selected disabled>Choose a board</option><?php endif; ?>
                                 <?php foreach ($boards as $board): ?>
                                     <option value="<?= (int) $board['id'] ?>"
@@ -99,6 +107,7 @@ $composeWrapper = function () use (
                                             data-board-name="<?= $e($board['name']) ?>"
                                             data-board-tags-enabled="<?= !empty($board['can_tag']) ? '1' : '0' ?>"
                                             data-board-anonymous="<?= !empty($board['allow_anonymous']) ? '1' : '0' ?>"
+                                            data-board-helper="<?= $e(\App\Support\BoardAccessHint::for($board)) ?>"
                                             <?= (int) $board['id'] === (int) $selected_board ? 'selected ' : '' ?><?= empty($board['can_post']) ? 'disabled' : '' ?>><?= $e($board['name']) ?></option>
                                 <?php endforeach; ?>
                             </select>
@@ -107,6 +116,7 @@ $composeWrapper = function () use (
                         <button type="submit" class="btn btn-secondary btn-small compose-board-switch-native" formaction="/compose/switch-board" formnovalidate data-compose-board-switch-native>Update board</button>
                     </span>
                 </label>
+                <p class="field-hint compose-board-helper" id="compose-board-helper" data-compose-board-helper<?= $draft_board_missing ? ' hidden' : '' ?>><?= $e(\App\Support\BoardAccessHint::for($composeSelectedBoard)) ?></p>
                 <?= field_error($errors, 'board_id') ?>
                 <?= $this->partial('partials/composer_tags', ['tags' => $composer_tags, 'fixed_disabled' => false, 'errors' => $errors]) ?>
                 <?php if ($draft_board_missing): ?><p class="field-hint" role="status">The original board was not saved. Choose a board before posting.</p><?php endif; ?>
@@ -127,7 +137,7 @@ if ($composeCrossBoard !== null) {
     $composeFormAttrs['data-cross-board-blocked'] = '1';
 }
 ?>
-<div class="compose-surface<?= $composeFixedBoard ? ' is-fixed-board' : '' ?>" data-compose<?= $errors !== [] ? ' data-compose-rejected' : '' ?> data-compose-selected-board="<?= $e($composeSelectedSlug) ?>"<?= $composeFixedBoard ? ' data-compose-fixed-board="' . (int) $selected_board . '"' : '' ?>>
+<div class="compose-surface<?= $composeFixedBoard ? ' is-fixed-board' : '' ?>" data-compose<?= $errors !== [] ? ' data-compose-rejected' : '' ?> data-compose-selected-board="<?= $e($composeSelectedSlug) ?>" data-compose-tag-query="<?= $e(ltrim(\App\Support\TagFilter::url('', $compose_tag_query ?? []), '?')) ?>"<?= $composeFixedBoard ? ' data-compose-fixed-board="' . (int) $selected_board . '"' : '' ?>>
     <div class="compose-column">
         <header class="writing-page-heading">
             <a class="compose-back-link" href="<?= $e($composeBackHref) ?>" data-compose-cancel><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span>Back<span class="writing-back-destination"><?= $composeFixedBoard ? ' to #' . $e($composeSelectedName) : ' to forums' ?></span></span></a>

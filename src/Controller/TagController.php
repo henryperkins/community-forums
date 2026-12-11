@@ -5,20 +5,16 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Core\FeatureFlags;
-use App\Core\ForbiddenException;
 use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\ValidationException;
-use App\Repository\BoardMemberRepository;
 use App\Repository\TagRepository;
 use App\Service\TagService;
-use App\Repository\ThreadRepository;
-use App\Security\AuthorityGate;
-use App\Security\BoardPolicy;
-use App\Security\Cap;
 use App\Security\WriteGate;
 use App\Service\FollowService;
+use App\Service\ThreadReadService;
+use App\Support\ComposerDraft;
 use App\Support\Str;
 use App\Support\TagTaxonomy;
 
@@ -215,49 +211,25 @@ final class TagController extends Controller
         $this->requireTags();
         $user = $this->requireUser();
         $threadId = (int) ($params['id'] ?? 0);
-        $thread = $this->container->get(ThreadRepository::class)->findWithBoard($threadId);
-        if ($thread === null || (int) ($thread['is_deleted'] ?? 0) === 1) {
-            throw new NotFoundException('Thread not found.');
-        }
-        if ((int) ($thread['board_tags_enabled'] ?? 1) !== 1) {
-            throw new ForbiddenException('Tags are disabled for this board.');
-        }
-
-        $this->container->get(WriteGate::class)->assertCanWrite($user);
+        // The read gate first: a topic this reader cannot see answers 404 before
+        // any 403, so a private board's topics do not reveal that they exist.
+        $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId);
         $boardId = (int) $thread['board_id'];
-        // An archived board is frozen for everyone — no admin/moderator carve-out.
-        if ((int) ($thread['board_is_archived'] ?? 0) === 1) {
-            throw new ForbiddenException('This board is archived and is read-only.');
+        // The service checks tagging, write rights, the archive freeze and who
+        // may edit, once, on locked rows (plan decision 1).
+        $requested = ComposerDraft::tagIds($request->post('tag_ids', []));
+        try {
+            $this->container->get(TagService::class)->updateThreadTags($user, $threadId, $requested);
+        } catch (ValidationException $e) {
+            // Re-render the topic with every submitted tag still checked and the
+            // error in the open tags section, as the move form does.
+            $thread = $this->container->get(ThreadReadService::class)->loadForUser($this->currentUser(), $threadId);
+            return (new ThreadController($this->container))->renderThread($request, $thread, [
+                'tags_error' => $e->first(),
+                'tags_old' => $requested,
+                'render_page' => max(1, $request->int('page', 1)),
+            ])->withStatus(422);
         }
-        // Posting rights are the single tagging gate (archive-aware via canPost):
-        // no role carve-out, so admins/moderators are bound by the same rules.
-        // The capability predicate is the only thing routed through the gate —
-        // assertCanWrite/isMember/archived above stay exactly where they were
-        // (Phase 5 Inc 6 Task 5 [STATE-KEEP]).
-        $isMember = $this->container->get(BoardMemberRepository::class)->isMember($boardId, $user->id());
-        $policy = $this->container->get(BoardPolicy::class);
-        $gate = $this->container->get(AuthorityGate::class);
-        $canTag = $gate->allows(
-            fn (): bool => $policy->canPost(
-                [
-                    'visibility' => $thread['board_visibility'],
-                    'post_min_role' => $thread['board_post_min_role'] ?? 'user',
-                    'is_archived' => $thread['board_is_archived'] ?? 0,
-                ],
-                $user,
-                $isMember,
-            ),
-            $user,
-            Cap::THREAD_TAG,
-            ['board_id' => $boardId],
-            'TagController::updateThread',
-        );
-        if (!$canTag) {
-            throw new ForbiddenException('You cannot tag this thread.');
-        }
-
-        $tagIds = array_map('intval', (array) $request->post('tag_ids', []));
-        $this->container->get(TagRepository::class)->setForThread($threadId, $tagIds, $user->id());
         // Return to the page the form was on, keeping where the reader came from.
         $page = max(1, $request->int('page', 1));
         $query = http_build_query(($page > 1 ? ['page' => $page] : []) + $this->readingOrigin($request, $boardId));

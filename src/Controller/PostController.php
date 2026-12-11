@@ -18,6 +18,8 @@ use App\Repository\BoardRepository;
 use App\Repository\IdempotencyRepository;
 use App\Repository\PostRepository;
 use App\Repository\ServerDraftRepository;
+use App\Repository\SettingRepository;
+use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
 use App\Security\AuthorityGate;
 use App\Security\BoardPolicy;
@@ -39,6 +41,8 @@ use App\Support\TagFilter;
  */
 final class PostController extends Controller
 {
+    private const MAX_PLACEMENT_RETURN_BYTES = 2048;
+
     public function compose(Request $request): Response
     {
         if ($this->currentUser() === null) {
@@ -149,12 +153,68 @@ final class PostController extends Controller
             }
             $return = $this->localReturn($request, '');
             $topic = '/t/' . $thread['id'] . '-' . $thread['slug'];
+            // Read inside the readable-thread callback, so a fresh topic and an
+            // idempotent replay get the same notice.
+            $notice = $this->placementNotice($request, (int) $thread['id'], $board);
+            if ($notice !== null) {
+                $this->flash()->add($notice);
+            }
             return $this->redirect($topic . ($return !== '' ? '?return=' . rawurlencode($return) : ''));
         });
         if (empty($result['duplicate'])) {
             $this->awardBadges($user->id());
         }
         return $response;
+    }
+
+    /**
+     * When the author started from a tag filter (a Discussions or tag-page
+     * return) and the new topic does not carry every filtered tag, say where
+     * it went. An oversized filter skips only this optional notice.
+     *
+     * @param array<string,mixed> $board
+     */
+    private function placementNotice(Request $request, int $threadId, array $board): ?string
+    {
+        if (!$this->container->get(FeatureFlags::class)->enabled('tags')) {
+            return null;
+        }
+        $return = $this->discussionReturn($request);
+        if ($return === '' || strlen($return) > self::MAX_PLACEMENT_RETURN_BYTES) {
+            return null;
+        }
+        $query = [];
+        parse_str((string) parse_url($return, PHP_URL_QUERY), $query);
+        $tag = is_string($query['tag'] ?? null) ? $query['tag'] : '';
+        $tags = is_string($query['tags'] ?? null) ? $query['tags'] : '';
+        if (preg_match('~^/tags/([a-z0-9-]+)$~D', (string) parse_url($return, PHP_URL_PATH), $path) === 1) {
+            $tags = $tags === '' ? $path[1] : $path[1] . ',' . $tags;
+        }
+        // The board is locked here. Count inputs before looking up aliases
+        // or missing slugs, which do not count towards the resolved tag limit.
+        $candidates = array_filter(explode(',', $tags . ',' . $tag), 'strlen');
+        if (count($candidates) > TagFilter::MAX_TAGS) {
+            return null;
+        }
+        $repo = $this->container->get(TagRepository::class);
+        try {
+            $filter = TagFilter::resolve($repo, $tag, $tags, ignoreMissing: true)->ids();
+        } catch (HttpException) {
+            return null;
+        }
+        if ($filter === []) {
+            return null;
+        }
+        // Compare as integers: emulated prepares return the saved IDs as strings.
+        $saved = empty($board['tags_enabled'])
+            ? []
+            : array_map('intval', array_column($repo->forThread($threadId), 'id'));
+        foreach ($filter as $id) {
+            if (!in_array((int) $id, $saved, true)) {
+                return 'Topic published in #' . (string) $board['name'] . '. It does not match your previous tag filter.';
+            }
+        }
+        return null;
     }
 
     /** @param array<string,string> $params */
@@ -470,7 +530,12 @@ final class PostController extends Controller
                 $fixedBoard = true;
             }
         } else {
-            $selected = $this->resolveComposeBoard($boards, $requested, $preferSlug);
+            $selected = $this->resolveComposeBoard(
+                $boards,
+                $requested,
+                $preferSlug,
+                $this->container->get(SettingRepository::class)->defaultComposeBoardId(),
+            );
         }
 
         if ($resuming && !$missingDestination
@@ -583,7 +648,7 @@ final class PostController extends Controller
             $board['post_block_reason'] = (int) ($board['is_archived'] ?? 0) === 1
                 ? 'This board is archived; new topics are closed.'
                 : ((string) ($board['post_min_role'] ?? 'user') === 'admin'
-                    ? 'Only wardens may open a topic here'
+                    ? 'Only administrators can open a topic here.'
                     : 'You do not have permission to open a topic here.');
             $listed[] = $board;
         }
@@ -701,7 +766,7 @@ final class PostController extends Controller
     }
 
     /** @param list<array<string,mixed>> $boards @return array<string,mixed>|null */
-    private function resolveComposeBoard(array $boards, mixed $requested, bool $preferSlug): ?array
+    private function resolveComposeBoard(array $boards, mixed $requested, bool $preferSlug, ?int $defaultBoardId = null): ?array
     {
         $requestedString = is_string($requested) || is_int($requested) ? trim((string) $requested) : '';
         $slugMatch = null;
@@ -734,9 +799,32 @@ final class PostController extends Controller
                 }
             }
         }
-        foreach ($boards as $board) {
-            if (!empty($board['can_post'])) {
-                return $board;
+        return $this->defaultComposeBoard($boards, $defaultBoardId);
+    }
+
+    /**
+     * With no board requested, start on the configured board when this member
+     * can post there; otherwise on the first open board that takes tags, the
+     * first open board, then any postable board. The automatic tiers put
+     * staff-only rooms such as Announcements last, so an administrator who has
+     * not chosen a default is never dropped there.
+     *
+     * @param list<array<string,mixed>> $boards
+     * @return array<string,mixed>|null
+     */
+    private function defaultComposeBoard(array $boards, ?int $configured): ?array
+    {
+        $tiers = [
+            static fn (array $b): bool => $configured !== null && (int) $b['id'] === $configured,
+            static fn (array $b): bool => (string) ($b['post_min_role'] ?? 'user') === 'user' && !empty($b['tags_enabled']),
+            static fn (array $b): bool => (string) ($b['post_min_role'] ?? 'user') === 'user',
+            static fn (array $b): bool => true,
+        ];
+        foreach ($tiers as $matches) {
+            foreach ($boards as $board) {
+                if (!empty($board['can_post']) && $matches($board)) {
+                    return $board;
+                }
             }
         }
         return null;

@@ -9,6 +9,7 @@ use App\Core\FeatureFlags;
 use App\Core\ForbiddenException;
 use App\Core\ValidationException;
 use App\Domain\User;
+use App\Repository\BoardRepository;
 use App\Repository\ModerationLogRepository;
 use App\Repository\SettingRepository;
 use App\Security\RegistrationPolicy;
@@ -31,6 +32,7 @@ final class AdminSettingsService
         private WriteGate $writeGate,
         private FeatureFlags $features,
         private AntiAbuseService $antiAbuse,
+        private BoardRepository $boards,
         private ?BrandingRevisionService $branding = null,
     ) {
     }
@@ -41,6 +43,15 @@ final class AdminSettingsService
      */
     public function generalModel(array $overlay = []): array
     {
+        // Only boards a new topic could start in: hidden boards are never
+        // listed, even for administrators, and archived boards take no topics.
+        $boards = array_values(array_filter(
+            $this->boards->allOrdered(),
+            static fn (array $b): bool => (int) ($b['is_archived'] ?? 0) === 0
+                && (string) ($b['visibility'] ?? 'public') !== 'hidden',
+        ));
+        $saved = $this->settings->defaultComposeBoardId();
+
         return array_replace([
             'site_name' => $this->settings->getString('site_name', 'RetroBoards'),
             'public_home' => $this->settings->publicHome(),
@@ -48,6 +59,8 @@ final class AdminSettingsService
             'registration_mode' => $this->settings->getString('registration_mode', 'open'),
             'registration_modes' => self::REGISTRATION_MODES,
             'invitations_flag_on' => $this->features->enabled('invitations'),
+            'default_compose_boards' => $boards,
+            'default_compose_board_id' => in_array($saved, array_map('intval', array_column($boards, 'id')), true) ? $saved : null,
             'settings_errors' => [],
             'settings_old' => [],
         ], $overlay);
@@ -108,6 +121,47 @@ final class AdminSettingsService
             $before = $this->settings->lockForUpdate('public_home', 'boards');
             $this->settings->set('public_home', $home);
             $this->audit($admin, 'public_home', ['public_home' => $before], ['public_home' => $home]);
+        });
+    }
+
+    /**
+     * Save the board a new topic starts in. '' or '0' means Automatic, stored
+     * as null. The value's shape is checked before any write, and the board
+     * under its lock before the setting row is seeded, so a rejected save
+     * leaves nothing behind.
+     */
+    public function updateDefaultComposeBoard(User $admin, mixed $boardId): void
+    {
+        $this->assertAdmin($admin);
+        $invalid = static fn (): ValidationException => new ValidationException(
+            ['default_compose_board_id' => 'Choose Automatic or a board that is not archived or hidden.'],
+            ['default_compose_board_id' => is_string($boardId) ? $boardId : ''],
+        );
+        if ($boardId === '' || $boardId === '0') {
+            $id = null;
+        } elseif (is_string($boardId) && preg_match('/^[1-9][0-9]{0,18}$/D', $boardId) === 1) {
+            $id = (int) $boardId;
+        } else {
+            throw $invalid();
+        }
+
+        $this->db->transaction(function () use ($admin, $id, $invalid): void {
+            if ($id !== null) {
+                $board = $this->boards->findForUpdate($id);
+                if ($board === null
+                    || (int) ($board['is_archived'] ?? 0) === 1
+                    || (string) ($board['visibility'] ?? 'public') === 'hidden') {
+                    throw $invalid();
+                }
+            }
+            $before = $this->settings->lockForUpdate('default_compose_board_id', null);
+            $this->settings->set('default_compose_board_id', $id);
+            $this->audit(
+                $admin,
+                'default_compose_board_id',
+                ['default_compose_board_id' => $before],
+                ['default_compose_board_id' => $id],
+            );
         });
     }
 

@@ -9,6 +9,13 @@ $old = $settings_old ?? [];
 $siteValue = (string) ($old['site_name'] ?? $site_name ?? '');
 $homeSelected = $old['public_home'] ?? $public_home;
 $registrationSelected = (string) ($old['registration_mode'] ?? $registration_mode ?? 'open');
+$defaultBoards = $default_compose_boards ?? [];
+$defaultBoardSelected = (string) (array_key_exists('default_compose_board_id', $old)
+    ? $old['default_compose_board_id']
+    : ($default_compose_board_id ?? ''));
+if (!in_array($defaultBoardSelected, array_map('strval', array_column($defaultBoards, 'id')), true)) {
+    $defaultBoardSelected = '';
+}
 $modes = $registration_modes ?? \App\Security\RegistrationPolicy::MODES;
 ?>
 <?= $this->partial('admin/_console', ['area' => 'settings', 'tab' => 'settings']) ?>
@@ -46,6 +53,26 @@ $modes = $registration_modes ?? \App\Security\RegistrationPolicy::MODES;
                     </label>
                     <?= field_error($errors, 'public_home') ?>
                     <div class="form-actions settings-actions"><button class="btn" type="submit">Save public home</button></div>
+                </form>
+            </section>
+
+            <section class="card settings-card settings-general-card" aria-labelledby="default-compose-board-heading">
+                <h2 id="default-compose-board-heading">Default topic board</h2>
+                <p class="muted settings-card-intro" id="default-compose-board-help">The board a new topic starts in when the member has not chosen one.</p>
+                <form method="post" action="/admin/settings/default-compose-board" class="stacked">
+                    <?= $this->csrfField() ?>
+                    <label class="field" for="admin-default-compose-board">
+                        <span class="settings-field-label">Board for new topics</span>
+                        <select id="admin-default-compose-board" name="default_compose_board_id" class="input"<?= field_attrs($errors, 'default_compose_board_id', null, 'default-compose-board-help default-compose-board-note') ?>>
+                            <option value=""<?= $defaultBoardSelected === '' ? ' selected' : '' ?>>Automatic</option>
+                            <?php foreach ($defaultBoards as $defaultBoard): ?>
+                                <option value="<?= (int) $defaultBoard['id'] ?>"<?= $defaultBoardSelected === (string) $defaultBoard['id'] ? ' selected' : '' ?>><?= $e((string) $defaultBoard['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <span class="muted" id="default-compose-board-note">Automatic picks the first board every member can post in that takes tags. A private board applies only to its members; everyone else gets the automatic choice.</span>
+                    </label>
+                    <?= field_error($errors, 'default_compose_board_id') ?>
+                    <div class="form-actions settings-actions"><button class="btn" type="submit">Save default board</button></div>
                 </form>
             </section>
 

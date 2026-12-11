@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Core;
 
+use App\Core\Response;
 use App\Repository\TagRepository;
 use App\Support\ComposerDraft;
 use Tests\Support\TestCase;
@@ -175,5 +176,85 @@ final class AppTopicComposerTagsTest extends TestCase
         self::assertSame(['2', '10'], ComposerDraft::values($draft)['tag_ids']);
         self::assertTrue(ComposerDraft::matchesSubmission($draft, ['tag_ids' => [2, 10]] + $fields));
         self::assertFalse(ComposerDraft::matchesSubmission($draft, $fields));
+    }
+
+    private function xpath(Response $page): \DOMXPath
+    {
+        $dom = new \DOMDocument();
+        $dom->loadHTML($page->body(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        return new \DOMXPath($dom);
+    }
+
+    public function test_options_list_primary_subjects_first_with_tones_and_aliases(): void
+    {
+        $admin = $this->makeAdmin();
+        $this->makeBoard($this->makeCategory(), ['slug' => 'open-room']);
+        $repo = new TagRepository($this->db);
+        $zeta = $repo->create('zeta', 'Zeta', null, (int) $admin['id']);
+        $repo->create('alpha', 'Alpha', null, (int) $admin['id']);
+        $repo->create('software', 'Software', null, (int) $admin['id'], 'primary', 'indigo', 2);
+        $repo->create('hardware', 'Hardware', null, (int) $admin['id'], 'primary', 'teal', 1);
+        $repo->insertAlias($zeta, 'omega');
+        $this->actingAs($admin);
+        $xpath = $this->xpath($this->get('/compose', ['board' => 'open-room']));
+        $rows = [];
+        foreach ($xpath->query('//*[@data-tag-checkboxes]//label[@class="composer-tag-choice"]') as $label) {
+            $rows[] = implode('|', array_map(static fn (string $name): string => $label->getAttribute($name), ['data-tag-slug', 'data-tag-name', 'data-tag-kind', 'data-tag-tone', 'data-tag-aliases']));
+        }
+        self::assertSame([
+            'hardware|Hardware|primary|teal|',
+            'software|Software|primary|indigo|',
+            'alpha|Alpha|secondary|neutral|',
+            'zeta|Zeta|secondary|neutral|omega',
+        ], $rows);
+        self::assertSame(2, $xpath->query('//label[@data-tag-kind="primary"]/span[@class="primary-tag-dot"]')->length);
+        self::assertSame(1, $xpath->query('//*[@data-tag-checkboxes]')->length);
+        self::assertSame('composer-tags-primary-label', $xpath->evaluate('string(//div[@class="composer-tags-primary"][@role="group"]/@aria-labelledby)'));
+        self::assertSame('Primary tags', $xpath->evaluate('string(//*[@id="composer-tags-primary-label"])'));
+        self::assertSame('More tags (2)', trim($xpath->evaluate('string(//details[@class="composer-tags-secondary"]/summary)')));
+        self::assertSame(0, $xpath->query('//details[@class="composer-tags-secondary"][@open]')->length);
+        self::assertSame(2, $xpath->query('//details[@class="composer-tags-secondary"]//input[@name="tag_ids[]"]')->length);
+    }
+
+    public function test_more_tags_opens_for_a_chosen_or_rejected_secondary_and_is_absent_without_primaries(): void
+    {
+        $admin = $this->makeAdmin();
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'open-room']);
+        $repo = new TagRepository($this->db);
+        $primary = $repo->create('hardware', 'Hardware', null, (int) $admin['id'], 'primary', 'teal', 1);
+        $ids = [$primary];
+        foreach (['alpha', 'beta', 'gamma', 'delta', 'epsilon'] as $slug) {
+            $ids[] = $repo->create($slug, ucfirst($slug), null, (int) $admin['id']);
+        }
+        $this->actingAs($admin);
+        $openMore = '//details[@class="composer-tags-secondary"][@open]';
+        self::assertSame(1, $this->xpath($this->get('/compose', ['board' => 'open-room', 'tag' => 'beta']))->query($openMore)->length);
+        self::assertSame(0, $this->xpath($this->get('/compose', ['board' => 'open-room', 'tag' => 'hardware']))->query($openMore)->length);
+        $rejected = $this->post('/threads', ['board_id' => $board['id'], 'title' => 'Six subjects', 'body' => 'Too many tags.', 'tag_ids' => $ids]);
+        $this->assertStatus(422, $rejected);
+        self::assertSame(1, $this->xpath($rejected)->query($openMore)->length);
+        $repo->update($primary, 'hardware', 'Hardware', null, true, 'public', 'secondary');
+        $flat = $this->xpath($this->get('/compose', ['board' => 'open-room']));
+        self::assertSame(0, $flat->query('//details[@class="composer-tags-secondary"] | //div[@class="composer-tags-primary"]')->length);
+        self::assertSame(6, $flat->query('//*[@data-tag-checkboxes]/label[@class="composer-tag-choice"]')->length);
+    }
+
+    public function test_fixed_board_details_open_only_when_the_board_takes_tags(): void
+    {
+        $admin = $this->makeAdmin();
+        $category = $this->makeCategory();
+        $this->makeBoard($category, ['slug' => 'tagged-room']);
+        $quiet = $this->makeBoard($category, ['slug' => 'quiet-room']);
+        $this->db->run('UPDATE boards SET tags_enabled = 0 WHERE id = ?', [(int) $quiet['id']]);
+        $repo = new TagRepository($this->db);
+        $alpha = $repo->create('alpha', 'Alpha', null, (int) $admin['id']);
+        $this->actingAs($admin);
+        $open = static fn (Response $page): bool => str_contains($page->body(), '<details class="compose-details-section" data-compose-details open>');
+        self::assertTrue($open($this->fixedBoardComposer('tagged-room')));
+        self::assertFalse($open($this->fixedBoardComposer('quiet-room')));
+        self::assertFalse($open($this->fixedBoardComposer('quiet-room', ['tag' => 'alpha'])));
+        self::assertTrue($open($this->get('/compose', ['board' => 'quiet-room'])));
+        $repo->update($alpha, 'alpha', 'Alpha', null, false);
+        self::assertFalse($open($this->fixedBoardComposer('tagged-room')));
     }
 }

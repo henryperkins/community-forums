@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { openBoardTopic } from './composer-discussion-helpers';
+import { openBoardTopic, openTopicDetails } from './composer-discussion-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/tag-first');
@@ -253,12 +253,12 @@ test('a topic started from its board can be tagged', async ({ page }) => {
   await resetDraft(page);
   await page.goto('/c/untagged-browser');
   const unavailable = await openBoardTopic(page);
-  await unavailable.getByText('Topic details', { exact: true }).click();
+  await openTopicDetails(unavailable);
   await expect(unavailable.getByText('Tags are unavailable on this board.')).toBeVisible();
 
   await page.goto('/c/general');
   const form = await openBoardTopic(page);
-  await form.getByText('Topic details', { exact: true }).click();
+  await openTopicDetails(form);
   await expect(form.getByText('Tags are unavailable on this board.')).toBeHidden();
   await form.getByRole('combobox', { name: 'Search tags' }).fill('Switches');
   await form.getByRole('option', { name: 'Switches', exact: true }).click();
@@ -324,6 +324,9 @@ test.describe('Native tag submission', () => {
     await form.locator('[name=board_id]').selectOption({ label: 'Untagged board' });
     await expect(form.getByText('Tags are unavailable on this board.')).toBeVisible();
     await form.locator('[name=board_id]').selectOption({ label: 'General' });
+    // Secondary tags sit behind a closed More tags whenever any Primary tag is enabled.
+    const more = form.locator('details.composer-tags-secondary');
+    if (await more.count() && !await more.evaluate(n => (n as HTMLDetailsElement).open)) await more.locator('summary').click();
     for (const name of ['Switches','Keycaps','Layouts','Shortcuts','Ergonomics']) {
       await form.getByRole('checkbox', { name, exact: true }).check();
     }
