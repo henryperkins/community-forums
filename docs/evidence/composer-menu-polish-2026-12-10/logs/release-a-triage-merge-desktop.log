@@ -1,0 +1,172 @@
+# Release A merge candidate ea000c4217a8b217: the broad run's desktop failures on their own, one worker, database reseeded first.
+
+Running 15 tests using 1 worker
+
+  ✘   1 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (6.1s)
+
+  ✘   2 [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size (30.0s)
+  ✘   3 [desktop] › header-phone-rows.spec.ts:195:5 › a guest's phone bar shows Discussions and Boards on its second row (180ms)
+  ✘   4 [desktop] › header-phone-rows.spec.ts:232:5 › the community's name shortens, and drops whole rather than to a stub (764ms)
+  ✘   5 [desktop] › header-phone-rows.spec.ts:363:5 › touch screens above the drawer breakpoint keep the 44px floor (611ms)
+  ✓   6 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 390 px, default text, JavaScript on (585ms)
+  ✓   7 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 390 px, large text, JavaScript on (504ms)
+  ✓   8 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 320 px, default text, JavaScript on (223ms)
+  ✓   9 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 320 px, large text, JavaScript on (230ms)
+  ✘  10 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 480 px, default text, JavaScript on (276ms)
+  -  11 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 390 px, default text, JavaScript off
+  -  12 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 390 px, large text, JavaScript off
+  -  13 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 320 px, default text, JavaScript off
+  -  14 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 320 px, large text, JavaScript off
+  -  15 [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 480 px, default text, JavaScript off
+
+  1) [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      93 |   // the format for subsequent typing, even before the document changes.
+      94 |   await editor.press(process.platform === 'darwin' ? 'Meta+B' : 'Control+B');
+    > 95 |   await expect.poll(() => form.evaluate((f: any) => f._rbComposerAdapter.isActionActive('bold', {}))).toBe(false);
+         |                                                                                                       ^
+      96 |   await expect(bold).toHaveAttribute('aria-pressed', 'false');
+      97 |   await editor.press(process.platform === 'darwin' ? 'Meta+B' : 'Control+B');
+      98 |   await expect(bold).toHaveAttribute('aria-pressed', 'true');
+        at /home/user/community-forums/tests/browser/composer-toolbar-hardening.spec.ts:95:103
+
+    Error Context: ../../../../..<scratch>/pw/evidence-ra-triage-desktop/.artifacts/composer-toolbar-hardening-dd879-cross-rich-and-source-modes-desktop/error-context.md
+
+  2) [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('#compose-topic-form').locator('.composer-emoji-dialog').locator('.composer-emoji-close')
+        - locator resolved to <button type="button" aria-label="Close emoji" class="composer-emoji-close">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <header class="forum-bar">…</header> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <header class="forum-bar">…</header> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        56 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <header class="forum-bar">…</header> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+
+      204 |     expect((await iconBox(dialog.locator('.composer-emoji-close > svg'))).width).toBe(px);
+      205 |     expect(await strayIcons(page)).toEqual([]);
+    > 206 |     await dialog.locator('.composer-emoji-close').click();
+          |                                                   ^
+      207 |     await expect(dialog).toBeHidden();
+      208 |
+      209 |     // Direct messages keep the standalone icon controls at the member's chosen size.
+        at /home/user/community-forums/tests/browser/fluent-icons-complete.spec.ts:206:51
+
+    Error Context: ../../../../..<scratch>/pw/evidence-ra-triage-desktop/.artifacts/fluent-icons-complete-the--92fdb-s-at-the-member-s-icon-size-desktop/error-context.md
+
+    Error Context: ../../../../..<scratch>/pw/evidence-ra-triage-desktop/.artifacts/fluent-icons-complete-the--92fdb-s-at-the-member-s-icon-size-desktop/error-context.md
+
+  3) [desktop] › header-phone-rows.spec.ts:195:5 › a guest's phone bar shows Discussions and Boards on its second row 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 62
+    Received: 72
+
+      198 |     // Wide bars keep the routes beside the search.
+      199 |     await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeVisible();
+    > 200 |     expect((await bar(page)).height).toBe(62);
+          |                                      ^
+      201 |     return;
+      202 |   }
+      203 |   const m = await bar(page);
+        at /home/user/community-forums/tests/browser/header-phone-rows.spec.ts:200:38
+
+    Error Context: ../../../../..<scratch>/pw/evidence-ra-triage-desktop/.artifacts/header-phone-rows-a-guest--41d11-nd-Boards-on-its-second-row-desktop/error-context.md
+
+  4) [desktop] › header-phone-rows.spec.ts:232:5 › the community's name shortens, and drops whole rather than to a stub 
+
+    Error: 861px: the name is shown whole
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      251 |     }
+      252 |     // Where the layer hid the name (900px and below) a wide enough row now shows it whole.
+    > 253 |     if (width >= 600 && width <= 900) expect(lockup.shown && lockup.whole, `${where}: the name is shown whole`).toBe(true);
+          |                                                                                                                 ^
+      254 |     if (width === 1180) {
+      255 |       // Above 1080px the name and the search share the room: the default name
+      256 |       // was clipped there while the search kept its 300px.
+        at /home/user/community-forums/tests/browser/header-phone-rows.spec.ts:253:113
+
+    Error Context: ../../../../..<scratch>/pw/evidence-ra-triage-desktop/.artifacts/header-phone-rows-the-comm-4b5f6-whole-rather-than-to-a-stub-desktop/error-context.md
+
+  5) [desktop] › header-phone-rows.spec.ts:363:5 › touch screens above the drawer breakpoint keep the 44px floor 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 62
+    Received: 72
+
+      370 |     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+      371 |     const m = await bar(page);
+    > 372 |     expect(m.height).toBe(62);
+          |                      ^
+      373 |     expect(m.overflow).toBeLessThanOrEqual(0);
+      374 |     for (const box of m.row) expect(box.height, box.name).toBeGreaterThanOrEqual(44);
+      375 |     for (const selector of ['.forum-bar-surface', '[data-panel-form="rail"] button']) {
+        at /home/user/community-forums/tests/browser/header-phone-rows.spec.ts:372:22
+
+    Error Context: ../../../../..<scratch>/pw/evidence-ra-triage-desktop/.artifacts/header-phone-rows-touch-sc-782cc-akpoint-keep-the-44px-floor-desktop/error-context.md
+
+  6) [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 480 px, default text, JavaScript on 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+      210 |           expect(r.right).toBeLessThanOrEqual(m.viewport);
+      211 |         }
+    > 212 |         if (c.oneRow) expect(new Set(m.routes.map((r) => Math.round(r.top))).size).toBe(1);
+          |                                                                                    ^
+      213 |         for (const [a, b] of pairs(m.routes)) expect(intersects(a, b)).toBe(false);
+      214 |         if (js) expect(m.token).toBe(Math.ceil(m.header.height));
+      215 |         else expect(m.token).toBeGreaterThanOrEqual(m.header.height);
+        at /home/user/community-forums/tests/browser/subject-discovery-release-a.spec.ts:212:84
+
+    Error Context: ../../../../..<scratch>/pw/evidence-ra-triage-desktop/.artifacts/subject-discovery-release--e6d05--default-text-JavaScript-on-desktop/error-context.md
+
+    Error Context: ../../../../..<scratch>/pw/evidence-ra-triage-desktop/.artifacts/subject-discovery-release--e6d05--default-text-JavaScript-on-desktop/error-context.md
+
+  6 failed
+    [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes 
+    [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size 
+    [desktop] › header-phone-rows.spec.ts:195:5 › a guest's phone bar shows Discussions and Boards on its second row 
+    [desktop] › header-phone-rows.spec.ts:232:5 › the community's name shortens, and drops whole rather than to a stub 
+    [desktop] › header-phone-rows.spec.ts:363:5 › touch screens above the drawer breakpoint keep the 44px floor 
+    [desktop] › subject-discovery-release-a.spec.ts:193:9 › member header 480 px, default text, JavaScript on 
+  5 did not run
+  4 passed (43.7s)
+pw exit 1

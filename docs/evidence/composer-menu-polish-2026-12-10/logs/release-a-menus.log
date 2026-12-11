@@ -1,0 +1,15 @@
+# Release A merge candidate ea000c4217a8b217: the two menu tests, desktop and mobile, one worker, database reseeded first.
+
+Running 4 tests using 1 worker
+
+  -  1 [desktop] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+  ✓  2 [desktop] › composer-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit (1.1s)
+
+  ✓  3 [mobile] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard (1.3s)
+
+  ✓  4 [mobile] › composer-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit (1.2s)
+
+  1 skipped
+  3 passed (5.8s)
+pw exit 0

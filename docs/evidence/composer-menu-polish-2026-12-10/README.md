@@ -4,9 +4,10 @@
 release `2df53fb1a8c81d16` (built by `4e285b0`) as deployed · **Change:**
 `2241982`, `62594b2` and `69fbfce` (`claude/magical-meitner-o1k5yx`), then
 [merged with `main`](#merged-with-main) (`bad8360`) through `75fb849`, which
-records its live release `2cdc48d7dc9cdcec` as deployed · Chrome for Testing
-158.0.8127.88 driven by Playwright 1.61.1 · Node 22.23.5 · PHP 8.3.6 · MariaDB
-10.11
+records its live release `2cdc48d7dc9cdcec` as deployed, and on 2026-12-11
+[with Release A](#merged-with-release-a) (`5d9264c`) through `647bef8`, which
+records `0237ae448f49b359` · Chrome for Testing 158.0.8127.88 driven by
+Playwright 1.61.1 · Node 22.23.5 · PHP 8.3.6 · MariaDB 10.11
 
 Reported with two iPhone Safari captures (dark theme) of a topic reply's
 **Format** and **Insert** menus: "This looks like shit."
@@ -452,6 +453,110 @@ labels on the same edge as Bold's. At 320×568, Format still scrolls: its 14
 rows need 412px, and the room above its button is 295px, more than the room
 below.
 
+## Merged with Release A
+
+`main` then merged Release A (*subject discovery and catch-up parity*,
+`5d9264c`). Its build, `0237ae448f49b359`, was live at forum.candidary.online by
+00:00:18Z on 2026-12-11; at 23:57:20Z the site still served
+`2cdc48d7dc9cdcec`. `647bef8`, on top of `5d9264c`, records that release as
+deployed, so the rebuild below keeps its files
+([record](../asset-record-0237ae448f49b359/README.md)). It retires
+`852f2ea177adf252`, the oldest of the three kept releases. `a7d12c9` merges
+`647bef8` into this branch, and the runs below call `647bef8` *main*.
+
+- **Conflicts.** Main (`cd322f2`) and this branch (`75fb849`) had each recorded
+  `2cdc48d7dc9cdcec`, so the six files of that record conflicted. Main's copy
+  is kept. `config/assets.json` was rebuilt.
+- **CHANGELOG.** Main dated the section that held this branch's entry
+  (*Release 4*) and opened an Unreleased section for Release A. The entry had
+  merged into the dated section without a conflict. It moves to the Unreleased
+  one.
+- **`.impeccable/design-full.md`.** The menu notes still said that tool panels
+  open upward. They now say that a panel that does not fit above its toggle,
+  with more room below, opens 4px below it, as `place()` has done since the
+  [merge with main](#merged-with-main).
+
+Release A changes none of the menu code. In the composer it only keeps the
+reading origin through a reply (`templates/partials/composer.php`). Its other
+changes are to discussion rows, the header and `j`/`k` in the discussion list.
+
+### Browser runs
+
+Each run used one worker in Chromium on a database reseeded first.
+
+| Specs | Result | Log |
+|---|---|---|
+| the two menu tests in `composer-shell.spec.ts`, desktop and mobile | 3 passed, 1 skipped (the keyboard test runs on phones only) | [`logs/release-a-menus.log`](logs/release-a-menus.log) |
+| composer-shell, composer-toolbar-hardening, fluent-icons-complete, subject-discovery-release-a and header-phone-rows, desktop and mobile | 124 passed, 12 failed, 45 skipped, 47 did not run | [`logs/release-a-broad.log`](logs/release-a-broad.log) |
+
+Each of the 12 failures was then run alone on main's checkout and on the
+merged build ([main, desktop](logs/release-a-triage-main-desktop.log),
+[merged, desktop](logs/release-a-triage-merge-desktop.log),
+[main, mobile](logs/release-a-triage-main-mobile.log),
+[merged, mobile](logs/release-a-triage-merge-mobile.log)). All 12 fail on both
+builds, with the same errors and measurements:
+
+- **The header.** header-phone-rows 195, 232 and 363 (desktop) and 110, 151 and
+  232 (mobile); subject-discovery-release-a 193 (desktop: at 480px a member's
+  routes take two rows) and 273 (mobile: at 861px the bar overflows by 6px). At
+  390px the phone bar measures 163px, where header-phone-rows 110 expects 108.
+  This branch does not change the header.
+- **fluent-icons-complete 151 (desktop).** The top bar covers the emoji
+  picker's close button, as after the first merge.
+- **composer-shell 457 and 816 (mobile).** As after the first merge, a
+  textarea that should grow with its text does not. In 457 it stays at 312px.
+  In the reply dock (816) it measures 206px after 40 lines, against 228px
+  before them.
+- **composer-toolbar-hardening 62 (desktop).** After Ctrl+B in the rich editor,
+  Bold stayed on. Run alone ten times more, it passed 10 of 10 on each build
+  ([main](logs/release-a-toolbar-marks-10-main.log),
+  [merged](logs/release-a-toolbar-marks-10-merge.log)). After the first merge it
+  had failed once in a full run and passed 20 of 20. The step that fails runs
+  main's rich editor, which this branch does not change.
+
+subject-discovery-release-a and fluent-icons-complete run in order, so a failure
+stops the tests after it: those are the 47 that did not run. A copy of the
+discovery spec without serial mode
+([`release-a-serial-scratch.patch`](release-a-serial-scratch.patch)) ran on both
+builds, and the four fluent-icons-complete tests the broad run did not reach ran
+on the merged build. These runs use `retroboards_e2e_browser_*` databases,
+because the spec's contrast test resets a theming fixture that refuses the
+`retroboards_e2e_merge` and `retroboards_e2e_main` names used above. A first
+attempt on those names failed the contrast and `j`/`k` tests on both builds and
+was discarded.
+
+| Run | main | Merged | Logs |
+|---|---|---|---|
+| discovery spec without serial mode | 70 passed, 4 failed | 70 passed, 4 failed | [main](logs/release-a-discovery-main.log) · [merged](logs/release-a-discovery-merge.log) |
+| fluent-icons-complete 222, 241, 298 and 353 | | 7 passed, 1 skipped (241 runs on desktop only) | [merged](logs/release-a-discovery-merge.log) |
+
+Both builds fail the same four, with the same measurements. These are the member
+header at 480px with JavaScript on and off, and at 861px in each project.
+
+### PHPUnit and generated files
+
+- `vendor/bin/phpunit` passed the full suite on the merged candidate: 3938
+  tests, 41094 assertions, 2 skipped. It ran with the same throwaway `APP_KEY`
+  and `MAIL_DRIVER=array`, and `.env` was not changed
+  ([`logs/release-a-phpunit.log`](logs/release-a-phpunit.log)).
+- The icon, Forum CSS and asset checks report their outputs current, and
+  `npm run test:assets` passes 35 of 35
+  ([`logs/release-a-assets.log`](logs/release-a-assets.log)).
+- The candidate is `ea000c4217a8b217`. Its new files are
+  `app-style-BwNaC2Jl.css` and `forum-theme-style-BRSWHPwh.css`, and it keeps
+  `composer-518b1db86755543d.js` from the first merge. The first merge's
+  `app-style-AVRvBt6S.css` and `forum-theme-style-CMgkDUvw.css` were never
+  deployed, so they are removed. The manifest keeps the files of
+  `0237ae448f49b359`, `2cdc48d7dc9cdcec` and `2df53fb1a8c81d16`.
+
+### Captures
+
+`capture-merge.cjs` took the same ten cases on the merged build
+(`merge-release-a-*.png`, with the measurements in
+`capture-merge-release-a.json`). Every size and position is the same as in the
+merged column of the table above. With the keyboard up, the phone reply still
+covers the top bar, so Release A's header does not reach the menus.
+
 ## Not covered
 
 - **Other engines and real devices.** Only Chromium was available. Safari on
@@ -464,6 +569,10 @@ below.
 - **A phone replay on main.** The phone failures of the merged candidate that
   passed alone were not replayed in the full run's order on main's checkout.
   Five of them show the posting rate limit's HTTP 429 page.
+- **The other composer specs after Release A.** community-inbox-theme,
+  composer-expansion, composer-phase3-journeys, composer-phase3-tools,
+  mobile-board-topic, thread-view-study, wysiwyg-composer and gate-a ran after
+  the first merge but not after Release A, which changes none of the menu code.
 
 ## Files
 
@@ -476,6 +585,10 @@ below.
   `capture-merge-merged.json`.
 - [`journey-320-scratch.patch`](journey-320-scratch.patch): the scratch copy of
   the 320px journey.
+- The `merge-release-a-*.png` captures and `capture-merge-release-a.json`,
+  taken by `capture-merge.cjs` with `PHASE=release-a`.
+- [`release-a-serial-scratch.patch`](release-a-serial-scratch.patch): the copy
+  of the discovery spec without serial mode.
 - `logs/`: the runs above, with terminal colours removed and this machine's
   scratch directory written as `<scratch>`. Their *Error Context* paths point
   to Playwright artifacts that were not kept.

@@ -1,0 +1,164 @@
+# main plus the Release A record (647bef8): the broad run's mobile failures on their own, one worker, database reseeded first.
+
+Running 13 tests using 1 worker
+
+  ✘   1 [mobile] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell (5.9s)
+
+  ✘   2 [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea) (6.0s)
+
+  ✓   3 [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, rich) (1.4s)
+
+  ✓   4 [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, textarea) (1.6s)
+
+  ✓   5 [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, rich) (1.3s)
+  ✘   6 [mobile] › header-phone-rows.spec.ts:110:5 › the phone rows give every control a 44px target, 8px apart, and the routes 13px labels (718ms)
+  ✘   7 [mobile] › header-phone-rows.spec.ts:151:5 › the reading and focus order follow the rows (727ms)
+  ✘   8 [mobile] › header-phone-rows.spec.ts:232:5 › the community's name shortens, and drops whole rather than to a stub (703ms)
+  ✘   9 [mobile] › subject-discovery-release-a.spec.ts:273:7 › desktop header 861 px keeps complete routes and every control on one row (535ms)
+  -  10 [mobile] › subject-discovery-release-a.spec.ts:273:7 › desktop header 901 px keeps complete routes and every control on one row
+  -  11 [mobile] › subject-discovery-release-a.spec.ts:273:7 › desktop header 1024 px keeps complete routes and every control on one row
+  -  12 [mobile] › subject-discovery-release-a.spec.ts:273:7 › desktop header 1280 px keeps complete routes and every control on one row
+  -  13 [mobile] › subject-discovery-release-a.spec.ts:273:7 › desktop header 1440 px keeps complete routes and every control on one row
+
+  1) [mobile] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 312.265625
+    Received:   312.265625
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      469 |   const initialHeight = await textarea.evaluate((element) => element.getBoundingClientRect().height);
+      470 |   await textarea.fill('one\ntwo\nthree\nfour\nfive\nsix\nseven\neight');
+    > 471 |   await expect.poll(() => textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight);
+          |                                                                                                   ^
+      472 |   const nativeSizing = await textarea.evaluate((element) => ({
+      473 |     supported: CSS.supports('field-sizing', 'content'),
+      474 |     mode: getComputedStyle(element).getPropertyValue('field-sizing'),
+        at <scratch>/record-wt3/tests/browser/composer-shell.spec.ts:471:99
+
+    Error Context: ../../../pw/evidence-ra-main-triage-mobile/.artifacts/composer-shell-draft-count-32595-rowth-stay-inside-the-shell-mobile/error-context.md
+
+  2) [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea) 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 228.40625
+    Received:   206
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      837 |         const shortHeight = await textarea.evaluate(element => element.getBoundingClientRect().height);
+      838 |         await textarea.fill('Longer reply.\n'.repeat(40));
+    > 839 |         await expect.poll(() => textarea.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThan(shortHeight);
+          |                                                                                                       ^
+      840 |         expect(await textarea.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+      841 |       }
+      842 |
+        at <scratch>/record-wt3/tests/browser/composer-shell.spec.ts:839:103
+
+    Error Context: ../../../pw/evidence-ra-main-triage-mobile/.artifacts/composer-shell-phone-sugge-c68ea-yboard-reply-dock-textarea--mobile/error-context.md
+
+  3) [mobile] › header-phone-rows.spec.ts:110:5 › the phone rows give every control a 44px target, 8px apart, and the routes 13px labels 
+
+    Error: 390px: ADR 0042's two rows
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 108
+    Received: 163
+
+      118 |     const m = await bar(page);
+      119 |     const where = `${width}px`;
+    > 120 |     expect(m.height, `${where}: ADR 0042's two rows`).toBe(108);
+          |                                                       ^
+      121 |     expect(m.token).toBe('108px');
+      122 |     expect(m.overflow, `${where}: no sideways scroll, even with "99+" counts`).toBeLessThanOrEqual(0);
+      123 |     expect(m.row.map((box) => box.name)).toEqual(['opener', 'lockup', 'search', 'bell', 'seat']);
+        at <scratch>/record-wt3/tests/browser/header-phone-rows.spec.ts:120:55
+
+    Error Context: ../../../pw/evidence-ra-main-triage-mobile/.artifacts/header-phone-rows-the-phon-b672e--and-the-routes-13px-labels-mobile/error-context.md
+
+  4) [mobile] › header-phone-rows.spec.ts:151:5 › the reading and focus order follow the rows ──────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+    @@ -1,9 +1,9 @@
+      Array [
+        "Open board rail",
+        "RetroBoards",
+    -   "Search the council",
+    +   "Search forums",
+        StringMatching /^Notifications/,
+        "Account menu for Alice Avery",
+        "Discussions",
+        "Boards",
+        StringMatching /^Inbox/,
+
+      182 |     if (stop) visited.push(stop);
+      183 |   }
+    > 184 |   expect(visited.map((stop) => stop.name)).toEqual([
+          |                                            ^
+      185 |     'Open board rail', 'RetroBoards', 'Search the council',
+      186 |     expect.stringMatching(/^Notifications/), 'Account menu for Alice Avery', 'Discussions', 'Boards', expect.stringMatching(/^Inbox/), expect.stringMatching(/^Messages/),
+      187 |   ]);
+        at <scratch>/record-wt3/tests/browser/header-phone-rows.spec.ts:184:44
+
+    Error Context: ../../../pw/evidence-ra-main-triage-mobile/.artifacts/header-phone-rows-the-read-8bdfc-focus-order-follow-the-rows-mobile/error-context.md
+
+  5) [mobile] › header-phone-rows.spec.ts:232:5 › the community's name shortens, and drops whole rather than to a stub 
+
+    Error: 320px: no blank link
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 44.5
+    Received:    48
+
+      248 |     if (!lockup.shown && info.project.name === 'mobile') {
+      249 |       // The spare room is not part of the link: with the name gone it is the mark's target.
+    > 250 |       expect((await page.locator('.forum-bar-brand').boundingBox())!.width, `${where}: no blank link`).toBeLessThanOrEqual(44.5);
+          |                                                                                                        ^
+      251 |     }
+      252 |     // Where the layer hid the name (900px and below) a wide enough row now shows it whole.
+      253 |     if (width >= 600 && width <= 900) expect(lockup.shown && lockup.whole, `${where}: the name is shown whole`).toBe(true);
+        at <scratch>/record-wt3/tests/browser/header-phone-rows.spec.ts:250:104
+
+    Error Context: ../../../pw/evidence-ra-main-triage-mobile/.artifacts/header-phone-rows-the-comm-4b5f6-whole-rather-than-to-a-stub-mobile/error-context.md
+
+  6) [mobile] › subject-discovery-release-a.spec.ts:273:7 › desktop header 861 px keeps complete routes and every control on one row 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 0
+    Received:    6
+
+      281 |         if (member) await widestInbox(page, true);
+      282 |         const m = await headerFacts(page);
+    > 283 |         expect(m.overflow).toBeLessThanOrEqual(0);
+          |                            ^
+      284 |         expect(m.routes.map((r) => r.label)).toEqual(member ? ['Discussions', 'Boards', 'Inbox', 'Messages'] : ['Discussions', 'Boards']);
+      285 |         expect(new Set(m.routes.map((r) => Math.round(r.top))).size).toBe(1);
+      286 |         const clipped = await page.locator('.forum-bar-surface').evaluateAll((links) => links.map((link) => link.scrollWidth - link.clientWidth));
+        at <scratch>/record-wt3/tests/browser/subject-discovery-release-a.spec.ts:283:28
+
+    Error Context: ../../../pw/evidence-ra-main-triage-mobile/.artifacts/subject-discovery-release--952c2-nd-every-control-on-one-row-mobile/error-context.md
+
+    Error Context: ../../../pw/evidence-ra-main-triage-mobile/.artifacts/subject-discovery-release--952c2-nd-every-control-on-one-row-mobile/error-context.md
+
+  6 failed
+    [mobile] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell 
+    [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea) 
+    [mobile] › header-phone-rows.spec.ts:110:5 › the phone rows give every control a 44px target, 8px apart, and the routes 13px labels 
+    [mobile] › header-phone-rows.spec.ts:151:5 › the reading and focus order follow the rows ───────
+    [mobile] › header-phone-rows.spec.ts:232:5 › the community's name shortens, and drops whole rather than to a stub 
+    [mobile] › subject-discovery-release-a.spec.ts:273:7 › desktop header 861 px keeps complete routes and every control on one row 
+  4 did not run
+  3 passed (23.0s)
+pw exit 1
