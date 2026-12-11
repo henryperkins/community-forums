@@ -1,12 +1,12 @@
 # Composer taxonomy Release B: browser and release evidence
 
-**Date:** 2026-12-11 (UTC) · **Base:** `5d9264c7` · **Candidate:** `c6b91b57` plus the documentation commit · **Asset manifest:** `a398a1d22963e72b`
+**Date:** 2026-12-11 (UTC) · **Original base:** `5d9264c7` · **Original candidate:** `c6b91b57` plus the documentation commit · **Original assets:** `a398a1d22963e72b`
 
 Windows 11, PHP 8.3.37, MariaDB 10.11.19, Node 24.15.0, Playwright 1.61.1 with Chromium. Every run used a private database reset with `tests/browser/prepare.sh`. [ADR 0070](../../adr/0070-composer-taxonomy-and-tag-governance.md) · [Plan](../../superpowers/plans/2026-12-10-composer-taxonomy-release-b.md)
 
 Browser evidence is one Chromium run of the focused spec. The two-engine baseline matrix in the original plan and spec is **not** a release hold. The owner rejected it on 2026-12-11: it is slow, and it does not catch defects this spec misses. [ADR 0051](../../adr/0051-simpler-release-contract.md) already treats a broad browser matrix as optional regression coverage.
 
-## Results
+## Original results before the menu merge
 
 [`composer-taxonomy-release-b.spec.ts`](../../../tests/browser/composer-taxonomy-release-b.spec.ts) passed 38 of 38 in Chromium, in both Playwright projects (desktop, and mobile with touch emulation). It ran on the candidate tree before the documentation commit, after the board-hint CSS relocation, and took 74 seconds.
 
@@ -68,5 +68,19 @@ With `forcedColors: 'active'` in Chromium, a pressed quick-pick keeps a border o
 - **Unit:** 862 tests, 14 failures and 2 warnings on the same database. Thirteen are the known Windows set: the Cloud Run browser-CI and deployment contract tests, `KeyCheckCommandTest` and the two `IconsTest` cases. The fourteenth, `CloudRunDeploymentContractTest::test_console_batch_runs_every_command_in_order_and_reports_any_failure`, fails with `proc_open(): CreateProcess failed, error code: 2`; it fails identically on the base when run alone. Both warnings are the same Windows `symlink()`/`proc_open()` limitations.
 - `composer check:forum` and `npm run check:assets` report current outputs. `npm run test:assets` passes 35/35.
 - The live asset release `0237ae448f49b359` stays pinned and its bytes still match. The local manifest advanced to `a398a1d22963e72b` for the board-hint CSS move.
-- `composer check:forum` and `npm run check:assets` report current outputs. `npm run test:assets` passes 35/35.
-- The live asset release `0237ae448f49b359` stays pinned and its bytes still match. The local manifest advanced to `a398a1d22963e72b` for the board-hint CSS move.
+
+## After integrating the Format and Insert menus
+
+Release B includes main at `fcc74dc3` and records its live release
+`40e5ed76d33776d1` before rebuilding from the combined sources. The build is
+`77126caec78eaf8a`; the deployed pins are `40e5ed76d33776d1`, `0237ae448f49b359`
+and `2cdc48d7dc9cdcec`. The landed Release A receipt is preserved.
+[Composer menu deployment receipt](https://github.com/henryperkins/community-forums/pull/111#issuecomment-7631297011).
+
+At 390px, a rejected tag save leaves all six choices checked with the inline
+error visible even when `app.js` is blocked on the response.
+[Chromium capture](chromium/topic-tools-422-390-app-blocked-desktop.png).
+When staff change public choices, unavailable links and their attribution
+are preserved, and the audit compares the actual links before and after.
+Integrated qualification results are recorded on
+[#112](https://github.com/henryperkins/community-forums/pull/112).
