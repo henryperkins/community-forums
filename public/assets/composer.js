@@ -5021,7 +5021,7 @@
             if (details) {
                 if (phone.matches) { move(details, find('.writing-context-line'), find('[data-writing-phone-identity]')); }
                 else { move(details, form, detailsAnchor.nextSibling); }
-                details.open = !phone.matches || !!details.querySelector('[aria-invalid="true"]') ||
+                details.open = !phone.matches || !!details.querySelector('[aria-invalid="true"], .field-error') ||
                     !!details.querySelector('option:checked[value=""]') || !!details.querySelector('[data-compose-prefilled-tag]');
             }
             move(identity, find(phone.matches ? '[data-writing-phone-identity]' : '[data-writing-footer-identity]'));

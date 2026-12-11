@@ -1385,7 +1385,9 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
         width: calc(37% - var(--space-5)); padding: 0 0 0 var(--space-4);
         border: 0; border-inline-start: 1px solid var(--border-hair); border-radius: 0; background: transparent;
     }
-    .writing-form .compose-details-dest, .writing-form .compose-details-summary .icon { display: none; }
+    /* Only while open: a closed section (a fixed board without tags, or one the reader
+       closed) keeps its destination and chevron, so it still reads as a disclosure. */
+    .writing-form .compose-details-section[open] :is(.compose-details-dest, .compose-details-summary .icon) { display: none; }
     .writing-form .compose-details-summary, .writing-reference summary { min-height: auto; padding: 0; font: var(--weight-bold) var(--text-thread)/1.4 var(--font-ui); }
     .writing-reference summary .icon { display: none; }
     .writing-reference[open] .writing-reference-body { padding: 0; margin-block-start: var(--space-2); border: 0; }

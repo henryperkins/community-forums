@@ -91,8 +91,39 @@ test('a board change keeps the tag prefill in the address', async ({ page }) => 
   await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(2);
 });
 
+test('a rejected tag set reopens Topic details on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAs(page, data.members.default);
+  await page.goto(`/compose?board=${data.boards.open.slug}`);
+  const form = page.locator('#compose-topic-form');
+  // Six native boxes: the enhanced picker stops at five.
+  await form.evaluate((node) => {
+    Array.from(node.querySelectorAll<HTMLInputElement>('[data-tag-checkboxes] input[name="tag_ids[]"]')).slice(0, 6)
+      .forEach((box) => { box.checked = true; });
+  });
+  await form.locator('[name=title]').fill('Bench six tags on a phone');
+  await form.getByRole('textbox', { name: 'Topic body' }).fill('Six tags are one too many.');
+  const rejected = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/threads');
+  await form.getByRole('button', { name: 'Create topic' }).click();
+  expect((await rejected).status()).toBe(422);
+  const details = page.locator('#compose-topic-form [data-compose-details]');
+  await expect.poll(() => details.evaluate((node) => (node as HTMLDetailsElement).open)).toBe(true);
+  await expect(page.locator('#err-tag_ids')).toBeVisible();
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
+  test('a fixed board without tags keeps a closed Topic details that reads as one at 1440 px', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInAs(page, data.members.default);
+    await page.goto(`/compose?board=${data.boards.quiet.slug}&origin=board`);
+    const details = page.locator('#compose-topic-form [data-compose-details]');
+    expect(await details.evaluate((node) => (node as HTMLDetailsElement).open)).toBe(false);
+    await expect(details.locator('.compose-details-dest')).toBeVisible();
+    await expect(details.locator(':scope > summary .icon')).toBeVisible();
+    await capture(page, 'details-closed-1440');
+  });
+
   test('the hint is visible and nothing overflows at 320 px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 });
     await signInAs(page, data.members.default);

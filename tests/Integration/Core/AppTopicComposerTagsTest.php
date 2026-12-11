@@ -238,4 +238,23 @@ final class AppTopicComposerTagsTest extends TestCase
         self::assertSame(0, $flat->query('//details[@class="composer-tags-secondary"] | //div[@class="composer-tags-primary"]')->length);
         self::assertSame(6, $flat->query('//*[@data-tag-checkboxes]/label[@class="composer-tag-choice"]')->length);
     }
+
+    public function test_fixed_board_details_open_only_when_the_board_takes_tags(): void
+    {
+        $admin = $this->makeAdmin();
+        $category = $this->makeCategory();
+        $this->makeBoard($category, ['slug' => 'tagged-room']);
+        $quiet = $this->makeBoard($category, ['slug' => 'quiet-room']);
+        $this->db->run('UPDATE boards SET tags_enabled = 0 WHERE id = ?', [(int) $quiet['id']]);
+        $repo = new TagRepository($this->db);
+        $alpha = $repo->create('alpha', 'Alpha', null, (int) $admin['id']);
+        $this->actingAs($admin);
+        $open = static fn (Response $page): bool => str_contains($page->body(), '<details class="compose-details-section" data-compose-details open>');
+        self::assertTrue($open($this->fixedBoardComposer('tagged-room')));
+        self::assertFalse($open($this->fixedBoardComposer('quiet-room')));
+        self::assertFalse($open($this->fixedBoardComposer('quiet-room', ['tag' => 'alpha'])));
+        self::assertTrue($open($this->get('/compose', ['board' => 'quiet-room'])));
+        $repo->update($alpha, 'alpha', 'Alpha', null, false);
+        self::assertFalse($open($this->fixedBoardComposer('tagged-room')));
+    }
 }

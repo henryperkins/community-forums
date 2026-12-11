@@ -36,7 +36,14 @@ if ($composeFixedBoard) {
 }
 $composeDetailsHasError = isset($errors['board_id']) || isset($errors['tag_ids']) || $draft_board_missing;
 $composeTagsPresent = !empty($composer_tags);
-$composeDetailsOpen = $composeDetailsHasError || !empty($composer_tags['selected']) || !empty($composer_tags['query']) || !$composeFixedBoard;
+// The server-rendered state (spec B2.2): general mode opens; a fixed board opens
+// only when it takes tags and has some to offer, and a selection or prefill counts
+// only on a board that takes tags. With JavaScript, wireWritingLayout() decides
+// per width.
+$composeTakesTags = !$draft_board_missing && !empty($composeSelectedBoard['can_tag']);
+$composeDetailsOpen = $composeDetailsHasError
+    || !$composeFixedBoard
+    || ($composeTakesTags && (!empty($composer_tags['options']) || !empty($composer_tags['selected']) || !empty($composer_tags['query'])));
 $composeWrapper = function () use (
     $boards,
     $selected_board,
