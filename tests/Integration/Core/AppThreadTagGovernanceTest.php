@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Core;
+
+use App\Core\App;
+use App\Core\Config;
+use App\Core\Response;
+use App\Repository\SettingRepository;
+use App\Repository\TagRepository;
+use Tests\Support\TagEditActors;
+use Tests\Support\TestCase;
+
+final class AppThreadTagGovernanceTest extends TestCase
+{
+    use TagEditActors;
+
+    /** Rebuild the kernel with this capability mode, whatever CAPABILITIES_MODE says in .env. */
+    private function decideWith(string $mode): void
+    {
+        $items = $this->config->all();
+        $items['capabilities']['mode'] = $mode;
+        $this->app = new App(new Config($items), $this->db, $this->rateLimiter);
+    }
+
+    /** @var array<string,mixed> */
+    private array $admin;
+    private int $tagId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = $this->makeAdmin();
+        $this->tagId = (new TagRepository($this->db))->create('governed', 'Governed', null, (int) $this->admin['id']);
+    }
+
+    /** @param array{thread_id:int,slug:string} $topic */
+    private function topicUrl(array $topic): string
+    {
+        return '/t/' . (int) $topic['thread_id'] . '-' . $topic['slug'];
+    }
+
+    /** @param array{thread_id:int,slug:string} $topic @param list<int|string> $ids @param array<string,string> $extra */
+    private function saveTags(array $topic, array $ids, array $extra = []): Response
+    {
+        return $this->post('/t/' . (int) $topic['thread_id'] . '/tags', ['tag_ids' => $ids] + $extra);
+    }
+
+    public function test_authors_and_board_staff_edit_tags_alike_in_legacy_and_enforced_modes(): void
+    {
+        $cases = $this->tagEditCases($this->admin);
+        // In shadow mode the legacy checks decide; in enforce mode the resolver does.
+        foreach (['shadow', 'enforce'] as $mode) {
+            $this->decideWith($mode);
+            foreach ($cases as $name => [$actor, $topic, $allowed]) {
+                $this->actingAs($actor);
+                $page = $this->get($this->topicUrl($topic));
+                $this->assertStatus(200, $page);
+                self::assertSame($allowed, str_contains($page->body(), 'Edit tags'), "$name ($mode)");
+                self::assertSame($allowed ? 303 : 403, $this->saveTags($topic, [$this->tagId])->status(), "$name ($mode)");
+            }
+        }
+    }
+
+    public function test_a_topic_the_actor_cannot_read_answers_404_before_any_403(): void
+    {
+        $private = $this->makeBoard($this->makeCategory(), ['visibility' => 'private']);
+        $topic = $this->makeThread($private, $this->admin);
+        $outsider = $this->makeUser();
+        $this->actingAs($outsider);
+        foreach (['tags_enabled = 0', 'tags_enabled = 1, is_archived = 1'] as $state) {
+            $this->db->run("UPDATE boards SET $state WHERE id = ?", [(int) $private['id']]);
+            $this->assertStatus(404, $this->saveTags($topic, []));
+        }
+        $this->db->run("UPDATE users SET status = 'suspended', suspended_until = NULL WHERE id = ?", [(int) $outsider['id']]);
+        $this->assertStatus(404, $this->saveTags($topic, []));
+        $this->actingAs($this->admin);
+        $this->assertStatus(403, $this->saveTags($topic, []));
+        $this->assertStatus(404, $this->post('/t/999999/tags', ['tag_ids' => []]));
+        (new SettingRepository($this->db))->set('features', ['tags' => false]);
+        $this->assertStatus(404, $this->saveTags($topic, []));
+    }
+
+    public function test_untagged_or_archived_boards_refuse_even_administrators(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $topic = $this->makeThread($board, $this->admin);
+        $this->actingAs($this->admin);
+        foreach (['tags_enabled = 0' => 'tags_enabled = 1', 'is_archived = 1' => 'is_archived = 0'] as $set => $reset) {
+            $this->db->run("UPDATE boards SET $set WHERE id = ?", [(int) $board['id']]);
+            $this->assertStatus(403, $this->saveTags($topic, [$this->tagId]));
+            $this->assertDontSeeText($this->get($this->topicUrl($topic)), 'Edit tags');
+            $this->db->run("UPDATE boards SET $reset WHERE id = ?", [(int) $board['id']]);
+        }
+        self::assertSame([], (new TagRepository($this->db))->forThread((int) $topic['thread_id']));
+    }
+
+    public function test_staff_changes_to_someone_elses_tags_are_audited_once_per_change(): void
+    {
+        $author = $this->makeUser();
+        $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $author);
+        $second = (new TagRepository($this->db))->create('second', 'Second', null, (int) $this->admin['id']);
+        $audits = fn (): array => $this->db->fetchAll(
+            "SELECT actor_id, target_type, target_id, before_json, after_json FROM moderation_log WHERE action = 'update_thread_tags' ORDER BY id",
+        );
+        $this->actingAs($author);
+        $this->assertRedirect($this->saveTags($topic, [$this->tagId]));
+        self::assertSame([], $audits());
+
+        $this->actingAs($this->admin);
+        $this->assertRedirect($this->saveTags($topic, [$second, $this->tagId, (string) $second, 'bad']));
+        $this->assertRedirect($this->saveTags($topic, [$this->tagId, $second]));
+        $rows = $audits();
+        self::assertCount(1, $rows);
+        self::assertSame([(int) $this->admin['id'], 'thread', (int) $topic['thread_id']], [(int) $rows[0]['actor_id'], $rows[0]['target_type'], (int) $rows[0]['target_id']]);
+        self::assertSame(['tag_ids' => [$this->tagId]], json_decode($rows[0]['before_json'], true));
+        self::assertSame(['tag_ids' => [$this->tagId, $second]], json_decode($rows[0]['after_json'], true));
+    }
+}

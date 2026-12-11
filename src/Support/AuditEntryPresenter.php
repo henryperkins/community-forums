@@ -8,6 +8,7 @@ namespace App\Support;
 final class AuditEntryPresenter
 {
     private const ACTIONS = [
+        'update_thread_tags' => 'Updated topic tags',
         'warn' => 'Warned member', 'suspend' => 'Suspended member', 'ban' => 'Banned member',
         'lift' => 'Lifted restrictions', 'lift_ban' => 'Lifted restrictions', 'note' => 'Added staff note',
         'change_role' => 'Changed role', 'view_pii' => 'Viewed private contact details',
@@ -39,6 +40,7 @@ final class AuditEntryPresenter
         'edit_window_seconds' => 'Edit window (seconds)', 'effective' => 'Effective state',
         'override' => 'Override', 'flag' => 'Feature', 'suspended_until' => 'Suspended until (UTC)',
         'expires_at' => 'Expires (UTC)', 'user_id' => 'Member ID', 'board_id' => 'Board ID',
+        'tag_ids' => 'Tag IDs',
         'category_id' => 'Category ID', 'threads_moved' => 'Threads moved',
         'revision' => 'Branding revision', 'restored_from' => 'Restored from revision',
         'changed_keys' => 'Changed settings', 'changed_text' => 'Changed community text',

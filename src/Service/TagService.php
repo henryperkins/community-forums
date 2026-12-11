@@ -5,18 +5,29 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Core\Database;
+use App\Core\ForbiddenException;
 use App\Core\NotFoundException;
 use App\Core\ValidationException;
 use App\Domain\User;
-use App\Security\WriteGate;
-use App\Repository\TagRepository;
+use App\Repository\BoardMemberRepository;
+use App\Repository\BoardRepository;
 use App\Repository\ModerationLogRepository;
+use App\Repository\TagRepository;
+use App\Repository\ThreadRepository;
+use App\Security\AuthorityGate;
+use App\Security\BoardAuthority;
+use App\Security\BoardPolicy;
+use App\Security\Cap;
+use App\Security\WriteGate;
 
 /**
  * Admin tag-merge orchestration (PR #44 spec §4): the impact preview counts
  * the exact association set mergeInto() moves — every thread_tags row,
  * including hidden, held, and deleted threads — so the admin is never told
  * "1 thread" while 4 move.
+ *
+ * Also decides who may change a topic's tags (Release B, spec B3): one method
+ * for the Edit tags control and for the save, with two arms.
  */
 final class TagService
 {
@@ -25,7 +36,116 @@ final class TagService
         private TagRepository $tags,
         private ModerationLogRepository $log,
         private WriteGate $writeGate,
+        private ThreadRepository $threads,
+        private BoardRepository $boards,
+        private BoardMemberRepository $members,
+        private BoardPolicy $policy,
+        private ThreadReadService $reads,
+        private BoardAuthority $authority,
+        private AuthorityGate $gate,
     ) {
+    }
+
+    /**
+     * Whether $actor may change this topic's tags. $thread is a findWithBoard()
+     * row. Nobody may on a board that takes no tags or is archived, or without
+     * write rights; then the topic's author may through Cap::THREAD_TAG (posting
+     * rights on the board), and the board's moderators and administrators
+     * through Cap::THREAD_MANAGE_WORKFLOW. Both arms go through the gate, so the
+     * legacy and resolver decisions agree for every actor.
+     *
+     * @param array<string,mixed> $thread
+     */
+    public function canEditThreadTags(User $actor, array $thread, bool $isMember): bool
+    {
+        if ((int) ($thread['board_tags_enabled'] ?? 1) !== 1
+            || (int) ($thread['board_is_archived'] ?? 0) === 1
+            || !$this->writeGate->canWrite($actor)) {
+            return false;
+        }
+        $boardId = (int) $thread['board_id'];
+        if ($actor->owns((int) $thread['user_id'])
+            && $this->gate->allows(
+                fn (): bool => $this->policy->canPost(
+                    [
+                        'visibility' => $thread['board_visibility'] ?? 'public',
+                        'post_min_role' => $thread['board_post_min_role'] ?? 'user',
+                        'is_archived' => $thread['board_is_archived'] ?? 0,
+                    ],
+                    $actor,
+                    $isMember,
+                ),
+                $actor,
+                Cap::THREAD_TAG,
+                ['board_id' => $boardId],
+                'TagService::canEditThreadTags',
+            )) {
+            return true;
+        }
+        return $this->authority->canModerate($actor, $boardId, Cap::THREAD_MANAGE_WORKFLOW);
+    }
+
+    /**
+     * Replace a topic's tags. One transaction locks the thread, the board, the
+     * membership row, the tags and then the topic's tag rows, in that order, so
+     * concurrent saves, moves, archives and merges serialize and the audit's
+     * before and after stay true. A 404 always comes before any 403.
+     *
+     * @param list<string> $requestedIds ComposerDraft::tagIds() output
+     */
+    public function updateThreadTags(User $user, int $threadId, array $requestedIds): void
+    {
+        $this->db->transaction(function () use ($user, $threadId, $requestedIds): void {
+            $thread = $this->threads->findForUpdate($threadId);
+            if ($thread === null) {
+                throw new NotFoundException('Thread not found.');
+            }
+            $board = $this->boards->findForUpdate((int) $thread['board_id']);
+            if ($board === null) {
+                throw new NotFoundException('Thread not found.');
+            }
+            $boardId = (int) $board['id'];
+            // Decide from the locked rows, as PostingService does for locked writes.
+            $this->gate->invalidate();
+            $isMember = $this->members->isMember($boardId, $user->id(), true);
+            $this->gate->primeBoard($user, $board, $isMember);
+            $this->reads->assertReadableRows($user, $thread, $board, lockAccess: true);
+
+            if ((int) ($board['tags_enabled'] ?? 1) !== 1) {
+                throw new ForbiddenException('Tags are disabled for this board.');
+            }
+            $this->writeGate->assertCanWrite($user);
+            if ((int) ($board['is_archived'] ?? 0) === 1) {
+                throw new ForbiddenException('This board is archived and is read-only.');
+            }
+            $row = array_replace($thread, [
+                'board_tags_enabled' => $board['tags_enabled'] ?? 1,
+                'board_is_archived' => $board['is_archived'] ?? 0,
+                'board_visibility' => $board['visibility'] ?? 'public',
+                'board_post_min_role' => $board['post_min_role'] ?? 'user',
+            ]);
+            if (!$this->canEditThreadTags($user, $row, $isMember)) {
+                throw new ForbiddenException('Only the topic author or a moderator can edit tags on this topic.');
+            }
+
+            $resolved = $this->tags->enabledPublicIds($requestedIds, forUpdate: true);
+            // Emulated prepares return strings; compare integer lists.
+            $before = array_map('intval', array_column($this->db->fetchAll(
+                'SELECT tag_id FROM thread_tags WHERE thread_id = ? ORDER BY tag_id FOR UPDATE',
+                [$threadId],
+            ), 'tag_id'));
+            $this->tags->setForThread($threadId, $resolved, $user->id());
+            if (!$user->owns((int) $thread['user_id']) && $before !== $resolved) {
+                $this->log->log([
+                    'actor_id' => $user->id(),
+                    'action' => 'update_thread_tags',
+                    'target_type' => 'thread',
+                    'target_id' => $threadId,
+                    'before' => ['tag_ids' => $before],
+                    'after' => ['tag_ids' => $resolved],
+                ]);
+            }
+        });
     }
 
     public function addAlias(User $actor, int $tagId, string $slug): void

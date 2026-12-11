@@ -1365,6 +1365,13 @@ final class App
             $c->get(TagRepository::class),
             $c->get(ModerationLogRepository::class),
             $c->get(WriteGate::class),
+            $c->get(ThreadRepository::class),
+            $c->get(BoardRepository::class),
+            $c->get(BoardMemberRepository::class),
+            $c->get(BoardPolicy::class),
+            $c->get(ThreadReadService::class),
+            $c->get(BoardAuthority::class),
+            $c->get(AuthorityGate::class),
         ));
         $c->bind(BadgeRepository::class, fn (Container $c) => new BadgeRepository($c->get(Database::class)));
         $c->bind(OAuthIdentityRepository::class, fn (Container $c) => new OAuthIdentityRepository($c->get(Database::class)));

@@ -27,6 +27,16 @@ final class AuditEntryPresenterTest extends TestCase
         self::assertSame([['label' => 'Default topic board', 'before' => 'None', 'after' => '4']], $entry['changes']);
     }
 
+    public function test_topic_tag_edits_name_their_action_and_field(): void
+    {
+        $entry = $this->entry([
+            'action' => 'update_thread_tags', 'target_type' => 'thread', 'target_id' => 9,
+            'before_json' => '{"tag_ids":[1]}', 'after_json' => '{"tag_ids":[1,2]}',
+        ]);
+        self::assertSame('Updated topic tags', $entry['action']);
+        self::assertSame([['label' => 'Tag IDs', 'before' => '1', 'after' => '1, 2']], $entry['changes']);
+    }
+
     public function test_missing_actor_is_not_misattributed_to_the_system(): void
     {
         self::assertSame('Unavailable member #42', $this->entry([])['actor']);

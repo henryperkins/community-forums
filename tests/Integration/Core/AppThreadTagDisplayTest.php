@@ -9,14 +9,14 @@ use App\Repository\TagRepository;
 use Tests\Support\TestCase;
 
 /**
- * Inc 6 follow-up (V7): tag-edit display must match the tag-write gate
- * one-to-one. TagController::updateThread deliberately has NO staff
- * carve-out ("posting rights are the single tagging gate", [STATE-KEEP]),
- * so a moderator arm on the display flag is a phantom control: staff who
- * cannot post into a board saw an Edit-tags control whose submit 403'd —
- * and, paired with the user-baseline core.thread.tag key, it emitted a
- * resolver shadow mismatch on virtually every member thread view, making
- * a clean shadow soak unreachable.
+ * Tag-edit display matches the tag-write gate one-to-one, because both call
+ * TagService::canEditThreadTags() (Release B, spec B3.1). It has two arms: the
+ * topic's author edits through Cap::THREAD_TAG (posting rights on the board),
+ * and the board's moderators and administrators through
+ * Cap::THREAD_MANAGE_WORKFLOW. Neither arm runs on a board that takes no tags,
+ * on an archived board, or for an account that cannot write. A control the
+ * write gate would refuse is never rendered, and a staff edit to someone
+ * else's tags is audited.
  */
 final class AppThreadTagDisplayTest extends TestCase
 {
@@ -49,24 +49,30 @@ final class AppThreadTagDisplayTest extends TestCase
         ));
     }
 
-    public function test_staff_without_posting_rights_get_no_phantom_tag_control(): void
+    public function test_a_board_moderator_below_the_posting_floor_edits_tags_and_is_audited(): void
     {
         $admin = $this->makeAdmin();
         $deputy = $this->makeUser(['username' => 'tagdeputy']);
         $board = $this->makeBoard($this->makeCategory(), ['post_min_role' => 'moderator']);
         (new BoardModeratorRepository($this->db))->assign((int) $board['id'], (int) $deputy['id']);
         $thread = $this->makeThread($board, $admin);
-        (new TagRepository($this->db))->create('phantom-probe', 'Phantom Probe', null, (int) $admin['id']);
+        $tagId = (new TagRepository($this->db))->create('phantom-probe', 'Phantom Probe', null, (int) $admin['id']);
 
-        // The write gate has no staff carve-out: a plain-user board moderator
-        // cannot post past the board floor, so tagging is denied…
+        // A plain-user board moderator cannot post past the board's floor, but
+        // edits tags through the moderation arm, so the control renders…
         $this->actingAs($deputy);
-        $this->assertStatus(403, $this->post('/t/' . (int) $thread['thread_id'] . '/tags', ['tag_ids' => []]));
-
-        // …therefore the thread view must not render the control either.
         $page = $this->get($this->threadUrl($thread)['url']);
         $this->assertStatus(200, $page);
-        $this->assertDontSeeText($page, 'Edit tags');
+        $this->assertSeeText($page, 'Edit tags');
+
+        // …and the save succeeds and is audited with the deputy as actor.
+        $this->assertRedirect($this->post('/t/' . (int) $thread['thread_id'] . '/tags', ['tag_ids' => [$tagId]]));
+        $rows = $this->db->fetchAll(
+            "SELECT actor_id FROM moderation_log WHERE action = 'update_thread_tags' AND target_id = ?",
+            [(int) $thread['thread_id']],
+        );
+        self::assertCount(1, $rows);
+        self::assertSame((int) $deputy['id'], (int) $rows[0]['actor_id']);
     }
 
     public function test_archived_board_shows_no_tag_control_even_to_admins(): void
