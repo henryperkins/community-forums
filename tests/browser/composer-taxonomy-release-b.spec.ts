@@ -237,9 +237,11 @@ test.describe('enhanced picker', () => {
     await expect(limit).toHaveText('4 of 5 tags selected.');
     await expect(second).toBeEnabled();
 
-    // The landed menu code and the picker run on the same new-topic form.
-    await search.press('Escape');
-    await expect(form.getByRole('listbox')).toBeHidden();
+    // Finish choosing tags before returning to the writer. On phones the
+    // open destination disclosure overlays the editor and its tools.
+    const details = form.locator('details[data-compose-details]');
+    await details.locator(':scope > summary').click();
+    await expect(details).not.toHaveAttribute('open');
     for (const [menuName, item] of [['Format', /^Bold/], ['Insert', /^Link/]] as const) {
       const toggle = form.getByRole('button', { name: menuName, exact: true });
       const menu = form.getByRole('group', { name: menuName, exact: true });
