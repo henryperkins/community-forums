@@ -437,7 +437,7 @@ final class ThreadController extends Controller
                 $canEditTags = $this->container->get(TagService::class)->canEditThreadTags($user, $thread, $isMember);
             }
             if ($canEditTags) {
-                $allTags = $tagRepo->allEnabled();
+                $allTags = $tagRepo->allEnabledOrdered();
             }
         }
 
@@ -598,6 +598,8 @@ final class ThreadController extends Controller
             'can_create_poll' => $canCreatePoll,
             'move_boards' => $moveBoards,
             'move_error' => '',
+            'tags_error' => '',
+            'tags_old' => null,
             'move_selected' => 0,
             'restructure_error' => '',
             'restructure_context' => '',

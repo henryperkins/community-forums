@@ -278,3 +278,48 @@ test.describe('enhanced picker', () => {
   });
 });
 
+/** Save six tags from Topic Tools and check the rejection keeps every choice on screen. */
+async function rejectSixTopicTags(page: Page, width: number, js: boolean) {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+  await signInAs(page, data.members.default);
+  const topic = data.topics.tools;
+  await page.goto(`/t/${topic.id}-${topic.slug}`);
+  const tools = page.locator('.topic-tools');
+  if (js) {
+    await page.getByRole('button', { name: /^Topic tools/ }).click();
+  } else if (width === 390) {
+    await page.locator('[data-topic-tools-fallback]').click();
+  } // Without JavaScript at 1280 px, Topic Tools is shown inline and its fallback link is hidden.
+  const tags = tools.locator('details[data-topic-tools-section="tags"]');
+  if (!await tags.evaluate((node) => (node as HTMLDetailsElement).open)) await tags.locator(':scope > summary').click();
+  // The topic carries two facets; four more make six.
+  for (const tag of [...data.primary, data.facets[2]]) await tags.getByRole('checkbox', { name: tag.name }).check();
+  const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /^\/t\/\d+\/tags$/.test(new URL(r.url()).pathname));
+  await tags.getByRole('button', { name: 'Save tags' }).click();
+  expect((await saved).status()).toBe(422);
+  const error = page.locator(`#err-thread-tags-${topic.id}`);
+  await expect(tools).toBeVisible();
+  expect(await tags.evaluate((node) => (node as HTMLDetailsElement).open)).toBe(true);
+  await expect(error).toHaveText('Remove one tag to save tags.');
+  await expect(tools.locator('input[name="tag_ids[]"]:checked')).toHaveCount(6);
+  if (js) await expect(error).toBeFocused();
+  await capture(page, `topic-tools-422-${width}-${js ? 'js' : 'nojs'}`);
+}
+
+test.describe('Topic Tools tag limit', () => {
+  for (const width of [390, 1280]) {
+    test(`a six-tag save stays on screen with JavaScript at ${width} px`, async ({ page }) => {
+      await rejectSixTopicTags(page, width, true);
+    });
+  }
+});
+
+test.describe('Topic Tools tag limit without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  for (const width of [390, 1280]) {
+    test(`a six-tag save stays on screen without JavaScript at ${width} px`, async ({ page }) => {
+      await rejectSixTopicTags(page, width, false);
+    });
+  }
+});
+

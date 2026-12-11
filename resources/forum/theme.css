@@ -554,7 +554,9 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .thread-participants-rule .thread-participants { display: flex; flex-wrap: wrap; gap: var(--space-2); }
     .thread-participants .participant { margin: 0; align-items: center; gap: var(--space-1); }
     .participant-name { display: inline; overflow-wrap: anywhere; }
-    [data-thread-study]:not([data-thread-enhanced]) .topic-tools:not(:target) { display: none; }
+    /* A rejected save (tags, watch) arrives without the #topic-tools fragment; keep
+       its error and kept choices on screen. */
+    [data-thread-study]:not([data-thread-enhanced]) .topic-tools:not(:target):not([data-topic-tools-error]) { display: none; }
     [data-thread-study]:not([data-thread-enhanced]) :is([data-topic-tools-fallback], [data-topic-tools-fallback-close]) { display: inline-flex; }
 }
 

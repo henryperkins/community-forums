@@ -117,4 +117,50 @@ final class AppThreadTagGovernanceTest extends TestCase
         self::assertSame(['tag_ids' => [$this->tagId]], json_decode($rows[0]['before_json'], true));
         self::assertSame(['tag_ids' => [$this->tagId, $second]], json_decode($rows[0]['after_json'], true));
     }
+
+    public function test_more_than_five_tags_reopen_the_tags_section_with_every_choice_kept(): void
+    {
+        $author = $this->makeUser();
+        $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $author);
+        $repo = new TagRepository($this->db);
+        $ids = [$this->tagId];
+        foreach (range(1, 5) as $n) {
+            $ids[] = $repo->create("extra-$n", "Extra $n", null, (int) $this->admin['id']);
+        }
+        $repo->setForThread((int) $topic['thread_id'], [$this->tagId], (int) $author['id']);
+        $this->actingAs($author);
+        $rejected = $this->saveTags($topic, $ids, ['page' => '1', 'return' => '/discussions?tag=governed']);
+        $this->assertStatus(422, $rejected);
+        $this->assertSeeText($rejected, '<p class="field-error" id="err-thread-tags-' . (int) $topic['thread_id'] . '" role="alert" data-thread-feedback tabindex="-1" autofocus>Remove one tag to save tags.</p>');
+        $this->assertSeeText($rejected, '<details data-topic-tools-section="tags" open>');
+        $this->assertDontSeeText($rejected, '<details data-topic-tools-section="watch" open>');
+        $this->assertSeeText($rejected, ' data-topic-tools-error');
+        foreach ($ids as $id) {
+            $this->assertSeeText($rejected, 'name="tag_ids[]" value="' . $id . '" checked');
+        }
+        $this->assertSeeText($rejected, 'name="return" value="/discussions?tag=governed"');
+        self::assertSame([$this->tagId], array_map('intval', array_column($repo->forThread((int) $topic['thread_id']), 'id')));
+        $ids[] = $repo->create('extra-6', 'Extra 6', null, (int) $this->admin['id']);
+        $this->assertSeeText($this->saveTags($topic, $ids), 'Remove 2 tags to save tags.');
+        // Five is the limit, not one past it, and clearing every tag is a valid save.
+        $this->assertRedirect($this->saveTags($topic, array_slice($ids, 0, 5)));
+        self::assertCount(5, $repo->forThread((int) $topic['thread_id']));
+        $this->assertRedirect($this->saveTags($topic, []));
+        self::assertSame([], $repo->forThread((int) $topic['thread_id']));
+        self::assertSame(0, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'update_thread_tags'"));
+    }
+
+    public function test_topic_tools_lists_primary_tags_first_with_their_tone(): void
+    {
+        $author = $this->makeUser();
+        $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $author);
+        $hardware = (new TagRepository($this->db))->create('hardware', 'Hardware', null, (int) $this->admin['id'], 'primary', 'teal', 1);
+        $this->actingAs($author);
+        $body = $this->get($this->topicUrl($topic))->body();
+        self::assertStringContainsString('<label class="checkline" data-tag-kind="primary" data-tag-tone="teal"><input type="checkbox" name="tag_ids[]" value="' . $hardware . '"><span class="primary-tag-dot" aria-hidden="true"></span>Hardware</label>', $body);
+        self::assertLessThan(
+            strpos($body, 'name="tag_ids[]" value="' . $this->tagId . '"'),
+            strpos($body, 'name="tag_ids[]" value="' . $hardware . '"'),
+        );
+    }
 }

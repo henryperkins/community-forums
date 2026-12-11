@@ -167,6 +167,8 @@ $this->start('subheader_leading');
         'thread_tags' => $thread_tags,
         'all_tags' => $all_tags,
         'can_edit_tags' => $can_edit_tags,
+        'tags_error' => $tags_error ?? '',
+        'tags_old' => $tags_old ?? null,
         'assignment' => $assignment,
         'can_self_assign' => $can_self_assign,
         'can_staff_assign' => $can_staff_assign,

@@ -129,6 +129,11 @@ final class TagService
             }
 
             $resolved = $this->tags->enabledPublicIds($requestedIds, forUpdate: true);
+            if (count($resolved) > 5) {
+                $excess = count($resolved) - 5;
+                $remove = $excess === 1 ? 'one tag' : "{$excess} tags";
+                throw new ValidationException(['tag_ids' => "Remove $remove to save tags."], ['tag_ids' => $requestedIds]);
+            }
             // Emulated prepares return strings; compare integer lists.
             $before = array_map('intval', array_column($this->db->fetchAll(
                 'SELECT tag_id FROM thread_tags WHERE thread_id = ? ORDER BY tag_id FOR UPDATE',

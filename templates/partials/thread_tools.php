@@ -12,10 +12,13 @@ $moveSelected = (int) ($move_selected ?? 0);
 $hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($my_snooze_indefinitely));
 $toolsId = 'topic-tools-' . (int) $thread['id'];
 $returnToTools = $thread_page_url . '#' . $toolsId;
+// A rejected tag save reopens the drawer on the tags section, with every
+// submitted tag still checked; only one section starts open.
+$tagsError = (string) ($tags_error ?? '');
 ?>
 <?php if ($hasTools): ?>
 <div class="topic-tools-scrim" data-topic-tools-scrim hidden></div>
-<aside class="topic-tools" id="<?= $e($toolsId) ?>" data-topic-tools tabindex="-1" aria-labelledby="topic-tools-title-<?= (int) $thread['id'] ?>"<?= !empty($subscription_errors) ? ' data-topic-tools-error' : '' ?>>
+<aside class="topic-tools" id="<?= $e($toolsId) ?>" data-topic-tools tabindex="-1" aria-labelledby="topic-tools-title-<?= (int) $thread['id'] ?>"<?= !empty($subscription_errors) || $tagsError !== '' ? ' data-topic-tools-error' : '' ?>>
     <header class="topic-tools-head">
         <span class="topic-tools-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'settings']) ?></span>
         <h2 id="topic-tools-title-<?= (int) $thread['id'] ?>">Topic tools</h2>
@@ -28,7 +31,7 @@ $returnToTools = $thread_page_url . '#' . $toolsId;
             <button class="btn btn-secondary topic-tools-star" type="submit" form="topic-star-<?= (int) $thread['id'] ?>" aria-pressed="<?= $is_starred ? 'true' : 'false' ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?> <?= $is_starred ? 'Starred' : 'Star' ?></button>
         <?php endif; ?>
         <?php if ($showWatch): ?>
-        <details data-topic-tools-section="watch" open>
+        <details data-topic-tools-section="watch"<?= $tagsError === '' ? ' open' : '' ?>>
             <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span><?= $e(label_text((string) ($subscription['frequency'] ?? 'off'))) ?></span><?php endif; ?></summary>
             <?php /* One click per choice, not a select and a Save
                      (ThreadView.dc.html:769-786). Three forms, each posting one
@@ -117,7 +120,7 @@ $returnToTools = $thread_page_url . '#' . $toolsId;
         </details>
         <?php endif; ?>
         <?php if ($showTags): ?>
-        <details data-topic-tools-section="tags">
+        <details data-topic-tools-section="tags"<?= $tagsError !== '' ? ' open' : '' ?>>
             <summary><span>Tags</span><span><?= $e(implode(' · ', array_column($thread_tags ?? [], 'name'))) ?></span></summary>
             <div class="topic-tools-section-body">
                 <?php foreach (($thread_tags ?? []) as $tag): ?><a class="tag" href="/tags/<?= $e($tag['slug']) ?>"><?= $e($tag['name']) ?></a><?php endforeach; ?>
@@ -130,9 +133,15 @@ $returnToTools = $thread_page_url . '#' . $toolsId;
                         <?php foreach (($reading_origin ?? []) as $originName => $originValue): ?>
                             <input type="hidden" name="<?= $e($originName) ?>" value="<?= $e((string) $originValue) ?>">
                         <?php endforeach; ?>
-                        <?php $selected = array_flip(array_map(static fn (array $tag): int => (int) $tag['id'], $thread_tags ?? [])); ?>
+                        <p class="field-hint">Choose up to five tags.</p>
+                        <?php if ($tagsError !== ''): ?><p class="field-error" id="err-thread-tags-<?= (int) $thread['id'] ?>" role="alert" data-thread-feedback tabindex="-1" autofocus><?= $e($tagsError) ?></p><?php endif; ?>
+                        <?php // ComposerDraft::tagIds() gives strings; key the lookup by integer.
+                        $selected = is_array($tags_old ?? null)
+                            ? array_flip(array_map('intval', $tags_old))
+                            : array_flip(array_map(static fn (array $tag): int => (int) $tag['id'], $thread_tags ?? [])); ?>
                         <?php foreach (($all_tags ?? []) as $tag): ?>
-                            <label class="checkline"><input type="checkbox" name="tag_ids[]" value="<?= (int) $tag['id'] ?>"<?= isset($selected[(int) $tag['id']]) ? ' checked' : '' ?>><?= $e($tag['name']) ?></label>
+                            <?php $tagKind = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null); ?>
+                            <label class="checkline" data-tag-kind="<?= $e($tagKind) ?>" data-tag-tone="<?= $e(\App\Support\TagTaxonomy::normalizeTone($tag['tone'] ?? null)) ?>"><input type="checkbox" name="tag_ids[]" value="<?= (int) $tag['id'] ?>"<?= isset($selected[(int) $tag['id']]) ? ' checked' : '' ?>><?php if ($tagKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php endif; ?><?= $e($tag['name']) ?></label>
                         <?php endforeach; ?>
                         <button class="btn btn-small" type="submit">Save tags</button>
                     </form>

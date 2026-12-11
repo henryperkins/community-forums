@@ -217,8 +217,19 @@ final class TagController extends Controller
         $boardId = (int) $thread['board_id'];
         // The service checks tagging, write rights, the archive freeze and who
         // may edit, once, on locked rows (plan decision 1).
-        $this->container->get(TagService::class)
-            ->updateThreadTags($user, $threadId, ComposerDraft::tagIds($request->post('tag_ids', [])));
+        $requested = ComposerDraft::tagIds($request->post('tag_ids', []));
+        try {
+            $this->container->get(TagService::class)->updateThreadTags($user, $threadId, $requested);
+        } catch (ValidationException $e) {
+            // Re-render the topic with every submitted tag still checked and the
+            // error in the open tags section, as the move form does.
+            $thread = $this->container->get(ThreadReadService::class)->loadForUser($this->currentUser(), $threadId);
+            return (new ThreadController($this->container))->renderThread($request, $thread, [
+                'tags_error' => $e->first(),
+                'tags_old' => $requested,
+                'render_page' => max(1, $request->int('page', 1)),
+            ])->withStatus(422);
+        }
         // Return to the page the form was on, keeping where the reader came from.
         $page = max(1, $request->int('page', 1));
         $query = http_build_query(($page > 1 ? ['page' => $page] : []) + $this->readingOrigin($request, $boardId));
