@@ -1,0 +1,299 @@
+# main at 75fb849, desktop: the specs before composer-toolbar-hardening in merge-desktop.log, in the same order, then composer-toolbar-hardening 62. Database reseeded first.
+
+Running 122 tests using 1 worker
+
+  ✓    1 [desktop] › community-inbox-theme.spec.ts:143:5 › responsive Inbox opens a topic in place and mobile Back restores its link (1.4s)
+  ✓    2 [desktop] › community-inbox-theme.spec.ts:192:5 › Inbox preserves the latest selection when an older topic fetch finishes late (1.5s)
+  ✓    3 [desktop] › community-inbox-theme.spec.ts:245:5 › Inbox opening reconciles an unread row and its count (1.3s)
+
+  ✓    4 [desktop] › community-inbox-theme.spec.ts:271:5 › Inbox opening a muted unread row leaves the queue badge unchanged (1.6s)
+  ✓    5 [desktop] › community-inbox-theme.spec.ts:300:5 › Inbox Forward reloads a read queue topic in the reading pane (1.5s)
+  ✓    6 [desktop] › community-inbox-theme.spec.ts:324:5 › Inbox fragments receive one complete composer enhancement (3.0s)
+  ✓    7 [desktop] › community-inbox-theme.spec.ts:367:5 › Inbox replacement destroys the previous composer lifecycle before enhancing the next fragment (1.3s)
+  ✓    8 [desktop] › community-inbox-theme.spec.ts:411:5 › Inbox Enter submission navigates to the canonical posted reply (1.6s)
+
+  ✓    9 [desktop] › community-inbox-theme.spec.ts:424:5 › rich composer off keeps Inbox loading in pane with a plain shell (1.0s)
+  -   10 [desktop] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable
+  -   11 [desktop] › community-inbox-theme.spec.ts:472:5 › mobile preview keeps its reply composer contained and expands it on focus
+  -   12 [desktop] › community-inbox-theme.spec.ts:493:5 › direct mobile Inbox URLs open the conversation state
+  -   13 [desktop] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route
+  -   14 [desktop] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained
+  ✓   15 [desktop] › community-inbox-theme.spec.ts:575:5 › the Inbox reading pane reply box keeps its identity, Anonymous choice and Discard usable (1.4s)
+  ✓   16 [desktop] › community-inbox-theme.spec.ts:607:5 › parchment and twilight preserve the Inbox layout (1.0s)
+  ✓   17 [desktop] › community-inbox-theme.spec.ts:638:5 › Inbox and preview composer have no serious or critical axe violations (3.0s)
+  ✓   18 [desktop] › community-inbox-theme.spec.ts:646:5 › the no-JavaScript 390px journey keeps disclosure and submits the server reply form (1.2s)
+
+  -   19 [desktop] › composer-expansion.spec.ts:182:7 › reply dock expands on tap and folds back when an empty composer is left (Milkdown)
+
+  -   20 [desktop] › composer-expansion.spec.ts:221:7 › empty reply dock folds when focus tabs away, and keeps a draft open (Milkdown)
+
+  -   21 [desktop] › composer-expansion.spec.ts:246:7 › composer-owned controls never fold the dock (Milkdown)
+
+  -   22 [desktop] › composer-expansion.spec.ts:286:7 › minimize folds a draft away without discarding it and reopening restores it (Milkdown)
+
+  -   23 [desktop] › composer-expansion.spec.ts:182:7 › reply dock expands on tap and folds back when an empty composer is left (textarea)
+
+  -   24 [desktop] › composer-expansion.spec.ts:221:7 › empty reply dock folds when focus tabs away, and keeps a draft open (textarea)
+
+  -   25 [desktop] › composer-expansion.spec.ts:246:7 › composer-owned controls never fold the dock (textarea)
+
+  -   26 [desktop] › composer-expansion.spec.ts:286:7 › minimize folds a draft away without discarding it and reopening restores it (textarea)
+
+  -   27 [desktop] › composer-expansion.spec.ts:333:5 › a restored browser-local reply draft opens instead of hiding in the collapsed dock
+
+  ✘   28 [desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card (2.2s)
+
+  -   29 [desktop] › composer-expansion.spec.ts:426:5 › an expanded empty reply leaves most of the mobile viewport to the conversation
+
+  ✓   30 [desktop] › composer-expansion.spec.ts:439:5 › dedicated new topic places the labelled title above the one writing surface (3.1s)
+
+  ✓   31 [desktop] › composer-expansion.spec.ts:479:5 › the editor mode control stays keyboard and screen-reader operable (1.5s)
+
+  ✓   32 [desktop] › composer-expansion.spec.ts:500:5 › DM and edit mounts keep working through the shared-shell change (2.4s)
+
+  ✓   33 [desktop] › composer-expansion.spec.ts:541:5 › the reworked composer surfaces introduce no serious axe violations (4.3s)
+
+  ✘   34 [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea) (2.3s)
+
+  ✘   35 [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich) (2.5s)
+
+  ✘   36 [desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript (1.8s)
+  ✓   37 [desktop] › composer-phase3-journeys.spec.ts:45:5 › the dedicated topic writer keeps one publish action while moving from desktop to a phone keyboard (2.2s)
+  -   38 [desktop] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard
+  ✓   39 [desktop] › composer-phase3-journeys.spec.ts:133:5 › expanded correction keeps its target and text, with a reachable Save changes action (2.2s)
+  ✓   40 [desktop] › composer-phase3-journeys.spec.ts:201:7 › native discussion writes › T01 T02 T04 fixed entry, typed board switch, reply and reviewed edit survive fresh reads (3.6s)
+  ✓   41 [desktop] › composer-phase3-journeys.spec.ts:258:7 › T02 one source reply retains its selection, identity and origin through Expand (2.3s)
+  ✓   42 [desktop] › composer-phase3-journeys.spec.ts:258:7 › T02 one rich reply retains its selection, identity and origin through Expand (2.2s)
+  ✓   43 [desktop] › composer-phase3-journeys.spec.ts:306:5 › T05 dirty cancellation and reopen retain only the published correction (3.0s)
+  -   44 [desktop] › composer-phase3-journeys.spec.ts:334:5 › touch composer restores the reading position after Done and keeps the draft editable
+  -   45 [desktop] › composer-phase3-journeys.spec.ts:414:7 › T07 T11 reachable active line, suggestion and submit at 390x844
+  -   46 [desktop] › composer-phase3-journeys.spec.ts:414:7 › T07 T11 reachable active line, suggestion and submit at 320x568
+  -   47 [desktop] › composer-phase3-journeys.spec.ts:414:7 › T07 T11 reachable active line, suggestion and submit at 844x390
+  ✓   48 [desktop] › composer-phase3-journeys.spec.ts:508:5 › T02 a delayed Inbox replacement keeps unconfirmed work in the outgoing thread (2.0s)
+  ✓   49 [desktop] › composer-phase3-journeys.spec.ts:555:5 › T11 keyboard entry through publish at 200 percent and in forced colors (2.6s)
+  ✓   50 [desktop] › composer-phase3-journeys.spec.ts:602:5 › T02 a masked quote and pending upload stay in the reply while an ordinary edit is open (4.1s)
+  ✓   51 [desktop] › composer-phase3-journeys.spec.ts:672:5 › T04 T05 copying and resuming a correction publish only on explicit Save changes (5.2s)
+  ✓   52 [desktop] › composer-phase3-journeys.spec.ts:719:5 › T08 previews only the open reply or correction (1.8s)
+
+  ✓   53 [desktop] › composer-phase3-journeys.spec.ts:745:5 › T10 real rate refusal and expired session retain the unsent reply (4.0s)
+
+  ✓   54 [desktop] › composer-phase3-journeys.spec.ts:790:5 › T10 a held reply is acknowledged and stays out of the public thread (2.5s)
+
+  ✓   55 [desktop] › composer-phase3-journeys.spec.ts:825:5 › T05 a post starting with a newline stays clean on load and keeps its newline on save (2.3s)
+
+  ✓   56 [desktop] › composer-phase3-tools.spec.ts:83:9 › T09 native › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings (2.2s)
+
+  ✓   57 [desktop] › composer-phase3-tools.spec.ts:83:9 › T09 source › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings (2.7s)
+
+  ✓   58 [desktop] › composer-phase3-tools.spec.ts:83:9 › T09 rich › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings (3.1s)
+
+  ✓   59 [desktop] › composer-phase3-tools.spec.ts:143:5 › T09 effective send preference, touch, structured Enter and IME reach the correct POST once (2.2s)
+
+  ✓   60 [desktop] › composer-phase3-tools.spec.ts:193:5 › T11 DM and wiki keep their own submit, identity, draft and revision fields (3.7s)
+  ✓   61 [desktop] › composer-phase3-tools.spec.ts:248:5 › T11 missing rich module keeps keyboard tools and the native posting form (1.8s)
+
+  ✓   62 [desktop] › composer-phase3-tools.spec.ts:274:7 › T08 source confirms and edits a literal link and persists the server rendering (2.5s)
+
+  ✓   63 [desktop] › composer-phase3-tools.spec.ts:350:7 › T06 source owns one exact suggestion range and restores the typing position (2.4s)
+
+  ✓   64 [desktop] › composer-phase3-tools.spec.ts:413:7 › T08 source withdraws stale previews and retries the latest canonical body (2.7s)
+
+  ✓   65 [desktop] › composer-phase3-tools.spec.ts:274:7 › T08 rich confirms and edits a literal link and persists the server rendering (2.4s)
+
+  ✓   66 [desktop] › composer-phase3-tools.spec.ts:350:7 › T06 rich owns one exact suggestion range and restores the typing position (2.5s)
+
+  ✓   67 [desktop] › composer-phase3-tools.spec.ts:413:7 › T08 rich withdraws stale previews and retries the latest canonical body (3.0s)
+
+  ✓   68 [desktop] › composer-phase3-tools.spec.ts:456:5 › T08 Source Undo and Redo preserve a newer edit in the title (2.0s)
+
+  ✓   69 [desktop] › composer-phase3-tools.spec.ts:510:5 › T06 disabled slash and upload settings remove their Insert paths (1.5s)
+
+  ✓   70 [desktop] › composer-phase3-tools.spec.ts:527:5 › T06 late references, empty results, retry, Escape and emoji dialog focus (3.0s)
+
+  ✓   71 [desktop] › composer-shell.spec.ts:195:5 › contained anatomy uses the format row and named action slots (2.5s)
+
+  ✓   72 [desktop] › composer-shell.spec.ts:247:5 › submit state keeps canonical markdown successful and announces sending (1.6s)
+
+  ✓   73 [desktop] › composer-shell.spec.ts:270:5 › textarea Enter keeps list authoring quote and code contexts editorial before sending (2.4s)
+
+  ✓   74 [desktop] › composer-shell.spec.ts:312:5 › textarea list Enter stays editorial when smart continuation is off (1.7s)
+
+  ✓   75 [desktop] › composer-shell.spec.ts:327:5 › textarea Ctrl+Enter sends from a list when the preference is off (2.3s)
+
+  -   76 [desktop] › composer-shell.spec.ts:341:5 › textarea mobile Enter edits and the send button submits
+
+  ✓   77 [desktop] › composer-shell.spec.ts:359:5 › textarea in-flight Enter produces one POST and announces sending (2.5s)
+
+  ✓   78 [desktop] › composer-shell.spec.ts:409:5 › Escape blurs the textarea unless an open suggestion menu consumes it (1.7s)
+
+  ✓   79 [desktop] › composer-shell.spec.ts:426:5 › format row toggle persists and icon tooltips work for pointer and keyboard (2.2s)
+
+  ✓   80 [desktop] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell (4.6s)
+
+  ✓   81 [desktop] › composer-shell.spec.ts:570:5 › rich preview defaults closed and fetches only when opened (2.3s)
+
+  ✓   82 [desktop] › composer-shell.spec.ts:594:5 › slash and reference popovers do not reflow the composer box (2.6s)
+
+  ✓   83 [desktop] › composer-shell.spec.ts:626:5 › textarea colon autocomplete respects boundaries and inserts unicode and custom emoji (3.1s)
+
+  ✓   84 [desktop] › composer-shell.spec.ts:662:5 › emoji dialog traps focus, remembers the caret, persists capped recents, and captures evidence (5.7s)
+
+  -   85 [desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea)
+
+  -   86 [desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, rich)
+
+  -   87 [desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, textarea)
+
+  -   88 [desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, rich)
+
+  -   89 [desktop] › composer-shell.spec.ts:908:5 › phone suggestion height follows live visual viewport changes
+
+  -   90 [desktop] › composer-shell.spec.ts:946:5 › phone suggestions retain keyboard-aware CSS without the Popover API
+
+  -   91 [desktop] › composer-shell.spec.ts:983:7 › phone reference request dismissed with Escape cannot reopen (textarea)
+
+  -   92 [desktop] › composer-shell.spec.ts:983:7 › phone reference request dismissed with Tab cannot reopen (textarea)
+
+  -   93 [desktop] › composer-shell.spec.ts:983:7 › phone reference request dismissed with Tab cannot reopen (rich)
+
+  -   94 [desktop] › composer-shell.spec.ts:1011:5 › phone reference request makes previous options unavailable while a new query loads
+
+  -   95 [desktop] › composer-shell.spec.ts:1033:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown
+
+  -   96 [desktop] › composer-shell.spec.ts:1083:5 › phone slash GIPHY status and results fit; dismissed requests cannot reopen
+
+  -   97 [desktop] › composer-shell.spec.ts:1140:7 › phone emoji sheet stays usable above the software keyboard (reply dock, textarea)
+
+  -   98 [desktop] › composer-shell.spec.ts:1140:7 › phone emoji sheet stays usable above the software keyboard (reply dock, rich)
+
+  -   99 [desktop] › composer-shell.spec.ts:1140:7 › phone emoji sheet stays usable above the software keyboard (dedicated topic, textarea)
+
+  -  100 [desktop] › composer-shell.spec.ts:1235:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea)
+
+  -  101 [desktop] › composer-shell.spec.ts:1235:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea)
+
+  -  102 [desktop] › composer-shell.spec.ts:1235:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea)
+
+  -  103 [desktop] › composer-shell.spec.ts:1235:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich)
+
+  -  104 [desktop] › composer-shell.spec.ts:1235:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich)
+
+  -  105 [desktop] › composer-shell.spec.ts:1235:9 › phone reply Format and Insert open above the action bar at 844x390 (rich)
+
+  ✓  106 [desktop] › composer-shell.spec.ts:1279:5 › Attach images uses the upload pipeline and renders one accessible compact chip (2.5s)
+
+  ✓  107 [desktop] › composer-shell.spec.ts:1337:5 › reduced motion keeps composer transitions and sending state static (2.0s)
+
+  -  108 [desktop] › composer-shell.spec.ts:1361:5 › mobile compact dock expands to a contained formatting overflow and anonymous disclosure
+
+  ✓  109 [desktop] › composer-shell.spec.ts:1438:7 › native posting identity › checkbox changes the identity and both guest bylines agree (3.1s)
+
+  ✓  110 [desktop] › composer-shell.spec.ts:1488:5 › restored anonymous draft and board switches show the active identity (2.4s)
+
+  ✓  111 [desktop] › composer-shell.spec.ts:1513:5 › the Inbox reply shows the same posting identity as the full topic (1.8s)
+
+  ✓  112 [desktop] › composer-shell.spec.ts:1593:7 › quote puts only the quoted author's own words under their name (textarea) (2.2s)
+
+  ✓  113 [desktop] › composer-shell.spec.ts:1611:7 › quote prefers the reader's selection inside the post (textarea) (2.8s)
+
+  ✓  114 [desktop] › composer-shell.spec.ts:1645:7 › quote cuts a long opening sentence at a word boundary (textarea) (2.1s)
+
+  ✓  115 [desktop] › composer-shell.spec.ts:1663:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (textarea) (2.1s)
+
+  ✓  116 [desktop] › composer-shell.spec.ts:1700:7 › quote bounds an unpunctuated selection at a word inside 600 characters (textarea) (2.2s)
+
+  ✓  117 [desktop] › composer-shell.spec.ts:1593:7 › quote puts only the quoted author's own words under their name (rich) (2.2s)
+
+  ✓  118 [desktop] › composer-shell.spec.ts:1611:7 › quote prefers the reader's selection inside the post (rich) (3.0s)
+
+  ✓  119 [desktop] › composer-shell.spec.ts:1645:7 › quote cuts a long opening sentence at a word boundary (rich) (2.5s)
+
+  ✓  120 [desktop] › composer-shell.spec.ts:1663:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (rich) (2.4s)
+
+  ✓  121 [desktop] › composer-shell.spec.ts:1700:7 › quote bounds an unpunctuated selection at a word inside 600 characters (rich) (2.3s)
+
+  ✓  122 [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes (1.9s)
+
+  1) [desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card 
+
+    Error: the box paints the focus ring
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "none"
+
+      404 |     };
+      405 |   });
+    > 406 |   expect(rings.box!.boxShadow, 'the box paints the focus ring').not.toBe('none');
+          |                                                                     ^
+      407 |   for (const [name, ringed] of Object.entries(rings)) {
+      408 |     if (name === 'box' || !ringed) { continue; }
+      409 |     expect(ringed, `${name} must not stack a second focus ring`).toEqual({ boxShadow: 'none', outlineStyle: 'none' });
+        at /<scratch>/record-wt2/tests/browser/composer-expansion.spec.ts:406:69
+
+    Error Context: <scratch>/pw/evidence-replay-main/.artifacts/composer-expansion-the-rep-c7b19--with-no-nested-editor-card-desktop/error-context.md
+
+  2) [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea) 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1106.34375
+    Received:    1142
+
+      604 |     const editBox = (await edit.boundingBox())!;
+      605 |     expect(editBox.width).toBeGreaterThanOrEqual(postBox.width * 0.95);
+    > 606 |     expect(editBox.x + editBox.width).toBeLessThanOrEqual(postBox.x + postBox.width + 1);
+          |                                       ^
+      607 |
+      608 |     const save = edit.getByRole('button', { name: 'Save changes' });
+      609 |     const label = save.getByText('Save changes');
+        at /<scratch>/record-wt2/tests/browser/composer-expansion.spec.ts:606:39
+
+    Error Context: <scratch>/pw/evidence-replay-main/.artifacts/composer-expansion-inline--ddb13-es-the-reply-dock-textarea--desktop/error-context.md
+
+  3) [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich) 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1106.34375
+    Received:    1142
+
+      604 |     const editBox = (await edit.boundingBox())!;
+      605 |     expect(editBox.width).toBeGreaterThanOrEqual(postBox.width * 0.95);
+    > 606 |     expect(editBox.x + editBox.width).toBeLessThanOrEqual(postBox.x + postBox.width + 1);
+          |                                       ^
+      607 |
+      608 |     const save = edit.getByRole('button', { name: 'Save changes' });
+      609 |     const label = save.getByText('Save changes');
+        at /<scratch>/record-wt2/tests/browser/composer-expansion.spec.ts:606:39
+
+    Error Context: <scratch>/pw/evidence-replay-main/.artifacts/composer-expansion-inline--c5fd3-places-the-reply-dock-rich--desktop/error-context.md
+
+  4) [desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript 
+
+    Error: locator.click: Error: strict mode violation: locator('#p343').locator('details[id^="post-edit-"]').locator('summary') resolved to 2 elements:
+        1) <summary class="linkbtn">Edit</summary> aka locator('#post-edit-343').getByText('Edit', { exact: true })
+        2) <summary>…</summary> aka getByText('Expand Back to topic')
+
+    Call log:
+      - waiting for locator('#p343').locator('details[id^="post-edit-"]').locator('summary')
+
+      634 |     const summary = edit.locator('summary');
+      635 |     const dock = page.locator('.thread-dock');
+    > 636 |     await summary.click();
+          |                   ^
+      637 |     await expect(dock).toBeHidden();
+      638 |     await expect(edit.getByRole('button', { name: 'Cancel' })).toBeHidden();
+      639 |     await summary.click();
+        at /<scratch>/record-wt2/tests/browser/composer-expansion.spec.ts:636:19
+
+    Error Context: <scratch>/pw/evidence-replay-main/.artifacts/composer-expansion-native--bab0c--submits-without-JavaScript-desktop/error-context.md
+
+  4 failed
+    [desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card 
+    [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea) 
+    [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich) 
+    [desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript 
+  43 skipped
+  75 passed (3.5m)
+pw exit 1

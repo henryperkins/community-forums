@@ -1,0 +1,137 @@
+{
+  "version": "0237ae448f49b359",
+  "checked_at_utc": "2026-12-11T00:00:47Z",
+  "host": "https://forum.candidary.online",
+  "ok": true,
+  "failures": [],
+  "home_status": 200,
+  "home_references": [
+    "/assets/dist/app-4c31bc3ca9ed0673.js",
+    "/assets/dist/app-style-kenXVjHx.css",
+    "/assets/dist/forum-base-style-DCQOne0Q.css",
+    "/assets/dist/forum-theme-style-C0ZCx8fS.css"
+  ],
+  "home_references_all_in_release": true,
+  "home_references_subset_of_manifest_urls": true,
+  "preload_link_references": [
+    "/assets/dist/app-4c31bc3ca9ed0673.js",
+    "/assets/dist/app-style-kenXVjHx.css",
+    "/assets/dist/forum-base-style-DCQOne0Q.css",
+    "/assets/dist/forum-theme-style-C0ZCx8fS.css"
+  ],
+  "release_files_checked": 11,
+  "release_files_matched": 11,
+  "release_files": [
+    {
+      "url": "/assets/dist/app-4c31bc3ca9ed0673.js",
+      "status": 200,
+      "sha256": "4c31bc3ca9ed0673b95cf1051c86fc2853cc1b97b05b1b451ada8d210c6a5f6b",
+      "expected": "4c31bc3ca9ed0673b95cf1051c86fc2853cc1b97b05b1b451ada8d210c6a5f6b",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/app-style-kenXVjHx.css",
+      "status": 200,
+      "sha256": "2db4e6ed04a2cbe594769be4c1d1880602f41e1b7b24c92d2c69fdaff25be071",
+      "expected": "2db4e6ed04a2cbe594769be4c1d1880602f41e1b7b24c92d2c69fdaff25be071",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/composer-346a0ac9649c36a2.js",
+      "status": 200,
+      "sha256": "346a0ac9649c36a2e4746df5af3b03fae4862aabf7c45cb5a7a2554168837c5d",
+      "expected": "346a0ac9649c36a2e4746df5af3b03fae4862aabf7c45cb5a7a2554168837c5d",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
+      "status": 200,
+      "sha256": "74964ff3b56c482d0398a495f859da1170743588baebb4d610107cc90b05d841",
+      "expected": "74964ff3b56c482d0398a495f859da1170743588baebb4d610107cc90b05d841",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/forum-base-style-DCQOne0Q.css",
+      "status": 200,
+      "sha256": "dc4cbd1ae024f6035e4dfe3505dd2654441b03b41475bfc3d4fe974c3c169114",
+      "expected": "dc4cbd1ae024f6035e4dfe3505dd2654441b03b41475bfc3d4fe974c3c169114",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/forum-theme-style-C0ZCx8fS.css",
+      "status": 200,
+      "sha256": "089a5041b6f88a480c97f65a84a8d67636907badac2a46764a48c0c3a2c23481",
+      "expected": "089a5041b6f88a480c97f65a84a8d67636907badac2a46764a48c0c3a2c23481",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/milkdown-adapter-D8doiH_3.js",
+      "status": 200,
+      "sha256": "9093da9d39f6eadcf2cec3dbd6bbeb45a964be942c15371a49e0d1157fffe8ce",
+      "expected": "9093da9d39f6eadcf2cec3dbd6bbeb45a964be942c15371a49e0d1157fffe8ce",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/passkeys-abc14d1e680e3beb.js",
+      "status": 200,
+      "sha256": "abc14d1e680e3beba1e355500b318e90239694abef67b845b216da43ee890b41",
+      "expected": "abc14d1e680e3beba1e355500b318e90239694abef67b845b216da43ee890b41",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/tour-22625e758b3946b3.js",
+      "status": 200,
+      "sha256": "22625e758b3946b3f84b453a40330e2f69e722c7e2ae100d5794998c946ff506",
+      "expected": "22625e758b3946b3f84b453a40330e2f69e722c7e2ae100d5794998c946ff506",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
+      "status": 200,
+      "sha256": "03e4ba9f0575f86a883ba2928fe3bf323a320dba3e77d65c6734f1adef136c80",
+      "expected": "03e4ba9f0575f86a883ba2928fe3bf323a320dba3e77d65c6734f1adef136c80",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    },
+    {
+      "url": "/assets/dist/wysiwyg-composer-BKQEh5GK.js",
+      "status": 200,
+      "sha256": "df9dabae06af9a61f4671769341e8755793685866915e4549724366d55141321",
+      "expected": "df9dabae06af9a61f4671769341e8755793685866915e4549724366d55141321",
+      "match": true,
+      "cache_control": "public, max-age=31536000, immutable",
+      "x_retroboards_cache": "STATIC"
+    }
+  ],
+  "retained_files_checked": 10,
+  "retained_files_matched": 10,
+  "retained_files_mismatched": [],
+  "unlisted_control": {
+    "url": "/assets/dist/app-style-rbProbe0.css",
+    "status": 404,
+    "cache_control": "no-store"
+  },
+  "health": {
+    "status": 200,
+    "body": "{\"status\":\"ok\",\"database\":\"ok\"}"
+  }
+}

@@ -1,0 +1,123 @@
+# main at 75fb849, desktop, alone: composer-toolbar-hardening 62 and the gate-a failures of merge-desktop-rich-and-gate-a.log.
+# (fluent-icons-complete's last four tests sit one line earlier on main, so this run has none of them.) Database reseeded first.
+
+Running 5 tests using 1 worker
+
+[1/5] [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes
+
+[desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes
+
+[2/5] [desktop] › gate-a.spec.ts:569:5 › theme packages: preview, activate, safe mode, and LKG rollback (Inc 4)
+
+  1) [desktop] › gate-a.spec.ts:569:5 › theme packages: preview, activate, safe mode, and LKG rollback (Inc 4) 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for getByRole('region', { name: 'Installed theme packages' }).locator('tbody tr').filter({ hasText: 'acme/theme-evidence-alt' }).first().getByRole('button', { name: 'Activate' })
+        - locator resolved to <button type="submit" class="btn theme-row-button">Activate</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+        - waiting 20ms
+
+      174 |   await expect(row).toBeVisible();
+      175 |   await row.locator('form[action$="/activate"] input[name="current_password"]').fill('password123');
+    > 176 |   await row.getByRole('button', { name: 'Activate' }).click();
+          |                                                       ^
+      177 |   await expect(page.getByRole('status').getByText('Theme activated.')).toBeVisible();
+      178 | }
+      179 |
+        at activateTheme (/<scratch>/record-wt2/tests/browser/gate-a.spec.ts:176:55)
+        at /<scratch>/record-wt2/tests/browser/gate-a.spec.ts:650:5
+
+    Error Context: <scratch>/pw/evidence-triage3-main/.artifacts/gate-a-theme-packages-prev-74d26-ode-and-LKG-rollback-Inc-4--desktop/error-context.md
+
+[3/5] [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys
+
+  2) [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('.composer-preview strong').first()
+    Expected: "bold"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" with timeout 5000ms
+      - waiting for locator('.composer-preview strong').first()
+
+      722 |   const preview = composer.getByRole('button', { name: 'Preview', exact: true });
+      723 |   if (await preview.isVisible()) await preview.click();
+    > 724 |   await expect(page.locator('.composer-preview strong').first()).toHaveText('bold');
+          |                                                                  ^
+      725 |   await expect(page.locator('.composer-preview').first()).toContainText('😄');
+      726 |   // server_drafts graduated to default-on: the composer now syncs to the server.
+      727 |   // Wait for the confirmed save before reloading so the debounced POST is not lost.
+        at /<scratch>/record-wt2/tests/browser/gate-a.spec.ts:724:66
+
+    Error Context: <scratch>/pw/evidence-triage3-main/.artifacts/gate-a-phase-3-composer-dr-8d1d3-and-preferences-JS-journeys-desktop/error-context.md
+
+[4/5] [desktop] › gate-a.spec.ts:1076:5 › phase 4 slash status rows consume Enter when enter-to-send is enabled
+
+  3) [desktop] › gate-a.spec.ts:1076:5 › phase 4 slash status rows consume Enter when enter-to-send is enabled 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/c\/general$/
+    Received string:  "http://localhost:8012/compose?board=general&origin=board&return=%2Fc%2Fgeneral"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        14 × unexpected value "http://localhost:8012/compose?board=general&origin=board&return=%2Fc%2Fgeneral"
+
+      1101 |   expect(await submitted).toBe(false);
+      1102 |   await expect(textarea).toHaveValue('/gif');
+    > 1103 |   await expect(page).toHaveURL(/\/c\/general$/);
+           |                      ^
+      1104 | });
+      1105 |
+      1106 | test('phase 3 branding preview and product-tour replay', async ({ page, browser, baseURL }, info) => {
+        at /<scratch>/record-wt2/tests/browser/gate-a.spec.ts:1103:22
+
+    Error Context: <scratch>/pw/evidence-triage3-main/.artifacts/gate-a-phase-4-slash-statu-34659-en-enter-to-send-is-enabled-desktop/error-context.md
+
+[5/5] [desktop] › gate-a.spec.ts:1106:5 › phase 3 branding preview and product-tour replay
+
+  4) [desktop] › gate-a.spec.ts:1106:5 › phase 3 branding preview and product-tour replay ──────────
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.brand-preview-bar')
+    Expected: "rgb(250, 246, 236)"
+    Received: "rgb(255, 255, 255)"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" with timeout 5000ms
+      - waiting for locator('.brand-preview-bar')
+        14 × locator resolved to <div class="brand-preview-bar">…</div>
+           - unexpected value "rgb(255, 255, 255)"
+
+      1121 |   await expect(page.locator('[data-brand-preview]')).toHaveCSS('--preview-accent', '#005fcc');
+      1122 |   // The sample header now uses the public raised surface and branded identity.
+    > 1123 |   await expect(page.locator('.brand-preview-bar')).toHaveCSS('background-color', 'rgb(250, 246, 236)');
+           |                                                    ^
+      1124 |   await expect(page.locator('.brand-preview-bar')).toHaveCSS('color', 'rgb(0, 95, 204)');
+      1125 |   await expect(page.locator('.brand-preview-body .btn')).toHaveCSS('background-color', 'rgb(0, 95, 204)');
+      1126 |   await expect(page.locator('.brand-preview-accent')).toHaveCSS('background-color', 'rgb(163, 51, 0)');
+        at /<scratch>/record-wt2/tests/browser/gate-a.spec.ts:1123:52
+
+    Error Context: <scratch>/pw/evidence-triage3-main/.artifacts/gate-a-phase-3-branding-preview-and-product-tour-replay-desktop/error-context.md
+
+  4 failed
+    [desktop] › gate-a.spec.ts:569:5 › theme packages: preview, activate, safe mode, and LKG rollback (Inc 4) 
+    [desktop] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys 
+    [desktop] › gate-a.spec.ts:1076:5 › phase 4 slash status rows consume Enter when enter-to-send is enabled 
+    [desktop] › gate-a.spec.ts:1106:5 › phase 3 branding preview and product-tour replay ───────────
+  1 passed (1.4m)
+pw exit 1

@@ -1,0 +1,386 @@
+# Merged candidate, mobile, alone: every failure of merge-mobile.log. Database reseeded first.
+
+Running 27 tests using 1 worker
+
+[1/27] [mobile] › community-inbox-theme.spec.ts:324:5 › Inbox fragments receive one complete composer enhancement
+  1) [mobile] › community-inbox-theme.spec.ts:324:5 › Inbox fragments receive one complete composer enhancement 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-inbox-list] [data-inbox-row]').filter({ hasText: 'Share your favourite keyboard shortcuts' }).locator('.thread-title')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for locator('[data-inbox-list] [data-inbox-row]').filter({ hasText: 'Share your favourite keyboard shortcuts' }).locator('.thread-title')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+      100 |     .filter({ hasText: 'Share your favourite keyboard shortcuts' })
+      101 |     .locator('.thread-title');
+    > 102 |   await expect(link).toHaveCount(1);
+          |                      ^
+      103 |   await link.click();
+      104 |   const reading = page.locator('[data-inbox-reading]');
+      105 |   const preview = reading.locator('[data-inbox-preview]');
+        at openShortcutInboxTopic (/home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:102:22)
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:326:22
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/community-inbox-theme-Inbo-aba48-mplete-composer-enhancement-mobile/error-context.md
+
+[2/27] [mobile] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable
+  2) [mobile] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 64
+    Received:    116
+
+      448 |   const topbarBox = await topbar.boundingBox();
+      449 |   expect(topbarBox).not.toBeNull();
+    > 450 |   expect(topbarBox!.height).toBeLessThanOrEqual(64);
+          |                             ^
+      451 |   await expect(page.locator('.topbar-search')).toBeHidden();
+      452 |   const search = page.locator('.forum-bar-search');
+      453 |   await expect(search).toBeVisible();
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:450:29
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/community-inbox-theme-mobi-0296a-nd-Search-remains-reachable-mobile/error-context.md
+
+[3/27] [mobile] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route
+  3) [mobile] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/t\/\d+/
+    Received string:  "http://localhost:8013/inbox"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        13 × unexpected value "http://localhost:8013/inbox"
+
+      519 |
+      520 |   await page.locator('[data-inbox-list] .thread-title').first().click();
+    > 521 |   await expect(page).toHaveURL(/\/t\/\d+/);
+          |                      ^
+      522 |   await expect(page.locator('.thread-conversation')).toBeVisible();
+      523 | });
+      524 |
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:521:22
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/community-inbox-theme-fail-187d7-o-the-canonical-topic-route-mobile/error-context.md
+
+[4/27] [mobile] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained
+  4) [mobile] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-inbox-list] [data-inbox-row]').filter({ hasText: 'Share your favourite keyboard shortcuts' }).locator('.thread-title')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for locator('[data-inbox-list] [data-inbox-row]').filter({ hasText: 'Share your favourite keyboard shortcuts' }).locator('.thread-title')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+      530 |     .filter({ hasText: 'Share your favourite keyboard shortcuts' })
+      531 |     .locator('.thread-title');
+    > 532 |   await expect(generalTopic).toHaveCount(1);
+          |                              ^
+      533 |   await page.goto((await generalTopic.getAttribute('href'))!);
+      534 |
+      535 |   const composer = page.locator('.reply-composer');
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:532:30
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/community-inbox-theme-cano-724d7-nonymous-controls-contained-mobile/error-context.md
+
+[5/27] [mobile] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card
+
+[mobile] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card
+
+  5) [mobile] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card 
+
+    Error: the box paints the focus ring
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "none"
+
+      404 |     };
+      405 |   });
+    > 406 |   expect(rings.box!.boxShadow, 'the box paints the focus ring').not.toBe('none');
+          |                                                                     ^
+      407 |   for (const [name, ringed] of Object.entries(rings)) {
+      408 |     if (name === 'box' || !ringed) { continue; }
+      409 |     expect(ringed, `${name} must not stack a second focus ring`).toEqual({ boxShadow: 'none', outlineStyle: 'none' });
+        at /home/user/community-forums/tests/browser/composer-expansion.spec.ts:406:69
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/composer-expansion-the-rep-c7b19--with-no-nested-editor-card-mobile/error-context.md
+
+[6/27] [mobile] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript
+
+[mobile] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript
+
+  6) [mobile] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript 
+
+    Error: locator.click: Error: strict mode violation: locator('#p194').locator('details[id^="post-edit-"]').locator('summary') resolved to 2 elements:
+        1) <summary class="linkbtn">Edit</summary> aka locator('#post-edit-194').getByText('Edit', { exact: true })
+        2) <summary>…</summary> aka getByText('Expand Back to topic')
+
+    Call log:
+      - waiting for locator('#p194').locator('details[id^="post-edit-"]').locator('summary')
+
+      634 |     const summary = edit.locator('summary');
+      635 |     const dock = page.locator('.thread-dock');
+    > 636 |     await summary.click();
+          |                   ^
+      637 |     await expect(dock).toBeHidden();
+      638 |     await expect(edit.getByRole('button', { name: 'Cancel' })).toBeHidden();
+      639 |     await summary.click();
+        at /home/user/community-forums/tests/browser/composer-expansion.spec.ts:636:19
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/composer-expansion-native--bab0c--submits-without-JavaScript-mobile/error-context.md
+
+[7/27] [mobile] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard
+
+[mobile] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard
+
+  7) [mobile] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 140
+    Received:    127.921875
+
+      109 |     await expect(form.locator('[data-composer-draft-message]')).toContainText(/Saved/);
+      110 |     const editorBox = (await form.locator('.composer-input-wrap').boundingBox())!;
+    > 111 |     expect(editorBox.height).toBeGreaterThanOrEqual(140);
+          |                              ^
+      112 |     expect(await rich.evaluate(el => {
+      113 |       const box = el.getBoundingClientRect();
+      114 |       const paragraphs = Array.from(el.querySelectorAll(':scope > p'));
+        at /home/user/community-forums/tests/browser/composer-phase3-journeys.spec.ts:111:30
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/composer-phase3-journeys-a-a13e9-he-tools-above-the-keyboard-mobile/error-context.md
+
+[8/27] [mobile] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell
+
+[mobile] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell
+
+  8) [mobile] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 312.265625
+    Received:   312.265625
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      469 |   const initialHeight = await textarea.evaluate((element) => element.getBoundingClientRect().height);
+      470 |   await textarea.fill('one\ntwo\nthree\nfour\nfive\nsix\nseven\neight');
+    > 471 |   await expect.poll(() => textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight);
+          |                                                                                                   ^
+      472 |   const nativeSizing = await textarea.evaluate((element) => ({
+      473 |     supported: CSS.supports('field-sizing', 'content'),
+      474 |     mode: getComputedStyle(element).getPropertyValue('field-sizing'),
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:471:99
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/composer-shell-draft-count-32595-rowth-stay-inside-the-shell-mobile/error-context.md
+
+[9/27] [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea)
+
+[mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea)
+
+  9) [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea) 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 228.40625
+    Received:   206
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      837 |         const shortHeight = await textarea.evaluate(element => element.getBoundingClientRect().height);
+      838 |         await textarea.fill('Longer reply.\n'.repeat(40));
+    > 839 |         await expect.poll(() => textarea.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThan(shortHeight);
+          |                                                                                                       ^
+      840 |         expect(await textarea.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+      841 |       }
+      842 |
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:839:103
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/composer-shell-phone-sugge-c68ea-yboard-reply-dock-textarea--mobile/error-context.md
+
+[10/27] [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, rich)
+
+[mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, rich)
+
+[11/27] [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, textarea)
+
+[mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, textarea)
+
+[12/27] [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, rich)
+
+[mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, rich)
+
+[13/27] [mobile] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667
+
+[mobile] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667
+
+[14/27] [mobile] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800
+
+[mobile] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800
+
+[15/27] [mobile] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 390 × 844
+
+[mobile] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 390 × 844
+
+[16/27] [mobile] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 430 × 932
+
+[mobile] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 430 × 932
+
+[17/27] [mobile] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus
+
+[mobile] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus
+
+  10) [mobile] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('#reply').locator('.ProseMirror')
+    Expected: "18px"
+    Received: "16px"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" with timeout 5000ms
+      - waiting for locator('#reply').locator('.ProseMirror')
+        14 × locator resolved to <div translate="no" role="textbox" aria-required="true" aria-multiline="true" contenteditable="true" class="ProseMirror editor" aria-placeholder="Reply to this topic…" aria-label="Reply to “Welcome to RetroBoards”" aria-describedby="composer-hint-reply-thread-1">…</div>
+           - unexpected value "16px"
+
+      170 |   const post = page.locator('.post-body.formatted-content').first();
+      171 |   for (const property of ['font-family', 'font-size', 'line-height']) {
+    > 172 |     await expect(editor).toHaveCSS(property, await post.evaluate((p, key) => getComputedStyle(p).getPropertyValue(key), property));
+          |                          ^
+      173 |   }
+      174 |   const box = form.locator('.composer-box');
+      175 |   await page.keyboard.press('Tab');
+        at /home/user/community-forums/tests/browser/wysiwyg-composer.spec.ts:172:26
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/wysiwyg-composer-the-defau-72ffe-ing-type-and-keyboard-focus-mobile/error-context.md
+
+[18/27] [mobile] › wysiwyg-composer.spec.ts:1032:5 › server preview matches final rendered post for supported syntax
+
+[mobile] › wysiwyg-composer.spec.ts:1032:5 › server preview matches final rendered post for supported syntax
+
+[19/27] [mobile] › wysiwyg-composer.spec.ts:1065:5 › mobile WYSIWYG edits and submits through rich mode without textarea fallback
+
+[mobile] › wysiwyg-composer.spec.ts:1065:5 › mobile WYSIWYG edits and submits through rich mode without textarea fallback
+
+[20/27] [mobile] › gate-a.spec.ts:349:5 › phase 4 poll vote works through the server-rendered thread flow
+[21/27] [mobile] › gate-a.spec.ts:384:5 › phase 4 topic workflow: status, snooze, and assignment via the server-rendered thread
+[22/27] [mobile] › gate-a.spec.ts:569:5 › theme packages: preview, activate, safe mode, and LKG rollback (Inc 4)
+  11) [mobile] › gate-a.spec.ts:569:5 › theme packages: preview, activate, safe mode, and LKG rollback (Inc 4) 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for getByRole('region', { name: 'Installed theme packages' }).locator('tbody tr').filter({ hasText: 'acme/theme-evidence' }).first().getByRole('button', { name: 'Activate' })
+        - locator resolved to <button type="submit" class="btn theme-row-button">Activate</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+        - waiting 20ms
+
+      174 |   await expect(row).toBeVisible();
+      175 |   await row.locator('form[action$="/activate"] input[name="current_password"]').fill('password123');
+    > 176 |   await row.getByRole('button', { name: 'Activate' }).click();
+          |                                                       ^
+      177 |   await expect(page.getByRole('status').getByText('Theme activated.')).toBeVisible();
+      178 | }
+      179 |
+        at activateTheme (/home/user/community-forums/tests/browser/gate-a.spec.ts:176:55)
+        at /home/user/community-forums/tests/browser/gate-a.spec.ts:650:5
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/gate-a-theme-packages-prev-74d26-ode-and-LKG-rollback-Inc-4--mobile/error-context.md
+
+[23/27] [mobile] › gate-a.spec.ts:697:5 › phase 3 composer, drafts, upload, and preferences JS journeys
+[24/27] [mobile] › gate-a.spec.ts:888:5 › phase 4 custom emoji: admin catalogue, Markdown render, and reaction
+[25/27] [mobile] › gate-a.spec.ts:982:5 › phase 4 slash menu inserts approved snippets and GIPHY media
+[26/27] [mobile] › gate-a.spec.ts:1076:5 › phase 4 slash status rows consume Enter when enter-to-send is enabled
+  12) [mobile] › gate-a.spec.ts:1076:5 › phase 4 slash status rows consume Enter when enter-to-send is enabled 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/c\/general$/
+    Received string:  "http://localhost:8013/compose?board=general&origin=board&return=%2Fc%2Fgeneral"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        14 × unexpected value "http://localhost:8013/compose?board=general&origin=board&return=%2Fc%2Fgeneral"
+
+      1101 |   expect(await submitted).toBe(false);
+      1102 |   await expect(textarea).toHaveValue('/gif');
+    > 1103 |   await expect(page).toHaveURL(/\/c\/general$/);
+           |                      ^
+      1104 | });
+      1105 |
+      1106 | test('phase 3 branding preview and product-tour replay', async ({ page, browser, baseURL }, info) => {
+        at /home/user/community-forums/tests/browser/gate-a.spec.ts:1103:22
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/gate-a-phase-4-slash-statu-34659-en-enter-to-send-is-enabled-mobile/error-context.md
+
+[27/27] [mobile] › gate-a.spec.ts:1106:5 › phase 3 branding preview and product-tour replay
+  13) [mobile] › gate-a.spec.ts:1106:5 › phase 3 branding preview and product-tour replay ──────────
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('.brand-preview-bar')
+    Expected: "rgb(250, 246, 236)"
+    Received: "rgb(255, 255, 255)"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" with timeout 5000ms
+      - waiting for locator('.brand-preview-bar')
+        14 × locator resolved to <div class="brand-preview-bar">…</div>
+           - unexpected value "rgb(255, 255, 255)"
+
+      1121 |   await expect(page.locator('[data-brand-preview]')).toHaveCSS('--preview-accent', '#005fcc');
+      1122 |   // The sample header now uses the public raised surface and branded identity.
+    > 1123 |   await expect(page.locator('.brand-preview-bar')).toHaveCSS('background-color', 'rgb(250, 246, 236)');
+           |                                                    ^
+      1124 |   await expect(page.locator('.brand-preview-bar')).toHaveCSS('color', 'rgb(0, 95, 204)');
+      1125 |   await expect(page.locator('.brand-preview-body .btn')).toHaveCSS('background-color', 'rgb(0, 95, 204)');
+      1126 |   await expect(page.locator('.brand-preview-accent')).toHaveCSS('background-color', 'rgb(163, 51, 0)');
+        at /home/user/community-forums/tests/browser/gate-a.spec.ts:1123:52
+
+    Error Context: <scratch>/pw/evidence-triage3-merge/.artifacts/gate-a-phase-3-branding-preview-and-product-tour-replay-mobile/error-context.md
+
+  13 failed
+    [mobile] › community-inbox-theme.spec.ts:324:5 › Inbox fragments receive one complete composer enhancement 
+    [mobile] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable 
+    [mobile] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route 
+    [mobile] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained 
+    [mobile] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card 
+    [mobile] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript 
+    [mobile] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+    [mobile] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell 
+    [mobile] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea) 
+    [mobile] › gate-a.spec.ts:569:5 › theme packages: preview, activate, safe mode, and LKG rollback (Inc 4) 
+    [mobile] › gate-a.spec.ts:1076:5 › phase 4 slash status rows consume Enter when enter-to-send is enabled 
+    [mobile] › gate-a.spec.ts:1106:5 › phase 3 branding preview and product-tour replay ────────────
+    [mobile] › wysiwyg-composer.spec.ts:150:5 › the default thread reply shows its prompt, reading type and keyboard focus 
+  14 passed (2.9m)
+pw exit 1

@@ -2,7 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
-## [Unreleased] - Subject discovery Release A
+## [Unreleased] - Composer Format and Insert menus
+
+- **Format** and **Insert** use start-aligned icon rows. On phones they widen to fit more choices; on short screens they can scroll. Format uses two columns, highlights the formats at the caret, and shows a check when **Show formatting row** is on. When the menu repositions, its lower edge stays between rows even after scrolling. Menus can open below their buttons when there is more room there, and **Source** and **Discard** become full-width Format rows when moved into the menu on narrow phones.
+- Format distinguishes bold-only text from italic in the plain-text editor, and task items from bullet items in both editors. [Composer menu evidence](docs/evidence/composer-menu-polish-2026-12-10/README.md)
+
+## [2026-12-10] - Subject discovery Release A
 
 - The top bar offers **Discussions** ahead of **Boards** for guests and members, and each route owns its own pages. **Followed tags** in the rail open the subject page. On a phone, signed-in members create from the **+** beside the page title, and the routes keep full labels at or above the text floor, moving to another line when they do not fit. [Decision](docs/adr/0069-subject-discovery-release-a.md#route-ownership) · [Header measurements](docs/evidence/subject-discovery-release-a/README.md)
 - Discussions and subject pages offer an **All** and **Unread** lens to signed-in members. Unread rows show a dot, a bolder title and an **Unread →** link to the first unread post, and a topic never opened shows **New topic**. Rows name their starter, mark private boards, show when a topic opened under Newest, and step with `j` and `k`. [Decision](docs/adr/0069-subject-discovery-release-a.md#the-unread-lens) · [Evidence](docs/evidence/subject-discovery-release-a/README.md)

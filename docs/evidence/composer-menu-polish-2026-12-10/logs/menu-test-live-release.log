@@ -1,0 +1,29 @@
+
+Running 1 test using 1 worker
+
+
+  ✘  1 [mobile] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard (1.6s)
+
+
+  1) [mobile] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard 
+
+    Error: Format fits without scrolling
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      1311 |       }),
+      1312 |     }));
+    > 1313 |     expect(layout.scrolls, name + ' fits without scrolling').toBe(false);
+           |                                                              ^
+      1314 |     expect(layout.items.length, name + ' items').toBeGreaterThan(4);
+      1315 |     for (const item of layout.items) {
+      1316 |       expect(item, `${name}: ${item.label}`).toEqual({ label: item.label, icon: true, align: 'start', oneLine: true });
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1313:62
+
+    Error Context: ../../../../..<scratch>/pw/evidence-head/.artifacts/composer-shell-phone-Forma-b2a43-that-fit-above-the-keyboard-mobile/error-context.md
+
+  1 failed
+    [mobile] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard 

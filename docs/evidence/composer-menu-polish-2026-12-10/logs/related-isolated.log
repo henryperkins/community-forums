@@ -1,0 +1,87 @@
+
+Running 6 tests using 1 worker
+
+  ✘  1 [mobile] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable (819ms)
+  ✘  2 [mobile] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route (5.8s)
+  ✘  3 [mobile] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained (5.9s)
+
+  ✓  4 [mobile] › composer-expansion.spec.ts:286:7 › minimize folds a draft away without discarding it and reopening restores it (Milkdown) (2.9s)
+
+  ✓  5 [mobile] › composer-expansion.spec.ts:286:7 › minimize folds a draft away without discarding it and reopening restores it (textarea) (2.6s)
+  ✓  6 [mobile] › thread-view-study.spec.ts:436:5 › native reporting on a long phone post lands on the visible confirmation (2.1s)
+
+
+  1) [mobile] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 64
+    Received:    116
+
+      448 |   const topbarBox = await topbar.boundingBox();
+      449 |   expect(topbarBox).not.toBeNull();
+    > 450 |   expect(topbarBox!.height).toBeLessThanOrEqual(64);
+          |                             ^
+      451 |   await expect(page.locator('.topbar-search')).toBeHidden();
+      452 |   const search = page.locator('.forum-bar-search');
+      453 |   await expect(search).toBeVisible();
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:450:29
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/community-inbox-theme-mobi-0296a-nd-Search-remains-reachable-mobile/error-context.md
+
+  2) [mobile] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/t\/\d+/
+    Received string:  "http://localhost:8011/inbox"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        13 × unexpected value "http://localhost:8011/inbox"
+
+
+      519 |
+      520 |   await page.locator('[data-inbox-list] .thread-title').first().click();
+    > 521 |   await expect(page).toHaveURL(/\/t\/\d+/);
+          |                      ^
+      522 |   await expect(page.locator('.thread-conversation')).toBeVisible();
+      523 | });
+      524 |
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:521:22
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/community-inbox-theme-fail-187d7-o-the-canonical-topic-route-mobile/error-context.md
+
+  3) [mobile] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-inbox-list] [data-inbox-row]').filter({ hasText: 'Share your favourite keyboard shortcuts' }).locator('.thread-title')
+    Expected: 1
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for locator('[data-inbox-list] [data-inbox-row]').filter({ hasText: 'Share your favourite keyboard shortcuts' }).locator('.thread-title')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      530 |     .filter({ hasText: 'Share your favourite keyboard shortcuts' })
+      531 |     .locator('.thread-title');
+    > 532 |   await expect(generalTopic).toHaveCount(1);
+          |                              ^
+      533 |   await page.goto((await generalTopic.getAttribute('href'))!);
+      534 |
+      535 |   const composer = page.locator('.reply-composer');
+        at /home/user/community-forums/tests/browser/community-inbox-theme.spec.ts:532:30
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/community-inbox-theme-cano-724d7-nonymous-controls-contained-mobile/error-context.md
+
+  3 failed
+    [mobile] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable 
+    [mobile] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route 
+    [mobile] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained 
+  3 passed (22.9s)

@@ -1,0 +1,874 @@
+# Merged candidate 0a4445a619404527, desktop: community-inbox-theme, composer-expansion, composer-phase3-journeys, composer-phase3-tools, composer-shell, composer-toolbar-hardening, fluent-icons-complete, mobile-board-topic, thread-view-study. One worker, database reseeded first.
+
+Running 175 tests using 1 worker
+
+[1/175] [desktop] › community-inbox-theme.spec.ts:143:5 › responsive Inbox opens a topic in place and mobile Back restores its link
+[2/175] [desktop] › community-inbox-theme.spec.ts:192:5 › Inbox preserves the latest selection when an older topic fetch finishes late
+[3/175] [desktop] › community-inbox-theme.spec.ts:245:5 › Inbox opening reconciles an unread row and its count
+
+[desktop] › community-inbox-theme.spec.ts:245:5 › Inbox opening reconciles an unread row and its count
+
+[4/175] [desktop] › community-inbox-theme.spec.ts:271:5 › Inbox opening a muted unread row leaves the queue badge unchanged
+
+[desktop] › community-inbox-theme.spec.ts:271:5 › Inbox opening a muted unread row leaves the queue badge unchanged
+
+[5/175] [desktop] › community-inbox-theme.spec.ts:300:5 › Inbox Forward reloads a read queue topic in the reading pane
+
+[desktop] › community-inbox-theme.spec.ts:300:5 › Inbox Forward reloads a read queue topic in the reading pane
+
+[6/175] [desktop] › community-inbox-theme.spec.ts:324:5 › Inbox fragments receive one complete composer enhancement
+[7/175] [desktop] › community-inbox-theme.spec.ts:367:5 › Inbox replacement destroys the previous composer lifecycle before enhancing the next fragment
+[8/175] [desktop] › community-inbox-theme.spec.ts:411:5 › Inbox Enter submission navigates to the canonical posted reply
+[9/175] [desktop] › community-inbox-theme.spec.ts:424:5 › rich composer off keeps Inbox loading in pane with a plain shell
+
+[desktop] › community-inbox-theme.spec.ts:424:5 › rich composer off keeps Inbox loading in pane with a plain shell
+
+[10/175] [desktop] › community-inbox-theme.spec.ts:443:5 › mobile top bar stays one row and Search remains reachable
+[11/175] [desktop] › community-inbox-theme.spec.ts:472:5 › mobile preview keeps its reply composer contained and expands it on focus
+[12/175] [desktop] › community-inbox-theme.spec.ts:493:5 › direct mobile Inbox URLs open the conversation state
+[13/175] [desktop] › community-inbox-theme.spec.ts:509:5 › failed Inbox fetches fall back to the canonical topic route
+[14/175] [desktop] › community-inbox-theme.spec.ts:525:5 › canonical mobile composer keeps formatting and anonymous controls contained
+[15/175] [desktop] › community-inbox-theme.spec.ts:575:5 › the Inbox reading pane reply box keeps its identity, Anonymous choice and Discard usable
+[16/175] [desktop] › community-inbox-theme.spec.ts:607:5 › parchment and twilight preserve the Inbox layout
+[17/175] [desktop] › community-inbox-theme.spec.ts:638:5 › Inbox and preview composer have no serious or critical axe violations
+[18/175] [desktop] › community-inbox-theme.spec.ts:646:5 › the no-JavaScript 390px journey keeps disclosure and submits the server reply form
+[19/175] [desktop] › composer-expansion.spec.ts:182:7 › reply dock expands on tap and folds back when an empty composer is left (Milkdown)
+
+[desktop] › composer-expansion.spec.ts:182:7 › reply dock expands on tap and folds back when an empty composer is left (Milkdown)
+
+[20/175] [desktop] › composer-expansion.spec.ts:221:7 › empty reply dock folds when focus tabs away, and keeps a draft open (Milkdown)
+
+[desktop] › composer-expansion.spec.ts:221:7 › empty reply dock folds when focus tabs away, and keeps a draft open (Milkdown)
+
+[21/175] [desktop] › composer-expansion.spec.ts:246:7 › composer-owned controls never fold the dock (Milkdown)
+
+[desktop] › composer-expansion.spec.ts:246:7 › composer-owned controls never fold the dock (Milkdown)
+
+[22/175] [desktop] › composer-expansion.spec.ts:286:7 › minimize folds a draft away without discarding it and reopening restores it (Milkdown)
+
+[desktop] › composer-expansion.spec.ts:286:7 › minimize folds a draft away without discarding it and reopening restores it (Milkdown)
+
+[23/175] [desktop] › composer-expansion.spec.ts:182:7 › reply dock expands on tap and folds back when an empty composer is left (textarea)
+
+[desktop] › composer-expansion.spec.ts:182:7 › reply dock expands on tap and folds back when an empty composer is left (textarea)
+
+[24/175] [desktop] › composer-expansion.spec.ts:221:7 › empty reply dock folds when focus tabs away, and keeps a draft open (textarea)
+
+[desktop] › composer-expansion.spec.ts:221:7 › empty reply dock folds when focus tabs away, and keeps a draft open (textarea)
+
+[25/175] [desktop] › composer-expansion.spec.ts:246:7 › composer-owned controls never fold the dock (textarea)
+
+[desktop] › composer-expansion.spec.ts:246:7 › composer-owned controls never fold the dock (textarea)
+
+[26/175] [desktop] › composer-expansion.spec.ts:286:7 › minimize folds a draft away without discarding it and reopening restores it (textarea)
+
+[desktop] › composer-expansion.spec.ts:286:7 › minimize folds a draft away without discarding it and reopening restores it (textarea)
+
+[27/175] [desktop] › composer-expansion.spec.ts:333:5 › a restored browser-local reply draft opens instead of hiding in the collapsed dock
+
+[desktop] › composer-expansion.spec.ts:333:5 › a restored browser-local reply draft opens instead of hiding in the collapsed dock
+
+[28/175] [desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card
+
+[desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card
+
+  1) [desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card 
+
+    Error: the box paints the focus ring
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "none"
+
+      404 |     };
+      405 |   });
+    > 406 |   expect(rings.box!.boxShadow, 'the box paints the focus ring').not.toBe('none');
+          |                                                                     ^
+      407 |   for (const [name, ringed] of Object.entries(rings)) {
+      408 |     if (name === 'box' || !ringed) { continue; }
+      409 |     expect(ringed, `${name} must not stack a second focus ring`).toEqual({ boxShadow: 'none', outlineStyle: 'none' });
+        at /home/user/community-forums/tests/browser/composer-expansion.spec.ts:406:69
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/composer-expansion-the-rep-c7b19--with-no-nested-editor-card-desktop/error-context.md
+
+[29/175] [desktop] › composer-expansion.spec.ts:426:5 › an expanded empty reply leaves most of the mobile viewport to the conversation
+
+[desktop] › composer-expansion.spec.ts:426:5 › an expanded empty reply leaves most of the mobile viewport to the conversation
+
+[30/175] [desktop] › composer-expansion.spec.ts:439:5 › dedicated new topic places the labelled title above the one writing surface
+
+[desktop] › composer-expansion.spec.ts:439:5 › dedicated new topic places the labelled title above the one writing surface
+
+[31/175] [desktop] › composer-expansion.spec.ts:479:5 › the editor mode control stays keyboard and screen-reader operable
+
+[desktop] › composer-expansion.spec.ts:479:5 › the editor mode control stays keyboard and screen-reader operable
+
+[32/175] [desktop] › composer-expansion.spec.ts:500:5 › DM and edit mounts keep working through the shared-shell change
+
+[desktop] › composer-expansion.spec.ts:500:5 › DM and edit mounts keep working through the shared-shell change
+
+[33/175] [desktop] › composer-expansion.spec.ts:541:5 › the reworked composer surfaces introduce no serious axe violations
+
+[desktop] › composer-expansion.spec.ts:541:5 › the reworked composer surfaces introduce no serious axe violations
+
+[34/175] [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea)
+
+[desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea)
+
+  2) [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea) 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1106.34375
+    Received:    1142
+
+      604 |     const editBox = (await edit.boundingBox())!;
+      605 |     expect(editBox.width).toBeGreaterThanOrEqual(postBox.width * 0.95);
+    > 606 |     expect(editBox.x + editBox.width).toBeLessThanOrEqual(postBox.x + postBox.width + 1);
+          |                                       ^
+      607 |
+      608 |     const save = edit.getByRole('button', { name: 'Save changes' });
+      609 |     const label = save.getByText('Save changes');
+        at /home/user/community-forums/tests/browser/composer-expansion.spec.ts:606:39
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/composer-expansion-inline--ddb13-es-the-reply-dock-textarea--desktop/error-context.md
+
+[35/175] [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich)
+
+[desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich)
+
+  3) [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich) 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1106.34375
+    Received:    1142
+
+      604 |     const editBox = (await edit.boundingBox())!;
+      605 |     expect(editBox.width).toBeGreaterThanOrEqual(postBox.width * 0.95);
+    > 606 |     expect(editBox.x + editBox.width).toBeLessThanOrEqual(postBox.x + postBox.width + 1);
+          |                                       ^
+      607 |
+      608 |     const save = edit.getByRole('button', { name: 'Save changes' });
+      609 |     const label = save.getByText('Save changes');
+        at /home/user/community-forums/tests/browser/composer-expansion.spec.ts:606:39
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/composer-expansion-inline--c5fd3-places-the-reply-dock-rich--desktop/error-context.md
+
+[36/175] [desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript
+
+[desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript
+
+  4) [desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript 
+
+    Error: locator.click: Error: strict mode violation: locator('#p343').locator('details[id^="post-edit-"]').locator('summary') resolved to 2 elements:
+        1) <summary class="linkbtn">Edit</summary> aka locator('#post-edit-343').getByText('Edit', { exact: true })
+        2) <summary>…</summary> aka getByText('Expand Back to topic')
+
+    Call log:
+      - waiting for locator('#p343').locator('details[id^="post-edit-"]').locator('summary')
+
+      634 |     const summary = edit.locator('summary');
+      635 |     const dock = page.locator('.thread-dock');
+    > 636 |     await summary.click();
+          |                   ^
+      637 |     await expect(dock).toBeHidden();
+      638 |     await expect(edit.getByRole('button', { name: 'Cancel' })).toBeHidden();
+      639 |     await summary.click();
+        at /home/user/community-forums/tests/browser/composer-expansion.spec.ts:636:19
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/composer-expansion-native--bab0c--submits-without-JavaScript-desktop/error-context.md
+
+[37/175] [desktop] › composer-phase3-journeys.spec.ts:45:5 › the dedicated topic writer keeps one publish action while moving from desktop to a phone keyboard
+
+[desktop] › composer-phase3-journeys.spec.ts:45:5 › the dedicated topic writer keeps one publish action while moving from desktop to a phone keyboard
+
+[38/175] [desktop] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard
+[39/175] [desktop] › composer-phase3-journeys.spec.ts:147:5 › expanded correction keeps its target and text, with a reachable Save changes action
+
+[desktop] › composer-phase3-journeys.spec.ts:147:5 › expanded correction keeps its target and text, with a reachable Save changes action
+
+[40/175] [desktop] › composer-phase3-journeys.spec.ts:215:7 › native discussion writes › T01 T02 T04 fixed entry, typed board switch, reply and reviewed edit survive fresh reads
+
+[desktop] › composer-phase3-journeys.spec.ts:215:7 › native discussion writes › T01 T02 T04 fixed entry, typed board switch, reply and reviewed edit survive fresh reads
+
+[41/175] [desktop] › composer-phase3-journeys.spec.ts:272:7 › T02 one source reply retains its selection, identity and origin through Expand
+
+[desktop] › composer-phase3-journeys.spec.ts:272:7 › T02 one source reply retains its selection, identity and origin through Expand
+
+[42/175] [desktop] › composer-phase3-journeys.spec.ts:272:7 › T02 one rich reply retains its selection, identity and origin through Expand
+
+[desktop] › composer-phase3-journeys.spec.ts:272:7 › T02 one rich reply retains its selection, identity and origin through Expand
+
+[43/175] [desktop] › composer-phase3-journeys.spec.ts:320:5 › T05 dirty cancellation and reopen retain only the published correction
+
+[desktop] › composer-phase3-journeys.spec.ts:320:5 › T05 dirty cancellation and reopen retain only the published correction
+
+[44/175] [desktop] › composer-phase3-journeys.spec.ts:348:5 › touch composer restores the reading position after Done and keeps the draft editable
+[45/175] [desktop] › composer-phase3-journeys.spec.ts:428:7 › T07 T11 reachable active line, suggestion and submit at 390x844
+[46/175] [desktop] › composer-phase3-journeys.spec.ts:428:7 › T07 T11 reachable active line, suggestion and submit at 320x568
+[47/175] [desktop] › composer-phase3-journeys.spec.ts:428:7 › T07 T11 reachable active line, suggestion and submit at 844x390
+[48/175] [desktop] › composer-phase3-journeys.spec.ts:522:5 › T02 a delayed Inbox replacement keeps unconfirmed work in the outgoing thread
+
+[desktop] › composer-phase3-journeys.spec.ts:522:5 › T02 a delayed Inbox replacement keeps unconfirmed work in the outgoing thread
+
+[49/175] [desktop] › composer-phase3-journeys.spec.ts:569:5 › T11 keyboard entry through publish at 200 percent and in forced colors
+
+[desktop] › composer-phase3-journeys.spec.ts:569:5 › T11 keyboard entry through publish at 200 percent and in forced colors
+
+[50/175] [desktop] › composer-phase3-journeys.spec.ts:616:5 › T02 a masked quote and pending upload stay in the reply while an ordinary edit is open
+
+[desktop] › composer-phase3-journeys.spec.ts:616:5 › T02 a masked quote and pending upload stay in the reply while an ordinary edit is open
+
+[51/175] [desktop] › composer-phase3-journeys.spec.ts:686:5 › T04 T05 copying and resuming a correction publish only on explicit Save changes
+
+[desktop] › composer-phase3-journeys.spec.ts:686:5 › T04 T05 copying and resuming a correction publish only on explicit Save changes
+
+[52/175] [desktop] › composer-phase3-journeys.spec.ts:733:5 › T08 previews only the open reply or correction
+
+[desktop] › composer-phase3-journeys.spec.ts:733:5 › T08 previews only the open reply or correction
+
+[53/175] [desktop] › composer-phase3-journeys.spec.ts:759:5 › T10 real rate refusal and expired session retain the unsent reply
+
+[desktop] › composer-phase3-journeys.spec.ts:759:5 › T10 real rate refusal and expired session retain the unsent reply
+
+[54/175] [desktop] › composer-phase3-journeys.spec.ts:804:5 › T10 a held reply is acknowledged and stays out of the public thread
+
+[desktop] › composer-phase3-journeys.spec.ts:804:5 › T10 a held reply is acknowledged and stays out of the public thread
+
+[55/175] [desktop] › composer-phase3-journeys.spec.ts:839:5 › T05 a post starting with a newline stays clean on load and keeps its newline on save
+
+[desktop] › composer-phase3-journeys.spec.ts:839:5 › T05 a post starting with a newline stays clean on load and keeps its newline on save
+
+[56/175] [desktop] › composer-phase3-tools.spec.ts:83:9 › T09 native › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings
+
+[desktop] › composer-phase3-tools.spec.ts:83:9 › T09 native › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings
+
+[57/175] [desktop] › composer-phase3-tools.spec.ts:83:9 › T09 source › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings
+
+[desktop] › composer-phase3-tools.spec.ts:83:9 › T09 source › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings
+
+[58/175] [desktop] › composer-phase3-tools.spec.ts:83:9 › T09 rich › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings
+
+[desktop] › composer-phase3-tools.spec.ts:83:9 › T09 rich › checks N−1, N and N+1 with PHP title trimming, Unicode and line endings
+
+[59/175] [desktop] › composer-phase3-tools.spec.ts:143:5 › T09 effective send preference, touch, structured Enter and IME reach the correct POST once
+
+[desktop] › composer-phase3-tools.spec.ts:143:5 › T09 effective send preference, touch, structured Enter and IME reach the correct POST once
+
+[60/175] [desktop] › composer-phase3-tools.spec.ts:193:5 › T11 DM and wiki keep their own submit, identity, draft and revision fields
+
+[desktop] › composer-phase3-tools.spec.ts:193:5 › T11 DM and wiki keep their own submit, identity, draft and revision fields
+
+[61/175] [desktop] › composer-phase3-tools.spec.ts:248:5 › T11 missing rich module keeps keyboard tools and the native posting form
+
+[desktop] › composer-phase3-tools.spec.ts:248:5 › T11 missing rich module keeps keyboard tools and the native posting form
+
+[62/175] [desktop] › composer-phase3-tools.spec.ts:274:7 › T08 source confirms and edits a literal link and persists the server rendering
+
+[desktop] › composer-phase3-tools.spec.ts:274:7 › T08 source confirms and edits a literal link and persists the server rendering
+
+[63/175] [desktop] › composer-phase3-tools.spec.ts:350:7 › T06 source owns one exact suggestion range and restores the typing position
+
+[desktop] › composer-phase3-tools.spec.ts:350:7 › T06 source owns one exact suggestion range and restores the typing position
+
+[64/175] [desktop] › composer-phase3-tools.spec.ts:413:7 › T08 source withdraws stale previews and retries the latest canonical body
+
+[desktop] › composer-phase3-tools.spec.ts:413:7 › T08 source withdraws stale previews and retries the latest canonical body
+
+[65/175] [desktop] › composer-phase3-tools.spec.ts:274:7 › T08 rich confirms and edits a literal link and persists the server rendering
+
+[desktop] › composer-phase3-tools.spec.ts:274:7 › T08 rich confirms and edits a literal link and persists the server rendering
+
+[66/175] [desktop] › composer-phase3-tools.spec.ts:350:7 › T06 rich owns one exact suggestion range and restores the typing position
+
+[desktop] › composer-phase3-tools.spec.ts:350:7 › T06 rich owns one exact suggestion range and restores the typing position
+
+[67/175] [desktop] › composer-phase3-tools.spec.ts:413:7 › T08 rich withdraws stale previews and retries the latest canonical body
+
+[desktop] › composer-phase3-tools.spec.ts:413:7 › T08 rich withdraws stale previews and retries the latest canonical body
+
+[68/175] [desktop] › composer-phase3-tools.spec.ts:456:5 › T08 Source Undo and Redo preserve a newer edit in the title
+
+[desktop] › composer-phase3-tools.spec.ts:456:5 › T08 Source Undo and Redo preserve a newer edit in the title
+
+[69/175] [desktop] › composer-phase3-tools.spec.ts:510:5 › T06 disabled slash and upload settings remove their Insert paths
+
+[desktop] › composer-phase3-tools.spec.ts:510:5 › T06 disabled slash and upload settings remove their Insert paths
+
+[70/175] [desktop] › composer-phase3-tools.spec.ts:527:5 › T06 late references, empty results, retry, Escape and emoji dialog focus
+
+[desktop] › composer-phase3-tools.spec.ts:527:5 › T06 late references, empty results, retry, Escape and emoji dialog focus
+
+[71/175] [desktop] › composer-shell.spec.ts:195:5 › contained anatomy uses the format row and named action slots
+
+[desktop] › composer-shell.spec.ts:195:5 › contained anatomy uses the format row and named action slots
+
+[72/175] [desktop] › composer-shell.spec.ts:247:5 › submit state keeps canonical markdown successful and announces sending
+
+[desktop] › composer-shell.spec.ts:247:5 › submit state keeps canonical markdown successful and announces sending
+
+[73/175] [desktop] › composer-shell.spec.ts:270:5 › textarea Enter keeps list authoring quote and code contexts editorial before sending
+
+[desktop] › composer-shell.spec.ts:270:5 › textarea Enter keeps list authoring quote and code contexts editorial before sending
+
+[74/175] [desktop] › composer-shell.spec.ts:312:5 › textarea list Enter stays editorial when smart continuation is off
+
+[desktop] › composer-shell.spec.ts:312:5 › textarea list Enter stays editorial when smart continuation is off
+
+[75/175] [desktop] › composer-shell.spec.ts:327:5 › textarea Ctrl+Enter sends from a list when the preference is off
+
+[desktop] › composer-shell.spec.ts:327:5 › textarea Ctrl+Enter sends from a list when the preference is off
+
+[76/175] [desktop] › composer-shell.spec.ts:341:5 › textarea mobile Enter edits and the send button submits
+
+[desktop] › composer-shell.spec.ts:341:5 › textarea mobile Enter edits and the send button submits
+
+[77/175] [desktop] › composer-shell.spec.ts:359:5 › textarea in-flight Enter produces one POST and announces sending
+
+[desktop] › composer-shell.spec.ts:359:5 › textarea in-flight Enter produces one POST and announces sending
+
+[78/175] [desktop] › composer-shell.spec.ts:409:5 › Escape blurs the textarea unless an open suggestion menu consumes it
+
+[desktop] › composer-shell.spec.ts:409:5 › Escape blurs the textarea unless an open suggestion menu consumes it
+
+[79/175] [desktop] › composer-shell.spec.ts:426:5 › format row toggle persists and icon tooltips work for pointer and keyboard
+
+[desktop] › composer-shell.spec.ts:426:5 › format row toggle persists and icon tooltips work for pointer and keyboard
+
+[80/175] [desktop] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell
+
+[desktop] › composer-shell.spec.ts:457:5 › draft counter preview and textarea auto-growth stay inside the shell
+
+[81/175] [desktop] › composer-shell.spec.ts:570:5 › rich preview defaults closed and fetches only when opened
+
+[desktop] › composer-shell.spec.ts:570:5 › rich preview defaults closed and fetches only when opened
+
+[82/175] [desktop] › composer-shell.spec.ts:594:5 › slash and reference popovers do not reflow the composer box
+
+[desktop] › composer-shell.spec.ts:594:5 › slash and reference popovers do not reflow the composer box
+
+[83/175] [desktop] › composer-shell.spec.ts:626:5 › textarea colon autocomplete respects boundaries and inserts unicode and custom emoji
+
+[desktop] › composer-shell.spec.ts:626:5 › textarea colon autocomplete respects boundaries and inserts unicode and custom emoji
+
+[84/175] [desktop] › composer-shell.spec.ts:662:5 › emoji dialog traps focus, remembers the caret, persists capped recents, and captures evidence
+
+[desktop] › composer-shell.spec.ts:662:5 › emoji dialog traps focus, remembers the caret, persists capped recents, and captures evidence
+
+[85/175] [desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea)
+
+[desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, textarea)
+
+[86/175] [desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, rich)
+
+[desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (reply dock, rich)
+
+[87/175] [desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, textarea)
+
+[desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, textarea)
+
+[88/175] [desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, rich)
+
+[desktop] › composer-shell.spec.ts:816:9 › phone suggestions stay above the keyboard (dedicated topic, rich)
+
+[89/175] [desktop] › composer-shell.spec.ts:908:5 › phone suggestion height follows live visual viewport changes
+
+[desktop] › composer-shell.spec.ts:908:5 › phone suggestion height follows live visual viewport changes
+
+[90/175] [desktop] › composer-shell.spec.ts:946:5 › phone suggestions retain keyboard-aware CSS without the Popover API
+
+[desktop] › composer-shell.spec.ts:946:5 › phone suggestions retain keyboard-aware CSS without the Popover API
+
+[91/175] [desktop] › composer-shell.spec.ts:983:7 › phone reference request dismissed with Escape cannot reopen (textarea)
+
+[desktop] › composer-shell.spec.ts:983:7 › phone reference request dismissed with Escape cannot reopen (textarea)
+
+[92/175] [desktop] › composer-shell.spec.ts:983:7 › phone reference request dismissed with Tab cannot reopen (textarea)
+
+[desktop] › composer-shell.spec.ts:983:7 › phone reference request dismissed with Tab cannot reopen (textarea)
+
+[93/175] [desktop] › composer-shell.spec.ts:983:7 › phone reference request dismissed with Tab cannot reopen (rich)
+
+[desktop] › composer-shell.spec.ts:983:7 › phone reference request dismissed with Tab cannot reopen (rich)
+
+[94/175] [desktop] › composer-shell.spec.ts:1011:5 › phone reference request makes previous options unavailable while a new query loads
+
+[desktop] › composer-shell.spec.ts:1011:5 › phone reference request makes previous options unavailable while a new query loads
+
+[95/175] [desktop] › composer-shell.spec.ts:1033:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown
+
+[desktop] › composer-shell.spec.ts:1033:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown
+
+[96/175] [desktop] › composer-shell.spec.ts:1087:5 › phone slash GIPHY status and results fit; dismissed requests cannot reopen
+
+[desktop] › composer-shell.spec.ts:1087:5 › phone slash GIPHY status and results fit; dismissed requests cannot reopen
+
+[97/175] [desktop] › composer-shell.spec.ts:1144:7 › phone emoji sheet stays usable above the software keyboard (reply dock, textarea)
+
+[desktop] › composer-shell.spec.ts:1144:7 › phone emoji sheet stays usable above the software keyboard (reply dock, textarea)
+
+[98/175] [desktop] › composer-shell.spec.ts:1144:7 › phone emoji sheet stays usable above the software keyboard (reply dock, rich)
+
+[desktop] › composer-shell.spec.ts:1144:7 › phone emoji sheet stays usable above the software keyboard (reply dock, rich)
+
+[99/175] [desktop] › composer-shell.spec.ts:1144:7 › phone emoji sheet stays usable above the software keyboard (dedicated topic, textarea)
+
+[desktop] › composer-shell.spec.ts:1144:7 › phone emoji sheet stays usable above the software keyboard (dedicated topic, textarea)
+
+[100/175] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea)
+
+[101/175] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea)
+
+[102/175] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea)
+
+[103/175] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich)
+
+[104/175] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich)
+
+[105/175] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich)
+
+[106/175] [desktop] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+[desktop] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+[107/175] [desktop] › composer-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit
+
+[desktop] › composer-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit
+
+[108/175] [desktop] › composer-shell.spec.ts:1365:5 › Attach images uses the upload pipeline and renders one accessible compact chip
+
+[desktop] › composer-shell.spec.ts:1365:5 › Attach images uses the upload pipeline and renders one accessible compact chip
+
+[109/175] [desktop] › composer-shell.spec.ts:1423:5 › reduced motion keeps composer transitions and sending state static
+
+[desktop] › composer-shell.spec.ts:1423:5 › reduced motion keeps composer transitions and sending state static
+
+[110/175] [desktop] › composer-shell.spec.ts:1447:5 › mobile compact dock expands to a contained formatting overflow and anonymous disclosure
+
+[desktop] › composer-shell.spec.ts:1447:5 › mobile compact dock expands to a contained formatting overflow and anonymous disclosure
+
+[111/175] [desktop] › composer-shell.spec.ts:1524:7 › native posting identity › checkbox changes the identity and both guest bylines agree
+
+[desktop] › composer-shell.spec.ts:1524:7 › native posting identity › checkbox changes the identity and both guest bylines agree
+
+[112/175] [desktop] › composer-shell.spec.ts:1574:5 › restored anonymous draft and board switches show the active identity
+
+[desktop] › composer-shell.spec.ts:1574:5 › restored anonymous draft and board switches show the active identity
+
+[113/175] [desktop] › composer-shell.spec.ts:1599:5 › the Inbox reply shows the same posting identity as the full topic
+
+[desktop] › composer-shell.spec.ts:1599:5 › the Inbox reply shows the same posting identity as the full topic
+
+[114/175] [desktop] › composer-shell.spec.ts:1679:7 › quote puts only the quoted author's own words under their name (textarea)
+
+[desktop] › composer-shell.spec.ts:1679:7 › quote puts only the quoted author's own words under their name (textarea)
+
+[115/175] [desktop] › composer-shell.spec.ts:1697:7 › quote prefers the reader's selection inside the post (textarea)
+
+[desktop] › composer-shell.spec.ts:1697:7 › quote prefers the reader's selection inside the post (textarea)
+
+[116/175] [desktop] › composer-shell.spec.ts:1731:7 › quote cuts a long opening sentence at a word boundary (textarea)
+
+[desktop] › composer-shell.spec.ts:1731:7 › quote cuts a long opening sentence at a word boundary (textarea)
+
+[117/175] [desktop] › composer-shell.spec.ts:1749:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (textarea)
+
+[desktop] › composer-shell.spec.ts:1749:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (textarea)
+
+[118/175] [desktop] › composer-shell.spec.ts:1786:7 › quote bounds an unpunctuated selection at a word inside 600 characters (textarea)
+
+[desktop] › composer-shell.spec.ts:1786:7 › quote bounds an unpunctuated selection at a word inside 600 characters (textarea)
+
+[119/175] [desktop] › composer-shell.spec.ts:1679:7 › quote puts only the quoted author's own words under their name (rich)
+
+[desktop] › composer-shell.spec.ts:1679:7 › quote puts only the quoted author's own words under their name (rich)
+
+[120/175] [desktop] › composer-shell.spec.ts:1697:7 › quote prefers the reader's selection inside the post (rich)
+
+[desktop] › composer-shell.spec.ts:1697:7 › quote prefers the reader's selection inside the post (rich)
+
+[121/175] [desktop] › composer-shell.spec.ts:1731:7 › quote cuts a long opening sentence at a word boundary (rich)
+
+[desktop] › composer-shell.spec.ts:1731:7 › quote cuts a long opening sentence at a word boundary (rich)
+
+[122/175] [desktop] › composer-shell.spec.ts:1749:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (rich)
+
+[desktop] › composer-shell.spec.ts:1749:7 › quote bounds a long multibyte selection across paragraphs at 600 characters (rich)
+
+[123/175] [desktop] › composer-shell.spec.ts:1786:7 › quote bounds an unpunctuated selection at a word inside 600 characters (rich)
+
+[desktop] › composer-shell.spec.ts:1786:7 › quote bounds an unpunctuated selection at a word inside 600 characters (rich)
+
+[124/175] [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes
+
+[desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes
+
+  5) [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      93 |   // the format for subsequent typing, even before the document changes.
+      94 |   await editor.press(process.platform === 'darwin' ? 'Meta+B' : 'Control+B');
+    > 95 |   await expect.poll(() => form.evaluate((f: any) => f._rbComposerAdapter.isActionActive('bold', {}))).toBe(false);
+         |                                                                                                       ^
+      96 |   await expect(bold).toHaveAttribute('aria-pressed', 'false');
+      97 |   await editor.press(process.platform === 'darwin' ? 'Meta+B' : 'Control+B');
+      98 |   await expect(bold).toHaveAttribute('aria-pressed', 'true');
+        at /home/user/community-forums/tests/browser/composer-toolbar-hardening.spec.ts:95:103
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/composer-toolbar-hardening-dd879-cross-rich-and-source-modes-desktop/error-context.md
+
+[125/175] [desktop] › composer-toolbar-hardening.spec.ts:101:5 › source toolbar tells italic stars from bold ones
+
+[desktop] › composer-toolbar-hardening.spec.ts:101:5 › source toolbar tells italic stars from bold ones
+
+[126/175] [desktop] › composer-toolbar-hardening.spec.ts:126:5 › rich toolbar follows caret movement through every supported format
+
+[desktop] › composer-toolbar-hardening.spec.ts:126:5 › rich toolbar follows caret movement through every supported format
+
+[127/175] [desktop] › composer-toolbar-hardening.spec.ts:176:5 › Escape dismisses the active tool group and restores its toggle
+
+[desktop] › composer-toolbar-hardening.spec.ts:176:5 › Escape dismisses the active tool group and restores its toggle
+
+[128/175] [desktop] › composer-toolbar-hardening.spec.ts:191:5 › format and insert groups remain visible and reachable by keyboard
+
+[desktop] › composer-toolbar-hardening.spec.ts:191:5 › format and insert groups remain visible and reachable by keyboard
+
+[129/175] [desktop] › composer-toolbar-hardening.spec.ts:221:5 › upload card does not change height while the upload is in flight
+
+[desktop] › composer-toolbar-hardening.spec.ts:221:5 › upload card does not change height while the upload is in flight
+
+[130/175] [desktop] › composer-toolbar-hardening.spec.ts:263:5 › a second in-flight upload stacks without disturbing the first card
+
+[desktop] › composer-toolbar-hardening.spec.ts:263:5 › a second in-flight upload stacks without disturbing the first card
+
+[131/175] [desktop] › composer-toolbar-hardening.spec.ts:321:7 › inline wide image is a capped in-place preview, Preview stays full size
+
+[desktop] › composer-toolbar-hardening.spec.ts:321:7 › inline wide image is a capped in-place preview, Preview stays full size
+
+[132/175] [desktop] › composer-toolbar-hardening.spec.ts:321:7 › inline tall image is a capped in-place preview, Preview stays full size
+
+[desktop] › composer-toolbar-hardening.spec.ts:321:7 › inline tall image is a capped in-place preview, Preview stays full size
+
+[133/175] [desktop] › composer-toolbar-hardening.spec.ts:321:7 › inline small image is a capped in-place preview, Preview stays full size
+
+[desktop] › composer-toolbar-hardening.spec.ts:321:7 › inline small image is a capped in-place preview, Preview stays full size
+
+[134/175] [desktop] › fluent-icons-complete.spec.ts:122:5 › notification rows draw each type its Fluent icon at the member's icon size
+
+[desktop] › fluent-icons-complete.spec.ts:122:5 › notification rows draw each type its Fluent icon at the member's icon size
+
+[135/175] [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size
+
+[desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size
+
+  6) [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('#compose-topic-form').locator('.composer-emoji-dialog').locator('.composer-emoji-close')
+        - locator resolved to <button type="button" aria-label="Close emoji" class="composer-emoji-close">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <header class="forum-bar">…</header> intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <header class="forum-bar">…</header> intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        55 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <header class="forum-bar">…</header> intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+
+      204 |     expect((await iconBox(dialog.locator('.composer-emoji-close > svg'))).width).toBe(px);
+      205 |     expect(await strayIcons(page)).toEqual([]);
+    > 206 |     await dialog.locator('.composer-emoji-close').click();
+          |                                                   ^
+      207 |     await expect(dialog).toBeHidden();
+      208 |
+      209 |     // Direct messages keep the standalone icon controls at the member's chosen size.
+        at /home/user/community-forums/tests/browser/fluent-icons-complete.spec.ts:206:51
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/fluent-icons-complete-the--92fdb-s-at-the-member-s-icon-size-desktop/error-context.md
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/fluent-icons-complete-the--92fdb-s-at-the-member-s-icon-size-desktop/error-context.md
+
+[136/175] [desktop] › fluent-icons-complete.spec.ts:222:5 › the verification page draws Fluent emblems at 48px
+[137/175] [desktop] › fluent-icons-complete.spec.ts:241:5 › marks keep their own sizes while buttons follow the icon size
+[138/175] [desktop] › fluent-icons-complete.spec.ts:298:5 › the admin console draws Fluent marks
+[139/175] [desktop] › fluent-icons-complete.spec.ts:353:5 › no page draws a hand-made or outlined icon
+[140/175] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667
+
+  7) [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 590
+    Received:    605.34375
+
+      102 |       if (width === 360) expect.soft(metrics.secondRowBottom).toBeLessThanOrEqual(Math.min(height, createButton.y));
+      103 |       if (width === 320) {
+    > 104 |         expect.soft(metrics.paragraphBottom).toBeLessThanOrEqual(metrics.dockTop);
+          |                                              ^
+      105 |         expect.soft(metrics.expandedHeight).toBeLessThanOrEqual(height / 2);
+      106 |         const word = reply.locator('.composer-send-word');
+      107 |         await expect(word).toHaveText('Reply');
+        at /home/user/community-forums/tests/browser/mobile-board-topic.spec.ts:104:46
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/mobile-board-topic-directo-c2c2f-raph-and-reply-at-320-×-667-desktop/error-context.md
+
+[141/175] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800
+
+  8) [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 722
+    Received:    725.421875
+
+      100 |       if (directory) fs.writeFileSync(path.join(directory, browserName, width + '-metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
+      101 |       if (width === 390) expect.soft(metrics.firstBoard).toBeLessThanOrEqual(390);
+    > 102 |       if (width === 360) expect.soft(metrics.secondRowBottom).toBeLessThanOrEqual(Math.min(height, createButton.y));
+          |                                                               ^
+      103 |       if (width === 320) {
+      104 |         expect.soft(metrics.paragraphBottom).toBeLessThanOrEqual(metrics.dockTop);
+      105 |         expect.soft(metrics.expandedHeight).toBeLessThanOrEqual(height / 2);
+        at /home/user/community-forums/tests/browser/mobile-board-topic.spec.ts:102:63
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/mobile-board-topic-directo-e3bb1-raph-and-reply-at-360-×-800-desktop/error-context.md
+
+[142/175] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 390 × 844
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 390 × 844
+
+[143/175] [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 430 × 932
+
+[desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 430 × 932
+
+[144/175] [desktop] › mobile-board-topic.spec.ts:120:9 › enhanced navigation › page two returns to the same title and keyboard position
+
+[desktop] › mobile-board-topic.spec.ts:120:9 › enhanced navigation › page two returns to the same title and keyboard position
+
+  9) [desktop] › mobile-board-topic.spec.ts:120:9 › enhanced navigation › page two returns to the same title and keyboard position 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.boundingBox: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('link', { name: /Back to / })
+
+      133 |       await page.bringToFront();
+      134 |       const back = page.getByRole('link', { name: /Back to / });
+    > 135 |       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          |                          ^
+      136 |       await back.click();
+      137 |       await expect(page).toHaveURL(url => url.pathname === '/c/ti-briefs' && url.searchParams.get('page') === '2' && url.hash === '#' + anchor);
+      138 |       await expect(topic).toBeInViewport();
+        at /home/user/community-forums/tests/browser/mobile-board-topic.spec.ts:135:26
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/mobile-board-topic-enhance-77e65-title-and-keyboard-position-desktop/error-context.md
+
+[145/175] [desktop] › mobile-board-topic.spec.ts:144:9 › enhanced navigation › guest reply invitation follows the stream and opens login for this topic
+
+[desktop] › mobile-board-topic.spec.ts:144:9 › enhanced navigation › guest reply invitation follows the stream and opens login for this topic
+
+[146/175] [desktop] › mobile-board-topic.spec.ts:120:9 › native navigation › page two returns to the same title and keyboard position
+
+[desktop] › mobile-board-topic.spec.ts:120:9 › native navigation › page two returns to the same title and keyboard position
+
+  10) [desktop] › mobile-board-topic.spec.ts:120:9 › native navigation › page two returns to the same title and keyboard position 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.boundingBox: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('link', { name: /Back to / })
+
+      133 |       await page.bringToFront();
+      134 |       const back = page.getByRole('link', { name: /Back to / });
+    > 135 |       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          |                          ^
+      136 |       await back.click();
+      137 |       await expect(page).toHaveURL(url => url.pathname === '/c/ti-briefs' && url.searchParams.get('page') === '2' && url.hash === '#' + anchor);
+      138 |       await expect(topic).toBeInViewport();
+        at /home/user/community-forums/tests/browser/mobile-board-topic.spec.ts:135:26
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/mobile-board-topic-native--44c63-title-and-keyboard-position-desktop/error-context.md
+
+[147/175] [desktop] › mobile-board-topic.spec.ts:144:9 › native navigation › guest reply invitation follows the stream and opens login for this topic
+
+[desktop] › mobile-board-topic.spec.ts:144:9 › native navigation › guest reply invitation follows the stream and opens login for this topic
+
+[148/175] [desktop] › mobile-board-topic.spec.ts:171:5 › phone tools contain the star and return focus to the opener
+
+[desktop] › mobile-board-topic.spec.ts:171:5 › phone tools contain the star and return focus to the opener
+
+  11) [desktop] › mobile-board-topic.spec.ts:171:5 › phone tools contain the star and return focus to the opener 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('details').filter({ has: locator('.thread-participants') }).locator('summary')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('details').filter({ has: locator('.thread-participants') }).locator('summary')
+        13 × locator resolved to <summary>3 participants</summary>
+           - unexpected value "hidden"
+
+      175 |   await page.goto(new URL(href!, page.url()).pathname);
+      176 |   const participants = page.locator('details').filter({ has: page.locator('.thread-participants') });
+    > 177 |   await expect(participants.locator('summary')).toBeVisible();
+          |                                                 ^
+      178 |   await participants.locator('summary').click();
+      179 |   await expect(participants.getByRole('list', { name: 'Participants' })).toBeVisible();
+      180 |   await participants.locator('summary').click();
+        at /home/user/community-forums/tests/browser/mobile-board-topic.spec.ts:177:49
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/mobile-board-topic-phone-t-e0bf2--return-focus-to-the-opener-desktop/error-context.md
+
+[149/175] [desktop] › mobile-board-topic.spec.ts:191:5 › reply formatting respects saved choices and attachments disclose the file limit
+
+[desktop] › mobile-board-topic.spec.ts:191:5 › reply formatting respects saved choices and attachments disclose the file limit
+
+  12) [desktop] › mobile-board-topic.spec.ts:191:5 › reply formatting respects saved choices and attachments disclose the file limit 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 320
+    Received: 310
+
+      216 |     await toolbar.locator('[data-composer-action="task"]').scrollIntoViewIfNeeded();
+      217 |     expect(await toolbar.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+    > 218 |     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+          |                                                                             ^
+      219 |     const expand = page.locator('[data-reply-expand-disclosure] > summary');
+      220 |     await expand.click();
+      221 |     await expect(reply).toHaveAttribute('data-writing-layout', 'page');
+        at /home/user/community-forums/tests/browser/mobile-board-topic.spec.ts:218:77
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/mobile-board-topic-reply-f-24c1d-nts-disclose-the-file-limit-desktop/error-context.md
+
+[150/175] [desktop] › mobile-board-topic.spec.ts:263:7 › native posting on a phone › board eligibility and the visible reply label follow the native form
+
+[desktop] › mobile-board-topic.spec.ts:263:7 › native posting on a phone › board eligibility and the visible reply label follow the native form
+
+[151/175] [desktop] › mobile-board-topic.spec.ts:309:5 › enlarged text and short landscape keep the editor controls reachable
+
+[desktop] › mobile-board-topic.spec.ts:309:5 › enlarged text and short landscape keep the editor controls reachable
+
+[152/175] [desktop] › thread-view-study.spec.ts:220:5 › desktop Topic tools accords, traps focus, and restores each opener
+[153/175] [desktop] › thread-view-study.spec.ts:263:5 › split or merge closes by every dismissal path and restores focus
+[154/175] [desktop] › thread-view-study.spec.ts:302:5 › post menus are exclusive, dismiss outside, and open real disclosures safely
+[155/175] [desktop] › thread-view-study.spec.ts:383:5 › copy link keeps anchor navigation when Clipboard is absent or rejects
+[156/175] [desktop] › thread-view-study.spec.ts:416:5 › copying a long post shows success in view and restores focus to its menu button
+[157/175] [desktop] › thread-view-study.spec.ts:436:5 › native reporting on a long phone post lands on the visible confirmation
+[158/175] [desktop] › thread-view-study.spec.ts:461:5 › activating a watch with both channels off opens the channel editor
+[159/175] [desktop] › thread-view-study.spec.ts:493:5 › quote controls stay hidden when the rendered topic has no reply composer target
+[160/175] [desktop] › thread-view-study.spec.ts:509:5 › quote inserts through the active WYSIWYG adapter and survives submit synchronization
+
+[desktop] › thread-view-study.spec.ts:509:5 › quote inserts through the active WYSIWYG adapter and survives submit synchronization
+
+[161/175] [desktop] › thread-view-study.spec.ts:548:5 › quote inserts exactly once through the source adapter
+
+[desktop] › thread-view-study.spec.ts:548:5 › quote inserts exactly once through the source adapter
+
+[162/175] [desktop] › thread-view-study.spec.ts:589:5 › Study layout matches desktop and mobile geometry
+  13) [desktop] › thread-view-study.spec.ts:589:5 › Study layout matches desktop and mobile geometry 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator:  locator('[data-thread-study]')
+    Expected: "646px"
+    Received: "804px"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCSS" with timeout 5000ms
+      - waiting for locator('[data-thread-study]')
+        13 × locator resolved to <article data-thread-id="2" data-thread-study="" data-thread-enhanced="1" class="thread thread-conversation thread-study">…</article>
+           - unexpected value "804px"
+
+      599 |   // gutter. It was 860px with prose capped separately at 70ch, so the byline
+      600 |   // ran 200px past its own sentence.
+    > 601 |   await expect(thread).toHaveCSS('width', info.project.name === 'desktop' ? '646px' : '362px');
+          |                        ^
+      602 |   const box = await thread.boundingBox();
+      603 |   expect(box).not.toBeNull();
+      604 |   expect(box!.width).toBeLessThanOrEqual(646);
+        at /home/user/community-forums/tests/browser/thread-view-study.spec.ts:601:24
+
+    Error Context: <scratch>/pw/evidence-desktop9/.artifacts/thread-view-study-Study-la-35714-desktop-and-mobile-geometry-desktop/error-context.md
+
+[163/175] [desktop] › thread-view-study.spec.ts:699:5 › coarse pointers keep post actions in the byline across the mobile shell breakpoint
+[164/175] [desktop] › thread-view-study.spec.ts:767:5 › post menu rows stack full-width with no user-agent chrome
+[165/175] [desktop] › thread-view-study.spec.ts:846:5 › reduced motion removes Study animations
+[166/175] [desktop] › thread-view-study.spec.ts:855:5 › light and dark Study surfaces retain readable semantic colors
+[167/175] [desktop] › thread-view-study.spec.ts:909:5 › mobile composer honors a representative keyboard inset
+[168/175] [desktop] › thread-view-study.spec.ts:925:5 › the staff badge flips register and clears AA in both
+[169/175] [desktop] › thread-view-study.spec.ts:982:5 › standing chips sit above the title and state status as a word alone
+[170/175] [desktop] › thread-view-study.spec.ts:1034:5 › the star pill draws the outline star until starred and keeps the facts row still
+[171/175] [desktop] › thread-view-study.spec.ts:1090:5 › a reaction chip names the gesture and separates the count
+[172/175] [desktop] › thread-view-study.spec.ts:1131:5 › the desktop reaction picker shows all nine, dismisses like a menu and adds in place
+[173/175] [desktop] › thread-view-study.spec.ts:1214:5 › server-invalid engraved controls receive the effective danger frame
+[174/175] [desktop] › thread-view-study.spec.ts:1247:5 › the Study reads and replies with JavaScript disabled
+
+[desktop] › thread-view-study.spec.ts:1247:5 › the Study reads and replies with JavaScript disabled
+
+[175/175] [desktop] › thread-view-study.spec.ts:1302:5 › post actions are reachable by keyboard alone
+  13 failed
+    [desktop] › composer-expansion.spec.ts:358:5 › the reply composer is one framed surface with no nested editor card 
+    [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (textarea) 
+    [desktop] › composer-expansion.spec.ts:581:7 › inline edit spans its post and replaces the reply dock (rich) 
+    [desktop] › composer-expansion.spec.ts:628:7 › native inline edit › Edit toggles the form and Save changes submits without JavaScript 
+    [desktop] › composer-toolbar-hardening.spec.ts:62:5 › toolbar reflects active marks across rich and source modes 
+    [desktop] › fluent-icons-complete.spec.ts:151:5 › the composer draws Fluent formatting icons at the member's icon size 
+    [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 320 × 667 
+    [desktop] › mobile-board-topic.spec.ts:67:7 › directory, board, opening paragraph and reply at 360 × 800 
+    [desktop] › mobile-board-topic.spec.ts:120:9 › enhanced navigation › page two returns to the same title and keyboard position 
+    [desktop] › mobile-board-topic.spec.ts:120:9 › native navigation › page two returns to the same title and keyboard position 
+    [desktop] › mobile-board-topic.spec.ts:171:5 › phone tools contain the star and return focus to the opener 
+    [desktop] › mobile-board-topic.spec.ts:191:5 › reply formatting respects saved choices and attachments disclose the file limit 
+    [desktop] › thread-view-study.spec.ts:589:5 › Study layout matches desktop and mobile geometry ─
+  48 skipped
+  4 did not run
+  110 passed (6.3m)
+pw exit 1

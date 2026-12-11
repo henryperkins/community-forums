@@ -1,0 +1,95 @@
+# Merged candidate 0a4445a619404527: the menu tests and the 320px journey, desktop and mobile, one worker, database reseeded first.
+
+Running 18 tests using 1 worker
+
+[1/18] [desktop] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard
+[2/18] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea)
+
+[3/18] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea)
+
+[4/18] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea)
+
+[5/18] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich)
+
+[6/18] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich)
+
+[7/18] [desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich)
+
+[desktop] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich)
+
+[8/18] [desktop] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+[desktop] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+[9/18] [desktop] › composer-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit
+
+[desktop] › composer-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit
+
+[10/18] [mobile] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard
+
+[mobile] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard
+
+  1) [mobile] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 140
+    Received:    127.921875
+
+      109 |     await expect(form.locator('[data-composer-draft-message]')).toContainText(/Saved/);
+      110 |     const editorBox = (await form.locator('.composer-input-wrap').boundingBox())!;
+    > 111 |     expect(editorBox.height).toBeGreaterThanOrEqual(140);
+          |                              ^
+      112 |     expect(await rich.evaluate(el => {
+      113 |       const box = el.getBoundingClientRect();
+      114 |       const paragraphs = Array.from(el.querySelectorAll(':scope > p'));
+        at /home/user/community-forums/tests/browser/composer-phase3-journeys.spec.ts:111:30
+
+    Error Context: <scratch>/pw/evidence/.artifacts/composer-phase3-journeys-a-a13e9-he-tools-above-the-keyboard-mobile/error-context.md
+
+[11/18] [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea)
+
+[mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (textarea)
+
+[12/18] [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea)
+
+[mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (textarea)
+
+[13/18] [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea)
+
+[mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (textarea)
+
+[14/18] [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich)
+
+[mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 390x844 with the keyboard (rich)
+
+[15/18] [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich)
+
+[mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 320x568 with the keyboard (rich)
+
+[16/18] [mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich)
+
+[mobile] › composer-shell.spec.ts:1239:9 › phone reply Format and Insert open above the action bar at 844x390 (rich)
+
+[17/18] [mobile] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+[mobile] › composer-shell.spec.ts:1287:5 › phone Format and Insert menus list icon rows that fit above the keyboard
+
+[18/18] [mobile] › composer-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit
+
+[mobile] › composer-shell.spec.ts:1332:5 › writing view Format and Insert menus open below their toggle and fit
+
+  1 failed
+    [mobile] › composer-phase3-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+  8 skipped
+  9 passed (20.9s)

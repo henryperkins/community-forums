@@ -1,0 +1,22 @@
+# main at 75fb849, mobile: the merged 320px journey with the two checks that need a 140px editor removed (journey-320-scratch.patch). Database reseeded first.
+
+Running 1 test using 1 worker
+
+  ✘  1 [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard (2.3s)
+
+  1) [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+
+    Error: locator.evaluate: TypeError: Cannot read properties of null (reading 'getBoundingClientRect')
+        at eval (eval at evaluate (:303:30), <anonymous>:7:73)
+        at UtilityScript.evaluate (<anonymous>:305:16)
+        at UtilityScript.<anonymous> (<anonymous>:1:44)
+        at eval (eval at evaluate (:303:30), <anonymous>:7:73)
+        at UtilityScript.evaluate (<anonymous>:305:16)
+        at UtilityScript.<anonymous> (<anonymous>:1:44)
+        at /<scratch>/record-wt2/tests/browser/zz-scratch-journeys.spec.ts:123:73
+
+    Error Context: <scratch>/pw/evidence-redgreen2-main/.artifacts/zz-scratch-journeys-a-320p-34e1d-he-tools-above-the-keyboard-mobile/error-context.md
+
+  1 failed
+    [mobile] › zz-scratch-journeys.spec.ts:84:5 › a 320px reply keeps both paragraphs, its attributed quote and the tools above the keyboard 
+pw exit 1

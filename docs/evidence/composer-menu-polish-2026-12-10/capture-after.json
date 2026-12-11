@@ -1,0 +1,1559 @@
+{
+ "phone-dark format": {
+  "menu": [
+   8,
+   309,
+   377,
+   326
+  ],
+  "toggle": [
+   23,
+   639,
+   71,
+   44
+  ],
+  "scrolls": false,
+  "scrollHeight": 324,
+  "clientHeight": 324,
+  "visibleHeight": 852,
+  "compactWritingView": false,
+  "items": [
+   {
+    "label": "Bold",
+    "box": [
+     13,
+     314,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     199,
+     314,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     13,
+     358,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     199,
+     358,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     13,
+     402,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     199,
+     402,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     13,
+     446,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     199,
+     446,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     13,
+     490,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     199,
+     490,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     13,
+     534,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     13,
+     586,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "phone-dark insert": {
+  "menu": [
+   8,
+   327,
+   377,
+   293
+  ],
+  "toggle": [
+   98,
+   624,
+   61,
+   44
+  ],
+  "scrolls": false,
+  "scrollHeight": 291,
+  "clientHeight": 291,
+  "visibleHeight": 852,
+  "compactWritingView": false,
+  "items": [
+   {
+    "label": "Link",
+    "box": [
+     13,
+     332,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Mention a member",
+    "box": [
+     13,
+     376,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Reference a board, topic or tag",
+    "box": [
+     13,
+     420,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Emoji",
+    "box": [
+     13,
+     464,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Attach images",
+    "box": [
+     13,
+     508,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Commands",
+    "box": [
+     13,
+     571,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "phone-light format": {
+  "menu": [
+   8,
+   309,
+   377,
+   326
+  ],
+  "toggle": [
+   23,
+   639,
+   71,
+   44
+  ],
+  "scrolls": false,
+  "scrollHeight": 324,
+  "clientHeight": 324,
+  "visibleHeight": 852,
+  "compactWritingView": false,
+  "items": [
+   {
+    "label": "Bold",
+    "box": [
+     13,
+     314,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     199,
+     314,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     13,
+     358,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     199,
+     358,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     13,
+     402,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     199,
+     402,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     13,
+     446,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     199,
+     446,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     13,
+     490,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     199,
+     490,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     13,
+     534,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     13,
+     586,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "phone-keyboard-dark format": {
+  "menu": [
+   8,
+   77,
+   377,
+   326
+  ],
+  "toggle": [
+   9,
+   407,
+   71,
+   44
+  ],
+  "scrolls": false,
+  "scrollHeight": 324,
+  "clientHeight": 324,
+  "visibleHeight": 516,
+  "compactWritingView": true,
+  "items": [
+   {
+    "label": "Bold",
+    "box": [
+     13,
+     82,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     199,
+     82,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     13,
+     126,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     199,
+     126,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     13,
+     170,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     199,
+     170,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     13,
+     214,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     199,
+     214,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     13,
+     258,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     199,
+     258,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     13,
+     302,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     13,
+     354,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "phone-keyboard-dark insert": {
+  "menu": [
+   8,
+   110,
+   377,
+   293
+  ],
+  "toggle": [
+   84,
+   407,
+   61,
+   44
+  ],
+  "scrolls": false,
+  "scrollHeight": 291,
+  "clientHeight": 291,
+  "visibleHeight": 516,
+  "compactWritingView": true,
+  "items": [
+   {
+    "label": "Link",
+    "box": [
+     13,
+     115,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Mention a member",
+    "box": [
+     13,
+     159,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Reference a board, topic or tag",
+    "box": [
+     13,
+     203,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Emoji",
+    "box": [
+     13,
+     247,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Attach images",
+    "box": [
+     13,
+     291,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Commands",
+    "box": [
+     13,
+     354,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "desktop-light format": {
+  "menu": [
+   441,
+   378,
+   305,
+   242
+  ],
+  "toggle": [
+   441,
+   624,
+   71,
+   32
+  ],
+  "scrolls": false,
+  "scrollHeight": 240,
+  "clientHeight": 240,
+  "visibleHeight": 800,
+  "compactWritingView": false,
+  "items": [
+   {
+    "label": "Bold",
+    "box": [
+     446,
+     383,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     595,
+     383,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     446,
+     415,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     595,
+     415,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     446,
+     447,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     595,
+     447,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     446,
+     479,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     595,
+     479,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     446,
+     511,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     595,
+     511,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     446,
+     543,
+     145,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     446,
+     583,
+     295,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "desktop-light insert": {
+  "menu": [
+   516,
+   400,
+   285,
+   221
+  ],
+  "toggle": [
+   516,
+   624,
+   61,
+   32
+  ],
+  "scrolls": false,
+  "scrollHeight": 219,
+  "clientHeight": 219,
+  "visibleHeight": 800,
+  "compactWritingView": false,
+  "items": [
+   {
+    "label": "Link",
+    "box": [
+     521,
+     405,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Mention a member",
+    "box": [
+     521,
+     437,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Reference a board, topic or tag",
+    "box": [
+     521,
+     469,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Emoji",
+    "box": [
+     521,
+     501,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Attach images",
+    "box": [
+     521,
+     533,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Commands",
+    "box": [
+     521,
+     583,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "desktop-dark insert": {
+  "menu": [
+   516,
+   400,
+   285,
+   221
+  ],
+  "toggle": [
+   516,
+   624,
+   61,
+   32
+  ],
+  "scrolls": false,
+  "scrollHeight": 219,
+  "clientHeight": 219,
+  "visibleHeight": 800,
+  "compactWritingView": false,
+  "items": [
+   {
+    "label": "Link",
+    "box": [
+     521,
+     405,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Mention a member",
+    "box": [
+     521,
+     437,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Reference a board, topic or tag",
+    "box": [
+     521,
+     469,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Emoji",
+    "box": [
+     521,
+     501,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Attach images",
+    "box": [
+     521,
+     533,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Commands",
+    "box": [
+     521,
+     583,
+     275,
+     32
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "phone-large-icons-dark insert": {
+  "menu": [
+   8,
+   343,
+   377,
+   293
+  ],
+  "toggle": [
+   98,
+   639,
+   61,
+   44
+  ],
+  "scrolls": false,
+  "scrollHeight": 291,
+  "clientHeight": 291,
+  "visibleHeight": 852,
+  "compactWritingView": false,
+  "items": [
+   {
+    "label": "Link",
+    "box": [
+     13,
+     348,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Mention a member",
+    "box": [
+     13,
+     392,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Reference a board, topic or tag",
+    "box": [
+     13,
+     436,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Emoji",
+    "box": [
+     13,
+     480,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Attach images",
+    "box": [
+     13,
+     524,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Commands",
+    "box": [
+     13,
+     586,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "landscape-light format": {
+  "menu": [
+   8,
+   12,
+   384,
+   265
+  ],
+  "toggle": [
+   9,
+   281,
+   71,
+   44
+  ],
+  "scrolls": true,
+  "scrollHeight": 324,
+  "clientHeight": 263,
+  "visibleHeight": 390,
+  "compactWritingView": true,
+  "items": [
+   {
+    "label": "Bold",
+    "box": [
+     13,
+     17,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Italic",
+    "box": [
+     202,
+     17,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     13,
+     61,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     202,
+     61,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     13,
+     105,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     202,
+     105,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     13,
+     149,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     202,
+     149,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     13,
+     193,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     202,
+     193,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     13,
+     237,
+     185,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     13,
+     289,
+     374,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   }
+  ]
+ },
+ "phone-pressed-dark format": {
+  "menu": [
+   8,
+   169,
+   377,
+   326
+  ],
+  "toggle": [
+   23,
+   499,
+   71,
+   44
+  ],
+  "scrolls": false,
+  "scrollHeight": 324,
+  "clientHeight": 324,
+  "visibleHeight": 852,
+  "compactWritingView": false,
+  "items": [
+   {
+    "label": "Bold",
+    "box": [
+     13,
+     174,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": true
+   },
+   {
+    "label": "Italic",
+    "box": [
+     199,
+     174,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Strike",
+    "box": [
+     13,
+     218,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Inline code",
+    "box": [
+     199,
+     218,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Quote",
+    "box": [
+     13,
+     262,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Heading",
+    "box": [
+     199,
+     262,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Bullet list",
+    "box": [
+     13,
+     306,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": true
+   },
+   {
+    "label": "Numbered list",
+    "box": [
+     199,
+     306,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Code block",
+    "box": [
+     13,
+     350,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Spoiler",
+    "box": [
+     199,
+     350,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Task list",
+    "box": [
+     13,
+     394,
+     182,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": false
+   },
+   {
+    "label": "Show formatting row",
+    "box": [
+     13,
+     446,
+     367,
+     44
+    ],
+    "icon": true,
+    "textAlign": "start",
+    "lines": 1,
+    "pressed": true
+   }
+  ]
+ }
+}

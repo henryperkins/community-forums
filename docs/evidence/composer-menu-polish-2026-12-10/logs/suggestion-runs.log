@@ -1,0 +1,969 @@
+===== 60 runs of the test with the event log, this change (candidate c5ca0454e62056ea) (new-60.log)
+
+Running 60 tests using 1 worker
+
+
+  ✓   1 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓   2 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   3 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   4 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   5 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   6 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓   7 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.3s)
+
+  ✓   8 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   9 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  10 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  11 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✘  12 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.8s)
+
+  ✓  13 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  14 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  15 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  16 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  17 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  18 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  19 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  20 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  21 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✘  22 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.6s)
+
+  ✘  23 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.7s)
+
+  ✘  24 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.9s)
+
+  ✓  25 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  26 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  27 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.3s)
+
+  ✓  28 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  29 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  30 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✘  31 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.7s)
+
+  ✓  32 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  33 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  34 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  35 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  36 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  37 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  38 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  39 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  40 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  41 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  42 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  43 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  44 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  45 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  46 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  47 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  48 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  49 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  50 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  51 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  52 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  53 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  54 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  55 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  56 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  57 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  58 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  59 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  60 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+
+  1) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1130:9
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat11/error-context.md
+
+  2) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1130:9
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat21/error-context.md
+
+  3) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1130:9
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat22/error-context.md
+
+  4) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1130:9
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat23/error-context.md
+
+  5) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1130:9
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat30/error-context.md
+
+  5 failed
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+  55 passed (3.3m)
+
+===== 60 more runs with the event log, this change (new-60b.log)
+
+Running 60 tests using 1 worker
+
+
+  ✓   1 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓   2 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓   3 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✘   4 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.8s)
+
+  ✓   5 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   6 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✘   7 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.6s)
+
+  ✓   8 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   9 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  10 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  11 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  12 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  13 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  14 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  15 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  16 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  17 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.5s)
+
+  ✓  18 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.3s)
+
+  ✓  19 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  20 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  21 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  22 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  23 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  24 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  25 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  26 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓  27 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓  28 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓  29 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✘  30 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.7s)
+
+  ✓  31 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  32 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  33 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  34 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  35 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  36 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  37 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  38 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  39 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  40 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.3s)
+
+  ✓  41 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  42 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  43 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  44 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓  45 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  46 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  47 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  48 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  49 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  50 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓  51 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  52 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  53 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  54 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  55 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  56 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  57 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  58 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  59 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  60 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+
+  1) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1133:11
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat3/error-context.md
+
+  2) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1133:11
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat6/error-context.md
+
+  3) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1133:11
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat29/error-context.md
+
+  3 failed
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+  57 passed (3.1m)
+
+===== 60 runs with the event log, live release 2df53fb1a8c81d16 (its stylesheet and composer bundle) (head-60.log)
+
+Running 60 tests using 1 worker
+
+
+  ✓   1 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   2 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   3 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   4 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.7s)
+
+  ✓   5 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   6 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   7 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   8 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   9 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓  10 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  11 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  12 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  13 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  14 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  15 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓  16 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  17 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  18 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓  19 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  20 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  21 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  22 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  23 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  24 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  25 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  26 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  27 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  28 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  29 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  30 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  31 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  32 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  33 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  34 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  35 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  36 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  37 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  38 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  39 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  40 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  41 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  42 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  43 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  44 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  45 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  46 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  47 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  48 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  49 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓  50 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  51 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  52 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  53 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  54 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  55 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  56 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  57 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✘  58 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.7s)
+
+  ✓  59 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓  60 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+
+  1) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1133:11
+
+    Error Context: ../../../../..<scratch>/pw/evidence-head/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat57/error-context.md
+
+  1 failed
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+  59 passed (2.8m)
+
+===== selectionchange hidden during the refill, the step before the fix (forced-red.log)
+
+Running 3 tests using 1 worker
+
+
+  ✘  1 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.7s)
+
+  ✘  2 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.6s)
+
+  ✘  3 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (6.6s)
+
+
+  1) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1079:9
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile/error-context.md
+
+  2) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1079:9
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat1/error-context.md
+
+  3) [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  locator('#compose-topic-form').first().locator('.composer-reference-menu')
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').first().locator('.composer-reference-menu')
+        14 × locator resolved to <div hidden="" tabindex="0" role="listbox" id="composer-reference-menu-1" aria-label="Composer references" class="composer-reference-menu composer-suggestion-popover"></div>
+           - unexpected value "hidden"
+
+
+      779 | // prove a member could see or tap it through the software keyboard.
+      780 | async function expectPhoneSuggestion(menu: Locator, option: Locator, keyboardHeight = PHONE_KEYBOARD_HEIGHT): Promise<void> {
+    > 781 |   await expect(menu).toBeVisible();
+          |                      ^
+      782 |   await expect.poll(() => menu.evaluate((element, keyboardHeight) => {
+      783 |     const vv = window.visualViewport!;
+      784 |     const rect = element.getBoundingClientRect();
+        at expectPhoneSuggestion (/home/user/community-forums/tests/browser/composer-shell.spec.ts:781:22)
+        at /home/user/community-forums/tests/browser/composer-shell.spec.ts:1079:9
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-shell-phone-sugge-0a7e7-s-on-dismissal-and-teardown-mobile-repeat2/error-context.md
+
+  3 failed
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+    [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown 
+
+===== selectionchange hidden during the refill, with the fix (forced-green.log)
+
+Running 3 tests using 1 worker
+
+
+  ✓  1 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓  2 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.7s)
+
+  ✓  3 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.7s)
+
+  3 passed (7.8s)
+
+===== 100 runs with the fix, this change (fixed-100.log)
+
+Running 100 tests using 1 worker
+
+
+  ✓    1 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓    2 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓    3 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓    4 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓    5 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓    6 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓    7 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓    8 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓    9 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   10 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   11 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   12 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   13 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   14 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   15 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   16 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   17 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   18 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   19 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   20 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   21 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   22 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   23 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   24 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   25 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   26 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.7s)
+
+  ✓   27 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.7s)
+
+  ✓   28 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   29 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   30 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   31 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   32 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   33 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   34 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   35 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.7s)
+
+  ✓   36 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   37 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   38 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   39 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   40 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   41 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   42 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   43 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   44 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   45 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   46 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   47 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   48 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   49 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   50 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   51 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   52 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   53 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   54 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   55 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   56 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   57 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   58 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   59 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   60 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   61 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   62 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   63 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   64 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   65 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   66 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   67 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   68 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   69 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   70 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   71 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   72 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓   73 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   74 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   75 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   76 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   77 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   78 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓   79 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   80 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   81 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   82 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   83 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   84 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.2s)
+
+  ✓   85 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  ✓   86 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   87 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.1s)
+
+  ✓   88 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   89 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   90 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   91 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (2.0s)
+
+  ✓   92 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   93 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   94 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.6s)
+
+  ✓   95 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.8s)
+
+  ✓   96 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.7s)
+
+  ✓   97 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.6s)
+
+  ✓   98 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.7s)
+
+  ✓   99 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.7s)
+
+  ✓  100 [mobile] › composer-shell.spec.ts:1037:5 › phone suggestion lifecycle repositions on resize and closes on dismissal and teardown (1.9s)
+
+  100 passed (4.6m)
+

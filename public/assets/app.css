@@ -18444,21 +18444,71 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 .post-edit-lifetime { margin: var(--space-2); }
 .post-edit .composer-cancel:not([hidden]) { display: inline-flex; }
 .composer-discussion-tools .composer-actions-start { overflow: visible; }
+.composer-discussion-tools [data-composer-actions-start-slot] { gap: var(--space-1); }
 .composer-tool-group { position: relative; }
-.composer-tool-toggle, .composer-tool-action {
+.composer-tool-toggle {
     display: inline-flex; align-items: center; gap: var(--space-1);
     min-block-size: 2rem; padding: var(--space-1) var(--space-2);
     color: var(--text-body); background: var(--surface-raised);
     border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
 }
+@media (hover: hover) {
+    .composer-tool-toggle:hover { background: var(--surface-sunken); }
+}
+/* The button of the open menu stays engaged. */
+.composer-tool-toggle[aria-expanded="true"] { border-color: var(--border-strong); background: var(--surface-sunken); color: var(--text-strong); }
+/* The menu sizes to its labels and opens upward from its toggle, never above
+   the sticky header or the writing view: composer.js measures that room. */
 .composer-tool-panel:not([hidden]) {
-    position: absolute; z-index: calc(var(--z-chrome) + 1); inset-block-end: 100%; inset-inline-start: 0;
-    display: grid; min-inline-size: 10rem; max-block-size: min(18rem, 45dvh); overflow: auto;
+    position: absolute; z-index: calc(var(--z-chrome) + 1);
+    inset-block-end: calc(100% + var(--space-1)); inset-inline-start: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
+    inline-size: max-content; min-inline-size: 12rem; max-inline-size: calc(100vw - 2 * var(--space-2));
+    max-block-size: min(30rem, var(--composer-tool-panel-space, 45dvh));
+    overflow: auto; overscroll-behavior: contain;
     padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-md);
     background: var(--surface-raised); box-shadow: var(--shadow-lg);
 }
-.composer-tool-action { justify-content: start; border-color: transparent; }
-.composer-tool-action:is(:focus-visible, :hover) { background: var(--surface-sunken); }
+.composer-tool-panel--grid:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-1); }
+/* Without room above and with more below, composer.js opens it downward. */
+.composer-tool-panel[data-opens-below]:not([hidden]) { inset-block: calc(100% + var(--space-1)) auto; }
+/* Items read like the post and account menus: a muted Fluent icon, then the
+   label, from the start edge. A format active at the caret takes the selected
+   wash and weight; the formatting-row setting shows its check instead. */
+.composer-tool-action {
+    display: flex; align-items: center; gap: var(--space-2);
+    inline-size: 100%; min-block-size: 2rem; padding: var(--space-1) var(--space-2);
+    border: 0; border-radius: var(--radius-sm);
+    background: transparent; color: var(--text-body);
+    font: inherit; line-height: 1.35; text-align: start; cursor: pointer;
+}
+.composer-tool-action[hidden] { display: none; }
+.composer-tool-action > .icon { flex: none; color: var(--text-muted); }
+.composer-tool-action:is(:focus-visible, :hover) { background: var(--surface-sunken); color: var(--text-strong); }
+.composer-tool-action:not(.composer-tool-setting)[aria-pressed="true"] {
+    background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: var(--weight-semibold);
+}
+.composer-tool-action:not(.composer-tool-setting)[aria-pressed="true"] > .icon { color: currentColor; }
+.composer-tool-setting { position: relative; grid-column: 1 / -1; margin-block-start: var(--space-2); }
+.composer-tool-setting::before {
+    content: ""; position: absolute; inset-inline: var(--space-2); inset-block-start: calc(-1 * var(--space-1) - 1px);
+    border-block-start: 1px solid var(--border-hair); pointer-events: none;
+}
+.composer-tool-setting:not([aria-pressed="true"]) > .icon { visibility: hidden; }
+/* Phones pin the open menu just above its own toggle, across the screen up to
+   a comfortable measure. composer.js publishes where that toggle starts. */
+@media (max-width: 640px) {
+    .composer-tool-panel:not([hidden]) {
+        position: fixed; inset-inline: var(--space-2) auto;
+        inset-block: auto calc(var(--composer-tool-panel-bottom, calc(var(--keyboard-inset) + 48px)) + var(--space-1));
+        inline-size: min(24rem, calc(100% - 2 * var(--space-2))); min-inline-size: 0;
+    }
+    .composer-tool-panel[data-opens-below]:not([hidden]) { inset-block: calc(var(--composer-tool-panel-top, 0px) + var(--space-1)) auto; }
+}
+/* On the narrowest phones the two columns give each label its trailing pad. */
+@media (max-width: 360px) {
+    .composer-tool-panel--grid .composer-tool-action { padding-inline-end: var(--space-1); }
+}
 .composer-link-dialog { inline-size: min(26rem, calc(100% - 2rem)); max-block-size: var(--visual-viewport-height, 90dvh); overflow: auto; }
 .composer-link-dialog::backdrop { background: var(--scrim); }
 .composer-link-dialog label { display: grid; gap: var(--space-1); margin-block: var(--space-2); }
@@ -18571,13 +18621,22 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
        anchors them above their own toggle: draft status and preview follow
        the row, so a fixed offset from the keyboard would cover it. */
     html[data-compact-writing] #reply .composer-tool-panel:not([hidden]) {
-        position: fixed; inset-inline: var(--space-2);
-        inset-block: auto var(--composer-tool-panel-bottom, calc(var(--keyboard-inset) + 48px));
-        max-block-size: min(18rem, var(--composer-tool-panel-space, 45dvh));
+        position: fixed; inset-inline: var(--space-2) auto;
+        inset-block: auto calc(var(--composer-tool-panel-bottom, calc(var(--keyboard-inset) + 48px)) + var(--space-1));
+        inline-size: min(24rem, calc(100% - 2 * var(--space-2))); min-inline-size: 0;
+    }
+    html[data-compact-writing] #reply .composer-tool-panel[data-opens-below]:not([hidden]) {
+        inset-block: calc(var(--composer-tool-panel-top, 0px) + var(--space-1)) auto;
     }
 }
 
-.composer-tool-help { margin: var(--space-1); color: var(--text-muted); font-size: max(var(--text-floor), .82rem); }
+/* The image limit is Attach images' caption: tucked under that item and
+   aligned with its label. */
+.composer-tool-help {
+    margin-block: calc(-1 * var(--space-1)) var(--space-1);
+    padding-inline: calc(2 * var(--space-2) + var(--icon-size)) var(--space-2);
+    color: var(--text-muted); font-size: max(var(--text-floor), .82rem); line-height: 1.35;
+}
 /* Board directory: content-driven rows and touch targets. Keep the reviewed
    Imladris transfer intact; application adaptations belong in this section. */
 .forum-directory .forum-directory__boards { grid-template-columns: minmax(0, 1fr); }

@@ -1062,6 +1062,10 @@ test('phone suggestion lifecycle repositions on resize and closes on dismissal a
   await expect(page).toHaveURL(/\/compose\?/);
   expect(await editor.getAttribute('aria-activedescendant')).toBeNull();
 
+  // Empty the body first. An Escaped query stays dismissed until the composer
+  // sees a different one, and fill() selects and retypes the same '@bo' so
+  // quickly that Chromium can report the selection only after the new text.
+  await editor.fill('');
   await editor.fill('@bo');
   await expectPhoneSuggestion(menu, option);
   await form.locator('input[name="title"]').tap();
@@ -1222,10 +1226,23 @@ async function replyMenuPlacement(form: Locator, name: string) {
       ['first item', panel.querySelector('button')],
     ];
     const menu = panel.getBoundingClientRect(), opener = toggle.getBoundingClientRect();
+    const style = getComputedStyle(panel);
+    const visibleTop = menu.top + parseFloat(style.borderTopWidth);
+    const visibleBottom = visibleTop + panel.clientHeight;
+    const clipped = Array.from(panel.querySelectorAll<HTMLElement>('.composer-tool-action, .wysiwyg-source-toggle, .composer-discard'))
+      .filter((row) => {
+        const box = row.getBoundingClientRect();
+        if (box.height < 1) return false;
+        const overlaps = box.bottom > visibleTop + 1 && box.top < visibleBottom - 1;
+        const fully = box.top >= visibleTop - 1 && box.bottom <= visibleBottom + 1;
+        return overlaps && !fully;
+      })
+      .map((row) => (row.querySelector('.composer-tool-label')?.textContent || row.textContent || '').trim());
     return {
       aboveToggle: menu.bottom <= opener.top + 1,
       onScreen: menu.top >= top - 1 && menu.bottom <= bottom + 1,
       unreachable: controls.filter(([, node]) => !reachable(node)).map(([label]) => label),
+      clipped,
     };
   }, name);
 }
@@ -1253,7 +1270,7 @@ for (const rich of [false, true]) {
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         await expect(menu).toBeVisible();
         await expect.poll(() => replyMenuPlacement(form, name), name + ' opens above the action bar without covering it')
-          .toEqual({ aboveToggle: true, onScreen: true, unreachable: [] });
+          .toEqual({ aboveToggle: true, onScreen: true, unreachable: [], clipped: [] });
         if (keyboard) {
           // Opening a menu must not take focus from the editor: that drops the
           // keyboard and collapses the writing view under the member's finger.
@@ -1275,6 +1292,164 @@ for (const rich of [false, true]) {
     });
   }
 }
+
+test('320px Format menu keeps its lower edge clear of rows after scrolling and resizing', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'short phone writing view');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await emulateSoftwareKeyboard(page, 260);
+  await login(page);
+  const form = await openReplyComposer(page);
+  await form.locator('textarea.composer-input').tap();
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+
+  const toggle = form.getByRole('button', { name: 'Format', exact: true });
+  const menu = form.getByRole('group', { name: 'Format', exact: true });
+  await toggle.tap();
+  await expect(menu).toBeVisible();
+  const scrollOffset = 63;
+  const initialHeight = await menu.evaluate((panel, offset) => {
+    panel.scrollTop = offset;
+    return panel.clientHeight;
+  }, scrollOffset);
+  await expect.poll(() => menu.evaluate(panel => panel.scrollTop)).toBe(scrollOffset);
+
+  await page.setViewportSize({ width: 320, height: 522 });
+  await expect.poll(() => menu.evaluate(panel => panel.clientHeight)).toBeLessThan(initialHeight);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(() => menu.evaluate((panel) => {
+    const box = panel.getBoundingClientRect();
+    const opener = panel.previousElementSibling!.getBoundingClientRect();
+    const bottom = box.top + panel.clientTop + panel.clientHeight;
+    const clipped = [...panel.children].filter((row) => {
+      const rowBox = row.getBoundingClientRect();
+      return rowBox.top < bottom - 1 && rowBox.bottom > bottom + 1;
+    }).map(row => row.textContent?.trim());
+    return { scrollTop: panel.scrollTop, anchored: box.bottom <= opener.top + 1, clipped };
+  })).toEqual({ scrollTop: scrollOffset, anchored: true, clipped: [] });
+  await page.screenshot({ path: info.outputPath('format-scrolled-resized.png') });
+
+  await menu.evaluate(panel => { panel.scrollTop = panel.scrollHeight; });
+  await expect(menu.getByRole('button', { name: 'Show formatting row' })).toBeInViewport({ ratio: 1 });
+});
+
+test('phone Format menu stays on its toggle when the visual viewport is offset', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'the compact writing view is a phone layout');
+  const offsetTop = 96;
+  await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT, offsetTop);
+  await login(page);
+  const form = await openReplyComposer(page);
+  const editor = form.locator('textarea.composer-input');
+  await editor.tap();
+  await expect.poll(() => page.evaluate(() => Math.round(window.visualViewport!.offsetTop))).toBe(offsetTop);
+  const toggle = form.getByRole('button', { name: 'Format', exact: true });
+  const menu = form.getByRole('group', { name: 'Format', exact: true });
+  await toggle.tap();
+  await expect(menu).toBeVisible();
+  await expect.poll(() => page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    const opener = document.querySelector<HTMLElement>('.composer-tool-toggle[aria-expanded="true"]')!;
+    const panel = document.getElementById(opener.getAttribute('aria-controls')!)!;
+    const menuBox = panel.getBoundingClientRect();
+    const openerBox = opener.getBoundingClientRect();
+    const top = viewport.offsetTop;
+    const bottom = viewport.offsetTop + viewport.height;
+    const gap = openerBox.top - menuBox.bottom;
+    // The custom property is a length token (0.25rem), not a used pixel value.
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;block-size:var(--space-1)';
+    document.documentElement.appendChild(probe);
+    const space = probe.getBoundingClientRect().height;
+    probe.remove();
+    return {
+      offset: Math.round(top),
+      anchored: Math.abs(gap - space) <= 2,
+      inside: menuBox.top >= top - 1 && menuBox.bottom <= bottom + 1,
+      clearOfToggle: menuBox.bottom <= openerBox.top + 1,
+    };
+  })).toEqual({ offset: offsetTop, anchored: true, inside: true, clearOfToggle: true });
+});
+
+// On an iPhone the menus were narrow, text-only lists: wrapped labels centred,
+// one-line labels left-aligned, and the list cut off mid-row. Each item is now
+// its Fluent icon and a one-line label, read from the start edge, and both
+// menus fit above the keyboard without scrolling.
+test('phone Format and Insert menus list icon rows that fit above the keyboard', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'the compact writing view is a phone layout');
+  setWysiwygComposer(false);
+  await emulateSoftwareKeyboard(page, PHONE_KEYBOARD_HEIGHT);
+  await login(page);
+  const form = await openReplyComposer(page);
+  await form.locator('textarea.composer-input').tap();
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+  for (const name of ['Format', 'Insert']) {
+    const toggle = form.getByRole('button', { name, exact: true });
+    const menu = form.getByRole('group', { name, exact: true });
+    await toggle.tap();
+    await expect(menu).toBeVisible();
+    const layout = await menu.evaluate((panel) => ({
+      scrolls: panel.scrollHeight > panel.clientHeight + 1,
+      items: Array.from(panel.querySelectorAll<HTMLElement>('button:not([hidden])')).map((button) => {
+        const label = button.querySelector<HTMLElement>(':scope > .composer-tool-label');
+        const icon = button.firstElementChild?.matches('svg.icon') ? button.firstElementChild.getBoundingClientRect() : null;
+        const style = getComputedStyle(button);
+        const row = button.getBoundingClientRect();
+        const text = label?.getBoundingClientRect();
+        return {
+          label: label?.textContent ?? button.textContent!.trim(),
+          icon: !!icon,
+          // Read from the start edge, whatever the alignment properties say:
+          // the icon sits on the row's padding and the label follows it.
+          fromStart: !!icon && !!text && Math.abs(icon.left - (row.left + parseFloat(style.paddingLeft))) <= 1
+            && Math.abs(text.left - (icon.right + parseFloat(style.columnGap))) <= 1,
+          oneLine: !!text && text.height < parseFloat(style.fontSize) * 2,
+        };
+      }),
+    }));
+    expect(layout.scrolls, name + ' fits without scrolling').toBe(false);
+    expect(layout.items.length, name + ' items').toBeGreaterThan(4);
+    for (const item of layout.items) {
+      expect(item, `${name}: ${item.label}`).toEqual({ label: item.label, icon: true, fromStart: true, oneLine: true });
+    }
+    await toggle.tap();
+    await expect(menu).toBeHidden();
+  }
+});
+
+// The writing view's tools sit near the top of the screen: the new-topic page
+// on a desktop and the expanded reply on a phone. Their menus open below the
+// toggle there, where the room is, rather than under the header above it.
+test('writing view Format and Insert menus open below their toggle and fit', async ({ page, isMobile }) => {
+  setWysiwygComposer(false);
+  await login(page);
+  let form: Locator;
+  if (isMobile) {
+    form = await openReplyComposer(page);
+    await form.locator('textarea.composer-input').tap();
+    await page.locator('[data-reply-expand-disclosure] > summary').tap();
+  } else {
+    await visit(page, '/c/general');
+    form = await openBoardTopic(page);
+  }
+  await expect(form).toHaveAttribute('data-writing-layout', 'page');
+  for (const name of ['Format', 'Insert']) {
+    const toggle = form.getByRole('button', { name, exact: true });
+    const menu = form.getByRole('group', { name, exact: true });
+    await (isMobile ? toggle.tap() : toggle.click());
+    await expect(menu).toBeVisible();
+    await expect.poll(() => menu.evaluate((panel) => {
+      const opener = document.querySelector(`[aria-controls="${panel.id}"]`)!.getBoundingClientRect();
+      const box = panel.getBoundingClientRect();
+      const viewport = window.visualViewport!;
+      return {
+        below: box.top >= opener.bottom - 1,
+        onScreen: box.bottom <= viewport.offsetTop + viewport.height + 1,
+        scrolls: panel.scrollHeight > panel.clientHeight + 1,
+      };
+    }), name).toEqual({ below: true, onScreen: true, scrolls: false });
+    await (isMobile ? toggle.tap() : toggle.click());
+    await expect(menu).toBeHidden();
+  }
+});
 
 test('Attach images uses the upload pipeline and renders one accessible compact chip', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'file chooser contract is verified once');

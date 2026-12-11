@@ -1,0 +1,39 @@
+
+Running 1 test using 1 worker
+
+
+  ✘  1 [desktop] › composer-toolbar-hardening.spec.ts:101:5 › source toolbar tells italic stars from bold ones (6.3s)
+
+
+  1) [desktop] › composer-toolbar-hardening.spec.ts:101:5 › source toolbar tells italic stars from bold ones › bold 
+
+    Error: italic on "bold"
+
+    expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('#compose-topic-form').locator('[data-composer-action="italic"], [data-composer-tool="italic"]').first()
+    Expected: "false"
+    Received: "true"
+    Timeout:  5000ms
+
+    Call log:
+      - italic on "bold" with timeout 5000ms
+      - waiting for locator('#compose-topic-form').locator('[data-composer-action="italic"], [data-composer-tool="italic"]').first()
+        14 × locator resolved to <button type="button" aria-pressed="true" data-tip="Italic · Ctrl+I" aria-label="Italic (Ctrl+I)" data-composer-action="italic" aria-keyshortcuts="Control+I Meta+I" class="composer-toolbar-action is-essential">…</button>
+           - unexpected value "true"
+
+
+      117 |         await expect(controls).toHaveCount(2);
+      118 |         for (const control of await controls.all()) {
+    > 119 |           await expect(control, `${key} on "${word}"`).toHaveAttribute('aria-pressed', String(pressed));
+          |                                                        ^
+      120 |         }
+      121 |       }
+      122 |     });
+        at /home/user/community-forums/tests/browser/composer-toolbar-hardening.spec.ts:119:56
+        at /home/user/community-forums/tests/browser/composer-toolbar-hardening.spec.ts:108:5
+
+    Error Context: ../../../../..<scratch>/pw/evidence/.artifacts/composer-toolbar-hardening-01d49-italic-stars-from-bold-ones-desktop/error-context.md
+
+  1 failed
+    [desktop] › composer-toolbar-hardening.spec.ts:101:5 › source toolbar tells italic stars from bold ones 

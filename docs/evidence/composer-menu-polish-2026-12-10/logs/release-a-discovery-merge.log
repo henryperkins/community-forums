@@ -1,0 +1,180 @@
+# Release A merge candidate ea000c4217a8b217: subject-discovery-release-a.spec.ts without serial mode (release-a-serial-scratch.patch) and the four fluent-icons-complete tests the broad run did not reach, desktop and mobile, one worker, on retroboards_e2e_browser_merge (a database name both the theming and the Release A fixtures accept), reseeded first.
+
+
+Running 82 tests using 1 worker
+
+  ✓   1 [desktop] › fluent-icons-complete.spec.ts:222:5 › the verification page draws Fluent emblems at 48px (586ms)
+  ✓   2 [desktop] › fluent-icons-complete.spec.ts:241:5 › marks keep their own sizes while buttons follow the icon size (3.6s)
+  ✓   3 [desktop] › fluent-icons-complete.spec.ts:298:5 › the admin console draws Fluent marks (2.5s)
+
+  ✓   4 [desktop] › fluent-icons-complete.spec.ts:353:5 › no page draws a hand-made or outlined icon (3.1s)
+  ✓   5 [desktop] › zz-scratch-release-a.spec.ts:150:7 › signed-in phone at 320 px keeps the context-row plus as its only create control (1.0s)
+  ✓   6 [desktop] › zz-scratch-release-a.spec.ts:150:7 › signed-in phone at 390 px keeps the context-row plus as its only create control (482ms)
+  ✓   7 [desktop] › zz-scratch-release-a.spec.ts:165:5 › desktop members and phone guests keep the in-page New topic button (503ms)
+  ✓   8 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 390 px, default text, JavaScript on (383ms)
+  ✓   9 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 390 px, large text, JavaScript on (887ms)
+  ✓  10 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 320 px, default text, JavaScript on (406ms)
+  ✓  11 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 320 px, large text, JavaScript on (402ms)
+  ✘  12 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 480 px, default text, JavaScript on (391ms)
+  ✓  13 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 390 px, default text, JavaScript off (859ms)
+  ✓  14 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 390 px, large text, JavaScript off (776ms)
+  ✓  15 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 320 px, default text, JavaScript off (352ms)
+  ✓  16 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 320 px, large text, JavaScript off (324ms)
+  ✘  17 [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 480 px, default text, JavaScript off (194ms)
+
+  ✓  18 [desktop] › zz-scratch-release-a.spec.ts:222:5 › a three-route member bar at 320 px with Large text keeps sticky offsets without JavaScript (915ms)
+  ✓  19 [desktop] › zz-scratch-release-a.spec.ts:245:11 › guest header 320 px, default text, JavaScript on (390ms)
+  ✓  20 [desktop] › zz-scratch-release-a.spec.ts:245:11 › guest header 320 px, large text, JavaScript on (541ms)
+  ✓  21 [desktop] › zz-scratch-release-a.spec.ts:245:11 › guest header 390 px, default text, JavaScript on (398ms)
+  ✓  22 [desktop] › zz-scratch-release-a.spec.ts:245:11 › guest header 390 px, large text, JavaScript on (465ms)
+  ✓  23 [desktop] › zz-scratch-release-a.spec.ts:245:11 › guest header 320 px, default text, JavaScript off (376ms)
+  ✓  24 [desktop] › zz-scratch-release-a.spec.ts:245:11 › guest header 320 px, large text, JavaScript off (361ms)
+  ✓  25 [desktop] › zz-scratch-release-a.spec.ts:245:11 › guest header 390 px, default text, JavaScript off (355ms)
+  ✓  26 [desktop] › zz-scratch-release-a.spec.ts:245:11 › guest header 390 px, large text, JavaScript off (377ms)
+  ✘  27 [desktop] › zz-scratch-release-a.spec.ts:272:7 › desktop header 861 px keeps complete routes and every control on one row (1.2s)
+  ✓  28 [desktop] › zz-scratch-release-a.spec.ts:272:7 › desktop header 901 px keeps complete routes and every control on one row (2.2s)
+  ✓  29 [desktop] › zz-scratch-release-a.spec.ts:272:7 › desktop header 1024 px keeps complete routes and every control on one row (1.2s)
+  ✓  30 [desktop] › zz-scratch-release-a.spec.ts:272:7 › desktop header 1280 px keeps complete routes and every control on one row (1.3s)
+  ✓  31 [desktop] › zz-scratch-release-a.spec.ts:272:7 › desktop header 1440 px keeps complete routes and every control on one row (1.3s)
+  ✓  32 [desktop] › zz-scratch-release-a.spec.ts:306:7 › unread rows at 320 px share one title edge and keep their targets apart (642ms)
+  ✓  33 [desktop] › zz-scratch-release-a.spec.ts:306:7 › unread rows at 390 px share one title edge and keep their targets apart (661ms)
+  ✓  34 [desktop] › zz-scratch-release-a.spec.ts:306:7 › unread rows at 800 px share one title edge and keep their targets apart (682ms)
+  ✓  35 [desktop] › zz-scratch-release-a.spec.ts:306:7 › unread rows at 1280 px share one title edge and keep their targets apart (683ms)
+  ✓  36 [desktop] › zz-scratch-release-a.spec.ts:382:5 › j and k step between topic titles and leave form fields alone (391ms)
+  ✓  37 [desktop] › zz-scratch-release-a.spec.ts:407:5 › a return to a listed row focuses its title (255ms)
+  ✓  38 [desktop] › zz-scratch-release-a.spec.ts:415:5 › an empty intersection offers each subject, the filters and a way to start (746ms)
+  ✓  39 [desktop] › zz-scratch-release-a.spec.ts:533:5 › every unread cue and recovery link keeps its contrast in each appearance (3.9s)
+  ✓  40 [desktop] › zz-scratch-release-a.spec.ts:568:5 › catching up on a subject returns to its unread lens after a reply (1.1s)
+  ✓  41 [desktop] › zz-scratch-release-a.spec.ts:588:5 › returning to the All lens lands on the row below the sticky bar with focus (524ms)
+  ✓  42 [mobile] › fluent-icons-complete.spec.ts:222:5 › the verification page draws Fluent emblems at 48px (567ms)
+  -  43 [mobile] › fluent-icons-complete.spec.ts:241:5 › marks keep their own sizes while buttons follow the icon size
+  ✓  44 [mobile] › fluent-icons-complete.spec.ts:298:5 › the admin console draws Fluent marks (2.7s)
+
+  ✓  45 [mobile] › fluent-icons-complete.spec.ts:353:5 › no page draws a hand-made or outlined icon (3.4s)
+  ✓  46 [mobile] › zz-scratch-release-a.spec.ts:150:7 › signed-in phone at 320 px keeps the context-row plus as its only create control (1.2s)
+  ✓  47 [mobile] › zz-scratch-release-a.spec.ts:150:7 › signed-in phone at 390 px keeps the context-row plus as its only create control (607ms)
+  ✓  48 [mobile] › zz-scratch-release-a.spec.ts:165:5 › desktop members and phone guests keep the in-page New topic button (547ms)
+  ✓  49 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 390 px, default text, JavaScript on (423ms)
+  ✓  50 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 390 px, large text, JavaScript on (941ms)
+  ✓  51 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 320 px, default text, JavaScript on (447ms)
+  ✓  52 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 320 px, large text, JavaScript on (408ms)
+  ✓  53 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 480 px, default text, JavaScript on (450ms)
+  ✓  54 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 390 px, default text, JavaScript off (389ms)
+  ✓  55 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 390 px, large text, JavaScript off (402ms)
+  ✓  56 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 320 px, default text, JavaScript off (389ms)
+  ✓  57 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 320 px, large text, JavaScript off (368ms)
+  ✓  58 [mobile] › zz-scratch-release-a.spec.ts:192:9 › member header 480 px, default text, JavaScript off (390ms)
+
+  ✓  59 [mobile] › zz-scratch-release-a.spec.ts:222:5 › a three-route member bar at 320 px with Large text keeps sticky offsets without JavaScript (459ms)
+  ✓  60 [mobile] › zz-scratch-release-a.spec.ts:245:11 › guest header 320 px, default text, JavaScript on (524ms)
+  ✓  61 [mobile] › zz-scratch-release-a.spec.ts:245:11 › guest header 320 px, large text, JavaScript on (484ms)
+  ✓  62 [mobile] › zz-scratch-release-a.spec.ts:245:11 › guest header 390 px, default text, JavaScript on (454ms)
+  ✓  63 [mobile] › zz-scratch-release-a.spec.ts:245:11 › guest header 390 px, large text, JavaScript on (446ms)
+  ✓  64 [mobile] › zz-scratch-release-a.spec.ts:245:11 › guest header 320 px, default text, JavaScript off (372ms)
+  ✓  65 [mobile] › zz-scratch-release-a.spec.ts:245:11 › guest header 320 px, large text, JavaScript off (382ms)
+  ✓  66 [mobile] › zz-scratch-release-a.spec.ts:245:11 › guest header 390 px, default text, JavaScript off (378ms)
+  ✓  67 [mobile] › zz-scratch-release-a.spec.ts:245:11 › guest header 390 px, large text, JavaScript off (412ms)
+  ✘  68 [mobile] › zz-scratch-release-a.spec.ts:272:7 › desktop header 861 px keeps complete routes and every control on one row (262ms)
+  ✓  69 [mobile] › zz-scratch-release-a.spec.ts:272:7 › desktop header 901 px keeps complete routes and every control on one row (2.4s)
+  ✓  70 [mobile] › zz-scratch-release-a.spec.ts:272:7 › desktop header 1024 px keeps complete routes and every control on one row (1.6s)
+  ✓  71 [mobile] › zz-scratch-release-a.spec.ts:272:7 › desktop header 1280 px keeps complete routes and every control on one row (1.7s)
+  ✓  72 [mobile] › zz-scratch-release-a.spec.ts:272:7 › desktop header 1440 px keeps complete routes and every control on one row (1.7s)
+  ✓  73 [mobile] › zz-scratch-release-a.spec.ts:306:7 › unread rows at 320 px share one title edge and keep their targets apart (707ms)
+  ✓  74 [mobile] › zz-scratch-release-a.spec.ts:306:7 › unread rows at 390 px share one title edge and keep their targets apart (772ms)
+  ✓  75 [mobile] › zz-scratch-release-a.spec.ts:306:7 › unread rows at 800 px share one title edge and keep their targets apart (846ms)
+  ✓  76 [mobile] › zz-scratch-release-a.spec.ts:306:7 › unread rows at 1280 px share one title edge and keep their targets apart (860ms)
+  ✓  77 [mobile] › zz-scratch-release-a.spec.ts:382:5 › j and k step between topic titles and leave form fields alone (412ms)
+  ✓  78 [mobile] › zz-scratch-release-a.spec.ts:407:5 › a return to a listed row focuses its title (271ms)
+  ✓  79 [mobile] › zz-scratch-release-a.spec.ts:415:5 › an empty intersection offers each subject, the filters and a way to start (752ms)
+  ✓  80 [mobile] › zz-scratch-release-a.spec.ts:533:5 › every unread cue and recovery link keeps its contrast in each appearance (3.8s)
+  ✓  81 [mobile] › zz-scratch-release-a.spec.ts:568:5 › catching up on a subject returns to its unread lens after a reply (1.1s)
+  ✓  82 [mobile] › zz-scratch-release-a.spec.ts:588:5 › returning to the All lens lands on the row below the sticky bar with focus (565ms)
+
+  1) [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 480 px, default text, JavaScript on 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+      209 |           expect(r.right).toBeLessThanOrEqual(m.viewport);
+      210 |         }
+    > 211 |         if (c.oneRow) expect(new Set(m.routes.map((r) => Math.round(r.top))).size).toBe(1);
+          |                                                                                    ^
+      212 |         for (const [a, b] of pairs(m.routes)) expect(intersects(a, b)).toBe(false);
+      213 |         if (js) expect(m.token).toBe(Math.ceil(m.header.height));
+      214 |         else expect(m.token).toBeGreaterThanOrEqual(m.header.height);
+        at /home/user/community-forums/tests/browser/zz-scratch-release-a.spec.ts:211:84
+
+    Error Context: ../../../../..<scratch>/pw/evidence-rb-release-a-all/.artifacts/zz-scratch-release-a-membe-2427d--default-text-JavaScript-on-desktop/error-context.md
+
+    Error Context: ../../../../..<scratch>/pw/evidence-rb-release-a-all/.artifacts/zz-scratch-release-a-membe-2427d--default-text-JavaScript-on-desktop/error-context.md
+
+  2) [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 480 px, default text, JavaScript off 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+      209 |           expect(r.right).toBeLessThanOrEqual(m.viewport);
+      210 |         }
+    > 211 |         if (c.oneRow) expect(new Set(m.routes.map((r) => Math.round(r.top))).size).toBe(1);
+          |                                                                                    ^
+      212 |         for (const [a, b] of pairs(m.routes)) expect(intersects(a, b)).toBe(false);
+      213 |         if (js) expect(m.token).toBe(Math.ceil(m.header.height));
+      214 |         else expect(m.token).toBeGreaterThanOrEqual(m.header.height);
+        at /home/user/community-forums/tests/browser/zz-scratch-release-a.spec.ts:211:84
+
+    Error Context: ../../../../..<scratch>/pw/evidence-rb-release-a-all/.artifacts/zz-scratch-release-a-membe-4e2cc-default-text-JavaScript-off-desktop/error-context.md
+
+    Error Context: ../../../../..<scratch>/pw/evidence-rb-release-a-all/.artifacts/zz-scratch-release-a-membe-4e2cc-default-text-JavaScript-off-desktop/error-context.md
+
+  3) [desktop] › zz-scratch-release-a.spec.ts:272:7 › desktop header 861 px keeps complete routes and every control on one row 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 0
+    Received:    9
+
+      280 |         if (member) await widestInbox(page, true);
+      281 |         const m = await headerFacts(page);
+    > 282 |         expect(m.overflow).toBeLessThanOrEqual(0);
+          |                            ^
+      283 |         expect(m.routes.map((r) => r.label)).toEqual(member ? ['Discussions', 'Boards', 'Inbox', 'Messages'] : ['Discussions', 'Boards']);
+      284 |         expect(new Set(m.routes.map((r) => Math.round(r.top))).size).toBe(1);
+      285 |         const clipped = await page.locator('.forum-bar-surface').evaluateAll((links) => links.map((link) => link.scrollWidth - link.clientWidth));
+        at /home/user/community-forums/tests/browser/zz-scratch-release-a.spec.ts:282:28
+
+    Error Context: ../../../../..<scratch>/pw/evidence-rb-release-a-all/.artifacts/zz-scratch-release-a-deskt-908c6-nd-every-control-on-one-row-desktop/error-context.md
+
+    Error Context: ../../../../..<scratch>/pw/evidence-rb-release-a-all/.artifacts/zz-scratch-release-a-deskt-908c6-nd-every-control-on-one-row-desktop/error-context.md
+
+  4) [mobile] › zz-scratch-release-a.spec.ts:272:7 › desktop header 861 px keeps complete routes and every control on one row 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 0
+    Received:    6
+
+      280 |         if (member) await widestInbox(page, true);
+      281 |         const m = await headerFacts(page);
+    > 282 |         expect(m.overflow).toBeLessThanOrEqual(0);
+          |                            ^
+      283 |         expect(m.routes.map((r) => r.label)).toEqual(member ? ['Discussions', 'Boards', 'Inbox', 'Messages'] : ['Discussions', 'Boards']);
+      284 |         expect(new Set(m.routes.map((r) => Math.round(r.top))).size).toBe(1);
+      285 |         const clipped = await page.locator('.forum-bar-surface').evaluateAll((links) => links.map((link) => link.scrollWidth - link.clientWidth));
+        at /home/user/community-forums/tests/browser/zz-scratch-release-a.spec.ts:282:28
+
+    Error Context: ../../../../..<scratch>/pw/evidence-rb-release-a-all/.artifacts/zz-scratch-release-a-deskt-908c6-nd-every-control-on-one-row-mobile/error-context.md
+
+    Error Context: ../../../../..<scratch>/pw/evidence-rb-release-a-all/.artifacts/zz-scratch-release-a-deskt-908c6-nd-every-control-on-one-row-mobile/error-context.md
+
+  4 failed
+    [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 480 px, default text, JavaScript on 
+    [desktop] › zz-scratch-release-a.spec.ts:192:9 › member header 480 px, default text, JavaScript off 
+    [desktop] › zz-scratch-release-a.spec.ts:272:7 › desktop header 861 px keeps complete routes and every control on one row 
+    [mobile] › zz-scratch-release-a.spec.ts:272:7 › desktop header 861 px keeps complete routes and every control on one row 
+  1 skipped
+  77 passed (1.4m)
+pw exit 1
