@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -155,6 +156,125 @@ test.describe('without JavaScript', () => {
     const more = page.locator('#compose-topic-form details.composer-tags-secondary');
     expect(await more.evaluate((n) => (n as HTMLDetailsElement).open)).toBe(true);
     await expect(more.getByRole('checkbox', { name: data.facets[0].name })).toBeChecked();
+  });
+});
+
+/** Discard the member's server topic draft and every local draft copy, as tag-first's resetDraft() does. */
+async function resetDrafts(page: Page) {
+  await page.goto('/drafts');
+  const token = await page.locator('[name=_token]').first().inputValue();
+  expect((await page.request.post('/api/drafts/~2Fthreads/discard', { form: { _token: token } })).status()).toBe(200);
+  await page.evaluate(() => {
+    Object.keys(localStorage).filter((key) => key.startsWith('rb-draft')).forEach((key) => localStorage.removeItem(key));
+  });
+}
+
+test.describe('enhanced picker', () => {
+  async function picker(page: Page, member = data.members.default) {
+    await signInAs(page, member);
+    await resetDrafts(page);
+    await page.goto(`/compose?board=${data.boards.open.slug}`);
+    const form = page.locator('#compose-topic-form');
+    await openTopicDetails(form);
+    return {
+      form,
+      picks: form.locator('.composer-tag-quickpicks'),
+      limit: form.locator('.composer-tag-limit'),
+      search: form.getByRole('combobox', { name: 'Search tags' }),
+    };
+  }
+  const name = (i: number) => data.facets[i].name;
+
+  test('quick-picks, chips and the five-tag limit stay in step with the checkboxes', async ({ page }) => {
+    const { form, picks, limit, search } = await picker(page);
+    const [first, second] = data.primary.map((tag) => picks.getByRole('button', { name: tag.name, exact: true }));
+    await expect(limit).toHaveText('Optional · choose up to 5 tags.');
+    await expect(form.locator('.composer-tags-hint')).toBeHidden();
+    await first.click();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(form.getByRole('button', { name: 'Remove ' + data.primary[0].name })).toBeVisible();
+    await expect(limit).toHaveText('1 of 5 tags selected.');
+    for (const i of [0, 1, 2, 3]) {
+      await search.fill(name(i));
+      await form.getByRole('option', { name: name(i), exact: true }).click();
+    }
+    await expect(limit).toHaveText('5 of 5 tags selected — remove a tag to choose another.');
+    await expect(second).toBeDisabled();
+    await expect(first).toBeEnabled();
+    await search.fill(name(4));
+    await expect(form.getByRole('option', { name: name(4), exact: true })).toHaveAttribute('aria-disabled', 'true');
+    await search.press('ArrowDown');
+    await search.press('Enter');
+    await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(5);
+    await expect(form.locator('input[name="tag_ids[]"]:disabled')).toHaveCount(0);
+    await form.getByRole('button', { name: 'Remove ' + name(0) }).click();
+    await expect(limit).toHaveText('4 of 5 tags selected.');
+    await expect(second).toBeEnabled();
+  });
+
+  test('a rejected six-tag topic keeps six chips and says how many to remove', async ({ page }) => {
+    const { form, picks, limit, search } = await picker(page);
+    const six = [...data.primary, ...data.facets.slice(0, 3)].map((tag) => `[data-tag-slug="${tag.slug}"] input`).join(', ');
+    // The picker stops at five, so check the native boxes directly, as a stale page or another client could.
+    await form.locator(six).evaluateAll((boxes) => boxes.forEach((box) => { (box as HTMLInputElement).checked = true; }));
+    await form.locator('[name=title]').fill('Bench six subjects ' + Date.now());
+    await form.getByRole('textbox', { name: 'Topic body' }).fill('Keep every subject after the rejection.');
+    await form.getByRole('button', { name: 'Create topic', exact: true }).click();
+    await expect(form.locator('#err-tag_ids')).toHaveText('Remove one tag to create this topic.');
+    await openTopicDetails(form);
+    await expect(form.locator('.composer-tag-chips button')).toHaveCount(6);
+    await expect(limit).toHaveText('6 of 5 tags selected — remove 1 to create this topic.');
+    await expect(picks.getByRole('button', { name: data.primary[0].name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(picks.getByRole('button', { name: data.primary[0].name, exact: true })).toBeEnabled();
+    await search.fill(name(4));
+    await expect(form.getByRole('option', { name: name(4), exact: true })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('aliases match, a miss says so, and Enter never submits', async ({ page }) => {
+    const { form, search } = await picker(page);
+    await search.fill(data.alias.slug);
+    await expect(form.getByRole('option', { name: `${data.facets[1].name} (matches “${data.alias.slug}”)` })).toBeVisible();
+    await search.fill('zz-no-such-subject');
+    await expect(form.locator('.composer-tag-empty')).toHaveText('No existing tag matches “zz-no-such-subject”. Tags are curated by staff — pick a broad subject above or continue without another tag.');
+    await expect(form.getByRole('listbox')).toBeHidden();
+    await search.press('Enter');
+    await expect(page).toHaveURL(/\/compose\?/);
+  });
+
+  test('the list stays open while focus is inside it and closes outside', async ({ page }) => {
+    const { form, search } = await picker(page);
+    await search.fill('a');
+    const list = form.getByRole('listbox');
+    await expect(list).toBeVisible();
+    await list.focus();
+    await expect(list).toBeVisible();
+    await list.press('Escape');
+    await expect(list).toBeHidden();
+    await search.fill('a');
+    await expect(list).toBeVisible();
+    // On phones the open Topic details panel covers the title, so click inside the panel, outside the picker.
+    await form.locator('.composer-tags > legend').click();
+    await expect(list).toBeHidden();
+  });
+
+  test('a resumed draft redraws the quick-picks and chips', async ({ page }) => {
+    const { form, picks } = await picker(page);
+    await picks.getByRole('button', { name: data.primary[1].name, exact: true }).click();
+    await form.locator('[name=title]').fill('Bench resume the picker ' + Date.now());
+    const id = await form.locator(`[data-tag-slug="${data.primary[1].slug}"] input`).inputValue();
+    await expect.poll(async () => (await (await page.request.get('/api/drafts/~2Fthreads')).json()).draft?.metadata?.state?.fields?.tag_ids?.map(String)).toEqual([id]);
+    await page.goto('/drafts');
+    await page.getByRole('link', { name: 'Resume', exact: true }).first().click();
+    await openTopicDetails(form);
+    await expect(picks.getByRole('button', { name: data.primary[1].name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(form.getByRole('button', { name: 'Remove ' + data.primary[1].name })).toBeVisible();
+  });
+
+  test('the picker passes axe in dark mode with Large text', async ({ page }) => {
+    await picker(page, data.members.large);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']).analyze();
+    expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+    await capture(page, 'picker-dark-large');
   });
 });
 

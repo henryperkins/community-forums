@@ -5242,12 +5242,20 @@
         if (!native || native.hidden) { return; }
         var boxes = Array.from(native.querySelectorAll('input'));
         if (!boxes.length) { return; }
+        // [data-tag-checkboxes] stays the only tag state: every control below
+        // changes a native box and redraws from the boxes. The tag limit never
+        // disables a native box; boardChanged() alone owns that.
         var search = document.createElement('input');
         var list = document.createElement('div');
         var chips = document.createElement('div');
+        var limit = document.createElement('p');
+        var empty = document.createElement('p');
+        var wrap = document.createElement('div');
+        var hint = native.parentElement ? native.parentElement.querySelector('.composer-tags-hint') : null;
         var board = form.querySelector('[data-compose-board-select]');
         var active = -1;
         var matches = [];
+        var quiet = false;
         var listId = 'topic-tag-options-' + (++tagPickerCount);
         search.className = 'input';
         search.type = 'search';
@@ -5258,64 +5266,145 @@
         search.setAttribute('aria-controls', listId);
         list.id = listId;
         list.setAttribute('role', 'listbox');
+        // Touching or scrolling the list moves focus inside the picker, so the
+        // focusout check below keeps it open.
+        list.tabIndex = -1;
         chips.className = 'composer-tag-chips';
-        native.before(chips, search, list);
+        limit.className = 'composer-tag-limit';
+        limit.setAttribute('role', 'status');
+        limit.setAttribute('aria-live', 'polite');
+        empty.className = 'composer-tag-empty';
+        empty.setAttribute('role', 'status');
+        empty.hidden = true;
+        wrap.className = 'composer-tag-search';
+        wrap.append(search, list, empty);
+        function choice(box) { return box.closest('label'); }
+        function label(box) { return choice(box).querySelector('strong').textContent; }
+        function text(box) { return choice(box).textContent.replace(/\s+/g, ' ').trim(); }
+        function primary(box) { return choice(box).dataset.tagKind === 'primary'; }
+        function dot() {
+            var span = document.createElement('span');
+            span.className = 'primary-tag-dot';
+            span.setAttribute('aria-hidden', 'true');
+            return span;
+        }
+        function tone(node, box) {
+            node.dataset.tagKind = 'primary';
+            node.dataset.tagTone = choice(box).dataset.tagTone || 'neutral';
+        }
+        function selected() { return boxes.filter(function (box) { return box.checked && !box.disabled; }); }
+        function change(box, checked) {
+            box.checked = checked;
+            box.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        // The first eight Primary choices, built once and updated in place, so a
+        // quick-pick keeps keyboard focus while Space or Enter toggles it.
+        var quick = boxes.filter(primary).slice(0, 8).map(function (box) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'composer-tag-quickpick';
+            tone(button, box);
+            button.append(dot(), document.createTextNode(label(box)));
+            listenWithCleanup(form, button, 'click', function () { change(box, !box.checked); });
+            return { box: box, button: button };
+        });
+        var controls = [chips, limit, wrap];
+        if (quick.length) {
+            var picks = document.createElement('div');
+            picks.className = 'composer-tag-quickpicks';
+            picks.setAttribute('role', 'group');
+            picks.setAttribute('aria-label', 'Primary tags');
+            quick.forEach(function (pick) { picks.appendChild(pick.button); });
+            controls.unshift(picks);
+        }
+        native.before.apply(native, controls);
         native.hidden = true;
-        function label(box) { return box.closest('label').querySelector('strong').textContent; }
+        if (hint) { hint.hidden = true; }
         function open(show) {
             list.hidden = !show;
             search.setAttribute('aria-expanded', String(show));
             if (!show) { active = -1; search.removeAttribute('aria-activedescendant'); }
         }
-        function change(box, checked) {
-            box.checked = checked;
-            box.dispatchEvent(new Event('change', { bubbles: true }));
+        function close() { open(false); empty.hidden = true; }
+        function match(box, query) {
+            var row = choice(box);
+            var small = row.querySelector('small');
+            var fields = [row.dataset.tagName || label(box), row.dataset.tagSlug || '', small ? small.textContent : ''];
+            if (fields.some(function (field) { return field.toLowerCase().includes(query); })) { return { box: box, alias: '' }; }
+            if (query === '') { return null; }
+            var alias = (row.dataset.tagAliases || '').split(/\s+/).filter(Boolean).find(function (slug) { return slug.toLowerCase().includes(query); });
+            return alias ? { box: box, alias: alias } : null;
         }
-        function draw(show) {
-            var query = search.value.trim().toLowerCase();
-            matches = boxes.filter(function (box) { return !box.checked && !box.disabled && box.closest('label').textContent.toLowerCase().includes(query); });
+        function countText(count) {
+            if (count === 0) { return 'Optional · choose up to 5 tags.'; }
+            if (count < 5) { return count + ' of 5 tags selected.'; }
+            if (count === 5) { return '5 of 5 tags selected — remove a tag to choose another.'; }
+            return count + ' of 5 tags selected — remove ' + (count - 5) + ' to create this topic.';
+        }
+        function render(show) {
+            var enabled = !search.disabled;
+            var chosen = selected();
+            var full = chosen.length >= 5;
+            quick.forEach(function (pick) {
+                var on = pick.box.checked && !pick.box.disabled;
+                pick.button.setAttribute('aria-pressed', String(on));
+                pick.button.disabled = !enabled || (!on && full);
+            });
+            chips.replaceChildren();
+            chosen.forEach(function (box) {
+                var chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'chip';
+                chip.dataset.box = String(boxes.indexOf(box));
+                if (primary(box)) { tone(chip, box); chip.appendChild(dot()); }
+                chip.appendChild(document.createTextNode(label(box) + ' ×'));
+                chip.setAttribute('aria-label', 'Remove ' + label(box));
+                chips.appendChild(chip);
+            });
+            limit.textContent = countText(chosen.length);
+            var raw = search.value.trim();
+            var query = raw.toLowerCase();
+            matches = boxes.filter(function (box) { return !box.checked && !box.disabled; })
+                .map(function (box) { return match(box, query); })
+                .filter(Boolean);
             active = -1;
             search.removeAttribute('aria-activedescendant');
             list.replaceChildren();
-            matches.forEach(function (box, i) {
+            matches.forEach(function (found, i) {
                 var option = document.createElement('div');
                 option.id = listId + '-' + i;
+                option.dataset.index = String(i);
                 option.setAttribute('role', 'option');
                 option.className = 'composer-tag-option';
-                option.textContent = box.closest('label').textContent.trim();
-                option.addEventListener('mousedown', function (event) { event.preventDefault(); });
-                option.addEventListener('click', function () { choose(i); });
+                if (primary(found.box)) { tone(option, found.box); option.appendChild(dot()); }
+                option.appendChild(document.createTextNode(text(found.box) + (found.alias ? ' (matches “' + found.alias + '”)' : '')));
+                if (full) { option.setAttribute('aria-disabled', 'true'); }
                 list.appendChild(option);
             });
-            chips.replaceChildren();
-            boxes.filter(function (box) { return box.checked && !box.disabled; }).forEach(function (box) {
-                var chip = document.createElement('button');
-                chip.type = 'button'; chip.className = 'chip';
-                chip.textContent = label(box) + ' ×';
-                chip.setAttribute('aria-label', 'Remove ' + label(box));
-                chip.addEventListener('click', function () { change(box, false); search.focus(); });
-                chips.appendChild(chip);
-            });
-            open(show && matches.length > 0);
+            var miss = show && enabled && query !== '' && matches.length === 0;
+            empty.hidden = !miss;
+            if (miss) {
+                empty.textContent = 'No existing tag matches “' + raw + '”. Tags are curated by staff — pick a broad subject above or continue without another tag.';
+            }
+            open(show && enabled && matches.length > 0);
         }
         function choose(i) {
-            if (!matches[i]) { return; }
+            var found = matches[i];
+            if (!found || selected().length >= 5) { return; }
             search.value = '';
-            change(matches[i], true);
+            change(found.box, true);
             search.focus();
-            draw(false);
+            render(false);
         }
         function boardChanged() {
             var enabled = !board || board.selectedOptions[0]?.dataset.boardTagsEnabled === '1';
             boxes.forEach(function (box) { box.disabled = !enabled; });
             search.disabled = !enabled;
-            draw(false);
+            render(false);
         }
-        search.addEventListener('input', function () { draw(true); });
-        search.addEventListener('focus', function () { draw(true); });
-        search.addEventListener('blur', function () { open(false); });
-        search.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && !list.hidden) { event.preventDefault(); event.stopPropagation(); open(false); return; }
+        listenWithCleanup(form, search, 'input', function () { render(true); });
+        listenWithCleanup(form, search, 'focus', function () { if (!quiet) { render(true); } });
+        listenWithCleanup(form, search, 'keydown', function (event) {
             if (event.key === 'Enter') { event.preventDefault(); if (!list.hidden) { choose(active < 0 ? 0 : active); } return; }
             if (!['ArrowDown', 'ArrowUp'].includes(event.key) || !matches.length) { return; }
             event.preventDefault();
@@ -5325,12 +5414,54 @@
             search.setAttribute('aria-activedescendant', list.children[active].id);
             list.children[active].scrollIntoView({ block: 'nearest' });
         });
-        native.addEventListener('change', function () { draw(false); });
-        if (board) {
-            board.addEventListener('change', boardChanged);
-            board.addEventListener('input', boardChanged);
+        // Escape closes from anywhere in the picker, including the focused list,
+        // and returns focus to the search box without reopening the list.
+        listenWithCleanup(form, wrap, 'keydown', function (event) {
+            if (event.key !== 'Escape' || (list.hidden && empty.hidden)) { return; }
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+            if (document.activeElement !== search) { quiet = true; search.focus(); quiet = false; }
+        });
+        // The quick-picks and chips count as inside the picker. Closing the list
+        // on a press there would shrink a page the arrow keys had scrolled, so
+        // the chip would move before the click landed.
+        // WebKit does not focus a pressed button, so focus leaves the search box
+        // for nothing; a press that started inside the picker keeps it open
+        // until the pointer is released.
+        var pressing = false;
+        function inside(node) {
+            return !!node && controls.some(function (control) { return control.contains(node); });
         }
-        form.addEventListener('rb:draft-fields-restored', boardChanged);
+        listenWithCleanup(form, wrap, 'focusout', function (event) {
+            if (!pressing && !inside(event.relatedTarget)) { close(); }
+        });
+        listenWithCleanup(form, document, 'pointerdown', function (event) {
+            pressing = inside(event.target);
+            if (!pressing) { close(); }
+        });
+        listenWithCleanup(form, document, 'pointerup', function () { pressing = false; });
+        listenWithCleanup(form, document, 'pointercancel', function () { pressing = false; });
+        // A mouse press on an option keeps focus in the search box.
+        listenWithCleanup(form, list, 'mousedown', function (event) {
+            if (event.target.closest('[role="option"]')) { event.preventDefault(); }
+        });
+        listenWithCleanup(form, list, 'click', function (event) {
+            var option = event.target.closest('[role="option"]');
+            if (option && option.getAttribute('aria-disabled') !== 'true') { choose(Number(option.dataset.index)); }
+        });
+        listenWithCleanup(form, chips, 'click', function (event) {
+            var chip = event.target.closest('button[data-box]');
+            if (!chip) { return; }
+            change(boxes[Number(chip.dataset.box)], false);
+            search.focus();
+        });
+        listenWithCleanup(form, native, 'change', function () { render(false); });
+        if (board) {
+            listenWithCleanup(form, board, 'change', boardChanged);
+            listenWithCleanup(form, board, 'input', boardChanged);
+        }
+        listenWithCleanup(form, form, 'rb:draft-fields-restored', boardChanged);
         boardChanged();
     }
     var tagPickerCount = 0;

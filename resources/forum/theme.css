@@ -147,6 +147,28 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .composer-tags-secondary[open] > summary .icon { transform: rotate(180deg); }
 .composer-tag-choice .primary-tag-dot { flex: none; }
 .composer-tags-hint[hidden] { display: none; }
+/* The enhanced picker (Release B): one-tap Primary quick-picks, toned chips, a
+   live count and a truthful no-match line. Pressed is never colour alone: the
+   border thickens and the weight rises. */
+.composer-tag-quickpicks { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.composer-tag-quickpick {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%;
+    padding-inline: var(--space-3); border: 1px solid var(--tag-border); border-radius: var(--radius-pill);
+    background: transparent; color: var(--text-strong); font: inherit; cursor: pointer; overflow-wrap: anywhere;
+}
+.composer-tag-quickpick[aria-pressed="true"] { background: var(--tag-fill); color: var(--tag-ink); border-width: 2px; font-weight: var(--weight-semibold); }
+.composer-tag-quickpick:disabled { color: var(--text-muted); cursor: not-allowed; }
+.composer-tag-chips .chip { min-inline-size: 44px; }
+.composer-tag-chips .chip[data-tag-kind="primary"] { background: var(--tag-fill); color: var(--tag-ink); border-color: var(--tag-border); }
+.composer-tag-option[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; }
+:is(.composer-tag-quickpick, .composer-tag-option, .composer-tag-chips .chip) .primary-tag-dot { flex: none; }
+.composer-tag-limit, .composer-tag-empty { margin: 0; font-size: max(var(--text-floor), .82rem); color: var(--text-muted); }
+.composer-tag-empty[hidden] { display: none; }
+@media (forced-colors: active) {
+    .composer-tag-quickpick[aria-pressed="true"] { border-color: Highlight; }
+    .composer-tag-quickpick:disabled { color: GrayText; border-color: GrayText; }
+}
 .composer-tags.is-unavailable .composer-tags-unavailable,
 .compose-topic-form:not([data-compose-fixed-board]):not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-unavailable { display: block; }
 .compose-topic-form:not([data-compose-fixed-board]):not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-controls { display: none; }
