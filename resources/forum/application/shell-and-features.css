@@ -16934,17 +16934,6 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
 }
 .compose-title-input { font-family: var(--font-display); }
 .compose-board-field { max-width: 280px; }
-/* The board hint sits after the label, so the select can point at it without
-   folding it into its accessible name. */
-.compose-board-helper {
-    display: block;
-    max-width: 280px;
-    margin: var(--space-1) 0 0;
-    font-size: max(var(--text-floor), .82rem);
-    line-height: 1.45;
-    color: var(--text-muted);
-}
-.compose-board-helper[hidden] { display: none; }
 .compose-board-select-wrap {
     position: relative;
     display: block;
@@ -17172,6 +17161,18 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
     .composer-shell.is-submitting .composer-send .icon { animation: none; }
 }
 /* ══ End member surfaces production transfer ══ */
+/* Release B board hint, beside the compose board field but outside the mirrored
+   member-surfaces block above. It sits after the label, so the select can point
+   at it without folding it into its accessible name. */
+.compose-board-helper {
+    display: block;
+    max-width: 280px;
+    margin: var(--space-1) 0 0;
+    font-size: max(var(--text-floor), .82rem);
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+.compose-board-helper[hidden] { display: none; }
 /* ══ Inbox triage and reading, kept outside the generated bridge above ══════
    The bridge is a byte-for-byte copy of the Imladris source section
    (AppImladrisFidelityTest), so what the 2026-11-07 critique changed in it is
