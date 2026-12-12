@@ -248,12 +248,16 @@ foreach ($scripts as $script => $names) {
 }
 
 if ($check) {
+    // A Windows checkout holds this script and its outputs with CRLF line
+    // endings, so the check compares their content, not the line endings.
+    $current = static fn (string $path, string $expected): bool => is_file($path)
+        && str_replace("\r\n", "\n", (string) file_get_contents($path)) === str_replace("\r\n", "\n", $expected);
     $stale = [];
-    if (!is_file($target) || file_get_contents($target) !== $php) {
+    if (!$current($target, $php)) {
         $stale[] = 'src/Support/IconSet.php';
     }
     foreach ($scriptSources as $script => $source) {
-        if (file_get_contents($root . '/' . $script) !== $source) {
+        if (!$current($root . '/' . $script, $source)) {
             $stale[] = $script;
         }
     }
