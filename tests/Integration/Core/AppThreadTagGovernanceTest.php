@@ -48,6 +48,17 @@ final class AppThreadTagGovernanceTest extends TestCase
         return $this->post('/t/' . (int) $topic['thread_id'] . '/tags', ['tag_ids' => $ids] + $extra);
     }
 
+    private function tagControl(Response $response, int $id): \DOMElement
+    {
+        $dom = new \DOMDocument();
+        $dom->loadHTML($response->body(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $controls = (new \DOMXPath($dom))->query('//input[@name="tag_ids[]" and @value="' . $id . '"]');
+        self::assertCount(1, $controls);
+        $control = $controls->item(0);
+        self::assertInstanceOf(\DOMElement::class, $control);
+        return $control;
+    }
+
     public function test_authors_and_board_staff_edit_tags_alike_in_legacy_and_enforced_modes(): void
     {
         $cases = $this->tagEditCases($this->admin);
@@ -187,8 +198,12 @@ final class AppThreadTagGovernanceTest extends TestCase
         $this->assertSeeText($rejected, '<details data-topic-tools-section="tags" open>');
         $this->assertDontSeeText($rejected, '<details data-topic-tools-section="watch" open>');
         $this->assertSeeText($rejected, ' data-topic-tools-error');
+        $description = 'thread-tags-hint-' . (int) $topic['thread_id'] . ' err-thread-tags-' . (int) $topic['thread_id'];
         foreach ($ids as $id) {
-            $this->assertSeeText($rejected, 'name="tag_ids[]" value="' . $id . '" checked');
+            $control = $this->tagControl($rejected, $id);
+            self::assertTrue($control->hasAttribute('checked'));
+            self::assertSame('true', $control->getAttribute('aria-invalid'));
+            self::assertSame($description, $control->getAttribute('aria-describedby'));
         }
         $this->assertSeeText($rejected, 'name="return" value="/discussions?tag=governed"');
         self::assertSame([$this->tagId], array_map('intval', array_column($repo->forThread((int) $topic['thread_id']), 'id')));
@@ -208,8 +223,19 @@ final class AppThreadTagGovernanceTest extends TestCase
         $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $author);
         $hardware = (new TagRepository($this->db))->create('hardware', 'Hardware', null, (int) $this->admin['id'], 'primary', 'teal', 1);
         $this->actingAs($author);
-        $body = $this->get($this->topicUrl($topic))->body();
-        self::assertStringContainsString('<label class="checkline" data-tag-kind="primary" data-tag-tone="teal"><input type="checkbox" name="tag_ids[]" value="' . $hardware . '"><span class="primary-tag-dot" aria-hidden="true"></span>Hardware</label>', $body);
+        $response = $this->get($this->topicUrl($topic));
+        $body = $response->body();
+        $control = $this->tagControl($response, $hardware);
+        self::assertSame('thread-tags-hint-' . (int) $topic['thread_id'], $control->getAttribute('aria-describedby'));
+        self::assertFalse($control->hasAttribute('checked'));
+        $label = $control->parentNode;
+        self::assertInstanceOf(\DOMElement::class, $label);
+        self::assertSame('label', $label->tagName);
+        self::assertSame('checkline', $label->getAttribute('class'));
+        self::assertSame('primary', $label->getAttribute('data-tag-kind'));
+        self::assertSame('teal', $label->getAttribute('data-tag-tone'));
+        self::assertSame('Hardware', trim($label->textContent));
+        self::assertSame(1, (new \DOMXPath($label->ownerDocument))->query('.//span[@class="primary-tag-dot" and @aria-hidden="true"]', $label)->length);
         self::assertLessThan(
             strpos($body, 'name="tag_ids[]" value="' . $this->tagId . '"'),
             strpos($body, 'name="tag_ids[]" value="' . $hardware . '"'),
