@@ -220,6 +220,18 @@ final class IconsTest extends TestCase
         }
     }
 
+    public function test_new_topic_controls_draw_comment_add(): void
+    {
+        // ADR 0060 §3: Comment Add starts a topic. Add stays for the New menu,
+        // which also starts messages.
+        $control = (string) file_get_contents(self::ROOT . '/templates/partials/create_control.php');
+        self::assertSame(1, preg_match('~<a class="create-trigger"[^\n]*aria-label="New topic"[^\n]*~', $control, $single));
+        self::assertStringContainsString("['name' => 'new-topic']", $single[0]);
+        self::assertStringNotContainsString("['name' => 'plus']", $single[0]);
+        self::assertSame(1, preg_match('~aria-label="New topic or message">\s*<\?= \$this->partial\(\'partials/icon\', \[\'name\' => \'([a-z0-9-]+)\'~', $control, $menu));
+        self::assertSame('plus', $menu[1]);
+    }
+
     public function test_unknown_and_retired_names_draw_nothing(): void
     {
         self::assertNull(Icons::glyph('no-such-icon'));
