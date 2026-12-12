@@ -64,14 +64,19 @@ final class AppSavedFeedTagSettingsTest extends TestCase
         $a = $this->tag('alpha', 'Alpha');
         $b = $this->tag('beta', 'Beta');
         $board = (int) $this->makeBoard($this->makeCategory())['id'];
+        // MySQL normalizes JSON object keys and whitespace on storage. Lists
+        // must still retain their order and stay distinct from JSON objects.
         $boardOnly = '{"board_ids":[' . $board . '],"sort":"latest"}';
         $id = $this->create(['name' => 'Field notes', 'board_id' => (string) $board, 'tag_filter_present' => '1']);
         $edit = self::CREATE . '/' . $id;
-        self::assertSame($boardOnly, $this->row($id)['filter_json']);
+        self::assertJsonStringEqualsJsonString($boardOnly, $this->row($id)['filter_json']);
 
         $this->assertRedirect($this->post($edit, ['tag_ids' => [(string) $b, (string) $a]]));
         $filter = $this->row($id)['filter_json'];
-        self::assertSame(['board_ids' => [$board], 'sort' => 'latest', 'tag_ids' => [$a, $b]], json_decode($filter, true));
+        self::assertJsonStringEqualsJsonString(
+            json_encode(['board_ids' => [$board], 'sort' => 'latest', 'tag_ids' => [$a, $b]], JSON_THROW_ON_ERROR),
+            $filter,
+        );
         $this->assertRedirect($this->post($edit, ['name' => 'Renamed', 'board_id' => $board, 'digest_enabled' => '1']));
         self::assertSame($filter, $this->row($id)['filter_json']);
         $settings = $this->get('/settings/boards');
@@ -79,9 +84,9 @@ final class AppSavedFeedTagSettingsTest extends TestCase
         self::assertSame([$a, $b], $this->checkedTags($settings, $edit));
 
         $this->assertRedirect($this->post($edit, ['tag_filter_present' => '1']));
-        self::assertSame($boardOnly, $this->row($id)['filter_json']);
+        self::assertJsonStringEqualsJsonString($boardOnly, $this->row($id)['filter_json']);
         $all = $this->create(['name' => 'All boards']);
-        self::assertSame('{"board_ids":[],"sort":"latest"}', $this->row($all)['filter_json']);
+        self::assertJsonStringEqualsJsonString('{"board_ids":[],"sort":"latest"}', $this->row($all)['filter_json']);
     }
 
     public function test_empty_public_catalogue_only_renders_a_picker_to_repair_an_existing_tag_filter(): void
@@ -211,7 +216,7 @@ final class AppSavedFeedTagSettingsTest extends TestCase
         $this->assertStatus(422, $this->post(self::CREATE, ['name' => 'Injected', 'tag_ids' => [$stored]]));
 
         $legacy = $this->create(['name' => 'Legacy', 'board_ids' => [$board, $board]]);
-        self::assertSame('{"board_ids":[' . $board . '],"sort":"latest"}', $this->row($legacy)['filter_json']);
+        self::assertJsonStringEqualsJsonString('{"board_ids":[' . $board . '],"sort":"latest"}', $this->row($legacy)['filter_json']);
         $invalid = '{"board_ids":{},"sort":"latest"}';
         $this->db->run('UPDATE saved_feed_filters SET filter_json = ? WHERE id = ?', [$invalid, $legacy]);
         $repair = self::CREATE . '/' . $legacy;
@@ -219,17 +224,20 @@ final class AppSavedFeedTagSettingsTest extends TestCase
         self::assertSame(1, $xp->query('//form[@action="' . $repair . '"]//option[@selected and @disabled and text()="Unavailable filter"]')->length);
         self::assertSame(0, $xp->query('//form[@action="' . $repair . '"]//input[@name="board_filter_present"]')->length);
         $this->assertRedirect($this->post($repair, ['name' => 'Retitled legacy']));
-        self::assertSame($invalid, $this->row($legacy)['filter_json']);
+        self::assertJsonStringEqualsJsonString($invalid, $this->row($legacy)['filter_json']);
         $this->assertRedirect($this->post($repair, ['board_id' => $board]));
-        self::assertSame('{"board_ids":[' . $board . '],"sort":"latest"}', $this->row($legacy)['filter_json']);
+        self::assertJsonStringEqualsJsonString('{"board_ids":[' . $board . '],"sort":"latest"}', $this->row($legacy)['filter_json']);
 
         (new SettingRepository($this->db))->set('features', ['tags' => true]);
         $this->db->run('UPDATE saved_feed_filters SET filter_json = ? WHERE id = ?', [$invalid, $legacy]);
         $this->assertRedirect($this->post($repair, ['name' => 'Still unavailable', 'tag_filter_present' => '1']));
-        self::assertSame($invalid, $this->row($legacy)['filter_json']);
+        self::assertJsonStringEqualsJsonString($invalid, $this->row($legacy)['filter_json']);
         $this->assertStatus(422, $this->post($repair, ['tag_ids' => [$stored]]));
         $this->assertRedirect($this->post($repair, ['board_id' => '', 'tag_ids' => [$stored]]));
-        self::assertSame(['board_ids' => [], 'sort' => 'latest', 'tag_ids' => [$stored]], json_decode($this->row($legacy)['filter_json'], true));
+        self::assertJsonStringEqualsJsonString(
+            json_encode(['board_ids' => [], 'sort' => 'latest', 'tag_ids' => [$stored]], JSON_THROW_ON_ERROR),
+            $this->row($legacy)['filter_json'],
+        );
     }
 
     public function test_tag_filters_accept_mixed_or_all_boards_and_reject_changes_to_only_boards_with_tags_disabled(): void
