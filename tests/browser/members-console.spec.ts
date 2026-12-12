@@ -251,16 +251,18 @@ test('the record keeps suspend and ban behind a disclosure that announces itself
   await expect(card.getByRole('heading', { level: 3, name: 'Account restrictions' })).toBeVisible();
 
   // Closed by default for an active member, with the Members console's own
-  // disclosure glyph saying there is more behind it. The glyph carries empty
-  // alt text: the disclosure already announces its state, so "+" never joins
-  // the accessible name.
+  // disclosure glyph saying there is more behind it. The glyph is Add and
+  // Subtract from the icon set, both aria-hidden: the disclosure already
+  // announces its state, so neither joins the accessible name.
   const restrict = card.locator('details.member-record-restrict');
   const summary = restrict.locator('summary');
-  const glyph = () => summary.evaluate((element) => getComputedStyle(element, '::after').content);
+  const add = summary.locator('svg.icon-plus');
+  const subtract = summary.locator('svg.icon-minus');
   await expect(restrict).not.toHaveAttribute('open', '');
   await expect(summary).toHaveText('Suspend or ban');
   await expect(summary).toHaveAccessibleName('Suspend or ban');
-  expect(await glyph()).toBe('"+" / ""');
+  await expect(add).toBeVisible();
+  await expect(subtract).toBeHidden();
   await expect(card.locator('input[name="confirm_username"]')).toBeHidden();
   if (info.project.name === 'mobile') {
     expect(await summary.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
@@ -272,7 +274,8 @@ test('the record keeps suspend and ban behind a disclosure that announces itself
   await summary.focus();
   await page.keyboard.press('Enter');
   await expect(restrict).toHaveAttribute('open', '');
-  expect(await glyph()).toBe('"-" / ""');
+  await expect(add).toBeHidden();
+  await expect(subtract).toBeVisible();
   await expect(card.locator('input[name="confirm_username"]')).toBeVisible();
   await exerciseThemeRegisters(page, info, 'members-record-restrict-open');
 

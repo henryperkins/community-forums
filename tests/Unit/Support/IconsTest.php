@@ -264,6 +264,22 @@ final class IconsTest extends TestCase
             }
         }
         self::assertSame([], $scripts, 'A script types a cross; draw Dismiss with actionIcon().');
+
+        // Nor does a stylesheet generate one: no plus, minus, cross or
+        // disclosure triangle as an element's content.
+        $generated = [];
+        $styles = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/resources/forum', \FilesystemIterator::SKIP_DOTS));
+        foreach ($styles as $file) {
+            if (!$file instanceof \SplFileInfo || $file->getExtension() !== 'css') {
+                continue;
+            }
+            $css = (string) preg_replace('~/\*.*?\*/~s', '', (string) file_get_contents($file->getPathname()));
+            if (preg_match_all('~content:\s*(["\'])\s*([+\-−×✕✖▸▾▴▹▿])\s*\1~u', $css, $glyphs) > 0) {
+                $generated[] = $file->getFilename() . ' generates ' . implode(' ', array_unique($glyphs[2]));
+            }
+        }
+        sort($generated);
+        self::assertSame([], $generated);
     }
 
     public function test_unknown_and_retired_names_draw_nothing(): void

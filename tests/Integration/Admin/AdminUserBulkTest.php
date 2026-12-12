@@ -388,7 +388,12 @@ final class AdminUserBulkTest extends TestCase
             '/<div class="filter-grid member-directory-filter-grid member-directory-common-filter-grid">[\s\S]*?name="q"[\s\S]*?name="role"[\s\S]*?name="status"[\s\S]*?<\/div>\s*<details class="member-directory-advanced-filters">/',
             $body,
         );
-        self::assertStringContainsString('<summary>More filters</summary>', $body);
+        // The disclosure's glyph is Add and Subtract from the icon set; CSS
+        // shows one by [open] (ADR 0024's anatomy, ADR 0060's artwork).
+        self::assertMatchesRegularExpression(
+            '~<summary>More filters\s*<svg class="icon icon-plus"[^>]*aria-hidden="true">.*?</svg>\s*<svg class="icon icon-minus"[^>]*aria-hidden="true">.*?</svg>\s*</summary>~s',
+            $body,
+        );
         self::assertStringNotContainsString('<details class="member-directory-advanced-filters" open>', $body);
         self::assertStringContainsString('class="member-directory-table-shell" data-overflow-cue', $body);
         self::assertStringContainsString('role="region" aria-label="User directory" data-overflow-region', $body);

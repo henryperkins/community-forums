@@ -316,7 +316,7 @@ final class AppAdminUserRecordTest extends TestCase
         // The explanation is the whole card, never hidden behind a disclosure
         // whose summary would promise controls that are not there.
         self::assertStringNotContainsString('class="member-record-restrict"', $body);
-        self::assertStringNotContainsString('<summary>Suspend or ban</summary>', $body);
+        self::assertStringNotContainsString('<summary>Suspend or ban', $body);
     }
 
     public function test_peer_admin_record_explains_restrictions_without_a_disclosure(): void
@@ -347,7 +347,7 @@ final class AppAdminUserRecordTest extends TestCase
         // A real heading as the card's first child (not inside <summary>), then a
         // closed disclosure that holds both forms and nothing else.
         self::assertMatchesRegularExpression(
-            '~<section class="card member-record-card member-record-restrictions">\s*<h3>Account restrictions</h3>\s*<details class="member-record-restrict">\s*<summary>Suspend or ban</summary>\s*<div class="member-record-restriction-grid">.*?action="/admin/users/' . $sid . '/suspend".*?action="/admin/users/' . $sid . '/ban".*?</details>\s*</section>~s',
+            '~<section class="card member-record-card member-record-restrictions">\s*<h3>Account restrictions</h3>\s*<details class="member-record-restrict">\s*<summary>Suspend or ban\s*<svg class="icon icon-plus"[^>]*aria-hidden="true">.*?</svg>\s*<svg class="icon icon-minus"[^>]*aria-hidden="true">.*?</svg>\s*</summary>\s*<div class="member-record-restriction-grid">.*?action="/admin/users/' . $sid . '/suspend".*?action="/admin/users/' . $sid . '/ban".*?</details>\s*</section>~s',
             $body,
         );
         self::assertStringNotContainsString('class="member-record-restriction-banner"', $body);
