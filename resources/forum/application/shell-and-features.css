@@ -1830,7 +1830,7 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     color: var(--text-body); cursor: pointer;
 }
 .nav-toggle-ic { width: 22px; height: 22px; }
-.nav-toggle[hidden], .nav-close { display: none; }
+.nav-toggle[hidden], .nav-close, .nav-drawer-heading { display: none; }
 body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error pages → no dead control */
 
 /* Floating "new topic" affordance (mobile, board context). */
@@ -1851,19 +1851,24 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
        arrives and after: Topic tools' grammar, a 44px cross at the top corner
        that takes focus when the drawer opens. Escape and the scrim still close
        it too. */
+    .nav-drawer-heading {
+        display: flex; flex: none; align-items: center; justify-content: space-between;
+        gap: var(--space-2); margin: -14px -6px 0 0;
+        overflow-wrap: anywhere; font-weight: var(--weight-semibold);
+    }
     .nav-close {
-        display: inline-flex; align-self: flex-end; align-items: center; justify-content: center;
-        flex: none; width: 44px; height: 44px; margin: -14px -6px 0 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        flex: none; width: 44px; height: 44px;
         border-radius: var(--radius-pill); color: var(--text-faint);
     }
     .nav-close .icon { width: 20px; height: 20px; }
     .nav-close:hover, .nav-close:focus-visible { background: var(--surface-page); color: var(--text-strong); }
     .nav-close:focus-visible { border-radius: var(--radius-pill); }
 
-    /* The layer's .board-rail is a column in a
-       fixed-height flex shell; on a phone it becomes this fixed drawer, which
-       undoes the sticky desktop geometry the "Member chrome" block gives it. */
-    :root .app-shell { display: block; height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h)); }
+    /* The drawer leaves the grid. Let document-scrolling pages grow past
+       the viewport so the sticky header's containing block spans the page.
+       Pane routes own their height in the shared shell rules below. */
+    :root .app-shell { display: block; }
     .app-shell > .board-rail {
         position: fixed; top: var(--topbar-h); bottom: 0; left: 0;
         display: flex; width: 240px; max-width: 70vw; max-height: none; z-index: var(--z-drawer);
@@ -1883,6 +1888,8 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
 }
 @media (max-width: 860px) {
     .fab { display: inline-flex; }
+    /* The directory also scrolls with the document on phones. */
+    :root body[data-route="boards"] .app-shell { height: auto; min-height: calc(100dvh - var(--topbar-h)); }
 
     /* The inbox's own phone rules now collapse at 1279px, not 860 — where the
        reading pane actually runs out of room — and live with the rest of the
@@ -1997,9 +2004,6 @@ body[data-route="thread"] .thread-conversation {
    the preview has no inner scroller, and that clip hid every later reply and
    the reply box while the wheel scrolled the shell off the page instead. */
 @media (max-width: 860px) {
-    /* Let the shell grow with a document-scrolling topic so the sticky header
-       remains inside its containing block all the way through the stream. */
-    body[data-route="thread"] .app-shell { height: auto; }
     body[data-route="thread"] .main { padding-bottom: 16px; }
     body[data-route="thread"] .thread-conversation {
         min-height: calc(100vh - var(--topbar-h) - 32px);
@@ -17326,28 +17330,24 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
 
 /* The bar spans the viewport, as the design's does; its contents sit inside the
    --maxw column the shell below is centred on. The design's 22px gutter is the
-   floor, and its own 1080px step (16px) is kept. */
+   floor before the compact desktop step. */
 .forum-bar { padding-inline: max(22px, calc((100% - var(--maxw)) / 2)); }
 /* The layer stacks the bar at 20, which the design's own shell never contests;
    ours carries page controls at 30 (the post toolbar, the phone directory bar),
    and they painted over the bar and over its account menu, taking the taps
    aimed at Log out. The bar sits above all page content (--z-chrome). */
 .forum-bar { z-index: var(--z-chrome); }
-/* The operator's name and logo get a width budget. The design's lockup is
-   `flex: none` because it draws a fixed short name; production's is whatever
-   the operator chose (up to 80 characters, or an uploaded logo of any
-   proportion), and unbounded it pushed the account menu off-screen from 901 to
-   1280px. The lockup now takes only the room the routes, search and account
-   controls leave (no basis, growing to its own width and no further), so it
-   yields first: the mark keeps its size, the wordmark ends in an ellipsis, and
-   the logo scales down inside its 28px band. With no basis it also never breaks
-   the phone bar's wrapping first row. The accessible name stays the full name. */
-.forum-bar-brand { flex: 1 1 0; min-width: 24px; max-width: max-content; }
-/* The lockup's wrapper is the phone row's size container (below); here it
-   stands aside, and the link is the bar's own flex item. */
-.forum-bar-lockup { display: contents; }
-@container forum-lockup (width < calc(44px + 3.75rem)) {
+/* Share available space with search. Only the visible identity is linked.
+   Use the slot width so a long account name or uploaded logo cannot push
+   controls off screen. The link always names the whole community. */
+.forum-bar-lockup { display: flex; flex: 1 1 0; align-items: center; min-width: 44px; container: forum-lockup / inline-size; }
+.forum-bar-brand { flex: 0 1 auto; min-width: 44px; max-width: 100%; gap: var(--space-1); min-height: 44px; }
+@container forum-lockup (3.5rem <= width < calc(7rem + 32px)) {
+    .forum-bar-mark { display: none; }
+}
+@container forum-lockup (width < 3.5rem) {
     .forum-bar-lockup .forum-bar-wordmark { display: none; }
+    .forum-bar-brand { justify-content: center; }
 }
 /* The layer drops the name at 900px to keep its fixed-width bar on one row.
    This lockup already yields, so the name stays and shortens instead: a guest
@@ -17357,8 +17357,9 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
    and account controls leave: the search grows to its 300px, the lockup to its
    name. With the search holding 300px first, the default name was clipped at
    1180px while the search kept its full width. */
-@media (min-width: 1081px) {
+@media (min-width: 1180px) {
     .forum-bar-searchwrap { flex: 1 1 0; max-width: 300px; }
+    .forum-bar-kbd { flex: none; white-space: nowrap; }
 }
 /* The operator's uploaded logo replaces the lockup (Administration → Branding). */
 .brand-logo { display: block; flex: 0 1 auto; min-width: 0; height: 28px; width: auto; object-fit: contain; object-position: left center; }
@@ -17385,8 +17386,8 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
 .forum-bar-user > .icon { width: 14px; height: 14px; flex: 0 0 auto; color: var(--text-faint); }
 /* Let the native disclosure shrink with ForumNav's account name, while its
    absolutely positioned menu and the summary's focus ring remain unclipped. */
-.identity-menu { position: relative; min-width: 0; }
-.identity-menu > summary { list-style: none; cursor: pointer; }
+.identity-menu { position: relative; min-width: 44px; }
+.identity-menu > summary { list-style: none; cursor: pointer; min-width: 44px; min-height: 44px; justify-content: center; }
 .identity-menu > summary::-webkit-details-marker { display: none; }
 /* The summary owns this single action. A pointer starting inside its nested
    avatar can strand WebKit's subsequent Tab navigation on the summary. */
@@ -17542,9 +17543,11 @@ a.presence-person:hover { text-decoration: none; }
     body.is-rail-closed .app-shell { grid-template-columns: minmax(0, 1fr); }
     body.is-rail-closed .board-rail { display: none; }
 }
-@media (max-width: 1080px) {
-    .forum-bar { padding-inline: 16px; }
+@media (max-width: 1279px) {
     .forum-bar-user > .icon { display: none; }
+}
+@media (max-width: 1179px) {
+    .forum-bar { padding-inline: 16px; }
     /* Leave room for primary routes and unread counts on narrow desktops. */
     .forum-bar-search-label, .forum-bar-kbd { display: none; }
     .forum-bar-searchwrap { flex: 0 0 44px; min-width: 44px; }
@@ -17559,8 +17562,7 @@ a.presence-person:hover { text-decoration: none; }
        targets. Spacing uses the bar's available width, including the space a
        classic scrollbar takes. The outer gutter eases to 4px, the gaps to 4px,
        and the counted bell's inner padding yields before any target does.
-       The lockup is the one control that can yield past 44px, never past its
-       mark. The inline-size container measures this row for its descendants;
+       The inline-size container measures this row for its descendants;
        the bar's own gap uses its percentage width rather than viewport units. */
     .forum-bar {
         container: forum-bar / inline-size;
@@ -17576,22 +17578,11 @@ a.presence-person:hover { text-decoration: none; }
     /* The drawer replaces the persisted toggle on a phone, and the divider that
        sets the toggles apart from the actions goes with it. */
     .forum-bar-panel-form, .forum-bar-divider { display: none; }
-    /* The lockup keeps the community's name wherever a readable part of it
-       fits. Its wrapper takes the row's spare room (so the search joins the
-       actions on the right) and is a size container: the link inside draws the
-       mark and as much of the name as fits, ending in an ellipsis, and below
-       about five letters (3em of the name's own size) the name goes and the
-       mark stands alone. The spare room is never part of the link, so neither
-       a tap nor the focus ring finds a blank stretch. The mark's margin is its
-       44px target. */
-    .forum-bar-lockup { display: flex; flex: 1 1 0; align-items: center; min-width: 34px; container: forum-lockup / inline-size; }
-    .forum-bar-brand { flex: 0 1 auto; min-width: 0; max-width: 100%; gap: 0; min-height: 44px; }
-    .forum-bar-mark { margin: 10px; }
     .brand-logo { margin-block: 8px; }
     /* A guest's pair keeps the 44px floor; Log in keeps its fill. */
     .forum-bar-signup, .forum-bar-signin { display: inline-flex; align-items: center; min-height: 44px; }
-    .forum-bar-signup { padding-inline: 6px; }
-    .forum-bar-signin { padding-block: 0; padding-inline: 12px; }
+    .forum-bar-signup { padding-inline: var(--space-1); }
+    .forum-bar-signin { padding-block: 0; padding-inline: var(--space-2); }
 }
 /* At the drawer breakpoint, keep complete primary route labels on a second
    row instead of squeezing them behind the persistent controls (ADR 0042).

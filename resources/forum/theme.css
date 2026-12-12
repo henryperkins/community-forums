@@ -112,20 +112,29 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .forum-bar-surface { min-height: 44px; padding: .625rem .75rem; font-size: 1rem; font-weight: 500; letter-spacing: normal; }
 .forum-bar-surface.is-active { color: var(--accent); background: transparent; font-weight: 600; }
 .forum-bar-surface.is-active::after { background: var(--accent); height: 3px; }
-/* A member's four routes with 99+ counts, beside search, create, the rail
-   toggle, a 99+ bell and the account menu, need about 26px more than an 861px
-   bar has, and about 54px more with Large text. Up to 1023px those routes drop
-   to the text floor with narrower padding, never below it (ADR 0069). */
+/* Spend optional spacing before sacrificing a name or a control. */
+@media (min-width: 861px) and (max-width: 1359px) {
+    .forum-bar, .forum-bar-right { column-gap: var(--space-2); }
+}
 @media (min-width: 861px) and (max-width: 1023px) {
-    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-bar-surface { font-size: var(--text-floor); padding-inline: .5rem; }
-    /* Large text also needs the bar's gaps, which stay at least 8px apart. */
-    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) :is(.forum-bar, .forum-bar-right) { column-gap: .5rem; }
+    .forum-bar { padding-inline: var(--space-3); }
+    .forum-bar-wordmark { font-size: 1rem; }
+    .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface { font-size: var(--text-floor); padding-inline: 6px; }
 }
 .forum-bar-search { min-height: 44px; height: auto; border: 1px solid var(--field-rule); border-radius: var(--radius-md); font-size: .9375rem; background: var(--surface-raised); }
 .forum-bar-kbd { font-size: .875rem; }
 .forum-bar-signin, .forum-bar-signup, .forum-bar-user { min-height: 44px; font-size: .9375rem; letter-spacing: normal; }
 .forum-bar-railtoggle, .forum-bar-bell, .forum-bar [data-bell] { min-width: 44px; min-height: 44px; }
 .forum-bar-count, .bell-count, .notification-count { font-size: .875rem; line-height: 1.5; }
+/* A poll or a read action can change any count while someone is pointing
+   at a neighboring control. Keep slots for 99+ even when no badge exists. */
+.forum-bar [data-bell] { min-width: calc(26px + 2.5rem); padding-inline: 0; }
+.forum-bar .bell-count { height: auto; min-height: 16px; line-height: 1.15; }
+.forum-bar-surface[data-count-name] {
+    display: inline-grid;
+    grid-template-columns: max-content 2.5rem;
+    justify-items: center;
+}
 .board-rail { background: var(--rail-ground, var(--surface-soft)); padding-inline: .75rem; border-inline-end: 1px solid var(--border-hair); }
 .board-rail-cat { padding-block: 1.25rem .375rem; font-size: .875rem; color: var(--text-body); }
 .board-rail-item, .board-rail-route { min-height: 44px; padding: .625rem .75rem; color: var(--text-body); font-size: 1rem; line-height: 1.4; letter-spacing: normal; border-radius: var(--radius-md); }
@@ -233,6 +242,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .board-index[data-directory-pane="boards"] { width: 100%; max-width: none; padding: 1.5rem 2rem 3rem; }
 .forum-directory { max-inline-size: 1120px; margin-inline: auto; }
 .forum-directory__hero h1 { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
+.directory-heading { min-inline-size: 0; overflow-wrap: anywhere; }
+.directory-heading .forum-directory__tagline { margin: 0 0 var(--space-1); color: var(--text-muted); font-size: var(--text-floor); }
 .forum-directory__hero > p:not(.forum-directory__stats) { max-inline-size: 70ch; font-size: 1.0625rem; line-height: 1.6; }
 .forum-directory__stats, .forum-directory__board-facts { font-family: var(--font-label); font-size: .875rem; color: var(--text-muted); }
 .forum-directory .directory-viewbar { padding-block: .75rem; border-block: 0; gap: .75rem; }
@@ -415,22 +426,66 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 
 @media (max-width: 860px) {
     :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-h: 116px; --member-bar-min-h: 116px; }
-    .forum-bar { min-height: var(--member-bar-min-h, 72px); padding-inline: .75rem; }
-    /* Leave room for both guest actions beside the drawer and search. */
-    .forum-bar:has(.forum-bar-signup) { column-gap: revert-layer; }
+    .forum-bar { min-height: var(--member-bar-min-h, 72px); padding-inline: revert-layer; column-gap: revert-layer; }
     .forum-bar-wordmark { font-size: 1rem; }
-    /* Four routes (Discussions, Boards, Inbox and Messages with their counts)
-       share the route row. In the forum-bar container, labels, padding and
-       gaps sit at the text floor, 6px and 4px up to a 366px row (a 390px
-       phone), then grow together to 15px, 10px and 8px by a 440px row. The
-       ramp adds less than a pixel of routes per pixel of row, so routes that
-       fit keep fitting as the phone widens. Narrower rows and Large text wrap;
-       labels are never shrunk below the floor or abbreviated (ADR 0069). */
+    /* The links reserve their own count space, including when Inbox has no
+       count node or Messages hides its zero. A poll never chooses the layout. */
     .forum-bar-surface {
+        padding-block: 0;
         font-size: clamp(var(--text-floor), calc(var(--text-floor) + (100cqw - 366px) / 74), .9375rem);
         padding-inline: clamp(6px, calc(6px + (100cqw - 366px) / 18.5), .625rem);
     }
     .forum-bar-surfaces { column-gap: clamp(4px, calc(4px + (100cqw - 366px) / 18.5), var(--bar-gap, 8px)); }
+    .forum-bar-surface[data-count-name] { grid-template-columns: max-content 2.75rem; }
+    /* Stack the numbers within the same targets on compact phones. A
+       reserved track keeps the label baselines level even at zero. */
+    @container forum-bar (width < 27.5rem) {
+        .forum-bar-surfaces:has([data-count-name]) { justify-content: space-evenly; }
+        .forum-bar-surfaces:has([data-count-name]) .forum-bar-surface {
+            display: inline-grid;
+            grid-template-columns: minmax(2.75rem, max-content);
+            grid-template-rows: 1.25em 1.25em;
+            align-content: center;
+            justify-items: center;
+            gap: 0;
+            line-height: 1.2;
+            padding-inline: var(--space-1);
+        }
+        .forum-bar-surface.is-active::after { bottom: 0; }
+        .forum-bar .forum-bar-count { line-height: 1.15; }
+    }
+    /* When even the labels need two lines, keep the four in source order
+       with a pair on each line and put the numbers back beside them. */
+    @container forum-bar (width < 17.75rem) {
+        .forum-bar-surfaces:has(> :nth-child(4)) {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, max-content));
+            justify-content: center;
+        }
+        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface {
+            grid-template-rows: auto;
+            justify-content: center;
+        }
+        .forum-bar-surfaces:has(> :nth-child(4)) [data-count-name] {
+            grid-template-columns: max-content 2.75rem;
+            column-gap: var(--space-1);
+        }
+    }
+    /* At double text size the pairs still fit if their counts move below.
+       Let exceptional system font metrics wrap within the target. */
+    @container forum-bar (width < 14rem) {
+        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface {
+            grid-template-columns: minmax(0, 1fr);
+            white-space: normal;
+            overflow-wrap: anywhere;
+            text-align: center;
+            padding-inline: 0;
+        }
+        .forum-bar-surfaces:has(> :nth-child(4)) [data-count-name] {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto 1.25em;
+        }
+    }
     .board-index[data-directory-pane="boards"] { padding: 1.25rem 1rem 2rem; }
     .forum-directory__hero h1 { font-size: var(--text-display-md); }
     .forum-directory__hero > p:not(.forum-directory__stats) { font-size: 1rem; }
@@ -441,17 +496,9 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     .forum-subheader { padding-inline: 1rem; }
     .auth-card { padding: 1.25rem; }
 }
-/* Without JavaScript nothing measures the bar, so --topbar-h must also cover a
-   route row that wraps to a second line. Measured with both counts at 99+
-   (docs/evidence/subject-discovery-release-a/header-widths.json): four
-   routes wrap below about a 396px phone, at up to 163px, and with Large text
-   (whose labels grow to 16.875px) below about 520px, at up to 174px. The
-   three-route Messages bar wraps with Large text only on the narrowest
-   phones, at 166px. Those widths were measured with Windows fonts; phones use
-   their own system font, so each rule reaches about 40px further. Over-
-   estimating only leaves room under the bar; under-estimating would put sticky
-   offsets and fragment targets beneath it. app.js replaces this with the
-   measured height. */
+/* Retain the conservative Release A allowances for system font differences
+   before enhancement and with scripts off (ADR 0071). The container queries
+   above choose the actual arrangement. app.js measures the resulting bar. */
 /* A wrapped bar also pushes the subheader's menus down the page, and nothing
    measures them without JavaScript either, so their panels give back the
    height the bar gained (application layer: min(60vh, 420px)). */
@@ -475,6 +522,9 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
        The reply or guest dock joins the end of the topic instead of covering
        up to half the screen and the posts that keyboard focus moves to. */
     .forum-bar { position: relative; }
+    .board-view .board-identity-sticky { display: none; }
+    .board-view .board-topics-heading { position: static; }
+    html { scroll-padding-block-start: 12px; }
     .thread-dock { position: static; max-block-size: none; }
     /* Nothing is stuck to the topic's viewport now, so reserving the bar's and
        dock's height would leave focus and fragment scrolling no room at all. */
@@ -533,7 +583,13 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 }
 
 .breadcrumb-mobile-back { display: none; }
-.board-view .thread-title { scroll-margin-block-start: calc(var(--topbar-h) + var(--board-condensed-h) + 5rem); }
+/* The root scroll padding already clears the global header. Leave room
+   for the board's own two headings when returning to a row or tabbing. */
+@media (min-height: 481px) {
+    .board-view :is(.thread-title, .unread-toggle) {
+        scroll-margin-block-start: calc(var(--board-condensed-h) + var(--board-topics-h, 6.5rem));
+    }
+}
 @media (max-width: 760px) {
     body[data-route="thread"] .breadcrumb :is(.breadcrumb-back, .breadcrumb-sep) { display: none; }
     body[data-route="thread"] .breadcrumb-board { display: inline-flex; align-items: center; min-block-size: 44px; flex-wrap: wrap; }

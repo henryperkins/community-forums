@@ -8,6 +8,7 @@ Plans in this index are frozen design/implementation records, not a live task bo
 
 | Date | Document | Title | Spec merged in |
 |---|---|---|:--:|
+| 2026-12-11 | [Forum header](plans/2026-12-11-forum-header.md) | Mobile scrolling, drawer focus, stable unread counts, community identity, desktop account access and the Boards title | [ADR 0071](../adr/0071-responsive-forum-header.md) · [Browser checks](../../tests/browser/forum-header.spec.ts) |
 | 2026-12-10 | [Composer taxonomy Release B](plans/2026-12-10-composer-taxonomy-release-b.md) | Release B implementation: the default topic board, the board hint, the Primary-first tag picker, the placement notice and tag-edit governance | [Releases A & B scope](specs/2026-12-10-subject-discovery-and-composer-taxonomy.md) · [ADR 0070](../adr/0070-composer-taxonomy-and-tag-governance.md) · [Evidence](../evidence/composer-taxonomy-release-b/README.md) |
 | 2026-12-10 | [Subject discovery Release A](plans/2026-12-10-subject-discovery-release-a.md) | Release A implementation: the Discussions route, the unread lens, the reading origin through topic writes, and empty-state recovery | [Releases A & B scope](specs/2026-12-10-subject-discovery-and-composer-taxonomy.md) · [ADR 0069](../adr/0069-subject-discovery-release-a.md) · [Evidence](../evidence/subject-discovery-release-a/README.md) |
 | 2026-12-10 | [Subject discovery and composer taxonomy](specs/2026-12-10-subject-discovery-and-composer-taxonomy.md) | Releases A & B: discovery/unread parity, `?return=` preservation, composer taxonomy, and tag governance | — |

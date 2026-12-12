@@ -263,7 +263,7 @@ test('directory welcome copy and description publish, and clearing restores the 
     await expect(gp.locator('.forum-directory__tagline')).toHaveText('A gathering place for small-boat sailors');
     await expect(gp.locator('.forum-directory__hero > p:not(.forum-directory__tagline, .forum-directory__stats)')).toHaveText([
       'Pick a board to see its topics.',
-      'New here? Say hello in General. Your own cross-board queue is the inbox.',
+      'New here? Say hello in General. Follow your topics in the inbox.',
     ]);
     await expect(gp.locator('meta[name="description"]')).toHaveAttribute('content', 'Trip reports, rigging advice and weather talk from small-boat sailors.');
     await noOverflow(gp);
@@ -278,7 +278,7 @@ test('directory welcome copy and description publish, and clearing restores the 
   try {
     const gp = await cleared.newPage();
     await gp.goto('/');
-    await expect(gp.getByRole('heading', { level: 1, name: 'Every board in the valley' })).toBeVisible();
+    await expect(gp.getByRole('heading', { level: 1, name: 'Community boards' })).toBeVisible();
     await expect(gp.locator('.forum-directory__tagline')).toHaveCount(0);
     await expect(gp.locator('meta[name="description"]')).toHaveAttribute('content', 'RetroBoards — a community forum.');
     await shot(gp, info, 'directory-defaults');
@@ -315,10 +315,18 @@ test('the sign-in identity is keyboard reachable with the stage focus ring', asy
   await expect(page.locator('[name="email"]')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   const brand = page.locator('.auth-brand');
+  // WebKit's default keyboard preference skips ordinary links. Check
+  // eligibility, the keyboard focus ring and Enter activation independently.
+  if (browserName === 'webkit') {
+    await expect(brand).toHaveJSProperty('tabIndex', 0);
+    await brand.focus();
+  }
   await expect(brand).toBeFocused();
   const outline = await brand.evaluate(element => getComputedStyle(element).outlineStyle);
   expect(outline).not.toBe('none');
   await shot(page, info, 'login-logo-keyboard-focus');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new URL('/', baseURL).href);
 });
 
 test('member appearance choices picture the resolved theme', async ({ page, browser }, info) => {

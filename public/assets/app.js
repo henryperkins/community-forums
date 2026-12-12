@@ -11,17 +11,19 @@
     // height for the drawer and pane offsets; CSS owns an independent minimum
     // so a later reduction in text size can shrink the bar again.
     var memberBar = document.querySelector('.forum-bar');
+    var syncBoardObserver;
     if (memberBar) {
         var compactMemberBar = window.matchMedia('(max-width: 860px)');
         var syncMemberBarHeight = function () {
             if (!compactMemberBar.matches) {
                 document.documentElement.style.removeProperty('--topbar-h');
-                return;
+            } else {
+                var height = Math.ceil(memberBar.getBoundingClientRect().height) + 'px';
+                if (document.documentElement.style.getPropertyValue('--topbar-h') !== height) {
+                    document.documentElement.style.setProperty('--topbar-h', height);
+                }
             }
-            var height = Math.ceil(memberBar.getBoundingClientRect().height) + 'px';
-            if (document.documentElement.style.getPropertyValue('--topbar-h') !== height) {
-                document.documentElement.style.setProperty('--topbar-h', height);
-            }
+            if (syncBoardObserver) { syncBoardObserver(); }
         };
         syncMemberBarHeight();
         window.addEventListener('resize', syncMemberBarHeight);
@@ -2683,6 +2685,24 @@
         var navViewport = window.matchMedia('(max-width: 860px)');
         var navMain = document.getElementById('main');
         var navMainWasInert = false;
+        var navOpenWidth, navOpenTop;
+        var restoreNavFocus = function () {
+            // The opener scrolls away in short landscape. Keep the reader
+            // in the visible content instead of focusing a hidden control.
+            var rect = navToggle.getBoundingClientRect();
+            var target = rect.height && rect.top >= 0 && rect.bottom <= window.innerHeight ? navToggle : navMain;
+            if (target) { target.focus({ preventScroll: true }); }
+        };
+        window.addEventListener('resize', function () {
+            // Some mobile browsers reset the document to the top on rotation.
+            // Recover only that reset while the drawer still covers the page.
+            if (!navViewport.matches || !document.body.classList.contains('nav-open') || navOpenWidth === window.innerWidth) { return; }
+            if (navOpenTop > 0 && window.scrollY === 0) {
+                window.scrollTo({ top: navOpenTop, behavior: 'instant' });
+            }
+            navOpenWidth = window.innerWidth;
+            navOpenTop = window.scrollY;
+        });
         var navLastFocused = document.activeElement;
         document.addEventListener('focusin', function (e) {
             if (e.target !== document.body) { navLastFocused = e.target; }
@@ -2704,12 +2724,14 @@
             navToggle.setAttribute('aria-label', open ? 'Close board rail' : 'Open board rail');
             if (navScrim) { navScrim.hidden = !open; }
             if (open && !wasOpen) {
+                navOpenWidth = window.innerWidth;
+                navOpenTop = window.scrollY;
                 var stops = overlayTabStops(sidebar);
                 // Keep a usable native drawer control focused when a delayed
                 // bundle adopts the fragment fallback that is already open.
                 if (stops.indexOf(document.activeElement) === -1) { (stops[0] || sidebar).focus(); }
             } else if (!open && wasOpen && restoreFocus !== false) {
-                navToggle.focus();
+                restoreNavFocus();
             }
         };
         navToggle.addEventListener('click', function () {
@@ -2720,7 +2742,7 @@
                 if (!identityMenu.open && navViewport.matches) {
                     // Release the drawer's Tab trap before the native summary opens.
                     setNav(false, false);
-                    identitySeat.focus();
+                    identitySeat.focus({ preventScroll: true });
                 }
             });
         }
@@ -2742,7 +2764,7 @@
         navToggle.hidden = false;
         setNav(!!nativeNavOpen);
         if (nativeNavOpen) { clearDrawerFragment(sidebar.id); }
-        if (navFallbackFocused && !document.body.classList.contains('nav-open')) { navToggle.focus(); }
+        if (navFallbackFocused && !document.body.classList.contains('nav-open')) { restoreNavFocus(); }
         navViewport.addEventListener('change', function () {
             // Some engines blur a CSS-hidden control before firing this change.
             var focused = document.activeElement === document.body ? navLastFocused : document.activeElement;
@@ -2750,17 +2772,17 @@
             var focusedOnOpener = focused === navToggle;
             setNav(false, false);
             if (navViewport.matches && focusedInRail) {
-                navToggle.focus();
+                restoreNavFocus();
             } else if (!navViewport.matches && (focusedOnOpener
                 || (focusedInRail && getComputedStyle(sidebar).display === 'none')
                 // The drawer's close control has no desktop counterpart.
                 || (focusedInRail && focused.getClientRects().length === 0))) {
                 var stops = overlayTabStops(sidebar);
                 if (getComputedStyle(sidebar).display !== 'none') {
-                    (stops[0] || sidebar).focus();
+                    (stops[0] || sidebar).focus({ preventScroll: true });
                 } else if (navMain) {
                     navMain.setAttribute('tabindex', '-1');
-                    navMain.focus();
+                    navMain.focus({ preventScroll: true });
                 }
             }
         });
@@ -2917,22 +2939,44 @@
     });
 
     // Board identity condenses into a sticky bar once the slab scrolls under the
-    // topbar. One observer on the slab toggles one class; the bar is pure CSS and
-    // its wrapper is zero-height, so nothing here needs to know a bar height.
+    // topbar. The Topics heading can gain a line as its controls wrap.
     var boardView = document.querySelector('.board-view');
     var boardSlab = document.querySelector('[data-board-identity]');
+    var boardTopicsHeading = boardView && boardView.querySelector('.board-topics-heading');
+    if (boardTopicsHeading && window.ResizeObserver) {
+        var syncTopicsHeight = function () {
+            boardView.style.setProperty('--board-topics-h', Math.ceil(boardTopicsHeading.getBoundingClientRect().height) + 'px');
+        };
+        syncTopicsHeight();
+        new ResizeObserver(syncTopicsHeight).observe(boardTopicsHeading);
+    }
     if (boardView && boardSlab && typeof window.IntersectionObserver === 'function') {
         var condensedTrigger = boardView.querySelector('[data-board-new-topic-sticky]');
-        var topbarHeight = (window.getComputedStyle(document.documentElement)
-            .getPropertyValue('--topbar-h') || '').trim() || '62px';
-        new window.IntersectionObserver(function (entries) {
-            var condensed = !entries[entries.length - 1].isIntersecting;
+        var boardObserver, boardOffset;
+        var showCondensedBoard = function (condensed) {
             boardView.classList.toggle('is-condensed', condensed);
             // Keyboard order stays the slab's; the duplicate is pointer-only, and
             // staying [hidden] while the slab is on screen keeps it out of the
             // accessibility tree entirely.
             if (condensedTrigger) { condensedTrigger.hidden = !condensed; }
-        }, { rootMargin: '-' + topbarHeight + ' 0px 0px 0px' }).observe(boardSlab);
+        };
+        // An observer's root margin is immutable. Rebind only when the
+        // sticky inset changes, including orientation and route wrapping.
+        syncBoardObserver = function () {
+            var offset = memberBar && getComputedStyle(memberBar).position === 'sticky'
+                ? getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim() : '';
+            if (offset === boardOffset) { return; }
+            boardOffset = offset;
+            if (boardObserver) { boardObserver.disconnect(); }
+            if (!offset) { showCondensedBoard(false); return; }
+            boardObserver = new window.IntersectionObserver(function (entries, observer) {
+                if (observer === boardObserver && boardOffset) {
+                    showCondensedBoard(!entries[entries.length - 1].isIntersecting);
+                }
+            }, { rootMargin: '-' + offset + ' 0px 0px 0px' });
+            boardObserver.observe(boardSlab);
+        };
+        syncBoardObserver();
     }
 
     // Following a board is a full round-trip; acknowledge the click while it runs.

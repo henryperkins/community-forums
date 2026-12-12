@@ -317,16 +317,19 @@ explicit list rows, filters, timestamps and reply counts. Keep density
 settings, but do not make text illegible to fit more rows.
 
 - **At 860px and below,** the rail becomes the existing accessible drawer, the
-  header can grow to two rows (116px), composer tools and tag links grow to
+  header uses two rows (116px minimum), composer tools and tag links grow to
   44px targets, and operator areas fold into a disclosure headed by the
-  current area. A member's route row (Discussions, Boards, Inbox and Messages
-  with their counts) wraps to another line rather than shrinking labels below
-  `--text-floor` or abbreviating them: below about a 396px phone with default
-  text and a 520px phone with Large text. Without JavaScript `--topbar-h`
-  covers the wrapped bar (ADR 0069).
+  current area. Reserve unread space at zero. Below 27.5rem of usable bar
+  width, stack counts under labels. Below 17.75rem, put four links in two
+  pairs with inline counts. Below 14rem, move the counts under their labels
+  again. Keep complete labels at the text floor or larger. The measured
+  height replaces conservative script-free offsets (ADR 0071).
 - **From 861px to 1023px,** a member's four routes use the text floor with
-  .5rem padding (and .5rem bar gaps with Large text), so the desktop bar keeps
-  one row beside search, create, the bell and the account menu.
+  6px side padding. Expand search at 1180px and the account name at 1280px.
+  Keep the avatar target at least 44px in both directions.
+- **On Boards,** signed-in members see the optional tagline and directory
+  title once in the context row beside phone creation. Guests see the title
+  with the introduction. Keep the active route visible in both cases.
 - **At 900px and below,** Messages becomes a single pane that moves between the
   list and the conversation.
 - **From 768px,** discussion rows align replies and activity in columns beside
@@ -617,8 +620,10 @@ one step away.
 
 ### Icons
 
-The default mark is a conversation bubble; uploaded community logos take
-precedence. Icons are conventional Fluent System Icons (ADR 0060), Regular by
+Uploaded community logos take precedence. The default conversation bubble
+yields to the name when space runs short. Below 3.5rem of brand space use
+the bubble alone. Keep the full home link name and show it in the drawer.
+Icons are conventional Fluent System Icons (ADR 0060), Regular by
 default and Filled for a selected state: one five-point star for starring and
 commends, filled once set; a settings mark for Topic tools; a sparkle only for
 generated Living Brief content; the Comment family for discussion and Chat for

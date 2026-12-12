@@ -7,9 +7,9 @@ import path from 'node:path';
  * The bar's unread marks and its current surface (2026-10-06 critique, owner
  * decision: the Inbox count leads; ADR 0032 follow-up).
  *
- * Gold in the bar means unread. The Inbox count wears the thread row's unread
- * mark, the gold dot with its 2px halo; Messages, the bell and the account
- * menu's Notifications row share one quiet chip in JetBrains Mono with tabular
+ * The Inbox count wears the thread row's accent dot with its 2px halo.
+ * Messages, the bell and the account menu's Notifications row share one
+ * quiet chip in the Forum metadata face with tabular
  * figures. The bell's count sits beside the glyph. The current surface carries
  * a rule that survives forced colours, and the pane toggles read filled when
  * shown and outlined when hidden.
@@ -47,20 +47,6 @@ function unreadInbox() {
   });
 }
 
-/** The Messages count as the poll writes it (app.js updateDmCount). */
-async function showMessagesCount(page: Page, count: number) {
-  await page.evaluate((value) => {
-    document.querySelectorAll<HTMLElement>('[data-dm-unread-count]').forEach((node) => {
-      node.textContent = value > 99 ? '99+' : String(value);
-      node.hidden = value === 0;
-      // The words live on the link (polish, 2026-10-07), as the bell's do.
-      const link = node.closest('[data-count-name]');
-      if (link && value > 0) link.setAttribute('aria-label', `${link.getAttribute('data-count-name')}, ${value} unread conversation${value === 1 ? '' : 's'}`);
-      else if (link) link.removeAttribute('aria-label');
-    });
-  }, count);
-}
-
 /** WCAG contrast of an element's colour property against its composited background. */
 async function contrast(page: Page, selector: string, property: string, pseudo: string | null = null, against: string | null = null) {
   return page.evaluate(([sel, prop, ps, bgSel]) => {
@@ -95,14 +81,11 @@ for (const theme of ['light', 'dark'] as const) {
   test(`the Inbox count leads and the other counts share one quiet chip (${theme === 'light' ? 'day' : 'twilight'})`, async ({ page }, info) => {
     unreadInbox();
     await signInAs(page, 'chrome-reader@retro.test');
+    await page.route('**/notifications/bell?format=json', r => r.fulfill({ json: { unread: 12, dm_unread: 3, items: [] } }));
     await page.goto('/inbox');
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
-    await showMessagesCount(page, 3);
-    await page.evaluate(() => {
-      document.querySelectorAll<HTMLElement>('.forum-bar [data-notification-count], .identity-menu-panel [data-notification-count]').forEach((node) => {
-        node.textContent = '12'; node.hidden = false;
-      });
-    });
+    await expect(page.locator('.forum-bar [data-bell] .bell-count')).toHaveText('12');
+    await expect(page.locator('.forum-bar [data-dm-unread-count]')).toHaveText('3');
     await page.waitForTimeout(450);
 
     // The Inbox: the thread row's dot and halo, no chip, numerals a step heavier.
@@ -115,13 +98,13 @@ for (const theme of ['light', 'dark'] as const) {
         dot: { content: dot.content, width: dot.width, height: dot.height, background: dot.backgroundColor, halo: dot.boxShadow } };
     });
     expect(lead.background).toBe('rgba(0, 0, 0, 0)');
-    expect(lead.font).toContain('JetBrains Mono');
+    expect(lead.font).toContain('system-ui');
     expect(lead.weight).toBe('500');
-    expect(lead.size).toBe('11.2px');
+    expect(lead.size).toBe('14px');
     expect(lead.numerals).toBe('tabular-nums');
     expect(lead.dot.content).toBe('""');
     expect([lead.dot.width, lead.dot.height]).toEqual(['8px', '8px']);
-    expect(lead.dot.background).toBe('rgb(194, 154, 68)');
+    expect(lead.dot.background).toBe(theme === 'light' ? 'rgb(29, 78, 216)' : 'rgb(147, 197, 253)');
     expect(lead.dot.halo).toContain('2px');
     expect(await contrast(page, '.forum-bar .forum-bar-count[data-inbox-unread-count]', 'color')).toBeGreaterThanOrEqual(4.5);
 
@@ -132,7 +115,7 @@ for (const theme of ['light', 'dark'] as const) {
       return [c.fontFamily.split(',')[0], c.fontWeight, c.fontSize, c.fontVariantNumeric, c.backgroundColor, c.color].join(' | ');
     })));
     expect(new Set(styles).size, `one chip: ${styles.join(' / ')}`).toBe(1);
-    expect(styles[0]).toContain('JetBrains Mono');
+    expect(styles[0]).toContain('system-ui');
     expect(styles[0]).toContain('tabular-nums');
     expect(styles[0]).not.toContain('rgb(194, 154, 68) |'); // never the solid gold disc
     for (const selector of chips.slice(0, 2)) {
@@ -148,8 +131,7 @@ for (const theme of ['light', 'dark'] as const) {
     });
     expect(bell.chip.left, 'the count never covers the glyph').toBeGreaterThanOrEqual(bell.glyphRight);
     expect(bell.chip.right).toBeLessThanOrEqual(bell.box.right + 0.5);
-    // 40px on the desktop bar; the phone rows give every control 44px (adapt, 2026-10-07).
-    expect(bell.box.height).toBe(info.project.name === 'mobile' ? 44 : 40);
+    expect(bell.box.height).toBe(44);
 
     // The current surface: a rule in the pill's own ink, on the current pill only.
     const rules = await page.locator('.forum-bar-surface').evaluateAll((pills) => pills.map((pill) => ({
@@ -162,22 +144,42 @@ for (const theme of ['light', 'dark'] as const) {
 
     const project = info.project.name;
     const width = page.viewportSize()!.width;
-    await page.screenshot({ path: shot(`counts-${theme}.png`, project), clip: { x: 0, y: 0, width, height: width <= 860 ? 112 : 64 } });
+    await page.screenshot({ path: shot(`counts-${theme}.png`, project), clip: { x: 0, y: 0, width, height: width <= 860 ? 116 : 72 } });
     await page.locator('.identity-menu > summary').click();
     const panel = (await page.locator('.identity-menu-panel').boundingBox())!;
     await page.screenshot({ path: shot(`menu-${theme}.png`, project), clip: { x: panel.x - 8, y: panel.y - 8, width: panel.width + 16, height: Math.min(panel.height + 16, 200) } });
   });
 }
 
-test('the bell keeps its square target when it has nothing to count', async ({ page }, info) => {
+test('the bell keeps its target when it has nothing to count', async ({ page }, info) => {
   await signInAs(page, 'chrome-reader@retro.test');
   await page.goto('/');
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.forum-bar [data-notification-count]').forEach((n) => { n.hidden = true; }));
   const box = (await page.locator('.forum-bar [data-bell]').boundingBox())!;
-  // 40px on the desktop bar; the phone rows give every control 44px (adapt, 2026-10-07).
-  const floor = info.project.name === 'mobile' ? 44 : 40;
-  expect(box.width).toBe(floor);
-  expect(box.height).toBe(floor);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBe(44);
+  if (info.project.name === 'mobile') {
+    await page.locator('[data-bell] .bell-count').evaluate(el => { el.textContent = '99+'; el.removeAttribute('hidden'); });
+    expect((await page.locator('.forum-bar [data-bell]').boundingBox())!.width).toBe(box.width);
+  }
+});
+
+test('reading the last Inbox preview clears the badge without shifting navigation', async ({ page }) => {
+  unreadInbox();
+  await signInAs(page, 'chrome-reader@retro.test');
+  await page.goto('/inbox?scope=unread');
+  const inbox = page.locator('[data-primary-route=inbox]');
+  await expect(inbox).toHaveAccessibleName('Inbox, 1 unread topic');
+  const positions = () => page.locator('.forum-bar-surface').evaluateAll(links => links.map(link => {
+    const { x, y, width, height } = link.getBoundingClientRect();
+    return { x, y, width, height };
+  }));
+  const initial = await positions();
+  await page.locator('[data-inbox-row] a[data-inbox-preview-url]').first().click();
+  await expect(page.locator('[data-inbox-reading-content]')).toContainText('Chrome regression body.');
+  await expect(inbox).toHaveAccessibleName('Inbox');
+  await expect(inbox.locator('[data-inbox-unread-count]')).toHaveCount(0);
+  if (test.info().project.name === 'mobile') expect(await positions()).toEqual(initial);
 });
 
 test('the current surface stays distinguishable in forced colours', async ({ browser, baseURL }, info) => {
@@ -193,7 +195,7 @@ test('the current surface stays distinguishable in forced colours', async ({ bro
   expect(current.rule, 'the current pill keeps its rule when backgrounds are forced away').toMatch(/^2px solid rgb/);
   expect(current.rule).not.toContain('rgba(0, 0, 0, 0)');
   for (const other of pills.filter((p) => !p.current)) { expect(other.rule).toBeNull(); }
-  await page.screenshot({ path: shot('forced-colours.png', info.project.name), clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: info.project.name === 'mobile' ? 112 : 64 } });
+  await page.screenshot({ path: shot('forced-colours.png', info.project.name), clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: info.project.name === 'mobile' ? 116 : 72 } });
   await context.close();
 });
 

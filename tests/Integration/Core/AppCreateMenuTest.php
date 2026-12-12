@@ -89,8 +89,8 @@ final class AppCreateMenuTest extends TestCase
         $dom = $this->dom($home->body());
         self::assertSame(1, $dom->query('//*[@id="sidebar-nav"]//*[@data-directory-nav]')->length);
         self::assertSame(0, $dom->query('//main//*[@data-directory-nav] | //nav[@aria-label="Board index panes"]')->length);
-        self::assertSame(1, $dom->query('//*[@data-subheader]//*[@data-directory-context and normalize-space(.)="Boards"]')->length);
-        self::assertSame(0, $dom->query('//*[@data-subheader]//h1')->length);
+        self::assertSame(0, $dom->query('//*[@data-directory-context]')->length);
+        self::assertSame(1, $dom->query('//*[@data-subheader]//h1[normalize-space(.)="Community boards"]')->length);
         self::assertSame(1, $dom->query('//main//h1')->length);
 
         foreach (['tags' => 'Tags', 'connections' => 'Connections'] as $pane => $heading) {

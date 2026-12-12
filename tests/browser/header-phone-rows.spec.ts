@@ -8,13 +8,13 @@ import path from 'node:path';
  *
  * At the drawer breakpoint every first-row control is a 44px target with 8px
  * between targets (easing to 4px only on the narrowest phones), the routes'
- * second row keeps the desktop's 13px labels, and the reading and focus order
+ * second row respects the Forum text floor, and the reading and focus order
  * follow the rows. A bar with a single route keeps one row. The community's
  * name shortens instead of vanishing, and drops whole rather than to a stub.
  * The divider stands only beside a pane toggle. The drawer has its own close
  * control. Without JavaScript the phone rail scrolls away instead of covering
  * the page. Touch screens above the breakpoint keep the same 44px floor, and
- * above 1080px the name and the search share the room.
+ * from 1180px the name and the search share the room.
  */
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -107,7 +107,7 @@ async function name(page: Page) {
   });
 }
 
-test('the phone rows give every control a 44px target, 8px apart, and the routes 13px labels', async ({ page }, info) => {
+test('the phone rows give every control a 44px target and preserve readable route labels', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'the two-row phone bar');
   await signInAs(page, 'alice@retro.test');
   await widestCounts(page);
@@ -117,21 +117,21 @@ test('the phone rows give every control a 44px target, 8px apart, and the routes
     await widestInbox(page);
     const m = await bar(page);
     const where = `${width}px`;
-    expect(m.height, `${where}: ADR 0042's two rows`).toBe(108);
-    expect(m.token).toBe('108px');
+    expect(m.height, `${where}: two default-size rows`).toBe(116);
+    expect(parseFloat(m.token)).toBe(Math.ceil(m.height));
+    expect(new Set(m.routes.map(route => route.top)).size).toBe(1);
     expect(m.overflow, `${where}: no sideways scroll, even with "99+" counts`).toBeLessThanOrEqual(0);
     expect(m.row.map((box) => box.name)).toEqual(['opener', 'lockup', 'search', 'bell', 'seat']);
     expect(new Set(m.row.map((box) => Math.round(box.top))).size, `${where}: one first row`).toBe(1);
     for (const box of m.row) {
       expect(box.height, `${where}: ${box.name} height`).toBeGreaterThanOrEqual(44);
-      // The lockup is the one control that yields past 44px, never past its mark.
-      expect(box.width, `${where}: ${box.name} width`).toBeGreaterThanOrEqual(box.name === 'lockup' ? 34 : 44);
+      expect(box.width, `${where}: ${box.name} width`).toBeGreaterThanOrEqual(44);
     }
     expect(Math.min(...m.gaps), `${where}: space between targets`).toBeGreaterThanOrEqual(width >= 340 ? 7.5 : 3.5);
     expect(m.routes).toHaveLength(4);
     for (const route of m.routes) {
       expect(route.top, `${where}: the routes take the second row`).toBeGreaterThanOrEqual(m.row[0].bottom);
-      expect(route.fontSize, `${where}: route labels`).toBeGreaterThanOrEqual(13);
+      expect(route.fontSize, `${where}: route labels`).toBeGreaterThanOrEqual(14);
       expect(route.height).toBeGreaterThanOrEqual(44);
       expect(route.left).toBeGreaterThanOrEqual(0);
       expect(route.right).toBeLessThanOrEqual(m.viewport);
@@ -140,18 +140,17 @@ test('the phone rows give every control a 44px target, 8px apart, and the routes
       for (const theme of ['light', 'dark'] as const) {
         await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
         await page.waitForTimeout(300);
-        await page.screenshot({ path: shot(`rows-390-${theme}.png`, info.project.name), clip: { x: 0, y: 0, width, height: 112 } });
+        await page.screenshot({ path: shot(`rows-390-${theme}.png`, info.project.name), clip: { x: 0, y: 0, width, height: Math.ceil(m.height) } });
       }
     } else {
-      await page.screenshot({ path: shot(`rows-${width}.png`, info.project.name), clip: { x: 0, y: 0, width, height: 112 } });
+      await page.screenshot({ path: shot(`rows-${width}.png`, info.project.name), clip: { x: 0, y: 0, width, height: Math.ceil(m.height) } });
     }
   }
 });
 
 test('the reading and focus order follow the rows', async ({ page }, info) => {
   await signInAs(page, 'alice@retro.test');
-  // The lockup's wrapper is display: contents above the drawer breakpoint, so
-  // it counts as present unless it is display: none.
+  // Keep the lockup in the reading order on both sides of the breakpoint.
   const order = () => page.evaluate(() => Array.from(document.querySelector('.forum-bar')!.children)
     .filter((el) => getComputedStyle(el).display !== 'none')
     .map((el) => el.classList[0]));
@@ -182,7 +181,7 @@ test('the reading and focus order follow the rows', async ({ page }, info) => {
     if (stop) visited.push(stop);
   }
   expect(visited.map((stop) => stop.name)).toEqual([
-    'Open board rail', 'RetroBoards', 'Search the council',
+    'Open board rail', 'RetroBoards', 'Search forums',
     expect.stringMatching(/^Notifications/), 'Account menu for Alice Avery', 'Discussions', 'Boards', expect.stringMatching(/^Inbox/), expect.stringMatching(/^Messages/),
   ]);
   // Row by row: the top never climbs back, and within a row the stops run left to right.
@@ -197,7 +196,7 @@ test('a guest\'s phone bar shows Discussions and Boards on its second row', asyn
   if (info.project.name === 'desktop') {
     // Wide bars keep the routes beside the search.
     await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeVisible();
-    expect((await bar(page)).height).toBe(62);
+    expect((await bar(page)).height).toBe(72);
     return;
   }
   const m = await bar(page);
@@ -252,15 +251,15 @@ test('the community\'s name shortens, and drops whole rather than to a stub', as
     // Where the layer hid the name (900px and below) a wide enough row now shows it whole.
     if (width >= 600 && width <= 900) expect(lockup.shown && lockup.whole, `${where}: the name is shown whole`).toBe(true);
     if (width === 1180) {
-      // Above 1080px the name and the search share the room: the default name
+      // From 1180px the name and the search share the room: the default name
       // was clipped there while the search kept its 300px.
       expect(lockup.whole, `${where}: the name is whole`).toBe(true);
       const search = (await page.locator('.forum-bar-search').boundingBox())!;
       expect(search.width).toBeGreaterThanOrEqual(180);
-      await page.screenshot({ path: shot('lockup-1180.png', info.project.name), clip: { x: 0, y: 0, width, height: 64 } });
+      await page.screenshot({ path: shot('lockup-1180.png', info.project.name), clip: { x: 0, y: 0, width, height: 72 } });
     }
     if (width === 900 || width === 860 || width === 430) {
-      await page.screenshot({ path: shot(`lockup-${width}.png`, info.project.name), clip: { x: 0, y: 0, width, height: width <= 860 ? 112 : 64 } });
+      await page.screenshot({ path: shot(`lockup-${width}.png`, info.project.name), clip: { x: 0, y: 0, width, height: Math.ceil((await bar(page)).height) } });
     }
   }
   fs.writeFileSync(shot('lockup-widths.txt', info.project.name), seen.join('\n') + '\n');
@@ -274,7 +273,7 @@ test('the divider stands only beside a pane toggle', async ({ page }, info) => {
     await page.goto('/inbox');
     await expect(page.locator('.forum-bar-divider')).toBeHidden();
     await expect(page.locator('[data-create-trigger]:visible .create-label')).toBeHidden();
-    await page.screenshot({ path: shot('divider-800.png', info.project.name), clip: { x: 0, y: 0, width: 800, height: 112 } });
+    await page.screenshot({ path: shot('divider-800.png', info.project.name), clip: { x: 0, y: 0, width: 800, height: 116 } });
     return;
   }
   await page.setViewportSize({ width: 1024, height: 800 });
@@ -286,7 +285,7 @@ test('the divider stands only beside a pane toggle', async ({ page }, info) => {
   expect(missing!.status()).toBe(404);
   await expect(page.locator('.forum-bar')).toBeVisible();
   await expect(page.locator('.forum-bar-divider')).toHaveCount(0);
-  await page.screenshot({ path: shot('divider-404.png', info.project.name), clip: { x: 0, y: 0, width: 1024, height: 64 } });
+  await page.screenshot({ path: shot('divider-404.png', info.project.name), clip: { x: 0, y: 0, width: 1024, height: 72 } });
 });
 
 test('the drawer closes from inside itself', async ({ page }, info) => {
@@ -369,7 +368,7 @@ test('touch screens above the drawer breakpoint keep the 44px floor', async ({ b
     await page.goto('/inbox');
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
     const m = await bar(page);
-    expect(m.height).toBe(62);
+    expect(m.height).toBe(72);
     expect(m.overflow).toBeLessThanOrEqual(0);
     for (const box of m.row) expect(box.height, box.name).toBeGreaterThanOrEqual(44);
     for (const selector of ['.forum-bar-surface', '[data-panel-form="rail"] button']) {
@@ -384,7 +383,7 @@ test('touch screens above the drawer breakpoint keep the 44px floor', async ({ b
       return { above: text.top - button.top, below: button.bottom - text.bottom };
     });
     expect(Math.abs(label.above - label.below), 'Creation stays centred in its taller target').toBeLessThanOrEqual(2);
-    await page.screenshot({ path: shot('touch-1024.png', info.project.name), clip: { x: 0, y: 0, width: 1024, height: 64 } });
+    await page.screenshot({ path: shot('touch-1024.png', info.project.name), clip: { x: 0, y: 0, width: 1024, height: 72 } });
   } finally {
     await context.close();
   }

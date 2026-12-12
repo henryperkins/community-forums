@@ -47,7 +47,7 @@ for (const account of ['carol', 'alice', 'admin']) test(`${account} account acti
   await info.attach('measurements', { body: JSON.stringify({ browser: browser.version(), account, results }, null, 2), contentType: 'application/json' });
 });
 
-test('native account menu remains keyboard reachable after pointer opening without JavaScript', async ({ page, browser }, info) => {
+test('native account menu remains keyboard reachable after pointer opening without JavaScript', async ({ page, browser, browserName }, info) => {
   await page.goto('/login');
   await page.getByLabel('Email', { exact: true }).fill('alice@retro.test');
   await page.getByLabel('Password', { exact: true }).fill('password123');
@@ -58,9 +58,19 @@ test('native account menu remains keyboard reachable after pointer opening witho
   const plain = await context.newPage();
   await plain.goto(new URL('/t/2-share-your-favourite-keyboard-shortcuts', page.url()).href);
   const trigger = plain.locator('.identity-menu > summary');
-  await trigger.click(); await trigger.focus(); await plain.keyboard.press('Tab');
-  await expect(plain.locator('.identity-menu-panel a').first()).toBeFocused();
+  await trigger.click();
+  const first = plain.locator('.identity-menu-panel a').first();
+  await expect(first).toBeVisible();
+  await trigger.focus();
+  await plain.keyboard.press('Tab');
   const logout = plain.locator('.identity-menu-panel').getByRole('button', { name: 'Log out', exact: true });
+  // WebKit skips ordinary links in its default Tab order, even without JS.
+  // Check its first native Tab stop, then exercise focus from the same link.
+  if (browserName === 'webkit') {
+    await expect(logout).toBeFocused();
+    await first.focus();
+  }
+  await expect(first).toBeFocused();
   for (let i = 0; i < 12 && !(await logout.evaluate(el => document.activeElement === el)); i++) await plain.keyboard.press('Tab');
   await expect(logout).toBeFocused();
   const box = (await logout.boundingBox())!;

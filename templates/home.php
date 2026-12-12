@@ -4,6 +4,9 @@ $this->layout('layout');
 $this->section('route', 'boards');
 $this->section('composer', '0');
 $pane = (string) ($pane ?? 'boards');
+$welcome = is_array($branding ?? null) ? $branding : [];
+$welcomeTagline = (string) ($welcome['tagline'] ?? '');
+$welcomeHeading = (string) ($welcome['directory_heading'] ?? '') ?: \App\Support\BrandIdentity::DEFAULT_DIRECTORY_HEADING;
 $this->section('title', match ($pane) {
     'tags' => 'Tags',
     'connections' => 'Connections',
@@ -41,7 +44,12 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
 <?php if ($current_user !== null && $pane !== 'notices'): $this->start('subheader_leading'); ?>
     <div class="page-toolbar directory-toolbar">
         <?php if ($pane === 'boards'): ?>
-            <span class="forum-page-title" data-directory-context>Boards</span>
+            <div class="directory-heading">
+                <?php if ($welcomeTagline !== ''): ?>
+                <p class="forum-directory__tagline"><?= $e($welcomeTagline) ?></p>
+                <?php endif; ?>
+                <h1 class="forum-page-title"><?= $e($welcomeHeading) ?></h1>
+            </div>
         <?php elseif ($pane === 'tags'): ?>
             <h1 class="forum-page-title">Tags</h1>
         <?php else: ?>
@@ -56,19 +64,18 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
             // Operator welcome copy (ADR 0054), plain text with built-in
             // defaults. The inbox pointer is navigation, not identity copy, so
             // it always closes the introduction.
-            $welcome = is_array($branding ?? null) ? $branding : [];
-            $welcomeTagline = (string) ($welcome['tagline'] ?? '');
-            $welcomeHeading = (string) ($welcome['directory_heading'] ?? '') ?: \App\Support\BrandIdentity::DEFAULT_DIRECTORY_HEADING;
             $welcomeIntro = is_array($welcome['directory_intro'] ?? null) && $welcome['directory_intro'] !== []
                 ? array_values($welcome['directory_intro'])
                 : \App\Support\BrandIdentity::paragraphs('');
             $welcomeLast = count($welcomeIntro) - 1;
             ?>
             <header class="forum-directory__hero">
-                <?php if ($welcomeTagline !== ''): ?>
-                <p class="forum-directory__tagline"><?= $e($welcomeTagline) ?></p>
+                <?php if ($current_user === null): ?>
+                    <?php if ($welcomeTagline !== ''): ?>
+                    <p class="forum-directory__tagline"><?= $e($welcomeTagline) ?></p>
+                    <?php endif; ?>
+                    <h1><?= $e($welcomeHeading) ?></h1>
                 <?php endif; ?>
-                <h1><?= $e($welcomeHeading) ?></h1>
                 <?php if (is_callable($primary_tags ?? null) && $primary_tags() !== []): ?>
                 <a class="subject-entry" href="/tags#first-primary-tag">Browse by subject</a>
                 <?php endif; ?>

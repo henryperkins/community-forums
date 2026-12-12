@@ -7,7 +7,7 @@ import path from 'node:path';
  * The header's polish pass (2026-10-06 critique, minor observations and
  * persona flags; /impeccable polish).
  *
- * A focused control keeps its own corner and wears the gold halo. Shortcut
+ * A focused control keeps its own corner and the Forum focus ring. Shortcut
  * hints appear only where the shortcut works, in the platform's own modifier.
  * Counts carry their words on their links, as the bell's always did. The bell
  * is current on its own page. The account menu falls into groups and Settings
@@ -64,11 +64,11 @@ async function theme(page: Page, value: 'light' | 'dark') {
   await page.waitForTimeout(300);
 }
 
-test('a focused control keeps its own corner and wears the gold halo', async ({ page }, info) => {
+test('a focused control keeps its own corner and the Forum focus ring', async ({ page }, info) => {
   await signInAs(page, 'alice@retro.test');
   await page.goto('/inbox');
   await page.locator('body').focus();
-  const stops: { index: number; name: string; focused: string; halo: string }[] = [];
+  const stops: { index: number; name: string; focused: string; halo: string; outline: string }[] = [];
   for (let step = 0; step < 20 && stops.length < 12; step++) {
     await page.keyboard.press('Tab');
     const stop = await page.evaluate(async (index) => {
@@ -78,7 +78,8 @@ test('a focused control keeps its own corner and wears the gold halo', async ({ 
       // .btn eases its shadow in; read the settled state.
       await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined)));
       const cs = getComputedStyle(el);
-      return { index, name: el.getAttribute('aria-label') ?? el.textContent!.trim(), focused: cs.borderTopLeftRadius, halo: cs.boxShadow };
+      return { index, name: el.getAttribute('aria-label') ?? el.textContent!.trim(), focused: cs.borderTopLeftRadius,
+        halo: cs.boxShadow, outline: cs.outlineWidth + ' ' + cs.outlineStyle };
     }, stops.length);
     if (stop) stops.push(stop);
     else if (stops.length) break;
@@ -88,14 +89,16 @@ test('a focused control keeps its own corner and wears the gold halo', async ({ 
   for (const stop of stops) {
     const rest = await page.locator(`[data-probe="${stop.index}"]`).evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
     expect(stop.focused, `${stop.name}: the corner it has at rest`).toBe(rest);
-    expect(stop.halo, `${stop.name}: the gold halo`).toMatch(/0px 0px 0px 3px/);
+    expect(stop.outline, stop.name).toBe('3px solid');
+    expect(stop.halo, stop.name).toMatch(/0px 0px 0px 2px/);
   }
-  // The search field stays a pill when focused (it squared off to 2px).
+  // The search field keeps the active corner token on focus.
   if (info.project.name === 'desktop') {
     await page.locator('.forum-bar-search').focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
-    expect(await page.locator('.forum-bar-search').evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('999px');
+    const radius = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--radius-md').trim());
+    await expect(page.locator('.forum-bar-search')).toHaveCSS('border-top-left-radius', radius);
     const box = (await page.locator('.forum-bar-search').boundingBox())!;
     await page.screenshot({ path: shot('focus-search.png', info.project.name), clip: { x: box.x - 10, y: box.y - 10, width: box.width + 20, height: box.height + 20 } });
   }
@@ -114,21 +117,25 @@ test('on a phone the lockup holds only what it shows', async ({ page }, info) =>
   await page.goto('/inbox');
   await expect(page.locator('.forum-bar [data-bell] [data-notification-count]')).toHaveText('99+');
   const brand = page.locator('.forum-bar-brand');
-  // At 390px with the widest counts the name has no room for five letters: it goes whole.
-  await expect(page.locator('.forum-bar-wordmark')).toBeHidden();
+  // The full community name now fits beside the widest counts.
+  const name = page.locator('.forum-bar-wordmark');
+  await expect(name).toBeVisible();
+  expect(await name.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   const box = (await brand.boundingBox())!;
-  expect(box.width, 'the link is the mark').toBeLessThanOrEqual(44.5);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  const wrapper = (await page.locator('.forum-bar-lockup').boundingBox())!;
+  expect(wrapper.width).toBeGreaterThan(box.width);
   // The spare room beside it is not the link: a tap there goes nowhere.
   const spare = await page.evaluate(([x, y]) => {
     const hit = document.elementFromPoint(x, y);
     return { inLink: !!hit?.closest('.forum-bar-brand'), inLockup: !!hit?.closest('.forum-bar-lockup') };
-  }, [box.x + box.width + 12, box.y + box.height / 2]);
+  }, [box.x + (box.width + wrapper.width) / 2, box.y + box.height / 2]);
   expect(spare).toEqual({ inLink: false, inLockup: true });
   await brand.focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   await expect(brand).toBeFocused();
-  await page.screenshot({ path: shot('lockup-focus-390.png', info.project.name), clip: { x: 0, y: 0, width: 390, height: 112 } });
+  await page.screenshot({ path: shot('lockup-focus-390.png', info.project.name), clip: { x: 0, y: 0, width: 390, height: 116 } });
   // With room to spare the name returns, still inside the link and nothing more.
   await page.setViewportSize({ width: 600, height: 844 });
   await expect(page.locator('.forum-bar-wordmark')).toBeVisible();
@@ -138,16 +145,16 @@ test('on a phone the lockup holds only what it shows', async ({ page }, info) =>
 });
 
 test('shortcut hints appear only where the shortcut works, in the platform\'s own modifier', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the hint is drawn from 1081px');
+  test.skip(info.project.name !== 'desktop', 'the hint is drawn from 1180px');
   await signInAs(page, 'alice@retro.test');
   await page.goto('/inbox');
   const mac = await apple(page);
   const hint = page.locator('.forum-bar-search [data-shortcut-hint]');
   await expect(hint).toBeVisible();
   await expect(hint).toHaveText(mac ? '⌘K' : 'Ctrl K');
-  expect(parseFloat(await hint.evaluate((el) => getComputedStyle(el).fontSize)), 'the 0.7rem chip floor').toBeGreaterThanOrEqual(11.2);
+  expect(parseFloat(await hint.evaluate((el) => getComputedStyle(el).fontSize)), 'the Forum text floor').toBeGreaterThanOrEqual(14);
   await expect(page.locator('.forum-bar-search')).toHaveAttribute('aria-keyshortcuts', mac ? 'Meta+K' : 'Control+K');
-  await expect(page.locator('.forum-bar-search')).toHaveAccessibleName('Search the council');
+  await expect(page.locator('.forum-bar-search')).toHaveAccessibleName('Search forums');
   await expect(page.locator('[data-panel-form="rail"] button')).toHaveAttribute('title', mac ? 'Board rail (⌘B)' : 'Board rail (Ctrl+B)');
   await expect(page.locator('[data-panel-form="reading"] button')).toHaveAttribute('aria-keyshortcuts', mac ? 'Meta+J' : 'Control+J');
   const box = (await page.locator('.forum-bar-search').boundingBox())!;
@@ -159,7 +166,7 @@ test('shortcut hints appear only where the shortcut works, in the platform\'s ow
 });
 
 test('on an Apple device the hints name ⌘', async ({ browser, baseURL }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the hint is drawn from 1081px');
+  test.skip(info.project.name !== 'desktop', 'the hint is drawn from 1180px');
   // The engines here report Linux; this context reports a Mac, the way Safari
   // and Chrome on macOS do (navigator.platform, and userAgentData where it exists).
   const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 } });
@@ -186,12 +193,12 @@ test('on an Apple device the hints name ⌘', async ({ browser, baseURL }, info)
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('no shortcut is claimed, because nothing answers it', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the hint is drawn from 1081px');
+    test.skip(info.project.name !== 'desktop', 'the hint is drawn from 1180px');
     await signInAs(page, 'alice@retro.test');
     await page.goto('/inbox');
     await expect(page.locator('.forum-bar-search [data-shortcut-hint]')).toBeHidden();
     await expect(page.locator('.forum-bar-search')).not.toHaveAttribute('aria-keyshortcuts', /.+/);
-    await expect(page.locator('.forum-bar-search')).toHaveAccessibleName('Search the council');
+    await expect(page.locator('.forum-bar-search')).toHaveAccessibleName('Search forums');
     await expect(page.locator('[data-panel-form="rail"] button')).toHaveAttribute('title', 'Board rail');
   });
 });
@@ -217,18 +224,18 @@ test('counts carry their words on their links, as the bell\'s do', async ({ page
 test('the bell is current on the notifications page, as a route is on its own', async ({ page }, info) => {
   await signInAs(page, 'alice@retro.test');
   await page.goto('/inbox');
-  const wash = await page.locator('.forum-bar-surface.is-active').evaluate((el) => getComputedStyle(el).backgroundColor);
+  const restingBell = await page.locator('.forum-bar [data-bell]').evaluate(el => getComputedStyle(el).backgroundColor);
   await expect(page.locator('.forum-bar [data-bell]')).not.toHaveAttribute('aria-current', /.+/);
   await page.goto('/notifications');
   const bell = page.locator('.forum-bar [data-bell]');
   await expect(bell).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.forum-bar-surface[aria-current="page"]')).toHaveCount(0);
-  expect(await bell.evaluate((el) => getComputedStyle(el).backgroundColor), 'the current wash').toBe(wash);
+  expect(await bell.evaluate((el) => getComputedStyle(el).backgroundColor), 'the current wash').not.toBe(restingBell);
   expect(await bell.evaluate((el) => getComputedStyle(el, '::after').borderBottom), 'the current rule').toMatch(/^2px solid/);
   const width = page.viewportSize()!.width;
   for (const register of ['light', 'dark'] as const) {
     await theme(page, register);
-    await page.screenshot({ path: shot(`bell-current-${register}.png`, info.project.name), clip: { x: 0, y: 0, width, height: width <= 860 ? 112 : 64 } });
+    await page.screenshot({ path: shot(`bell-current-${register}.png`, info.project.name), clip: { x: 0, y: 0, width, height: width <= 860 ? 116 : 72 } });
   }
 });
 

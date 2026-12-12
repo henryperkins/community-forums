@@ -125,6 +125,18 @@ async function contract(page: Page, route: string, width: number, theme: string,
         matrixResults.push({ ...result, passed: true });
         return; // auth redirects retain their own shell
     }
+    // The full-page phone composer supplies its own Back link and actions.
+    if (route === '/compose' && signedIn) {
+        await expect(row).toBeHidden();
+        await expect(page.locator('[data-compose-cancel]')).toBeVisible();
+        if (width <= 860) {
+            await expect(page.locator('header.forum-bar')).toBeHidden();
+            await expect(page.locator('[data-create-trigger]:visible')).toHaveCount(0);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+            matrixResults.push({ ...result, passed: true });
+            return;
+        }
+    }
     await expect(page.locator('.forum-bar-compose')).toHaveCount(0);
     if (signedIn) {
         const owner = width <= 860 ? row : page.locator('.forum-bar-right');
@@ -183,7 +195,7 @@ async function contract(page: Page, route: string, width: number, theme: string,
     }
     else
         await expect(page.locator('[data-create-trigger]')).toHaveCount(0);
-    const expectedHeaderHeight = width <= 860 && signedIn ? 116 : 72;
+    const expectedHeaderHeight = width <= 860 ? 116 : 72;
     const header = page.locator('header.forum-bar');
     // Four member routes wrap to another line on narrow phones rather than
     // shrinking below the text floor (ADR 0069). A wrapped bar is taller than
@@ -216,7 +228,9 @@ async function contract(page: Page, route: string, width: number, theme: string,
         expect(g.first, `${route}: skip destination starts at row`).toBe(true);
     if (signedIn) {
         const emptyRow = route === '/u/menu_member' || route === '/missing-create-menu-page' || (!dms && route.startsWith('/messages'));
-        if (width > 860 && emptyRow) {
+        if (route === '/compose') {
+            expect(g.rowHeight, route).toBe(0);
+        } else if (width > 860 && emptyRow) {
             expect(g.rowHeight, route).toBe(0);
             expect(await row.evaluate(el => getComputedStyle(el.parentElement!).getPropertyValue('--subheader-h').trim())).toBe('0px');
         } else {
@@ -248,7 +262,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
     }
     if (leading) {
         if (route === '/') {
-            await expect(row.locator('[data-directory-context]')).toHaveText('Boards');
+            await expect(row.locator('h1')).toHaveText('Community boards');
+            await expect(row.locator('[data-directory-context]')).toHaveCount(0);
             await expect(page.locator('[data-sidebar] [data-directory-nav]')).toHaveCount(1);
             await expect(row.locator('[data-directory-nav]')).toHaveCount(0);
         } else {
@@ -385,7 +400,7 @@ for (const javaScriptEnabled of [true, false])
                 await expect(trigger).toHaveAttribute('href', '/compose?board=general&return=%2Fc%2Fgeneral');
                 await trigger.click();
                 await expect(page).toHaveURL('/compose?board=general&return=%2Fc%2Fgeneral');
-                await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+                await page.locator('[data-compose-cancel]').click();
                 await expect(page).toHaveURL('/c/general');
             } finally {
                 restoreMessages();

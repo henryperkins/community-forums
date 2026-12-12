@@ -547,8 +547,10 @@
    row is a control and does not underline — downstream had to suppress this
    itself (ADR 0032 #3), which is the sign it belonged here. */
 .forum-bar a:hover, .board-rail-item:hover, .board-rail-route:hover, .presence-all:hover { text-decoration: none; }
-@media (max-width: 1080px) {
+@media (max-width: 1179px) {
     .forum-bar { gap: 12px; padding: 0 16px; }
+}
+@media (max-width: 1279px) {
     .forum-bar-username { display: none; }
     /* With the name hidden the icon cluster cannot shrink; the search field yields. */
     .forum-bar-right { flex-shrink: 0; }

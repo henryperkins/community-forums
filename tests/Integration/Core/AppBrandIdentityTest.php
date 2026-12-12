@@ -144,6 +144,11 @@ final class AppBrandIdentityTest extends TestCase
         ])), '/admin/branding');
         $audit = json_decode((string) $this->db->fetchValue("SELECT after_json FROM moderation_log WHERE action = 'branding_update' ORDER BY id DESC LIMIT 1"), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame(['brand_tagline', 'brand_description', 'brand_directory_heading', 'brand_directory_intro'], $audit['changed_text']);
+        $memberHome = $this->get('/', ['pane' => 'boards'])->body();
+        self::assertSame(1, substr_count($memberHome, '<h1'));
+        self::assertSame(1, substr_count($memberHome, 'Boats, tides and people'));
+        self::assertStringContainsString('<h1 class="forum-page-title">Welcome aboard</h1>', $memberHome);
+        self::assertStringContainsString('<p>Pick a board.</p>', $memberHome);
         $this->logoutClient();
 
         $home = $this->get('/')->body();

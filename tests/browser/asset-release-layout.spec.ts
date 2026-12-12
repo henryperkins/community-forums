@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(__dirname, '../..');
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'config/assets.json'), 'utf8'));
+const manifest: { urls: Record<string, string>; releases: { version: string; files: string[] }[] } =
+  JSON.parse(fs.readFileSync(path.join(root, 'config/assets.json'), 'utf8'));
+const shellAssets = ['forum-base.css', 'app.css', 'forum-theme.css', 'app.js'];
 const output = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/asset-release-retention-2026-09-27');
 const browserName = process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 test.use({ browserName });
@@ -15,7 +17,10 @@ for (const javaScriptEnabled of [true, false]) {
   test.describe(`${browserName}, JavaScript ${javaScriptEnabled ? 'on' : 'off'}`, () => {
     test.use({ javaScriptEnabled });
 
-    for (const age of [0, 1, 2]) {
+    // A local candidate adds one version to the three deployed pins.
+    // A recorded release already occupies the first pin.
+    test.beforeAll(() => { expect(manifest.releases.length).toBeGreaterThanOrEqual(3); });
+    for (const [age, release] of manifest.releases.entries()) {
       test(`member layout survives HTML from ${age} asset releases ago`, async ({ page }, testInfo) => {
         await page.goto('/login');
         await page.locator('[name=email]').fill('elrond@retro.test');
@@ -36,23 +41,21 @@ for (const javaScriptEnabled of [true, false]) {
             assetResponses.set(new URL(response.url()).pathname, response.status());
           }
         });
-        const release = manifest.releases[age];
-        expect(release, 'Build must retain both preceding releases').toBeTruthy();
-        const replacements = Object.fromEntries(['app-style', 'imladris-style', 'app'].map(name => {
-          const extension = name === 'app' ? 'js' : 'css';
-          const logical = name === 'app' ? 'app.js' : `${name.replace('-style', '')}.css`;
-          const old = release.files.find((url: string) =>
-            new RegExp(`/assets/dist/${name}-[A-Za-z0-9_-]+\\.${extension}$`).test(url));
-          expect(old).toBeTruthy();
-          return [manifest.urls[logical], old];
-        }));
+        const replacements = shellAssets.map(logical => {
+          const [name, extension] = logical.split('.');
+          const prefix = extension === 'css' ? name + '-style' : name;
+          const pattern = new RegExp(`^/assets/dist/${prefix}-[A-Za-z0-9_-]+\\.${extension}$`);
+          const matches = release.files.filter(url => pattern.test(url));
+          expect(matches, `${release.version} must supply ${logical}`).toHaveLength(1);
+          return [manifest.urls[logical], matches[0]] as const;
+        });
         await page.route('**/*', async route => {
           if (!route.request().isNavigationRequest() || new URL(route.request().url()).pathname !== '/') {
             return route.continue();
           }
           const response = await route.fetch();
           let html = await response.text();
-          for (const [current, previous] of Object.entries(replacements)) html = html.replaceAll(current, previous as string);
+          for (const [current, previous] of replacements) html = html.replaceAll(current, previous);
           await route.fulfill({ response, body: html });
         });
 
@@ -60,15 +63,13 @@ for (const javaScriptEnabled of [true, false]) {
         expect(response?.status()).toBe(200);
         await expect(page).toHaveTitle(/.+/);
         await expect(page.locator('body')).toHaveAttribute('data-user', 'elrond');
-        await expect(page.getByRole('heading', { name: 'Every board in the valley' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Community boards', level: 1, exact: true })).toBeVisible();
         await expect(page.locator('.skip-link')).toHaveCSS('position', 'absolute');
         expect((await page.locator('.skip-link').boundingBox())!.x).toBeLessThan(0);
         const mobile = testInfo.project.name === 'mobile';
         const headerHeight = await page.locator('header.forum-bar').evaluate(el => parseFloat(getComputedStyle(el).height));
-        // A retained release keeps its own header geometry as its age changes.
-        // Both supported mobile layouts must reserve the matching content offset.
-        expect(mobile ? [62, 108] : [62]).toContain(headerHeight);
-        if (mobile && age === 0) expect(headerHeight).toBe(108);
+        // This default-size member fits the Forum minimum in both projects.
+        expect(headerHeight).toBe(mobile ? 116 : 72);
         await expect(page.locator('body')).toHaveCSS('margin', '0px');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 
@@ -102,7 +103,7 @@ for (const javaScriptEnabled of [true, false]) {
           await expect(page.locator('.identity-menu-panel')).toBeHidden();
         }
 
-        for (const url of Object.values(replacements) as string[]) {
+        for (const [, url] of replacements) {
           if (url.endsWith('.js') && !javaScriptEnabled) continue;
           expect(assetResponses.get(url), `Asset requested by the rendered page: ${url}`).toBe(200);
         }

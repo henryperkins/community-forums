@@ -62,11 +62,8 @@ $notificationLabel = $notificationCount > 0 ? 'Notifications, ' . $notificationC
     <?php endif; ?>
 
     <?php
-    // The lockup's wrapper. On a phone it takes the row's spare room and is
-    // the size container that decides whether the name fits, so the link
-    // inside draws only the mark and the name it can show; a blank stretch is
-    // never part of the link. Above the drawer breakpoint it is display:
-    // contents and the link is the bar's own flex item.
+    // The lockup measures the space left by search and the other controls.
+    // The home link can show the name alone when room is tight.
     ?>
     <span class="forum-bar-lockup">
         <a class="forum-bar-brand" href="/" aria-label="<?= $e($site_name) ?>">

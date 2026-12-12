@@ -279,7 +279,7 @@ final class AppMemberShellTest extends TestCase
         // The first stop in the drawer, before and after the enhancement: a fragment
         // link back to the content, named for what it does and drawn as the icon set's cross.
         self::assertMatchesRegularExpression(
-            '~^<nav class="board-rail"[^>]*>\s*<a class="nav-close" data-nav-close href="#main" aria-label="Close board rail"><svg class="icon icon-x"[^>]*aria-hidden="true">~',
+            '~^<nav class="board-rail"[^>]*>\s*<div class="nav-drawer-heading">\s*<span>[^<]+</span>\s*<a class="nav-close" data-nav-close href="#main" aria-label="Close board rail"><svg class="icon icon-x"[^>]*aria-hidden="true">~',
             $rail,
         );
         self::assertSame(1, substr_count($rail, 'data-nav-close'));

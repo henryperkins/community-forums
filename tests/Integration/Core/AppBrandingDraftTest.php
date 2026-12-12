@@ -74,7 +74,7 @@ final class AppBrandingDraftTest extends TestCase
         $body = $home->body();
         self::assertSame('private, no-store', $home->getHeader('cache-control'));
         self::assertStringContainsString('Previewing your branding draft.', $body);
-        self::assertStringContainsString('<h1>Welcome to the draft</h1>', $body);
+        self::assertStringContainsString('<h1 class="forum-page-title">Welcome to the draft</h1>', $body);
         self::assertStringContainsString('<title>Boards · Previewed Commons</title>', $body);
         self::assertSame(1, preg_match('#href="(/brand\.css\?v=' . \App\Support\BrandPalette::CSS_VERSION . '-draft-[a-f0-9]{16}-[^"]*&amp;draft=1)"#', $body, $link));
         $draftCss = $this->get('/brand.css', ['v' => 'x', 'draft' => '1']);

@@ -61,12 +61,18 @@ async function headerGeometry(page: Page) {
     const routes = Array.from(header.querySelectorAll('.forum-bar-surface')).map((element) => ({
       ...rect(element), fontSize: parseFloat(getComputedStyle(element).fontSize),
     }));
-    return { header: rect(header), controls, routes, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    const token = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'));
+    const floor = document.documentElement.dataset.fontSize === 'large' ? 15.75 : 14;
+    return { header: rect(header), controls, routes, token, floor, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });
 }
 
 function contained(m: Awaited<ReturnType<typeof headerGeometry>>, where: string) {
-  expect(m.header.height, `${where}: two header rows`).toBe(108);
+  expect(m.header.height, where).toBeGreaterThanOrEqual(116);
+  expect(m.token, where).toBe(Math.ceil(m.header.height));
+  expect(m.routes[0].top, where).toBe(m.routes[1].top);
+  expect(m.routes[2].top, where).toBe(m.routes[3].top);
+  if (m.floor === 14) expect(m.routes[0].top, where).toBe(m.routes[2].top);
   expect(m.controls).toHaveLength(5);
   expect(new Set(m.controls.map((control) => Math.round(control.top))).size, `${where}: one controls row`).toBe(1);
   for (const control of m.controls) {
@@ -75,7 +81,7 @@ function contained(m: Awaited<ReturnType<typeof headerGeometry>>, where: string)
     expect(control.left, `${where}: ${control.name} left edge`).toBeGreaterThanOrEqual(m.header.left);
     expect(control.right, `${where}: ${control.name} right edge`).toBeLessThanOrEqual(m.header.right + 0.5);
     expect(control.height, `${where}: ${control.name} target height`).toBeGreaterThanOrEqual(44);
-    expect(control.width, `${where}: ${control.name} target width`).toBeGreaterThanOrEqual(control.name === 'RetroBoards' ? 34 : 44);
+    expect(control.width, `${where}: ${control.name} target width`).toBeGreaterThanOrEqual(44);
   }
   expect(m.routes).toHaveLength(4);
   for (const route of m.routes) {
@@ -84,7 +90,7 @@ function contained(m: Awaited<ReturnType<typeof headerGeometry>>, where: string)
     expect(route.left, `${where}: route left edge`).toBeGreaterThanOrEqual(m.header.left);
     expect(route.right, `${where}: route right edge`).toBeLessThanOrEqual(m.header.right + 0.5);
     expect(route.height, `${where}: route target height`).toBeGreaterThanOrEqual(44);
-    expect(route.fontSize, `${where}: route label stays readable`).toBeGreaterThanOrEqual(13);
+    expect(route.fontSize, `${where}: route label stays readable`).toBeGreaterThanOrEqual(m.floor);
   }
   expect(m.overflow, `${where}: no horizontal page scroll`).toBeLessThanOrEqual(0);
 }

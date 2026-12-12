@@ -217,7 +217,7 @@ test('a wide operator logo scales down on the first row', async ({ page }, info)
       });
       const where = `${width}px`;
       expect(m.header.top).toBe(0);
-      expect(m.header.bottom - m.header.top, `${where}: two rows, not three`).toBe(108);
+      expect(m.header.bottom - m.header.top, `${where}: two default-size rows`).toBe(116);
       expect(m.opener.top, `${where}: the drawer opener is whole`).toBeGreaterThanOrEqual(0);
       expect(m.brand.bottom, `${where}: the logo stays on the first row`).toBeLessThanOrEqual(m.routes.top + 1);
       expect(m.seat.bottom, `${where}: the account seat stays on the first row`).toBeLessThanOrEqual(m.routes.top + 1);
@@ -251,7 +251,8 @@ test('New topic opens the composer on the board being read', async ({ page }, in
   await page.screenshot({ path: shot('new-topic-from-general.png', info.project.name), clip: { x: 0, y: 0, width: 1280, height: 420 } });
 
   await page.goto(topic!);
-  await expect(newTopic).toHaveAttribute('href', '/compose?board=general&return=' + encodeURIComponent(new URL(page.url()).pathname));
+  const reading = new URL(page.url());
+  await expect(newTopic).toHaveAttribute('href', '/compose?board=general&return=' + encodeURIComponent(reading.pathname + reading.search));
 });
 
 test('the pane toggles name the pane and appear only where it can show', async ({ page }, info) => {
