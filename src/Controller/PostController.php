@@ -535,6 +535,7 @@ final class PostController extends Controller
                 $requested,
                 $preferSlug,
                 $this->container->get(SettingRepository::class)->defaultComposeBoardId(),
+                ($this->composerTags($request, $old, false)['selected'] ?? []) !== [],
             );
         }
 
@@ -766,7 +767,7 @@ final class PostController extends Controller
     }
 
     /** @param list<array<string,mixed>> $boards @return array<string,mixed>|null */
-    private function resolveComposeBoard(array $boards, mixed $requested, bool $preferSlug, ?int $defaultBoardId = null): ?array
+    private function resolveComposeBoard(array $boards, mixed $requested, bool $preferSlug, ?int $defaultBoardId = null, bool $wantsTags = false): ?array
     {
         $requestedString = is_string($requested) || is_int($requested) ? trim((string) $requested) : '';
         $slugMatch = null;
@@ -799,27 +800,46 @@ final class PostController extends Controller
                 }
             }
         }
-        return $this->defaultComposeBoard($boards, $defaultBoardId);
+        return $this->defaultComposeBoard($boards, $defaultBoardId, $wantsTags);
     }
 
     /**
      * With no board requested, start on the configured board when this member
      * can post there; otherwise on the first open board that takes tags, the
-     * first open board, then any postable board. The automatic tiers put
-     * staff-only rooms such as Announcements last, so an administrator who has
-     * not chosen a default is never dropped there.
+     * first open board, the first private board with the members' posting
+     * floor that takes tags, the first such private board, then any postable
+     * board. An open board is public with the members' floor, so every member
+     * can see it and post there, and no private board is chosen while an open
+     * one is available. Staff-only rooms such as Announcements come last, so
+     * an administrator who has not chosen a default is never dropped there.
+     *
+     * A tag prefill from Discussions or a tag page first tries the configured
+     * board and then the first open board, each only where this member can use
+     * tags. It never moves the topic to a private or staff-only board.
      *
      * @param list<array<string,mixed>> $boards
      * @return array<string,mixed>|null
      */
-    private function defaultComposeBoard(array $boards, ?int $configured): ?array
+    private function defaultComposeBoard(array $boards, ?int $configured, bool $wantsTags = false): ?array
     {
+        $isConfigured = static fn (array $b): bool => $configured !== null && (int) $b['id'] === $configured;
+        $membersFloor = static fn (array $b): bool => (string) ($b['post_min_role'] ?? 'user') === 'user';
+        $open = static fn (array $b): bool => $membersFloor($b) && (string) ($b['visibility'] ?? 'public') === 'public';
         $tiers = [
-            static fn (array $b): bool => $configured !== null && (int) $b['id'] === $configured,
-            static fn (array $b): bool => (string) ($b['post_min_role'] ?? 'user') === 'user' && !empty($b['tags_enabled']),
-            static fn (array $b): bool => (string) ($b['post_min_role'] ?? 'user') === 'user',
+            $isConfigured,
+            static fn (array $b): bool => $open($b) && !empty($b['tags_enabled']),
+            $open,
+            static fn (array $b): bool => $membersFloor($b) && !empty($b['tags_enabled']),
+            $membersFloor,
             static fn (array $b): bool => true,
         ];
+        if ($wantsTags) {
+            array_unshift(
+                $tiers,
+                static fn (array $b): bool => !empty($b['can_tag']) && $isConfigured($b),
+                static fn (array $b): bool => !empty($b['can_tag']) && $open($b),
+            );
+        }
         foreach ($tiers as $matches) {
             foreach ($boards as $board) {
                 if (!empty($board['can_post']) && $matches($board)) {
