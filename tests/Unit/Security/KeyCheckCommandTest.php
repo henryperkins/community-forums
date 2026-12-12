@@ -83,7 +83,10 @@ final class KeyCheckCommandTest extends TestCase
             'DB_HOST' => '127.0.0.1',
             'DB_PORT' => '1',
         ], $env);
-        $process = proc_open([PHP_BINARY, $root . '/bin/console', 'key:check'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $environment);
+        // Keep the checkout's .env out of the child: proc_open() drops the empty
+        // values above, so .env would otherwise supply them.
+        $command = [PHP_BINARY, '-d', 'auto_prepend_file=' . $root . '/tests/Support/without-dotenv.php', $root . '/bin/console', 'key:check'];
+        $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $environment);
         self::assertIsResource($process);
         $out = (string) stream_get_contents($pipes[1]);
         $err = (string) stream_get_contents($pipes[2]);
