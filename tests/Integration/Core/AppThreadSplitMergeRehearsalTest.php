@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Service\RepairService;
+use Tests\Support\ReviewsThreadMerges;
 use Tests\Support\TestCase;
 
 /**
@@ -25,6 +26,8 @@ use Tests\Support\TestCase;
  */
 final class AppThreadSplitMergeRehearsalTest extends TestCase
 {
+    use ReviewsThreadMerges;
+
     private function enableSplitMerge(): void
     {
         $this->db->run(
@@ -100,9 +103,7 @@ final class AppThreadSplitMergeRehearsalTest extends TestCase
 
         // Merge each even-indexed thread into the next odd-indexed one (intra-board).
         for ($i = 0; $i + 1 < count($threads); $i += 2) {
-            $resp = $this->post('/mod/t/' . $threads[$i]['thread_id'] . '/merge', [
-                'target_thread_id' => $threads[$i + 1]['thread_id'],
-            ]);
+            $resp = $this->reviewAndMerge($threads[$i]['thread_id'], $threads[$i + 1]['thread_id']);
             $this->assertRedirectContains($resp, '/t/' . $threads[$i + 1]['thread_id']);
         }
 

@@ -438,10 +438,9 @@ test('server-draft conflict panel has no serious axe violations', async ({ page 
 });
 
 test('phase 4 poll panel has no serious axe violations (vote form and results)', async ({ page }, info) => {
-  // Polls is the activate-now flag; the no-JS poll panel must clear a11y in both
-  // its vote-form (pre-vote) and results (post-vote) states. Robust to whichever
-  // order this runs vs the gate-a vote test (votes are idempotent per user).
-  const voter = info.project.name === 'mobile' ? 'carol@retro.test' : 'bob@retro.test';
+  // Gate A needs uncast ballots for Bob and Carol. These separate voters
+  // exercise both the form and results in either suite order.
+  const voter = info.project.name === 'mobile' ? 'admin@retro.test' : 'alice@retro.test';
   await login(page, voter);
 
   await visit(page, '/c/general');

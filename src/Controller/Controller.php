@@ -23,6 +23,7 @@ use App\Security\Cap;
 use App\Security\Session;
 use App\Service\ModerationService;
 use App\Service\PreferenceService;
+use App\Service\ThreadReadService;
 use App\Support\ComposerDraft;
 use App\Support\TagFilter;
 
@@ -101,14 +102,29 @@ abstract class Controller
         return self::localPath($request->post('return'), $default);
     }
 
+    /**
+     * Recover a topic tool on the originating page. A review or a 422 must
+     * pass the same read gate as a fresh GET before showing any content.
+     * @param array<string,mixed> $extra
+     */
+    protected function renderThreadTool(Request $request, int $threadId, array $extra, int $status = 422): Response
+    {
+        $thread = $this->container->get(ThreadReadService::class)->loadForUser($this->currentUser(), $threadId);
+        $extra['render_page'] = max(1, $request->int('page', 1));
+        return (new ThreadController($this->container))->renderThread($request, $thread, $extra)->withStatus($status);
+    }
+
+    /** Only accept page and reading context on this same canonical topic. */
+    protected function threadPageReturn(Request $request, string $topicUrl): string
+    {
+        $path = explode('#', $this->localReturn($request, $topicUrl), 2)[0];
+        return explode('?', $path, 2)[0] === $topicUrl ? $path : $topicUrl;
+    }
+
     /** Allow the originating page/query for this topic and supply the action's own anchor. */
     protected function threadActionReturn(Request $request, string $topicUrl, string $anchor): string
     {
-        $path = explode('#', $this->localReturn($request, $topicUrl), 2)[0];
-        if (explode('?', $path, 2)[0] !== $topicUrl) {
-            $path = $topicUrl;
-        }
-        return $path . '#' . $anchor;
+        return $this->threadPageReturn($request, $topicUrl) . '#' . $anchor;
     }
 
     /**
@@ -191,8 +207,12 @@ abstract class Controller
      */
     protected function discussionReturn(Request $request): string
     {
-        $source = $request->isPost() ? $request->post(...) : $request->query(...);
-        $url = explode('#', self::localPath($source('return'), ''), 2)[0];
+        // Topic tools use return for the topic URL itself. Keep the list
+        // origin separate on those forms and validate either form identically.
+        $return = $request->isPost()
+            ? ($request->post('discussion_return') ?? $request->post('return'))
+            : $request->query('return');
+        $url = explode('#', self::localPath($return, ''), 2)[0];
         $path = explode('?', $url, 2)[0];
         return $path === '/discussions' || preg_match('~^/tags/[a-z0-9-]+$~D', $path) === 1 ? $url : '';
     }

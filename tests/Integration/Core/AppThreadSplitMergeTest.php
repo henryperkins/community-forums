@@ -7,10 +7,13 @@ namespace Tests\Integration\Core;
 use App\Repository\BoardModeratorRepository;
 use App\Repository\ThreadUserRepository;
 use App\Repository\UserPreferenceRepository;
+use Tests\Support\ReviewsThreadMerges;
 use Tests\Support\TestCase;
 
 final class AppThreadSplitMergeTest extends TestCase
 {
+    use ReviewsThreadMerges;
+
     /** @var array<string,mixed> */
     private array $admin;
     /** @var array<string,mixed> */
@@ -90,9 +93,7 @@ final class AppThreadSplitMergeTest extends TestCase
 
         $this->actingAs($this->admin);
         $this->get('/t/' . $source['thread_id'] . '-' . $source['slug']);
-        $response = $this->post('/mod/t/' . $source['thread_id'] . '/merge', [
-            'target_thread_id' => (int) $target['thread_id'],
-        ]);
+        $response = $this->reviewAndMerge($source['thread_id'], $target['thread_id']);
 
         $this->assertRedirect($response, '/t/' . $target['thread_id'] . '-' . $target['slug']);
         self::assertSame(1, (int) $this->threads()->find($source['thread_id'])['is_deleted']);
@@ -116,9 +117,7 @@ final class AppThreadSplitMergeTest extends TestCase
 
         $this->actingAs($this->admin);
         $this->get('/t/' . $source['thread_id'] . '-' . $source['slug']);
-        $this->post('/mod/t/' . $source['thread_id'] . '/merge', [
-            'target_thread_id' => (int) $target['thread_id'],
-        ]);
+        $this->reviewAndMerge($source['thread_id'], $target['thread_id']);
 
         self::assertSame(1, (int) $this->threads()->find($source['thread_id'])['is_deleted']);
         self::assertSame(2, (int) $this->threads()->find($target['thread_id'])['reply_count']);
@@ -156,9 +155,7 @@ final class AppThreadSplitMergeTest extends TestCase
 
         $this->actingAs($this->admin);
         $this->get('/t/' . $source['thread_id'] . '-' . $source['slug']);
-        $this->post('/mod/t/' . $source['thread_id'] . '/merge', [
-            'target_thread_id' => (int) $target['thread_id'],
-        ]);
+        $this->reviewAndMerge($source['thread_id'], $target['thread_id']);
 
         $targetAfter = $this->threads()->find($target['thread_id']);
         self::assertNotNull($targetAfter);
@@ -226,10 +223,7 @@ final class AppThreadSplitMergeTest extends TestCase
         );
 
         $this->actingAs($this->admin);
-        $response = $this->post('/mod/t/' . $source['thread_id'] . '/merge', [
-            'target_thread_id' => (int) $target['thread_id'],
-            'page' => '1',
-        ]);
+        $response = $this->reviewAndMerge($source['thread_id'], $target['thread_id']);
 
         $this->assertRedirect($response, '/t/' . $target['thread_id'] . '-' . $target['slug']);
         self::assertNull($this->db->fetchValue(
@@ -269,8 +263,8 @@ final class AppThreadSplitMergeTest extends TestCase
         ]);
 
         $this->assertStatus(422, $response);
-        self::assertStringContainsString('Every selected post must belong to this thread.', $response->body());
-        self::assertStringContainsString('name="title" maxlength="255" value="Preserved split title"', $response->body());
+        self::assertStringContainsString('A selected reply is no longer available. Review your selection.', $response->body());
+        self::assertStringContainsString('name="title" maxlength="160" value="Preserved split title"', $response->body());
         self::assertStringContainsString('Paged split reply 11', $response->body());
         self::assertStringNotContainsString('Paged split reply 1<', $response->body());
         self::assertMatchesRegularExpression(
@@ -278,5 +272,121 @@ final class AppThreadSplitMergeTest extends TestCase
             $response->body(),
         );
         self::assertGreaterThanOrEqual(2, substr_count($response->body(), 'name="page" value="2"'));
+    }
+
+    public function test_merge_reviews_the_audience_before_writing_and_preserves_the_destination_answer(): void
+    {
+        $source = $this->makeThread($this->board, $this->member, 'Move me');
+        $sourceId = (int) $source['thread_id'];
+        $this->posting()->reply($this->userEntity($this->member), $sourceId, ['body' => 'A second post.']);
+        $board = $this->makeBoard($this->makeCategory(), ['name' => 'Private area', 'visibility' => 'private']);
+        $target = $this->makeThread($board, $this->admin, 'Target & destination');
+        $targetId = (int) $target['thread_id'];
+        $reply = $this->posting()->reply($this->userEntity($this->admin), $targetId, ['body' => 'Keep this answer.']);
+        $this->actingAs($this->admin);
+        $this->assertRedirect($this->post("/posts/$reply/accept"));
+        $path = "/mod/t/$sourceId/merge";
+        $input = ['target_thread_id' => $targetId];
+        $review = $this->post($path, $input);
+        $token = $this->mergeToken($review);
+        foreach (['Target &amp; destination', 'Private area', 'Private', '2 posts', 'Cancel', 'Merge topics',
+            'no automatic undo', 'lose access', 'data-thread-restructure open'] as $text) {
+            $this->assertSeeText($review, $text);
+        }
+        self::assertNull($this->threads()->redirectTarget($sourceId));
+        self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM thread_operations WHERE source_thread_id = ?', [$sourceId]));
+        self::assertSame(0, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'merge_thread'"));
+        $confirm = $input + ['intent' => 'confirm', 'merge_token' => $token];
+        $this->assertRedirect($this->post($path, $confirm), '/t/' . $targetId . '-' . $target['slug']);
+        $this->assertStatus(404, $this->post($path, $confirm));
+        self::assertSame($reply, (int) $this->threads()->find($targetId)['accepted_answer_post_id']);
+        self::assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM thread_operations WHERE source_thread_id = ?', [$sourceId]));
+        self::assertSame(1, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'merge_thread'"));
+    }
+
+    public function test_original_links_follow_later_merges_only_for_readers_of_the_final_destination(): void
+    {
+        $first = $this->makeThread($this->board, $this->member, 'Original public discussion');
+        $intermediate = $this->makeThread($this->board, $this->member, 'Second public discussion');
+        $private = $this->makeBoard($this->makeCategory(), ['visibility' => 'private']);
+        $final = $this->makeThread($private, $this->admin, 'Private destination title');
+        $this->actingAs($this->admin);
+        $this->assertRedirect($this->reviewAndMerge($first['thread_id'], $intermediate['thread_id']));
+        $this->assertRedirect($this->reviewAndMerge($intermediate['thread_id'], $final['thread_id']));
+        $destination = '/t/' . $final['thread_id'] . '-' . $final['slug'];
+        foreach ([$first, $intermediate] as $original) {
+            $url = '/t/' . $original['thread_id'] . '-' . $original['slug'];
+            $this->actingAs($this->admin);
+            $allowed = $this->get($url);
+            $this->assertStatus(301, $allowed);
+            $this->assertRedirect($allowed, $destination);
+            self::assertSame('private, no-store', $allowed->getHeader('Cache-Control'));
+            $this->actingAs($this->member);
+            $denied = $this->get($url);
+            $this->assertStatus(404, $denied);
+            self::assertNull($denied->getHeader('Location'));
+            $this->assertDontSeeText($denied, $final['slug']);
+            $this->logoutClient();
+            $this->assertStatus(404, $this->get($url));
+        }
+    }
+
+    public function test_confirmation_rechecks_the_current_target_session_and_source(): void
+    {
+        $source = $this->makeThread($this->board, $this->member, 'Original');
+        $target = $this->makeThread($this->board, $this->member, 'Target');
+        $other = $this->makeThread($this->board, $this->member, 'Another target');
+        $this->actingAs($this->admin);
+        $path = '/mod/t/' . $source['thread_id'] . '/merge';
+        $input = ['target_thread_id' => $target['thread_id']];
+        $token = $this->mergeToken($this->post($path, $input));
+        $confirm = $input + ['intent' => 'confirm', 'merge_token' => $token];
+        foreach ([['merge_token' => ''], ['merge_token' => str_repeat('0', 64)], ['target_thread_id' => $other['thread_id']]] as $change) {
+            $this->assertStatus(422, $this->post($path, $change + $confirm));
+        }
+        $this->db->run('UPDATE threads SET title = ? WHERE id = ?', ['Renamed target', $target['thread_id']]);
+        $stale = $this->post($path, $confirm);
+        $this->assertStatus(422, $stale);
+        $this->assertSeeText($stale, 'Review the merge again');
+        $confirm['merge_token'] = $this->mergeToken($this->post($path, $input));
+        $this->actingAs($this->admin); // Different authenticated session.
+        $this->assertStatus(422, $this->post($path, $confirm));
+        $confirm['merge_token'] = $this->mergeToken($this->post($path, $input));
+        $reply = $this->posting()->reply($this->userEntity($this->member), $source['thread_id'], ['body' => 'New reply']);
+        $this->assertStatus(422, $this->post($path, $confirm));
+        $confirm['merge_token'] = $this->mergeToken($this->post($path, $input));
+        $this->assertRedirect($this->post("/posts/$reply/accept"));
+        $blocked = $this->post($path, $confirm);
+        $this->assertStatus(422, $blocked);
+        $this->assertSeeText($blocked, 'Clear the accepted answer');
+        self::assertNull($this->threads()->redirectTarget($source['thread_id']));
+    }
+
+    public function test_confirmation_rechecks_board_state_authority_and_feature_availability(): void
+    {
+        $dest = $this->makeBoard($this->makeCategory());
+        $mod = $this->makeUser();
+        $mods = new BoardModeratorRepository($this->db);
+        foreach ([$this->board, $dest] as $board) {
+            $mods->assign((int) $board['id'], (int) $mod['id']);
+        }
+        $source = $this->makeThread($this->board, $this->member, 'Original');
+        $target = $this->makeThread($dest, $this->member, 'Target');
+        $this->actingAs($mod);
+        $path = '/mod/t/' . $source['thread_id'] . '/merge';
+        $input = ['target_thread_id' => $target['thread_id']];
+        $confirm = $input + ['intent' => 'confirm', 'merge_token' => $this->mergeToken($this->post($path, $input))];
+        foreach ([$dest, $this->board] as $board) {
+            $this->boards()->setArchived((int) $board['id'], true);
+            $this->assertStatus(403, $this->post($path, $confirm));
+            $this->boards()->setArchived((int) $board['id'], false);
+        }
+        $mods->unassign((int) $dest['id'], (int) $mod['id']);
+        $this->assertStatus(403, $this->post($path, $confirm));
+        $this->setFlags(['split_merge' => false]);
+        $this->assertStatus(404, $this->post($path, $confirm));
+        $page = $this->get('/t/' . $source['thread_id'] . '-' . $source['slug']);
+        $this->assertDontSeeText($page, 'data-thread-restructure');
+        self::assertNull($this->threads()->redirectTarget($source['thread_id']));
     }
 }

@@ -11,7 +11,7 @@
  * status pill on the far right, all announcing a control the question below
  * them names anyway.
  */
-$pollClosed = (string) ($poll['status'] ?? '') === 'closed';
+$pollClosed = !empty($poll['closed']);
 $pollMode = (string) ($poll['mode'] ?? 'single') === 'multiple' ? 'Choose any' : 'Choose one';
 $pollId = (int) $poll['id'];
 $pollError = !empty($flash_error) && ($flash_target ?? null) === 'poll-' . $pollId;
@@ -63,8 +63,10 @@ $pollError = !empty($flash_error) && ($flash_target ?? null) === 'poll-' . $poll
             <?php endforeach; ?>
         </ul>
         <div class="poll-foot">
-            <span class="poll-meta">Results stay hidden until you vote, or until the poll closes.</span>
+            <span class="poll-meta"><?= !empty($poll['prompt_login']) ? 'Results stay hidden until you vote, or until the poll closes.' : 'Results stay hidden until the poll closes.' ?></span>
+            <?php if (!empty($poll['prompt_login'])): ?>
             <a class="btn btn-small" href="/login?next=<?= $e(rawurlencode($this->block('page_url', '/'))) ?>">Log in to vote</a>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 </section>

@@ -92,7 +92,7 @@ final class PostRepository
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         return $this->db->fetchAll(
             "SELECT * FROM posts
-             WHERE thread_id = ? AND id IN ($placeholders) AND is_deleted = 0
+             WHERE thread_id = ? AND id IN ($placeholders) AND is_deleted = 0 AND is_pending = 0
              ORDER BY created_at ASC, id ASC
              FOR UPDATE",
             array_merge([$threadId], $ids),

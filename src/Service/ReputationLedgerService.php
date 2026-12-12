@@ -9,6 +9,16 @@ use App\Repository\UserRepository;
 
 final class ReputationLedgerService
 {
+    // Both repair directions and the read-only audit must agree on the
+    // awarding topic, the actual reply, and its recipient.
+    private const VALID_REPLY = 'p.thread_id = t.id AND p.is_op = 0 AND p.is_deleted = 0 AND p.is_pending = 0';
+    private const BONUS_SOURCE = 'FROM threads t
+        JOIN posts p ON p.id = t.accepted_answer_post_id AND ' . self::VALID_REPLY . '
+        WHERE t.is_deleted = 0 AND t.is_pending = 0 AND p.user_id <> t.user_id';
+    private const MATCHING_BONUS = "SELECT 1 " . self::BONUS_SOURCE . "
+        AND e.logical_key = CONCAT('accepted_answer:', t.id)
+        AND e.source_id = p.id AND e.user_id = p.user_id";
+
     public function __construct(
         private Database $db,
         private UserRepository $users,
@@ -55,9 +65,27 @@ final class ReputationLedgerService
 
     public function reverse(string $logicalKey, ?int $actorId = null, ?string $reason = null): bool
     {
-        return $this->db->transaction(function () use ($logicalKey, $actorId, $reason): bool {
-            $event = $this->db->fetch('SELECT * FROM reputation_events WHERE logical_key = ? AND reversed_at IS NULL', [$logicalKey]);
-            if ($event === null || $event['reversed_at'] !== null) {
+        return $this->reverseEvent($logicalKey, $actorId, $reason);
+    }
+
+    /** Use the awarding topic even if a historical split moved the reply. */
+    public function reverseAcceptedAnswer(int $threadId, int $postId, ?int $actorId, string $reason): bool
+    {
+        return $this->reverseEvent('accepted_answer:' . $threadId, $actorId, $reason, $postId);
+    }
+
+    private function reverseEvent(string $logicalKey, ?int $actorId, ?string $reason, ?int $answerId = null): bool
+    {
+        return $this->db->transaction(function () use ($logicalKey, $actorId, $reason, $answerId): bool {
+            $sql = 'SELECT e.* FROM reputation_events e WHERE e.logical_key = ? AND e.reversed_at IS NULL';
+            $params = [$logicalKey];
+            if ($answerId !== null) {
+                $sql .= " AND e.source_type = 'accepted_answer' AND e.source_id = ?
+                          AND EXISTS (SELECT 1 FROM posts p WHERE p.id = e.source_id AND p.user_id = e.user_id)";
+                $params[] = $answerId;
+            }
+            $event = $this->db->fetch($sql . ' FOR UPDATE', $params);
+            if ($event === null) {
                 return false;
             }
             $updated = $this->db->run(
@@ -94,6 +122,29 @@ final class ReputationLedgerService
                 WHERE e.user_id = u.id AND e.reversed_at IS NULL
              ))',
         )->rowCount();
+    }
+
+    /**
+     * Read-only inventory for operators. Never follow an invalid pointer to
+     * another topic's content or repair anything while producing the report.
+     * @return array{invalid_answers:list<array<string,mixed>>,unmatched_awards:list<array<string,mixed>>}
+     */
+    public function auditAcceptedAnswers(): array
+    {
+        return [
+            'invalid_answers' => $this->db->fetchAll(
+                'SELECT t.id AS thread_id, t.accepted_answer_post_id, p.thread_id AS actual_thread_id
+                 FROM threads t LEFT JOIN posts p ON p.id = t.accepted_answer_post_id
+                 WHERE t.accepted_answer_post_id IS NOT NULL AND (p.id IS NULL OR NOT (' . self::VALID_REPLY . '))
+                 ORDER BY t.id',
+            ),
+            'unmatched_awards' => $this->db->fetchAll(
+                "SELECT e.id AS event_id, e.logical_key, e.source_id, e.user_id
+                 FROM reputation_events e
+                 WHERE e.source_type = 'accepted_answer' AND e.reversed_at IS NULL
+                   AND NOT EXISTS (" . self::MATCHING_BONUS . ') ORDER BY e.id',
+            ),
+        ];
     }
 
     /**
@@ -135,9 +186,7 @@ final class ReputationLedgerService
                  SELECT p.user_id, t.board_id, 'accepted_answer', p.id,
                         CONCAT('accepted_answer:', t.id),
                         ?, ?, COALESCE(t.status_changed_at, p.created_at), UTC_TIMESTAMP()
-                 FROM threads t
-                 JOIN posts p ON p.id = t.accepted_answer_post_id
-                 WHERE t.is_deleted = 0 AND p.is_deleted = 0 AND p.user_id <> t.user_id
+                 " . self::BONUS_SOURCE . "
                  ON DUPLICATE KEY UPDATE
                     user_id = VALUES(user_id),
                     board_id = VALUES(board_id),
@@ -172,17 +221,7 @@ final class ReputationLedgerService
                 "UPDATE reputation_events e
                  SET reversed_at = UTC_TIMESTAMP(), reversal_reason = 'canonical_rebuild'
                  WHERE e.source_type = 'accepted_answer' AND e.reversed_at IS NULL
-                   AND NOT EXISTS (
-                       SELECT 1
-                       FROM threads t
-                       JOIN posts p ON p.id = t.accepted_answer_post_id
-                       WHERE e.logical_key = CONCAT('accepted_answer:', t.id)
-                         AND e.source_id = p.id
-                         AND e.user_id = p.user_id
-                         AND t.is_deleted = 0
-                         AND p.is_deleted = 0
-                         AND p.user_id <> t.user_id
-                   )",
+                   AND NOT EXISTS (" . self::MATCHING_BONUS . ')',
             )->rowCount();
 
             return [

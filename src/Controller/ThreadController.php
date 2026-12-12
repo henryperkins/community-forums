@@ -51,7 +51,11 @@ final class ThreadController extends Controller
             if ($request->query('draft') !== null || $request->query('resume') === 'local') {
                 throw new \App\Core\NotFoundException('Draft destination is unavailable.');
             }
-            return $this->redirect('/t/' . (int) $redirectTarget['id'] . '-' . (string) $redirectTarget['slug'], 301);
+            // A public topic can be merged into a private board. Check the
+            // current audience before sending even the destination slug.
+            $target = $this->loadReadableThread((int) $redirectTarget['id']);
+            return $this->redirect('/t/' . (int) $target['id'] . '-' . $target['slug'], 301)
+                ->header('Cache-Control', 'private, no-store');
         }
         $thread = $this->loadReadableThread($id);
 
@@ -178,6 +182,7 @@ final class ThreadController extends Controller
         $policy = $this->container->get(BoardPolicy::class);
         $gate = $this->container->get(AuthorityGate::class);
         $canReply = $user !== null
+            && empty($thread['board_is_archived'])
             && $this->container->get(WriteGate::class)->canWrite($user)
             && $gate->allows(
                 fn (): bool => $policy->canPost(
@@ -286,6 +291,7 @@ final class ThreadController extends Controller
         $canWriteUser = $user !== null
             && $this->container->get(WriteGate::class)->canWrite($user);
         $boardArchived = !empty($thread['board_is_archived']);
+        $canChangeTopic = $canWriteUser && !$boardArchived;
         $canRestoreAfterUnarchive = $canRestorePosts && $canWriteUser;
         $canRestoreReplies = $canRestoreAfterUnarchive && !$boardArchived;
         if ($canWriteUser) {
@@ -316,22 +322,22 @@ final class ThreadController extends Controller
         // per-action flag collapses back to the same coarse boolean and an existing
         // board moderator/admin keeps seeing every control exactly as before (see
         // AuthorityGate::allows()).
-        $canPin = $user !== null
+        $canPin = $canChangeTopic
             && $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::THREAD_PIN);
-        $canLock = $user !== null
+        $canLock = $canChangeTopic
             && $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::THREAD_LOCK);
         // Destinations for the Topic-tools "Move to board" control (ADMIN §3.3):
         // an admin may target any unarchived board; a scoped moderator only the
         // boards they moderate for core.thread.move. The service still enforces
         // authority over BOTH ends of the move regardless of this list.
-        $canMove = $user !== null
+        $canMove = $canChangeTopic
             && $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::THREAD_MOVE);
         $moveBoards = [];
         if ($canMove) {
             $moveBoards = $this->container->get(ModerationService::class)
                 ->moveDestinations($user, (int) $thread['board_id']);
         }
-        $canSplitMerge = $user !== null
+        $canSplitMerge = $canChangeTopic && $this->container->get(FeatureFlags::class)->enabled('split_merge')
             && $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::THREAD_SPLIT_MERGE);
         // $canDeletePosts / $canRestorePosts are computed above the page query —
         // they also select the staff (with-deleted) post list variant.
@@ -355,8 +361,7 @@ final class ThreadController extends Controller
                     . ($answerPage > 1 ? '?page=' . $answerPage : '') . '#p' . $acceptedPostId;
             }
         }
-        $canMarkSolved = $community && $user !== null
-            && $canWriteUser
+        $canMarkSolved = $community && $canChangeTopic
             && (
                 (int) $thread['user_id'] === $user->id()
                 || $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::THREAD_MARK_SOLVED)
@@ -406,13 +411,15 @@ final class ThreadController extends Controller
             }
             unset($statusEvent);
             $assignment = $workflow->currentAssignment((int) $thread['id']);
-            if ($user !== null) {
+            if ($canChangeTopic) {
                 $canSelfAssign = $workflow->canSelfAssign($user, $thread);
                 $canStaffAssign = $workflow->canStaffAssignThread($user, $thread);
-                $canUnassign = $canWriteUser && $assignment !== null && $workflow->canUnassign($user, $thread, $assignment);
+                $canUnassign = $assignment !== null && $workflow->canUnassign($user, $thread, $assignment);
                 foreach (array_keys($statusLabels) as $status) {
                     $canChangeStatuses[$status] = $workflow->canChangeStatus($user, $thread, $status);
                 }
+            }
+            if ($user !== null) {
                 $myState = $this->container->get(ThreadUserRepository::class)->find($user->id(), (int) $thread['id']);
                 $mySnooze = $myState['snoozed_until'] ?? null;
                 $mySnoozeIndefinitely = !empty($myState['snoozed_indefinitely']);
@@ -426,7 +433,7 @@ final class ThreadController extends Controller
         if ($tagsOn && (int) ($thread['board_tags_enabled'] ?? 1) === 1) {
             $tagRepo = $this->container->get(TagRepository::class);
             $threadTags = $tagRepo->forThread((int) $thread['id']);
-            if ($user !== null) {
+            if ($canChangeTopic) {
                 // Display and write share one method, so the control is never
                 // shown for a save that would be refused. It has two arms: the
                 // topic's author through Cap::THREAD_TAG (posting rights on the
@@ -438,6 +445,7 @@ final class ThreadController extends Controller
             }
             if ($canEditTags) {
                 $allTags = $tagRepo->allEnabledOrdered();
+                $canEditTags = $allTags !== [];
             }
         }
 
@@ -501,7 +509,7 @@ final class ThreadController extends Controller
                 $livingBrief['reference_cards'] = $this->container->get(ContentReferenceService::class)
                     ->cardsForSources('summary', [(int) $livingBrief['id']], $user)[(int) $livingBrief['id']] ?? [];
             }
-            $canCurateMemory = $user !== null
+            $canCurateMemory = $canChangeTopic
                 && $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::MEMORY_CURATE);
             $canCurateWiki = $canCurateMemory && (int) ($thread['board_wiki_enabled'] ?? 0) === 1;
             if ($canCurateWiki) {
@@ -518,10 +526,9 @@ final class ThreadController extends Controller
         $canCreatePoll = false;
         if ($pollsOn) {
             $pollService = $this->container->get(PollService::class);
-            $poll = $pollService->forThread((int) $thread['id'], $user);
+            $poll = $pollService->forThread($thread, $user);
             $canCreatePoll = $poll === null
-                && $user !== null
-                && $this->container->get(WriteGate::class)->canWrite($user)
+                && $canChangeTopic
                 && $pollService->canManageThread($user, $thread);
         }
 

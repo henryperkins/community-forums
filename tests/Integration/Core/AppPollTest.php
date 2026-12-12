@@ -271,7 +271,7 @@ final class AppPollTest extends TestCase
 
         $page = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
         $html = $page->body();
-        self::assertStringContainsString('<summary class="linkbtn">Close poll</summary>', $html);
+        self::assertMatchesRegularExpression('~<summary class="linkbtn">Close poll<svg[^>]*topic-tools-chevron.*?</svg>\s*</summary>~s', $html);
         self::assertStringContainsString('The poll stays closed.', $html);
         self::assertStringContainsString('>Close the poll</button>', $html);
         self::assertDoesNotMatchRegularExpression(
@@ -281,5 +281,53 @@ final class AppPollTest extends TestCase
 
         $this->assertRedirectContains($this->post('/polls/' . $pollId . '/close'), '/t/' . $thread['thread_id']);
         self::assertSame('closed', (string) $this->db->fetchValue('SELECT status FROM polls WHERE id = ?', [$pollId]));
+    }
+
+    public function test_poll_errors_keep_the_complete_ballot_and_corrected_poll_is_created_once(): void
+    {
+        $owner = $this->makeAdmin();
+        $thread = $this->makeThread($this->makeBoard($this->makeCategory()), $owner);
+        $this->actingAs($owner);
+        $id = (int) $thread['thread_id'];
+        $path = "/t/$id/poll";
+        $limit = str_repeat('é', 255);
+        $question = 'Which <idea> & why?';
+        $input = ['closes_in' => '3d', 'mode' => 'multiple', 'question' => $question];
+        foreach ([
+            ["Only one", 'Enter 2 to 10'],
+            [implode("\n", range(1, 11)), 'Enter 2 to 10'],
+            ["One\n Two  \nOne", 'more than once'],
+            ["One\n   \nTwo", 'blank'],
+            ["One\n\u{00A0}\u{3000}\nTwo", 'blank'],
+            ["One\n\u{00A0}One\u{00A0}", 'more than once'],
+            ["One\n" . $limit . 'x', '255 characters'],
+        ] as [$raw, $message]) {
+            $response = $this->post($path, $input + ['options' => $raw]);
+            $this->assertStatus(422, $response);
+            foreach (['data-topic-tools-error="management"', 'data-topic-tools-section="management" open',
+                'class="poll-builder" open', 'Which &lt;idea&gt; &amp; why?', 'value="multiple" selected',
+                'value="3d" selected', $message, $raw . '</textarea>', 'aria-invalid="true"', 'autofocus'] as $text) {
+                $this->assertSeeText($response, $text);
+            }
+            self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM polls WHERE thread_id = ?', [$id]));
+        }
+        foreach (['question' => $limit . 'x', 'mode' => 'unknown', 'closes_in' => '8d'] as $key => $invalid) {
+            $response = $this->post($path, [$key => $invalid, 'options' => "Yes\nNo"] + $input);
+            $this->assertStatus(422, $response);
+            $this->assertSeeText($response, 'id="poll-error-' . $key . '"');
+        }
+        $options = [$limit, ...range(1, 9)];
+        $valid = ['question' => $limit, 'options' => implode("\n", $options)] + $input;
+        $this->assertRedirect($this->post($path, $valid));
+        $again = $this->post($path, ['question' => 'Preserve my draft'] + $valid);
+        $this->assertStatus(422, $again);
+        $this->assertSeeText($again, 'already has a poll');
+        $this->assertSeeText($again, 'Preserve my draft');
+        self::assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM polls WHERE thread_id = ?', [$id]));
+        $rows = $this->db->fetchAll(
+            'SELECT o.body FROM poll_options o JOIN polls p ON p.id = o.poll_id WHERE p.thread_id = ? ORDER BY o.position',
+            [$id],
+        );
+        self::assertSame(array_map('strval', $options), array_column($rows, 'body'));
     }
 }

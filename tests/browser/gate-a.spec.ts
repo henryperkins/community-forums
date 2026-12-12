@@ -1744,8 +1744,22 @@ test('phase 4 split/merge: moderator splits a reply out then merges it back', as
   await management.details.locator('[data-thread-restructure-open]').click();
   const mergePanel = page.locator('.thread-restructure-dialog');
   await expect(mergePanel).toBeVisible();
-  await mergePanel.locator('form[action$="/merge"] input[name="target_thread_id"]').fill(sourceId);
-  await mergePanel.locator('form[action$="/merge"]').getByRole('button', { name: 'Merge topics' }).click();
+  const review = async () => {
+    await mergePanel.getByLabel('Target topic ID').fill(sourceId);
+    await mergePanel.getByRole('button', { name: 'Review merge' }).click();
+    await expect(mergePanel.getByRole('heading', { name: 'Review merge' })).toBeFocused();
+    await expect(mergePanel).toContainText('This merge has no automatic undo.');
+    await expect(mergePanel).toContainText('#' + sourceId);
+  };
+  await review();
+  await shot(page, info, '50-merge-review');
+  await mergePanel.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(new RegExp('/t/' + splitId + '-'));
+  management = await openTopicTools(page, 'management');
+  await management.details.locator('[data-thread-restructure-open]').click();
+  await review();
+  await mergePanel.getByRole('button', { name: 'Merge topics' }).click();
+  await expect(page).toHaveURL(new RegExp('/t/' + sourceId + '-'));
   await expect(page.locator('.flash')).toContainText('Thread merged.');
   await shot(page, info, '51-thread-merged');
 });

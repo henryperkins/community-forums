@@ -30,7 +30,7 @@ final class AppEnforcementCutoverTest extends TestCase
         $this->withCapabilitiesEnforced();
 
         $this->actingAs($admin);
-        $response = $this->post('/mod/t/' . $t['thread_id'] . '/lock');
+        $response = $this->post('/mod/t/' . $t['thread_id'] . '/lock', ['locked' => '1']);
         $this->assertRedirect($response); // admin still locks under enforcement
     }
 
@@ -49,7 +49,7 @@ final class AppEnforcementCutoverTest extends TestCase
         $this->withCapabilitiesEnforced();
 
         $this->actingAs($member);
-        $response = $this->post('/mod/t/' . $t['thread_id'] . '/lock');
+        $response = $this->post('/mod/t/' . $t['thread_id'] . '/lock', ['locked' => '1']);
         $this->assertStatus(403, $response);
     }
 
@@ -67,7 +67,7 @@ final class AppEnforcementCutoverTest extends TestCase
         $this->withCapabilitiesEnforced();
 
         $this->actingAs($deputy);
-        $this->assertRedirect($this->post('/mod/t/' . $t['thread_id'] . '/lock'));  // granted key works
+        $this->assertRedirect($this->post('/mod/t/' . $t['thread_id'] . '/lock', ['locked' => '1']));  // granted key works
         $postId = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? ORDER BY id LIMIT 1', [$t['thread_id']]);
         $this->assertStatus(403, $this->post('/posts/' . $postId . '/delete'));      // ungranted key refuses
     }
@@ -457,7 +457,7 @@ final class AppEnforcementCutoverTest extends TestCase
         $this->withCapabilitiesEnforced();
 
         $this->actingAs($deputy);
-        $this->assertRedirect($this->post('/mod/t/' . $t['thread_id'] . '/pin'));    // holds the key (pin toggles, no side effects on posting)
+        $this->assertRedirect($this->post('/mod/t/' . $t['thread_id'] . '/pin', ['pinned' => '1']));    // holds the key (pin toggles, no side effects on posting)
 
         // Admin edits the role: pin removed, lock kept.
         $this->actingAs($admin);
@@ -468,9 +468,9 @@ final class AppEnforcementCutoverTest extends TestCase
 
         // Next direct request: every assignee is denied the removed key.
         $this->actingAs($deputy);
-        $this->assertStatus(403, $this->post('/mod/t/' . $t['thread_id'] . '/pin'));
+        $this->assertStatus(403, $this->post('/mod/t/' . $t['thread_id'] . '/pin', ['pinned' => '1']));
         // The kept key still works — propagation is per-key, not per-role.
-        $this->assertRedirect($this->post('/mod/t/' . $t['thread_id'] . '/lock'));
+        $this->assertRedirect($this->post('/mod/t/' . $t['thread_id'] . '/lock', ['locked' => '1']));
     }
 
     /**
@@ -501,6 +501,29 @@ final class AppEnforcementCutoverTest extends TestCase
         $this->assertSeeText($page, 'action="/posts/' . $replyId . '/delete"');
         // …but must NOT see the accept-answer control their key cannot exercise.
         $this->assertDontSeeText($page, 'action="/posts/' . $replyId . '/accept"');
+    }
+
+    public function test_split_only_deputy_sees_answer_protection_without_a_clear_action(): void
+    {
+        $admin = $this->makeAdmin();
+        $deputy = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser();
+        $thread = $this->makeThread($board, $author);
+        $id = (int) $thread['thread_id'];
+        $answer = $this->posting()->reply($this->userEntity($author), $id, ['body' => 'Resolved.']);
+        $this->actingAs($author);
+        $this->assertRedirect($this->post("/posts/$answer/accept", ['thread_id' => $id]));
+        $this->makeCustomRoleWithAssignment($admin, $deputy, ['core.thread.split_merge'], (int) $board['id']);
+        $this->withCapabilitiesEnforced(['community' => true, 'split_merge' => true]);
+        $this->actingAs($deputy);
+        $page = $this->get("/t/$id-" . $thread['slug']);
+        $this->assertSeeText($page, 'Ask the topic author or a moderator who can clear it.');
+        $this->assertDontSeeText($page, 'data-thread-answer-tools');
+        $this->assertDontSeeText($page, '/unaccept"');
+        $this->assertStatus(403, $this->post("/t/$id/unaccept"));
+        $this->assertStatus(422, $this->post("/mod/t/$id/split", ['title' => 'Split', 'post_ids' => [$answer]]));
+        self::assertSame($answer, (int) $this->threads()->find($id)['accepted_answer_post_id']);
     }
 
     /**

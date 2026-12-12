@@ -8,7 +8,8 @@ $canReveal = $canWrite && !empty($isAnon) && !empty($can_reveal_anon);
 $canWiki = $canWrite && !empty($memory_on) && !empty($can_curate_wiki);
 $canReport = $canWrite && !empty($features['moderation_queue']) && empty($owner);
 $canReact = $canWrite && !empty($engagement) && ($show_reactions ?? true) && $allowed !== [];
-$canAccept = $canWrite && !empty($can_mark_solved) && empty($accepted) && (int) $p['is_op'] === 0;
+$canAccept = $canWrite && !empty($can_mark_solved) && empty($accepted)
+    && empty($thread['is_pending']) && empty($p['is_pending']) && empty($p['is_deleted']) && empty($p['is_op']);
 $editingThis = ($edit_post_id ?? 0) === (int) $p['id'];
 $opRemoval = (int) $p['is_op'] === 1;
 $editBlock = $p['owner_edit_block'] ?? null;
@@ -44,6 +45,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     <?php if ($canAccept): ?>
         <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept">
             <?= $this->csrfField() ?>
+            <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
             <button class="post-toolbar-button" type="submit" aria-label="Accept as answer"><?= $this->partial('partials/icon', ['name' => 'check']) ?></button>
         </form>
     <?php endif; ?>
@@ -63,6 +65,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 <?php if ($canAccept): ?>
                     <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept">
                         <?= $this->csrfField() ?>
+                        <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
                         <button type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept as answer</span></button>
                     </form>
                 <?php endif; ?>

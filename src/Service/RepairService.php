@@ -160,8 +160,10 @@ final class RepairService
         $toSolved = $this->db->run(
             "UPDATE threads
                 SET status = 'solved', status_changed_at = UTC_TIMESTAMP()
-              WHERE accepted_answer_post_id IS NOT NULL
-                AND is_deleted = 0
+              WHERE EXISTS (SELECT 1 FROM posts p
+                             WHERE p.id = threads.accepted_answer_post_id AND p.thread_id = threads.id
+                               AND p.is_op = 0 AND p.is_deleted = 0 AND p.is_pending = 0)
+                AND is_deleted = 0 AND is_pending = 0
                 AND status IN ('open', 'needs_answer')",
         )->rowCount();
         $toOpen = $this->db->run(

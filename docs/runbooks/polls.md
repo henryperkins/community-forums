@@ -39,47 +39,49 @@ $f=$r->get("features",[]); $f["polls"]=false; $r->set("features",$f);'
 Re-enable by setting `polls` back to `true` or removing the key (the default is
 now `true`).
 
-## Operating semantics (what to tell operators)
+## Creating and correcting a poll
 
-- **One poll per thread** — enforced both by a pre-check and the
-  `uq_poll_thread` unique key. A second create attempt is rejected with a
-  validation flash.
-- **Who can create / close** — the thread author, an admin, or an in-scope board
-  moderator (`canManageThread`). Out-of-scope moderators and ordinary members
-  get `403`. Banned/suspended accounts are blocked by `WriteGate` on every write
-  ("state beats role").
-- **Read-gated** — create/vote/close all run `BoardPolicy::canRead`; a member
-  removed from a private board can no longer reach the poll routes (they `404`),
-  and no vote is recorded.
-- **Results visibility** (`results_policy = after_vote_or_close`) — a voter sees
-  results once they vote; everyone sees them once the poll is closed. Enforced
-  server-side, so the no-JS panel honors it too.
-- **No PII** — votes are aggregate-only (counts via a live `LEFT JOIN`, so there
-  is **no denormalized counter and no `RepairService` entry to keep in sync**).
-  No per-user vote disclosure, no IP capture.
-- **Progressive enhancement** — the panel is a plain server-rendered radio/
-  checkbox form with no inline script; it works fully with JavaScript disabled
-  and under the strict CSP.
+In **Topic tools → Topic management → Add poll**, enter a question and 2–10
+distinct choices, one per line. Each field allows up to 255 characters.
+Surrounding whitespace is trimmed. A final newline is allowed. Blank lines,
+duplicates, excess choices and overlong entries produce an error. The server
+checks the voting mode and closing choice as well.
 
-## Monitoring & known limits
+HTTP 422 keeps the topic page, question, mode, closing choice and original
+options. The section is open before scripts start and the first error receives
+focus. Correct the indicated field and submit again. A rejected draft creates
+no poll. If another user created the topic's poll first, the draft remains
+available to copy in a read-only view.
 
-- **Not separately rate-limited.** Create/vote/close have no dedicated
-  `RateLimitService` policy; abuse is bounded structurally by one-vote-per-user
-  (DELETE+INSERT inside a transaction) and one-poll-per-thread. If a board sees
-  vote spam, disable the flag for that release and add a policy before re-enabling.
-- **Concurrent double-create race.** The pre-check handles the common case; a
-  true race between two simultaneous creates is caught by `uq_poll_thread` and
-  can surface as a `500` for the loser (no duplicate poll is created). Low
-  severity; a follow-up can map the unique-violation to the same validation
-  flash as the pre-check.
+## Voting and closing
+
+- The topic author or a moderator with poll management permission can create
+  and close a poll. A signed-in member who can write and read the topic can
+  vote. The server rechecks the topic and its board inside the transaction.
+  Loss of read access returns 404. Suspended users cannot write.
+- Archiving a board blocks creating, voting and closing, even for admins.
+  The poll stays readable. Only eligible guests on an active board see a
+  sign-in link. Unarchiving restores actions if voting is still open.
+- Voters see the tally after voting. Everyone with read access sees results
+  after manual closure or the UTC deadline, including on archived boards.
+  The choices are Never, 1 day, 3 days and 1 week. No worker is needed for
+  scheduled closure to take effect.
+- The database stores votes by member to enforce one ballot per member.
+  A replacement ballot is atomic. Readers see aggregate counts and their
+  own choices. The server calculates tallies directly from votes.
+
+## Monitoring and known limits
+
+The topic lock serializes competing creates. `uq_poll_thread` also enforces
+one poll per topic. Poll actions have no dedicated rate limit. Disable the
+flag to pause the feature while investigating abuse. Existing votes remain.
 
 ## Acceptance evidence
 
-- **PHPUnit:** `tests/Integration/Core/AppPollTest.php` — dark-by-default `404`,
-  voter-sees-results-after-vote / non-voter-after-close, removed-private-member
-  `404` on all three routes, and the full create/close `403` authority matrix.
-- **Browser:** `docs/evidence/browser/{desktop,mobile}/25-poll-voted.png` — the
-  real server-rendered vote → redirect → results flow (`tests/browser/gate-a.spec.ts`).
-- **Accessibility:** `tests/browser/a11y.spec.ts` — axe scan of the `.poll-panel`
-  in both the vote-form and post-vote results states, desktop + mobile, no
-  serious/critical violations.
+- [Topic tools checks and screenshots](../evidence/topic-tools-2026-12-12/README.md)
+  cover draft recovery on a later page, phone layouts, delayed startup,
+  JavaScript disabled, archived boards and concurrent changes.
+- `AppPollTest` and `AppTopicToolsIntegrityTest` cover validation boundaries,
+  permissions, expiry, result visibility and rollback.
+- `tests/browser/gate-a.spec.ts` exercises voting. `tests/browser/a11y.spec.ts`
+  scans the voting form and results for serious and critical axe findings.

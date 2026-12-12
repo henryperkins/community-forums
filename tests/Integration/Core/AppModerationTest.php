@@ -36,12 +36,12 @@ final class AppModerationTest extends TestCase
         $this->actingAs($this->admin);
         $this->get($this->threadUrl());
 
-        $this->post('/mod/t/' . $this->thread['thread_id'] . '/pin');
+        $this->post('/mod/t/' . $this->thread['thread_id'] . '/pin', ['pinned' => '1']);
         self::assertSame(1, (int) $this->threads()->find($this->thread['thread_id'])['is_pinned']);
         self::assertSame(1, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'pin'"));
 
         $this->get($this->threadUrl());
-        $this->post('/mod/t/' . $this->thread['thread_id'] . '/pin');
+        $this->post('/mod/t/' . $this->thread['thread_id'] . '/pin', ['pinned' => '0']);
         self::assertSame(0, (int) $this->threads()->find($this->thread['thread_id'])['is_pinned']);
         self::assertSame(1, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'unpin'"));
     }
@@ -51,13 +51,13 @@ final class AppModerationTest extends TestCase
         $this->actingAs($this->admin);
         $this->get($this->threadUrl());
 
-        $this->post('/mod/t/' . $this->thread['thread_id'] . '/lock');
+        $this->post('/mod/t/' . $this->thread['thread_id'] . '/lock', ['locked' => '1']);
         self::assertSame(1, (int) $this->threads()->find($this->thread['thread_id'])['is_locked']);
         self::assertSame(1, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'lock'"));
 
         // Toggle back: unlock, with its own audit row.
         $this->get($this->threadUrl());
-        $this->post('/mod/t/' . $this->thread['thread_id'] . '/lock');
+        $this->post('/mod/t/' . $this->thread['thread_id'] . '/lock', ['locked' => '0']);
         self::assertSame(0, (int) $this->threads()->find($this->thread['thread_id'])['is_locked']);
         self::assertSame(1, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'unlock'"));
     }
@@ -110,7 +110,7 @@ final class AppModerationTest extends TestCase
     {
         $this->actingAs($this->member);
         $this->get($this->threadUrl());
-        $this->assertStatus(403, $this->post('/mod/t/' . $this->thread['thread_id'] . '/pin'));
-        $this->assertStatus(403, $this->post('/mod/t/' . $this->thread['thread_id'] . '/lock'));
+        $this->assertStatus(403, $this->post('/mod/t/' . $this->thread['thread_id'] . '/pin', ['pinned' => '1']));
+        $this->assertStatus(403, $this->post('/mod/t/' . $this->thread['thread_id'] . '/lock', ['locked' => '1']));
     }
 }

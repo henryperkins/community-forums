@@ -14,7 +14,6 @@ use App\Repository\BoardModeratorRepository;
 use App\Repository\ModerationLogRepository;
 use App\Repository\PostRepository;
 use App\Repository\ThreadRepository;
-use App\Repository\UserRepository;
 use App\Security\AuthorityGate;
 use App\Security\Cap;
 use App\Security\WebhookEvents;
@@ -35,7 +34,7 @@ final class SolvedAnswerService
         private Database $db,
         private ThreadRepository $threads,
         private PostRepository $posts,
-        private UserRepository $users,
+        private ThreadReadService $readService,
         private BoardModeratorRepository $boardModerators,
         private ModerationLogRepository $log,
         private BadgeService $badges,
@@ -57,37 +56,33 @@ final class SolvedAnswerService
     /** Mark $postId as the accepted answer of $threadId. */
     public function mark(User $actor, int $threadId, int $postId): void
     {
-        $this->writeGate->assertCanWrite($actor);
-        $thread = $this->requireThread($threadId);
-        $this->authorize($actor, $thread);
-        $this->assertNotArchived($thread);
-
-        $post = $this->posts->find($postId);
-        if ($post === null || (int) $post['is_deleted'] === 1 || (int) $post['thread_id'] !== $threadId) {
-            throw new NotFoundException('That answer could not be found.');
-        }
-        if ((int) $post['is_op'] === 1) {
-            throw new ValidationException(['post' => 'The opening post cannot be the accepted answer.']);
-        }
-
-        $previous = $thread['accepted_answer_post_id'] !== null ? (int) $thread['accepted_answer_post_id'] : null;
-        if ($previous === $postId) {
-            return; // already the accepted answer — idempotent no-op
-        }
-
-        $opId = (int) $thread['user_id'];
-        $answerAuthorId = (int) $post['user_id'];
-
-        $auditId = $this->db->transaction(function () use ($thread, $threadId, $postId, $previous, $opId, $answerAuthorId, $actor): int {
-            // Moving the accepted answer: take the bonus back off the old author.
+        $result = $this->db->transaction(function () use ($actor, $threadId, $postId): ?array {
+            // Same lock order as split: never accept a reply that moved while
+            // this request was waiting for the source topic.
+            $thread = $this->lockTopic($actor, $threadId);
+            if ((int) $thread['is_pending'] === 1) {
+                throw new NotFoundException('That answer could not be found.');
+            }
+            $post = $this->posts->findForUpdate($postId);
+            if ($post === null || (int) $post['is_deleted'] === 1 || (int) $post['is_pending'] === 1
+                || (int) $post['thread_id'] !== $threadId) {
+                throw new NotFoundException('That answer could not be found.');
+            }
+            if ((int) $post['is_op'] === 1) {
+                throw new ValidationException(['post' => 'The opening post cannot be the accepted answer.']);
+            }
+            $previous = $thread['accepted_answer_post_id'] !== null ? (int) $thread['accepted_answer_post_id'] : null;
+            if ($previous === $postId) {
+                return null;
+            }
             if ($previous !== null) {
-                $this->adjustBonusFor($previous, $opId, -$this->solvedBonus, $actor->id());
+                $this->reputation->reverseAcceptedAnswer($threadId, $previous, $actor->id(), 'accepted_answer_changed');
             }
             $this->threads->setAcceptedAnswer($threadId, $postId);
-            $this->workflow->syncSolvedStatus($actor, $threadId, true);
+            $this->workflow->syncSolvedStatus($actor, $thread, true);
 
-            $bonusApplies = $answerAuthorId !== $opId;
-            if ($bonusApplies) {
+            $answerAuthorId = (int) $post['user_id'];
+            if ($answerAuthorId !== (int) $thread['user_id']) {
                 $this->reputation->apply(
                     $answerAuthorId,
                     (int) $thread['board_id'],
@@ -101,7 +96,7 @@ final class SolvedAnswerService
                 $this->notifications->notifySolved($answerAuthorId, $actor->id(), $threadId, $postId);
             }
 
-            return $this->log->log([
+            $auditId = $this->log->log([
                 'actor_id' => $actor->id(),
                 'action' => 'thread.solved',
                 'target_type' => 'thread',
@@ -109,37 +104,33 @@ final class SolvedAnswerService
                 'before' => ['accepted_answer_post_id' => $previous],
                 'after' => ['accepted_answer_post_id' => $postId],
             ]);
+            return [$auditId, (int) $thread['board_id'], $answerAuthorId, (bool) $post['is_anonymous']];
         });
-        if ($this->isPublicAcceptedAnswer($threadId, $postId)) {
+        if ($result !== null && $this->isPublicAcceptedAnswer($threadId, $postId)) {
+            [$auditId, $boardId, $answerAuthorId, $anonymous] = $result;
             $this->hooks?->emit('thread.solved', WebhookEvents::maskAnonymousAuthor([
                 'thread_id' => $threadId,
                 'post_id' => $postId,
-                'board_id' => (int) $thread['board_id'],
+                'board_id' => $boardId,
                 'actor_id' => $actor->id(),
                 'answer_author_id' => $answerAuthorId,
                 'audit_id' => $auditId,
-            ], (int) ($post['is_anonymous'] ?? 0) === 1, ['answer_author_id'], ['actor_id']), 'thread:' . $threadId . ':solved:' . $postId . ':' . $auditId);
+            ], $anonymous, ['answer_author_id'], ['actor_id']), 'thread:' . $threadId . ':solved:' . $postId . ':' . $auditId);
         }
     }
 
     /** Clear the accepted answer of $threadId. */
     public function unmark(User $actor, int $threadId): void
     {
-        $this->writeGate->assertCanWrite($actor);
-        $thread = $this->requireThread($threadId);
-        $this->authorize($actor, $thread);
-        $this->assertNotArchived($thread);
-
-        $previous = $thread['accepted_answer_post_id'] !== null ? (int) $thread['accepted_answer_post_id'] : null;
-        if ($previous === null) {
-            return;
-        }
-        $opId = (int) $thread['user_id'];
-
-        $this->db->transaction(function () use ($threadId, $previous, $opId, $actor): void {
-            $this->adjustBonusFor($previous, $opId, -$this->solvedBonus, $actor->id());
+        $this->db->transaction(function () use ($actor, $threadId): void {
+            $thread = $this->lockTopic($actor, $threadId);
+            if ($thread['accepted_answer_post_id'] === null) {
+                return;
+            }
+            $previous = (int) $thread['accepted_answer_post_id'];
+            $this->reputation->reverseAcceptedAnswer($threadId, $previous, $actor->id(), 'accepted_answer_changed');
             $this->threads->setAcceptedAnswer($threadId, null);
-            $this->workflow->syncSolvedStatus($actor, $threadId, false);
+            $this->workflow->syncSolvedStatus($actor, $thread, false);
             // The Problem Solver badge is permanent — recognition isn't revoked.
             $this->log->log([
                 'actor_id' => $actor->id(),
@@ -152,51 +143,16 @@ final class SolvedAnswerService
         });
     }
 
-    /** Reputation only changed when the post still exists and wasn't a self-answer. */
-    private function adjustBonusFor(int $postId, int $opId, int $delta, ?int $actorId = null): void
-    {
-        $post = $this->posts->find($postId);
-        if ($post === null) {
-            return;
-        }
-        if ((int) $post['user_id'] !== $opId) {
-            if ($delta < 0) {
-                $this->reputation->reverse('accepted_answer:' . (int) $post['thread_id'], $actorId, 'accepted_answer_changed');
-            } else {
-                $this->reputation->apply(
-                    (int) $post['user_id'],
-                    null,
-                    'accepted_answer',
-                    $postId,
-                    'accepted_answer:' . (int) $post['thread_id'],
-                    $delta,
-                );
-            }
-        }
-    }
-
     /** @return array<string,mixed> */
-    private function requireThread(int $threadId): array
+    private function lockTopic(User $actor, int $threadId): array
     {
-        // findWithBoard so callers can see board_is_archived for the freeze guard.
-        $thread = $this->threads->findWithBoard($threadId);
-        if ($thread === null || (int) $thread['is_deleted'] === 1) {
-            throw new NotFoundException('Thread not found.');
-        }
-        return $thread;
-    }
-
-    /**
-     * An archived board is frozen for everyone (no carve-out): accepting/clearing
-     * an answer moves reputation, so it is closed until the board is unarchived.
-     * Note this guards the re-mark of an already-solved thread, which would
-     * otherwise slip past the status-change guard. @param array<string,mixed> $thread
-     */
-    private function assertNotArchived(array $thread): void
-    {
-        if ((int) ($thread['board_is_archived'] ?? 0) === 1) {
+        $this->writeGate->assertCanWrite($actor);
+        $thread = $this->readService->loadForUser($actor, $threadId, true);
+        $this->authorize($actor, $thread);
+        if ((int) $thread['board_is_archived'] === 1) {
             throw new ForbiddenException('This board is archived and is read-only.');
         }
+        return $thread;
     }
 
     /** @param array<string,mixed> $thread */
@@ -226,7 +182,7 @@ final class SolvedAnswerService
              FROM threads t
              JOIN boards b ON b.id = t.board_id
              JOIN posts p ON p.id = ?
-             WHERE t.id = ? AND p.thread_id = t.id",
+             WHERE t.id = ? AND p.thread_id = t.id AND t.accepted_answer_post_id = p.id",
             [$postId, $threadId],
         );
         return $row !== null

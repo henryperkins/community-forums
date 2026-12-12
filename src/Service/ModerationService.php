@@ -106,46 +106,49 @@ final class ModerationService
         return $out;
     }
 
-    /** @return array{thread:array<string,mixed>, pinned:bool} */
-    public function togglePin(User $mod, int $threadId): array
+    /**
+     * Forms request a state, so a replay or a second moderator's identical
+     * intent cannot undo the first change or create a second audit entry.
+     *
+     * @param 'pinned'|'locked' $field
+     * @return array<string,mixed> current thread
+     */
+    public function setThreadFlag(User $mod, int $threadId, string $field, mixed $desired): array
     {
-        $thread = $this->requireModeratableThread($mod, $threadId, Cap::THREAD_PIN);
-        $pinned = (int) $thread['is_pinned'] === 0;
-
-        $this->db->transaction(function () use ($mod, $threadId, $thread, $pinned): void {
-            $this->threads->setPinned($threadId, $pinned);
+        [$capability, $action] = match ($field) {
+            'pinned' => [Cap::THREAD_PIN, 'pin'],
+            'locked' => [Cap::THREAD_LOCK, 'lock'],
+        };
+        return $this->db->transaction(function () use ($mod, $threadId, $field, $desired, $capability, $action): array {
+            $thread = $this->readService->loadForUser($mod, $threadId, true);
+            $this->assertCanModerate($mod, (int) $thread['board_id'], $capability);
+            if ((int) $thread['board_is_archived'] === 1) {
+                throw new ForbiddenException('This board is archived and is read-only.');
+            }
+            if (!in_array($desired, [0, 1, '0', '1'], true)) {
+                throw new ValidationException([$field => 'Refresh the topic and try again.']);
+            }
+            $column = 'is_' . $field;
+            $current = (int) $thread[$column];
+            if ($current === (int) $desired) {
+                return $thread;
+            }
+            if ($field === 'pinned') {
+                $this->threads->setPinned($threadId, (bool) $desired);
+            } else {
+                $this->threads->setLocked($threadId, (bool) $desired);
+            }
             $this->log->log([
                 'actor_id' => $mod->id(),
-                'action' => $pinned ? 'pin' : 'unpin',
+                'action' => $desired ? $action : 'un' . $action,
                 'target_type' => 'thread',
                 'target_id' => $threadId,
-                'before' => ['is_pinned' => (int) $thread['is_pinned']],
-                'after' => ['is_pinned' => $pinned ? 1 : 0],
+                'before' => [$column => $current],
+                'after' => [$column => (int) $desired],
             ]);
+            $thread[$column] = (int) $desired;
+            return $thread;
         });
-
-        return ['thread' => $thread, 'pinned' => $pinned];
-    }
-
-    /** @return array{thread:array<string,mixed>, locked:bool} */
-    public function toggleLock(User $mod, int $threadId): array
-    {
-        $thread = $this->requireModeratableThread($mod, $threadId, Cap::THREAD_LOCK);
-        $locked = (int) $thread['is_locked'] === 0;
-
-        $this->db->transaction(function () use ($mod, $threadId, $thread, $locked): void {
-            $this->threads->setLocked($threadId, $locked);
-            $this->log->log([
-                'actor_id' => $mod->id(),
-                'action' => $locked ? 'lock' : 'unlock',
-                'target_type' => 'thread',
-                'target_id' => $threadId,
-                'before' => ['is_locked' => (int) $thread['is_locked']],
-                'after' => ['is_locked' => $locked ? 1 : 0],
-            ]);
-        });
-
-        return ['thread' => $thread, 'locked' => $locked];
     }
 
     /** Soft-delete any post within scope; reason required. @return array<string,mixed> the post and reply delete result */
@@ -336,17 +339,22 @@ final class ModerationService
             // Read (404) → authority (403) → validation (422), using only the
             // locked current rows so a concurrent move cannot change the source
             // board or counter population after authorization.
-            $this->readService->assertReadableRows($mod, $thread, $source);
+            $this->readService->assertReadableRows($mod, $thread, $source, true);
             $this->assertCanModerate($mod, $srcBoardId, Cap::THREAD_MOVE);
+            if ((int) $source['is_archived'] === 1) {
+                throw new ForbiddenException('This board is archived (read-only).');
+            }
             if ($srcBoardId === $destBoardId) {
                 return ['thread' => $thread, 'moved' => false, 'tags_hidden' => false, 'dest_board_name' => ''];
             }
             $dest = $lockedBoards[$destBoardId] ?? null;
             if ($dest === null) {
-                throw new ValidationException(['board_id' => 'Choose a destination board.']);
+                throw new ValidationException(['board_id' => $destBoardId > 0
+                    ? 'That board is no longer available. Choose a destination board.'
+                    : 'Choose a destination board.']);
             }
             $this->assertCanModerate($mod, $destBoardId, Cap::THREAD_MOVE);
-            if ((int) ($source['is_archived'] ?? 0) === 1 || (int) ($dest['is_archived'] ?? 0) === 1) {
+            if ((int) $dest['is_archived'] === 1) {
                 throw new ForbiddenException('This board is archived (read-only).');
             }
 
@@ -395,17 +403,6 @@ final class ModerationService
             );
             return ['thread' => $thread, 'moved' => true, 'tags_hidden' => $tagsHidden, 'dest_board_name' => (string) $dest['name']];
         });
-    }
-
-    /** @return array<string,mixed> */
-    private function requireModeratableThread(User $mod, int $threadId, string $capability): array
-    {
-        // Read gate before authority: an unreadable thread 404s uniformly
-        // instead of the old 403-vs-404 existence oracle (spec §1).
-        $thread = $this->readService->loadForUser($mod, $threadId);
-        $this->assertCanModerate($mod, (int) $thread['board_id'], $capability);
-        $this->assertNotArchived((int) $thread['board_id']);
-        return $thread;
     }
 
     /**

@@ -213,6 +213,27 @@ final class ThreadRepository
         return $this->db->fetch('SELECT * FROM threads WHERE id = ? FOR UPDATE', [$id]);
     }
 
+    /**
+     * For single-topic writes, lock the topic first, then its current board.
+     * Keep the same board keys as findWithBoard without locking the author.
+     * @return array<string,mixed>|null
+     */
+    public function findWithBoardForUpdate(int $id): ?array
+    {
+        $thread = $this->findForUpdate($id);
+        if ($thread === null) {
+            return null;
+        }
+        $board = $this->db->fetch(
+            'SELECT visibility AS board_visibility, is_archived AS board_is_archived,
+                    assignment_mode AS board_assignment_mode, tags_enabled AS board_tags_enabled,
+                    post_min_role AS board_post_min_role
+             FROM boards WHERE id = ? FOR UPDATE',
+            [(int) $thread['board_id']],
+        );
+        return $board === null ? null : $thread + $board;
+    }
+
     /** Thread joined with its board (for read gates + locked checks). @return array<string,mixed>|null */
     public function findWithBoard(int $id): ?array
     {
@@ -231,16 +252,25 @@ final class ThreadRepository
         );
     }
 
-    /** @return array<string,mixed>|null target thread for an old merged source id */
+    /** @return array<string,mixed>|null Final live target, including a topic merged more than once. */
     public function redirectTarget(int $sourceThreadId): ?array
     {
-        return $this->db->fetch(
-            'SELECT t.*
-             FROM thread_redirects r
-             JOIN threads t ON t.id = r.canonical_thread_id
-             WHERE r.old_thread_id = ?',
-            [$sourceThreadId],
-        );
+        $visited = [];
+        while (!isset($visited[$sourceThreadId])) {
+            $target = $this->db->fetch(
+                'SELECT t.*
+                 FROM thread_redirects r
+                 JOIN threads t ON t.id = r.canonical_thread_id
+                 WHERE r.old_thread_id = ?',
+                [$sourceThreadId],
+            );
+            if ($target === null || !(int) $target['is_deleted']) {
+                return $target;
+            }
+            $visited[$sourceThreadId] = true;
+            $sourceThreadId = (int) $target['id'];
+        }
+        return null;
     }
 
     /**

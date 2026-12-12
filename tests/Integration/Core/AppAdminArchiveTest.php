@@ -97,17 +97,7 @@ final class AppAdminArchiveTest extends TestCase
         $thread = $this->makeThread($board, $author, 'Workflow topic');
         $this->boards()->setArchived((int) $board['id'], true);
 
-        $svc = new \App\Service\ThreadWorkflowService(
-            $this->db,
-            new \App\Repository\ThreadRepository($this->db),
-            new \App\Repository\ThreadAssignmentRepository($this->db),
-            new \App\Repository\UserRepository($this->db),
-            new \App\Repository\BoardModeratorRepository($this->db),
-            new \App\Repository\BoardMemberRepository($this->db),
-            new \App\Repository\ModerationLogRepository($this->db),
-            new \App\Security\WriteGate(),
-            new \App\Core\FeatureFlags(new \App\Repository\SettingRepository($this->db)),
-        );
+        $svc = $this->workflowService();
 
         $this->expectException(\App\Core\ForbiddenException::class);
         $svc->setStatus($this->userEntity($author), $thread['thread_id'], 'solved');
@@ -201,7 +191,7 @@ final class AppAdminArchiveTest extends TestCase
         $this->boards()->setArchived((int) $board['id'], true);
 
         $this->actingAs($this->admin);
-        $this->assertStatus(403, $this->post('/mod/t/' . $thread['thread_id'] . '/pin'));
+        $this->assertStatus(403, $this->post('/mod/t/' . $thread['thread_id'] . '/pin', ['pinned' => '1']));
         self::assertSame(0, (int) $this->db->fetchValue('SELECT is_pinned FROM threads WHERE id = ?', [$thread['thread_id']]));
     }
 
@@ -213,7 +203,7 @@ final class AppAdminArchiveTest extends TestCase
         $this->boards()->setArchived((int) $board['id'], true);
 
         $this->actingAs($this->admin);
-        $this->assertStatus(403, $this->post('/mod/t/' . $thread['thread_id'] . '/lock'));
+        $this->assertStatus(403, $this->post('/mod/t/' . $thread['thread_id'] . '/lock', ['locked' => '1']));
         self::assertSame(0, (int) $this->db->fetchValue('SELECT is_locked FROM threads WHERE id = ?', [$thread['thread_id']]));
     }
 
@@ -372,7 +362,17 @@ final class AppAdminArchiveTest extends TestCase
     {
         return new \App\Service\ThreadWorkflowService(
             $this->db,
-            new \App\Repository\ThreadRepository($this->db),
+            $this->threads(),
+            new \App\Service\ThreadReadService(
+                $this->threads(),
+                new \App\Security\BoardPolicy(),
+                new \App\Repository\BoardMemberRepository($this->db),
+                new \App\Security\BoardAuthority(
+                    new \App\Security\WriteGate(),
+                    new \App\Repository\BoardModeratorRepository($this->db),
+                    $this->boards(),
+                ),
+            ),
             new \App\Repository\ThreadAssignmentRepository($this->db),
             new \App\Repository\UserRepository($this->db),
             new \App\Repository\BoardModeratorRepository($this->db),

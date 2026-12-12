@@ -11,7 +11,6 @@ use App\Core\ValidationException;
 use App\Domain\User;
 use App\Repository\SubscriptionRepository;
 use App\Service\SubscriptionService;
-use App\Service\ThreadReadService;
 
 final class SubscriptionController extends Controller
 {
@@ -50,11 +49,9 @@ final class SubscriptionController extends Controller
         } catch (ValidationException $e) {
             if ($type === 'thread') {
                 try {
-                    $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $id);
-                    return (new ThreadController($this->container))->renderThread($request, $thread, [
+                    return $this->renderThreadTool($request, $id, [
                         'subscription_errors' => $e->errors, 'subscription_old' => $e->old,
-                        'render_page' => max(1, $request->int('page', 1)),
-                    ])->withStatus(422);
+                    ]);
                 } catch (NotFoundException) { /* Retain the draft without leaking target details. */ }
             }
             $row = $this->container->get(SubscriptionRepository::class)->get($user->id(), $type, $id);

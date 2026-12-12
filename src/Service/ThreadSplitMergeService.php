@@ -27,6 +27,7 @@ final class ThreadSplitMergeService
         private ModerationLogRepository $logs,
         private ThreadReadService $readService,
         private BoardRepository $boards,
+        private string $mergeReviewKey,
         private ?ThreadIntelligenceQueue $threadIntelligence = null,
     ) {
     }
@@ -34,7 +35,7 @@ final class ThreadSplitMergeService
     /** @param list<int> $postIds @return array<string,mixed> new thread row */
     public function split(User $actor, int $sourceThreadId, array $postIds, string $title): array
     {
-        $postIds = array_values(array_unique(array_filter(array_map('intval', $postIds), static fn (int $id): bool => $id > 0)));
+        $postIds = array_values(array_unique($postIds));
         $title = trim($title);
 
         $newThreadId = $this->db->transaction(function () use ($actor, $sourceThreadId, $postIds, $title): int {
@@ -47,14 +48,18 @@ final class ThreadSplitMergeService
                 throw new NotFoundException('Thread not found.');
             }
             // Read and authority are re-evaluated from the locked current rows.
-            $this->readService->assertReadableRows($actor, $source, $board);
+            $this->readService->assertReadableRows($actor, $source, $board, true);
             if (!$this->moderation->canModerate($actor, (int) $source['board_id'], Cap::THREAD_SPLIT_MERGE)) {
                 throw new ForbiddenException('You do not moderate this board.');
             }
+            $this->assertActiveBoard($board);
             // Preserve the public contract's read (404) -> authority (403) ->
             // validation (422) ordering even for direct service callers.
             if ($title === '') {
                 throw new ValidationException(['title' => 'A split thread title is required.']);
+            }
+            if (mb_strlen($title) > 160) {
+                throw new ValidationException(['title' => 'Use at most 160 characters for the new topic title.']);
             }
             if ($postIds === []) {
                 throw new ValidationException(['post_ids' => 'Choose at least one reply to split.']);
@@ -62,9 +67,12 @@ final class ThreadSplitMergeService
 
             $selected = $this->posts->findManyForUpdate($sourceThreadId, $postIds);
             if (count($selected) !== count($postIds)) {
-                throw new ValidationException(['post_ids' => 'Every selected post must belong to this thread.']);
+                throw new ValidationException(['post_ids' => 'A selected reply is no longer available. Review your selection.']);
             }
             foreach ($selected as $post) {
+                if ((int) $source['accepted_answer_post_id'] === (int) $post['id']) {
+                    throw new ValidationException(['post_ids' => 'Clear the accepted answer before splitting this reply.']);
+                }
                 if ((int) $post['is_op'] === 1) {
                     throw new ValidationException(['post_ids' => 'The original post cannot be split out of its thread.']);
                 }
@@ -117,59 +125,109 @@ final class ThreadSplitMergeService
         return $new;
     }
 
-    /** @return array<string,mixed> target thread row */
-    public function merge(User $actor, int $sourceThreadId, int $targetThreadId): array
+    /** @return array<string,mixed> */
+    public function reviewMerge(User $actor, int $sourceThreadId, int $targetThreadId): array
     {
-        $this->db->transaction(function () use ($actor, $sourceThreadId, $targetThreadId): void {
-            $affectedThreadIds = [$sourceThreadId, $targetThreadId];
-            sort($affectedThreadIds, SORT_NUMERIC);
-            $lockedThreads = [];
-            foreach ($affectedThreadIds as $affectedThreadId) {
-                $lockedThreads[$affectedThreadId] = $this->threads->findForUpdate($affectedThreadId);
-            }
-            $source = $lockedThreads[$sourceThreadId] ?? null;
-            if ($source === null) {
+        return $this->db->transaction(fn (): array => $this->lockMergePlan($actor, $sourceThreadId, $targetThreadId));
+    }
+
+    /**
+     * Review and execution use the same locked read and permission checks.
+     * Do not expose the destination until both gates have passed.
+     * @return array<string,mixed>
+     */
+    private function lockMergePlan(User $actor, int $sourceThreadId, int $targetThreadId): array
+    {
+        $affectedThreadIds = [$sourceThreadId, $targetThreadId];
+        sort($affectedThreadIds, SORT_NUMERIC);
+        $lockedThreads = [];
+        foreach ($affectedThreadIds as $affectedThreadId) {
+            $lockedThreads[$affectedThreadId] = $this->threads->findForUpdate($affectedThreadId);
+        }
+        $source = $lockedThreads[$sourceThreadId] ?? null;
+        if ($source === null) {
+            throw new NotFoundException('Thread not found.');
+        }
+
+        $boardIds = [(int) $source['board_id']];
+        $target = $lockedThreads[$targetThreadId] ?? null;
+        if ($target !== null) {
+            $boardIds[] = (int) $target['board_id'];
+        }
+        $boardIds = array_values(array_unique($boardIds));
+        sort($boardIds, SORT_NUMERIC);
+        $lockedBoards = [];
+        foreach ($boardIds as $boardId) {
+            $lockedBoards[$boardId] = $this->boards->findForUpdate($boardId);
+        }
+
+        $sourceBoard = $lockedBoards[(int) $source['board_id']] ?? null;
+        if ($sourceBoard === null) {
+            throw new NotFoundException('Thread not found.');
+        }
+        $this->readService->assertReadableRows($actor, $source, $sourceBoard, true);
+        if (!$this->moderation->canModerate($actor, (int) $source['board_id'], Cap::THREAD_SPLIT_MERGE)) {
+            throw new ForbiddenException('You do not moderate the source board.');
+        }
+        $this->assertActiveBoard($sourceBoard);
+        if ($source['accepted_answer_post_id'] !== null) {
+            throw new ValidationException(['target_thread_id' => 'Clear the accepted answer before merging this topic.']);
+        }
+        if ($sourceThreadId === $targetThreadId) {
+            throw new ValidationException(['target_thread_id' => 'Choose a different target thread.']);
+        }
+        if ($target === null) {
+            throw new ValidationException(['target_thread_id' => 'Choose a valid target thread.']);
+        }
+        $targetBoard = $lockedBoards[(int) $target['board_id']] ?? null;
+        try {
+            if ($targetBoard === null) {
                 throw new NotFoundException('Thread not found.');
             }
+            $this->readService->assertReadableRows($actor, $target, $targetBoard, true);
+        } catch (NotFoundException) {
+            // Missing and unreadable targets are deliberately uniform.
+            throw new ValidationException(['target_thread_id' => 'Choose a valid target thread.']);
+        }
+        if (!$this->moderation->canModerate($actor, (int) $target['board_id'], Cap::THREAD_SPLIT_MERGE)) {
+            throw new ForbiddenException('You do not moderate the target board.');
+        }
+        $this->assertActiveBoard($targetBoard);
 
-            $boardIds = [(int) $source['board_id']];
-            $target = $lockedThreads[$targetThreadId] ?? null;
-            if ($target !== null) {
-                $boardIds[] = (int) $target['board_id'];
-            }
-            $boardIds = array_values(array_unique($boardIds));
-            sort($boardIds, SORT_NUMERIC);
-            $lockedBoards = [];
-            foreach ($boardIds as $boardId) {
-                $lockedBoards[$boardId] = $this->boards->findForUpdate($boardId);
-            }
+        $plan = [
+            'source_id' => $sourceThreadId,
+            'source_title' => (string) $source['title'],
+            'source_board_id' => (int) $sourceBoard['id'],
+            'source_board_name' => (string) $sourceBoard['name'],
+            'source_visibility' => (string) $sourceBoard['visibility'],
+            'target_id' => $targetThreadId,
+            'target_title' => (string) $target['title'],
+            'target_board_id' => (int) $targetBoard['id'],
+            'target_board_name' => (string) $targetBoard['name'],
+            'target_visibility' => (string) $targetBoard['visibility'],
+            // The UPDATE also moves held and deleted rows without changing their visibility flags.
+            'post_count' => (int) $this->db->fetchValue('SELECT COUNT(*) FROM posts WHERE thread_id = ? FOR UPDATE', [$sourceThreadId]),
+        ];
+        // A review is valid only for this session, actor, pair of topics and
+        // the state that was reviewed. Page views alone do not invalidate it.
+        $snapshot = [$actor->id(), $plan];
+        foreach ([$source, $target] as $thread) {
+            $snapshot[] = [
+                $thread['slug'], $thread['last_post_id'], $thread['reply_count'], $thread['status'],
+                $thread['is_pending'], $thread['is_pinned'], $thread['is_locked'], $thread['accepted_answer_post_id'],
+            ];
+        }
+        $plan['token'] = hash_hmac('sha256', 'merge:' . json_encode($snapshot, JSON_THROW_ON_ERROR), $this->mergeReviewKey);
+        return $plan;
+    }
 
-            $sourceBoard = $lockedBoards[(int) $source['board_id']] ?? null;
-            if ($sourceBoard === null) {
-                throw new NotFoundException('Thread not found.');
-            }
-            $this->readService->assertReadableRows($actor, $source, $sourceBoard);
-            if (!$this->moderation->canModerate($actor, (int) $source['board_id'], Cap::THREAD_SPLIT_MERGE)) {
-                throw new ForbiddenException('You do not moderate the source board.');
-            }
-            if ($sourceThreadId === $targetThreadId) {
-                throw new ValidationException(['target_thread_id' => 'Choose a different target thread.']);
-            }
-            if ($target === null) {
-                throw new ValidationException(['target_thread_id' => 'Choose a valid target thread.']);
-            }
-            $targetBoard = $lockedBoards[(int) $target['board_id']] ?? null;
-            try {
-                if ($targetBoard === null) {
-                    throw new NotFoundException('Thread not found.');
-                }
-                $this->readService->assertReadableRows($actor, $target, $targetBoard);
-            } catch (NotFoundException) {
-                // Missing and unreadable targets are deliberately uniform.
-                throw new ValidationException(['target_thread_id' => 'Choose a valid target thread.']);
-            }
-            if (!$this->moderation->canModerate($actor, (int) $target['board_id'], Cap::THREAD_SPLIT_MERGE)) {
-                throw new ForbiddenException('You do not moderate the target board.');
+    /** @return array<string,mixed> target thread row */
+    public function merge(User $actor, int $sourceThreadId, int $targetThreadId, string $reviewToken): array
+    {
+        $this->db->transaction(function () use ($actor, $sourceThreadId, $targetThreadId, $reviewToken): void {
+            $plan = $this->lockMergePlan($actor, $sourceThreadId, $targetThreadId);
+            if (!hash_equals($plan['token'], $reviewToken)) {
+                throw new ValidationException(['target_thread_id' => 'The review is missing or out of date. Review the merge again before confirming.']);
             }
             $this->db->run('UPDATE posts SET thread_id = ?, is_op = 0 WHERE thread_id = ?', [$targetThreadId, $sourceThreadId]);
             // Source rows remain for personal star/snooze history and the 301,
@@ -183,7 +241,7 @@ final class ThreadSplitMergeService
             $this->db->run('UPDATE threads SET is_deleted = 1 WHERE id = ?', [$sourceThreadId]);
             $this->recountThread($sourceThreadId);
             $this->recountThread($targetThreadId);
-            $this->recountBoards([(int) $source['board_id'], (int) $target['board_id']]);
+            $this->recountBoards([$plan['source_board_id'], $plan['target_board_id']]);
             $operationId = $this->db->insert(
                 "INSERT INTO thread_operations
                     (operation_type, actor_id, source_thread_id, destination_thread_id, status, dry_run_plan, after_snapshot, created_at, applied_at)
@@ -209,7 +267,7 @@ final class ThreadSplitMergeService
                 'target_id' => $sourceThreadId,
                 'after' => ['target_thread_id' => $targetThreadId],
             ]);
-            foreach ($affectedThreadIds as $affectedThreadId) {
+            foreach ([$sourceThreadId, $targetThreadId] as $affectedThreadId) {
                 $this->threadIntelligence?->markStale(
                     $affectedThreadId,
                     ThreadIntelligenceQueue::TRIGGER_THREAD_MERGED,
@@ -222,6 +280,14 @@ final class ThreadSplitMergeService
             throw new \RuntimeException('Merge target disappeared.');
         }
         return $target;
+    }
+
+    /** @param array<string,mixed> $board */
+    private function assertActiveBoard(array $board): void
+    {
+        if ((int) $board['is_archived'] === 1) {
+            throw new ForbiddenException('This board is archived and is read-only.');
+        }
     }
 
     /**

@@ -35,9 +35,9 @@ $topicToolSections = [
     'memory' => $canCurateMemory,
     'management' => $current_user !== null && !empty($can_write) && (
         !empty($can_self_assign) || !empty($can_staff_assign) || !empty($assignment)
-        || !empty($can_mark_solved) || !empty($can_pin) || !empty($can_lock)
+        || (!empty($can_mark_solved) && !empty($accepted_post_id)) || !empty($can_pin) || !empty($can_lock)
         || !empty($can_create_poll) || !empty($poll['can_close']) || !empty($can_split_merge)
-        || !empty($can_move)
+        || !empty($assignment_error) || (!empty($can_move) && !empty($move_boards)) || !empty($move_error) || !empty($poll_errors) || !empty($management_error)
     ),
 ];
 $hasTopicTools = in_array(true, $topicToolSections, true);
@@ -138,11 +138,17 @@ $this->start('subheader_leading');
         <?php endif; ?>
         <?php if ($current_user === null): ?><?= $this->partial('partials/thread_status_history', compact('status_history', 'status_labels')) ?><?php endif; ?>
     </header>
+    <?php if (!empty($thread['board_is_archived'])): ?>
+        <p class="joinbar">This board is archived. You can still read this topic.</p>
+    <?php endif; ?>
     <?php
     /* Topic tools and the split/merge disclosure belong to the topic head, ahead
        of the stream and sticky reply dock. They stay SIBLINGS here: nesting the
        restructure markup inside [data-topic-tools]
        would make app.js hide the dialog's own ancestor when opening it. */
+    $contextFields = $this->partial('partials/thread_tool_context', [
+        'page' => $page, 'board_origin' => $boardOrigin, 'discussion_return' => $discussion_return ?? '',
+    ]);
     ?>
     <?= $this->partial('partials/thread_tools', [
         'thread' => $thread,
@@ -154,6 +160,7 @@ $this->start('subheader_leading');
         'thread_page_url' => $threadPageUrl,
         'page' => $page,
         'reading_origin' => $readingOrigin,
+        'context_fields' => $contextFields,
         'notifications_on' => $notifications_on,
         'workflow_on' => $workflow_on,
         'my_snooze' => $my_snooze,
@@ -170,6 +177,10 @@ $this->start('subheader_leading');
         'tags_error' => $tags_error ?? '',
         'tags_old' => $tags_old ?? null,
         'assignment' => $assignment,
+        'assignment_error' => $assignment_error ?? '',
+        'assignment_old' => $assignment_old ?? '',
+        'status_error' => $status_error ?? '',
+        'status_reason' => $status_reason ?? '',
         'can_self_assign' => $can_self_assign,
         'can_staff_assign' => $can_staff_assign,
         'can_unassign' => $can_unassign,
@@ -178,11 +189,14 @@ $this->start('subheader_leading');
         'can_pin' => $can_pin,
         'can_lock' => $can_lock,
         'poll' => $poll,
+        'poll_errors' => $poll_errors ?? [],
+        'poll_old' => $poll_old ?? [],
         'can_create_poll' => $can_create_poll,
         'can_split_merge' => $can_split_merge,
         'can_move' => $can_move,
         'move_boards' => $move_boards ?? [],
         'move_error' => $move_error ?? '',
+        'management_error' => $management_error ?? '',
         'move_selected' => $move_selected ?? 0,
     ]) ?>
     <?= $this->partial('partials/thread_restructure', [
@@ -192,9 +206,13 @@ $this->start('subheader_leading');
         'can_write' => $can_write,
         'can_split_merge' => $can_split_merge,
         'restructure_error' => $restructure_error ?? '',
+        'restructure_field' => $restructure_field ?? '',
+        'merge_review' => $merge_review ?? null,
+        'can_mark_solved' => $can_mark_solved,
         'restructure_context' => $restructure_context ?? '',
         'restructure_old' => $restructure_old ?? [],
-        'page' => $page,
+        'context_fields' => $contextFields,
+        'thread_page_url' => $threadPageUrl,
     ]) ?>
     <?php
     /* The poll and the living brief belong to the OPENING post: the opening post
@@ -361,11 +379,9 @@ $this->start('subheader_leading');
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
-    <?php if (!$can_reply): ?>
+    <?php if (!$can_reply && empty($thread['board_is_archived'])): ?>
         <?php if ($locked): ?>
             <p class="joinbar">This thread is locked and is not accepting replies.</p>
-        <?php elseif (!empty($thread['board_is_archived'])): ?>
-            <p class="joinbar">This board is archived and is not accepting replies.</p>
         <?php elseif ($current_user === null && ($thread['board_post_min_role'] ?? 'user') === 'user'): ?>
             <p class="thread-guest-reply"><a class="btn btn-secondary" href="/login?next=<?= $e(rawurlencode($this->block('page_url'))) ?>">Log in to reply</a></p>
         <?php elseif ($current_user !== null && !$current_user->isActive()): ?>

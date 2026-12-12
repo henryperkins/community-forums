@@ -92,7 +92,7 @@ final class AppModerationReadGateTest extends TestCase
         $seed = $this->seedPrivateThread();
         $this->actingAs($this->makeUser(['username' => 'outsider4']));
 
-        $this->assertStatus(404, $this->post('/mod/t/' . $seed['thread_id'] . '/pin'));
+        $this->assertStatus(404, $this->post('/mod/t/' . $seed['thread_id'] . '/pin', ['pinned' => '1']));
     }
 
     // ---- pending (held) thread variants ------------------------------------

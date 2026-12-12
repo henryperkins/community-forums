@@ -1,7 +1,7 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php if (!empty($status_history)): ?>
 <details class="thread-status-history" data-thread-status-history>
-    <summary class="linkbtn">Status history</summary>
+    <summary class="linkbtn">Status history<?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'topic-tools-chevron']) ?></summary>
     <ol class="thread-status-history-list">
         <?php foreach ($status_history as $event): ?>
             <li>

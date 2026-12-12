@@ -973,8 +973,13 @@
             if (root.getAttribute('data-thread-enhanced') === '1') { continue; }
             var tools = root.querySelector('[data-topic-tools]');
             var openers = root.querySelectorAll('[data-topic-tools-open]');
-            var targetedTools = tools && (window.location.hash === '#' + tools.id || tools.hasAttribute('data-topic-tools-error'));
+            var errorSection = tools && tools.getAttribute('data-topic-tools-error');
+            var fallbackClose = tools && tools.querySelector('[data-topic-tools-fallback-close]');
+            var dismissed = fallbackClose && window.location.hash === fallbackClose.hash;
+            var targetedTools = tools && (window.location.hash === '#' + tools.id || (errorSection && !dismissed));
             var previousFocus = document.activeElement;
+            var nativeSection = tools && tools.contains(previousFocus) && previousFocus.closest('details[data-topic-tools-section]');
+            var restructure = root.querySelector('[data-thread-restructure][open]');
             root.setAttribute('data-thread-enhanced', '1');
             if (tools && openers.length) {
                 tools.hidden = true;
@@ -983,8 +988,11 @@
                 if (close) { close.hidden = false; }
                 // Adopt a native drawer opened while the bundle was loading.
                 // Only consume this drawer's fragment; post deep links survive.
-                if (targetedTools) {
-                    setTopicTools(root, true, '', openers[0]);
+                if ((targetedTools || nativeSection) && !restructure) {
+                    var section = nativeSection
+                        ? (nativeSection.open ? nativeSection.getAttribute('data-topic-tools-section') : null)
+                        : errorSection;
+                    setTopicTools(root, true, section, openers[0]);
                     clearDrawerFragment(tools.id);
                     if (tools.contains(previousFocus) && visible(previousFocus)) { previousFocus.focus(); }
                 } else if (previousFocus && previousFocus.matches('[data-topic-tools-fallback]')) {
@@ -993,6 +1001,10 @@
             }
             var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-post-delete-keep], [data-edit-copy-correction], [data-thread-restructure-open], [data-thread-restructure-close]');
             for (var j = 0; j < enhancedOnly.length; j++) { enhancedOnly[j].hidden = false; }
+            if (restructure) {
+                setThreadRestructure(root, true);
+                if (restructure.contains(previousFocus) && visible(previousFocus)) { previousFocus.focus(); }
+            }
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 var copyLabels = root.querySelectorAll('[data-post-copy-label]');
                 for (var l = 0; l < copyLabels.length; l++) { copyLabels[l].textContent = 'Copy link'; }
@@ -1002,7 +1014,10 @@
                 for (var q = 0; q < quoteButtons.length; q++) { quoteButtons[q].hidden = false; }
             }
             var feedback = root.querySelector('[data-thread-feedback]');
-            if (feedback) { focusThreadFeedback(feedback); }
+            if (feedback && visible(feedback) && exposedByDetails(feedback)
+                && (previousFocus === document.body || previousFocus === feedback || !visible(previousFocus))) {
+                focusThreadFeedback(feedback);
+            }
         }
     }
 
@@ -1056,7 +1071,7 @@
 
     function accordTopicTools(tools, section) {
         if (!section) { return; }
-        var sections = tools.querySelectorAll('[data-topic-tools-section]');
+        var sections = tools.querySelectorAll('details[data-topic-tools-section]');
         for (var i = 0; i < sections.length; i++) {
             sections[i].open = sections[i].getAttribute('data-topic-tools-section') === section;
         }
@@ -1106,7 +1121,7 @@
         if (!details || !dialog) { return; }
         if (open) {
             setTopicTools(root, false);
-            restructureFocus.set(root, document.activeElement);
+            restructureFocus.set(root, root.querySelector('[data-topic-tools-open]') || document.activeElement);
             details.open = true;
             dialog.setAttribute('role', 'dialog');
             dialog.setAttribute('aria-modal', 'true');
@@ -1413,6 +1428,14 @@
 
         var root = target.closest('[data-thread-study]');
         if (!root) { return; }
+        if (target.closest('[data-thread-answer-tools]')) {
+            event.preventDefault();
+            setThreadRestructure(root, false);
+            setTopicTools(root, true, 'management', root.querySelector('[data-topic-tools-open]'));
+            var clearAnswer = root.querySelector('[data-clear-answer] > summary');
+            if (clearAnswer) { clearAnswer.focus(); }
+            return;
+        }
         if (target.closest('[data-thread-restructure-open]')) {
             setThreadRestructure(root, true);
             return;
@@ -1548,9 +1571,26 @@
         }
     }, true);
 
+    function activeThreadDialog() {
+        var dialogs = document.querySelectorAll('.thread-restructure-dialog[aria-modal="true"], [data-topic-tools][aria-modal="true"]');
+        for (var i = dialogs.length - 1; i >= 0; i--) {
+            if (visible(dialogs[i])) { return dialogs[i]; }
+        }
+        return null;
+    }
+
     document.addEventListener('keydown', function (event) {
-        if (event.defaultPrevented) { return; }
+        if (event.defaultPrevented || (event.key !== 'Escape' && event.key !== 'Tab')) { return; }
+        var dialog = activeThreadDialog();
         if (event.key === 'Escape') {
+            // The modal owns Escape even while a post editor is open behind it.
+            if (dialog) {
+                var root = dialog.closest('[data-thread-study]');
+                if (dialog.matches('[data-topic-tools]')) { setTopicTools(root, false); }
+                else { setThreadRestructure(root, false); }
+                event.preventDefault();
+                return;
+            }
             var pickers = document.querySelectorAll('[data-reaction-picker][open]');
             for (var pi = pickers.length - 1; pi >= 0; pi--) {
                 if (!visible(pickers[pi])) { continue; }
@@ -1576,34 +1616,7 @@
                 event.preventDefault();
                 return;
             }
-            var restructures = document.querySelectorAll('[data-thread-restructure][open]');
-            for (var ri = restructures.length - 1; ri >= 0; ri--) {
-                var restructureDialog = restructures[ri].querySelector('.thread-restructure-dialog');
-                if (!visible(restructureDialog)) { continue; }
-                setThreadRestructure(restructures[ri].closest('[data-thread-study]'), false);
-                event.preventDefault();
-                return;
-            }
-            var openTools = document.querySelectorAll('[data-topic-tools]:not([hidden])');
-            for (var ti = openTools.length - 1; ti >= 0; ti--) {
-                if (!visible(openTools[ti])) { continue; }
-                setTopicTools(openTools[ti].closest('[data-thread-study]'), false);
-                event.preventDefault();
-                return;
-            }
             return;
-        }
-        if (event.key !== 'Tab') { return; }
-        var dialog = null;
-        var openRestructures = document.querySelectorAll('[data-thread-restructure][open] .thread-restructure-dialog');
-        for (var rdi = openRestructures.length - 1; rdi >= 0; rdi--) {
-            if (visible(openRestructures[rdi])) { dialog = openRestructures[rdi]; break; }
-        }
-        if (!dialog) {
-            var toolDialogs = document.querySelectorAll('[data-topic-tools]:not([hidden])');
-            for (var tdi = toolDialogs.length - 1; tdi >= 0; tdi--) {
-                if (visible(toolDialogs[tdi])) { dialog = toolDialogs[tdi]; break; }
-            }
         }
         if (!dialog) { return; }
         var candidates = dialog.querySelectorAll('a[href], button:not([disabled]), summary, input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
@@ -1616,7 +1629,8 @@
         if (!focusable.length) { event.preventDefault(); return; }
         var first = focusable[0];
         var last = focusable[focusable.length - 1];
-        if (!dialog.contains(document.activeElement)) {
+        if (!dialog.contains(document.activeElement) ||
+            (event.shiftKey && (document.activeElement.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING))) {
             (event.shiftKey ? last : first).focus();
             event.preventDefault();
         } else if (event.shiftKey && document.activeElement === first) {

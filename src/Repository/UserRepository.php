@@ -621,7 +621,8 @@ final class UserRepository
     {
         return (int) $this->db->fetchValue(
             'SELECT COUNT(*) FROM threads t JOIN posts p ON p.id = t.accepted_answer_post_id
-             WHERE p.user_id = ? AND p.user_id <> t.user_id AND t.is_deleted = 0 AND p.is_deleted = 0',
+             WHERE p.user_id = ? AND p.user_id <> t.user_id AND p.thread_id = t.id AND p.is_op = 0
+               AND t.is_deleted = 0 AND t.is_pending = 0 AND p.is_deleted = 0 AND p.is_pending = 0',
             [$userId],
         );
     }

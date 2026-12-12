@@ -20,11 +20,19 @@ final class PollController extends Controller
         $user = $this->requireUser();
         $threadId = (int) ($params['id'] ?? 0);
         try {
-            $this->container->get(PollService::class)->create($user, $threadId, $request->allInput());
+            $this->container->get(PollService::class)->create($user, $threadId, [
+                'question' => $request->post('question'),
+                'mode' => $request->post('mode'),
+                'closes_in' => $request->post('closes_in'),
+                'options' => $request->post('options'),
+            ]);
         } catch (ValidationException $e) {
-            return $this->redirectWithFlash($this->threadUrl($threadId), $e->first());
+            return $this->renderThreadTool($request, $threadId, [
+                'poll_errors' => $e->errors,
+                'poll_old' => $e->old,
+            ]);
         }
-        return $this->redirectWithFlash($this->threadUrl($threadId), 'Poll created.');
+        return $this->redirectWithFlash($this->threadPageReturn($request, $this->threadUrl($threadId)), 'Poll created.');
     }
 
     /** @param array<string,string> $params */
@@ -55,7 +63,7 @@ final class PollController extends Controller
         $pollId = (int) ($params['id'] ?? 0);
         $poll = $this->container->get(PollService::class)->pollOrFail($pollId);
         $this->container->get(PollService::class)->close($user, $pollId);
-        return $this->redirectWithFlash($this->threadUrl((int) $poll['thread_id']), 'Poll closed.');
+        return $this->redirectWithFlash($this->threadPageReturn($request, $this->threadUrl((int) $poll['thread_id'])), 'Poll closed.');
     }
 
     private function requirePolls(): void

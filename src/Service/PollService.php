@@ -9,11 +9,8 @@ use App\Core\ForbiddenException;
 use App\Core\NotFoundException;
 use App\Core\ValidationException;
 use App\Domain\User;
-use App\Repository\BoardMemberRepository;
 use App\Repository\BoardModeratorRepository;
-use App\Repository\ThreadRepository;
 use App\Security\AuthorityGate;
-use App\Security\BoardPolicy;
 use App\Security\Cap;
 use App\Security\WriteGate;
 
@@ -21,10 +18,8 @@ final class PollService
 {
     public function __construct(
         private Database $db,
-        private ThreadRepository $threads,
+        private ThreadReadService $readService,
         private BoardModeratorRepository $moderators,
-        private BoardMemberRepository $members,
-        private BoardPolicy $policy,
         private WriteGate $writeGate,
         private ?AuthorityGate $authority = null,
     ) {
@@ -39,34 +34,36 @@ final class PollService
     public function create(User $actor, int $threadId, array $input): int
     {
         $this->writeGate->assertCanWrite($actor);
-        $thread = $this->threadOrFail($threadId);
-        $this->assertCanRead($actor, $thread);
-        if (!$this->canManageThread($actor, $thread)) {
-            throw new ForbiddenException('You cannot add a poll to this thread.');
-        }
-        if ($this->db->fetchValue('SELECT 1 FROM polls WHERE thread_id = ? LIMIT 1', [$threadId]) !== false) {
-            throw new ValidationException(['poll' => 'This thread already has a poll.'], $input);
-        }
-
-        $question = trim((string) ($input['question'] ?? ''));
-        $mode = (string) ($input['mode'] ?? 'single');
-        $closesAt = $this->closesAtFromChoice((string) ($input['closes_in'] ?? 'never'));
-        $options = $this->parseOptions((string) ($input['options'] ?? ''));
-        $errors = [];
-        if ($question === '' || mb_strlen($question) > 255) {
-            $errors['question'] = 'Poll question must be 1 to 255 characters.';
-        }
-        if (!in_array($mode, ['single', 'multiple'], true)) {
-            $errors['mode'] = 'Choose single or multiple choice.';
-        }
-        if (count($options) < 2) {
-            $errors['options'] = 'Add at least two options.';
-        }
-        if ($errors !== []) {
-            throw new ValidationException($errors, $input);
-        }
-
-        return $this->db->transaction(function () use ($threadId, $actor, $question, $mode, $closesAt, $options): int {
+        return $this->db->transaction(function () use ($threadId, $actor, $input): int {
+            $thread = $this->lockTopic($actor, $threadId);
+            if (!$this->canManageThread($actor, $thread)) {
+                throw new ForbiddenException('You cannot add a poll to this thread.');
+            }
+            $old = [];
+            foreach (['question' => '', 'mode' => 'single', 'closes_in' => 'never', 'options' => ''] as $key => $default) {
+                $value = $input[$key] ?? $default;
+                $old[$key] = is_string($value) ? $value : '';
+            }
+            if ($this->db->fetch('SELECT id FROM polls WHERE thread_id = ? FOR UPDATE', [$threadId]) !== null) {
+                throw new ValidationException(['poll' => 'This topic already has a poll. Your draft is shown below.'], $old);
+            }
+            $question = self::trimText($old['question']);
+            $mode = $old['mode'];
+            $errors = [];
+            if ($question === '' || mb_strlen($question) > 255) {
+                $errors['question'] = 'Enter a question of 1 to 255 characters.';
+            }
+            if (!in_array($mode, ['single', 'multiple'], true)) {
+                $errors['mode'] = 'Choose single or multiple choice.';
+            }
+            if (!in_array($old['closes_in'], ['never', '1d', '3d', '1w'], true)) {
+                $errors['closes_in'] = 'Choose when this poll should close.';
+            }
+            $options = $this->parseOptions($old['options'], $errors);
+            if ($errors !== []) {
+                throw new ValidationException($errors, $old);
+            }
+            $closesAt = $this->closesAtFromChoice($old['closes_in']);
             $pollId = $this->db->insert(
                 "INSERT INTO polls (thread_id, question, mode, status, results_policy, closes_at, created_by, created_at)
                  VALUES (?, ?, ?, 'open', 'after_vote_or_close', ?, ?, UTC_TIMESTAMP())",
@@ -87,27 +84,27 @@ final class PollService
     public function vote(User $actor, int $pollId, array $optionIds): int
     {
         $this->writeGate->assertCanWrite($actor);
-        $poll = $this->pollOrFail($pollId);
-        $thread = $this->threadOrFail((int) $poll['thread_id']);
-        $this->assertCanRead($actor, $thread);
-        if (!$this->isOpen($poll)) {
-            throw new ForbiddenException('This poll is closed.');
-        }
-        $optionIds = array_values(array_unique(array_filter(array_map('intval', $optionIds), fn (int $id): bool => $id > 0)));
-        if ($optionIds === []) {
-            throw new ValidationException(['option_ids' => 'Choose an option.']);
-        }
-        if ((string) $poll['mode'] === 'single' && count($optionIds) !== 1) {
-            throw new ValidationException(['option_ids' => 'Choose one option.']);
-        }
-        $valid = $this->validOptionIds($pollId);
-        foreach ($optionIds as $id) {
-            if (!isset($valid[$id])) {
-                throw new ValidationException(['option_ids' => 'Choose a valid option.']);
+        $threadId = (int) $this->pollOrFail($pollId)['thread_id'];
+        return $this->db->transaction(function () use ($actor, $threadId, $pollId, $optionIds): int {
+            $this->lockTopic($actor, $threadId);
+            $poll = $this->lockPoll($pollId, $threadId);
+            if (!$this->isOpen($poll)) {
+                throw new ForbiddenException('This poll is closed.');
             }
-        }
+            $optionIds = array_values(array_unique(array_filter(array_map('intval', $optionIds), fn (int $id): bool => $id > 0)));
+            if ($optionIds === []) {
+                throw new ValidationException(['option_ids' => 'Choose an option.']);
+            }
+            if ((string) $poll['mode'] === 'single' && count($optionIds) !== 1) {
+                throw new ValidationException(['option_ids' => 'Choose one option.']);
+            }
+            $valid = $this->validOptionIds($pollId);
+            foreach ($optionIds as $id) {
+                if (!isset($valid[$id])) {
+                    throw new ValidationException(['option_ids' => 'Choose a valid option.']);
+                }
+            }
 
-        return $this->db->transaction(function () use ($actor, $pollId, $optionIds): int {
             $this->db->run('DELETE FROM poll_votes WHERE poll_id = ? AND user_id = ?', [$pollId, $actor->id()]);
             foreach ($optionIds as $optionId) {
                 $this->db->run(
@@ -122,27 +119,26 @@ final class PollService
     public function close(User $actor, int $pollId): void
     {
         $this->writeGate->assertCanWrite($actor);
-        $poll = $this->pollOrFail($pollId);
-        $thread = $this->threadOrFail((int) $poll['thread_id']);
-        $this->assertCanRead($actor, $thread);
-        if (!$this->canManageThread($actor, $thread)) {
-            throw new ForbiddenException('You cannot close this poll.');
-        }
-        $this->db->run("UPDATE polls SET status = 'closed', closed_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ?", [$pollId]);
+        $threadId = (int) $this->pollOrFail($pollId)['thread_id'];
+        $this->db->transaction(function () use ($actor, $threadId, $pollId): void {
+            $thread = $this->lockTopic($actor, $threadId);
+            if (!$this->canManageThread($actor, $thread)) {
+                throw new ForbiddenException('You cannot close this poll.');
+            }
+            if ($this->isOpen($this->lockPoll($pollId, $threadId))) {
+                $this->db->run("UPDATE polls SET status = 'closed', closed_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ?", [$pollId]);
+            }
+        });
     }
 
-    /** @return array<string,mixed>|null */
-    public function forThread(int $threadId, ?User $viewer): ?array
+    /** @param array<string,mixed> $thread @return array<string,mixed>|null */
+    public function forThread(array $thread, ?User $viewer): ?array
     {
-        $poll = $this->db->fetch('SELECT * FROM polls WHERE thread_id = ?', [$threadId]);
+        $poll = $this->db->fetch('SELECT * FROM polls WHERE thread_id = ?', [(int) $thread['id']]);
         if ($poll === null) {
             return null;
         }
         $options = $this->optionsWithCounts((int) $poll['id']);
-        $voted = $viewer !== null && $this->db->fetchValue(
-            'SELECT 1 FROM poll_votes WHERE poll_id = ? AND user_id = ? LIMIT 1',
-            [(int) $poll['id'], $viewer->id()],
-        ) !== false;
         $viewerOptionIds = [];
         if ($viewer !== null) {
             foreach ($this->db->fetchAll(
@@ -158,20 +154,22 @@ final class PollService
         unset($option);
         $closed = !$this->isOpen($poll);
         $poll['options'] = $options;
-        $poll['viewer_voted'] = $voted;
-        $poll['results_visible'] = $voted || $closed;
-        $poll['can_vote'] = $viewer !== null && !$closed;
-        $poll['can_close'] = false;
-        if ($viewer !== null) {
-            $thread = $this->threads->findWithBoard($threadId);
-            $poll['can_close'] = $thread !== null && $this->canManageThread($viewer, $thread) && !$closed;
-        }
+        $poll['viewer_voted'] = $viewerOptionIds !== [];
+        $poll['results_visible'] = $poll['viewer_voted'] || $closed;
+        $poll['closed'] = $closed;
+        $available = !$closed && empty($thread['board_is_archived']) && empty($thread['is_pending']);
+        $poll['prompt_login'] = $viewer === null && $available;
+        $poll['can_vote'] = $available && $viewer !== null && $this->writeGate->canWrite($viewer);
+        $poll['can_close'] = $poll['can_vote'] && $this->canManageThread($viewer, $thread);
         return $poll;
     }
 
     /** @param array<string,mixed> $thread */
     public function canManageThread(User $actor, array $thread): bool
     {
+        if (!empty($thread['board_is_archived']) || !empty($thread['is_pending'])) {
+            return false;
+        }
         $boardId = (int) $thread['board_id'];
         $threadAuthorId = (int) $thread['user_id'];
         return $this->gate()->allows(
@@ -196,42 +194,68 @@ final class PollService
     }
 
     /** @return array<string,mixed> */
-    private function threadOrFail(int $threadId): array
+    private function lockTopic(User $actor, int $threadId): array
     {
-        $thread = $this->threads->findWithBoard($threadId);
-        if ($thread === null || (int) $thread['is_deleted'] === 1 || (int) $thread['is_pending'] === 1) {
+        $thread = $this->readService->loadForUser($actor, $threadId, true);
+        if ((int) $thread['is_pending'] === 1) {
             throw new NotFoundException('Thread not found.');
+        }
+        if ((int) $thread['board_is_archived'] === 1) {
+            throw new ForbiddenException('This board is archived and is read-only.');
         }
         return $thread;
     }
 
-    /** @param array<string,mixed> $thread */
-    private function assertCanRead(User $actor, array $thread): void
+    /** Recheck the poll after locking its topic and board. @return array<string,mixed> */
+    private function lockPoll(int $pollId, int $threadId): array
     {
-        $isMember = $this->members->isMember((int) $thread['board_id'], $actor->id());
-        if (!$this->policy->canRead(['visibility' => $thread['board_visibility']], $actor, $isMember)) {
-            throw new NotFoundException('Thread not found.');
+        $poll = $this->db->fetch('SELECT * FROM polls WHERE id = ? AND thread_id = ? FOR UPDATE', [$pollId, $threadId]);
+        if ($poll === null) {
+            throw new NotFoundException('Poll not found.');
         }
+        return $poll;
     }
 
-    /** @return list<string> */
-    private function parseOptions(string $raw): array
+    // Pasted non-breaking and other Unicode spaces also count as blank.
+    private static function trimText(string $text): string
     {
-        $lines = preg_split('/\R+/', $raw) ?: [];
-        $out = [];
-        foreach ($lines as $line) {
-            $line = trim((string) $line);
-            if ($line !== '') {
-                $out[] = mb_substr($line, 0, 255);
+        return preg_replace('/^\s+|\s+$/u', '', $text) ?? '';
+    }
+
+    /** @param array<string,string> $errors @return list<string> */
+    private function parseOptions(string $raw, array &$errors): array
+    {
+        $lines = preg_split('/\R/u', $raw) ?: [];
+        if (end($lines) === '') {
+            array_pop($lines); // A final line break terminates the last choice.
+        }
+        $choices = array_map(self::trimText(...), $lines);
+        if (count($choices) < 2 || count($choices) > 10) {
+            $errors['options'] = 'Enter 2 to 10 choices, one per line.';
+        } else {
+            $seen = [];
+            foreach ($choices as $index => $choice) {
+                $line = $index + 1;
+                if ($choice === '') {
+                    $errors['options'] = "Line $line is blank. Enter a choice or remove the line.";
+                } elseif (mb_strlen($choice) > 255) {
+                    $errors['options'] = "Shorten line $line to 255 characters or fewer.";
+                } elseif (isset($seen[$choice])) {
+                    $errors['options'] = "The choice on line $line appears more than once.";
+                }
+                if (isset($errors['options'])) {
+                    break;
+                }
+                $seen[$choice] = true;
             }
         }
-        return array_slice(array_values(array_unique($out)), 0, 10);
+        return $choices;
     }
 
     /**
      * Map the builder's "Closes" choice to a UTC closing timestamp, or null for
      * an open-ended poll. Computed from time() so it lines up with isOpen()'s
-     * `closes_at > now` comparison. Unknown values fall back to open-ended.
+     * `closes_at > now` comparison.
      */
     private function closesAtFromChoice(string $choice): ?string
     {

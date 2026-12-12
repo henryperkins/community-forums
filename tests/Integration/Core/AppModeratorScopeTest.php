@@ -65,11 +65,11 @@ final class AppModeratorScopeTest extends TestCase
 
         $this->actingAs($this->modA);
         $this->get('/t/' . $tA['thread_id'] . '-' . $tA['slug']);
-        $this->assertRedirect($this->post('/mod/t/' . $tA['thread_id'] . '/pin'));
+        $this->assertRedirect($this->post('/mod/t/' . $tA['thread_id'] . '/pin', ['pinned' => '1']));
         self::assertSame(1, (int) $this->threads()->find($tA['thread_id'])['is_pinned'], 'mod pins in own board');
 
         // Out of scope: board B.
-        $this->assertStatus(403, $this->post('/mod/t/' . $tB['thread_id'] . '/pin'));
+        $this->assertStatus(403, $this->post('/mod/t/' . $tB['thread_id'] . '/pin', ['pinned' => '1']));
         self::assertSame(0, (int) $this->threads()->find($tB['thread_id'])['is_pinned']);
     }
 

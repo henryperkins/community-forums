@@ -17,6 +17,7 @@ final class AppComposerCommittedRaceTest extends TestCase
 {
     private string $dir;
     private array $children = [];
+    private int $nextChild = 0;
 
     private function committedFixture(callable $exercise): void
     {
@@ -36,6 +37,9 @@ final class AppComposerCommittedRaceTest extends TestCase
                 }
                 foreach (glob($this->dir . DIRECTORY_SEPARATOR . '*') ?: [] as $file) { unlink($file); }
                 rmdir($this->dir);
+                // Delivery jobs outlive their users. Remove only this fixture's
+                // committed jobs so a later worker test cannot consume them.
+                $this->db->run('DELETE FROM email_deliveries WHERE user_id IN (?, ?)', $ids);
                 $this->db->run('DELETE FROM moderation_log WHERE actor_id IN (?, ?)', $ids);
                 $this->db->run('DELETE FROM attachments WHERE user_id IN (?, ?)', $ids);
                 $this->db->run('DELETE FROM posts WHERE user_id IN (?, ?)', $ids);
@@ -50,7 +54,8 @@ final class AppComposerCommittedRaceTest extends TestCase
     private function launch(array $user, string $path, array $payload, string $point, ?string $capabilitiesMode = null): string
     {
         $this->actingAs($user);
-        $prefix = $this->dir . DIRECTORY_SEPARATOR . count($this->children);
+        // A finished child leaves its barrier files until fixture teardown.
+        $prefix = $this->dir . DIRECTORY_SEPARATOR . $this->nextChild++;
         $child = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/Support/composer-race-request.php'], [
             0 => ['pipe', 'r'], 1 => ['file', $prefix . '.out', 'w'], 2 => ['file', $prefix . '.err', 'w'],
         ], $pipes);
@@ -104,6 +109,106 @@ final class AppComposerCommittedRaceTest extends TestCase
         touch($a . '.go');
         touch($b . '.go');
         return [$this->finish($a), $this->finish($b)];
+    }
+
+    public function test_two_overlapping_moderators_only_commit_one_state_change_per_intent(): void
+    {
+        $this->committedFixture(function (array $board, array $admin, array $mod): void {
+            (new \App\Repository\BoardModeratorRepository($this->db))->assign((int) $board['id'], (int) $mod['id']);
+            $id = $this->makeThread($board, $admin)['thread_id'];
+            foreach (['pin' => 'pinned', 'lock' => 'locked'] as $action => $field) {
+                foreach (['1', '0'] as $desired) {
+                    $path = "/mod/t/$id/$action";
+                    $a = $this->launch($admin, $path, [$field => $desired], 'topic_tool');
+                    $b = $this->launch($mod, $path, [$field => $desired], 'topic_tool');
+                    $this->ready($a);
+                    $this->ready($b);
+                    touch($a . '.go');
+                    touch($b . '.go');
+                    foreach ([$a, $b] as $request) {
+                        self::assertSame(303, $this->finish($request)['status']);
+                    }
+                    self::assertSame((int) $desired, (int) $this->threads()->find($id)['is_' . $field]);
+                    self::assertSame(1, (int) $this->db->fetchValue(
+                        "SELECT COUNT(*) FROM moderation_log WHERE target_type = 'thread' AND target_id = ? AND action = ?",
+                        [$id, $desired === '1' ? $action : 'un' . $action],
+                    ));
+                }
+            }
+        });
+    }
+
+    public function test_answer_acceptance_and_split_serialize_in_both_orders(): void
+    {
+        $this->committedFixture(function (array $board, array $admin, array $author): void {
+            $id = $this->makeThread($board, $admin)['thread_id'];
+            $reply = $this->posting()->reply($this->userEntity($author), $id, ['body' => 'A useful answer']);
+            $path = "/mod/t/$id/split";
+            $payload = ['title' => 'New discussion', 'post_ids' => [$reply]];
+            $accept = "/posts/$reply/accept";
+
+            // Both requests reached the server. Accept commits just before
+            // the pending split acquires the source topic.
+            $split = $this->launch($admin, $path, $payload, 'topic_tool');
+            $this->ready($split);
+            $this->actingAs($admin);
+            $this->assertRedirect($this->post($accept, ['thread_id' => $id]));
+            touch($split . '.go');
+            self::assertSame(422, $this->finish($split)['status']);
+            self::assertSame($reply, (int) $this->threads()->find($id)['accepted_answer_post_id']);
+            self::assertSame(5, (int) $this->users()->find($author['id'])['reputation']);
+
+            // Now the acceptance request already resolved its post, but the
+            // post moves before it obtains the thread lock.
+            $this->assertRedirect($this->post("/t/$id/unaccept"));
+            $mark = $this->launch($admin, $accept, ['thread_id' => $id], 'topic_tool');
+            $this->ready($mark);
+            $this->actingAs($admin);
+            $this->assertRedirect($this->post($path, $payload));
+            touch($mark . '.go');
+            self::assertSame(404, $this->finish($mark)['status']);
+            self::assertNotSame($id, (int) $this->posts()->find($reply)['thread_id']);
+            self::assertNull($this->threads()->find($id)['accepted_answer_post_id']);
+            self::assertSame('open', $this->threads()->find($id)['status']);
+            self::assertSame(0, (int) $this->users()->find($author['id'])['reputation']);
+        });
+    }
+
+    public function test_competing_poll_forms_keep_one_ballot_and_return_the_other_draft(): void
+    {
+        $this->committedFixture(function (array $board, array $admin): void {
+            $id = $this->makeThread($board, $admin)['thread_id'];
+            $ballots = [
+                ['question' => 'Which month?', 'options' => "March\nApril"],
+                ['question' => 'Which day?', 'options' => "Saturday\nSunday"],
+            ];
+            $requests = $this->overlap($admin, "/t/$id/poll", $ballots[0], $ballots[1], 'topic_tool');
+            $statuses = array_column($requests, 'status');
+            self::assertEqualsCanonicalizing([303, 422], $statuses);
+            $winner = array_search(303, $statuses, true);
+            $other = 1 - $winner;
+            self::assertStringContainsString('Your poll draft', $requests[$other]['body']);
+            self::assertStringContainsString($ballots[$other]['question'], $requests[$other]['body']);
+            self::assertStringContainsString($ballots[$other]['options'], $requests[$other]['body']);
+            $polls = $this->db->fetchAll('SELECT id, question FROM polls WHERE thread_id = ?', [$id]);
+            self::assertCount(1, $polls);
+            self::assertSame($ballots[$winner]['question'], $polls[0]['question']);
+            $options = $this->db->fetchAll('SELECT body FROM poll_options WHERE poll_id = ? ORDER BY position', [$polls[0]['id']]);
+            self::assertSame(explode("\n", $ballots[$winner]['options']), array_column($options, 'body'));
+        });
+    }
+
+    public function test_archiving_while_a_poll_post_waits_blocks_the_pending_write(): void
+    {
+        $this->committedFixture(function (array $board, array $admin): void {
+            $id = $this->makeThread($board, $admin)['thread_id'];
+            $poll = $this->launch($admin, "/t/$id/poll", ['question' => 'When?', 'options' => "Today\nTomorrow"], 'topic_tool');
+            $this->ready($poll);
+            $this->boards()->setArchived((int) $board['id'], true);
+            touch($poll . '.go');
+            self::assertSame(403, $this->finish($poll)['status']);
+            self::assertSame(0, (int) $this->db->fetchValue('SELECT COUNT(*) FROM polls WHERE thread_id = ?', [$id]));
+        });
     }
 
     public static function writeModes(): array

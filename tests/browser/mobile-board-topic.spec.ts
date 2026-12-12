@@ -168,16 +168,25 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-test('phone tools contain the star and return focus to the opener', async ({ page }) => {
+test('topic tools contain the star and restore focus alongside the responsive roster', async ({ page }, info) => {
   await login(page);
   await page.goto('/c/general');
   const href = await (await listedFixtureTopic(page)).getAttribute('href');
   await page.goto(new URL(href!, page.url()).pathname);
   const participants = page.locator('details').filter({ has: page.locator('.thread-participants') });
-  await expect(participants.locator('summary')).toBeVisible();
-  await participants.locator('summary').click();
-  await expect(participants.getByRole('list', { name: 'Participants' })).toBeVisible();
-  await participants.locator('summary').click();
+  const summary = participants.locator('summary');
+  const roster = participants.getByRole('list', { name: 'Participants' });
+  if (info.project.name === 'mobile') {
+    await expect(summary).toBeVisible();
+    await expect(roster).toBeHidden();
+    await summary.click();
+    await expect(roster).toBeVisible();
+    await summary.click();
+    await expect(roster).toBeHidden();
+  } else {
+    await expect(summary).toBeHidden();
+    await expect(roster).toBeVisible();
+  }
   const tools = page.locator('[data-topic-tools-open]').first();
   await tools.click();
   await expect(page.locator('[data-topic-tools]').getByRole('button', { name: /^Star(red)?$/ })).toBeVisible();

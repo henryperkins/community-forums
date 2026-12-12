@@ -600,7 +600,7 @@ final class AppThreadViewStudyTest extends TestCase
 
         $page = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
         $html = $page->body();
-        self::assertStringContainsString('<summary class="linkbtn">Clear accepted answer</summary>', $html);
+        self::assertMatchesRegularExpression('~<summary class="linkbtn">Clear accepted answer<svg[^>]*topic-tools-chevron.*?</svg>\s*</summary>~s', $html);
         self::assertStringContainsString('The solved mark comes off this topic.', $html);
         self::assertStringContainsString('You can mark another reply as the answer.', $html);
         self::assertStringContainsString('>Clear the accepted answer</button>', $html);

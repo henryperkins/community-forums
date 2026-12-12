@@ -2,8 +2,11 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
-## [Unreleased] - Composer taxonomy Release B
+## [Unreleased] - Topic tools and composer taxonomy
 
+- Topic tools now keep poll drafts, watch choices, split selections and move errors on the originating page. Phone controls have larger touch targets. Native forms work with JavaScript disabled or delayed.
+- Moderators review the destination, audience and post count before merging. Accepted answers stay protected during splits and merges. Repeating Pin or Lock preserves the requested state and logs each change once.
+- Archived boards keep personal controls and readable history while blocking shared topic changes. Operators can [audit accepted answers](docs/runbooks/topic_workflow.md#accepted-answer-audit) before reconciling reputation. [Browser and database evidence](docs/evidence/topic-tools-2026-12-12/README.md)
 - A new topic starts on the administrator's **Default topic board** when the member can post there. Automatic selection prefers open boards that take tags. The composer says who can see the board and who can post there. Primary tags come first, with one-tap choices, a live five-tag count and a search that matches older tag names and says when nothing matches. A topic published outside its starting tag filter says where it went.
 - Only a topic's author, its board's moderators and administrators can edit its tags. Saving changes the enabled public choices and preserves hidden and disabled associations. Staff edits are audited. A save over the five-tag limit keeps the choices and error on screen, including when the drawer script fails to load. A move that hides a topic's tags says so. [Decision](docs/adr/0070-composer-taxonomy-and-tag-governance.md) · [Evidence](docs/evidence/composer-taxonomy-release-b/README.md)
 - Tag hints, the tag count and a rejected tag set are announced with the tag choices, and a rejected set takes focus once the phone's Topic details opens. Topic details opens on a phone for a tag prefill only when the selected board takes tags. A search whose matches are all chosen says so. Composer text stays readable under a theme package that omits some surface and text colours, and keeps any colour the package sets for dark mode. [Maintenance evidence](docs/evidence/composer-taxonomy-release-b/README.md#maintenance-qualification-on-composermobile-followup)

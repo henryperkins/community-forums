@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\FeatureFlags;
+use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\ValidationException;
-use App\Core\FeatureFlags;
-use App\Core\NotFoundException;
 use App\Repository\PostRepository;
 use App\Service\ModerationService;
 use App\Service\PreferenceService;
-use App\Service\ThreadReadService;
 use App\Service\ThreadSplitMergeService;
 
 /**
@@ -30,17 +29,29 @@ final class ModerationController extends Controller
     /** @param array<string,string> $params */
     public function pin(Request $request, array $params): Response
     {
-        $user = $this->requireUser();
-        $result = $this->container->get(ModerationService::class)->togglePin($user, (int) ($params['id'] ?? 0));
-        return $this->redirectWithFlash($this->threadUrl($result['thread']), $result['pinned'] ? 'Thread pinned.' : 'Thread unpinned.');
+        return $this->setFlag($request, (int) $params['id'], 'pinned');
     }
 
     /** @param array<string,string> $params */
     public function lock(Request $request, array $params): Response
     {
-        $user = $this->requireUser();
-        $result = $this->container->get(ModerationService::class)->toggleLock($user, (int) ($params['id'] ?? 0));
-        return $this->redirectWithFlash($this->threadUrl($result['thread']), $result['locked'] ? 'Thread locked.' : 'Thread unlocked.');
+        return $this->setFlag($request, (int) $params['id'], 'locked');
+    }
+
+    /** @param 'pinned'|'locked' $field */
+    private function setFlag(Request $request, int $threadId, string $field): Response
+    {
+        try {
+            $thread = $this->container->get(ModerationService::class)->setThreadFlag(
+                $this->requireUser(), $threadId, $field, $request->post($field),
+            );
+        } catch (ValidationException $e) {
+            return $this->renderThreadTool($request, $threadId, [
+                'management_error' => $e->first(),
+            ]);
+        }
+        $state = $thread['is_' . $field] ? $field : 'un' . $field;
+        return $this->redirectWithFlash($this->threadPageReturn($request, $this->threadUrl($thread)), "Thread $state.");
     }
 
     /** @param array<string,string> $params */
@@ -53,10 +64,9 @@ final class ModerationController extends Controller
         try {
             $result = $this->container->get(ModerationService::class)->moveThread($user, $threadId, $destBoardId);
         } catch (ValidationException $e) {
-            return $this->rerenderThread($request, $threadId, [
+            return $this->renderThreadTool($request, $threadId, [
                 'move_error' => $e->first(),
                 'move_selected' => $destBoardId,
-                'render_page' => max(1, $request->int('page', 1)),
             ]);
         }
 
@@ -64,7 +74,7 @@ final class ModerationController extends Controller
         if ($result['moved'] && $result['tags_hidden'] && $this->container->get(FeatureFlags::class)->enabled('tags')) {
             $message = 'Thread moved. Tags are hidden on #' . $result['dest_board_name'] . ' because tagging is disabled there.';
         }
-        return $this->redirectWithFlash($this->threadUrl($result['thread']), $message);
+        return $this->redirectWithFlash($this->threadPageReturn($request, $this->threadUrl($result['thread'])), $message);
     }
 
     /** @param array<string,string> $params */
@@ -82,10 +92,10 @@ final class ModerationController extends Controller
                 $request->str('title'),
             );
         } catch (ValidationException $e) {
-            return $this->rerenderThread($request, $threadId, [
+            return $this->renderThreadTool($request, $threadId, [
                 'restructure_error' => $e->first(),
+                'restructure_field' => array_key_first($e->errors),
                 'restructure_context' => 'split',
-                'render_page' => max(1, $request->int('page', 1)),
                 'restructure_old' => [
                     'title' => $request->str('title'),
                     'post_ids' => $postIds,
@@ -102,17 +112,24 @@ final class ModerationController extends Controller
         $this->requireSplitMerge();
         $user = $this->requireUser();
         $threadId = (int) ($params['id'] ?? 0);
+        $target = $request->post('target_thread_id');
+        $targetId = (is_string($target) || is_int($target)) && ctype_digit((string) $target) ? (int) $target : 0;
+        $service = $this->container->get(ThreadSplitMergeService::class);
         try {
-            $thread = $this->container->get(ThreadSplitMergeService::class)->merge(
-                $user,
-                $threadId,
-                (int) $request->int('target_thread_id', 0),
-            );
+            // Legacy single-submit forms can only reach the read-only review.
+            if ($request->post('intent') !== 'confirm') {
+                $plan = $service->reviewMerge($user, $threadId, $targetId);
+                return $this->renderThreadTool($request, $threadId, [
+                    'merge_review' => $plan,
+                ], 200);
+            }
+            $token = $request->post('merge_token');
+            $thread = $service->merge($user, $threadId, $targetId, is_string($token) ? $token : '');
         } catch (ValidationException $e) {
-            return $this->rerenderThread($request, $threadId, [
+            return $this->renderThreadTool($request, $threadId, [
                 'restructure_error' => $e->first(),
+                'restructure_field' => array_key_first($e->errors),
                 'restructure_context' => 'merge',
-                'render_page' => max(1, $request->int('page', 1)),
                 'restructure_old' => [
                     'target_thread_id' => $request->str('target_thread_id'),
                 ],
@@ -152,22 +169,6 @@ final class ModerationController extends Controller
         );
     }
 
-    /**
-     * Re-render the thread view at 422 with moderation-form context preserved
-     * (same mechanism as PostController's reply/edit failure re-renders).
-     * Loads through the shared read gate: the 422 must never show an actor a
-     * thread the equivalent GET would 404 (spec §1).
-     *
-     * @param array<string,mixed> $extra
-     */
-    private function rerenderThread(Request $request, int $threadId, array $extra): Response
-    {
-        $thread = $this->container->get(ThreadReadService::class)->loadForUser($this->currentUser(), $threadId);
-        return (new ThreadController($this->container))
-            ->renderThread($request, $thread, $extra)
-            ->withStatus(422);
-    }
-
     /** @param array<string,mixed> $thread */
     private function threadUrl(array $thread): string
     {
@@ -184,9 +185,12 @@ final class ModerationController extends Controller
     /** @return list<int> */
     private function postIds(mixed $raw): array
     {
-        if (is_array($raw)) {
-            return array_values(array_map('intval', $raw));
-        }
-        return array_values(array_map('intval', preg_split('/[,\s]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY) ?: []));
+        $ids = is_array($raw) ? $raw : (preg_split('/[,\s]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        // Preserve invalid selections as non-matching IDs. The service checks
+        // the complete set after authorization, before moving any replies.
+        return array_values(array_map(
+            static fn (mixed $id): int => (is_string($id) || is_int($id)) && ctype_digit((string) $id) ? (int) $id : 0,
+            $ids,
+        ));
     }
 }

@@ -35,7 +35,7 @@ $pdo->setAttribute(PDO::ATTR_STATEMENT_CLASS, [ComposerRaceStatement::class, [fu
     $threadLock = str_starts_with($sql, 'SELECT * FROM threads WHERE id = ? FOR UPDATE');
     $sawEditLock = $sawEditLock || $threadLock;
     $atBarrier = match ($input['point']) {
-        'edit', 'reply' => !$after && $threadLock,
+        'edit', 'reply', 'topic_tool' => !$after && $threadLock,
         'topic' => !$after && str_starts_with($sql, 'SELECT * FROM boards WHERE id = ? FOR UPDATE'),
         'idempotency_insert' => !$after && str_starts_with($sql, 'INSERT INTO submission_idempotency'),
         'delete_post' => !$after && str_starts_with($sql, 'UPDATE posts SET is_deleted = 1'),

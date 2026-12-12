@@ -933,14 +933,12 @@ final class PostingService
             $this->threads->setAcceptedAnswer((int) $post['thread_id'], null);
             if ((int) $post['user_id'] !== (int) $thread['user_id']) {
                 if ($this->reputation !== null) {
-                    $reversed = $this->reputation->reverse(
-                        'accepted_answer:' . (int) $post['thread_id'],
+                    $this->reputation->reverseAcceptedAnswer(
+                        (int) $post['thread_id'],
+                        (int) $post['id'],
                         (int) ($post['deleted_by'] ?? 0) ?: null,
                         'accepted_answer_deleted',
                     );
-                    if (!$reversed) {
-                        $this->users->incrementReputation((int) $post['user_id'], -(int) $this->config->get('community.solved_bonus', 5));
-                    }
                 } else {
                     $this->users->incrementReputation((int) $post['user_id'], -(int) $this->config->get('community.solved_bonus', 5));
                 }

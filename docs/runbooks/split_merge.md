@@ -1,11 +1,8 @@
 # Runbook — Split / Merge (`split_merge`)
 
-Release/operations runbook for the **split_merge** feature: moderator topic
-restructuring — splitting selected replies out into a new topic and merging one
-topic into another, with a reversible operation ledger, audit entries, old-URL
-redirects, and in-transaction counter maintenance. **Default-ON as of
-2026-07-03** (the `split_merge` flag graduated out of deploy-dark); fully
-reversible via the `features` override.
+Moderators can split selected replies into a new topic or merge a topic into
+another one. The `split_merge` flag has been on by default since 2026-07-03.
+A merge leaves a redirect and an audit trail. **There is no automatic undo.**
 
 > **Golden rule:** for any restructure defect, counter-drift report, or abuse of
 > the split/merge controls, disable the `split_merge` flag first. Both
@@ -20,16 +17,13 @@ posts to them. Topics already split or merged before rollback stay as they are �
 the new/merged topics, `thread_operations` ledger rows, and `thread_redirects`
 are ordinary data and keep working (old merged-source URLs keep 301-redirecting).
 
-Routes gated by the flag (`ModerationController::requireSplitMerge()` throws
-`NotFoundException` → 404 when off):
+When the flag is off, both POST routes return 404, and the Topic management
+launcher and native disclosure disappear. The routes require a signed-in
+moderator with the split/merge permission and a valid CSRF token.
 
-- `POST /mod/t/{id}/split` — move the selected non-OP replies out of topic `{id}`
-  into a brand-new topic in the same board.
-- `POST /mod/t/{id}/merge` — merge topic `{id}` into a target topic; the source
-  is soft-deleted and its old URL 301-redirects to the target.
-
-The thread view hides the **Split or merge topic** panel while the flag is off,
-and for any viewer who is not a moderator of that board.
+- `POST /mod/t/{id}/split` moves selected replies to a new topic on the same board.
+- `POST /mod/t/{id}/merge` reviews a destination. Only an explicit confirmation
+  with the review token can move posts.
 
 ## Roll back / re-enable
 
@@ -50,64 +44,65 @@ Rollback is non-destructive. Split/merge only ever runs on an explicit operator
 action, so disabling the flag simply prevents new restructures; it never reverses
 one already performed and never touches the ledger, redirects, or counters.
 
-## Operating semantics
+## Splitting replies
 
-- **Authority is per-board, not global.** The panel and both routes gate on
-  `canModerate(user, boardId)` — a site admin (admin-any) or the board's assigned
-  moderator. **Merge additionally requires authority over *both* the source and
-  target boards.** Account state still applies: a suspended/banned moderator
-  cannot write.
-- **Split moves replies, never the OP.** Only non-OP replies are listed as
-  movable; splitting requires at least one selected reply and a new title, and
-  redirects to the newly created topic (flash *"Thread split."*).
-- **Merge folds one topic into another.** The current topic's posts move into the
-  target, the source is soft-deleted, and a `thread_redirects` row makes the old
-  source URL 301-redirect to the target (flash *"Thread merged."*). Source and
-  target must differ and neither may be deleted.
-- **Every operation is double-audited.** Each split writes a `split_thread`
-  `moderation_log` row; each merge writes a `merge_thread` row. Both also append a
-  `thread_operations` ledger row (`operation_type` `split`/`merge`,
-  `status='applied'`, actor, source/destination, snapshot) — the reversible
-  operation record.
-- **Counters are maintained transactionally.** The whole operation runs inside one
-  `$db->transaction`; `threads.reply_count`/`last_post_*` and
-  `boards.thread_count`/`post_count`/`last_*` are recomputed for every touched
-  topic and board before commit, so denormalized counters cannot drift.
-- **Bad input is rejected without side effects.** Empty selection, self-merge, a
-  cross-thread post id, or a missing title raise a `ValidationException`; the
-  controller redirects back to the source topic with the error as a flash and
-  writes nothing.
+Open **Topic tools → Topic management → Split or merge**. Without JavaScript,
+open **Split or merge topic** on the topic page. Select published replies from
+the current page and enter a title of 1–160 characters. The opening post,
+deleted and held posts, and the accepted answer are excluded. When no replies
+qualify, the form explains why. A permitted merge remains available.
 
-## Monitoring & known limits
+The server checks every selected reply under lock. A missing, moved or
+ineligible reply stops the entire split. HTTP 422 returns the same page with
+the error, title and remaining valid selections. Review the list before
+resubmitting. On success the earliest selected reply opens the new topic.
 
-- There is no dedicated worker or new counter for split/merge. It reuses the
-  existing thread/board counters, and `RepairService` recomputes exactly those
-  from authoritative rows — so `php bin/console repair` reconciles any historical
-  drift the same way it does for ordinary posting.
-- There is no separate `RateLimitService` policy for split/merge; it is a
-  moderator-only action guarded by per-board authority + CSRF.
-- Merge is one-directional and not undone by an in-app button. To reverse a merge,
-  restore from backup or split the folded replies back out manually; the
-  `thread_operations` ledger row preserves the source/destination for forensics.
+## Reviewing and confirming a merge
+
+1. Enter the destination topic ID and choose **Review merge**. The server
+   verifies read access and moderation authority on both boards before showing
+   destination details. Missing and unreadable targets get the same message.
+2. Check the topic title, ID, board, visibility and number of posts moving.
+   A cross-board move changes which board controls access. The count includes
+   held and deleted rows, which keep those flags. **Cancel** returns to the
+   original page. Review and cancellation leave the topics, counters,
+   redirects and moderation log unchanged.
+3. Choose **Merge topics** only after checking the audience. The confirmation
+   is bound to the session, moderator, source, destination and reviewed state.
+   The server locks both topics and boards in ID order, checks access again
+   and rejects a changed review. Refresh and review again after any change.
+
+An archived board blocks either operation, including a merge **into** it.
+Neither admins nor moderators can override this by submitting an old form.
+The accepted answer on the destination stays in place. To move an accepted
+reply or merge away its topic, an authorized person must first choose
+**Clear accepted answer** in Topic management. See the
+[answer audit and correction procedure](topic_workflow.md#accepted-answer-audit).
+
+## Monitoring and recovery
+
+Each completed operation writes one `thread_operations` row and one
+`moderation_log` entry (`split_thread` or `merge_thread`). The same transaction
+recomputes counters and last activity on affected topics and boards. A merge
+also moves all posts, soft-deletes the source and adds a `thread_redirects`
+row. The original link redirects with HTTP 301 for readers of the final
+destination, even after another merge. Other readers receive 404.
+
+For an unintended merge, disable new operations and retain the operation ID,
+both topic IDs, actor, time and a current backup. Assess a restore on a copy
+or manually split the affected replies into a new topic. A manual split
+creates a new ID and leaves the original redirect in place. The operation log
+is evidence for recovery. `php bin/console repair:counters` recomputes cached
+counts and activity only. It cannot move replies back or undo a redirect.
 
 ## Acceptance evidence
 
-- **PHPUnit:** `tests/Integration/Core/AppThreadSplitMergeTest.php` covers the
-  split/merge flow, moderator authority (incl. board-moderator visibility),
-  `split_thread`/`merge_thread` audit rows, the `thread_redirects` 301, and
-  in-transaction counter maintenance; `tests/Integration/Core/AppThreadSplitMergeRehearsalTest.php`
-  is the seeded-scale (3 boards × 8 threads × 4 replies; 8 splits + 12 merges)
-  **zero-counter-drift** rehearsal recorded at
-  `docs/evidence/split-merge-repair-rehearsal.md`;
-  `tests/Integration/Core/AppFeatureFlagTest.php`
-  (`test_split_merge_is_available_by_default_and_can_be_disabled`) covers
-  default-on availability plus operator rollback re-gating both routes to 404.
-- **Browser:** `docs/evidence/browser/{desktop,mobile}/50-split-merge-panel.png`
-  captures the moderator restructure panel (both the split and merge forms) on a
-  topic; `51-thread-merged.png` captures the target topic after a merge with the
-  *"Thread merged."* confirmation. Both are driven by
-  `tests/browser/gate-a.spec.ts` (a self-contained journey that creates a topic +
-  reply, splits the reply out, then merges it back).
-- **Accessibility:** `tests/browser/a11y.spec.ts` scans `.sm-panel` (the expanded
-  restructure panel) on desktop and mobile with no serious/critical axe
-  violations.
+- [Topic tools checks and screenshots](../evidence/topic-tools-2026-12-12/README.md)
+  cover protected answers, stale selections, confirmation, cancellation,
+  keyboard navigation and a native cross-board merge.
+- `AppThreadSplitMergeTest` and `AppFeatureFlagTest` cover permissions,
+  archived boards, destination changes, redirects and rollback.
+- `AppThreadSplitMergeRehearsalTest` verifies the
+  [seeded counter rehearsal](../evidence/split-merge-repair-rehearsal.md).
+- `tests/browser/gate-a.spec.ts` exercises the split, review, cancel and
+  confirm flow. `tests/browser/a11y.spec.ts` scans the moderator dialog.

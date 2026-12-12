@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { openTopicDetails } from './composer-discussion-helpers';
+import { interceptToolStartup } from './topic-tools-helpers';
 
 /**
  * Release B: composer taxonomy and tag governance. The board hint and the tag
@@ -392,7 +393,7 @@ async function rejectSixTopicTags(page: Page, width: number, mode: 'js' | 'nojs'
   let scriptBlocked = false;
   if (mode === 'app-blocked') {
     // Let the initial drawer open normally; only the returned page loses app.js.
-    await page.route(/\/assets\/dist\/app-[a-f0-9]{16}\.js$/, async (route) => {
+    await interceptToolStartup(page, `/t/${topic.id}/tags`, async route => {
       scriptBlocked = true;
       await route.abort();
     });

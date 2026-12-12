@@ -66,7 +66,7 @@ final class AppAdminBoardRosterTest extends TestCase
 
         // The assignment actually grants board-scoped moderation: Alice can now pin.
         $this->actingAs($this->alice);
-        $this->assertRedirect($this->post('/mod/t/' . $this->thread['thread_id'] . '/pin'));
+        $this->assertRedirect($this->post('/mod/t/' . $this->thread['thread_id'] . '/pin', ['pinned' => '1']));
         self::assertSame(1, (int) $this->threads()->find($this->thread['thread_id'])['is_pinned']);
     }
 
@@ -128,7 +128,7 @@ final class AppAdminBoardRosterTest extends TestCase
 
         // Scope is gone: Alice can no longer moderate the board.
         $this->actingAs($this->alice);
-        $this->assertStatus(403, $this->post('/mod/t/' . $this->thread['thread_id'] . '/pin'));
+        $this->assertStatus(403, $this->post('/mod/t/' . $this->thread['thread_id'] . '/pin', ['pinned' => '1']));
         self::assertSame(0, (int) $this->threads()->find($this->thread['thread_id'])['is_pinned']);
     }
 

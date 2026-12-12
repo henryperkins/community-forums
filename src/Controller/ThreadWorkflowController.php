@@ -9,11 +9,8 @@ use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\ValidationException;
-use App\Repository\BoardMemberRepository;
-use App\Repository\ThreadRepository;
 use App\Repository\ThreadUserRepository;
 use App\Repository\UserRepository;
-use App\Security\BoardPolicy;
 use App\Security\WriteGate;
 use App\Service\ThreadReadService;
 use App\Service\ThreadWorkflowService;
@@ -33,14 +30,16 @@ final class ThreadWorkflowController extends Controller
             $this->container->get(ThreadWorkflowService::class)->setStatus(
                 $user,
                 $threadId,
-                (string) $request->post('status', ''),
-                (string) $request->post('reason', ''),
+                $request->str('status'),
+                $request->str('reason'),
             );
         } catch (ValidationException $e) {
-            return $this->redirectWithFlash($url, $e->first());
+            return $this->renderThreadTool($request, $threadId, [
+                'status_error' => $e->first(), 'status_reason' => $request->str('reason'),
+            ]);
         }
 
-        return $this->redirectWithFlash($url, 'Topic status updated.');
+        return $this->redirectWithFlash($this->threadPageReturn($request, $url), 'Topic status updated.');
     }
 
     /** @param array<string,string> $params */
@@ -96,14 +95,16 @@ final class ThreadWorkflowController extends Controller
         $service = $this->container->get(ThreadWorkflowService::class);
 
         try {
-            if ((string) $request->post('action', '') === 'unassign') {
-                $service->unassign($user, $threadId, (string) $request->post('reason', ''));
+            if ($request->post('action') === 'unassign') {
+                $service->unassign($user, $threadId, $request->str('reason'));
             } else {
                 $assigneeId = $this->resolveAssignee($request);
-                $service->assign($user, $threadId, $assigneeId, (string) $request->post('reason', ''));
+                $service->assign($user, $threadId, $assigneeId, $request->str('reason'));
             }
         } catch (ValidationException $e) {
-            return $this->redirectWithFlash($url, $e->first());
+            return $this->renderThreadTool($request, $threadId, [
+                'assignment_error' => $e->first(), 'assignment_old' => $request->str('assignee'),
+            ]);
         }
 
         return $this->redirectWithFlash($this->localReturn($request, $url), 'Assignment updated.');
@@ -116,38 +117,22 @@ final class ThreadWorkflowController extends Controller
         }
     }
 
-    /** @return array<string,mixed> */
-    private function readableThread(int $threadId): array
-    {
-        $thread = $this->container->get(ThreadRepository::class)->findWithBoard($threadId);
-        if ($thread === null || (int) $thread['is_deleted'] === 1) {
-            throw new NotFoundException('Thread not found.');
-        }
-        $user = $this->currentUser();
-        $isMember = $user !== null
-            && $this->container->get(BoardMemberRepository::class)->isMember((int) $thread['board_id'], $user->id());
-        if (!$this->container->get(BoardPolicy::class)->canRead(['visibility' => $thread['board_visibility']], $user, $isMember)) {
-            throw new NotFoundException('Thread not found.');
-        }
-        return $thread;
-    }
-
     private function threadUrl(int $threadId): string
     {
-        $thread = $this->readableThread($threadId);
+        $thread = $this->container->get(ThreadReadService::class)->loadForUser($this->currentUser(), $threadId);
         return '/t/' . $threadId . '-' . (string) $thread['slug'];
     }
 
     private function resolveAssignee(Request $request): int
     {
-        $rawId = (int) $request->post('assignee_id', 0);
-        if ($rawId > 0) {
-            return $rawId;
+        $rawId = $request->post('assignee_id');
+        if ((is_string($rawId) || is_int($rawId)) && ctype_digit((string) $rawId) && (int) $rawId > 0) {
+            return (int) $rawId;
         }
-        $username = ltrim(trim((string) $request->post('assignee', '')), '@');
+        $username = ltrim($request->str('assignee'), '@');
         if ($username === '') {
             $user = $this->currentUser();
-            if ($user !== null && (string) $request->post('self', '') === '1') {
+            if ($user !== null && in_array($request->post('self'), ['1', 1], true)) {
                 return $user->id();
             }
             throw new ValidationException(['assignee' => 'Enter a member to assign.']);

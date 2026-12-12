@@ -32,6 +32,9 @@ final class SolvedController extends Controller
             throw new NotFoundException('That answer could not be found.');
         }
         $threadId = (int) $post['thread_id'];
+        if ($request->post('thread_id') !== null && $request->int('thread_id') !== $threadId) {
+            throw new NotFoundException('That answer could not be found.');
+        }
         $url = '/t/' . $threadId . '-' . (string) $post['thread_slug'];
 
         try {
@@ -56,7 +59,7 @@ final class SolvedController extends Controller
         $url = '/t/' . $threadId . '-' . (string) $thread['slug'];
 
         $this->container->get(SolvedAnswerService::class)->unmark($user, $threadId);
-        return $this->redirectWithFlash($url, 'Cleared the accepted answer.');
+        return $this->redirectWithFlash($this->threadPageReturn($request, $url), 'Cleared the accepted answer.');
     }
 
     private function requireCommunity(): void

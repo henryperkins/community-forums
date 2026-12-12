@@ -129,7 +129,7 @@ final class ResolverShadowTest extends TestCase
         $this->actingAs($mod);
         $thread = $this->db->fetch('SELECT id FROM threads WHERE title = ?', ['Shadow soak']);
         self::assertNotNull($thread);
-        $resp = $this->post('/mod/t/' . (int) $thread['id'] . '/lock');
+        $resp = $this->post('/mod/t/' . (int) $thread['id'] . '/lock', ['locked' => '1']);
         self::assertContains($resp->status(), [302, 303]);
     }
 }

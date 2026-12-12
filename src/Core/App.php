@@ -1471,10 +1471,8 @@ final class App
         ));
         $c->bind(PollService::class, fn (Container $c) => new PollService(
             $c->get(Database::class),
-            $c->get(ThreadRepository::class),
+            $c->get(ThreadReadService::class),
             $c->get(BoardModeratorRepository::class),
-            $c->get(BoardMemberRepository::class),
-            $c->get(BoardPolicy::class),
             $c->get(WriteGate::class),
             $c->get(AuthorityGate::class),
         ));
@@ -1861,7 +1859,7 @@ final class App
             $c->get(Database::class),
             $c->get(ThreadRepository::class),
             $c->get(PostRepository::class),
-            $c->get(UserRepository::class),
+            $c->get(ThreadReadService::class),
             $c->get(BoardModeratorRepository::class),
             $c->get(ModerationLogRepository::class),
             $c->get(BadgeService::class),
@@ -1876,6 +1874,7 @@ final class App
         $c->bind(ThreadWorkflowService::class, fn (Container $c) => new ThreadWorkflowService(
             $c->get(Database::class),
             $c->get(ThreadRepository::class),
+            $c->get(ThreadReadService::class),
             $c->get(ThreadAssignmentRepository::class),
             $c->get(UserRepository::class),
             $c->get(BoardModeratorRepository::class),
@@ -1893,6 +1892,7 @@ final class App
             $c->get(ModerationLogRepository::class),
             $c->get(ThreadReadService::class),
             $c->get(BoardRepository::class),
+            $c->get(Session::class)->csrfSecret(),
             $c->get(ThreadIntelligenceQueue::class),
         ));
         $c->bind(CommunityMemoryService::class, fn (Container $c) => new CommunityMemoryService(

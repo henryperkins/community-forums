@@ -861,6 +861,12 @@ try {
             $log('Reputation ledger rebuilt and users.reputation reconciled.');
             break;
 
+        case 'audit:accepted-answers':
+            $db = $database();
+            $report = (new ReputationLedgerService($db, new UserRepository($db)))->auditAcceptedAnswers();
+            echo json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . PHP_EOL;
+            break;
+
         case 'repair:reputation-ledger':
         case 'reputation:reconcile':
             $db = $database();
@@ -1474,6 +1480,7 @@ try {
             $log('  repair               Reconcile all denormalised counters + reputation');
             $log('  repair:counters      Reconcile post/thread/board counters');
             $log('  repair:reputation    Rebuild reputation_events and reconcile users.reputation');
+            $log('  audit:accepted-answers  Report invalid answer links and unmatched active bonuses as JSON (read-only)');
             $log('  repair:reputation-ledger  Rebuild reputation_events and reconcile users.reputation');
             $log('  repair:render-cache [--dry-run] [--batch=500]  Rebuild all cached Markdown HTML');
             $log('  community:backfill-badges  Idempotently award auto badges (run on a cron for Anniversary)');

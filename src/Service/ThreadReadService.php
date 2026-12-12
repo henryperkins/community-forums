@@ -29,20 +29,23 @@ final class ThreadReadService
     }
 
     /**
-     * Load a thread (findWithBoard shape) iff $user may read it; 404 otherwise.
+     * Load a readable topic, or 404. Inside a write transaction, lock the
+     * topic and board in order and return just the fields needed for writes.
      *
      * @return array<string,mixed>
      */
-    public function loadForUser(?User $user, int $threadId): array
+    public function loadForUser(?User $user, int $threadId, bool $forUpdate = false): array
     {
-        $thread = $this->threads->findWithBoard($threadId);
+        $thread = $forUpdate
+            ? $this->threads->findWithBoardForUpdate($threadId)
+            : $this->threads->findWithBoard($threadId);
         if ($thread === null) {
             throw new NotFoundException('Thread not found.');
         }
         return $this->assertReadableRows($user, $thread, [
             'id' => (int) $thread['board_id'],
             'visibility' => (string) $thread['board_visibility'],
-        ]);
+        ], $forUpdate);
     }
 
     /**

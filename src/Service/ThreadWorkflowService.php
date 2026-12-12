@@ -34,6 +34,7 @@ final class ThreadWorkflowService
     public function __construct(
         private Database $db,
         private ThreadRepository $threads,
+        private ThreadReadService $readService,
         private ThreadAssignmentRepository $assignments,
         private UserRepository $users,
         private BoardModeratorRepository $boardModerators,
@@ -53,13 +54,19 @@ final class ThreadWorkflowService
     public function setStatus(User $actor, int $threadId, string $status, ?string $reason = null): void
     {
         $this->writeGate->assertCanWrite($actor);
-        if (!isset(self::STATUSES[$status])) {
-            throw new ValidationException(['status' => 'Choose a valid topic status.']);
-        }
-        $thread = $this->threadOrFail($threadId);
-        if ((int) ($thread['board_is_archived'] ?? 0) === 1) {
-            throw new ForbiddenException('This board is archived and is read-only.');
-        }
+        $this->db->transaction(function () use ($actor, $threadId, $status, $reason): void {
+            $thread = $this->lockTopic($actor, $threadId);
+            if (!isset(self::STATUSES[$status])) {
+                throw new ValidationException(['status' => 'Choose a valid topic status.']);
+            }
+            $this->writeStatus($actor, $thread, $status, $reason);
+        });
+    }
+
+    /** @param array<string,mixed> $thread Current row locked by the caller. */
+    private function writeStatus(User $actor, array $thread, string $status, ?string $reason): void
+    {
+        $threadId = (int) $thread['id'];
         $this->authorizeStatus($actor, $thread, $status);
 
         $previous = (string) ($thread['status'] ?? 'open');
@@ -67,23 +74,24 @@ final class ThreadWorkflowService
             return;
         }
         $reason = $this->cleanReason($reason);
-
-        $this->db->transaction(function () use ($threadId, $actor, $previous, $status, $reason): void {
-            $this->threads->setStatus($threadId, $status, $actor->id());
-            $this->threads->addStatusHistory($threadId, $actor->id(), $previous, $status, $reason);
-            $this->log->log([
-                'actor_id' => $actor->id(),
-                'action' => 'thread.status',
-                'target_type' => 'thread',
-                'target_id' => $threadId,
-                'reason' => $reason,
-                'before' => ['status' => $previous],
-                'after' => ['status' => $status],
-            ]);
-        });
+        $this->threads->setStatus($threadId, $status, $actor->id());
+        $this->threads->addStatusHistory($threadId, $actor->id(), $previous, $status, $reason);
+        $this->log->log([
+            'actor_id' => $actor->id(),
+            'action' => 'thread.status',
+            'target_type' => 'thread',
+            'target_id' => $threadId,
+            'reason' => $reason,
+            'before' => ['status' => $previous],
+            'after' => ['status' => $status],
+        ]);
     }
 
-    public function syncSolvedStatus(User $actor, int $threadId, bool $solved): void
+    /**
+     * @internal Called within the authorized answer transaction.
+     * @param array<string,mixed> $thread Topic locked by SolvedAnswerService.
+     */
+    public function syncSolvedStatus(User $actor, array $thread, bool $solved): void
     {
         // The accept-answer path (SolvedAnswerService) is gated by the `community`
         // flag, not topic_workflow, and reaches this service directly. Only project
@@ -94,37 +102,32 @@ final class ThreadWorkflowService
         if (!$this->flags->enabled('topic_workflow')) {
             return;
         }
-        $thread = $this->threadOrFail($threadId);
         $current = (string) ($thread['status'] ?? 'open');
-        if ($solved && $current !== 'solved') {
-            $this->setStatus($actor, $threadId, 'solved', 'accepted_answer');
+        if ($solved && in_array($current, ['open', 'needs_answer'], true)) {
+            $this->writeStatus($actor, $thread, 'solved', 'accepted_answer');
         } elseif (!$solved && $current === 'solved') {
-            $this->setStatus($actor, $threadId, 'open', 'accepted_answer_cleared');
+            $this->writeStatus($actor, $thread, 'open', 'accepted_answer_cleared');
         }
     }
 
     public function assign(User $actor, int $threadId, int $assigneeId, ?string $reason = null): void
     {
         $this->writeGate->assertCanWrite($actor);
-        $thread = $this->threadOrFail($threadId);
-        if ((int) ($thread['board_is_archived'] ?? 0) === 1) {
-            throw new ForbiddenException('This board is archived and is read-only.');
-        }
-        $assignee = $this->users->find($assigneeId);
-        if ($assignee === null) {
-            throw new NotFoundException('Assignee not found.');
-        }
-        $this->authorizeAssignment($actor, $thread, $assignee);
-        $reason = $this->cleanReason($reason);
+        $this->db->transaction(function () use ($actor, $threadId, $assigneeId, $reason): void {
+            $thread = $this->lockTopic($actor, $threadId);
+            $assignee = $this->users->find($assigneeId);
+            if ($assignee === null) {
+                throw new NotFoundException('Assignee not found.');
+            }
+            $this->authorizeAssignment($actor, $thread, $assignee);
+            $reason = $this->cleanReason($reason);
 
-        $current = $this->assignments->current($threadId);
-        $previousUserId = $current !== null ? (int) $current['assigned_user_id'] : null;
-        if ($previousUserId === $assigneeId) {
-            return;
-        }
-        $action = $previousUserId === null ? 'assign' : 'reassign';
-
-        $this->db->transaction(function () use ($threadId, $assigneeId, $actor, $previousUserId, $action, $reason): void {
+            $current = $this->assignments->current($threadId);
+            $previousUserId = $current !== null ? (int) $current['assigned_user_id'] : null;
+            if ($previousUserId === $assigneeId) {
+                return;
+            }
+            $action = $previousUserId === null ? 'assign' : 'reassign';
             $this->assignments->assign($threadId, $assigneeId, $actor->id());
             $this->assignments->addHistory($threadId, $previousUserId, $assigneeId, $actor->id(), $action, $reason);
             $this->log->log([
@@ -142,21 +145,17 @@ final class ThreadWorkflowService
     public function unassign(User $actor, int $threadId, ?string $reason = null): void
     {
         $this->writeGate->assertCanWrite($actor);
-        $thread = $this->threadOrFail($threadId);
-        if ((int) ($thread['board_is_archived'] ?? 0) === 1) {
-            throw new ForbiddenException('This board is archived and is read-only.');
-        }
-        $current = $this->assignments->current($threadId);
-        if ($current === null) {
-            return;
-        }
-        $assignedUserId = (int) $current['assigned_user_id'];
-        if (!$this->canUnassign($actor, $thread, $current)) {
-            throw new ForbiddenException('You cannot unassign this topic.');
-        }
-        $reason = $this->cleanReason($reason);
-
-        $this->db->transaction(function () use ($threadId, $actor, $assignedUserId, $reason): void {
+        $this->db->transaction(function () use ($actor, $threadId, $reason): void {
+            $thread = $this->lockTopic($actor, $threadId);
+            $current = $this->assignments->current($threadId);
+            if ($current === null) {
+                return;
+            }
+            $assignedUserId = (int) $current['assigned_user_id'];
+            if (!$this->canUnassign($actor, $thread, $current)) {
+                throw new ForbiddenException('You cannot unassign this topic.');
+            }
+            $reason = $this->cleanReason($reason);
             $this->assignments->unassign($threadId);
             $this->assignments->addHistory($threadId, $assignedUserId, null, $actor->id(), 'unassign', $reason);
             $this->log->log([
@@ -211,11 +210,11 @@ final class ThreadWorkflowService
     }
 
     /** @return array<string,mixed> */
-    private function threadOrFail(int $threadId): array
+    private function lockTopic(User $actor, int $threadId): array
     {
-        $thread = $this->threads->findWithBoard($threadId);
-        if ($thread === null || (int) $thread['is_deleted'] === 1) {
-            throw new NotFoundException('Thread not found.');
+        $thread = $this->readService->loadForUser($actor, $threadId, true);
+        if ((int) $thread['board_is_archived'] === 1) {
+            throw new ForbiddenException('This board is archived and is read-only.');
         }
         return $thread;
     }

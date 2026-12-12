@@ -233,6 +233,7 @@ final class ThreadIntelligenceEnqueueIntegrationTest extends TestCase
             logs: new ModerationLogRepository($this->db),
             readService: $this->readService(),
             boards: new BoardRepository($this->db),
+            mergeReviewKey: random_bytes(32),
             threadIntelligence: $queue,
         );
         $actor = $this->userEntity($this->makeAdmin());
@@ -253,7 +254,8 @@ final class ThreadIntelligenceEnqueueIntegrationTest extends TestCase
         $queue->markStale($mergeSource['thread_id'], ThreadIntelligenceQueue::TRIGGER_POST_CREATED);
         $queue->markStale($mergeTarget['thread_id'], ThreadIntelligenceQueue::TRIGGER_POST_CREATED);
         $this->checkpoint($mergeTarget['thread_id']);
-        $service->merge($actor, $mergeSource['thread_id'], $mergeTarget['thread_id']);
+        $review = $service->reviewMerge($actor, $mergeSource['thread_id'], $mergeTarget['thread_id']);
+        $service->merge($actor, $mergeSource['thread_id'], $mergeTarget['thread_id'], $review['token']);
         self::assertSame('idle', $this->job($mergeSource['thread_id'])['state']);
         $targetJob = $this->job($mergeTarget['thread_id']);
         self::assertSame(ThreadIntelligenceQueue::TRIGGER_THREAD_MERGED, $targetJob['trigger_code']);

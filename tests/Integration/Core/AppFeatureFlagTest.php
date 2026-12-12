@@ -349,9 +349,9 @@ final class AppFeatureFlagTest extends TestCase
         // Moderation write via the legacy closure: the just-assigned board mod may
         // lock (also proves the roster write landed); a plain member may not.
         $this->actingAs($mod);
-        $this->assertRedirect($this->post('/mod/t/' . $thread['thread_id'] . '/lock'));
+        $this->assertRedirect($this->post('/mod/t/' . $thread['thread_id'] . '/lock', ['locked' => '1']));
         $this->actingAs($member);
-        $this->assertStatus(403, $this->post('/mod/t/' . $thread['thread_id'] . '/lock'));
+        $this->assertStatus(403, $this->post('/mod/t/' . $thread['thread_id'] . '/lock', ['locked' => '1']));
     }
 
     public function test_override_values_parse_strictly_and_garbage_fails_dark(): void
