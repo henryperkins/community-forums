@@ -9,7 +9,7 @@ use App\Security\Packages\ThemeTokenPolicy;
 /** Resolved branding colours shared by delivery, preview, and contrast review. */
 final class BrandPalette
 {
-    public const CSS_VERSION = '5';
+    public const CSS_VERSION = '6';
     /** @return array<string,array<string,array<string,string>>> */
     public static function presets(?array $packageTokens = null): array
     {
@@ -229,6 +229,12 @@ final class BrandPalette
     public static function writerFallbackCss(?array $packageTokens): string
     {
         $modes = self::writerFallbackModes($packageTokens);
+        // The light rule matches in every mode. For an alias the package sets only
+        // in dark mode, the dark rules restore inheritance so the package's root
+        // value reaches the writer instead of the light fallback.
+        foreach (array_keys(array_diff_key($modes['light'], $modes['dark'])) as $alias) {
+            $modes['dark'][$alias] = 'inherit';
+        }
         $css = '';
         if ($modes['light'] !== []) {
             $css .= '.writing-form{' . self::declarations($modes['light']) . '}';

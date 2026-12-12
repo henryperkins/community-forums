@@ -94,11 +94,34 @@ final class BrandPaletteTest extends TestCase
         $partial = $complete + ['dark_tokens' => ['--text-body' => '#ffffff']];
         self::assertTrue(BrandPalette::needsWriterFallback($partial));
         $css = BrandPalette::writerFallbackCss($partial);
-        // The package's explicit raised and dark body aliases survive untouched.
+        // The package's explicit raised alias survives untouched.
         self::assertStringNotContainsString('--surface-raised:var(--surface)', $css);
         self::assertStringContainsString('.writing-form{--surface-soft:var(--surface-2);--text-body:var(--text);}', $css);
-        self::assertMatchesRegularExpression('/\[data-theme="dark"\] \.writing-form\{--surface-soft:var\(--surface-2\);\}/', $css);
         self::assertStringNotContainsString(':root{--surface-soft', $css);
+    }
+
+    public function test_writer_fallback_restores_an_alias_the_package_supplies_only_in_dark_mode(): void
+    {
+        // The light rule matches in every mode, so in dark mode it would hide the
+        // package's own dark --text-body. The dark rules hand it back by inheritance.
+        $partial = ['tokens' => [
+            '--surface' => '#101010', '--surface-2' => '#202020', '--surface-3' => '#303030',
+            '--surface-raised' => '#404040', '--surface-sunken' => '#606060',
+            '--text' => '#ffffff', '--text-muted' => '#dddddd',
+            '--text-strong' => '#ffffff', '--text-faint' => '#cccccc',
+        ], 'dark_tokens' => ['--text-body' => '#ffffff']];
+        $css = BrandPalette::writerFallbackCss($partial);
+        $dark = '--surface-soft:var(--surface-2);--text-body:inherit;';
+        self::assertStringContainsString('[data-theme="dark"] .writing-form{' . $dark . '}', $css);
+        self::assertStringContainsString(':root[data-theme="system"] .writing-form{' . $dark . '}', $css);
+
+        // Dark mode supplies everything light mode omits: dark rules still restore it.
+        $darkOnly = $partial;
+        $darkOnly['tokens']['--surface-soft'] = '#505050';
+        $css = BrandPalette::writerFallbackCss($darkOnly);
+        self::assertStringContainsString('.writing-form{--text-body:var(--text);}', $css);
+        self::assertStringContainsString('[data-theme="dark"] .writing-form{--text-body:inherit;}', $css);
+        self::assertStringContainsString(':root[data-theme="system"] .writing-form{--text-body:inherit;}', $css);
     }
 
     public function test_retro_text_and_links_remain_readable_on_each_content_surface(): void
