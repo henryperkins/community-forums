@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Repository\AttachmentRepository;
+use App\Repository\WebhookRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestCase;
 
@@ -171,6 +172,34 @@ final class AppComposerCommittedRaceTest extends TestCase
             self::assertNull($this->threads()->find($id)['accepted_answer_post_id']);
             self::assertSame('open', $this->threads()->find($id)['status']);
             self::assertSame(0, (int) $this->users()->find($author['id'])['reputation']);
+        });
+    }
+
+    public function test_a_move_after_acceptance_cannot_queue_a_solved_event_for_the_previous_board(): void
+    {
+        $this->committedFixture(function (array $board, array $admin, array $author, int $category): void {
+            $destination = $this->makeBoard($category);
+            $id = (int) $this->makeThread($board, $admin)['thread_id'];
+            $reply = $this->posting()->reply($this->userEntity($author), $id, ['body' => 'A useful answer']);
+            $hooks = new WebhookRepository($this->db);
+            $hook = $hooks->insert('Solved event test', 'https://example.test/hook', '["thread.solved"]', 'svcsec_test', (int) $admin['id']);
+            try {
+                $mark = $this->launch($admin, "/posts/$reply/accept", ['thread_id' => $id], 'solved_event');
+                $this->ready($mark);
+                self::assertSame($reply, (int) $this->threads()->find($id)['accepted_answer_post_id']);
+                // The answer is committed. A change of board before enqueue
+                // must not send a stale board ID, even if both are public.
+                $this->actingAs($admin);
+                $this->assertRedirect($this->post("/mod/t/$id/move", ['board_id' => $destination['id']]));
+                self::assertSame((int) $destination['id'], (int) $this->threads()->find($id)['board_id']);
+                touch($mark . '.go');
+                self::assertContains($this->finish($mark)['status'], [302, 303]);
+                self::assertSame(0, (int) $this->db->fetchValue(
+                    'SELECT COUNT(*) FROM webhook_deliveries WHERE webhook_id = ?', [$hook],
+                ));
+            } finally {
+                $hooks->delete($hook);
+            }
         });
     }
 

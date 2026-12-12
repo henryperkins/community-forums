@@ -104,19 +104,28 @@ final class SolvedAnswerService
                 'before' => ['accepted_answer_post_id' => $previous],
                 'after' => ['accepted_answer_post_id' => $postId],
             ]);
+            // An acceptance on a hidden or private board never becomes a
+            // public event, even if someone changes visibility after commit.
+            if ($thread['board_visibility'] !== 'public') {
+                return null;
+            }
             return [$auditId, (int) $thread['board_id'], $answerAuthorId, (bool) $post['is_anonymous']];
         });
-        if ($result !== null && $this->isPublicAcceptedAnswer($threadId, $postId)) {
-            [$auditId, $boardId, $answerAuthorId, $anonymous] = $result;
-            $this->hooks?->emit('thread.solved', WebhookEvents::maskAnonymousAuthor([
-                'thread_id' => $threadId,
-                'post_id' => $postId,
-                'board_id' => $boardId,
-                'actor_id' => $actor->id(),
-                'answer_author_id' => $answerAuthorId,
-                'audit_id' => $auditId,
-            ], $anonymous, ['answer_author_id'], ['actor_id']), 'thread:' . $threadId . ':solved:' . $postId . ':' . $auditId);
+        if ($result === null || $this->hooks === null) {
+            return;
         }
+        [$auditId, $boardId, $answerAuthorId, $anonymous] = $result;
+        if (!$this->isPublicAcceptedAnswer($boardId, $threadId, $postId)) {
+            return;
+        }
+        $this->hooks->emit('thread.solved', WebhookEvents::maskAnonymousAuthor([
+            'thread_id' => $threadId,
+            'post_id' => $postId,
+            'board_id' => $boardId,
+            'actor_id' => $actor->id(),
+            'answer_author_id' => $answerAuthorId,
+            'audit_id' => $auditId,
+        ], $anonymous, ['answer_author_id'], ['actor_id']), 'thread:' . $threadId . ':solved:' . $postId . ':' . $auditId);
     }
 
     /** Clear the accepted answer of $threadId. */
@@ -174,22 +183,19 @@ final class SolvedAnswerService
         }
     }
 
-    private function isPublicAcceptedAnswer(int $threadId, int $postId): bool
+    private function isPublicAcceptedAnswer(int $boardId, int $threadId, int $postId): bool
     {
-        $row = $this->db->fetch(
-            "SELECT b.visibility, t.is_pending AS thread_pending, t.is_deleted AS thread_deleted,
-                    p.is_pending AS post_pending, p.is_deleted AS post_deleted
+        // Recheck the board captured in the event, not just the topic's
+        // current visibility. A moderator may have moved it after commit.
+        return $this->db->fetchValue(
+            "SELECT 1
              FROM threads t
              JOIN boards b ON b.id = t.board_id
-             JOIN posts p ON p.id = ?
-             WHERE t.id = ? AND p.thread_id = t.id AND t.accepted_answer_post_id = p.id",
-            [$postId, $threadId],
-        );
-        return $row !== null
-            && (string) $row['visibility'] === 'public'
-            && (int) $row['thread_pending'] === 0
-            && (int) $row['thread_deleted'] === 0
-            && (int) $row['post_pending'] === 0
-            && (int) $row['post_deleted'] === 0;
+             JOIN posts p ON p.thread_id = t.id AND t.accepted_answer_post_id = p.id
+             WHERE b.id = ? AND t.id = ? AND p.id = ? AND b.visibility = 'public'
+               AND t.is_pending = 0 AND t.is_deleted = 0
+               AND p.is_pending = 0 AND p.is_deleted = 0",
+            [$boardId, $threadId, $postId],
+        ) !== false;
     }
 }

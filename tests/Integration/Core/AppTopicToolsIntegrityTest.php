@@ -180,11 +180,14 @@ final class AppTopicToolsIntegrityTest extends TestCase
             $this->assertSeeText($failed, 'value="Keep me"');
             $this->assertSeeText($failed, 'name="post_ids[]" value="' . $valid . '" checked');
         }
+        $malformed = $this->post($url, ['title' => 'Keep me', 'post_ids' => "$valid, invalid"]);
+        $this->assertStatus(422, $malformed);
+        $this->assertSeeText($malformed, 'A selected reply is no longer available. Review your selection.');
         $failed = $this->post($url, ['title' => str_repeat('界', 161), 'post_ids' => [$valid]]);
         $this->assertStatus(422, $failed);
         $this->assertSeeText($failed, 'Use at most 160 characters');
         $other = $this->reply($this->makeUser());
-        $this->assertRedirect($this->post($url, ['title' => str_repeat('界', 160), 'post_ids' => [$valid, $other]]));
+        $this->assertRedirect($this->post($url, ['title' => str_repeat('界', 160), 'post_ids' => "$valid, $other"]));
         $post = $this->posts()->find($other);
         self::assertSame(0, (int) $post['is_op']);
         self::assertNotSame($this->id, (int) $post['thread_id']);

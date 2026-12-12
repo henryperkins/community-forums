@@ -29,6 +29,13 @@ accepting and splitting the same reply, two poll creators and a board archived
 while poll creation waits. The observer checks committed rows. The fixture
 removes its queued email jobs so later worker tests stay isolated.
 
+The [webhook tests](../../../tests/Integration/Service/FirstPartyHookPrivateContentTest.php)
+confirm that accepting an answer on a hidden or private board enqueues no
+`thread.solved` event. An acceptance on a public board enqueues one. The
+committed request test also moves a topic between two public boards after
+acceptance and before the event check. The answer remains accepted and no
+event names the previous board.
+
 On a disposable copy of the original reproduction, the read-only
 `php bin/console audit:accepted-answers` command found one unmatched bonus.
 The stale pointer had already been cleared. A ledger rebuild on that copy
@@ -51,8 +58,8 @@ production configuration changes are required.
 
 | Database | Passed | Skipped | Assertions |
 | --- | ---: | ---: | ---: |
-| MySQL 8.4.13 | 3,994 | 3 | 42,081 |
-| MariaDB 11.8.9 with `innodb_snapshot_isolation=OFF` | 3,996 | 1 | 42,106 |
+| MySQL 8.4.13 | 3,996 | 3 | 42,105 |
+| MariaDB 11.8.9 with `innodb_snapshot_isolation=OFF` | 3,998 | 1 | 42,130 |
 
 - The migration rehearsal requires a fixture-free schema. It passed separately
   on each database with 26 assertions. MySQL rejects the out-of-range number
@@ -64,8 +71,10 @@ production configuration changes are required.
   an empty array and an empty object. All nine saved-feed settings tests
   passed on both engines. The stored value comparison for renaming a feed
   still checks identical bytes.
-- **MariaDB compatibility.** With snapshot isolation on, 101 tests for Topic
-  tools, archives, polls, concurrent writes and split/merge passed. Two
+- **Runtime compatibility.** The 120 focused tests below also passed on
+  PHP 8.2.32 with MySQL 8.4.13, including both webhook checks.
+- **MariaDB compatibility.** With snapshot isolation on, 120 focused tests
+  for moderation, concurrency, polls and webhooks passed. Two
   unrelated `ContentAccountingRaceTest` cases reproduce error 1020 on both
   `b9adc2e6` and this branch. They hold a snapshot while another connection
   deletes a pending reply or retracts a topic before approval. All six
@@ -103,13 +112,37 @@ request even when the login page has already loaded the same script.
 | Reachable submit action after rotation | [Landscape](mobile/poll-landscape.png) | [Landscape](webkit/poll-landscape.png) |
 | Focus stays on the correction when scripts load | [Delayed](mobile/delayed-poll.png) | [Delayed](webkit/delayed-poll.png) |
 
+### Physical device checks
+
 These runs simulate phone layouts. Physical iPhone Safari and Android Chrome
-checks remain open. On each device, use a seeded topic on page two. Open
+checks remain open. Use a test-only environment with synthetic accounts,
+isolated storage and no production credentials. After preparing the
+disposable browser database below, run from the repository root. Generate
+a separate pair of topics for each phone. Keep each source URL and target ID.
+
+```bash
+export DB_DATABASE=retroboards_e2e APP_ENV=local SESSION_SECURE=false MAIL_DRIVER=array
+export APP_KEY="$(php -r 'echo bin2hex(random_bytes(32));')"
+export RATELIMIT_PATH="$PWD/storage/ratelimit-e2e-devices"
+export PACKAGES_STORAGE_PATH="$PWD/storage/packages-e2e-devices"
+mkdir -p "$RATELIMIT_PATH" "$PACKAGES_STORAGE_PATH"
+php tests/browser/topic-tools-fixture.php topics
+php tests/browser/topic-tools-fixture.php topics
+APP_URL=http://retroboards.test:8015 php -S 127.0.0.1:8015 -t public public/index.php
+```
+
+Use the private hostname supported by the device service and match
+`APP_URL` to it. For the example above, map `retroboards.test` to loopback
+on the test host. Limit tunnel access to the isolated test site. Close
+the session and tunnel and stop the server afterwards.
+
+Use the seeded owner Bob and open the source URL with `?page=2`. Open
 **Topic management → Add poll**, submit a repeated choice, correct it with
 the on-screen keyboard open and rotate the phone. Check that the error,
 input and submit button stay reachable, the draft survives, and exactly one
-poll appears after saving. Check touch dismissal, focus return and the
-ability to cancel **Review merge** without moving any posts.
+poll appears after saving. Check touch dismissal and focus return. As
+the seeded admin, review a merge into the target topic. Check the audience
+warning and cancel without moving any posts.
 
 ## Reproducing these checks
 
@@ -139,7 +172,9 @@ for its own session and restores it afterwards.
 
 ```bash
 vendor/bin/phpunit tests/Integration/Service/ContentAccountingRaceTest.php
-vendor/bin/phpunit tests/Integration/Core/{AppTopicToolsIntegrityTest,AppThreadSplitMergeTest,AppComposerCommittedRaceTest,AppPollTest,AppAdminArchiveTest}.php
+vendor/bin/phpunit \
+  tests/Integration/Core/{AppTopicToolsIntegrityTest,AppThreadSplitMergeTest,AppComposerCommittedRaceTest,AppPollTest,AppAdminArchiveTest}.php \
+  tests/Integration/Service/{FirstPartyHookPrivateContentTest,DomainWebhookProducerTest}.php
 ```
 
 The browser preparation script **resets its database**. Use a disposable

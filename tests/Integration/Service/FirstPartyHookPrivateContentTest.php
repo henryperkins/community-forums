@@ -280,6 +280,23 @@ final class FirstPartyHookPrivateContentTest extends TestCase
         self::assertTrue($data['is_anonymous']);
     }
 
+    public function test_only_an_answer_accepted_on_a_public_board_emits_a_solved_event(): void
+    {
+        $hook = $this->registerEndpoint(['thread.solved']);
+        $category = $this->makeCategory();
+        $author = $this->userEntity($this->makeAdmin());
+        $this->actingAs($this->admin);
+        foreach (['hidden', 'private', 'public'] as $visibility) {
+            $board = $this->makeBoard($category, ['visibility' => $visibility]);
+            $id = (int) $this->makeThread($board, $this->admin, "Question on $visibility board")['thread_id'];
+            $answer = $this->posting()->reply($author, $id, ['body' => "Answer for $visibility board"]);
+
+            $this->assertRedirectContains($this->post("/posts/$answer/accept", ['thread_id' => $id]), "/t/$id-");
+            self::assertSame($answer, (int) $this->threads()->find($id)['accepted_answer_post_id']);
+            self::assertCount($visibility === 'public' ? 1 : 0, $this->payloads($hook, 'thread.solved'), $visibility);
+        }
+    }
+
     public function test_anonymous_accepted_answer_masks_answer_author_id(): void
     {
         $solvedHook = $this->registerEndpoint(['thread.solved']);

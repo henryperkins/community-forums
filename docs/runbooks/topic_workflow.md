@@ -85,6 +85,12 @@ clearing an answer preserves staff-set Decision made and Archived statuses.
 With workflow enabled, Open and Needs answer become Solved on acceptance.
 Clearing an answer returns Solved to Open.
 
+The `thread.solved` webhook is for public answers only. The board must be
+public when the answer is accepted. Before queuing the event, the service
+checks that the topic is still on that public board and the same published
+reply is still accepted. A move between those checks suppresses the event
+without undoing the acceptance.
+
 Run this read-only inventory before any correction.
 
 ```bash

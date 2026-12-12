@@ -185,7 +185,7 @@ final class ModerationController extends Controller
     /** @return list<int> */
     private function postIds(mixed $raw): array
     {
-        $ids = is_array($raw) ? $raw : (preg_split('/[,\s]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $ids = is_array($raw) ? $raw : preg_split('/[,\s]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY);
         // Preserve invalid selections as non-matching IDs. The service checks
         // the complete set after authorization, before moving any replies.
         return array_values(array_map(
