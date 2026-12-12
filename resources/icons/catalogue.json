@@ -1,0 +1,140 @@
+{
+  "groups": [
+    {
+      "title": "Shell and navigation",
+      "icons": {
+        "menu": "Opens the board rail on a small screen.",
+        "search": "Search in the top bar and in the conversation, member, profile and tag search fields.",
+        "panel-left": "The Board rail toggle. Filled while the rail is shown.",
+        "panel-right": "The Reading pane toggle, filled while the pane is shown. Also Expand on the reply and edit composers, and Details in a conversation.",
+        "chevron-down": "Opens a menu or a disclosure. Also Minimize reply, and New messages in a conversation.",
+        "chevron-left": "Goes back: back links, the topic breadcrumb, and the way out of a composer or the admin console.",
+        "chevron-right": "Separates breadcrumb steps and marks a row that opens, as in Topic tools and Inbox help.",
+        "more-horizontal": "Opens an overflow menu of actions.",
+        "x": "Closes a panel or dialog, clears a selection and removes a chosen tag or recipient.",
+        "plus": "Opens the New menu, adds a related tag, opens Insert and More formatting in the composer, submits a new topic and marks a closed Members console disclosure.",
+        "minus": "Marks an open Members console disclosure."
+      }
+    },
+    {
+      "title": "Topics and posts",
+      "icons": {
+        "new-topic": "Starts a topic: the New topic buttons, the board's floating button, the single create trigger when Messages is off, and the new-topic notification.",
+        "quote": "Quotes a post in your reply, and folds the quote a reply opens with on a very small screen. Also Quote in the composer's formatting row.",
+        "post-link": "Opens or copies a post's link.",
+        "copy": "Copies a profile link, a message's text or your correction after an edit conflict.",
+        "edit-3": "Edits a post, makes it a wiki, switches the composer to Write and marks Composing in the settings rail.",
+        "delete": "Deletes your own post or topic.",
+        "flag": "Reports a post. Also a moderator's Remove.",
+        "check": "Accept as answer, the accepted-answer flag, the Solved chip, a selected menu choice, Following, your poll vote, a saved draft and saving an edit.",
+        "lock": "A locked topic, a private board or conversation, a board you cannot post in and a gated profile.",
+        "pin": "A pinned topic. Solid, so it holds at 9px.",
+        "tag": "A Secondary tag on a topic row or tag card, a followed tag in the rail and Filter by tag.",
+        "commend-star": "Starring a topic, commends, reputation, badge chips, favorite boards, Top contributors and the Commend reaction. Filled once set, Regular while unset.",
+        "sparkle": "Marks generated Living Brief content, and nothing else. Solid.",
+        "pause": "Living Brief's automatic refresh is paused.",
+        "history": "Catch me up.",
+        "emoji-add": "Adds a reaction to a post."
+      }
+    },
+    {
+      "title": "People and account",
+      "icons": {
+        "user": "Profile in the account menu, View profile and Reveal author.",
+        "users": "Following feed in the account menu. Members & details in a group conversation.",
+        "settings-profile": "Profile in the settings rail.",
+        "settings": "Settings in the account menu. Also Topic tools.",
+        "bell": "Notifications in the top bar, the account menu, the settings rail and the admin console.",
+        "bell-off": "Mutes or unmutes a conversation.",
+        "file": "Drafts in the account menu and the settings rail.",
+        "shield": "Administration, Moderation, Security in the settings rail, the profile's moderator strip and moderation notifications.",
+        "log-out": "Log out. Also Leave group.",
+        "ban": "Blocks or unblocks a person. Blocks in the settings rail."
+      }
+    },
+    {
+      "title": "Settings rail",
+      "icons": {
+        "eye": "Privacy. Also Preview in the composer.",
+        "sun": "Appearance.",
+        "book": "Reading.",
+        "boards": "Boards.",
+        "link": "Connections. Also Link in the composer's formatting row.",
+        "monitor": "Sessions.",
+        "archive": "Account: export, deactivate or delete.",
+        "appeal": "Appeals."
+      }
+    },
+    {
+      "title": "Notifications",
+      "icons": {
+        "reply": "Someone replied. Also marks the reply composer.",
+        "comment": "Someone posted in a topic.",
+        "mention": "Someone mentioned you. Also Mention a member in the composer's Insert menu.",
+        "reaction": "Someone reacted to your post.",
+        "follow": "Someone followed you.",
+        "badge": "You earned a badge.",
+        "solved": "Your answer was accepted.",
+        "direct-message": "Someone sent you a message.",
+        "announcement": "An announcement."
+      }
+    },
+    {
+      "title": "Composer",
+      "icons": {
+        "arrow-up": "Sends a reply or a message.",
+        "text-bold": "Bold.",
+        "text-italic": "Italic.",
+        "text-strikethrough": "Strike.",
+        "code": "Inline code.",
+        "heading": "Heading. Fluent has no 16px artwork for it, so it draws 20px at either icon size.",
+        "list-bullet": "Bullet list.",
+        "list-numbered": "Numbered list.",
+        "task-list": "Task list. Fluent has no 16px artwork for it, so it draws 20px at either icon size.",
+        "code-block": "Code block.",
+        "spoiler": "Spoiler.",
+        "emoji": "Emoji in the composer. Also stands in for a custom reaction that has no image.",
+        "attach": "Attach images.",
+        "number-symbol": "Reference a board, topic or tag from the Insert menu.",
+        "slash-forward": "Commands in the Insert menu."
+      }
+    },
+    {
+      "title": "Reactions",
+      "icons": {
+        "heart": "The Heart reaction.",
+        "laugh": "The Laugh reaction.",
+        "party-popper": "The Celebrate reaction. Fluent has no party popper, so it draws Balloon.",
+        "flame": "The Kindled reaction.",
+        "seconded": "The Seconded reaction.",
+        "surprised": "The Surprise reaction.",
+        "frown": "The Sorrow reaction.",
+        "lightbulb": "The Illuminating reaction."
+      }
+    },
+    {
+      "title": "Empty states and emblems",
+      "icons": {
+        "inbox": "The Inbox with nothing selected or nothing in it.",
+        "message-square": "Messages with no conversation open.",
+        "board-empty": "A board with no topics.",
+        "search-empty": "The search page before a search and when nothing matches.",
+        "verified": "Email verified.",
+        "verify-failed": "A verification link that is invalid.",
+        "flash-success": "A success message in the admin console, drawn as a stylesheet mask.",
+        "flash-error": "An error message in the admin console, drawn as a stylesheet mask."
+      }
+    },
+    {
+      "title": "Admin console",
+      "icons": {
+        "info": "Leads an explanatory callout.",
+        "move-up": "Moves a category or board up.",
+        "move-down": "Moves a category or board down."
+      }
+    }
+  ],
+  "stylesheets": {
+    "public/assets/app.css": ["flash-success", "flash-error"]
+  }
+}

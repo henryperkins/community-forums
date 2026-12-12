@@ -174,7 +174,10 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
    quick-pick's paired text colour; pressed dots keep their tone ink on fill. */
 .composer-tag-quickpick[aria-pressed="false"] .primary-tag-dot { background: currentColor; }
 .composer-tag-quickpick:disabled { color: var(--text-muted); cursor: not-allowed; }
-.composer-tag-chips .chip { min-inline-size: 44px; }
+/* A long name wraps inside its chip, as it does in the quick-pick it came
+   from, and Dismiss keeps its size beside it. */
+.composer-tag-chips .chip { min-inline-size: 44px; overflow-wrap: anywhere; }
+.composer-tag-chips .chip > .icon { flex: none; }
 .composer-tag-chips .chip[data-tag-kind="primary"] { background: var(--tag-fill); color: var(--tag-ink); border-color: var(--tag-border); }
 .composer-tag-option[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; }
 :is(.composer-tag-quickpick, .composer-tag-option, .composer-tag-chips .chip) .primary-tag-dot { flex: none; }

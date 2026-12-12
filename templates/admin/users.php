@@ -72,7 +72,7 @@ $sortHeader = function (string $key, string $label, string $class = '') use ($fi
                 </label>
             </div>
             <details class="member-directory-advanced-filters"<?= $hasAdvancedFilters ? ' open' : '' ?>>
-                <summary>More filters</summary>
+                <summary>More filters<?= $this->partial('partials/icon', ['name' => 'plus']) ?><?= $this->partial('partials/icon', ['name' => 'minus']) ?></summary>
                 <div class="filter-grid member-directory-filter-grid member-directory-advanced-filter-grid">
                     <label class="field">
                         <span>Last seen</span>

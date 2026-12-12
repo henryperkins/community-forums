@@ -204,6 +204,56 @@ strokes, apart from the swatch's border.
 
 Evidence: [`docs/evidence/fluent-icons-complete-2026-11-09/`](../evidence/fluent-icons-complete-2026-11-09/README.md).
 
+## Follow-up (2026-12-12)
+
+A comparison of the forum with its hand-written icon-set page found three
+places where the forum broke this decision, and a few typed characters still
+doing an icon's job. All are closed.
+
+1. **The single New topic trigger**, shown when Messages is off, draws
+   `new-topic` (Comment Add) again. It had drawn `plus` since `7a558c50`.
+   Decision 3 gives Add to the New menu, which keeps it.
+2. **The search page's state marks** draw `search-empty`: Search from the
+   28px artwork, at 30px. They drew `search`, which is 16px or 20px artwork.
+3. **Seconded** draws `seconded`: Checkmark from the 20px artwork, like the
+   eight reactions beside it. It drew `check`, which is 16px artwork at the
+   standard icon size, at 18px.
+4. **Typed characters.** The search page's and the composer's remove chips
+   draw Dismiss where they printed `×`, and a related tag draws Add where it
+   printed `+`. The Members console's More filters and Suspend or ban
+   disclosures keep ADR 0024's anatomy, Add while closed and Subtract while
+   open, and draw it with `plus` and a new `minus` (Subtract) in place of a
+   generated `+` and `-`. Accessible names are unchanged. The `▸` and `▾`
+   rules for the compose page's details never drew, because the writing form
+   hid them, and are deleted.
+
+**The typed-character rule.** A control's glyph comes from the set. A
+character typed into a template, a script or a stylesheet's `content` does not
+stand in for one. Arrows in link text, `#`, `·` and `/` are type and stay
+type. `IconsTest` fails on a plus, minus or cross typed as a control's glyph
+in a template, a cross in a script, and a plus, minus, cross or disclosure
+triangle in a stylesheet's `content`.
+
+**Sizes left as they are.** A mark inside a chip stays 11px and a row mark
+9px, each drawn from 16px or 20px artwork. Fluent has 12px artwork for
+Dismiss, Checkmark, Pin, Lock Closed and Star. Using it means deciding those
+sizes with eyes on a screen, and that is not done here.
+
+**The catalogue.** `resources/icons/catalogue.json` groups the set's 88 names
+and gives each a one-line job. `composer build:icon-catalogue` writes
+`docs/design-system/icon-catalogue.html` from it, the registry and the files
+that draw each icon, and `IconCatalogueTest` fails when the page is stale. It
+replaces the hand-written page, which described the forum as it stood on
+2026-11-08.
+
+Three style rules were settled in the browser. A related tag's Add floats at
+the start of its link, centred on the first line, so a long name wraps beside
+it. Dismiss does not shrink in a remove chip. A long name wraps inside the
+composer's chip, where it used to run past the edge.
+
+Design: [`docs/superpowers/specs/2026-12-12-fluent-icon-gaps-design.md`](../superpowers/specs/2026-12-12-fluent-icon-gaps-design.md).
+Evidence: [`docs/evidence/fluent-icon-gaps-2026-12-12/`](../evidence/fluent-icon-gaps-2026-12-12/README.md).
+
 ## References
 
 - ADR 0036 (one star), ADR 0057 (marks), DESIGN.md (Layout and components).

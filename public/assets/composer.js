@@ -5476,7 +5476,8 @@
                 chip.className = 'chip';
                 chip.dataset.box = String(boxes.indexOf(box));
                 if (primary(box)) { tone(chip, box); chip.appendChild(dot()); }
-                chip.appendChild(document.createTextNode(label(box) + ' ×'));
+                chip.appendChild(document.createTextNode(label(box)));
+                chip.appendChild(actionIcon('x'));
                 chip.setAttribute('aria-label', 'Remove ' + label(box));
                 chips.appendChild(chip);
             });

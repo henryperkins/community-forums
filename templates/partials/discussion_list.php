@@ -85,7 +85,7 @@ $tagCounts = $tag_counts ?? [];
         <ul>
             <?php foreach ($related_tags as $related): ?>
                 <li><a class="discussion-related-tag" data-related-tag="<?= $e($related['slug']) ?>" href="<?= $e($discussionUrl([...$activeSlugs, $related['slug']])) ?>">
-                    <span aria-hidden="true">+</span><span class="sr-only">Add </span><span><?= $e($related['name']) ?></span>
+                    <?= $this->partial('partials/icon', ['name' => 'plus']) ?><span class="sr-only">Add </span><span><?= $e($related['name']) ?></span>
                     <span aria-hidden="true">·</span>
                     <span class="discussion-related-count"><?= (int) $related['thread_count'] ?> <?= (int) $related['thread_count'] === 1 ? 'topic' : 'topics' ?></span>
                 </a></li>

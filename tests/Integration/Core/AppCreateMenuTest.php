@@ -135,6 +135,31 @@ final class AppCreateMenuTest extends TestCase
         self::assertGreaterThan(0, $board['id']);
     }
 
+    public function test_the_single_new_topic_trigger_draws_comment_add_and_the_new_menu_add(): void
+    {
+        $this->makeBoard($this->makeCategory(), ['slug' => 'icon-board']);
+        $this->actingAs($this->makeUser());
+
+        // The New menu also starts messages, so it keeps Add (ADR 0060 §3).
+        $menu = $this->dom($this->get('/')->body());
+        $triggers = $menu->query('//summary[@data-create-trigger]');
+        self::assertGreaterThan(0, $triggers->length);
+        foreach ($triggers as $trigger) {
+            self::assertCount(1, $menu->query('.//svg[contains(@class, "icon-plus")]', $trigger));
+            self::assertCount(0, $menu->query('.//svg[contains(@class, "icon-new-topic")]', $trigger));
+        }
+
+        // With Messages off the control only starts a topic: Comment Add.
+        (new SettingRepository($this->db))->set('features', ['dms' => false]);
+        $single = $this->dom($this->get('/')->body());
+        $links = $single->query('//a[@data-create-trigger]');
+        self::assertGreaterThan(0, $links->length);
+        foreach ($links as $link) {
+            self::assertCount(1, $single->query('.//svg[contains(@class, "icon-new-topic")]', $link));
+            self::assertCount(0, $single->query('.//svg[contains(@class, "icon-plus")]', $link));
+        }
+    }
+
     public function test_account_write_restrictions_leave_creation_available(): void
     {
         foreach (['active', 'suspended', 'banned'] as $status) {

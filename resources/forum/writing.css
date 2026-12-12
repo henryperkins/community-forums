@@ -163,7 +163,6 @@
 .writing-fixed-board { margin: var(--space-1) 0 var(--space-4); }
 .writing-form .compose-title-field { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); }
 .writing-form .compose-title-input { min-height: 44px; padding: var(--space-2) var(--space-3); font-weight: var(--weight-semibold); }
-.writing-form .compose-details-summary::before { display: none; }
 .writing-form .compose-details-summary { justify-content: space-between; gap: var(--space-1); }
 .writing-form .compose-details-summary .icon { flex: none; }
 .writing-form .composer-tags { min-width: 0; }

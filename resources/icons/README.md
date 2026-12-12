@@ -19,6 +19,14 @@ inline by `templates/partials/icon.php`.
 - The admin console's flash marks are CSS masks in `public/assets/app.css`
   (`flash-success`, `flash-error`). Their data URIs carry the set's 16px path
   data, and `tests/Unit/Support/IconsTest.php` holds them to it.
+- `catalogue.json` groups the icons and gives each a one-line job.
+  `bin/build-icon-catalogue.php` writes
+  `docs/design-system/icon-catalogue.html` from it: one self-contained page
+  that shows every icon at each size and style, its Fluent name, its job and
+  the files that draw it. The page lists call sites, so it goes stale when a
+  file starts or stops drawing an icon as well as when the set changes;
+  `composer check:icon-catalogue` and `tests/Unit/Support/IconCatalogueTest.php`
+  fail until `composer build:icon-catalogue` is run again.
 
 ## Adding or changing an icon
 
@@ -35,3 +43,6 @@ inline by `templates/partials/icon.php`.
    `tests/Unit/Support/IconsTest.php` fails if a template, a notification
    type, the composer or a stylesheet draws an unmapped name, if the set
    carries an icon nothing draws, or if anything draws an icon by hand.
+6. Give the icon a group and a one-line job in `catalogue.json`, written
+   from the controls that draw it, then run `composer build:icon-catalogue`.
+   Re-read the job whenever the icon gains or loses a use.

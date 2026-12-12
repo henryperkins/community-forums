@@ -12602,20 +12602,21 @@ body.thread-restructure-open { overflow: hidden; }
 .member-record-restrict > summary::marker { content: ""; }
 .member-directory-advanced-filters > summary::-webkit-details-marker,
 .member-record-restrict > summary::-webkit-details-marker { display: none; }
-/* The glyph is decoration: the disclosure already announces expanded/collapsed,
-   so the empty alt text keeps "+"/"-" out of the accessible name. A browser
-   without CSS alt text drops the second declaration and keeps the first. */
-.member-directory-advanced-filters > summary::after,
-.member-record-restrict > summary::after {
-    content: "+";
-    content: "+" / "";
-    margin-left: auto;
+/* The glyph is decoration: Add and Subtract from the icon set are both
+   aria-hidden, and the disclosure already announces expanded/collapsed, so
+   neither joins the accessible name (ADR 0024). One shows at a time. */
+.member-directory-advanced-filters > summary > .icon,
+.member-record-restrict > summary > .icon {
+    flex: none;
+    margin-inline-start: auto;
     color: var(--text-faint);
-    font-family: var(--font-meta);
-    font-size: 1rem;
 }
-.member-directory-advanced-filters[open] > summary::after,
-.member-record-restrict[open] > summary::after { content: "-"; content: "-" / ""; }
+.member-directory-advanced-filters > summary > .icon-minus,
+.member-record-restrict > summary > .icon-minus,
+.member-directory-advanced-filters[open] > summary > .icon-plus,
+.member-record-restrict[open] > summary > .icon-plus { display: none; }
+.member-directory-advanced-filters[open] > summary > .icon-minus,
+.member-record-restrict[open] > summary > .icon-minus { display: block; }
 .member-directory-advanced-filters > summary:focus-visible,
 .member-record-restrict > summary:focus-visible {
     outline: 2px solid var(--accent);
@@ -18542,8 +18543,6 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
     border-radius: var(--radius-md);
 }
 .compose-details-summary { min-block-size: 44px; cursor: pointer; font-weight: var(--weight-semibold); }
-.compose-details-summary::before { content: "▸"; color: var(--text-muted); }
-.compose-details-section[open] > summary::before { content: "▾"; }
 .compose-details-body { padding-block-start: var(--space-2); }
 .compose-back-row { margin: 0; }
 .compose-back-link { min-block-size: 44px; inline-size: fit-content; }

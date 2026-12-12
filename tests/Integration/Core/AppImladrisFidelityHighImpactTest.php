@@ -248,6 +248,6 @@ final class AppImladrisFidelityHighImpactTest extends TestCase
         $compose = $this->get('/compose')->body();
         self::assertMatchesRegularExpression('/composer-send-mark[^>]*>\s*<svg[^>]*icon-plus/', $compose);
         $search = $this->get('/search')->body();
-        self::assertStringContainsString('icon-search search-state-icon', $search);
+        self::assertStringContainsString('icon-search-empty search-state-icon', $search);
     }
 }

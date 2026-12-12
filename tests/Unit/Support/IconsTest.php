@@ -72,9 +72,10 @@ final class IconsTest extends TestCase
 
     public function test_single_size_artwork_is_drawn_at_either_setting(): void
     {
-        // The star and reactions are drawn at 18px from the 20px artwork;
-        // empty-state marks at 30px from the 28px artwork.
-        foreach (['commend-star' => 20, 'heart' => 20, 'surprised' => 20, 'inbox' => 28, 'board-empty' => 28] as $name => $size) {
+        // The star and every reaction are drawn at 18px from the 20px artwork;
+        // empty-state marks, the search page's included, at 30px from the 28px
+        // artwork.
+        foreach (['commend-star' => 20, 'heart' => 20, 'surprised' => 20, 'seconded' => 20, 'inbox' => 28, 'board-empty' => 28, 'search-empty' => 28] as $name => $size) {
             self::assertSame($size, Icons::glyph($name, 'standard')['size'] ?? null, $name);
             self::assertSame($size, Icons::glyph($name, 'large')['size'] ?? null, $name);
         }
@@ -217,6 +218,68 @@ final class IconsTest extends TestCase
                 self::assertStringNotContainsString('<svg', (string) file_get_contents($file->getPathname()), $file->getFilename());
             }
         }
+    }
+
+    public function test_new_topic_controls_draw_comment_add(): void
+    {
+        // ADR 0060 §3: Comment Add starts a topic. Add stays for the New menu,
+        // which also starts messages.
+        $control = (string) file_get_contents(self::ROOT . '/templates/partials/create_control.php');
+        self::assertSame(1, preg_match('~<a class="create-trigger"[^\n]*aria-label="New topic"[^\n]*~', $control, $single));
+        self::assertStringContainsString("['name' => 'new-topic']", $single[0]);
+        self::assertStringNotContainsString("['name' => 'plus']", $single[0]);
+        self::assertSame(1, preg_match('~aria-label="New topic or message">\s*<\?= \$this->partial\(\'partials/icon\', \[\'name\' => \'([a-z0-9-]+)\'~', $control, $menu));
+        self::assertSame('plus', $menu[1]);
+    }
+
+    public function test_no_typed_character_does_an_icons_job(): void
+    {
+        // A control's glyph comes from the set. Arrows in link text, "#", "·"
+        // and "/" are type and stay type; the "×" between two dimensions is
+        // arithmetic.
+        $typed = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/templates', \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (!$file instanceof \SplFileInfo || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $relative = str_replace('\\', '/', substr($file->getPathname(), strlen(self::ROOT) + 1));
+            $php = (string) file_get_contents($file->getPathname());
+            // A decorative span that holds only a plus, a minus or a cross.
+            if (preg_match('~aria-hidden="true">\s*[+×✕✖−]\s*</span>~u', $php) === 1) {
+                $typed[] = $relative . ' types a plus, minus or cross as a glyph';
+            }
+            // A cross typed as the end of a link or button.
+            if (preg_match('~[×✕✖]\s*</(?:a|button)>~u', $php) === 1) {
+                $typed[] = $relative . ' ends a control with a typed cross';
+            }
+        }
+        sort($typed);
+        self::assertSame([], $typed);
+
+        $scripts = [];
+        foreach (glob(self::ROOT . '/public/assets/*.js') ?: [] as $script) {
+            if (preg_match('~[×✕✖]~u', (string) file_get_contents($script)) === 1) {
+                $scripts[] = basename($script);
+            }
+        }
+        self::assertSame([], $scripts, 'A script types a cross; draw Dismiss with actionIcon().');
+
+        // Nor does a stylesheet generate one: no plus, minus, cross or
+        // disclosure triangle as an element's content.
+        $generated = [];
+        $styles = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/resources/forum', \FilesystemIterator::SKIP_DOTS));
+        foreach ($styles as $file) {
+            if (!$file instanceof \SplFileInfo || $file->getExtension() !== 'css') {
+                continue;
+            }
+            $css = (string) preg_replace('~/\*.*?\*/~s', '', (string) file_get_contents($file->getPathname()));
+            if (preg_match_all('~content:\s*(["\'])\s*([+\-−×✕✖▸▾▴▹▿])\s*\1~u', $css, $glyphs) > 0) {
+                $generated[] = $file->getFilename() . ' generates ' . implode(' ', array_unique($glyphs[2]));
+            }
+        }
+        sort($generated);
+        self::assertSame([], $generated);
     }
 
     public function test_unknown_and_retired_names_draw_nothing(): void

@@ -44,6 +44,8 @@
         "check:forum": "php bin/build-forum-css.php --check",
         "build:icons": "php bin/build-icons.php",
         "check:icons": "php bin/build-icons.php --check",
+        "build:icon-catalogue": "php bin/build-icon-catalogue.php",
+        "check:icon-catalogue": "php bin/build-icon-catalogue.php --check",
         "verify:forum": [
             "@check:forum",
             "phpunit tests/Unit/Core/ForumRuntimeAssetTest.php tests/Integration/Core/AppForumRuntimeTest.php"

@@ -331,7 +331,7 @@ $oldv = function (string $context, string $field) use ($ctx, $old): string {
                 <?php endif; ?>
 
                 <details class="member-record-restrict"<?= $restrictOpen ? ' open' : '' ?>>
-                    <summary>Suspend or ban</summary>
+                    <summary>Suspend or ban<?= $this->partial('partials/icon', ['name' => 'plus']) ?><?= $this->partial('partials/icon', ['name' => 'minus']) ?></summary>
                     <div class="member-record-restriction-grid">
                         <div>
                             <h4>Suspend</h4>
