@@ -10,6 +10,7 @@ use App\Mail\CloudflareMailer;
 use App\Mail\MailerFactory;
 use App\Security\ClientIdentifier;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\SkipsLinuxToolingOnWindows;
 
 /**
  * The Cloud Run origin (docs/runbooks/deployment-cloud-run.md): what the
@@ -17,6 +18,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class CloudRunDeploymentContractTest extends TestCase
 {
+    use SkipsLinuxToolingOnWindows;
+
     private const ROOT = __DIR__ . '/../../..';
 
     public function test_service_is_one_private_instance_on_the_cloud_sql_connector_and_the_data_bucket(): void
@@ -159,6 +162,7 @@ final class CloudRunDeploymentContractTest extends TestCase
 
     public function test_console_batch_runs_every_command_in_order_and_reports_any_failure(): void
     {
+        $this->skipLinuxToolingOnWindows();
         $bin = sys_get_temp_dir() . '/rb-console-batch-' . bin2hex(random_bytes(4));
         mkdir($bin);
         $log = $bin . '/calls.log';

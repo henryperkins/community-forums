@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Core;
 
 use PHPUnit\Framework\TestCase;
+use Tests\Support\SkipsLinuxToolingOnWindows;
 
 final class CloudRunBrowserCiContractTest extends TestCase
 {
+    use SkipsLinuxToolingOnWindows;
+
     private const ROOT = __DIR__ . '/../../..';
     private string $scratch;
 
@@ -39,6 +42,7 @@ final class CloudRunBrowserCiContractTest extends TestCase
 
     public function test_provider_result_uses_actual_test_status_independently_of_diagnostics(): void
     {
+        $this->skipLinuxToolingOnWindows();
         $steps = $this->build()['steps'];
         self::assertTrue($steps[1]['allowFailure']);
         self::assertTrue($steps[2]['allowFailure']);
@@ -53,6 +57,7 @@ final class CloudRunBrowserCiContractTest extends TestCase
 
     public function test_outer_command_records_actual_docker_failure_after_it_returns(): void
     {
+        $this->skipLinuxToolingOnWindows();
         $bin = $this->scratch . '/bin';
         mkdir($bin);
         file_put_contents($bin . '/docker', "#!/bin/sh\nif [ \"\$1\" = build ]; then exit 0; fi\nexit 7\n");
@@ -88,6 +93,7 @@ final class CloudRunBrowserCiContractTest extends TestCase
 
     public function test_runner_attempts_every_independent_suite_and_retains_the_first_failure(): void
     {
+        $this->skipLinuxToolingOnWindows();
         $bin = $this->scratch . '/bin';
         $source = $this->scratch . '/runner-source';
         mkdir($bin);
@@ -163,6 +169,7 @@ SH);
 
     public function test_packager_redacts_private_fields_excludes_symlinks_and_preserves_failure(): void
     {
+        $this->skipLinuxToolingOnWindows();
         $source = $this->scratch . '/source';
         $evidence = $source . '/docs/evidence/browser';
         mkdir($evidence, 0700, true);
@@ -235,6 +242,7 @@ SH);
 
     public function test_artifact_completion_reports_missing_outputs_separately_from_test_success(): void
     {
+        $this->skipLinuxToolingOnWindows();
         $source = $this->scratch . '/source';
         mkdir($source);
         $output = $this->scratch . '/output';
