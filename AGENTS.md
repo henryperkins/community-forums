@@ -35,13 +35,28 @@ php bin/console migrate
 php -S 127.0.0.1:8000 -t public public/index.php        # http://127.0.0.1:8000 → /setup on first run
 
 # Tests  (the test DB must be reachable — `docker start rb-mariadb` if using the dev container)
+# IMPORTANT: the full suite takes longer than Composer's 300-second script timeout.
+# Always disable that timeout when invoking `composer test`, or the run is killed
+# near the end. Use one of these forms every time:
+#   PowerShell:  $env:COMPOSER_PROCESS_TIMEOUT='0'; composer test
+#   bash:        COMPOSER_PROCESS_TIMEOUT=0 composer test
+# Direct `vendor/bin/phpunit` invocations do not go through Composer's timeout.
 composer test                                            # full suite (alias for phpunit)
 vendor/bin/phpunit --testsuite unit                      # or: integration
 vendor/bin/phpunit tests/Integration/Core/AppFeatureFlagTest.php          # one file
 vendor/bin/phpunit --filter test_tags_flag_gates_public_and_admin_tag_routes   # one method
 # Tests run against DB_TEST_DATABASE (default retroboards_test); bootstrap.php reuses the schema via a
-# migration fingerprint and only rebuilds when migrations changed — force with RB_TEST_FRESH=1 (also the
-# recovery from an interrupted run's committed rows). Parallel sessions: use a private DB_TEST_DATABASE.
+# migration fingerprint and only rebuilds when migrations changed. Do NOT set RB_TEST_FRESH=1 for the
+# full suite: RecoveryEmailChangeRaceTest spawns a child PHP process that boots tests/bootstrap.php,
+# the child inherits the flag and runs migrator->fresh(), and that DROP TABLE blocks forever behind the
+# parent test's open transaction — the suite deadlocks, it does not fail.
+# For a guaranteed fresh schema point DB_TEST_DATABASE at a new empty database (the missing stamp
+# rebuilds it once at suite start, and child processes then reuse it). Keep RB_TEST_FRESH=1 for scoped
+# runs that spawn no subprocesses, and for recovering an interrupted run's committed rows.
+# Parallel sessions: use a private DB_TEST_DATABASE.
+# Release qualification requires the full suite on Linux. Native Windows skips the
+# POSIX-only Cloud Run contracts by name; the Linux run must execute every one of
+# them and is authoritative for deployment, symlink and O_NOFOLLOW behavior.
 
 # Everything else (migrate:*, repair*, verify:*, every worker:* cron job) is listed with descriptions by
 # `php bin/console`. migrate:fresh drops all tables; verify:upgrade is destructive and refuses APP_ENV=production.

@@ -159,6 +159,9 @@ final class CloudRunDeploymentContractTest extends TestCase
 
     public function test_console_batch_runs_every_command_in_order_and_reports_any_failure(): void
     {
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('Requires a POSIX shell and executable scripts; covered by the Linux contract run.');
+        }
         $bin = sys_get_temp_dir() . '/rb-console-batch-' . bin2hex(random_bytes(4));
         mkdir($bin);
         $log = $bin . '/calls.log';
@@ -251,6 +254,7 @@ final class CloudRunDeploymentContractTest extends TestCase
         $path = self::ROOT . '/' . $relativePath;
         self::assertFileExists($path);
 
-        return (string) file_get_contents($path);
+        // Contract literals are platform-independent even on a CRLF checkout.
+        return str_replace(["\r\n", "\r"], "\n", (string) file_get_contents($path));
     }
 }

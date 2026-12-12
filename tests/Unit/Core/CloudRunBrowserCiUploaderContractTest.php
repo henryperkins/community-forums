@@ -12,6 +12,9 @@ final class CloudRunBrowserCiUploaderContractTest extends TestCase
 
     public function test_streaming_create_only_transport_and_credential_privacy_contracts(): void
     {
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('Requires POSIX os.O_NOFOLLOW; covered by the Linux contract run.');
+        }
         $process = proc_open(['python3', '-B', self::ROOT . '/deploy/cloudrun/browser-ci/test_upload.py'],
             [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes, self::ROOT);
         self::assertIsResource($process);

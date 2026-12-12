@@ -64,7 +64,8 @@ def build_package(source, output, exit_code, stage):
                     if not data.startswith(b'\x89PNG\r\n\x1a\n'):
                         raise ValueError('Screenshot is not a PNG')
                     target.write_bytes(data)
-                included.append(str(relative))
+                # Archive and result paths are POSIX on every host, including Windows.
+                included.append(relative.as_posix())
         required = [
             'unified-notifications-and-settings/browser-results.json',
             'image-upload-reliability/runtime-limits.json',

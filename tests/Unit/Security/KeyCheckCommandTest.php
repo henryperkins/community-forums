@@ -83,12 +83,29 @@ final class KeyCheckCommandTest extends TestCase
             'DB_HOST' => '127.0.0.1',
             'DB_PORT' => '1',
         ], $env);
-        $process = proc_open([PHP_BINARY, $root . '/bin/console', 'key:check'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $environment);
-        self::assertIsResource($process);
-        $out = (string) stream_get_contents($pipes[1]);
-        $err = (string) stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        return [proc_close($process), $out, $err];
+        // Windows drops empty process-environment entries. Initialize Env against
+        // a missing file before bin/console runs so a developer .env cannot replace them.
+        $prepend = tempnam(sys_get_temp_dir(), 'rb-key-check-');
+        self::assertNotFalse($prepend);
+        $boot = '<?php require ' . var_export($root . '/vendor/autoload.php', true) . ';'
+            . ' \\App\\Core\\Env::load(' . var_export($root . '/.env.key-check-missing', true) . ');';
+        file_put_contents($prepend, $boot);
+        // PHP reads an unquoted -d value as an INI expression, so a temp path holding
+        // "~" (a Windows short name), "(" or "&" is cut short. Quote it, with forward slashes.
+        $prependSetting = 'auto_prepend_file="' . str_replace('\\', '/', $prepend) . '"';
+        try {
+            $process = proc_open(
+                [PHP_BINARY, '-d', $prependSetting, $root . '/bin/console', 'key:check'],
+                [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, $environment,
+            );
+            self::assertIsResource($process);
+            $out = (string) stream_get_contents($pipes[1]);
+            $err = (string) stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            return [proc_close($process), $out, $err];
+        } finally {
+            @unlink($prepend);
+        }
     }
 }

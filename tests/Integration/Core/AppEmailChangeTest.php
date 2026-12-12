@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Core;
 
+use App\Core\App;
+use App\Core\Config;
 use App\Core\FeatureFlags;
 use App\Core\Request;
 use App\Mail\ArrayMailer;
@@ -18,6 +20,9 @@ final class AppEmailChangeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // HTTP requests exercise the real send path without depending on a local MTA.
+        $this->config = new Config(array_replace_recursive($this->config->all(), ['mail' => ['driver' => 'array']]));
+        $this->app = new App($this->config, $this->db, $this->rateLimiter);
         $this->makeAdmin();
     }
 

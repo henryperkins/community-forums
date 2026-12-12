@@ -189,6 +189,9 @@ final class IconSet
 
 PHP;
 
+// The heredoc inherits this checkout's line endings; generated artwork is LF everywhere.
+$php = str_replace(["\r\n", "\r"], "\n", $php);
+
 // A script draws icons from a generated block between two marker comments:
 // `// BEGIN GENERATED ICONS …` and `// END GENERATED ICONS`. The block holds
 // each listed icon's default-style artwork for every size it is drawn from.
