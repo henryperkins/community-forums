@@ -237,7 +237,8 @@ final class CloudRunDeploymentContractTest extends TestCase
     private function env(): array
     {
         $env = [];
-        foreach (explode("\n", $this->read('deploy/cloudrun/env.yaml')) as $line) {
+        // Split on any line ending: a Windows checkout has env.yaml with CRLF.
+        foreach (preg_split('/\R/', $this->read('deploy/cloudrun/env.yaml')) as $line) {
             if (preg_match('/^([A-Z][A-Z0-9_]*): (.*)$/', $line, $m) === 1) {
                 $env[$m[1]] = trim($m[2], '"');
             }
