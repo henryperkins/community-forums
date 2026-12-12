@@ -81,7 +81,7 @@ test('the board hint follows the selected board', async ({ page }) => {
   await capture(page, 'board-hint');
 });
 
-test('a saved default board starts a new topic for an eligible member', async ({ page }) => {
+test('a saved default board starts a new topic unless a tag prefill needs tags', async ({ page }) => {
   await signInAs(page, 'admin');
   await page.goto('/admin/settings');
   const board = page.locator('#admin-default-compose-board');
@@ -98,6 +98,16 @@ test('a saved default board starts a new topic for an eligible member', async ({
     const form = page.locator('#compose-topic-form');
     await openTopicDetails(form);
     await expect(form.locator('select[name="board_id"] option:checked')).toHaveText(data.boards.quiet.name);
+
+    // The saved board takes no tags, so a tag page's prefill starts on an open board that does.
+    await page.goto(`/compose?tag=${data.facets[0].slug}&return=/discussions`);
+    await openTopicDetails(form);
+    const chosen = form.locator('select[name="board_id"] option:checked');
+    await expect(chosen).not.toHaveText(data.boards.quiet.name);
+    await expect(chosen).toHaveAttribute('data-board-tags-enabled', '1');
+    await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(1);
+    await expect(form.getByText('Tags are unavailable on this board.')).toBeHidden();
+    await capture(page, 'default-board-tag-prefill');
   } finally {
     await page.context().clearCookies();
     await signInAs(page, 'admin');
