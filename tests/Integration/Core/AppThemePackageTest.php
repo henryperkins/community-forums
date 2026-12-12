@@ -76,7 +76,7 @@ final class AppThemePackageTest extends TestCase
         $this->setFlags(['package_registry' => true, 'package_themes' => true, 'branding' => false]);
         $installedId = $this->installedTheme(['theme' => [
             'tokens' => ['--surface' => '#f0f0f0', '--surface-raised' => '#e8e8e8'],
-            'dark_tokens' => ['--surface' => '#17202a', '--surface-raised' => '#22303a'],
+            'dark_tokens' => ['--surface' => '#17202a', '--surface-raised' => '#22303a', '--text-faint' => '#c0c8d0'],
         ]]);
         $this->themeState()->activate($this->adminEntity(), 'password123', $installedId);
 
@@ -88,6 +88,8 @@ final class AppThemePackageTest extends TestCase
         $this->assertStringContainsString('--text-faint:var(--text-muted)', $css);
         // The package supplied this semantic surface explicitly.
         $this->assertStringNotContainsString('--surface-raised:var(--surface)', $css);
+        // Its dark-only --text-faint keeps the package's dark value in the writer.
+        $this->assertStringContainsString('[data-theme="dark"] .writing-form{--surface-soft:var(--surface-2);--surface-sunken:var(--surface-3);--text-strong:var(--text);--text-body:var(--text);--text-faint:inherit;}', $css);
 
         $sample = $this->get('/brand.css', ['scope' => 'sample'])->body();
         $this->assertStringNotContainsString('--surface-soft:var(--surface-2)', $sample);
