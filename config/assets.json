@@ -1,9 +1,9 @@
 {
-  "version": "13f8e811a2343d85",
+  "version": "c2fc2ad02e7bd483",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-CguizzOi.css",
     "app.css": "/assets/dist/app-style-j7tnuZHq.css",
-    "forum-theme.css": "/assets/dist/forum-theme-style-HIZ68x0F.css",
+    "forum-theme.css": "/assets/dist/forum-theme-style-CTHc51jI.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-7cf3b88e70de9799.js",
     "composer.js": "/assets/dist/composer-9fc0ec190bfe0350.js",
@@ -81,8 +81,8 @@
       "sha256": "ee3f9ad1b84be66db34c0b99eae587d3d1765f738600e8c10e0f4501449721b4",
       "immutable": true
     },
-    "/assets/dist/forum-theme-style-HIZ68x0F.css": {
-      "sha256": "65b9b9087bd3b835fa297ac89338ef08b3191e0f2e8b10c220ffcfa50972dacc",
+    "/assets/dist/forum-theme-style-CTHc51jI.css": {
+      "sha256": "74a02076513d6221020d2149049add1db96a6f71215332e3e43dff6dc2b99669",
       "immutable": true
     },
     "/assets/dist/forum-theme-style-ki-Zdg_a.css": {
@@ -118,7 +118,7 @@
       "immutable": false
     },
     "/assets/forum-theme.css": {
-      "sha256": "d996df1f601250b6ba0cfb2e26878b457f23cc0b1927e60d0c2687782cd65c8f",
+      "sha256": "be03268cc6bfd9e1417066b7e56eda82602a156b71ff0dd3a7e61b7c173d4a29",
       "immutable": false
     },
     "/assets/passkeys.js": {
@@ -132,14 +132,14 @@
   },
   "releases": [
     {
-      "version": "13f8e811a2343d85",
+      "version": "c2fc2ad02e7bd483",
       "files": [
         "/assets/dist/app-7cf3b88e70de9799.js",
         "/assets/dist/app-style-j7tnuZHq.css",
         "/assets/dist/composer-9fc0ec190bfe0350.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-CguizzOi.css",
-        "/assets/dist/forum-theme-style-HIZ68x0F.css",
+        "/assets/dist/forum-theme-style-CTHc51jI.css",
         "/assets/dist/milkdown-adapter-BZrfKmtd.js",
         "/assets/dist/passkeys-abc14d1e680e3beb.js",
         "/assets/dist/tour-22625e758b3946b3.js",

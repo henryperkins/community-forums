@@ -47,8 +47,15 @@
 .discussion-search, .discussion-related-tag, .search-form .chip-row a {
     min-block-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere;
 }
-/* Add, from the icon set, leads a related tag and sits on its text line. */
-.discussion-related-tag > .icon { margin-inline-end: var(--space-1); vertical-align: text-bottom; }
+/* Add, from the icon set, leads a related tag. It floats at the start of the
+   link, so a long name wraps beside it and not below it, and is centred on
+   the first line at either icon size. */
+.discussion-related-tag > .icon {
+    float: inline-start; margin-inline-end: var(--space-1);
+    margin-block-start: calc((1lh - var(--icon-size)) / 2);
+}
+/* Dismiss keeps its size beside a name that wraps. */
+.search-form .chip-row a > .icon { flex: none; }
 .discussion-related-count { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .board-topic-tags a { min-block-size: 1.5em; }
 @media (max-width: 680px) {
