@@ -454,6 +454,31 @@ test('format row toggle persists and icon tooltips work for pointer and keyboard
   await expect.poll(() => bold.evaluate((button) => getComputedStyle(button, '::after').opacity)).toBe('1');
 });
 
+test('an open tool toggle cannot be reopened by WebKit focus ordering', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'WebKit focus ordering is simulated once');
+  setWysiwygComposer(false);
+  await login(page);
+  const form = await openBoardComposer(page);
+  const toggle = form.getByRole('button', { name: 'Format', exact: true });
+  const panel = form.getByRole('group', { name: 'Format', exact: true });
+  // WebKit's native second mousedown focuses main before click. Reproduce that
+  // default only when the component did not cancel it, so this fails without
+  // the toggle guard even though Chromium itself focuses the button.
+  await toggle.evaluate((button) => {
+    document.addEventListener('mousedown', (event) => {
+      if (event.defaultPrevented || !(event.target instanceof Node) || !button.contains(event.target)) return;
+      document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true });
+    });
+  });
+  await toggle.click();
+  await expect(panel).toBeVisible();
+  await toggle.press('ArrowDown');
+  await expect(panel.getByRole('button', { name: /^Bold/ })).toBeFocused();
+  await toggle.click();
+  await expect(panel).toBeHidden();
+  await expect(toggle).toBeFocused();
+});
+
 test('draft counter preview and textarea auto-growth stay inside the shell', async ({ page }, info) => {
   setWysiwygComposer(false);
   setComposingPrefs({ showPreview: true });
@@ -467,8 +492,18 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
     await route.continue();
   });
   const initialHeight = await textarea.evaluate((element) => element.getBoundingClientRect().height);
-  await textarea.fill('one\ntwo\nthree\nfour\nfive\nsix\nseven\neight');
+  const floor = await textarea.evaluate((element) => parseFloat(getComputedStyle(element).minBlockSize));
+  // The writer opens at its clamp() floor — 37dvh on a phone, 11.6rem for a new
+  // topic — so it grows only once the text is taller than that floor. Eight
+  // lines never are on a phone; the growth contract is exercised above it.
+  expect(initialHeight).toBeGreaterThanOrEqual(floor - 0.5);
+  await textarea.fill(Array.from({ length: 24 }, (_, line) => `Line ${line + 1}`).join('\n'));
   await expect.poll(() => textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight);
+  const ceiling = await textarea.evaluate((element) => ({
+    height: element.getBoundingClientRect().height,
+    max: parseFloat(getComputedStyle(element).maxBlockSize),
+  }));
+  expect(ceiling.height).toBeLessThanOrEqual(ceiling.max + 0.5);
   const nativeSizing = await textarea.evaluate((element) => ({
     supported: CSS.supports('field-sizing', 'content'),
     mode: getComputedStyle(element).getPropertyValue('field-sizing'),
@@ -836,8 +871,26 @@ for (const mount of ['reply dock', 'dedicated topic'] as const) {
         await textarea.fill('Short reply.');
         const shortHeight = await textarea.evaluate(element => element.getBoundingClientRect().height);
         await textarea.fill('Longer reply.\n'.repeat(40));
-        await expect.poll(() => textarea.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThan(shortHeight);
-        expect(await textarea.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+        // The compact keyboard layout gives the writer one flex-sized region and
+        // sets field-sizing: fixed on purpose, so long text scrolls inside it
+        // instead of growing the sheet. A status line may appear below and take
+        // a few pixels, so the area must stay close to its short-text height
+        // rather than collapse, and the send control must stay above the
+        // software keyboard.
+        const compact = await textarea.evaluate(element => ({
+          sizing: getComputedStyle(element).getPropertyValue('field-sizing'),
+          height: element.getBoundingClientRect().height,
+          scrolls: element.scrollHeight > element.clientHeight,
+        }));
+        expect(compact.sizing).toBe('fixed');
+        expect(compact.scrolls).toBe(true);
+        expect(compact.height).toBeGreaterThanOrEqual(shortHeight * 0.85);
+        expect(await form.evaluate(node => {
+          const button = node.querySelector('.composer-send') as HTMLElement;
+          const rect = button.getBoundingClientRect();
+          const vv = window.visualViewport!;
+          return rect.top >= vv.offsetTop && rect.bottom <= vv.offsetTop + vv.height;
+        })).toBe(true);
       }
 
       await editor.fill('@bo');

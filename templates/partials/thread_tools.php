@@ -133,15 +133,16 @@ $tagsError = (string) ($tags_error ?? '');
                         <?php foreach (($reading_origin ?? []) as $originName => $originValue): ?>
                             <input type="hidden" name="<?= $e($originName) ?>" value="<?= $e((string) $originValue) ?>">
                         <?php endforeach; ?>
-                        <p class="field-hint">Choose up to five tags.</p>
+                        <p class="field-hint" id="thread-tags-hint-<?= (int) $thread['id'] ?>">Choose up to five tags.</p>
                         <?php if ($tagsError !== ''): ?><p class="field-error" id="err-thread-tags-<?= (int) $thread['id'] ?>" role="alert" data-thread-feedback tabindex="-1" autofocus><?= $e($tagsError) ?></p><?php endif; ?>
+                        <?php $tagCorrectionHint = 'thread-tags-hint-' . (int) $thread['id'] . ($tagsError !== '' ? ' err-thread-tags-' . (int) $thread['id'] : ''); ?>
                         <?php // ComposerDraft::tagIds() gives strings; key the lookup by integer.
                         $selected = is_array($tags_old ?? null)
                             ? array_flip(array_map('intval', $tags_old))
                             : array_flip(array_map(static fn (array $tag): int => (int) $tag['id'], $thread_tags ?? [])); ?>
                         <?php foreach (($all_tags ?? []) as $tag): ?>
                             <?php $tagKind = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null); ?>
-                            <label class="checkline" data-tag-kind="<?= $e($tagKind) ?>" data-tag-tone="<?= $e(\App\Support\TagTaxonomy::normalizeTone($tag['tone'] ?? null)) ?>"><input type="checkbox" name="tag_ids[]" value="<?= (int) $tag['id'] ?>"<?= isset($selected[(int) $tag['id']]) ? ' checked' : '' ?>><?php if ($tagKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php endif; ?><?= $e($tag['name']) ?></label>
+                            <label class="checkline" data-tag-kind="<?= $e($tagKind) ?>" data-tag-tone="<?= $e(\App\Support\TagTaxonomy::normalizeTone($tag['tone'] ?? null)) ?>"><input type="checkbox" name="tag_ids[]" value="<?= (int) $tag['id'] ?>" aria-describedby="<?= $e($tagCorrectionHint) ?>"<?= $tagsError !== '' ? ' aria-invalid="true"' : '' ?><?= isset($selected[(int) $tag['id']]) ? ' checked' : '' ?>><?php if ($tagKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php endif; ?><?= $e($tag['name']) ?></label>
                         <?php endforeach; ?>
                         <button class="btn btn-small" type="submit">Save tags</button>
                     </form>

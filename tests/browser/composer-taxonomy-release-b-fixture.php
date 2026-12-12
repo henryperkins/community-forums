@@ -20,8 +20,9 @@ declare(strict_types=1);
  * repeatable: tags are found by slug directly (findBySlug() skips disabled
  * ones), the alias, moderator and memberships are added only when missing.
  *
- * Cleanup deletes the default-board setting, disables the suite's tags,
- * demotes its Primary tags and hides its boards. The admin catalogue's Primary
+ * Cleanup restores the default-board setting, disables the suite's tags,
+ * demotes its Primary tags and hides its boards in one transaction. Topic
+ * retirement is scoped to the suite's own boards. The admin catalogue's Primary
  * order lists disabled tags too, so a disabled Primary tag at position 0 would
  * still lead tag-taxonomy.spec.ts's order check.
  */
@@ -85,6 +86,7 @@ const MEMBERS = ['default' => 'composer', 'large' => 'composer_large', 'deputy' 
 const TOOLS_TITLE = 'Bench tools topic';
 
 $db = new Database($config->get('db'));
+$stateFile = $root . '/storage/cache/release-b-fixture.json';
 $users = new UserRepository($db);
 $boards = new BoardRepository($db);
 $tags = new TagRepository($db);
@@ -93,26 +95,50 @@ $posting = new PostingService(
     new Markdown(new HtmlSanitizer()), new WriteGate(), new BoardPolicy(), $config,
 );
 $tagSlugs = [...array_column(PRIMARY, 'slug'), ...array_column(FACETS, 'slug')];
+$boardSlugs = array_column(BOARDS, 'slug');
 $inList = static fn (array $values): string => implode(', ', array_fill(0, count($values), '?'));
 
-// Every topic this suite creates starts with "Bench ", so retiring them is
-// scoped to the suite's own rows; counters are then recomputed.
-$retire = static function () use ($db): void {
-    $db->run("UPDATE posts p JOIN threads t ON t.id = p.thread_id SET p.is_deleted = 1 WHERE t.is_deleted = 0 AND t.title LIKE 'Bench %'");
-    $db->run("UPDATE threads SET is_deleted = 1 WHERE is_deleted = 0 AND title LIKE 'Bench %'");
+// Retire only topics on this suite's boards, then recompute the denormalised
+// counters. A "Bench " topic on an unrelated board is not this fixture's row.
+$retire = static function () use ($db, $boardSlugs, $inList): void {
+    $boardFilter = 'b.slug IN (' . $inList($boardSlugs) . ')';
+    $db->run("UPDATE posts p JOIN threads t ON t.id = p.thread_id JOIN boards b ON b.id = t.board_id SET p.is_deleted = 1 WHERE t.is_deleted = 0 AND t.title LIKE 'Bench %' AND $boardFilter", $boardSlugs);
+    $db->run("UPDATE threads t JOIN boards b ON b.id = t.board_id SET t.is_deleted = 1 WHERE t.is_deleted = 0 AND t.title LIKE 'Bench %' AND $boardFilter", $boardSlugs);
     $repair = new RepairService($db);
     $repair->repairBoardCounters();
     $repair->repairUserPostCounts();
 };
 
 if ($command === 'cleanup') {
-    $retire();
-    $db->run("DELETE FROM settings WHERE `key` = 'default_compose_board_id'");
-    // Demote as well as disable: the admin catalogue's Primary order lists disabled tags.
-    $db->run("UPDATE tags SET is_enabled = 0, kind = 'secondary' WHERE slug IN (" . $inList($tagSlugs) . ')', $tagSlugs);
-    $boardSlugs = array_column(BOARDS, 'slug');
-    $db->run("UPDATE boards SET visibility = 'hidden' WHERE slug IN (" . $inList($boardSlugs) . ')', $boardSlugs);
+    $db->transaction(function () use ($db, $stateFile, $retire, $tagSlugs, $boardSlugs, $inList): void {
+        $retire();
+        if (is_file($stateFile)) {
+            $saved = json_decode((string) file_get_contents($stateFile), true);
+            if (is_array($saved) && ($saved['present'] ?? false)) {
+                $db->run('INSERT INTO settings (`key`, `value`, updated_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), updated_at = VALUES(updated_at)', [
+                    'default_compose_board_id', $saved['value'], $saved['updated_at'],
+                ]);
+            } else {
+                $db->run("DELETE FROM settings WHERE `key` = 'default_compose_board_id'");
+            }
+        }
+        // Demote as well as disable: the admin catalogue's Primary order lists disabled tags.
+        $db->run("UPDATE tags SET is_enabled = 0, kind = 'secondary' WHERE slug IN (" . $inList($tagSlugs) . ')', $tagSlugs);
+        $db->run("UPDATE boards SET visibility = 'hidden' WHERE slug IN (" . $inList($boardSlugs) . ')', $boardSlugs);
+    });
+    if (is_file($stateFile)) {
+        unlink($stateFile);
+    }
     exit(0);
+}
+
+// Keep the original operator setting from the first setup, so a repeated setup
+// cannot overwrite it with the fixture's own Automatic value.
+if (!is_file($stateFile)) {
+    $original = $db->fetch("SELECT `value`, updated_at FROM settings WHERE `key` = 'default_compose_board_id'");
+    file_put_contents($stateFile, json_encode($original === null ? ['present' => false] : [
+        'present' => true, 'value' => $original['value'], 'updated_at' => $original['updated_at'],
+    ], JSON_THROW_ON_ERROR));
 }
 
 $tools = $db->transaction(function () use ($db, $config, $users, $boards, $tags, $posting, $retire): array {

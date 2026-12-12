@@ -1,0 +1,297 @@
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.37
+Configuration: C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\phpunit.xml
+
+.FF.FF..F.FF.F.F.F.F....FF........F.....F.........FF...FF.F...... 65 / 78 ( 83%)
+.............                                                     78 / 78 (100%)
+
+Time: 00:33.449, Memory: 28.00 MB
+
+There were 20 failures:
+
+1) Tests\Unit\Core\CloudRunBrowserCiContractTest::test_provider_result_uses_actual_test_status_independently_of_diagnostics
+File "<string>", line 1
+    import json,sys; value=json.load(open('C:\Users\htper\AppData\Local\Temp/rb-browser-ci-contract-97f0a43b14da/runner-exit.json'))['docker_exit_code']; sys.exit(value if type(value) is int and 0 <= value <= 255 else 1)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: (unicode error) 'unicodeescape' codec can't decode bytes in position 2-3: truncated \UXXXXXXXX escape
+
+Failed asserting that 1 is identical to 0.
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunBrowserCiContractTest.php:50
+
+2) Tests\Unit\Core\CloudRunBrowserCiContractTest::test_outer_command_records_actual_docker_failure_after_it_returns
+ERROR: failed to build: unable to prepare context: path "/workspace/source/tests/browser" not found
+Unable to find image 'retroboards-browser-ci:latest' locally
+docker: Error response from daemon: pull access denied for retroboards-browser-ci, repository does not exist or may require 'docker login'
+
+Run 'docker run --help' for more information
+/bin/bash: line 9: C:UsershtperAppDataLocalTemp/rb-browser-ci-contract-7c0c48ea2a57/runner-exit.json: No such file or directory
+/bin/bash: line 10: exit: : numeric argument required
+
+Failed asserting that 2 is identical to 7.
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunBrowserCiContractTest.php:63
+
+3) Tests\Unit\Core\CloudRunBrowserCiContractTest::test_runner_attempts_every_independent_suite_and_retains_the_first_failure
+/bin/bash: C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core/../../../deploy/cloudrun/browser-ci/run.sh: No such file or directory
+
+Failed asserting that 127 is identical to 7.
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunBrowserCiContractTest.php:155
+
+4) Tests\Unit\Core\CloudRunBrowserCiContractTest::test_packager_redacts_private_fields_excludes_symlinks_and_preserves_failure
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+-    0 => 'browser/synthetic.json',
+-    1 => 'browser/synthetic.png',
++    0 => 'browser\synthetic.json',
++    1 => 'browser\synthetic.png',
+ ]
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunBrowserCiContractTest.php:194
+
+5) Tests\Unit\Core\CloudRunBrowserCiContractTest::test_artifact_completion_reports_missing_outputs_separately_from_test_success
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 []
++Array &0 [
++    0 => 'unified-notifications-and-settings/browser-results.json',
++    1 => 'image-upload-reliability/runtime-limits.json',
++    2 => 'image-upload-reliability/desktop-published.png',
++    3 => 'image-upload-reliability/mobile-published.png',
++    4 => 'image-upload-reliability/webkit-mobile-published.png',
++    5 => 'browser/*.png',
++]
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunBrowserCiContractTest.php:266
+
+6) Tests\Unit\Core\CloudRunBrowserCiPackageContractTest::test_non_object_unified_results_mark_incomplete_diagnostics_and_preserve_the_test_outcome
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+-    0 => 'unified-notifications-and-settings: completed=true',
++    0 => 'unified-notifications-and-settings/browser-results.json',
++    1 => 'image-upload-reliability/runtime-limits.json',
++    2 => 'image-upload-reliability/desktop-published.png',
++    3 => 'image-upload-reliability/mobile-published.png',
++    4 => 'image-upload-reliability/webkit-mobile-published.png',
++    5 => 'browser/*.png',
++    6 => 'unified-notifications-and-settings: completed=true',
+ ]
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunBrowserCiPackageContractTest.php:69
+
+7) Tests\Unit\Core\CloudRunBrowserCiUploaderContractTest::test_streaming_create_only_transport_and_credential_privacy_contracts
+E.E.E..
+======================================================================
+ERROR: test_existing_object_denial_redirect_and_server_errors_never_read_bodies_or_retry (__main__.UploadContracts.test_existing_object_denial_redirect_and_server_errors_never_read_bodies_or_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core/../../../deploy/cloudrun/browser-ci/test_upload.py", line 96, in test_existing_object_denial_redirect_and_server_errors_never_read_bodies_or_retry
+    UPLOAD.upload_file(self.file, 'private-bucket', 'sha/build/result.json', 'synthetic-token')
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\..\..\..\deploy\cloudrun\browser-ci\upload.py", line 38, in upload_file
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                                             ^^^^^^^^^^^^^
+AttributeError: module 'os' has no attribute 'O_NOFOLLOW'
+
+======================================================================
+ERROR: test_https_create_only_encoded_name_streaming_and_receipt_without_get (__main__.UploadContracts.test_https_create_only_encoded_name_streaming_and_receipt_without_get)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core/../../../deploy/cloudrun/browser-ci/test_upload.py", line 74, in test_https_create_only_encoded_name_streaming_and_receipt_without_get
+    UPLOAD.upload_file(self.file, 'private-bucket', 'sha/build id/result.json', 'synthetic-token')
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\..\..\..\deploy\cloudrun\browser-ci\upload.py", line 38, in upload_file
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                                             ^^^^^^^^^^^^^
+AttributeError: module 'os' has no attribute 'O_NOFOLLOW'
+
+======================================================================
+ERROR: test_receipt_checksum_mismatch_fails_without_metadata_get (__main__.UploadContracts.test_receipt_checksum_mismatch_fails_without_metadata_get)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core/../../../deploy/cloudrun/browser-ci/test_upload.py", line 106, in test_receipt_checksum_mismatch_fails_without_metadata_get
+    UPLOAD.upload_file(self.file, 'private-bucket', 'sha/build/result.json', 'synthetic-token')
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\..\..\..\deploy\cloudrun\browser-ci\upload.py", line 38, in upload_file
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                                             ^^^^^^^^^^^^^
+AttributeError: module 'os' has no attribute 'O_NOFOLLOW'
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.039s
+
+FAILED (errors=3)
+
+Failed asserting that 1 is identical to 0.
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunBrowserCiUploaderContractTest.php:23
+
+8) Tests\Unit\Core\CloudRunDeploymentContractTest::test_service_is_one_private_instance_on_the_cloud_sql_connector_and_the_data_bucket
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'/data/media'
++'/data/media
+'
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunDeploymentContractTest.php:36
+
+9) Tests\Unit\Core\CloudRunDeploymentContractTest::test_production_mail_configuration_selects_the_configured_rest_transport
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'cf2024-1'
++'cf2024-1
+'
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunDeploymentContractTest.php:70
+
+10) Tests\Unit\Core\CloudRunDeploymentContractTest::test_cron_jobs_keep_the_former_worker_schedule_and_never_migrate
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'true'
++'true"
+'
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunDeploymentContractTest.php:138
+
+11) Tests\Unit\Core\CloudRunDeploymentContractTest::test_console_batch_runs_every_command_in_order_and_reports_any_failure
+Failed asserting that false is of type resource.
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunDeploymentContractTest.php:222
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunDeploymentContractTest.php:170
+
+12) Tests\Unit\Security\KeyCheckCommandTest::test_a_missing_app_key_fails
+Failed asserting that 0 is identical to 1.
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Security\KeyCheckCommandTest.php:62
+
+13) Tests\Unit\Support\IconsTest::test_generated_icon_set_matches_the_reviewed_sources
+Icon set needs rebuilding: src/Support/IconSet.php
+Failed asserting that 1 is identical to 0.
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Support\IconsTest.php:39
+
+14) Tests\Unit\Support\IconsTest::test_only_the_set_draws_icons
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+-    'templates/admin/branding_revision.php' => 1,
+-    'templates/partials/brand_mark.php' => 1,
+-    'templates/partials/poll.php' => 1,
+-    'templates/profile/show.php' => 1,
++    'templates\admin\branding_revision.php' => 1,
++    'templates\partials\brand_mark.php' => 1,
++    'templates\partials\icon.php' => 2,
++    'templates\partials\poll.php' => 1,
++    'templates\profile\show.php' => 1,
+ ]
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Support\IconsTest.php:202
+
+15) Tests\Integration\Core\AppEmailChangeTest::test_request_keeps_the_old_contact_and_shows_pending_address
+Expected a redirect status.
+Failed asserting that an array contains 422.
+
+C:\Users\htper\community-forums\tests\Support\TestCase.php:451
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppEmailChangeTest.php:90
+
+16) Tests\Integration\Core\AppRegistryFormErrorsTest::test_wrong_password_preserves_only_the_submitted_action_and_target with data set #1 ('rotate')
+Retain only this form's exact nonsecret draft.
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+ #Warning: Strings contain different line endings!
+-'
++'
++
+ {"document":"{\"note\":\"</textarea><script id=registry-draft-xss>draft</script>\"}","signature":"c3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzcw==","key_id":"root-a"}
+ '
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:114
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:157
+
+17) Tests\Integration\Core\AppRegistryFormErrorsTest::test_wrong_password_preserves_only_the_submitted_action_and_target with data set #2 ('advisory')
+Retain only this form's exact nonsecret draft.
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+ #Warning: Strings contain different line endings!
+-'
++'
++
+ {"document":"{\"note\":\"</textarea><script id=registry-draft-xss>draft</script>\"}","signature":"c3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzcw==","key_id":"root-a"}
+ '
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:114
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:157
+
+18) Tests\Integration\Core\AppRegistryFormErrorsTest::test_malformed_rotation_json_is_associated_only_with_its_rotation_field
+Retain only this form's exact nonsecret draft.
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'{"document":"Retain <this> unfinished JSON'
++'
++{"document":"Retain <this> unfinished JSON'
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:114
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:168
+
+19) Tests\Integration\Core\AppRegistryFormErrorsTest::test_malformed_advisory_json_stays_in_the_advisory_action
+Retain only this form's exact nonsecret draft.
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'not JSON <advisory>'
++'
++not JSON <advisory>'
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:114
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:175
+
+20) Tests\Integration\Core\AppRegistryFormErrorsTest::test_verification_failures_keep_the_rotation_and_advisory_contexts_separate
+Retain only this form's exact nonsecret draft.
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'{"document":"{\"format\":\"rb-key-rotation.v1\",\"registry\":\"rb-test\",\"old_key_id\":\"foreign-root\",\"new_key_id\":\"next\",\"new_public_key\":\"BATmtPqB375LnQHt+RByo2JAusAiAR51YhUU3jL5fJk=\",\"effective_at\":\"2026-12-12T00:43:34Z\"}","signature":"KPKAeXE+FA2l\/EtlZHF5VuTgCSR7Xy\/0m547qxAifibcgUPpMgIXXUSJNGWpm2ueqOWk6y7IL3cZTsJB\/oIzAw==","key_id":"foreign-root"}'
++'
++{"document":"{\"format\":\"rb-key-rotation.v1\",\"registry\":\"rb-test\",\"old_key_id\":\"foreign-root\",\"new_key_id\":\"next\",\"new_public_key\":\"BATmtPqB375LnQHt+RByo2JAusAiAR51YhUU3jL5fJk=\",\"effective_at\":\"2026-12-12T00:43:34Z\"}","signature":"KPKAeXE+FA2l\/EtlZHF5VuTgCSR7Xy\/0m547qxAifibcgUPpMgIXXUSJNGWpm2ueqOWk6y7IL3cZTsJB\/oIzAw==","key_id":"foreign-root"}'
+
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:114
+C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Integration\Core\AppRegistryFormErrorsTest.php:195
+
+--
+
+2 tests triggered 2 PHP warnings:
+
+1) C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunBrowserCiContractTest.php:184
+symlink(): Permission denied
+
+2) C:\Users\htper\AppData\Local\Temp\opencode\rb-baseline-caa9b2f0\tests\Unit\Core\CloudRunDeploymentContractTest.php:215
+proc_open(): CreateProcess failed, error code: 2
+
+FAILURES!
+Tests: 78, Assertions: 1294, Failures: 20, Warnings: 2.

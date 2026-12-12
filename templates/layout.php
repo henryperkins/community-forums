@@ -22,7 +22,7 @@ $brandStylesUrl = '/brand.css?v=' . rawurlencode($brandStylesVersion)
     . ($recoverySurface ? '&scope=sample' : '');
 $linkBrandStyles = $recoverySurface
     ? $this->block('branding_preview', '') === '1'
-    : !empty($brand['has_custom_colors']) || $this->block('branding_preview', '') === '1';
+    : !empty($brand['has_custom_colors']) || !empty($themePackage['writer_fallback']) || $this->block('branding_preview', '') === '1';
 $assetVersion = (string) ($asset_version ?? '1');
 $assetUrls = $asset_urls ?? (new \App\Support\AssetManifest(dirname(__DIR__)))->urls();
 $assetUrl = static fn (string $name): string => $assetUrls[$name] ?? '/assets/' . $name . '?v=' . $assetVersion;

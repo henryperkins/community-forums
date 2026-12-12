@@ -97,7 +97,14 @@ final class AppTopicComposerTagsTest extends TestCase
         foreach ([$this->get('/compose', $query), $this->fixedBoardComposer($board['slug'], $query)] as $form) {
             $this->assertSeeText($form, 'name="tag_ids[]" value="' . $id . '" checked');
             $this->assertSeeText($form, 'Shown in picker');
-            $this->assertSeeText($form, 'data-composer-tags data-compose-prefilled-tag');
+            $dom = new \DOMDocument();
+            $dom->loadHTML($form->body(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $fieldsets = (new \DOMXPath($dom))->query('//fieldset[@data-composer-tags]');
+            self::assertCount(1, $fieldsets);
+            $fieldset = $fieldsets->item(0);
+            self::assertInstanceOf(\DOMElement::class, $fieldset);
+            self::assertTrue($fieldset->hasAttribute('data-compose-prefilled-tag'));
+            self::assertSame('composer-tags-hint', $fieldset->getAttribute('aria-describedby'));
         }
         $this->db->run('UPDATE boards SET tags_enabled = 0 WHERE id = ?', [$board['id']]);
         $this->assertSeeText($this->get('/compose'), 'data-board-tags-enabled="0"');

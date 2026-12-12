@@ -14,14 +14,15 @@ foreach ($tags['options'] as $tagOption) {
 }
 $tagSelected = $tags['selected'];
 $tagMoreOpen = isset($errors['tag_ids']) || array_intersect(array_map(static fn (array $o): string => (string) $o['id'], $tagSecondary), $tagSelected) !== [];
+$tagDescribedBy = $fixed_disabled ? '' : 'composer-tags-hint' . (isset($errors['tag_ids']) ? ' err-tag_ids' : '');
 ?>
-<fieldset class="composer-tags<?= $fixed_disabled ? ' is-unavailable' : '' ?>" data-composer-tags<?= !empty($tags['query']) && !$fixed_disabled ? ' data-compose-prefilled-tag' : '' ?>>
+<fieldset class="composer-tags<?= $fixed_disabled ? ' is-unavailable' : '' ?>" data-composer-tags<?= $tagDescribedBy !== '' ? ' aria-describedby="' . $tagDescribedBy . '"' : '' ?><?= !empty($tags['query']) && !$fixed_disabled ? ' data-compose-prefilled-tag' : '' ?>>
     <legend>Tags (optional)</legend>
     <p class="field-hint composer-tags-unavailable">Tags are unavailable on this board.</p>
     <?php if (!$fixed_disabled): ?>
         <div class="composer-tags-controls">
-            <p class="field-hint composer-tags-hint"><?= empty($tags['options']) ? 'No tags available.' : 'Choose up to five tags.' ?></p>
-            <?= field_error($errors, 'tag_ids') ?>
+            <p class="field-hint composer-tags-hint" id="composer-tags-hint"><?= empty($tags['options']) ? 'No tags available.' : 'Choose up to five tags.' ?></p>
+            <?php if (!empty($errors['tag_ids'])): ?><p class="field-error" id="err-tag_ids" role="alert" tabindex="-1"<?= array_key_first($errors) === 'tag_ids' ? ' autofocus' : '' ?>><?= $e($errors['tag_ids']) ?></p><?php endif; ?>
             <div data-tag-checkboxes>
                 <?php if ($tagPrimary === []): ?>
                     <?php foreach ($tagSecondary as $option): ?>

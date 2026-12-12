@@ -684,9 +684,12 @@
             slot.appendChild(wrap);
             wrap.addEventListener('mousedown', function (event) {
                 // WebKit can dismiss the keyboard and move the reply dock
-                // before the click. Keep focus in place until activation.
+                // before the click. On a second toggle press it can also focus
+                // main: that focusin closes the panel, so the click reopens it.
+                // Keep focus in place until activation in either case.
                 if (event.button !== 0 || !event.target.closest('button')) { return; }
-                if (panel.contains(event.target) || document.documentElement.hasAttribute('data-keyboard-open')) {
+                var closingToggle = !panel.hidden && toggle.contains(event.target);
+                if (closingToggle || panel.contains(event.target) || document.documentElement.hasAttribute('data-keyboard-open')) {
                     event.preventDefault();
                 }
             });
@@ -784,7 +787,7 @@
             }
             toggle.addEventListener('click', function () {
                 var open = panel.hidden;
-                groups.forEach(function (closeGroup) { closeGroup(false); });
+                groups.forEach(function (closeGroup) { closeGroup(closeGroup === close); });
                 if (open) {
                     // WebKit leaves focus on the page after a pointer activation
                     // of a button. Keep an empty dock engaged around its menu.
@@ -5116,8 +5119,13 @@
             if (details) {
                 if (phone.matches) { move(details, find('.writing-context-line'), find('[data-writing-phone-identity]')); }
                 else { move(details, form, detailsAnchor.nextSibling); }
+                // Keep the prefill marker for draft reconciliation, but only open
+                // the phone disclosure for a prefill usable on the selected board.
+                var boardSelect = details.querySelector('[data-compose-board-select]');
+                var usablePrefill = !!details.querySelector('[data-compose-prefilled-tag]') &&
+                    (!boardSelect || boardSelect.selectedOptions[0]?.dataset.boardTagsEnabled === '1');
                 details.open = !phone.matches || !!details.querySelector('[aria-invalid="true"], .field-error') ||
-                    !!details.querySelector('option:checked[value=""]') || !!details.querySelector('[data-compose-prefilled-tag]');
+                    !!details.querySelector('option:checked[value=""]') || usablePrefill;
             }
             move(identity, find(phone.matches ? '[data-writing-phone-identity]' : '[data-writing-footer-identity]'));
             move(minimize, phone.matches ? find('.writing-context-line') : find('.composer-format-aside'), phone.matches ? find('.writing-inline-label') : null);
@@ -5135,6 +5143,13 @@
             form._rbPreviewController?.updateLabel();
         }
         layout();
+        // A rejected tag set is the one composer error without an input of its
+        // own. If native autofocus did not land elsewhere in the form, put focus
+        // on its now-visible correction after opening the phone disclosure.
+        if (details && details.open && !form.contains(document.activeElement)) {
+            var tagError = details.querySelector('#err-tag_ids');
+            if (tagError) { tagError.focus({ preventScroll: true }); }
+        }
         listenWithCleanup(form, phone, 'change', layout);
         listenWithCleanup(form, narrow, 'change', layout);
         if (expand) { listenWithCleanup(form, expand, 'toggle', layout); }
@@ -5346,7 +5361,8 @@
         var limit = document.createElement('p');
         var empty = document.createElement('p');
         var wrap = document.createElement('div');
-        var hint = native.parentElement ? native.parentElement.querySelector('.composer-tags-hint') : null;
+        var picker = native.parentElement;
+        var hint = picker.querySelector('.composer-tags-hint');
         var board = form.querySelector('[data-compose-board-select]');
         var active = -1;
         var matches = [];
@@ -5366,8 +5382,16 @@
         list.tabIndex = -1;
         chips.className = 'composer-tag-chips';
         limit.className = 'composer-tag-limit';
+        limit.id = listId + '-count';
         limit.setAttribute('role', 'status');
         limit.setAttribute('aria-live', 'polite');
+        var describedBy = [limit.id];
+        var tagError = picker.querySelector('#err-tag_ids');
+        if (tagError) {
+            describedBy.push(tagError.id);
+            search.setAttribute('aria-invalid', 'true');
+        }
+        search.setAttribute('aria-describedby', describedBy.join(' '));
         empty.className = 'composer-tag-empty';
         empty.setAttribute('role', 'status');
         empty.hidden = true;
@@ -5459,9 +5483,10 @@
             limit.textContent = countText(chosen.length);
             var raw = search.value.trim();
             var query = raw.toLowerCase();
-            matches = boxes.filter(function (box) { return !box.checked && !box.disabled; })
+            var allMatches = boxes.filter(function (box) { return !box.disabled; })
                 .map(function (box) { return match(box, query); })
                 .filter(Boolean);
+            matches = allMatches.filter(function (found) { return !found.box.checked; });
             active = -1;
             search.removeAttribute('aria-activedescendant');
             list.replaceChildren();
@@ -5479,7 +5504,9 @@
             var miss = show && enabled && query !== '' && matches.length === 0;
             empty.hidden = !miss;
             if (miss) {
-                empty.textContent = 'No existing tag matches “' + raw + '”. Tags are curated by staff — pick a broad subject above or continue without another tag.';
+                empty.textContent = allMatches.length
+                    ? 'All matching tags are already selected.'
+                    : 'No existing tag matches “' + raw + '”. Tags are curated by staff — try another search or continue without another tag.';
             }
             open(show && enabled && matches.length > 0);
         }
@@ -5511,8 +5538,8 @@
         });
         // Escape closes from anywhere in the picker, including the focused list,
         // and returns focus to the search box without reopening the list.
-        listenWithCleanup(form, wrap, 'keydown', function (event) {
-            if (event.key !== 'Escape' || (list.hidden && empty.hidden)) { return; }
+        listenWithCleanup(form, picker, 'keydown', function (event) {
+            if (!inside(event.target) || event.key !== 'Escape' || (list.hidden && empty.hidden)) { return; }
             event.preventDefault();
             event.stopPropagation();
             close();
@@ -5528,8 +5555,8 @@
         function inside(node) {
             return !!node && controls.some(function (control) { return control.contains(node); });
         }
-        listenWithCleanup(form, wrap, 'focusout', function (event) {
-            if (!pressing && !inside(event.relatedTarget)) { close(); }
+        listenWithCleanup(form, picker, 'focusout', function (event) {
+            if (inside(event.target) && !pressing && !inside(event.relatedTarget)) { close(); }
         });
         listenWithCleanup(form, document, 'pointerdown', function (event) {
             pressing = inside(event.target);

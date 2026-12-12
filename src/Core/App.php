@@ -882,7 +882,7 @@ final class App
 
         // Declarative package themes (P5-03): external CSS only, with emergency
         // safe mode and admin-only preview kept outside the DB-backed session.
-        $packageTheme = ['active_css_digest' => null, 'preview_css_digest' => null];
+        $packageTheme = ['active_css_digest' => null, 'preview_css_digest' => null, 'writer_fallback' => false];
         try {
             if (!empty($features['package_themes']) && $request->path() !== '/admin/themes/safe-mode') {
                 $themeState = $container->get(ThemeStateService::class);
@@ -892,6 +892,9 @@ final class App
                     $previewBuild = $themeState->previewBuildFor(is_int($previewId) ? $previewId : null);
                     if ($previewBuild !== null) {
                         $packageTheme['preview_css_digest'] = (string) $previewBuild['css_digest'];
+                        $packageTheme['writer_fallback'] = \App\Support\BrandPalette::needsWriterFallback(
+                            json_decode((string) $previewBuild['tokens_json'], true),
+                        );
                     } elseif ($previewId !== null) {
                         $session->forget('theme_preview_build');
                     }
@@ -903,11 +906,14 @@ final class App
                     $activeBuild = $themeState->activeBuild();
                     if ($activeBuild !== null) {
                         $packageTheme['active_css_digest'] = (string) $activeBuild['css_digest'];
+                        $packageTheme['writer_fallback'] = \App\Support\BrandPalette::needsWriterFallback(
+                            json_decode((string) $activeBuild['tokens_json'], true),
+                        );
                     }
                 }
             }
         } catch (Throwable) {
-            $packageTheme = ['active_css_digest' => null, 'preview_css_digest' => null];
+            $packageTheme = ['active_css_digest' => null, 'preview_css_digest' => null, 'writer_fallback' => false];
         }
 
         // Curated style (ADR 0054 increment 4): the sidebar, type pairing and

@@ -26,8 +26,16 @@ final class ThreadIntelligenceQueueTest extends TestCase
 {
     private bool $committedFixtures = false;
 
+    /** The harness connection's innodb_snapshot_isolation to restore, when a test changed it. */
+    private ?string $restoreSnapshotIsolation = null;
+
     protected function tearDown(): void
     {
+        // The harness PDO is shared by every later test: put the session back.
+        if ($this->restoreSnapshotIsolation !== null) {
+            $this->pdo->exec('SET SESSION innodb_snapshot_isolation = ' . $this->restoreSnapshotIsolation);
+            $this->restoreSnapshotIsolation = null;
+        }
         if ($this->committedFixtures) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
@@ -720,11 +728,16 @@ PHP;
         // read on a record that committed-changed after the transaction's read
         // view formed aborts the WHOLE transaction with errno 1020 (MySQL
         // silently re-reads latest-committed instead, so the race below cannot
-        // be forced there).
+        // be forced there). The variable is per session (MariaDB 10.6.18+,
+        // 10.11.8+, 11.4.2+), so enable it on the harness connection whose
+        // transaction holds the stale read view instead of requiring the
+        // server's global default; tearDown() restores the previous value.
         $iso = $this->db->fetch("SHOW VARIABLES LIKE 'innodb_snapshot_isolation'");
-        if ($iso === null || strcasecmp((string) $iso['Value'], 'ON') !== 0) {
-            self::markTestSkipped('requires MariaDB innodb_snapshot_isolation=ON to force the stale-view locking-read abort');
+        if ($iso === null) {
+            self::markTestSkipped('requires MariaDB innodb_snapshot_isolation (10.6.18+, 10.11.8+ or 11.4.2+) to force the stale-view locking-read abort');
         }
+        $this->restoreSnapshotIsolation = strcasecmp((string) $iso['Value'], 'ON') === 0 ? 'ON' : 'OFF';
+        $this->pdo->exec('SET SESSION innodb_snapshot_isolation = ON');
 
         $this->setFlags();
         $seed = $this->seedThread();
