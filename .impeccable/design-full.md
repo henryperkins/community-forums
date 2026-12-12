@@ -616,7 +616,8 @@ one step away.
   unsaved-changes prompt are raised, bordered panels with 6px corners and an
   amber start bar. Conflicting versions sit side by side on sunken cards in an
   auto-fit grid.
-- **Compose page:** optional details are disclosures marked ▸ and ▾.
+- **Compose page:** Topic details is a disclosure. Its summary names the
+  board and draws Chevron Down.
 
 ### Icons
 
@@ -632,8 +633,12 @@ or 20px for members who choose larger icons, with artwork made for that size;
 row marks, reactions and empty-state marks keep their own sizes. Icons are
 filled artwork in the text color; do not stroke them, and do not draw one by
 hand: templates use the icon partial (`templates/partials/icon.php`), the
-composer its generated copy of the set. Authored images retain their existing
-content and alternative-text behavior.
+composer its generated copy of the set. A control's glyph comes from the set:
+do not type `×`, `+`, `−` or a triangle in an icon's place, in a template, a
+script or a stylesheet's `content`. Arrows in link text, `#`, `·` and `/` are
+type and stay type. The icon catalogue
+(`docs/design-system/icon-catalogue.html`) lists every icon with its job.
+Authored images retain their existing content and alternative-text behavior.
 
 ### Monograms
 
@@ -666,7 +671,7 @@ white text in both themes, with focus drawn in the pale cover accent
 - **Don't** rewrite authored content as part of theme migration.
 - **Don't** add a second accent, or use status hues and tag tones as decoration.
 - **Don't** restyle focus inside a cascade layer: the Forum theme's unlayered `:focus-visible` rule (in `theme.css`) overrides any outline set in the `application` layer.
-- **Don't** stroke, redraw or hand-draw icons.
+- **Don't** stroke, redraw or hand-draw icons, or type a character in an icon's place.
 - **Don't** put decorative stars, textures or photograph backgrounds behind reading or authentication content.
 - **Don't** let the header or the reply dock stick on viewports 480px tall or less.
 - **Don't** edit generated CSS in `public/assets/`; edit `resources/forum/` and rebuild.

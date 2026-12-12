@@ -172,7 +172,7 @@ Don't:
 - Don't rewrite authored content as part of theme migration.
 - Don't add a second accent, or use status hues and tag tones as decoration.
 - Don't restyle focus inside a cascade layer: the Forum theme's unlayered `:focus-visible` rule (in `theme.css`) overrides any outline set in the `application` layer.
-- Don't stroke, redraw or hand-draw icons.
+- Don't stroke, redraw or hand-draw icons, or type a character in an icon's place.
 - Don't put decorative stars, textures or photograph backgrounds behind reading or authentication content.
 - Don't let the header or the reply dock stick on viewports 480px tall or less.
 - Don't edit generated CSS in `public/assets/`; edit `resources/forum/` and rebuild.

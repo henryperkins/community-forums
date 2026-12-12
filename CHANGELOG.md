@@ -2,6 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Fluent icon gaps and the icon catalogue
+
+- The single **New topic** button, shown when Messages is off, draws the New topic icon again. The search page's starting and empty states draw a search mark made for their size, and the **Seconded** reaction matches the weight of the reactions beside it.
+- Tag chips on the search page and in the topic composer draw a Dismiss icon where they printed ×, and a related tag draws an Add icon where it printed +. The Members console's **More filters** and **Suspend or ban** disclosures draw Add and Subtract icons. The names assistive technology reads are unchanged. A long tag name now wraps inside the composer's chip; it used to run past the chip's edge.
+- `composer build:icon-catalogue` generates the [icon catalogue](docs/design-system/icon-catalogue.html) from the icon registry: every icon at each size and style, with its Fluent name, its job and the files that draw it. The test suite fails when the page is stale. [Decision](docs/adr/0060-fluent-system-icons-and-icon-size.md#follow-up-2026-12-12) · [Evidence](docs/evidence/fluent-icon-gaps-2026-12-12/README.md)
+
 ## [Unreleased] - Topic tools and composer taxonomy
 
 - Topic tools now keep poll drafts, watch choices, split selections and move errors on the originating page. Phone controls have larger touch targets. Native forms work with JavaScript disabled or delayed.
