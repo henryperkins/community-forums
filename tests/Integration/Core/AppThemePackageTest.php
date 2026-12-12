@@ -71,6 +71,29 @@ final class AppThemePackageTest extends TestCase
         self::assertStringNotContainsString('/theme/', $response->body());
     }
 
+    public function test_incomplete_package_receives_writer_fallback_without_operator_colours(): void
+    {
+        $this->setFlags(['package_registry' => true, 'package_themes' => true, 'branding' => false]);
+        $installedId = $this->installedTheme(['theme' => [
+            'tokens' => ['--surface' => '#f0f0f0', '--surface-raised' => '#e8e8e8'],
+            'dark_tokens' => ['--surface' => '#17202a', '--surface-raised' => '#22303a'],
+        ]]);
+        $this->themeState()->activate($this->adminEntity(), 'password123', $installedId);
+
+        $home = $this->get('/');
+        $this->assertStatus(200, $home);
+        $this->assertSeeText($home, '/brand.css?v=');
+        $css = $this->get('/brand.css')->body();
+        $this->assertStringContainsString('--surface-soft:var(--surface-2)', $css);
+        $this->assertStringContainsString('--text-faint:var(--text-muted)', $css);
+        // The package supplied this semantic surface explicitly.
+        $this->assertStringNotContainsString('--surface-raised:var(--surface)', $css);
+
+        $sample = $this->get('/brand.css', ['scope' => 'sample'])->body();
+        $this->assertStringNotContainsString('--surface-soft:var(--surface-2)', $sample);
+        $this->assertStringNotContainsString('--text-faint:var(--text-muted)', $sample);
+    }
+
     public function test_activation_serves_immutable_digest_addressed_css(): void
     {
         $this->setFlags(['package_registry' => true, 'package_themes' => true]);

@@ -70,14 +70,19 @@ final class BrandingController extends Controller
         // gets the draft, everyone else the published palette, never cached.
         $draftRequest = $request->query('draft') === '1';
         $cacheControl = $previewRequest || $draftRequest ? 'private, no-store' : 'public, max-age=300';
+        // A recovery page asks for the scoped rules only: the sample and the
+        // thumbnails, never the global overrides or custom CSS (ADR 0054).
+        $sampleOnly = $request->query('scope') === 'sample';
         // When branding is disabled the UI falls back to the built-in chrome, so
         // emit an empty rule set rather than the stored brand colours.
         $flags = $this->container->get(FeatureFlags::class);
         if (!$flags->enabled('branding')) {
+            $packageTokens = $this->packageTokens($previewRequest);
             // Member appearance thumbnails still picture the serving base: an
-            // active package, else the built-in Classic palette.
-            return new Response(':root{}' . BrandPalette::thumbnailCss(
-                BrandPalette::presets($this->packageTokens($previewRequest))['classic'],
+            // active package, else the built-in Classic palette. An incomplete
+            // package also needs its writer aliases even without operator branding.
+            return new Response(':root{}' . ($sampleOnly ? '' : BrandPalette::writerFallbackCss($packageTokens)) . BrandPalette::thumbnailCss(
+                BrandPalette::presets($packageTokens)['classic'],
             ), 200, [
                 'Content-Type' => 'text/css; charset=UTF-8',
                 'Cache-Control' => $cacheControl,
@@ -103,10 +108,10 @@ final class BrandingController extends Controller
             // surfaces/type over the package stylesheet.
             $modes[$mode] = $wholePalette ? $resolved : array_diff_assoc($resolved, $base);
         }
-        // A recovery page asks for the scoped rules only: the sample and the
-        // thumbnails, never the global overrides or custom CSS (ADR 0054).
-        $sampleOnly = $request->query('scope') === 'sample';
         $css = $sampleOnly ? ':root{}' : BrandPalette::css($modes);
+        if (!$sampleOnly) {
+            $css .= BrandPalette::writerFallbackCss($packageTokens);
+        }
         $css .= BrandPalette::previewCss($presets, $colours);
         // Member appearance thumbnails show what each mode really resolves to.
         $css .= BrandPalette::thumbnailCss($serving);

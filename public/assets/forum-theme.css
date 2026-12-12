@@ -410,6 +410,9 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .board-rail-item, .board-rail-route { min-height: 44px; padding: .625rem .75rem; color: var(--text-body); font-size: 1rem; line-height: 1.4; letter-spacing: normal; border-radius: var(--radius-md); }
 .board-rail-route-label { font-size: 1rem; letter-spacing: normal; }
 .board-rail-name { white-space: normal; overflow-wrap: break-word; min-width: 0; }
+/* Do not remap writer aliases here: that would override complete brand and
+   package palettes. BrandPalette emits paired fallbacks only for an active
+   package's omitted aliases, after its base tokens and before custom CSS. */
 .composer-tags { min-inline-size: 0; padding: var(--space-2); border: 1px solid var(--border-hair); border-radius: var(--radius-md); }
 .composer-tag-choice, .composer-tag-option { display: flex; align-items: center; gap: var(--space-2); min-block-size: 44px; overflow-wrap: anywhere; }
 .composer-tag-choice small { color: var(--text-muted); }
@@ -437,6 +440,9 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     background: transparent; color: var(--text-strong); font: inherit; cursor: pointer; overflow-wrap: anywhere;
 }
 .composer-tag-quickpick[aria-pressed="true"] { background: var(--tag-fill); color: var(--tag-ink); border-width: 2px; font-weight: var(--weight-semibold); }
+/* The unpressed dot sits on the writer surface, not the tone fill. Inherit the
+   quick-pick's paired text colour; pressed dots keep their tone ink on fill. */
+.composer-tag-quickpick[aria-pressed="false"] .primary-tag-dot { background: currentColor; }
 .composer-tag-quickpick:disabled { color: var(--text-muted); cursor: not-allowed; }
 .composer-tag-chips .chip { min-inline-size: 44px; }
 .composer-tag-chips .chip[data-tag-kind="primary"] { background: var(--tag-fill); color: var(--tag-ink); border-color: var(--tag-border); }
@@ -1418,7 +1424,9 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .writing-form .compose-details-section, .writing-form[data-writing-layout="page"] .writing-reference {
         display: block; position: absolute; left: calc(100% + var(--space-5)); top: 0;
         width: calc(37% - var(--space-5)); padding: 0 0 0 var(--space-4);
-        border: 0; border-inline-start: 1px solid var(--border-hair); border-radius: 0; background: transparent;
+        /* Muted hints must sit on the same opaque surface as the writer, never
+           directly on a package's page texture. */
+        border: 0; border-inline-start: 1px solid var(--border-hair); border-radius: 0; background: var(--surface-raised);
     }
     /* Only while open: a closed section (a fixed board without tags, or one the reader
        closed) keeps its destination and chevron, so it still reads as a disclosure. */

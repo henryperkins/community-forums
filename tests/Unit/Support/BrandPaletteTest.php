@@ -76,6 +76,31 @@ final class BrandPaletteTest extends TestCase
         self::assertSame($base['--gold-soft'], BrandPalette::withColours($base, '#005fcc', '')['--gold-soft']);
     }
 
+    public function test_writer_fallback_preserves_complete_and_explicit_palettes(): void
+    {
+        self::assertFalse(BrandPalette::needsWriterFallback(null));
+        self::assertSame('', BrandPalette::writerFallbackCss(null));
+
+        $complete = ['tokens' => [
+            '--surface' => '#101010', '--surface-2' => '#202020', '--surface-3' => '#303030',
+            '--surface-raised' => '#404040', '--surface-soft' => '#505050', '--surface-sunken' => '#606060',
+            '--text' => '#ffffff', '--text-muted' => '#dddddd',
+            '--text-strong' => '#ffffff', '--text-body' => '#eeeeee', '--text-faint' => '#cccccc',
+        ]];
+        self::assertFalse(BrandPalette::needsWriterFallback($complete));
+        self::assertSame('', BrandPalette::writerFallbackCss($complete));
+
+        unset($complete['tokens']['--surface-soft'], $complete['tokens']['--text-body']);
+        $partial = $complete + ['dark_tokens' => ['--text-body' => '#ffffff']];
+        self::assertTrue(BrandPalette::needsWriterFallback($partial));
+        $css = BrandPalette::writerFallbackCss($partial);
+        // The package's explicit raised and dark body aliases survive untouched.
+        self::assertStringNotContainsString('--surface-raised:var(--surface)', $css);
+        self::assertStringContainsString('.writing-form{--surface-soft:var(--surface-2);--text-body:var(--text);}', $css);
+        self::assertMatchesRegularExpression('/\[data-theme="dark"\] \.writing-form\{--surface-soft:var\(--surface-2\);\}/', $css);
+        self::assertStringNotContainsString(':root{--surface-soft', $css);
+    }
+
     public function test_retro_text_and_links_remain_readable_on_each_content_surface(): void
     {
         foreach (BrandPalette::presets()['retro'] as $mode => $palette) {

@@ -214,6 +214,8 @@ test.describe('enhanced picker', () => {
   test('quick-picks, chips and the five-tag limit stay in step with the checkboxes', async ({ page }) => {
     const { form, picks, limit, search } = await picker(page);
     const [first, second] = data.primary.map((tag) => picks.getByRole('button', { name: tag.name, exact: true }));
+    await expect(form.locator('[data-composer-tags]')).toHaveAttribute('aria-describedby', 'composer-tags-hint');
+    await expect(search).toHaveAttribute('aria-describedby', /^topic-tag-options-\d+-count$/);
     await expect(limit).toHaveText('Optional · choose up to 5 tags.');
     await expect(form.locator('.composer-tags-hint')).toBeHidden();
     await first.click();
@@ -262,6 +264,10 @@ test.describe('enhanced picker', () => {
     await form.getByRole('textbox', { name: 'Topic body' }).fill('Keep every subject after the rejection.');
     await form.getByRole('button', { name: 'Create topic', exact: true }).click();
     await expect(form.locator('#err-tag_ids')).toHaveText('Remove one tag to create this topic.');
+    await expect(form.locator('#err-tag_ids')).toBeFocused();
+    await expect(form.locator('[data-composer-tags]')).toHaveAttribute('aria-describedby', 'composer-tags-hint err-tag_ids');
+    await expect(search).toHaveAttribute('aria-describedby', /^topic-tag-options-\d+-count err-tag_ids$/);
+    await expect(search).toHaveAttribute('aria-invalid', 'true');
     await openTopicDetails(form);
     await expect(form.locator('.composer-tag-chips button')).toHaveCount(6);
     await expect(limit).toHaveText('6 of 5 tags selected — remove 1 to create this topic.');
@@ -271,15 +277,63 @@ test.describe('enhanced picker', () => {
     await expect(form.getByRole('option', { name: name(4), exact: true })).toHaveAttribute('aria-disabled', 'true');
   });
 
-  test('aliases match, a miss says so, and Enter never submits', async ({ page }) => {
+  test('aliases match, selected matches are distinct from a miss, and Enter stays editorial', async ({ page }) => {
     const { form, search } = await picker(page);
     await search.fill(data.alias.slug);
-    await expect(form.getByRole('option', { name: `${data.facets[1].name} (matches “${data.alias.slug}”)` })).toBeVisible();
+    const option = form.getByRole('option', { name: `${data.facets[1].name} (matches “${data.alias.slug}”)` });
+    await expect(option).toBeVisible();
+    await option.click();
+    for (const query of [data.alias.slug, data.facets[1].name]) {
+      await search.fill(query);
+      await expect(form.locator('.composer-tag-empty')).toHaveText('All matching tags are already selected.');
+      await expect(form.getByRole('listbox')).toBeHidden();
+    }
     await search.fill('zz-no-such-subject');
-    await expect(form.locator('.composer-tag-empty')).toHaveText('No existing tag matches “zz-no-such-subject”. Tags are curated by staff — pick a broad subject above or continue without another tag.');
+    await expect(form.locator('.composer-tag-empty')).toHaveText('No existing tag matches “zz-no-such-subject”. Tags are curated by staff — try another search or continue without another tag.');
     await expect(form.getByRole('listbox')).toBeHidden();
     await search.press('Enter');
     await expect(page).toHaveURL(/\/compose\?/);
+  });
+
+  for (const width of [320, 390]) {
+    test(`a prefill on a board without tags keeps the title reachable at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await signInAs(page, data.members.default);
+      await resetDrafts(page);
+      await page.goto(`/compose?board=${data.boards.quiet.slug}&tag=${data.facets[0].slug}`);
+      const form = page.locator('#compose-topic-form');
+      const details = form.locator('[data-compose-details]');
+      await expect(form).toHaveAttribute('data-writing-layout', 'page');
+      await expect(details).not.toHaveAttribute('open', '');
+      await form.locator('[name=title]').click();
+      await expect(form.locator('[name=title]')).toBeFocused();
+      await openTopicDetails(form);
+      await form.locator('[name=board_id]').selectOption({ label: data.boards.open.name });
+      await expect(form.getByRole('combobox', { name: 'Search tags' })).toBeEnabled();
+      await expect(form.locator(`[data-tag-slug="${data.facets[0].slug}"] input`)).toBeChecked();
+    });
+  }
+
+  test('Escape and focus departure dismiss results from chips and quick-picks', async ({ page }) => {
+    const { form, picks, search } = await picker(page);
+    const quick = picks.getByRole('button', { name: data.primary[0].name, exact: true });
+    await quick.click();
+    const chip = form.getByRole('button', { name: 'Remove ' + data.primary[0].name });
+    const list = form.getByRole('listbox');
+    for (const control of [chip, quick]) {
+      await search.fill('a');
+      await expect(list).toBeVisible();
+      await control.focus();
+      await expect(list).toBeVisible();
+      await control.press('Escape');
+      await expect(list).toBeHidden();
+      await expect(search).toBeFocused();
+      await search.fill('a');
+      await expect(list).toBeVisible();
+      await control.focus();
+      await form.locator('[name=board_id]').focus();
+      await expect(list).toBeHidden();
+    }
   });
 
   test('the list stays open while focus is inside it and closes outside', async ({ page }) => {
@@ -351,6 +405,9 @@ async function rejectSixTopicTags(page: Page, width: number, mode: 'js' | 'nojs'
   expect(await tags.evaluate((node) => (node as HTMLDetailsElement).open)).toBe(true);
   await expect(error).toBeVisible();
   await expect(error).toHaveText('Remove one tag to save tags.');
+  const correction = tools.locator('input[name="tag_ids[]"]').first();
+  await expect(correction).toHaveAttribute('aria-describedby', `thread-tags-hint-${topic.id} err-thread-tags-${topic.id}`);
+  await expect(correction).toHaveAttribute('aria-invalid', 'true');
   await expect(tools.locator('input[name="tag_ids[]"]:checked')).toHaveCount(6);
   if (mode === 'js') await expect(error).toBeFocused();
   if (mode === 'app-blocked') {
@@ -383,6 +440,35 @@ test.describe('Topic Tools tag limit without JavaScript', () => {
   }
 });
 
+test('a complete Retro palette keeps its writer aliases', async ({ page }) => {
+  theming('theming-remediation-fixture.php');
+  const identity = (...args: string[]) => execFileSync(process.env.PHP_BINARY ?? 'php', [
+    path.join(__dirname, 'branding-identity-fixture.php'), ...args,
+  ], { cwd: ROOT, env: process.env, encoding: 'utf8' });
+  identity('set', JSON.stringify({
+    brand_theme_preset: 'retro', brand_color_primary: '#8f3d12', brand_color_accent: '#b0611c',
+  }));
+  try {
+    identity('member', data.members.default, JSON.stringify({ theme: 'dark' }));
+    await signInAs(page, data.members.default);
+    await page.goto(`/compose?board=${data.boards.open.slug}`);
+    const aliases = await page.locator('#compose-topic-form').evaluate((form) => {
+      const names = ['--surface-raised', '--surface-soft', '--surface-sunken', '--text-strong', '--text-body', '--text-faint'];
+      const read = (node: Element) => Object.fromEntries(names.map((name) => [name, getComputedStyle(node).getPropertyValue(name).trim()]));
+      return { root: read(document.documentElement), writer: read(form) };
+    });
+    expect(aliases.root).toEqual({
+      '--surface-raised': '#30251a', '--surface-soft': '#403122', '--surface-sunken': '#382c20',
+      '--text-strong': '#fff7dc', '--text-body': '#f0dfbd', '--text-faint': '#c4ae8a',
+    });
+    expect(aliases.writer).toEqual(aliases.root);
+  } finally {
+    identity('member', data.members.default, JSON.stringify({ theme: null }));
+    theming('theming-remediation-fixture.php');
+    theming('branding-identity-fixture.php');
+  }
+});
+
 // ---- Contrast in every appearance (Task 12). Copied from the Release A spec (plan decision 9). ----
 
 async function settled(page: Page) {
@@ -404,7 +490,7 @@ const CONTRAST: [string, string, 'text' | 'mark', number][] = [
 ];
 /** WCAG contrast of each rendered cue against the colour actually behind it, measured in the page. */
 async function contrast(page: Page) {
-  return page.evaluate((checks) => {
+  return page.evaluate(async (checks) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -416,18 +502,62 @@ async function contrast(page: Page) {
       return Array.from(ctx.getImageData(0, 0, 1, 1).data);
     };
     const over = (fg: number[], bg: number[]) => fg.slice(0, 3).map((v, i) => Math.round(v * (fg[3] / 255) + bg[i] * (1 - fg[3] / 255)));
-    // Every semi-transparent layer up to the nearest opaque ancestor, composited from the outside in.
-    // A background image on the way (a theme package can paint one under the page) cannot be
-    // reduced to one colour, so such a pair is flagged rather than scored.
-    const background = (el: Element | null): { rgb: number[]; image: boolean } => {
+    const imageUrl = (value: string) => {
+      const match = value.match(/url\(\s*(['"]?)(.*?)\1\s*\)/);
+      return match ? new URL(match[2], location.href).href : null;
+    };
+    // The fixture's texture is one opaque red pixel, so its real colour can be
+    // sampled exactly. A non-uniform image remains unscored and fails below;
+    // it is never replaced with white or quietly excluded from the assertions.
+    const watched = new Set<Element>();
+    for (const [, selector] of checks) {
+      for (const el of Array.from(document.querySelectorAll(selector)).filter((node) => node.getClientRects().length > 0)) {
+        for (let node: Element | null = el; node; node = node.parentElement) watched.add(node);
+      }
+    }
+    const urls = new Set<string>();
+    for (const el of watched) {
+      const value = getComputedStyle(el).backgroundImage;
+      const url = value === 'none' ? null : imageUrl(value);
+      if (url) urls.add(url);
+    }
+    const textures = new Map<string, number[] | null>();
+    await Promise.all(Array.from(urls, async (url) => {
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        if (image.naturalWidth !== 1 || image.naturalHeight !== 1) {
+          textures.set(url, null);
+          return;
+        }
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.drawImage(image, 0, 0, 1, 1);
+        textures.set(url, Array.from(ctx.getImageData(0, 0, 1, 1).data));
+      } catch {
+        textures.set(url, null);
+      }
+    }));
+    // Every semi-transparent layer up to the nearest opaque ancestor, composited
+    // from the outside in. A sampled image is composited over its own colour.
+    const background = (el: Element | null): { rgb: number[] | null; image: boolean } => {
       const layers: number[][] = [];
       let base = [255, 255, 255];
       let image = false;
       for (let node = el; node; node = node.parentElement) {
         const style = getComputedStyle(node);
         const c = channels(style.backgroundColor);
-        if (style.backgroundImage !== 'none') image = true;
-        if (c[3] === 255 || image) { if (c[3] === 255) base = c.slice(0, 3); break; }
+        if (style.backgroundImage !== 'none') {
+          image = true;
+          const url = imageUrl(style.backgroundImage);
+          const texture = url ? textures.get(url) : null;
+          if (!texture) return { rgb: null, image };
+          if (c[3] === 255) base = over(texture, c);
+          else if (texture[3] === 255) base = texture.slice(0, 3);
+          else return { rgb: null, image };
+          break;
+        }
+        if (c[3] === 255) { base = c.slice(0, 3); break; }
         if (c[3] > 0) layers.push(c);
       }
       for (let i = layers.length - 1; i >= 0; i--) base = over(layers[i], base);
@@ -439,16 +569,20 @@ async function contrast(page: Page) {
     };
     const ratio = (a: number[], b: number[]) => {
       const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+      return (hi + 0.05) / (lo + 0.05);
     };
-    const pairs: { name: string; minimum: number; ratio: number; foreground: number[]; background: number[]; onImage: boolean }[] = [];
+    const pairs: { name: string; minimum: number; ratio: number | null; foreground: number[]; background: number[] | null; onImage: boolean }[] = [];
     for (const [name, selector, kind, minimum] of checks) {
       // Only what is on screen: a hidden no-match line or a collapsed control is not read.
       for (const el of Array.from(document.querySelectorAll(selector)).filter((node) => node.getClientRects().length > 0)) {
         const style = getComputedStyle(el);
         const bg = background(kind === 'mark' ? el.parentElement : el);
-        const fg = over(channels(kind === 'mark' ? style.backgroundColor : style.color), bg.rgb);
-        pairs.push({ name, minimum, ratio: ratio(fg, bg.rgb), foreground: fg, background: bg.rgb.slice(0, 3), onImage: bg.image });
+        const foreground = channels(kind === 'mark' ? style.backgroundColor : style.color);
+        const fg = bg.rgb ? over(foreground, bg.rgb) : foreground.slice(0, 3);
+        pairs.push({
+          name, minimum, ratio: bg.rgb ? ratio(fg, bg.rgb) : null, foreground: fg,
+          background: bg.rgb ? bg.rgb.slice(0, 3) : null, onImage: bg.image,
+        });
       }
     }
     return pairs;
@@ -467,13 +601,21 @@ async function activatePackage(page: Page) {
 async function publishPrimary(page: Page, colour: string) {
   await page.goto('/admin/branding');
   await page.locator('[name="color_primary"]').fill(colour);
-  await page.getByRole('button', { name: 'Publish branding', exact: true }).click();
-  await page.waitForLoadState('load');
-  if (await page.locator('.branding-contrast-warning').count() > 0) {
-    await page.locator('[name="contrast_ack"]').check();
+  const submit = async () => {
+    const posted = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/admin/branding');
+    const committed = page.waitForEvent('framenavigated', { predicate: frame => frame === page.mainFrame() });
     await page.getByRole('button', { name: 'Publish branding', exact: true }).click();
+    const response = await posted;
+    await committed;
     await page.waitForLoadState('load');
+    return response.status();
+  };
+  let status = await submit();
+  if (status === 422 && await page.locator('.branding-contrast-warning').count() > 0) {
+    await page.locator('[name="contrast_ack"]').check();
+    status = await submit();
   }
+  expect(status).toBe(303);
 }
 /**
  * Every Release B cue in one appearance, signed in as composer (who may edit the tools
@@ -558,13 +700,15 @@ test('every picker, hint and Topic Tools cue keeps its contrast in each appearan
       expect(measured.has(name), `${appearance}: ${name} was measured`).toBe(true);
     }
   }
-  // A pair on a background image is recorded with onImage and left out: only the package
-  // appearance paints one, under the whole page, and it cannot be scored as one colour.
   for (const appearance of ['light', 'explicit dark', 'system dark']) {
     expect(all.filter((pair) => pair.appearance === appearance && pair.onImage), `${appearance} has no background image`).toEqual([]);
   }
-  for (const pair of all.filter((candidate) => !candidate.onImage)) {
-    expect(pair.ratio, `${pair.appearance}: ${pair.name} ${pair.foreground} on ${pair.background}`).toBeGreaterThanOrEqual(pair.minimum);
+  // Image-backed pairs are scored against the sampled texture too. A null ratio
+  // means the image was not one uniform pixel and must not disappear silently.
+  for (const pair of all) {
+    const detail = `${pair.appearance}: ${pair.name} ${pair.foreground} on ${pair.background}${pair.onImage ? ' (image-backed)' : ''}`;
+    expect(pair.ratio, `${detail} has a measurable background`).not.toBeNull();
+    if (pair.ratio !== null) expect(pair.ratio, detail).toBeGreaterThanOrEqual(pair.minimum);
   }
 
   if (ENGINE === 'chromium') {

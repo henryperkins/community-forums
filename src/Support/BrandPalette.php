@@ -9,7 +9,7 @@ use App\Security\Packages\ThemeTokenPolicy;
 /** Resolved branding colours shared by delivery, preview, and contrast review. */
 final class BrandPalette
 {
-    public const CSS_VERSION = '4';
+    public const CSS_VERSION = '5';
     /** @return array<string,array<string,array<string,string>>> */
     public static function presets(?array $packageTokens = null): array
     {
@@ -192,6 +192,59 @@ final class BrandPalette
         return ':root{' . self::declarations($palette['light']) . '}'
             . "\n" . '[data-theme="dark"]{' . $dark . '}'
             . "\n" . '@media (prefers-color-scheme: dark){:root[data-theme="system"]{' . $dark . '}}';
+    }
+
+    private const WRITER_FALLBACKS = [
+        '--surface-raised' => 'var(--surface)',
+        '--surface-soft' => 'var(--surface-2)',
+        '--surface-sunken' => 'var(--surface-3)',
+        '--text-strong' => 'var(--text)',
+        '--text-body' => 'var(--text)',
+        '--text-faint' => 'var(--text-muted)',
+    ];
+
+    /** @return array{light:array<string,string>,dark:array<string,string>} */
+    private static function writerFallbackModes(?array $packageTokens): array
+    {
+        $modes = ['light' => [], 'dark' => []];
+        if ($packageTokens === null) {
+            return $modes;
+        }
+        $base = (array) ($packageTokens['tokens'] ?? []);
+        foreach ($modes as $mode => $fallbacks) {
+            $supplied = $mode === 'dark'
+                ? array_replace($base, (array) ($packageTokens['dark_tokens'] ?? []))
+                : $base;
+            foreach (self::WRITER_FALLBACKS as $alias => $paired) {
+                if (!array_key_exists($alias, $supplied)) {
+                    $fallbacks[$alias] = $paired;
+                }
+            }
+            $modes[$mode] = $fallbacks;
+        }
+        return $modes;
+    }
+
+    /** Paired writer aliases for only those an active package omits. */
+    public static function writerFallbackCss(?array $packageTokens): string
+    {
+        $modes = self::writerFallbackModes($packageTokens);
+        $css = '';
+        if ($modes['light'] !== []) {
+            $css .= '.writing-form{' . self::declarations($modes['light']) . '}';
+        }
+        if ($modes['dark'] !== []) {
+            $dark = self::declarations($modes['dark']);
+            $css .= ($css === '' ? '' : "\n") . '[data-theme="dark"] .writing-form{' . $dark . '}'
+                . "\n" . '@media (prefers-color-scheme: dark){:root[data-theme="system"] .writing-form{' . $dark . '}}';
+        }
+        return $css;
+    }
+
+    public static function needsWriterFallback(?array $packageTokens): bool
+    {
+        $modes = self::writerFallbackModes($packageTokens);
+        return $modes['light'] !== [] || $modes['dark'] !== [];
     }
 
     /** @param array<string,array<string,array<string,string>>> $presets */
