@@ -190,7 +190,6 @@ final class IconsTest extends TestCase
             if (!$file instanceof \SplFileInfo || $file->getExtension() !== 'php') {
                 continue;
             }
-            // The iterator joins with the platform separator; the names below use '/'.
             $relative = str_replace('\\', '/', substr($file->getPathname(), strlen(self::ROOT) + 1));
             $count = substr_count((string) file_get_contents($file->getPathname()), '<svg');
             if ($count > 0 && $relative !== 'templates/partials/icon.php') {

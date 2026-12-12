@@ -3,6 +3,8 @@
 *.sh text eol=lf
 bin/console text eol=lf
 public/assets/dist/** -text
+# The icon generator compares this generated file byte for byte on every OS.
+src/Support/IconSet.php text eol=lf
 # The asset builder hashes the raw sources and compares the manifest byte for byte.
 config/assets.json text eol=lf
 public/assets/app.css text eol=lf

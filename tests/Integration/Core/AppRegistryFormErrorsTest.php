@@ -90,10 +90,11 @@ final class AppRegistryFormErrorsTest extends TestCase
 
     private function value(DOMElement $field): string
     {
-        // DOMDocument parses HTML4; browsers consume one initial textarea line
-        // break, which is CRLF when the template comes from a Windows checkout.
+        // HTML textarea values normalize CRLF/CR to LF and consume one initial LF.
+        // DOMDocument preserves the source bytes, so reproduce the browser value.
         if ($field->tagName === 'textarea') {
-            return preg_replace('/^\r?\n/', '', $field->textContent);
+            $value = str_replace(["\r\n", "\r"], "\n", $field->textContent);
+            return preg_replace('/^\n/', '', $value);
         }
         return $field->getAttribute('value');
     }

@@ -5,18 +5,16 @@ declare(strict_types=1);
 namespace Tests\Unit\Core;
 
 use PHPUnit\Framework\TestCase;
-use Tests\Support\SkipsLinuxToolingOnWindows;
 
 final class CloudRunBrowserCiContractTest extends TestCase
 {
-    use SkipsLinuxToolingOnWindows;
-
     private const ROOT = __DIR__ . '/../../..';
     private string $scratch;
 
     protected function setUp(): void
     {
-        $this->scratch = sys_get_temp_dir() . '/rb-browser-ci-contract-' . bin2hex(random_bytes(6));
+        // Forward slashes are valid PHP paths on Windows and safe inside Python literals.
+        $this->scratch = str_replace('\\', '/', sys_get_temp_dir()) . '/rb-browser-ci-contract-' . bin2hex(random_bytes(6));
         mkdir($this->scratch, 0700);
     }
 
@@ -42,7 +40,6 @@ final class CloudRunBrowserCiContractTest extends TestCase
 
     public function test_provider_result_uses_actual_test_status_independently_of_diagnostics(): void
     {
-        $this->skipLinuxToolingOnWindows();
         $steps = $this->build()['steps'];
         self::assertTrue($steps[1]['allowFailure']);
         self::assertTrue($steps[2]['allowFailure']);
@@ -57,7 +54,9 @@ final class CloudRunBrowserCiContractTest extends TestCase
 
     public function test_outer_command_records_actual_docker_failure_after_it_returns(): void
     {
-        $this->skipLinuxToolingOnWindows();
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('Requires POSIX paths and executable shell stubs; covered by the Linux contract run.');
+        }
         $bin = $this->scratch . '/bin';
         mkdir($bin);
         file_put_contents($bin . '/docker', "#!/bin/sh\nif [ \"\$1\" = build ]; then exit 0; fi\nexit 7\n");
@@ -93,7 +92,9 @@ final class CloudRunBrowserCiContractTest extends TestCase
 
     public function test_runner_attempts_every_independent_suite_and_retains_the_first_failure(): void
     {
-        $this->skipLinuxToolingOnWindows();
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('Requires POSIX paths and executable shell stubs; covered by the Linux contract run.');
+        }
         $bin = $this->scratch . '/bin';
         $source = $this->scratch . '/runner-source';
         mkdir($bin);
@@ -129,14 +130,15 @@ exit 0
 SH,
         ];
         foreach ($commands as $name => $contents) {
-            file_put_contents($bin . '/' . $name, $contents . "\n");
+            // Nowdocs inherit the checkout's line endings; shebangs must remain LF.
+            file_put_contents($bin . '/' . $name, str_replace(["\r\n", "\r"], "\n", $contents) . "\n");
             chmod($bin . '/' . $name, 0755);
         }
-        file_put_contents($source . '/tests/uploads/run.sh', <<<'SH'
+        file_put_contents($source . '/tests/uploads/run.sh', str_replace(["\r\n", "\r"], "\n", <<<'SH'
 #!/bin/bash
 echo uploads >> "$RB_FAKE_EVENTS"
 exit "${RB_FAKE_UPLOAD_STATUS:-0}"
-SH);
+SH));
         $events = $this->scratch . '/events';
         $output = $this->scratch . '/runner-results';
         foreach ([
@@ -169,7 +171,6 @@ SH);
 
     public function test_packager_redacts_private_fields_excludes_symlinks_and_preserves_failure(): void
     {
-        $this->skipLinuxToolingOnWindows();
         $source = $this->scratch . '/source';
         $evidence = $source . '/docs/evidence/browser';
         mkdir($evidence, 0700, true);
@@ -188,7 +189,9 @@ SH);
         file_put_contents($evidence . '/malformed.json', '{private-malformed-content');
         $outside = $this->scratch . '/outside.json';
         file_put_contents($outside, '{"outside":"private-outside-value"}');
-        symlink($outside, $evidence . '/outside.json');
+        if (!@symlink($outside, $evidence . '/outside.json')) {
+            self::markTestSkipped('Requires permission to create a file symlink; covered by the Linux contract run.');
+        }
         $output = $this->scratch . '/output';
         $result = $this->command(['python3', self::ROOT . '/deploy/cloudrun/browser-ci/package.py',
             '--source', $source, '--output', $output, '--exit-code', '1', '--stage', 'uploads']);
@@ -242,7 +245,6 @@ SH);
 
     public function test_artifact_completion_reports_missing_outputs_separately_from_test_success(): void
     {
-        $this->skipLinuxToolingOnWindows();
         $source = $this->scratch . '/source';
         mkdir($source);
         $output = $this->scratch . '/output';

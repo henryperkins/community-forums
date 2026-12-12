@@ -10,7 +10,6 @@ use App\Mail\CloudflareMailer;
 use App\Mail\MailerFactory;
 use App\Security\ClientIdentifier;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\SkipsLinuxToolingOnWindows;
 
 /**
  * The Cloud Run origin (docs/runbooks/deployment-cloud-run.md): what the
@@ -18,8 +17,6 @@ use Tests\Support\SkipsLinuxToolingOnWindows;
  */
 final class CloudRunDeploymentContractTest extends TestCase
 {
-    use SkipsLinuxToolingOnWindows;
-
     private const ROOT = __DIR__ . '/../../..';
 
     public function test_service_is_one_private_instance_on_the_cloud_sql_connector_and_the_data_bucket(): void
@@ -162,7 +159,9 @@ final class CloudRunDeploymentContractTest extends TestCase
 
     public function test_console_batch_runs_every_command_in_order_and_reports_any_failure(): void
     {
-        $this->skipLinuxToolingOnWindows();
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('Requires a POSIX shell and executable scripts; covered by the Linux contract run.');
+        }
         $bin = sys_get_temp_dir() . '/rb-console-batch-' . bin2hex(random_bytes(4));
         mkdir($bin);
         $log = $bin . '/calls.log';
@@ -241,8 +240,7 @@ final class CloudRunDeploymentContractTest extends TestCase
     private function env(): array
     {
         $env = [];
-        // Split on any line ending: a Windows checkout has env.yaml with CRLF.
-        foreach (preg_split('/\R/', $this->read('deploy/cloudrun/env.yaml')) as $line) {
+        foreach (explode("\n", $this->read('deploy/cloudrun/env.yaml')) as $line) {
             if (preg_match('/^([A-Z][A-Z0-9_]*): (.*)$/', $line, $m) === 1) {
                 $env[$m[1]] = trim($m[2], '"');
             }
@@ -256,6 +254,7 @@ final class CloudRunDeploymentContractTest extends TestCase
         $path = self::ROOT . '/' . $relativePath;
         self::assertFileExists($path);
 
-        return (string) file_get_contents($path);
+        // Contract literals are platform-independent even on a CRLF checkout.
+        return str_replace(["\r\n", "\r"], "\n", (string) file_get_contents($path));
     }
 }

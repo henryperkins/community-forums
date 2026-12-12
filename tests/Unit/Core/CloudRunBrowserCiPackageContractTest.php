@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Core;
 
 use PHPUnit\Framework\TestCase;
-use Tests\Support\SkipsLinuxToolingOnWindows;
 
 final class CloudRunBrowserCiPackageContractTest extends TestCase
 {
-    use SkipsLinuxToolingOnWindows;
-
     public function test_non_object_unified_results_mark_incomplete_diagnostics_and_preserve_the_test_outcome(): void
     {
-        $this->skipLinuxToolingOnWindows();
         $root = dirname(__DIR__, 3);
         $script = <<<'PY'
 import importlib.util, json, pathlib, sys, tarfile, tempfile

@@ -189,6 +189,9 @@ final class IconSet
 
 PHP;
 
+// The heredoc inherits this checkout's line endings; generated artwork is LF everywhere.
+$php = str_replace(["\r\n", "\r"], "\n", $php);
+
 // A script draws icons from a generated block between two marker comments:
 // `// BEGIN GENERATED ICONS …` and `// END GENERATED ICONS`. The block holds
 // each listed icon's default-style artwork for every size it is drawn from.
@@ -248,16 +251,12 @@ foreach ($scripts as $script => $names) {
 }
 
 if ($check) {
-    // A Windows checkout holds this script and its outputs with CRLF line
-    // endings, so the check compares their content, not the line endings.
-    $current = static fn (string $path, string $expected): bool => is_file($path)
-        && str_replace("\r\n", "\n", (string) file_get_contents($path)) === str_replace("\r\n", "\n", $expected);
     $stale = [];
-    if (!$current($target, $php)) {
+    if (!is_file($target) || file_get_contents($target) !== $php) {
         $stale[] = 'src/Support/IconSet.php';
     }
     foreach ($scriptSources as $script => $source) {
-        if (!$current($root . '/' . $script, $source)) {
+        if (file_get_contents($root . '/' . $script) !== $source) {
             $stale[] = $script;
         }
     }
