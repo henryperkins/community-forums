@@ -1,0 +1,127 @@
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.36
+Configuration: /app/phpunit.xml
+
+.............................................................   61 / 3973 (  1%)
+.............................................................  122 / 3973 (  3%)
+.............................................................  183 / 3973 (  4%)
+.............................................................  244 / 3973 (  6%)
+.............................................................  305 / 3973 (  7%)
+.............................................................  366 / 3973 (  9%)
+.............................................................  427 / 3973 ( 10%)
+.............................................................  488 / 3973 ( 12%)
+.............................................................  549 / 3973 ( 13%)
+.............................................................  610 / 3973 ( 15%)
+.............................................................  671 / 3973 ( 16%)
+.............................................................  732 / 3973 ( 18%)
+.............................................................  793 / 3973 ( 19%)
+.............................................................  854 / 3973 ( 21%)
+.............................................................  915 / 3973 ( 23%)
+.............................................................  976 / 3973 ( 24%)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+............................................................. 1037 / 3973 ( 26%)
+............................................................. 1098 / 3973 ( 27%)
+............................................................. 1159 / 3973 ( 29%)
+............................................................. 1220 / 3973 ( 30%)
+............................................................. 1281 / 3973 ( 32%)
+............................................................. 1342 / 3973 ( 33%)
+............................................................. 1403 / 3973 ( 35%)
+............................................................. 1464 / 3973 ( 36%)
+............................................................. 1525 / 3973 ( 38%)
+............................................................. 1586 / 3973 ( 39%)
+............................................................. 1647 / 3973 ( 41%)
+............................................................. 1708 / 3973 ( 42%)
+............................................................. 1769 / 3973 ( 44%)
+............................................................. 1830 / 3973 ( 46%)
+[RetroBoards] settings.features is not a JSON object; all feature overrides ignored (code defaults in effect)
+............................................................. 1891 / 3973 ( 47%)
+............................................................. 1952 / 3973 ( 49%)
+............................................................. 2013 / 3973 ( 50%)
+[RetroBoards] Two-factor secret (enabled) for user #912 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #912 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #921 cannot be opened with the configured APP_KEY.
+[RetroBoards] Ignoring invalid key configuration: APP_PREVIOUS_KEY_VERIFY_IDS entry 2 is not a 16-character lowercase hex HMAC key id. APP_PREVIOUS_KEY_VERIFY_IDS lists ffffffffffffffff, which is not the HMAC key id of any configured previous key.
+............................................................. 2074 / 3973 ( 52%)
+............................................................. 2135 / 3973 ( 53%)
+[RetroBoards] Two-factor secret (enabled) for user #1307 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1309 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1309 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1311 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1311 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1311 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1311 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1311 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1316 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1316 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1316 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1316 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1316 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1316 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1316 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1316 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1318 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1318 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (pending enrollment) for user #1320 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1322 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1322 cannot be opened with the configured APP_KEY.
+[RetroBoards] Two-factor secret (enabled) for user #1324 cannot be opened with the configured APP_KEY.
+............................................................. 2196 / 3973 ( 55%)
+............................................................. 2257 / 3973 ( 56%)
+............................................................. 2318 / 3973 ( 58%)
+............................................................. 2379 / 3973 ( 59%)
+............................................................. 2440 / 3973 ( 61%)
+............................................................. 2501 / 3973 ( 62%)
+............................................................. 2562 / 3973 ( 64%)
+............................................................. 2623 / 3973 ( 66%)
+............................................................. 2684 / 3973 ( 67%)
+............................................................. 2745 / 3973 ( 69%)
+............................................................. 2806 / 3973 ( 70%)
+............................................................. 2867 / 3973 ( 72%)
+............................................................. 2928 / 3973 ( 73%)
+..........S.................................................. 2989 / 3973 ( 75%)
+[RetroBoards] {"route":"\/upload","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":8388608,"php_post_bytes":10485760}
+[RetroBoards] {"route":"\/upload","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":8388608,"php_post_bytes":10485760}
+[RetroBoards] {"route":"\/upload","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":8388608,"php_post_bytes":10485760}
+[RetroBoards] {"route":"\/upload\/file","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":8388608,"php_post_bytes":10485760}
+[RetroBoards] {"route":"\/upload\/file","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":8388608,"php_post_bytes":10485760}
+[RetroBoards] {"route":"\/upload\/file","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":8388608,"php_post_bytes":10485760}
+[RetroBoards] {"route":"\/upload","code":"upload_unavailable","status":503,"max_bytes":5242880,"php_file_bytes":8388608,"php_post_bytes":10485760}
+............................................................. 3050 / 3973 ( 76%)
+............................................................. 3111 / 3973 ( 78%)
+............................................................. 3172 / 3973 ( 79%)
+............................................................. 3233 / 3973 ( 81%)
+............................................................. 3294 / 3973 ( 82%)
+............................................................. 3355 / 3973 ( 84%)
+............................................................. 3416 / 3973 ( 85%)
+............................................................. 3477 / 3973 ( 87%)
+............................................................. 3538 / 3973 ( 89%)
+............................................................. 3599 / 3973 ( 90%)
+............................................................. 3660 / 3973 ( 92%)
+............................................................. 3721 / 3973 ( 93%)
+............S................................................ 3782 / 3973 ( 95%)
+............................................................. 3843 / 3973 ( 96%)
+............................................................. 3904 / 3973 ( 98%)
+............................................................. 3965 / 3973 ( 99%)
+........                                                      3973 / 3973 (100%)
+
+Time: 09:21.556, Memory: 120.50 MB
+
+There were 2 skipped tests:
+
+1) Tests\Integration\Core\AppThreadIntelligenceMigrationTest::test_0077_down_and_up_rehearsal_on_fixture_free_schema
+direct down/up rehearsal runs only on its dedicated throwaway database; run: DB_TEST_DATABASE=retroboards_thread_intelligence_clean vendor/bin/phpunit tests/Integration/Core/AppThreadIntelligenceMigrationTest.php --filter test_0077_down_and_up_rehearsal_on_fixture_free_schema
+
+2) Tests\Integration\ThreadIntelligence\ThreadIntelligenceQueueTest::test_a_nested_resume_with_a_stale_read_view_surfaces_the_transient_busy_error
+requires MariaDB innodb_snapshot_isolation=ON to force the stale-view locking-read abort
+
+OK, but some tests were skipped!
+Tests: 3973, Assertions: 41542, Skipped: 2.

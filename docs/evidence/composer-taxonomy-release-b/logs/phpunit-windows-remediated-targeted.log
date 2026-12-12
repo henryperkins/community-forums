@@ -1,0 +1,12 @@
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.37
+Configuration: C:\Users\htper\community-forums\phpunit.xml
+
+..S.SS.....S.......S............................................. 65 / 78 ( 83%)
+.............                                                     78 / 78 (100%)
+
+Time: 00:14.655, Memory: 28.00 MB
+
+OK, but some tests were skipped!
+Tests: 78, Assertions: 2168, Skipped: 5.
