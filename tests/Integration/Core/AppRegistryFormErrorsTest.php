@@ -90,9 +90,10 @@ final class AppRegistryFormErrorsTest extends TestCase
 
     private function value(DOMElement $field): string
     {
-        // DOMDocument parses HTML4; browsers consume one initial textarea LF.
+        // DOMDocument parses HTML4; browsers consume one initial textarea line
+        // break, which is CRLF when the template comes from a Windows checkout.
         if ($field->tagName === 'textarea') {
-            return preg_replace('/^\n/', '', $field->textContent);
+            return preg_replace('/^\r?\n/', '', $field->textContent);
         }
         return $field->getAttribute('value');
     }
