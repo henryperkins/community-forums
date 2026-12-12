@@ -232,6 +232,40 @@ final class IconsTest extends TestCase
         self::assertSame('plus', $menu[1]);
     }
 
+    public function test_no_typed_character_does_an_icons_job(): void
+    {
+        // A control's glyph comes from the set. Arrows in link text, "#", "·"
+        // and "/" are type and stay type; the "×" between two dimensions is
+        // arithmetic.
+        $typed = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/templates', \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (!$file instanceof \SplFileInfo || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $relative = str_replace('\\', '/', substr($file->getPathname(), strlen(self::ROOT) + 1));
+            $php = (string) file_get_contents($file->getPathname());
+            // A decorative span that holds only a plus, a minus or a cross.
+            if (preg_match('~aria-hidden="true">\s*[+×✕✖−]\s*</span>~u', $php) === 1) {
+                $typed[] = $relative . ' types a plus, minus or cross as a glyph';
+            }
+            // A cross typed as the end of a link or button.
+            if (preg_match('~[×✕✖]\s*</(?:a|button)>~u', $php) === 1) {
+                $typed[] = $relative . ' ends a control with a typed cross';
+            }
+        }
+        sort($typed);
+        self::assertSame([], $typed);
+
+        $scripts = [];
+        foreach (glob(self::ROOT . '/public/assets/*.js') ?: [] as $script) {
+            if (preg_match('~[×✕✖]~u', (string) file_get_contents($script)) === 1) {
+                $scripts[] = basename($script);
+            }
+        }
+        self::assertSame([], $scripts, 'A script types a cross; draw Dismiss with actionIcon().');
+    }
+
     public function test_unknown_and_retired_names_draw_nothing(): void
     {
         self::assertNull(Icons::glyph('no-such-icon'));

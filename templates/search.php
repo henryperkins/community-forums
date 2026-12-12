@@ -60,7 +60,7 @@ $slugs = array_column($active_tags, 'slug');
                 <div class="chip-row" aria-label="Active tags">
                     <?php foreach ($active_tags as $tag): ?>
                         <?php $remaining = array_values(array_diff($slugs, [$tag['slug']])); ?>
-                        <a class="chip" aria-label="Remove <?= $e($tag['name']) ?>" href="<?= $e(\App\Support\TagFilter::url('/search', ($query !== '' ? ['q' => $query] : []) + ['scope' => $scope, 'order' => $order] + \App\Support\TagFilter::queryForSlugs($remaining))) ?>"><?= $e($tag['name']) ?> ×</a>
+                        <a class="chip" aria-label="Remove <?= $e($tag['name']) ?>" href="<?= $e(\App\Support\TagFilter::url('/search', ($query !== '' ? ['q' => $query] : []) + ['scope' => $scope, 'order' => $order] + \App\Support\TagFilter::queryForSlugs($remaining))) ?>"><?= $e($tag['name']) ?><?= $this->partial('partials/icon', ['name' => 'x']) ?></a>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>

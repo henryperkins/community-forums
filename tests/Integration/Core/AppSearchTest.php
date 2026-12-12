@@ -110,6 +110,9 @@ final class AppSearchTest extends TestCase
         $this->assertRedirectContains($redirect, 'tags=orbit,planet');
         $ready = $this->get('/search', ['tags' => 'orbit,planet']);
         $this->assertSeeText($ready, 'Remove Orbit');
+        // A chosen tag's chip removes it with Dismiss from the set, not a typed cross.
+        self::assertMatchesRegularExpression('~<a class="chip" aria-label="Remove Orbit" href="[^"]+">Orbit\s*<svg class="icon icon-x"~', $ready->body());
+        self::assertStringNotContainsString('×', $ready->body());
         $this->assertDontSeeText($ready, 'Astrometry both');
         $this->assertDontSeeText($ready, 'Enter a search phrase.');
         $short = $this->get('/search', ['q' => 'ab', 'tag' => 'planet']);

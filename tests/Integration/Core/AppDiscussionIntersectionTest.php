@@ -216,6 +216,15 @@ final class AppDiscussionIntersectionTest extends TestCase
         self::assertCount(1, $dom->query('//*[@id="sidebar-nav"]//a[@aria-current="page" and @data-directory-link="discussions"]'));
         $expectedCounts = ['winner' => 2] + array_fill_keys(array_slice($manySlugs, 0, 7), 1);
         self::assertSame($expectedCounts, $this->relatedCounts($dom));
+        // A related tag adds itself with Add from the set, not a typed plus,
+        // and still reads "Add <name>" to assistive technology.
+        $related = $dom->query('//a[@data-related-tag]');
+        self::assertGreaterThan(0, $related->length);
+        foreach ($related as $link) {
+            self::assertCount(1, $dom->query('./svg[contains(@class, "icon-plus") and @aria-hidden="true"]', $link));
+            self::assertSame('Add ', $dom->evaluate('string(./span[@class="sr-only"])', $link));
+            self::assertStringNotContainsString('+', $link->textContent);
+        }
 
         $before = $this->db->metrics()['queries'];
         $this->threads()->discussions(0, false, $pair, 'active', 1, 20, true);
