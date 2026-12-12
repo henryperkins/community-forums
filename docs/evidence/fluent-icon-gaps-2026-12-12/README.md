@@ -24,9 +24,12 @@ deployment and verification are separate outcomes.
 | `fluent-icons.spec.ts`, `fluent-icons-complete.spec.ts` | 9 passed, 3 failed. The same 3 fail on `main`. With those two cases left out, 16 passed and 2 were skipped by design |
 | `tag-first.spec.ts`, `tag-discovery.spec.ts`, `release-4-discovery.spec.ts` | 44 passed, 6 failed. The same 6 fail on `main` |
 | `create-menu-subheader.spec.ts`, `create-menu-regressions.spec.ts` | 29 passed, 7 failed, 8 skipped. The same 7 fail on `main` |
+| `vendor/bin/phpunit`, full suite | 4,010 tests and 42,492 assertions passed. 1 skipped by design: the Thread Intelligence 0077 rehearsal runs only on its own database |
 
-Each run followed `tests/browser/prepare.sh` on a private database. The
-failures shared with `main` are listed under Limits.
+Each browser run followed `tests/browser/prepare.sh` on a private database.
+The failures shared with `main` are listed under Limits. The full suite ran
+once, on `f38c920`. The only change after it was a sentence in the icon
+catalogue, and the catalogue's and the icon set's unit tests were run again.
 
 ## What the spec measures
 
