@@ -11,9 +11,10 @@ declare(strict_types=1);
  * one-line job.
  *
  * The page is documentation, not an application page: nothing serves it, so
- * its inline style and script are outside the application's CSP rule. It
- * embeds no date or commit, so --check stays true until the set, an icon's
- * job or the files that draw an icon change.
+ * its inline style and script are outside the application's CSP rule. It is
+ * also published as the forum's icon-set page, which is why its head carries
+ * a search description. It embeds no date or commit, so --check stays true
+ * until the set, an icon's job or the files that draw an icon change.
  *
  * The build refuses a catalogue that could mislead: every icon in the set is
  * listed exactly once with a job, nothing unknown is listed, and every icon
@@ -389,7 +390,7 @@ h2 { font-size: 1.125rem; line-height: 1.35; }
 <ul class="rules">
 <li><strong>One family.</strong> Every icon is a Fluent System Icon, pinned in <code>resources/icons/fluent/</code>. Nothing is drawn by hand.</li>
 <li><strong>Regular by default, Filled for a selected state.</strong> The set star is Filled and the unset star Regular.</li>
-<li><strong>Artwork made for the size shown.</strong> Menus and toolbars draw 16px artwork, or 20px for a member who chooses larger icons. The star and reactions draw 20px artwork, empty-state marks 28px and verification emblems 48px.</li>
+<li><strong>Artwork for the size shown.</strong> Menus and toolbars draw 16px artwork, or 20px for a member who chooses larger icons. The star and reactions draw 20px artwork at 18px, empty-state marks 28px artwork at 30px and verification emblems 48px artwork. Small marks beside text, from 9px row marks to 14px field marks, scale the 16px or 20px artwork down.</li>
 <li><strong>Names keep their jobs.</strong> A template asks for <code>bell</code>, not for Alert. When a job borrowed another job's glyph, it got its own name.</li>
 <li><strong>A control's glyph comes from this set.</strong> Arrows in link text, <code>#</code>, <code>·</code> and <code>/</code> are type and stay type.</li>
 <li><strong>Icons are decoration.</strong> Each is <code>aria-hidden</code>; the control's label carries its name.</li>
