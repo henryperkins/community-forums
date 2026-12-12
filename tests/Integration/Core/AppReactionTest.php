@@ -215,7 +215,10 @@ final class AppReactionTest extends TestCase
         self::assertStringContainsString('class="reaction-name">Seconded</span>', $html);
         self::assertStringContainsString('class="reaction-name">Illuminating</span>', $html);
         self::assertStringContainsString('icon-flame', $html);
-        self::assertStringContainsString('icon-check', $html);
+        // Seconded draws its own 20px Checkmark, like its neighbours, not the
+        // 16px one other controls share.
+        self::assertMatchesRegularExpression('~value="💯">.{0,400}?<svg class="icon icon-seconded"~su', $html);
+        self::assertDoesNotMatchRegularExpression('~value="💯">.{0,400}?icon-check\b~su', $html);
         self::assertStringContainsString('icon-lightbulb', $html);
         self::assertStringContainsString('name="emoji" value="👍"', $html);
     }

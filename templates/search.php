@@ -114,14 +114,14 @@ $slugs = array_column($active_tags, 'slug');
                 </ol>
             <?php elseif (!$matching_tags): ?>
                 <div class="search-empty-state">
-                    <?= $this->partial('partials/icon', ['name' => 'search', 'class' => 'search-state-icon']) ?>
+                    <?= $this->partial('partials/icon', ['name' => 'search-empty', 'class' => 'search-state-icon']) ?>
                     <p class="search-empty-title">Nothing matches that.</p>
                     <p class="muted">Try a shorter phrase, or widen the scope above.</p>
                 </div>
             <?php endif; ?>
         <?php elseif (!$submitted): ?>
             <div class="search-initial-state" id="search-query-initial">
-                <?= $this->partial('partials/icon', ['name' => 'search', 'class' => 'search-state-icon']) ?>
+                <?= $this->partial('partials/icon', ['name' => 'search-empty', 'class' => 'search-state-icon']) ?>
                 <p>Search topic titles and replies across every board you can read.</p>
                 <p class="muted">Results always honor board visibility and membership.</p>
             </div>

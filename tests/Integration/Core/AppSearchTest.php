@@ -308,7 +308,7 @@ final class AppSearchTest extends TestCase
         $empty = $this->get('/search', ['q' => 'Nothingmatchingthisphrase', 'scope' => 'replies']);
         $this->assertSeeText($empty, 'Nothing matches that.');
         $this->assertSeeText($empty, 'Try a shorter phrase, or widen the scope above.');
-        self::assertStringContainsString('icon-search', $empty->body());
+        self::assertStringContainsString('icon-search-empty search-state-icon', $empty->body());
 
         $initial = $this->get('/search');
         $this->assertStatus(200, $initial);

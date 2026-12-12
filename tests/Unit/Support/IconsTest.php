@@ -72,9 +72,10 @@ final class IconsTest extends TestCase
 
     public function test_single_size_artwork_is_drawn_at_either_setting(): void
     {
-        // The star and reactions are drawn at 18px from the 20px artwork;
-        // empty-state marks at 30px from the 28px artwork.
-        foreach (['commend-star' => 20, 'heart' => 20, 'surprised' => 20, 'inbox' => 28, 'board-empty' => 28] as $name => $size) {
+        // The star and every reaction are drawn at 18px from the 20px artwork;
+        // empty-state marks, the search page's included, at 30px from the 28px
+        // artwork.
+        foreach (['commend-star' => 20, 'heart' => 20, 'surprised' => 20, 'seconded' => 20, 'inbox' => 28, 'board-empty' => 28, 'search-empty' => 28] as $name => $size) {
             self::assertSame($size, Icons::glyph($name, 'standard')['size'] ?? null, $name);
             self::assertSame($size, Icons::glyph($name, 'large')['size'] ?? null, $name);
         }
