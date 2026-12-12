@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Core;
 
+use App\Core\App;
+use App\Core\Config;
 use App\Core\FeatureFlags;
 use App\Core\Request;
 use App\Mail\ArrayMailer;
@@ -24,6 +26,13 @@ final class AppEmailChangeTest extends TestCase
     private function enable(): void
     {
         (new SettingRepository($this->db))->set('features', ['email_change' => true]);
+    }
+
+    /** Rebuild the kernel on the in-memory mailer, whatever mail driver .env configures. */
+    private function useArrayMailer(): void
+    {
+        $this->config = new Config(array_replace_recursive($this->config->all(), ['mail' => ['driver' => 'array']]));
+        $this->app = new App($this->config, $this->db, $this->rateLimiter);
     }
 
     /** Issue through the real service and inspect the synthetic mail capture. */
@@ -84,6 +93,7 @@ final class AppEmailChangeTest extends TestCase
     public function test_request_keeps_the_old_contact_and_shows_pending_address(): void
     {
         $this->enable();
+        $this->useArrayMailer();
         $user = $this->makeUser(['email' => 'original@example.test', 'password' => 'correct-current-password']);
         $this->actingAs($user);
         $response = $this->post('/settings/account/email', ['new_email' => 'next@example.test', 'current_password' => 'correct-current-password']);
