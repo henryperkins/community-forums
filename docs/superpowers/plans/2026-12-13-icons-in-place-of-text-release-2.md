@@ -16,7 +16,7 @@
 - **One mark per idea**, from the table below. Registry names follow ADR 0060 item 3. A name enters `icons.json` in the task whose template first draws it: `bin/build-icons.php` refuses an unreferenced source file, and `IconsTest` refuses a name nothing draws.
 - A mark beside a label is decorative (`aria-hidden`, the partial's default), comes first in its item and follows `--icon-size` (16 px, or 20 px under Larger icons). A mark that replaces a word, a private or hidden board's access, is named: `role="img"`, and `aria-label` and `title` set to the word from `label_text()`.
 - No content is printed twice for a breakpoint. The read toggle's two marks are one per state, and only one is shown.
-- Targets, widths and heights stay: rail rows 44 px tall and the rail 240 px wide; menu rows 44 px tall and menus `20rem` wide; the profile strip scrolls on a phone as it does today.
+- Targets, widths and heights stay: rail rows 44 px tall and the rail 240 px wide; menu rows 44 px tall and menus `20rem` wide; the profile strip wraps on a phone as it does today. (Corrected 2026-12-13: this line first said the strip scrolls; it wraps on `main` too, see the release 2 evidence.)
 - Icons only through `partials/icon` and the registry. Artwork from `@fluentui/svg-icons` 1.1.341: `https://cdn.jsdelivr.net/npm/@fluentui/svg-icons@1.1.341/icons/<slug>_<size>_<style>.svg`.
 - Styles are edited in `resources/forum/` and built; generated files are never hand-edited. The intended rules are stated below, before any style is edited.
 - Commands in a root container: `vendor/bin/phpunit …` (not `composer test`), `php bin/build-forum-css.php`, `php bin/build-icons.php`, `php bin/build-icon-catalogue.php`, `npm run build`, `npm run check:assets`.
@@ -208,7 +208,7 @@ Release 1 merged as `3d217a2` and the live site has served its asset release `02
 - [ ] **Step 2:** Run it. Expected: fail.
 - [ ] **Step 3:** Change the template; add the profile tabs to the five names' jobs; build the catalogue.
 - [ ] **Step 4: Styles.** `.profile-tab` as stated above. Build the CSS and the assets.
-- [ ] **Step 5:** Run `AppNavMarksTest`, `IconCatalogueTest`, `AppImladrisFidelityTest` and the runtime asset tests; look at a profile at 1440 and 390 px. Expected: pass; the strip scrolls inside itself on the phone.
+- [ ] **Step 5:** Run `AppNavMarksTest`, `IconCatalogueTest`, `AppImladrisFidelityTest` and the runtime asset tests; look at a profile at 1440 and 390 px. Expected: pass; the strip wraps on the phone and nothing scrolls sideways.
 - [ ] **Step 6:** Commit.
 
 ### Task 7: Browser evidence and the specs that pinned the old pills
@@ -227,7 +227,7 @@ Release 1 merged as `3d217a2` and the live site has served its asset release `02
   - *the Inbox view menu*: at 1440 px and in the combined menu at 390 px, with and without JavaScript, every scope choice leads with its mark, the sort choices have none, and the panel stays inside the viewport.
   - *the row menu*: labels start at one offset; after a preview opens an unread topic, the row's menu reads Mark unread with only the Mail Unread mark shown.
   - *the Actions and More menus*: every item leads with its mark.
-  - *profile tabs*: marks at 1440 and 390 px; on the phone the strip scrolls and the page does not.
+  - *profile tabs*: marks at 1440 and 390 px; on the phone the strip wraps and nothing scrolls sideways.
   - *the settings rail*: Boards draws the number symbol, Filled on `/settings/boards`.
   - Screenshots at 390 and 1440 px, light and dark: the rail and drawer, the New menu, the Inbox view menu and row menu, a profile's tabs.
 - [ ] **Step 3:** Prepare the browser database and run the new spec and `forum-refinement`. Fix the product for any real defect; change an old assertion only where this release changed the contract, and name it in the evidence README.
