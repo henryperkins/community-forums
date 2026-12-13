@@ -68,13 +68,13 @@ Every item in the board rail and its phone drawer, the New menu, the Inbox's fou
 | Inbox actions | Mail Read for Mark read (`mark-read`), Mail Unread for Mark unread, Star, Clock for Til tomorrow, Eye for Show in Inbox, Eye Off for Hide from Inbox, Info for Help |
 | Profile tabs | Person for Overview, Comment Multiple for Topics, Comment for Posts, Star for Commends, People for Connections |
 
-A private or hidden board's mark stands for the word it replaces, so it is named (`role="img"`, with `aria-label` and `title` from `label_text()`): `partials/board_mark` draws it for the rail, its personal folders and the compose picker. Both reach 3:1 against the rail and against their own selected row, in light and dark. The compose picker keeps its trailing lock for a board you cannot post to, with the reason as its title.
+A private or hidden board's mark stands for the word it replaces, so it is named (`role="img"`, with `aria-label` and `title` from `label_text()`): `partials/board_mark` draws it for the rail, its personal folders and the compose picker. Both reach 3:1 against the rail and against their own selected row, in light and dark. The compose picker keeps the trailing lock on a board you cannot post to, and the row keeps the reason as its title.
 
 The read toggle in a row's menu carries both states' marks and shows one. When a preview marks the topic read, the script switches the label and the mark together.
 
 Words stay on the sort choices, the view menu's trigger, the selection toolbar's Mark read button, the profile's activity filters, the drawer's heading, the rail's category headings and the presence widget. The top bar's route labels stay as ADR 0071 has them.
 
-Two defects were fixed on the way. A long board name now grows its rail row: the rail is capped at the viewport, and its flex column had shrunk every row to the row's 44 px minimum, so a wrapped name spilled over the rows beside it, on `main` too. And without scripts the Inbox's More menu lists Help once.
+One defect on `main` was fixed on the way. A long board name now grows its rail row: the rail is capped at the viewport, and its flex column had shrunk every row to the row's 44 px minimum, so a wrapped name spilled over the rows beside it.
 
 ### What release 2 amends
 

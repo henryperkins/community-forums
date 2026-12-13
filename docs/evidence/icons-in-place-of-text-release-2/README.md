@@ -116,10 +116,11 @@ and `{390,1440}-inbox-more-menu-no-js.png` without JavaScript; and
   middle at 485.3 px against the first line's bottom at 462.3 px) and passes
   since a row may not shrink (`.board-rail-item { flex-shrink: 0 }`), at 1440 px
   and in the drawer, at both icon sizes.
-- **Without JavaScript the More menu showed Help twice.** The menu's
-  two-column rule set `display: grid` on the hidden Help button too. The rule
-  now skips `[hidden]`; with it taken off, "Help shows once" fails at 1440 and
-  390 px without JavaScript, and passes with it back.
+- **Without JavaScript this branch's More menu showed Help twice** (`main`
+  shows it once). The menu's new two-column rule set `display: grid` on the
+  hidden Help button too. The rule now skips `[hidden]`; with it taken off,
+  "Help shows once" fails at 1440 and 390 px without JavaScript, and passes
+  with it back.
 
 ## Changed assertions
 
@@ -128,6 +129,11 @@ and `{390,1440}-inbox-more-menu-no-js.png` without JavaScript; and
   It now finds the rail's named lock, `getByRole('img', { name: 'Private' })`,
   attached in the same state. `.board-rail-tag` left the spec's sentence-case
   label list, since nothing prints the class.
+- `AppLabelCaseTest` and `AppMemberShellTest` found the rail's Private and
+  Hidden word pills (`<span class="board-rail-tag">…</span>`). They now find
+  the named marks (`role="img"`, `aria-label` and `title` "Private" or
+  "Hidden") on the same rows, and `AppLabelCaseTest` still refuses the
+  lower-case word.
 - `AppImladrisFidelityTest` matched a profile tab's markup literally
   (`href="…">Overview</a>`). It now allows the tab's mark before the label and
   still pins which tab is current.

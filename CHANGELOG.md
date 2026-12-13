@@ -6,7 +6,7 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 
 - Every item in the board rail and its phone drawer, the **New** menu, the Inbox's view, row, **Actions** and **More** menus and the profile tabs now leads with a mark beside its label; the labels stay. A board draws the number symbol, and so does **Boards** in the rail and in Settings, where it used to draw speech bubbles; those now mark **Discussions**. Each Inbox view draws its own mark (For You a mail tray, Snoozed a clock, Unread a closed envelope), and a saved feed draws a filter. The marks follow the **Icon size** setting.
 - A private board in the rail shows a lock and a hidden board an eye with a line through it, in place of the word pill after its name. Each is named Private or Hidden for assistive technology and in its tooltip.
-- A long board name in the rail now makes its row taller instead of running over the rows beside it. Without JavaScript, the Inbox's **More** menu lists **Help** once. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-2-navigation-and-menus) · [Evidence](docs/evidence/icons-in-place-of-text-release-2/README.md)
+- A long board name in the rail now makes its row taller instead of running over the rows beside it. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-2-navigation-and-menus) · [Evidence](docs/evidence/icons-in-place-of-text-release-2/README.md)
 
 ## [Unreleased] - Marks in place of repeated words on topic rows
 

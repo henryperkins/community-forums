@@ -141,6 +141,12 @@ and none elsewhere.
 | Hidden | Eye Off | `hidden` (new name, release 2) |
 | Public | Globe | release 3 |
 
+(Changed 2026-12-13, release 2: the table's row for "Inbox, Messages,
+Connections" with Mail Inbox, Chat and People now names what release 2 marks.
+The Inbox's For You view takes Mail Inbox and the New menu's New message takes
+Chat Add, while the top bar's Inbox and Messages keep their words (ADR 0071).
+Mark read, a saved feed and Hidden gained rows for the marks release 2 adds.)
+
 New names follow ADR 0060 item 3: a job gets its own name even when it shares
 artwork. An icon is added to the set in the release that first draws it.
 
