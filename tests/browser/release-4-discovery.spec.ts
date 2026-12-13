@@ -130,12 +130,21 @@ test('hands the list to columns at 768 px and subject navigation to the rail abo
     await expect(page.locator(shortcuts)).toBeVisible({ visible: width <= 860 });
     await expect(page.locator('.discussion-columns')).toBeVisible({ visible: width >= 768 });
     const row = page.locator('.discussion-row').first();
-    const subjectBox = (await row.locator('.discussion-subject').boundingBox())!;
     const replies = (await row.locator('.discussion-replies').boundingBox())!;
     const activity = (await row.locator('.discussion-activity').boundingBox())!;
-    expect(Math.abs(replies.y - activity.y)).toBeLessThan(2);
-    if (width >= 768) expect(replies.x).toBeGreaterThanOrEqual(subjectBox.x + subjectBox.width - 1);
-    else expect(replies.y).toBeGreaterThanOrEqual(subjectBox.y + subjectBox.height - 1);
+    // Count and time share a line: their middles, since the count carries a
+    // 16px mark and the time does not (ADR 0072).
+    const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+    expect(Math.abs(middle(replies) - middle(activity))).toBeLessThan(2);
+    if (width >= 768) {
+      const subjectBox = (await row.locator('.discussion-subject').boundingBox())!;
+      expect(replies.x).toBeGreaterThanOrEqual(subjectBox.x + subjectBox.width - 1);
+    } else {
+      // On a phone the subject's lines are the row's own and the count closes
+      // the row, below the headline.
+      const headline = (await row.locator('.discussion-headline').boundingBox())!;
+      expect(replies.y).toBeGreaterThanOrEqual(headline.y + headline.height - 1);
+    }
     if (width > 860) await expect(page.locator('[data-primary-tags] a').first()).toBeInViewport();
     if (width === 1440) await capture(page, 'discussions-desktop');
   }

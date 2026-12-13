@@ -178,7 +178,13 @@ test('long scope and order labels preserve one row, counts and readable content 
         const row = topicRow(page);
         await expect(row).toBeVisible();
         const rowBox = (await row.boundingBox())!;
-        const contentBox = (await row.locator('.thread-row-main').boundingBox())!;
+        // On a phone the copy's wrapper renders no box of its own (display:
+        // contents, ADR 0072): its lines are cells of the row grid and the title
+        // line spans the copy column, so that is the width the copy keeps.
+        const main = row.locator('.thread-row-main');
+        const copy = await main.evaluate((element) => getComputedStyle(element).display) === 'contents'
+          ? row.locator('.thread-title-line') : main;
+        const contentBox = (await copy.boundingBox())!;
         if (width < 400) expect(contentBox.width, 'Topic copy must retain useful width beside its controls').toBeGreaterThan(rowBox.width * 0.6);
         await targetAtLeast44(row.locator('[data-inbox-row-menu] > summary'));
         await targetAtLeast44(row.locator('.star-toggle'));

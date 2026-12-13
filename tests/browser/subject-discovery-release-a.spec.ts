@@ -340,9 +340,8 @@ for (const width of [320, 390, 800, 1280]) {
       const placement = await row(data.topics.new).evaluate((li) => {
         const cell = li.querySelector('.discussion-replies')!;
         const jump = cell.querySelector('.discussion-unread-jump')!.getBoundingClientRect();
-        const range = document.createRange();
-        range.selectNodeContents(cell.firstChild!);
-        const count = range.getBoundingClientRect();
+        // The count is the replies mark and the number (ADR 0072); measure it, not the cell's first node.
+        const count = cell.querySelector('.row-count')!.getBoundingClientRect();
         const box = cell.getBoundingClientRect();
         const rowBox = li.getBoundingClientRect();
         return { jump: { left: jump.left, right: jump.right, top: jump.top, bottom: jump.bottom }, countBottom: count.bottom,

@@ -92,8 +92,12 @@ test('For You distinguishes direct attention from named follow reasons in senten
   };
   const direct = page.locator('[data-inbox-row] .thread-row-chips .chip-reason.is-direct').first();
   const passive = page.locator('[data-inbox-row] .thread-row-chips .chip-reason:not(.is-direct)').first();
-  await expect(direct).toHaveText(/^(Assigned to you|Mentioned you|Replies to your topic)$/);
-  await expect(passive).toHaveText(/^(Watched topic|Watched board|Starred by you|Followed board|Because you follow .+)$/);
+  // Each reason leads with its own mark (ADR 0072); the words stay, so the
+  // text is matched after the mark's whitespace. A starred topic has no
+  // reason pill: the filled star at the row's end says it.
+  await expect(direct).toHaveText(/^\s*(Assigned to you|Mentioned you|Replies to your topic)$/);
+  await expect(passive).toHaveText(/^\s*(Watched topic|Watched board|Followed board|Because you follow .+)$/);
+  await expect(page.locator('[data-inbox-row] .chip-reason', { hasText: 'Starred by you' })).toHaveCount(0);
 
   const followedTopic = page.locator('[data-inbox-row]').filter({ hasText: 'Council conduct — read before posting' });
   await expect(followedTopic.locator('.chip-reason')).toHaveText('Because you follow conduct');
@@ -106,11 +110,19 @@ test('For You distinguishes direct attention from named follow reasons in senten
   expect(prominent.background).not.toBe(quiet.background);
   expect(contrast(prominent.color, prominent.background)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(quiet.color, quiet.background)).toBeGreaterThanOrEqual(4.5);
-  await expect(page.locator('[data-inbox-row] .thread-row-chips .chip-reason svg')).toHaveCount(0);
+  const reasons = page.locator('[data-inbox-row] .thread-row-chips .chip-reason');
+  await expect(page.locator('[data-inbox-row] .thread-row-chips .chip-reason > svg.icon')).toHaveCount(await reasons.count());
 
-  const status = page.locator('[data-inbox-row] .thread-row-chips .chip-pinned, [data-inbox-row] .thread-row-chips .chip-decision_made').first();
+  // Pinned is a named mark after the title, not a pill; status keeps its word
+  // and leads with its mark.
+  await expect(page.locator('[data-inbox-row] .thread-row-chips .chip-pinned')).toHaveCount(0);
+  const pinned = page.locator('[data-inbox-row] .thread-title-line .thread-mark.is-pinned').first();
+  await expect(pinned).toHaveAttribute('role', 'img');
+  await expect(pinned).toHaveAccessibleName('Pinned');
+  const status = page.locator('[data-inbox-row] .thread-row-chips .chip-decision_made').first();
   await expect(status).toHaveCSS('text-transform', 'none');
-  await expect(status).toHaveText(/^(Pinned|Decision)$/);
+  await expect(status).toHaveText(/^\s*Decision$/);
+  await expect(status.locator('svg.icon-decision')).toHaveCount(1);
 
   await page.screenshot({ path: shot('01-queue-desktop-light.png') });
 });

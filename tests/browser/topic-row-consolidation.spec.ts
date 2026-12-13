@@ -208,7 +208,9 @@ test('a long board title wraps in compact density instead of collapsing into sin
       metaBelowTitle: meta.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1,
     };
   });
-  expect(measured.mainDisplay).toBe('block');
+  // On a phone the copy column is display: contents and its title, tags and
+  // byline take the row's own lines (ADR 0072); above 680 px it stacks.
+  expect(measured.mainDisplay).toBe(info.project.name === 'mobile' ? 'contents' : 'block');
   expect(measured.whiteSpace).toBe('normal');
   expect(measured.textOverflow).toBe('clip');
   expect(measured.overflowing).toBe(false);
@@ -228,8 +230,10 @@ test('tag discussion rows retain last activity and workflow status', async ({ pa
   const row = list.locator('.discussion-row').filter({ hasText: title });
   await expect(row.locator('.discussion-title')).toHaveText(title);
   await expect(row.locator('.discussion-board')).toHaveAttribute('href', '/c/announcements');
-  await expect(row.locator('.chip-locked')).toHaveText('Locked');
-  await expect(row.locator('.chip-pinned')).toHaveText('Pinned');
+  // Pinned and Locked are named marks after the title, not pills (ADR 0072).
+  await expect(row.locator('.chip-locked, .chip-pinned')).toHaveCount(0);
+  await expect(row.locator('.discussion-headline').getByRole('img', { name: 'Locked', exact: true })).toHaveCount(1);
+  await expect(row.locator('.discussion-headline').getByRole('img', { name: 'Pinned', exact: true })).toHaveCount(1);
   const time = row.locator('.discussion-activity time');
   await expect(time).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|\+00:00)$/);
   await expect(time).toHaveAttribute('title', / UTC$/);

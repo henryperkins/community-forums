@@ -1,0 +1,421 @@
+import { test, expect, Page, Locator } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/**
+ * Marks in place of repeated words on topic rows (ADR 0072), release 1.
+ *
+ * Every topic row says replies, time, author, pinned, locked, status and the
+ * Inbox reason with a mark where it used words, and on a phone each row ends
+ * with one closing line: the author on the left, the count and the time on
+ * the right. This spec measures that line, the cases most likely to break it
+ * (a long name and a five-digit count on a 320 px phone), the 44 px targets
+ * beside it, the marks' own sizes under the Larger icon setting, the Inbox
+ * row menu without JavaScript, and the marks' contrast in both registers.
+ * Runs against the design's own dataset (tests/browser/forum-inbox-fixture.php).
+ *
+ *   DB_DATABASE=retroboards_e2e bash tests/browser/prepare.sh
+ *   npx playwright test row-marks.spec.ts
+ */
+
+const repoRoot = path.resolve(__dirname, '..', '..');
+const OUT = process.env.RB_EVIDENCE_DIR
+  ? path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR)
+  : path.resolve(repoRoot, 'docs/evidence/icons-in-place-of-text-release-1');
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** The three topic lists, and where each row keeps its author, count and time. */
+const SURFACES = [
+  { name: 'discussions', url: '/discussions', list: 'ul.discussion-list', row: '.discussion-row',
+    author: '.discussion-author', count: '.discussion-replies .row-count', time: '.discussion-activity .row-time' },
+  { name: 'board', url: '/c/audit-trails', list: '.board-topics-list', row: '.thread-row-board',
+    author: '.thread-meta-author', count: '.thread-row-activity .row-count', time: '.thread-row-activity .row-time' },
+  { name: 'inbox', url: '/inbox', list: '[data-inbox-thread-list]', row: '[data-inbox-row]',
+    author: '.thread-meta-author', count: '.thread-meta .row-count', time: '.thread-meta .row-time' },
+] as const;
+
+// One member's appearance is changed and restored, so the tests run in order.
+test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(() => {
+  if (process.env.RB_SKIP_FIXTURE === '1') return;
+  execFileSync('php', ['tests/browser/forum-inbox-fixture.php'], {
+    cwd: repoRoot,
+    env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' },
+    stdio: 'inherit',
+  });
+});
+
+test.afterAll(async ({ browser }) => {
+  // Leave the fixture member on standard icons for every other spec.
+  const page = await browser.newPage();
+  await signIn(page);
+  await setAppearance(page, 'icon_size', 'standard');
+  await page.close();
+});
+
+function shot(name: string) {
+  fs.mkdirSync(OUT, { recursive: true });
+  return path.join(OUT, `${name}.png`);
+}
+
+async function signIn(page: Page) {
+  await page.goto('/login');
+  await page.fill('input[name="email"]', 'erestor@retro.test');
+  await page.fill('input[name="password"]', 'password123');
+  await page.click('form.auth-form button[type="submit"]');
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+}
+
+async function setAppearance(page: Page, field: 'theme' | 'density' | 'icon_size', value: string) {
+  await page.goto('/settings/appearance');
+  await page.locator(`input[name="${field}"][value="${value}"]`).check({ force: true });
+  await page.getByRole('button', { name: 'Save appearance' }).click();
+  await page.waitForURL((u) => u.pathname === '/settings/appearance');
+}
+
+/** The register every measurement assumes: comfortable density, the OS theme, standard icons. */
+async function ready(page: Page) {
+  await signIn(page);
+  await setAppearance(page, 'density', 'comfortable');
+  await setAppearance(page, 'theme', 'system');
+  await setAppearance(page, 'icon_size', 'standard');
+}
+
+async function box(locator: Locator): Promise<Box> {
+  const b = await locator.boundingBox();
+  expect(b, 'the element is laid out').not.toBeNull();
+  return b!;
+}
+
+const middle = (b: Box) => b.y + b.height / 2;
+
+async function noSidewaysScroll(page: Page, label: string) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, `${label} scrolls sideways`).toBeLessThanOrEqual(0);
+}
+
+/** WCAG contrast of an element's ink against the first opaque background behind it. */
+async function inkContrast(locator: Locator): Promise<number> {
+  return locator.evaluate((el) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const rgba = (css: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = '#000';
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+    };
+    let background = [255, 255, 255, 255];
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      const value = rgba(getComputedStyle(node).backgroundColor);
+      if (value[3] === 255) { background = value; break; }
+    }
+    const ink = rgba(getComputedStyle(el).color);
+    const lum = ([r, g, b]: number[]) => {
+      const f = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const [a, b] = [lum(ink), lum(background)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+}
+
+test('each phone row ends with one closing line: author left, count and time right', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The closing line is the phone layout.');
+  await ready(page);
+  for (const surface of SURFACES) {
+    await page.goto(surface.url);
+    const row = page.locator(surface.row).first();
+    const author = await box(row.locator(surface.author));
+    const count = await box(row.locator(surface.count));
+    const time = await box(row.locator(surface.time));
+    for (const [label, b] of [['count', count], ['time', time]] as const) {
+      expect(Math.abs(middle(b) - middle(author)), `${surface.name}: the ${label} shares the author's line`).toBeLessThanOrEqual(6);
+    }
+    expect(count.x, `${surface.name}: the count is right of the author`).toBeGreaterThanOrEqual(author.x + author.width - 0.5);
+    expect(time.x, `${surface.name}: the time follows the count`).toBeGreaterThanOrEqual(count.x + count.width - 0.5);
+    // The words left sight but not the page: the count and the time read in full.
+    await expect(row.locator(surface.count)).toHaveText(/^\s*\d+ repl(y|ies)\s*$/);
+    await expect(row.locator(surface.time).locator('.sr-only')).toHaveText(/ago|just now|yesterday/);
+    await noSidewaysScroll(page, surface.name);
+  }
+});
+
+test('a board byline takes the width the count and time leave, whatever the status pill above it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The closing line is the phone layout.');
+  await ready(page);
+  await page.goto('/c/audit-trails');
+  // A row with a status pill, an assignment and a snooze, and a row with an assignment alone.
+  const rows = page.locator('.thread-row-board').filter({ has: page.locator('.thread-meta-aside') });
+  expect(await rows.count(), 'the dataset has board rows with asides').toBeGreaterThanOrEqual(2);
+  expect(await rows.filter({ has: page.locator('.thread-row-status .chip') }).count(), 'one of them has a status pill').toBeGreaterThanOrEqual(1);
+  for (let i = 0; i < await rows.count(); i += 1) {
+    const row = rows.nth(i);
+    const author = await box(row.locator('.thread-meta-author'));
+    const aside = await box(row.locator('.thread-meta-aside').first());
+    const activity = await box(row.locator('.thread-row-activity'));
+    // "Lindir  assigned to @erestor" fits beside the count at 390 px; the pill's
+    // width on the line above must not narrow the byline into a column.
+    expect(Math.abs(middle(aside) - middle(author)), `row ${i}: the first aside shares the author's line`).toBeLessThanOrEqual(2);
+    expect(aside.x + aside.width, `row ${i}: the byline stops before the count`).toBeLessThanOrEqual(activity.x + 0.5);
+  }
+});
+
+test('the count sits on the baseline of the time beside it, with or without an Unread link', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The closing line is the phone layout.');
+  await ready(page);
+  /** The bottom of a text run's glyph box: at one font size, equal bottoms are one baseline. */
+  const textBottom = async (locator: Locator) => {
+    const fontSize = await locator.evaluate((el) => getComputedStyle(el).fontSize);
+    const bottom = await locator.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().bottom;
+    });
+    return { fontSize, bottom };
+  };
+  const cases = [
+    // A read row on a tag page, and an unread row whose count has the Unread link beside it.
+    { label: 'discussions', url: '/tags/conduct', surface: SURFACES[0], has: false },
+    { label: 'discussions beside an Unread link', url: '/discussions', surface: SURFACES[0], has: true },
+    { label: 'board', url: SURFACES[1].url, surface: SURFACES[1], has: false },
+    { label: 'inbox', url: SURFACES[2].url, surface: SURFACES[2], has: false },
+  ];
+  for (const c of cases) {
+    await page.goto(c.url);
+    const jump = page.locator('.discussion-unread-jump');
+    const row = page.locator(c.surface.row).filter(c.has ? { has: jump } : { hasNot: jump }).first();
+    const number = await textBottom(row.locator(`${c.surface.count} .row-count-n`));
+    const time = await textBottom(row.locator(`${c.surface.time} > [aria-hidden="true"]`));
+    expect(number.fontSize, `${c.label}: the count and the time are one size`).toBe(time.fontSize);
+    expect(Math.abs(number.bottom - time.bottom), `${c.label}: the count's number and the time share a baseline`).toBeLessThanOrEqual(1);
+  }
+});
+
+test('Pinned and Locked follow the last word of the title, never a line of their own', async ({ page }, info) => {
+  await ready(page);
+  // Each list where the fixture shows a pinned topic; the Inbox lists the
+  // pinned and locked conduct topic beside the reading pane on a wide screen.
+  for (const surface of [{ ...SURFACES[0], url: '/tags/conduct' }, { ...SURFACES[1], url: '/c/announcements' }, SURFACES[2]]) {
+    await page.goto(surface.url);
+    const rows = page.locator(surface.row).filter({ has: page.locator('.thread-mark.is-pinned') });
+    expect(await rows.count(), `${surface.name}: a pinned row is listed`).toBeGreaterThan(0);
+    for (let i = 0; i < await rows.count(); i++) {
+      const row = rows.nth(i);
+      const lastLine = await row.locator('.discussion-title, .thread-title').first().evaluate((el) => {
+        const lines = Array.from(el.getClientRects());
+        const r = lines[lines.length - 1];
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      });
+      const marks = await box(row.locator('.thread-marks'));
+      expect(Math.abs(middle(marks) - middle(lastLine)), `${surface.name} row ${i}: the marks sit on the title's last line`).toBeLessThanOrEqual(4);
+      expect(marks.x, `${surface.name} row ${i}: the marks follow the last word`).toBeGreaterThanOrEqual(lastLine.x + lastLine.width - 0.5);
+    }
+  }
+});
+
+test('a long name and a five-digit count fit a 320 px phone, a 768 px tablet and the wide columns', async ({ page }, info) => {
+  await ready(page);
+  const longName = 'Glorfindel of the Golden Flower, Lord of the House of Gondolin';
+  expect(longName.length).toBeGreaterThanOrEqual(60);
+  const stress = (surface: (typeof SURFACES)[number]) => page.locator(surface.row).first().evaluate((row, s) => {
+    const author = row.querySelector(s.author)!;
+    author.lastChild!.textContent = s.longName;
+    row.querySelector(`${s.count} .row-count-n`)!.textContent = '12345';
+  }, { author: surface.author, count: surface.count, longName });
+
+  if (info.project.name === 'mobile') {
+    await page.setViewportSize({ width: 320, height: 800 });
+    for (const surface of SURFACES) {
+      await page.goto(surface.url);
+      await stress(surface);
+      const row = page.locator(surface.row).first();
+      const list = await box(page.locator(surface.list));
+      const rowBox = await box(row);
+      const count = await box(row.locator(surface.count));
+      const time = await box(row.locator(surface.time));
+      expect(count.x + count.width, `${surface.name}: the count stays on screen`).toBeLessThanOrEqual(320);
+      expect(time.x + time.width, `${surface.name}: the time stays on screen`).toBeLessThanOrEqual(320);
+      expect(rowBox.x + rowBox.width, `${surface.name}: the row is no wider than its list`).toBeLessThanOrEqual(list.x + list.width + 0.5);
+      // The name gives way: truncated on its own line, never pushing the count off.
+      const author = row.locator(surface.author);
+      expect(await author.evaluate((el) => el.scrollWidth > el.clientWidth), `${surface.name}: the long name is truncated`).toBe(true);
+      await noSidewaysScroll(page, surface.name);
+      // The stressed row alone; the pointer is parked so the row is not drawn hovered.
+      await page.mouse.move(0, 0);
+      await row.screenshot({ path: shot(`320-${surface.name}-long-name`) });
+    }
+    return;
+  }
+
+  // A tablet: Discussions and the board take their wide columns, and the Inbox its wide row.
+  await page.setViewportSize({ width: 768, height: 900 });
+  for (const surface of SURFACES) {
+    await page.goto(surface.url);
+    await stress(surface);
+    const row = page.locator(surface.row).first();
+    const rowBox = await box(row);
+    for (const part of [surface.count, surface.time]) {
+      const b = await box(row.locator(part));
+      expect(b.x + b.width, `768 ${surface.name}: ${part} stays inside its row`).toBeLessThanOrEqual(rowBox.x + rowBox.width + 0.5);
+    }
+    await noSidewaysScroll(page, `768 ${surface.name}`);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Discussions: the Replies column holds the bare number on one line.
+  await page.goto('/discussions');
+  await stress(SURFACES[0]);
+  const cell = page.locator('.discussion-row').first().locator('.discussion-replies');
+  // The column heading names the number, so the mark is a phone's (ADR 0072).
+  await expect(cell.locator('.row-count > .icon')).toBeHidden();
+  const number = await box(cell.locator('.row-count-n'));
+  const cellBox = await box(cell);
+  const lineHeight = await cell.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.5);
+  expect(number.height, 'the count does not wrap').toBeLessThanOrEqual(lineHeight + 1);
+  expect(number.x + number.width).toBeLessThanOrEqual(cellBox.x + cellBox.width + 0.5);
+  expect(number.x).toBeGreaterThanOrEqual(cellBox.x - 0.5);
+  // Board: the count and the time share the activity column's one line.
+  await page.goto('/c/audit-trails');
+  await stress(SURFACES[1]);
+  const activity = page.locator('.thread-row-board').first().locator('.thread-row-activity');
+  expect(await activity.evaluate((el) => el.scrollWidth - el.clientWidth), 'the activity column holds its line').toBeLessThanOrEqual(0);
+  expect(Math.abs(middle(await box(activity.locator('.row-count'))) - middle(await box(activity.locator('.row-time'))))).toBeLessThanOrEqual(2);
+  await noSidewaysScroll(page, 'board');
+});
+
+test('targets beside the closing line keep 44 px and do not overlap', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The phone floor.');
+  await ready(page);
+  const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const atLeast44 = async (locator: Locator, label: string) => {
+    const b = await box(locator);
+    expect(b.width, `${label} width`).toBeGreaterThanOrEqual(44);
+    expect(b.height, `${label} height`).toBeGreaterThanOrEqual(44);
+    return b;
+  };
+
+  await page.goto('/discussions');
+  const unreadRow = page.locator('.discussion-row').filter({ has: page.locator('.discussion-unread-jump') }).first();
+  const jump = await atLeast44(unreadRow.locator('.discussion-unread-jump'), 'Unread link');
+  const board = await atLeast44(unreadRow.locator('.discussion-board'), 'board link');
+  expect(overlaps(jump, board)).toBe(false);
+  // The first page of Discussions holds the seed's untagged topics; a tag page's rows all carry a tag.
+  await page.goto('/tags/conduct');
+  const taggedRow = page.locator('.discussion-row').filter({ has: page.locator('.discussion-tag') }).first();
+  const tagged = [await atLeast44(taggedRow.locator('.discussion-board'), 'board link'), await atLeast44(taggedRow.locator('.discussion-tag').first(), 'tag')];
+  expect(overlaps(tagged[0], tagged[1])).toBe(false);
+
+  await page.goto('/inbox');
+  const row = page.locator('[data-inbox-row]').first();
+  const star = await atLeast44(row.locator('.star-toggle'), 'star');
+  const menu = await atLeast44(row.locator('.thread-row-menu > summary'), 'row menu');
+  expect(overlaps(star, menu)).toBe(false);
+  // The star and the menu stand beside the details, not on a line of their own.
+  const meta = await box(row.locator('.thread-meta'));
+  expect(star.y, 'the star sits beside the meta line').toBeLessThan(meta.y + meta.height);
+});
+
+test('row marks keep their own size; the bell follows the icon setting', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Measured once; the phone draws the same marks.');
+  await ready(page);
+  const measure = async () => {
+    await page.goto('/inbox');
+    const width = (locator: Locator) => locator.evaluate((svg) => svg.getBoundingClientRect().width);
+    const pill = page.locator('[data-inbox-row] .thread-row-chips .chip .icon').first();
+    return {
+      count: await width(page.locator('[data-inbox-row] .row-count .icon').first()),
+      mark: await width(page.locator('[data-inbox-row] .thread-mark .icon').first()),
+      pill: await width(pill),
+      pillFont: await pill.evaluate((svg) => parseFloat(getComputedStyle(svg.closest('.chip')!).fontSize)),
+      bell: await width(page.locator('.forum-bar [data-bell] .icon')),
+    };
+  };
+  const standard = await measure();
+  await setAppearance(page, 'icon_size', 'large');
+  await expect(page.locator('html')).toHaveAttribute('data-icon-size', 'large');
+  const large = await measure();
+  for (const sizes of [standard, large]) {
+    expect(sizes.count).toBe(16);
+    expect(sizes.mark).toBe(16);
+    expect(sizes.pill).toBe(sizes.pillFont);
+  }
+  expect(large.bell).toBeGreaterThan(standard.bell);
+  await setAppearance(page, 'icon_size', 'standard');
+});
+
+test('an Inbox row menu opened without JavaScript takes its own line inside the phone', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The phone grid.');
+  const context = await browser.newContext({
+    baseURL: info.project.use.baseURL, javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const page = await context.newPage();
+  try {
+    await signIn(page);
+    await page.goto('/inbox');
+    const row = page.locator('[data-inbox-row]').first();
+    await row.locator('.thread-row-menu > summary').click();
+    const panel = await box(row.locator('.thread-row-menu[open] .thread-row-menu-panel'));
+    const meta = await box(row.locator('.thread-meta'));
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(390);
+    expect(panel.y, 'the panel opens below the details').toBeGreaterThanOrEqual(meta.y + meta.height - 0.5);
+    await noSidewaysScroll(page, 'inbox without JavaScript');
+    await row.screenshot({ path: shot('390-inbox-menu-no-js') });
+  } finally {
+    await context.close();
+  }
+});
+
+test('the pinned mark and the count mark reach 3:1 in both registers', async ({ page }, info) => {
+  // Colour does not change with the viewport; the phone is where every list draws both marks.
+  test.skip(info.project.name !== 'mobile', 'Measured once, where every list draws its marks.');
+  await ready(page);
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    // Each list where the fixture shows a pinned topic: the conduct tag and the
+    // Announcements board hold the pinned conduct topic, and the Inbox follows it.
+    for (const surface of [{ ...SURFACES[0], url: '/tags/conduct' }, { ...SURFACES[1], url: '/c/announcements' }, SURFACES[2]]) {
+      await page.goto(surface.url);
+      const pinned = page.locator(`${surface.row} .thread-mark.is-pinned`).first();
+      await expect(pinned).toHaveAccessibleName('Pinned');
+      await expect(pinned).toBeVisible();
+      expect(await inkContrast(pinned), `${scheme} ${surface.name}: pinned mark`).toBeGreaterThanOrEqual(3);
+      const countMark = page.locator(`${surface.row} ${surface.count} > .icon`).first();
+      await expect(countMark).toBeVisible();
+      expect(await inkContrast(countMark), `${scheme} ${surface.name}: count mark`).toBeGreaterThanOrEqual(3);
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+});
+
+test('evidence: each list in both registers', async ({ page }, info) => {
+  await ready(page);
+  const width = info.project.name === 'mobile' ? 390 : 1440;
+  if (info.project.name !== 'mobile') await page.setViewportSize({ width, height: 900 });
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const surface of SURFACES) {
+      // The seed's untagged topics fill the first page of Discussions; the design's
+      // dataset starts on the second, so the picture opens at its first marked row.
+      if (surface.name === 'discussions') {
+        await page.goto('/discussions?page=2');
+        const marked = page.locator(surface.row).filter({ has: page.locator('.thread-mark') }).first();
+        await marked.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      } else {
+        await page.goto(surface.url);
+      }
+      await expect(page.locator(surface.row).first()).toBeVisible();
+      // The pointer is left where the last click put it; park it so no row is drawn hovered.
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: shot(`${width}-${surface.name}-${scheme}`) });
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+});

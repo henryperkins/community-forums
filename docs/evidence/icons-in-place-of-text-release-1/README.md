@@ -1,0 +1,209 @@
+# Icons in place of repeated words, release 1 (topic rows): evidence
+
+**Date:** 2026-12-13 (UTC) · **Base:** `main` @ `683d3ed` · **Decision:**
+[ADR 0072](../../adr/0072-icons-in-place-of-repeated-words.md) · **Design:**
+[Icons in place of repeated words](../../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md)
+· **Plan:** [Release 1](../../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md)
+
+Local evidence only: PHP 8.3.6, Node 22.23.5, MariaDB 10.11.14, Playwright
+1.61.1 and Chrome for Testing 158.0.8127.88 at 1280 × 800 (desktop) and
+390 × 844 (mobile), with cases at 320, 360, 768 and 1440 px wide. WebKit,
+Firefox, physical devices and manual assistive-technology testing are not
+covered. Production deployment and verification are separate outcomes.
+
+## Results
+
+Every browser run followed `tests/browser/prepare.sh`; the row specs also
+seed the design's dataset (`tests/browser/forum-inbox-fixture.php`). Each
+failure below was compared with `main` @ `683d3ed`, served from a worktree
+against the same database, and is listed under Limits.
+
+| Check | Result |
+|---|---|
+| `row-marks.spec.ts` (new) | 13 passed. 7 skipped by design: the phone layout runs in the mobile project only, the mark sizes in the desktop project only |
+| `release-4-discovery`, `subject-discovery-release-a`, `topic-row-consolidation`, `forum-inbox-remediation`, `inbox-reading-hardening`, `fluent-icons`, `forum-refinement`, `conversation-mentions`, `board-index-hardening`, `board-index-remediation` | 166 passed, 26 failed, 11 skipped. 47 did not run, because a file's serial cases stop at its first failure. 25 of the 26 fail on `main`; the other is order-dependent (see Limits). Run again without the cases that fail on `main`: 146 passed, 10 skipped, none failed |
+| `inbox-controls-polish`, `inbox-accessibility-hardening` (private database, as they require) | 21 passed, 13 failed. The same 13 fail on `main` |
+| `mobile-board-topic`, `forum-header`, `tag-discovery`, `tag-first`, `tag-taxonomy`, `topic-row-consolidation`, `imladris-forum-surfaces` | 99 passed, 29 failed, 4 skipped. The same 29 fail on `main`, by name and assertion |
+| PHPUnit: the row partials, the Inbox, Discussions, board and runtime-asset tests | 96 tests passed |
+
+## What the spec measures
+
+`row-marks.spec.ts` drives Discussions (and a tag page), a board page and the
+Inbox as one member, in comfortable density, the OS theme and standard icons.
+
+- **The closing line.** At 390 px the first row's author, count and time share
+  one line (middles within 6 px), the count is right of the author and the time
+  right of the count, the count still reads "N replies" and the time "… ago" to
+  a screen reader, and nothing scrolls sideways.
+- **A board byline beside a status pill.** At 390 px the author and the
+  assignment note share a line, and the byline stops before the count, on a
+  row with a status pill, an assignment and a snooze.
+- **The count's baseline.** The count's digits sit on the time's baseline
+  (glyph bottoms within 1 px, same type size) on a tag page, beside a
+  Discussions Unread link, on a board and in the Inbox.
+- **Pinned and Locked.** On a tag page, a board and the Inbox, in both
+  projects, each pinned row's marks sit on its title's last line (middles
+  within 4 px) and after its last word.
+- **A long name and a large count.** The first row gets a 62-character author
+  and a count of 12345. At 320 px the name truncates, the count and the time
+  stay on screen, the row is no wider than its list and nothing scrolls
+  sideways. At 768 px the count and the time stay inside the row. At 1440 px
+  the Discussions Replies column holds the bare number on one line (its mark is
+  not drawn there) and the board's activity column holds count and time on one
+  line.
+- **Targets.** At 390 px the Discussions Unread link, board link and tag, and
+  the Inbox star and row menu, are at least 44 × 44 px and do not overlap; the
+  Inbox star stands beside the details.
+- **Mark sizes.** With icon size Larger and Standard, a row's count mark is
+  16 px and a pill's mark equals the pill's font size; the bell grows.
+- **The Inbox row menu without JavaScript.** At 390 px the opened menu's panel
+  is inside the viewport and below the row's details.
+- **Contrast.** The pinned mark and the count mark reach 3:1 against their row
+  in light and dark, on a tag page, a board and the Inbox.
+
+## Rows: height and words
+
+Mean row height and the words a sighted reader sees (text laid out larger than
+a pixel, outside clipped and hidden elements), over the first ten rows of each
+list (the board has five), signed in as the dataset's member. `main` and this
+branch were measured on the same freshly prepared database.
+
+| List | Rows | `main` px | Branch px | Change | `main` words | Branch words | Change |
+|---|---|---|---|---|---|---|---|
+| 390 Discussions, page 1 (the seed's topics) | 10 | 156.5 | 156.5 | 0% | 173 | 143 | −17.3% |
+| 390 Discussions, the design's dataset (page 2) | 10 | 162.1 | 162.1 | 0% | 163 | 128 | −21.5% |
+| 390 board (`/c/audit-trails`) | 5 | 126.9 | 124.7 | −1.7% | 86 | 70 | −18.6% |
+| 390 Inbox | 10 | 174.3 | 131.2 | −24.7% | 331 | 288 | −13.0% |
+| 1440 Discussions, page 1 | 10 | 71.4 | 71.4 | 0% | 163 | 143 | −12.3% |
+| 1440 Discussions, the design's dataset | 10 | 71.0 | 71.0 | 0% | 153 | 128 | −16.3% |
+| 1440 board | 5 | 68.5 | 68.6 | +0.1% | 86 | 70 | −18.6% |
+| 1440 Inbox | 10 | 151.6 | 136.3 | −10.1% | 331 | 288 | −13.0% |
+
+Words fall on every list. Height falls in the Inbox, where the star and the
+menu no longer take a line of their own and the author, count and time share
+the details line. Discussions rows keep their height: on `main` a phone row
+already had three lines (headline, then board and author, then count and
+time), and it still has three (headline, board, then the closing line); on a
+wide screen the row is two lines either way. Board rows depend on their status:
+a row with no status loses a line (123 to 101 px on `/c/audit-trails`), while a
+row with a status and no tags keeps a line for the pill alone, at the right
+under the title (129 to 132 px). On `/c/general` at 360 × 800, where the
+`mobile-board-topic` spec measures it, the second row now ends at 791 px
+instead of 830 px. The proposal's mock-ups (157 to 143 px on Discussions,
+157 to 136 px on a board) assumed the pill after the title and denser demo
+data.
+
+## Found in the browser
+
+1. **The Discussions count sat high on a phone.** Centred on its mark, the
+   count's number sat 2.1 px above the time on read rows and 4.2 px beside the
+   Unread link. `.row-count` now aligns on the baseline and centres only its
+   mark.
+2. **Inbox pins fell onto a line of their own.** As separate flex items, the
+   pin and the lock dropped under a wrapped title at 520 px and below, and
+   beside an open reading pane. The title and its marks are now one inline
+   item (`.thread-title-text`), so the marks follow the title's last word, as
+   on Discussions and board rows.
+3. **The narrowest Inbox rows.** Below 375 px, two 44 px targets beside the
+   details left the board and the author a few letters, so the star and the
+   menu take a line of their own under the closing line, at the right.
+4. **A wide pill squeezed the board byline.** With one content-sized grid
+   track, a status pill's width on the middle line also narrowed the byline on
+   the closing line, so "Lindir", "assigned to @erestor" and the snooze date
+   stacked into three lines (174 px against `main`'s 150). Board rows now have
+   two content-sized tracks, so each line splits at its own point; the row is
+   153 px.
+5. **While building.** A board title is set as inline text so its marks follow
+   the last word; below 375 px a board row's status pill takes its own line,
+   because a 320 px tags line beside "Needs answer" broke a tag name mid-word;
+   and the Inbox count and time are kept together, since they broke apart at
+   390 px.
+
+## Specs that pinned the old words
+
+Each was changed to the contract the design sets, not skipped. Each changed
+case passes.
+
+- `fluent-icons.spec.ts`: a pill's mark equals the pill's font size at both
+  icon sizes, instead of a fixed 9 px.
+- `forum-inbox-remediation.spec.ts`: each reason pill leads with its mark (the
+  words are matched after it); no row carries "Starred by you"; Pinned is a
+  named mark after the title, not a pill; the Decision pill keeps its word and
+  draws the Gavel.
+- `release-4-discovery.spec.ts`: the count and the time share a line measured
+  by their middles (the count carries a 16 px mark), and below 768 px the count
+  closes the row under the headline instead of under the whole subject.
+- `subject-discovery-release-a.spec.ts`: the count is measured from
+  `.row-count`, since the cell's first node is now the mark.
+- `topic-row-consolidation.spec.ts`: on a phone a board row's copy column is
+  `display: contents`; Pinned and Locked are named marks in the headline, not
+  pills.
+- `inbox-controls-polish.spec.ts`: where a phone row's copy column is
+  `display: contents` and has no box, "topic copy keeps useful width" measures
+  the title line, as the same spec already does elsewhere.
+
+## Screenshots
+
+- `{390,1440}-{discussions,board,inbox}-{light,dark}.png`: each list in both
+  registers. Discussions opens at the design dataset's first marked row, on
+  page 2.
+- `320-{discussions,board,inbox}-long-name.png`: the first row with the
+  62-character name and the 12345 count at 320 px.
+- `390-inbox-menu-no-js.png`: an Inbox row menu opened without JavaScript.
+
+## Limits
+
+- **Failures shared with `main`.** Each fails on `main` @ `683d3ed` in the same
+  environment, on the same assertion. None was investigated further.
+  - `fluent-icons.spec.ts`, "icons stay filled inside containers that once
+    stroked an svg", both projects: it expects two icons in `.accepted-flag`
+    and finds one.
+  - `forum-inbox-remediation.spec.ts`, both projects: "the board reference is
+    Bruinen…" (a CSS value), "the quiet state is centred, gold, and 30px" and
+    "compact density applies the register the design states".
+  - `forum-refinement.spec.ts`, "a short viewport keeps the reply dock in the
+    topic flow", desktop: its script reads the style of an element that is not
+    there.
+  - `inbox-reading-hardening.spec.ts`, "the pane's reply box rests on one
+    line…", both projects.
+  - `subject-discovery-release-a.spec.ts`: the 480 px member header with
+    JavaScript on and off (desktop) puts the routes on two rows, and the 861 px
+    header (mobile) overflows.
+  - `topic-row-consolidation.spec.ts`, "phone board opens from the far edge of
+    the native topic link", both projects: the URL does not change.
+  - `conversation-mentions.spec.ts`, both projects: the bare-mention caret case
+    and the light and dark server previews (a timeout).
+  - `board-index-remediation.spec.ts`, both projects: the centred reading
+    column and the board description beside its name.
+  - `inbox-controls-polish.spec.ts`: the 861 px header overflows (desktop), and
+    hide, tomorrow, restore and the snooze shortcut read "Til" against "Until
+    Dec 14, 2026" (both projects). `inbox-accessibility-hardening.spec.ts`,
+    both projects: a two-word scope label at 320 px and 200% text.
+  - `imladris-forum-surfaces.spec.ts`: the production contract and the
+    condensing identity (both projects), the phone board's activity column and
+    the no-JavaScript composer (mobile).
+  - `mobile-board-topic.spec.ts`: at 320 and 360 px the opening paragraph runs
+    under the reply dock and the second board row ends below the New topic
+    button (791 px on this branch, 830 px on `main`, against 722 px), plus two
+    page-two returns and the 320 px reply toolbar (desktop).
+  - `forum-header.spec.ts`, the 861 px account and community-identity cases;
+    `tag-discovery.spec.ts`, two cases in each project (no link named Cancel);
+    `tag-first.spec.ts`, "server draft explicitly clearing tags overrides board
+    URL prefill", both projects; `tag-taxonomy.spec.ts`, the 320 px large-text
+    catalogue card (mobile).
+- **Order-dependent.** `release-4-discovery.spec.ts`, "keeps private subject
+  colours … in an operator's session-only package preview", failed when it ran
+  after other specs in the same run (on `main` it failed one step earlier, at
+  End preview). Alone on a freshly prepared database it passes on both
+  projects, on `main` and on this branch.
+- **Not changed.** A board row's "assigned to @name" and snooze date stay in
+  words; the design's change table does not cover them. A board row with a
+  status and no tags keeps a line for the pill. At 320 px the Inbox reason
+  "Because you follow conduct" wraps inside its pill. The row partial's
+  `default` presentation, which no page renders, still prints the old words.
+- **Data.** The first page of Discussions holds the browser seed's untagged
+  topics, so the design's dataset is measured on page 2 as well.
+- **Run order.** The spec files share one database and run in one worker; the
+  two Inbox suites that require a private database ran on their own. A
+  stylesheet rebuild during one earlier run made two cases flaky; they were
+  run again after it.

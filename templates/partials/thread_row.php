@@ -177,11 +177,12 @@ if ($inboxPresentation) {
             <?php endif; ?>
         <?php elseif ($inboxPresentation): ?>
             <div class="thread-title-line">
-                <a class="thread-title" href="<?= $e($topicUrl) ?>" data-inbox-preview-url="/inbox/preview/<?= $threadId ?>"><?= $e($title) ?></a><?= $titleMarks ?>
+                <?php /* The title and its marks are one item of the line, so Pinned and
+                         Locked follow the title's last word as they do on every list. */ ?>
+                <span class="thread-title-text"><a class="thread-title" href="<?= $e($topicUrl) ?>" data-inbox-preview-url="/inbox/preview/<?= $threadId ?>"><?= $e($title) ?></a><?= $titleMarks ?></span>
                 <?php
-                /* Pinned and Locked are marks on the title. The pills say why the
-                   topic is here, then its status; a starred topic has no reason
-                   pill, because the star at the row's end says it. */
+                /* The pills say why the topic is here, then its status; a starred
+                   topic has no reason pill, because the star at the row's end says it. */
                 $rowPills = $this->partial('partials/inbox_reason', [
                     'kind' => (string) ($t['for_you_reason_kind'] ?? ''),
                     'label' => (string) ($t['for_you_reason'] ?? ''),
@@ -207,10 +208,10 @@ if ($inboxPresentation) {
                 <?php /* The day, not the minute: a snooze is a date you are waiting on. */ ?>
                 <?php if ($snoozed): ?><span class="thread-meta-aside"><?= $e($snoozeLabel) ?></span><?php endif; ?>
             <?php elseif ($inboxPresentation): ?>
-                <a href="/c/<?= $e($t['board_slug']) ?>"><span class="hash">#</span><?= $e($boardName) ?></a>
+                <a class="thread-meta-board" href="/c/<?= $e($t['board_slug']) ?>"><span class="hash">#</span><?= $e($boardName) ?></a>
                 <?php /* "by" is for a screen reader; the replies noun and the long time are too.
                          The count and the time are one fact, so a wrapping line keeps them together. */ ?>
-                <span><span class="sr-only">by </span><?= $e($a['label']) ?></span>
+                <span class="thread-meta-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
                 <span class="thread-meta-activity"><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?><?= $this->partial('partials/row_time', ['at' => $activityAt]) ?></span>
                 <?php if (($order ?? 'active') === 'commended' && (int) ($t['commend_count'] ?? 0) > 0): ?><span class="thread-meta-commends" title="Commends"><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?><?= $e(number_format((int) $t['commend_count'])) ?></span><?php endif; ?>
                 <?php if (!empty($t['assigned_username'])): ?><span>assigned to @<?= $e($t['assigned_username']) ?></span><?php endif; ?>
