@@ -17677,6 +17677,10 @@ a.presence-person:hover { text-decoration: none; }
 .board-rail-directory { margin-bottom: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-hair); }
 .board-rail-directory .board-rail-item { min-height: 44px; }
 .board-rail-directory .board-rail-name { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+/* A rail row never shrinks below its content. The rail is capped at the
+   viewport, and a row's 44px minimum would otherwise let the column squeeze a
+   long, wrapped name out over the rows beside it instead of growing its row. */
+.board-rail-item { flex-shrink: 0; }
 /* Compose's picker is a <button> in a rail row the design draws as a link; the
    user-agent's button border, width and alignment are reset here. */
 .compose-board-picker { width: 100%; border-width: 0 0 0 2px; text-align: left; line-height: 1.25; cursor: pointer; }
@@ -17689,7 +17693,7 @@ a.presence-person:hover { text-decoration: none; }
 span.label-mark { display: inline-flex; }
 :is(.is-active, [aria-current="page"], .is-empty, .is-locked) > .label-mark { color: inherit; }
 /* In the rail a mark sits on its name's first line, so a long name wraps
-   beside it at either icon size; the row keeps its 44px. */
+   beside it at either icon size; the row keeps at least its 44px. */
 .board-rail-item > .label-mark { align-self: flex-start; margin-block-start: calc((1lh - var(--icon-size)) / 2); }
 /* The persisted rail-closed state (⌘B) on desktop: the design renders no rail. */
 @media (min-width: 861px) {
