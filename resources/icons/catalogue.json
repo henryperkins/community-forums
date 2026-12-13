@@ -26,9 +26,9 @@
         "edit-3": "Edits a post, makes it a wiki, switches the composer to Write and marks Composing in the settings rail.",
         "delete": "Deletes your own post or topic.",
         "flag": "Reports a post. Also a moderator's Remove.",
-        "check": "Accept as answer, the accepted-answer flag, the Solved chip, a selected menu choice, Following, your poll vote, a saved draft and saving an edit.",
+        "check": "Accept as answer, the accepted-answer flag, a selected menu choice, Following, your poll vote, a saved draft and saving an edit.",
         "lock": "A locked topic, a private board or conversation, a board you cannot post in and a gated profile.",
-        "pin": "A pinned topic. Solid, so it holds at 9px.",
+        "pin": "A pinned topic, as a mark after its title in every topic list. Solid, so it reads alone.",
         "replies": "How many replies a topic has, beside the number on a topic row.",
         "needs-answer": "A topic that still needs an answer, in its status pill.",
         "decision": "A topic whose decision is made, in its status pill.",
@@ -79,7 +79,7 @@
         "reaction": "Someone reacted to your post.",
         "follow": "Someone followed you.",
         "badge": "You earned a badge.",
-        "solved": "Your answer was accepted. Also the Solved pill on a topic.",
+        "solved": "Your answer was accepted. Also the Solved pill on a topic, in every topic list.",
         "direct-message": "Someone sent you a message.",
         "announcement": "An announcement."
       }

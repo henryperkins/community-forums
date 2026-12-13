@@ -162,8 +162,7 @@ if ($inboxPresentation) {
                 <?php /* Siblings of the anchor, never children: the title alone is the
                          link's accessible name, and specs match it exactly. Pinned and
                          Locked are marks on the title; status has its own column. */ ?>
-                <?php if ($pinned): ?><span class="thread-mark is-pinned" title="Pinned"><?= $this->partial('partials/icon', ['name' => 'pin']) ?>Pinned</span><?php endif; ?>
-                <?php if ($locked): ?><span class="thread-mark is-locked" title="Locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
+                <?= $titleMarks ?>
             </span>
             <?php if (!empty($tags)): ?>
                 <span class="board-topic-tags">
@@ -198,7 +197,8 @@ if ($inboxPresentation) {
         <?php endif; ?>
         <span class="thread-meta">
             <?php if ($boardPresentation): ?>
-                <span class="thread-meta-author">by <?= $e($a['label']) ?></span>
+                <?php /* "by" is for a screen reader; the name alone reads as the author in sight. */ ?>
+                <span class="thread-meta-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
                 <?php if (!empty($t['assigned_username'])): ?><span class="thread-meta-aside">assigned to @<?= $e($t['assigned_username']) ?></span><?php endif; ?>
                 <?php /* The day, not the minute: a snooze is a date you are waiting on. */ ?>
                 <?php if ($snoozed): ?><span class="thread-meta-aside"><?= $e($snoozeLabel) ?></span><?php endif; ?>
@@ -227,16 +227,13 @@ if ($inboxPresentation) {
     <?php if ($boardPresentation): ?>
         <?php /* The status column is emitted whether or not there is a status, so
                  the activity column never shifts between rows. */ ?>
-        <span class="thread-row-status">
-            <?php if ($statusChip !== null): ?>
-                <span class="chip <?= $e($statusChip[0]) ?>"><?php if ($status === 'solved'): ?><?= $this->partial('partials/icon', ['name' => 'check']) ?><?php endif; ?><?= $e($statusChip[1]) ?></span>
-            <?php endif; ?>
-        </span>
-        <?php /* Elapsed time in the column, the exact instant on the element —
-                 a column is read by comparing its rows. */ ?>
+        <span class="thread-row-status"><?= $this->partial('partials/topic_status_chip', ['status' => $status]) ?></span>
+        <?php /* How much, then when: the replies mark and the number, then a short
+                 stamp. The long time is read out and the exact instant is on the
+                 element; a column is read by comparing its rows. */ ?>
         <div class="thread-row-activity">
-            <time datetime="<?= $e(iso_datetime($activityAt)) ?>" title="<?= $e(human_datetime($activityAt)) ?>"><?= $e(relative_datetime($activityAt)) ?></time>
-            <span class="thread-row-replies"><?= $replyCount ?> <?= $replyNoun ?></span>
+            <?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?>
+            <?= $this->partial('partials/row_time', ['at' => $activityAt]) ?>
         </div>
         <?php /* A reserved cell, so a starred row is the same width as its neighbours. */ ?>
         <span class="thread-row-star"><?= $starMarker ?></span>

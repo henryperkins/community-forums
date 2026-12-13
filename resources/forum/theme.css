@@ -325,7 +325,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .thread-row .chip, .chip, .state { line-height: 1.5; text-transform: none; letter-spacing: normal; }
 .thread-row { border-radius: 0; box-shadow: none; }
 .thread-row-activity, .board-view .thread-row-activity { font-family: var(--font-label); }
-.thread-row-activity time, .thread-row-activity .thread-row-replies { white-space: normal; }
 /* Marks in place of repeated words on topic rows (ADR 0072). A count is its
    mark and its number, and the noun stays in the markup for a screen reader.
    Pinned and Locked are marks after the title. A mark stands for a word, so it
