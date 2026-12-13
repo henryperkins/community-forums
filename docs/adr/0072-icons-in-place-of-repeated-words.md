@@ -1,6 +1,6 @@
 # ADR 0072 · Marks in place of repeated words
 
-Accepted on 2026-12-13, when release 1 (the topic rows) merged. The owner chose the scope, "Lists, navigation and menus", on 2026-12-12; the rules below are the design's. Releases 2 to 4 (navigation and menus, topic and board headers, the operator console) add to this record as they land. [Design](../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md) · [Release 1 plan](../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md) · [Release 1 evidence](../evidence/icons-in-place-of-text-release-1/README.md) · [Release 2 plan](../superpowers/plans/2026-12-13-icons-in-place-of-text-release-2.md) · [Release 2 evidence](../evidence/icons-in-place-of-text-release-2/README.md) · [Release 3 plan](../superpowers/plans/2026-12-13-icons-in-place-of-text-release-3.md) · [Release 3 evidence](../evidence/icons-in-place-of-text-release-3/README.md)
+Accepted on 2026-12-13, when release 1 (the topic rows) merged. The owner chose the scope, "Lists, navigation and menus", on 2026-12-12; the rules below are the design's. Releases 2 to 4 (navigation and menus, topic and board headers, the operator console) add to this record as they land. [Design](../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md) · [Release 1 plan](../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md) · [Release 1 evidence](../evidence/icons-in-place-of-text-release-1/README.md) · [Release 2 plan](../superpowers/plans/2026-12-13-icons-in-place-of-text-release-2.md) · [Release 2 evidence](../evidence/icons-in-place-of-text-release-2/README.md) · [Release 3 plan](../superpowers/plans/2026-12-13-icons-in-place-of-text-release-3.md) · [Release 3 evidence](../evidence/icons-in-place-of-text-release-3/README.md) · [Release 4 plan](../superpowers/plans/2026-12-13-icons-in-place-of-text-release-4.md) · [Release 4 evidence](../evidence/icons-in-place-of-text-release-4/README.md)
 
 ## The rule
 
@@ -40,7 +40,7 @@ A row mark that stands for a word is drawn at 16 px, the artwork's own size, and
 - **The design system's 44 px phone tag links** (`.impeccable/design-full.md`). Inside a Discussions row on a phone the board, tag and Unread links take the 24 px floor (`--row-link-min-size`); every other phone tag link and control keeps 44 by 44 px.
 - **ADR 0060's accent sizes.** Row marks were 9 px and pill marks 11 px as accents beside a word. A mark that replaces a word is 16 px and a pill's mark `1em`. Item 6 holds: neither follows the icon size.
 
-Unchanged until a later release says otherwise: the topic header's state, "a word and a colour, no glyph" (`templates/thread.php`); the operator console; search results, whose rows carry no count, time or state; profile activity rows, which the design leaves out; and the unused `default` row presentation. Release 2 below takes up ADR 0060's `boards` name and the rail, menus and tabs.
+Unchanged until a later release says otherwise: the topic header's state, "a word and a colour, no glyph" (`templates/thread.php`); the operator console; search results, whose rows carry no count, time or state; profile activity rows, which the design leaves out; and the unused `default` row presentation. Release 2 below takes up ADR 0060's `boards` name and the rail, menus and tabs, release 3 the topic header's state, and release 4 the operator console.
 
 ## Consequences
 
@@ -122,3 +122,40 @@ Words stay on the typed `#` in board headings, breadcrumbs and rows (it is a cha
 - The header's pills keep their 25 px height and grow by their mark: Pinned from 68 to 86 px wide at 1440 px. The byline is shorter by its nouns. The Topic tools button keeps its 44 px and its tail's word keeps its baseline. Under 200% text the button still fits one line; under 400% text at 769 and 800 px it wraps, and the tail keeps the bell and its word whole on one line inside the facts row (the tail sets `overflow-wrap: normal` against the button's `anywhere`).
 - In Topic tools, Snooze's label starts one pixel to the right of the switch's: Snooze is a bordered button and the switch is not.
 - PHPUnit pins the markup (`AppHeaderMarksTest`; `AppNavMarksTest` and `AppBoardIdentityDesignTest` changed with it). `tests/browser/header-marks.spec.ts` measures the pills' marks against their font and ink, a four-digit byline on a 320 px phone, the watch tail at 1440 and 800 px, under 200% text, and under 400% text at 769 and 800 px, where the button wraps, Topic tools' marks and label offsets, the board facts, both disclosures with and without JavaScript, and Larger icons.
+
+## Release 4: the operator console
+
+Each of the console's eleven areas leads its link with a mark beside its label (rule 6), in the wide area tier and in the phone's Admin areas menu. Both menus draw their links from one partial, `admin/_area_links`, so they cannot drift. Six areas take the mark the member side already gives their idea; five ideas had no mark and take new names.
+
+| Area | Mark |
+|---|---|
+| Overview | Grid, `overview` (new name) |
+| Moderation | Shield, `shield`, as the account menu's Administration and Moderation |
+| Content | Number Symbol, `boards`, as the rail's Boards: the area's heading is "Boards & tags" |
+| People | Person Key, `roles` (new name): the area holds roles and capabilities, not the member list |
+| Members | People, `users`, as Connections and a group's members |
+| Appearance | Weather Sunny, `sun`, as the settings rail's Appearance |
+| Notifications | Alert, `bell`, as the top bar and the settings rail |
+| Integrations | Plug Connected, `integrations` (new name) |
+| Packages | Box, `packages` (new name) |
+| Features | Toggle Right, `features` (new name), for its feature flags |
+| Settings | Settings, `settings`, as the account menu's Settings |
+
+A mark beside an area's label is muted, hidden from assistive technology and follows the member's icon size, as release 2's label marks are. The current area's mark keeps its Regular artwork and takes the item's ink, as the rail's current row does. An area whose every entry is switched off stays a span that links nowhere, keeps its note for a screen reader, and draws its mark in its own faded ink.
+
+The wide tier draws its marks only where they fit. With every area enabled its labels end at about 1,003 px; the marks add about 220 px, so drawn at every width they would make the tier scroll from about 1,260 px down, where today it fits down to about 1,040 px, and put Features, Packages and Settings past the edge at common laptop widths. So the tier measures itself. It is a size container, and it leaves the marks out when its content box is narrower than the marked row needs: 436 px of item padding, gaps and marks (480 px under Larger icons) and 49.75 rem of labels and the gaps beside the marks. The labels' share is in rem because they grow with the forum's text size and with the browser's own; thresholds on the window in px would miss the browser's, and under a 20 px browser default the marked tier would scroll from 1,280 to 1,449 px. The 49.75 rem allows for DejaVu Sans, the widest interface font measured, whose labels take 47 rem (Inter's take 44.8 rem). At the browser's 16 px default, in a window with a 10 px scrollbar, the marks show from 1,294 px, from 1,338 px under Larger icons, from 1,394 px under large text and from 1,438 px under both. Wherever the marks show, the tier fits, and where they do not it is today's tier, which scrolls only where it does today. The phone menu, at 860 px and below, always draws them; its rows keep 44 px, and its trigger keeps its words and its chevron, as release 2 kept the Inbox view menu's trigger.
+
+Words stay on each area's section tabs. The design marks the area links only, and most tabs (Permission simulator, Registry trust, General & registration) name a task with no settled mark.
+
+Two leftovers close with this release. The branding page's preview draws what members see: its sample board row leads with the Number Symbol through `partials/board_mark`, which release 2 left out, and its sample Decision pill draws the gavel at `1em` through `partials/topic_status_chip`. And a guest's Status history in a topic's header, a list item above 860 px, drew the browser's triangle before its words while the set's chevron followed them, older than release 3. The header's copy now draws the chevron alone and turns it down when open, as the header's other disclosures do. Topic tools' copy is unchanged.
+
+### What release 4 amends
+
+- **[ADMIN.md](../../ADMIN.md) §9.2 item 2, as [ADR 0024](0024-imladris-admin-account-adoption.md) amended it.** Each area in the tier leads with its mark, which the desktop row leaves out where it would scroll. The tier's pill register, its 34 px items, `aria-current` on the current area and a disabled area's span are unchanged.
+- **[ADR 0060](0060-fluent-system-icons-and-icon-size.md) item 3.** The set gains `overview` (Grid), `roles` (Person Key), `integrations` (Plug Connected), `packages` (Box) and `features` (Toggle Right), and the jobs of `shield`, `boards`, `users`, `sun`, `bell` and `settings` take in the console's areas.
+
+### Consequences of release 4
+
+- An operator sees the bell twice in the console bar, in the identity row and on Notifications, as the member settings page shows it in the top bar and the settings rail.
+- Narrower than its marked row needs, from about 1,040 px to 1,293 px at the browser's default text, the tier shows labels alone, as today; larger text, the forum's or the browser's, or Larger icons raise that width. A label font wider than DejaVu Sans, which a theme package may name, or a browser minimum font size larger than the labels' text could still make the marked tier scroll just above it, as today's tier scrolls below 1,040 px.
+- PHPUnit pins the markup (`AppConsoleMarksTest`; `AppAdminNavIaTest`, `AppAdminDashboardRemediationTest`, `AppImladrisFidelityTest` and `AppThemePackageTest` changed with it, as their tier labels now follow a mark). `tests/browser/console-marks.spec.ts` measures the marks, their ink and size, the tier's room at fourteen pairs of width and register and at eight under a 20 or 24 px browser default, a disabled area in both menus, the phone menu at 390 and 320 px with and without JavaScript, and the branding preview. `tests/browser/header-marks.spec.ts` measures a guest's Status history at 1,440 and 390 px and Topic tools' copy.

@@ -35,7 +35,9 @@ final class AppAdminNavIaTest extends TestCase
             preg_match('~<nav class="admin-tier"[^>]*>(?<tier>.*?)</nav>~s', $body, $matches),
             'the area tier is missing',
         );
-        $tier = $matches['tier'];
+        // Each area leads with its mark (ADR 0072), and partials/icon ends with a
+        // line break, so whitespace after a tag is dropped before the labels are read.
+        $tier = preg_replace('~>\s+~', '>', $matches['tier']) ?? $matches['tier'];
 
         $cursor = -1;
         foreach ([
@@ -52,7 +54,7 @@ final class AppAdminNavIaTest extends TestCase
         // The active area is a span, not an hrefless anchor: an <a> without href
         // is not focusable and reads as a generic element to assistive tech.
         self::assertMatchesRegularExpression(
-            '~<span class="admin-tier-item is-active" aria-current="page">Overview</span>~',
+            '~<span class="admin-tier-item is-active" aria-current="page"><svg class="icon icon-overview label-mark"[^>]*>.*?</svg>\s*Overview</span>~',
             $tier,
         );
     }

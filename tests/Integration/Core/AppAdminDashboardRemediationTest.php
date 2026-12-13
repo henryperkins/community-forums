@@ -101,7 +101,9 @@ final class AppAdminDashboardRemediationTest extends TestCase
             preg_match('~<nav class="admin-tier"[^>]*>(?<tier>.*?)</nav>~s', $body, $matches),
             'Missing the admin area tier',
         );
-        $tier = $matches['tier'];
+        // Each area leads with its mark (ADR 0072), and partials/icon ends with a
+        // line break, so whitespace after a tag is dropped before the labels are read.
+        $tier = preg_replace('~>\s+~', '>', $matches['tier']) ?? $matches['tier'];
 
         $cursor = -1;
         foreach ($areas as $area) {
@@ -124,7 +126,7 @@ final class AppAdminDashboardRemediationTest extends TestCase
         }
 
         // Settings is the active area, so it is a span and its two tabs render.
-        self::assertStringContainsString('<span class="admin-tier-item is-active" aria-current="page">Settings</span>', $tier);
+        self::assertMatchesRegularExpression('~<span class="admin-tier-item is-active" aria-current="page"><svg class="icon icon-settings label-mark"[^>]*>.*?</svg>\s*Settings</span>~', $tier);
         self::assertStringContainsString('aria-label="Settings sections"', $body);
         self::assertStringContainsString('<span class="admin-tab is-active" aria-current="page">General &amp; registration</span>', $body);
         self::assertStringContainsString('href="/admin/thread-intelligence"', $body);

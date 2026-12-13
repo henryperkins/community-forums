@@ -342,7 +342,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .thread-marks { display: inline-flex; align-items: center; gap: var(--space-1); margin-inline-start: var(--space-1); vertical-align: -.15em; white-space: nowrap; }
 .thread-mark { display: inline-flex; align-items: center; color: var(--text-muted); }
 .thread-mark.is-pinned { color: var(--accent); }
-:is(.discussion-headline, .thread-row-chips, .thread-row-status) .chip > .icon { flex: none; inline-size: 1em; block-size: 1em; }
+:is(.discussion-headline, .thread-row-chips, .thread-row-status, .brand-preview-content) .chip > .icon { flex: none; inline-size: 1em; block-size: 1em; }
 /* A topic header's pills lead with the same marks, in the pill's own ink (ADR 0072, release 3). */
 :is(.thread-state-chip, .thread-status-chip) > .icon { flex: none; inline-size: 1em; block-size: 1em; margin-inline-end: var(--space-1); }
 .thread-participants, .thread-context, .thread-status, .dm-ghead .dm-gtime,
@@ -629,6 +629,12 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 :is(.thread-participants-rule, .board-details) > summary::-webkit-details-marker { display: none; }
 .disclosure-chevron { flex: none; inline-size: var(--icon-size); block-size: var(--icon-size); color: var(--text-muted); }
 details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
+/* A guest's Status history, in the same header, ends with the set's chevron too:
+   no triangle before its words, and the chevron turns down when open (ADR 0072,
+   release 4). Topic tools' copy keeps its own row rules. */
+.thread-head > .thread-status-history > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
+.thread-head > .thread-status-history > summary::-webkit-details-marker { display: none; }
+.thread-head > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
 .participant-name { display: none; }
 .thread-guest-reply .btn { min-block-size: 44px; }
 @media (min-width: 769px) and (scripting: enabled) {

@@ -541,7 +541,7 @@ final class AppImladrisFidelityTest extends TestCase
         self::assertStringContainsString('<details class="admin-area-menu">', $html);
         self::assertStringContainsString('<summary data-admin-current-area><span>Admin areas</span><strong>Settings</strong>', $html);
         foreach (['admin-tier-item', 'admin-area-item'] as $class) {
-            self::assertMatchesRegularExpression('#<span class="' . $class . ' is-active" aria-current="page">Settings</span>#', $html);
+            self::assertMatchesRegularExpression('#<span class="' . $class . ' is-active" aria-current="page"><svg class="icon icon-settings label-mark"[^>]*>.*?</svg>\s*Settings</span>#', $html);
             self::assertMatchesRegularExpression('#<span class="' . $class . ' is-disabled" aria-disabled="true" data-destination="/admin/api-tokens">#', $html);
         }
         foreach (['/admin/api-tokens', '/admin/webhooks', '/admin/providers'] as $disabled) {
@@ -570,11 +570,13 @@ final class AppImladrisFidelityTest extends TestCase
         self::assertStringContainsString('admin-tier', $body);
         self::assertSame(1, preg_match('#<nav class="admin-mobile-areas".*?</nav>#s', $body, $mobile));
         self::assertSame(1, substr_count($mobile[0], 'admin-area-item'));
-        self::assertStringContainsString('aria-current="page">Moderation</span>', $mobile[0]);
+        self::assertMatchesRegularExpression('#aria-current="page"><svg class="icon icon-shield label-mark"[^>]*>.*?</svg>\s*Moderation</span>#', $mobile[0]);
         // Pin the area label itself, not the substring: aria-label="Moderation
         // sections" satisfied a bare 'Moderation' unconditionally, so this
-        // assertion used to hold even with the tier empty.
-        self::assertStringContainsString('>Moderation</span>', $body, 'the moderation area is the one area offered');
+        // assertion used to hold even with the tier empty. The label follows its
+        // mark (ADR 0072, release 4); a bare '>Moderation</span>' would now match
+        // only the bar's Moderation badge.
+        self::assertMatchesRegularExpression('#<span class="admin-tier-item is-active" aria-current="page"><svg class="icon icon-shield label-mark"[^>]*>.*?</svg>\s*Moderation</span>#', $body, 'the moderation area is the one area offered');
         // No admin-only destination is offered -- neither as an AREA on the rail
         // nor as a TAB inside the one area the moderator keeps. /admin/moderation
         // is the tab case: it sits in the Moderation area but is behind

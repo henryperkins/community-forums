@@ -3497,6 +3497,7 @@ textarea.textarea-engraved {
     .admin-area-item {
         display: flex;
         align-items: center;
+        gap: var(--space-2);
         min-height: 44px;
         padding: 8px 12px;
         border-radius: var(--radius-md);
@@ -17695,12 +17696,12 @@ a.presence-person:hover { text-decoration: none; }
 .compose-board-picker { width: 100%; border-width: 0 0 0 2px; text-align: left; line-height: 1.25; cursor: pointer; }
 /* Marks beside labels (ADR 0072, release 2). A rail row, a menu item and a
    profile tab lead with one mark from the icon set, muted beside the label; a
-   current, selected, receding or locked item gives its mark the item's own
-   ink. A mark that stands for a word, a private or hidden board's access, is a
-   named span around its icon (partials/board_mark). */
+   current, selected, receding, locked or disabled item gives its mark the
+   item's own ink. A mark that stands for a word, a private or hidden board's
+   access, is a named span around its icon (partials/board_mark). */
 .label-mark { flex: none; color: var(--text-muted); }
 span.label-mark { display: inline-flex; }
-:is(.is-active, [aria-current="page"], .is-empty, .is-locked) > .label-mark { color: inherit; }
+:is(.is-active, [aria-current="page"], .is-empty, .is-locked, .is-disabled) > .label-mark { color: inherit; }
 /* In the rail a mark sits on its name's first line, so a long name wraps
    beside it at either icon size; the row keeps at least its 44px. */
 .board-rail-item > .label-mark { align-self: flex-start; margin-block-start: calc((1lh - var(--icon-size)) / 2); }

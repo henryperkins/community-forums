@@ -670,7 +670,12 @@ count and the participants summary are a mark and a number; the reader's watch
 carries its bell, or the bell-off, before its word. A board's access and
 archive facts lead their words with the globe, the lock, the eye-off or the
 archive mark. The participants and Board details disclosures end with the
-set's chevron, turned down when open, in place of the browser's triangle.
+set's chevron, turned down when open, in place of the browser's triangle,
+and so does a guest's Status history. The operator console's area links lead
+with their marks in the wide tier and the phone's Admin areas menu; the wide
+tier leaves them out where they would make it scroll, measuring its own width
+against its labels at the reader's text size. A switched-off area keeps its
+mark in its own faded ink. The branding preview draws the marks members see.
 
 ### Monograms
 

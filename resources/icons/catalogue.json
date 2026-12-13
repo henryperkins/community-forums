@@ -15,7 +15,7 @@
         "plus": "Opens the New menu, adds a related tag, opens Insert and More formatting in the composer, submits a new topic and marks a closed Members console disclosure.",
         "minus": "Marks an open Members console disclosure.",
         "discussions": "Discussions in the board rail, and a profile's Topics tab.",
-        "boards": "A board where boards are named: Boards in the board rail and in the settings rail, which draws it Filled for its current section.",
+        "boards": "A board where boards are named: Boards in the board rail and in the settings rail, which draws it Filled for its current section. Also Content, the boards and tags, in the admin console's areas.",
         "saved-feed": "A saved feed in the board rail."
       }
     },
@@ -37,7 +37,7 @@
         "pin": "A pinned topic, as a mark after its title in every topic list, and Pinned in a topic's header. Solid, so it reads alone.",
         "replies": "How many replies a topic has, beside the number on a topic row and in the topic's byline.",
         "needs-answer": "A topic that still needs an answer, in its status pill, Topic tools and the Inbox's view menu.",
-        "decision": "A topic whose decision is made, in its status pill, Topic tools and the Inbox's view menu.",
+        "decision": "A topic whose decision is made, in its status pill, Topic tools and the Inbox's view menu. Also the branding preview's sample pill.",
         "open": "An open topic, in its status pill on the topic's page and in Topic tools.",
         "archived": "An archived topic, in its status pill and Topic tools, and an archived board, beside Archived in its header's facts.",
         "tag": "A Secondary tag on a topic row or tag card, Tags and a followed tag in the board rail, and Filter by tag. Also an Inbox topic that is there because you follow one of its tags.",
@@ -52,14 +52,14 @@
       "title": "People and account",
       "icons": {
         "user": "Profile in the account menu, View profile, Reveal author, Mine in the Inbox's view menu and a profile's Overview tab.",
-        "users": "Connections in the board rail and on a profile, and Following feed in the account menu. Members & details in a group conversation, and how many took part, beside the number in a topic's header.",
+        "users": "Connections in the board rail and on a profile, and Following feed in the account menu. Members & details in a group conversation, and how many took part, beside the number in a topic's header. Also Members in the admin console's areas.",
         "assigned": "An Inbox topic that is there because it is assigned to you, and Assigned in the Inbox's view menu.",
         "settings-profile": "Profile in the settings rail.",
-        "settings": "Settings in the account menu. Also Topic tools.",
-        "bell": "Notifications in the top bar, the account menu, the settings rail and the admin console. Also an Inbox topic that is there because you watch it or its board, Watching in the Inbox's view menu, and your watch, Instant or Daily, on a topic's Topic tools button and in Your watch.",
+        "settings": "Settings in the account menu and the admin console's areas. Also Topic tools.",
+        "bell": "Notifications in the top bar, the account menu, the settings rail, and the admin console's bar and areas. Also an Inbox topic that is there because you watch it or its board, Watching in the Inbox's view menu, and your watch, Instant or Daily, on a topic's Topic tools button and in Your watch.",
         "bell-off": "Mutes or unmutes a conversation. Also a topic you do not watch, beside Off on its Topic tools button and in Your watch.",
         "file": "Drafts in the account menu and the settings rail.",
-        "shield": "Administration, Moderation, Security in the settings rail, the profile's moderator strip and moderation notifications.",
+        "shield": "Administration, Moderation, Security in the settings rail, the profile's moderator strip and moderation notifications. Also Moderation in the admin console's areas.",
         "log-out": "Log out. Also Leave group.",
         "ban": "Blocks or unblocks a person. Blocks in the settings rail."
       }
@@ -68,7 +68,7 @@
       "title": "Settings rail",
       "icons": {
         "eye": "Privacy. Also Preview in the composer, and Show in Inbox in an Inbox row's menu, the selection's Actions menu and Topic tools.",
-        "sun": "Appearance.",
+        "sun": "Appearance. Also Appearance in the admin console's areas.",
         "book": "Reading.",
         "link": "Connections. Also Link in the composer's formatting row.",
         "monitor": "Sessions.",
@@ -115,7 +115,7 @@
         "spoiler": "Spoiler.",
         "emoji": "Emoji in the composer. Also stands in for a custom reaction that has no image.",
         "attach": "Attach images.",
-        "number-symbol": "A public board, before its name in the board rail and the compose picker. Also Reference a board, topic or tag from the Insert menu, and an Inbox topic that is there because you follow its board.",
+        "number-symbol": "A public board, before its name in the board rail, the compose picker and the branding preview. Also Reference a board, topic or tag from the Insert menu, and an Inbox topic that is there because you follow its board.",
         "slash-forward": "Commands in the Insert menu."
       }
     },
@@ -150,7 +150,12 @@
       "icons": {
         "info": "Leads an explanatory callout. Also Help in the Inbox's More menu.",
         "move-up": "Moves a category or board up.",
-        "move-down": "Moves a category or board down."
+        "move-down": "Moves a category or board down.",
+        "overview": "Overview in the admin console's areas.",
+        "roles": "People in the admin console's areas, which holds the roles and capabilities.",
+        "integrations": "Integrations in the admin console's areas.",
+        "packages": "Packages in the admin console's areas.",
+        "features": "Features in the admin console's areas, which holds the feature flags."
       }
     }
   ],

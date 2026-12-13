@@ -539,7 +539,8 @@ final class AppThemePackageTest extends TestCase
         // listed every destination on every page.
         $packages = $this->get('/admin/packages');
         $this->assertStatus(200, $packages);
-        self::assertStringContainsString('>Appearance<', $packages->body());
+        // Each area leads with its mark (ADR 0072, release 4), so the label follows it.
+        self::assertMatchesRegularExpression('~<svg class="icon icon-sun label-mark"[^>]*>.*?</svg>\s*Appearance</a>~', $packages->body());
 
         $appearance = $this->get('/admin/branding');
         $this->assertStatus(200, $appearance);
