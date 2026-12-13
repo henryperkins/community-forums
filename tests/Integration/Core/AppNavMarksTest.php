@@ -313,6 +313,32 @@ final class AppNavMarksTest extends TestCase
         self::assertSame(['hide' => 'hidden', 'restore' => 'eye', 'snooze' => 'snooze', 'star' => 'commend-star', 'unread' => 'unread'], $marks);
     }
 
+    public function test_profile_tabs_lead_with_their_marks(): void
+    {
+        $member = $this->makeUser(['username' => 'navmarks_profile']);
+        $this->actingAs($member);
+        $tabs = [['user', 'Overview'], ['discussions', 'Topics'], ['comment', 'Posts'], ['commend-star', 'Commends'], ['users', 'Connections']];
+
+        foreach ([true => 5, false => 3] as $community => $count) {
+            (new SettingRepository($this->db))->set('features', ['community' => (bool) $community]);
+            $page = $this->get('/u/navmarks_profile');
+            $this->assertStatus(200, $page);
+            $dom = $this->dom($page->body());
+            $links = $dom->query('//nav[@aria-label="Profile activity"]/a[contains(@class, "profile-tab")]');
+            self::assertSame($count, $links->length);
+            foreach ($links as $index => $link) {
+                self::assertInstanceOf(DOMElement::class, $link);
+                [$icon, $label] = $tabs[$index];
+                $mark = $link->firstElementChild;
+                self::assertInstanceOf(DOMElement::class, $mark, $label);
+                self::assertSame('svg', $mark->nodeName, $label);
+                self::assertTrue(self::hasClass($mark, 'icon-' . $icon), $label);
+                self::assertTrue(self::hasClass($mark, 'label-mark'), $label);
+                self::assertSame($label, trim($link->textContent));
+            }
+        }
+    }
+
     private function dom(string $html): DOMXPath
     {
         $document = new DOMDocument();

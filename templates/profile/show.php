@@ -175,13 +175,14 @@ $profileExcerpt = static function (string $html): string {
         return $profileUrl . '?' . http_build_query($params);
     };
     ?>
+    <?php // Each tab leads with its mark beside its label (ADR 0072). ?>
     <nav class="profile-tabs text-tabs is-ruled" aria-label="Profile activity">
-        <a class="profile-tab text-tab<?= $activeTab === 'overview' ? ' is-active' : '' ?>"<?= $activeTab === 'overview' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>">Overview</a>
-        <a class="profile-tab text-tab<?= $activeTab === 'threads' ? ' is-active' : '' ?>"<?= $activeTab === 'threads' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>?tab=threads">Topics</a>
-        <a class="profile-tab text-tab<?= $activeTab === 'posts' ? ' is-active' : '' ?>"<?= $activeTab === 'posts' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>?tab=posts">Posts</a>
+        <a class="profile-tab text-tab<?= $activeTab === 'overview' ? ' is-active' : '' ?>"<?= $activeTab === 'overview' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>"><?= $this->partial('partials/icon', ['name' => 'user', 'class' => 'label-mark']) ?>Overview</a>
+        <a class="profile-tab text-tab<?= $activeTab === 'threads' ? ' is-active' : '' ?>"<?= $activeTab === 'threads' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>?tab=threads"><?= $this->partial('partials/icon', ['name' => 'discussions', 'class' => 'label-mark']) ?>Topics</a>
+        <a class="profile-tab text-tab<?= $activeTab === 'posts' ? ' is-active' : '' ?>"<?= $activeTab === 'posts' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>?tab=posts"><?= $this->partial('partials/icon', ['name' => 'comment', 'class' => 'label-mark']) ?>Posts</a>
         <?php if (!empty($community)): ?>
-            <a class="profile-tab text-tab<?= $activeTab === 'commends' ? ' is-active' : '' ?>"<?= $activeTab === 'commends' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>?tab=commends">Commends</a>
-            <a class="profile-tab text-tab<?= $activeTab === 'connections' ? ' is-active' : '' ?>"<?= $activeTab === 'connections' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>?tab=connections">Connections</a>
+            <a class="profile-tab text-tab<?= $activeTab === 'commends' ? ' is-active' : '' ?>"<?= $activeTab === 'commends' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>?tab=commends"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'label-mark']) ?>Commends</a>
+            <a class="profile-tab text-tab<?= $activeTab === 'connections' ? ' is-active' : '' ?>"<?= $activeTab === 'connections' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>?tab=connections"><?= $this->partial('partials/icon', ['name' => 'users', 'class' => 'label-mark']) ?>Connections</a>
         <?php endif; ?>
     </nav>
 

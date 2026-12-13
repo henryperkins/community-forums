@@ -2474,6 +2474,8 @@ body[data-route="thread"] .thread-conversation {
 /* Profile controls use the shared system classes; hooks retain layout only. */
 .profile-tabs { margin: 26px 0 0; }
 .profile-tab { flex: 0 0 auto; }
+/* Each tab leads with its mark beside its label (ADR 0072). */
+.profile-tab { display: inline-flex; align-items: center; gap: var(--space-2); }
 /* Plain anchors get an unlayered accent color; these link components own ink. */
 .profile :is(.text-tab, .segmented-item) { color: revert-layer; text-decoration: revert-layer; }
 
