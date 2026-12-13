@@ -49,8 +49,9 @@ $statusLabel = $status !== null ? ($status_labels[$status] ?? label_text($status
 // rather than tested with :empty, because the row's markup carries whitespace
 // even when every chip is conditional-false and :empty would never match.
 $hasStandingChips = (int) $thread['is_pinned'] === 1 || (int) $thread['is_locked'] === 1 || $status !== null || !empty($accepted_answer_url);
+$watchFrequency = (string) ($subscription['frequency'] ?? 'off');
 $watchLabel = ($notifications_on ?? false) && $current_user !== null
-    ? label_text((string) ($subscription['frequency'] ?? 'off'))
+    ? label_text($watchFrequency)
     : null;
 // Related topics are ONE row, after the stream, whether they came from the
 // brief's own overlay or the deterministic fallback — the design has a single
@@ -121,8 +122,8 @@ $this->start('subheader_leading');
             ]) ?>
         <?php endif; ?>
         <?php if ($hasTopicTools): ?>
-            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $e($watchLabel) ?></span><?php endif; ?></a>
-            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $e($watchLabel) ?></span><?php endif; ?></button>
+            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $this->partial('partials/watch_mark', ['frequency' => $watchFrequency]) ?><?= $e($watchLabel) ?></span><?php endif; ?></a>
+            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $this->partial('partials/watch_mark', ['frequency' => $watchFrequency]) ?><?= $e($watchLabel) ?></span><?php endif; ?></button>
         <?php endif; ?>
         </div>
         </div>

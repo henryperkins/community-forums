@@ -158,6 +158,73 @@ final class AppHeaderMarksTest extends TestCase
         }
     }
 
+    public function test_the_watch_state_carries_its_bell(): void
+    {
+        $author = $this->makeUser(['username' => 'headmarks_watch_author']);
+        $reader = $this->makeUser(['username' => 'headmarks_watcher']);
+        $board = $this->makeBoard($this->makeCategory('Header watch'), ['slug' => 'header-watch']);
+        $topic = $this->makeThread($board, $author, 'A topic worth watching');
+        $path = '/t/' . (int) $topic['thread_id'] . '-' . $topic['slug'];
+        $this->actingAs($reader);
+
+        foreach ([['instant', 'icon-bell', 'Instant'], ['daily', 'icon-bell', 'Daily'], ['off', 'icon-bell-off', 'Off']] as [$frequency, $icon, $word]) {
+            $this->assertRedirect($this->post('/t/' . (int) $topic['thread_id'] . '/subscribe', [
+                'intent' => 'frequency',
+                'frequency' => $frequency,
+                'return' => $path,
+            ]));
+            $page = $this->get($path);
+            $this->assertStatus(200, $page);
+            $dom = $this->dom($page->body());
+            $controls = $dom->query('//*[contains(@class, "topic-tools-open")]');
+            self::assertSame(2, $controls->length, 'The link without scripts and the button with them.');
+            foreach ($controls as $control) {
+                self::assertInstanceOf(DOMElement::class, $control);
+                $tail = $dom->query('./span[contains(@class, "topic-tools-watch")]', $control)->item(0);
+                self::assertInstanceOf(DOMElement::class, $tail, $word);
+                self::assertSame(1, $dom->query('./*[local-name()="svg"][contains(@class, "' . $icon . '")]', $tail)->length, $word . ' carries ' . $icon);
+                self::assertSame('· ' . $word, self::text($tail));
+                self::assertSame('Topic tools· ' . $word, self::text($control), 'The control reads as it did.');
+            }
+            $value = $dom->query('//details[@data-topic-tools-section="watch"]/summary/span[contains(@class, "topic-tools-value")]')->item(0);
+            self::assertInstanceOf(DOMElement::class, $value, $word);
+            $mark = $value->firstElementChild;
+            self::assertInstanceOf(DOMElement::class, $mark, $word);
+            self::assertTrue(self::hasClass($mark, 'label-mark'), $word);
+            self::assertTrue(self::hasClass($mark, $icon), $word . ' leads Your watch with ' . $icon);
+            self::assertSame($word, self::text($value));
+        }
+    }
+
+    public function test_topic_tools_marks_its_inbox_controls(): void
+    {
+        $author = $this->makeUser(['username' => 'headmarks_inbox_author']);
+        $reader = $this->makeUser(['username' => 'headmarks_inbox_reader']);
+        $board = $this->makeBoard($this->makeCategory('Header inbox'), ['slug' => 'header-inbox']);
+        $topic = $this->makeThread($board, $author, 'A topic to set aside');
+        $this->actingAs($reader);
+
+        $page = $this->get('/t/' . (int) $topic['thread_id'] . '-' . $topic['slug']);
+        $this->assertStatus(200, $page);
+        $dom = $this->dom($page->body());
+        $tools = '//details[@data-topic-tools-section="watch"]';
+        $snooze = $dom->query($tools . '//form[@action="/t/' . (int) $topic['thread_id'] . '/snooze"]/button[contains(@class, "snooze-choice")]')->item(0);
+        self::assertInstanceOf(DOMElement::class, $snooze);
+        $mark = $snooze->firstElementChild;
+        self::assertInstanceOf(DOMElement::class, $mark);
+        self::assertTrue(self::hasClass($mark, 'label-mark'));
+        self::assertTrue(self::hasClass($mark, 'icon-snooze'));
+        self::assertSame('Snooze until tomorrow', self::text($snooze));
+        $switch = $this->firstChild($dom, $tools . '//form[@data-inbox-visibility]/button[@role="switch"]');
+        self::assertTrue(self::hasClass($switch, 'label-mark'));
+        self::assertTrue(self::hasClass($switch, 'icon-eye'));
+    }
+
+    private static function text(DOMElement $element): string
+    {
+        return trim(preg_replace('/\s+/', ' ', $element->textContent) ?? '');
+    }
+
     private function setStanding(int $threadId, bool $pinned, bool $locked, string $status): void
     {
         $this->db->run(

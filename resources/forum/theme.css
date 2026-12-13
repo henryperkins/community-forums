@@ -433,6 +433,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .living-brief-cite a { color: var(--accent); text-decoration: none; }
 .living-brief-cite a:hover { text-decoration: underline; }
 .topic-tools-open .icon, .topic-tools-mark .icon { width: var(--icon-size); height: var(--icon-size); color: currentColor; }
+/* The reader's watch carries its bell at the size of its word (ADR 0072, release 3). */
+.topic-tools-open .topic-tools-watch > .icon { flex: none; width: 1em; height: 1em; }
 
 /* Stored style keys are retained for compatibility; the old font families are
    retired. These are optional heading variations on a sans-serif UI. */

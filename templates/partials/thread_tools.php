@@ -47,7 +47,7 @@ if ($tagsError !== '') {
         <?php endif; ?>
         <?php if ($showWatch): ?>
         <details data-topic-tools-section="watch"<?= $errorSection === '' || $errorSection === 'watch' ? ' open' : '' ?>>
-            <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span><?= $e(label_text((string) ($subscription['frequency'] ?? 'off'))) ?></span><?php endif; ?><?= $chevron ?></summary>
+            <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span class="topic-tools-value"><?= $this->partial('partials/watch_mark', ['frequency' => (string) ($subscription['frequency'] ?? 'off'), 'class' => 'label-mark']) ?><?= $e(label_text((string) ($subscription['frequency'] ?? 'off'))) ?></span><?php endif; ?><?= $chevron ?></summary>
             <?php /* One click per choice, not a select and a Save
                      (ThreadView.dc.html:769-786). Three forms, each posting one
                      value, so the segmented control and the snooze pills work with
@@ -102,9 +102,9 @@ if ($tagsError !== '') {
                             <?= $this->csrfField() ?>
                             <input type="hidden" name="return" value="<?= $e($returnToTools) ?>">
                             <input type="hidden" name="until" value="tomorrow">
-                            <button type="submit" class="snooze-choice">Snooze until tomorrow</button>
+                            <button type="submit" class="snooze-choice"><?= $this->partial('partials/icon', ['name' => 'snooze', 'class' => 'label-mark']) ?><span>Snooze until tomorrow</span></button>
                         </form>
-                        <?= $this->partial('partials/inbox_visibility', ['thread_id' => (int) $thread['id'], 'hidden' => $hiddenFromInbox, 'return_to' => $returnToTools]) ?>
+                        <?= $this->partial('partials/inbox_visibility', ['thread_id' => (int) $thread['id'], 'hidden' => $hiddenFromInbox, 'return_to' => $returnToTools, 'mark' => true]) ?>
                         <?php if ($hiddenFromInbox): ?><p class="inbox-menu-note"><?= !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . $e(human_date($my_snooze)) ?></p><?php endif; ?>
                     </div>
                 <?php endif; ?>

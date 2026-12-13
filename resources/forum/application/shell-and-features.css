@@ -11463,7 +11463,7 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .thread-facts .thread-participants { margin: 0; }
 /* Tags keep the head, one line below the facts row — see templates/thread.php. */
 .thread-study-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-.topic-tools-watch { font-family: var(--font-meta); font-size: var(--text-chip); color: var(--text-faint); }
+.topic-tools-watch { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-meta); font-size: var(--text-chip); color: var(--text-faint); }
 .topic-tools-open,
 .star-btn {
     min-height: 32px;
@@ -18037,16 +18037,17 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
    words. The mark is muted until its choice is current or recedes. */
 .inbox-choice-label { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
 :is(.is-active, [aria-current="page"], .is-empty) > .inbox-choice-label > .label-mark { color: inherit; }
-/* An action in the Inbox's row, Actions and More menus leads with its mark
-   (ADR 0072): two columns, the mark then the label, with a note in the
-   label's column, so every label in one menu starts at one offset. The read
+/* An action in the Inbox's row, Actions and More menus, and in Topic tools'
+   Inbox visibility, leads with its mark (ADR 0072): two columns, the mark
+   then the label, with a note in the label's column, so every label in one
+   menu starts at one offset. The read
    toggle carries both states' marks and shows one. */
 .label-mark[hidden] { display: none; }
 /* A hidden control (Help's dialog button without scripts) stays hidden. */
-:is(.inbox-menu-panel, .thread-row-menu-panel) :is(button, summary):not([hidden]):has(> .label-mark) {
+:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body) :is(button, summary):not([hidden]):has(> .label-mark) {
     display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: var(--space-2);
 }
-:is(.inbox-menu-panel, .thread-row-menu-panel) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
+:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
 /* The switch's track and Help's chevron keep the end of their row; the
    switch's note starts under its label. Help's disclosure, without scripts,
    turns its chevron as the other menus' triggers do. */
