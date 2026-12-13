@@ -132,14 +132,14 @@ ten tagged topics like the live forum's, six of them unread:
 
 Tags are what keep a row's facts from sharing one line on a phone, so the
 fuller last line helps only untagged topics (on the seed's, 157 to 109 px at
-390 px). This branch builds the smaller links: below 768 px a Discussions
-row's board, tag and **Unread →** links take `--row-link-min-size` (24 px, the
-WCAG 2.2 AA floor) instead of `--control-min-size`. From 768 px to 860 px they
-keep 44 px boxes; the Inbox's star and menu and every other phone control keep
-44 px. The cost: a board or tag link is a smaller target than before, though
-never under 24 px and never touching another target or the title. The design
-system's 44 px rule for phone tag links (`.impeccable/design-full.md`) now
-names this exception.
+390 px). The owner chose the smaller links the same day, and this branch
+builds them: below 768 px a Discussions row's board, tag and **Unread →**
+links take `--row-link-min-size` (24 px, the WCAG 2.2 AA floor) instead of
+`--control-min-size`. From 768 px to 860 px they keep 44 px boxes; the Inbox's
+star and menu and every other phone control keep 44 px. The cost: a board or
+tag link is a smaller target than before, though never under 24 px and never
+touching another target or the title. The design system's 44 px rule for
+phone tag links (`.impeccable/design-full.md`) now names this exception.
 
 Three specs pinned 44 px boxes on these links and were changed to the new
 contract, not skipped: `row-marks.spec.ts` ("targets beside the closing line
@@ -199,7 +199,9 @@ fixed here was first reproduced by a test that failed, then fixed.
    line, the marks lead the pill onto the next line (the 390 px Discussions
    shots show one), as the Pinned pill did on `main`.
 4. **Discussions and board rows are not shorter on a phone.** Recorded in
-   ADR 0072 and under "Rows: height and words"; the code stands.
+   ADR 0072 at first. The owner then asked for shorter Discussions rows and
+   chose the smaller links (see "Shorter Discussions rows"). Board rows stand,
+   at 125 px against 127 on `main`.
 5. **The stamp and the spoken time read the clock apart** (from the code
    review on the pull request). A row printed its short stamp and its long
    form from two clock readings, so a second ticking over between them at a
