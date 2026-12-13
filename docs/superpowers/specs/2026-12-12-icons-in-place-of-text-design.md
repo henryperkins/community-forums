@@ -133,10 +133,13 @@ and none elsewhere.
 | Watching, not watching | Alert, Alert Off | `bell`, `bell-off` |
 | A board | Number Symbol | `number-symbol` |
 | A tag | Tag | `tag` |
-| Discussions | Comment Multiple | `boards` today; renamed in release 2 |
-| Inbox, Messages, Connections | Mail Inbox, Chat, People | release 2 |
-| Snoozed, Unread, Mine | Clock, Mail Unread, Person | release 2 |
-| Public, Hidden | Globe, Eye Off | release 3 |
+| Discussions | Comment Multiple | `discussions` (new name, release 2); `boards` draws Number Symbol |
+| For You, New message, Connections | Mail Inbox, Chat Add, People | `for-you`, `new-message` (new names), `users` (release 2) |
+| Snoozed, Unread, Mine | Clock, Mail Unread, Person | `snooze`, `unread` (new names), `user` (release 2) |
+| Mark read | Mail Read | `mark-read` (new name, release 2) |
+| A saved feed | Filter | `saved-feed` (new name, release 2) |
+| Hidden | Eye Off | `hidden` (new name, release 2) |
+| Public | Globe | release 3 |
 
 New names follow ADR 0060 item 3: a job gets its own name even when it shares
 artwork. An icon is added to the set in the release that first draws it.
@@ -242,7 +245,9 @@ Each ships on its own and gets its own plan.
 2. **Navigation and menus.** A mark beside each label in the board rail and
    its drawer, the create menu, the Inbox view menu and row menu, and the
    profile tabs. Boards take the number symbol; private and hidden boards
-   take the lock and the eye-off in place of their word.
+   take the lock and the eye-off in place of their word. Planned in
+   [release 2](../plans/2026-12-13-icons-in-place-of-text-release-2.md), which
+   also marks the Inbox's Actions and More menus; recorded in ADR 0072.
 3. **Topic and board headers.** Marks in the state pills, the count and
    participants as marks in the byline, a watch bell, the board's access as a
    mark with its word, and the set's chevron on disclosures.

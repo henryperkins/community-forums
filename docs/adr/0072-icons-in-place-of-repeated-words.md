@@ -1,6 +1,6 @@
 # ADR 0072 · Marks in place of repeated words
 
-Proposed on 2026-12-13 for release 1, the topic rows, and accepted when that release merges. The owner chose the scope, "Lists, navigation and menus", on 2026-12-12; the rules below are the design's. Releases 2 to 4 (navigation and menus, topic and board headers, the operator console) add to this record as they land. [Design](../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md) · [Release 1 plan](../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md) · [Evidence](../evidence/icons-in-place-of-text-release-1/README.md)
+Accepted on 2026-12-13, when release 1 (the topic rows) merged. The owner chose the scope, "Lists, navigation and menus", on 2026-12-12; the rules below are the design's. Releases 2 to 4 (navigation and menus, topic and board headers, the operator console) add to this record as they land. [Design](../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md) · [Release 1 plan](../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md) · [Release 1 evidence](../evidence/icons-in-place-of-text-release-1/README.md) · [Release 2 plan](../superpowers/plans/2026-12-13-icons-in-place-of-text-release-2.md) · [Release 2 evidence](../evidence/icons-in-place-of-text-release-2/README.md)
 
 ## The rule
 
@@ -9,6 +9,7 @@ Proposed on 2026-12-13 for release 1, the topic rows, and accepted when that rel
 3. **A workflow state keeps its word and gains its mark** inside its pill. Colour never carries a state alone.
 4. **A mark everyone knows may stand alone in a list**: pin, lock, star. It is named for a screen reader (`role="img"`, `aria-label`, `title`), and the topic's own page prints its word.
 5. **Nothing is printed twice for a breakpoint.** A phone regroups the same elements with `display: contents` and a grid.
+6. **A navigation or menu item keeps its label and gains its mark** beside it, first in the item (release 2). Where a word was only a visibility tag beside a name, a named mark replaces it, as rule 4 allows.
 
 ## Release 1: topic rows
 
@@ -39,7 +40,7 @@ A row mark that stands for a word is drawn at 16 px, the artwork's own size, and
 - **The design system's 44 px phone tag links** (`.impeccable/design-full.md`). Inside a Discussions row on a phone the board, tag and Unread links take the 24 px floor (`--row-link-min-size`); every other phone tag link and control keeps 44 by 44 px.
 - **ADR 0060's accent sizes.** Row marks were 9 px and pill marks 11 px as accents beside a word. A mark that replaces a word is 16 px and a pill's mark `1em`. Item 6 holds: neither follows the icon size.
 
-Unchanged until a later release says otherwise: the topic header's state, "a word and a colour, no glyph" (`templates/thread.php`); ADR 0060's `boards` name; the rail, menus and tabs; the operator console; search results, whose rows carry no count, time or state; profile activity rows, which follow with the profile tabs; and the unused `default` row presentation.
+Unchanged until a later release says otherwise: the topic header's state, "a word and a colour, no glyph" (`templates/thread.php`); the operator console; search results, whose rows carry no count, time or state; profile activity rows, which the design leaves out; and the unused `default` row presentation. Release 2 below takes up ADR 0060's `boards` name and the rail, menus and tabs.
 
 ## Consequences
 
@@ -47,3 +48,41 @@ Unchanged until a later release says otherwise: the topic header's state, "a wor
 - A screen reader hears the same facts as before in nearly the same words: "Pinned", "2 replies", "by Alice Avery", "15 minutes ago".
 - On a phone Inbox and Discussions rows got shorter. At 390 px, Inbox rows average 131 px against 174 and Discussions rows 117 px against 157 on the seed's topics and 130 against 162 on the design's dataset; board rows are 125 against 127. The design's mock-ups showed 143 px for Discussions and 136 px for board rows. A Discussions row keeps its three lines (the headline; the board and tags; the closing line); it is shorter because two of them no longer hold 44 px boxes. A board or tag link is harder to hit on a phone than before, though no smaller than the 24 px WCAG floor and never touching another target. Every list shows fewer words.
 - PHPUnit pins the markup. `tests/browser/row-marks.spec.ts` measures the phone's closing line, a board byline beside a status pill, an Inbox note beside the author, the board's `#` on Discussions, the count's baseline, the marks after the title (thirteen title lengths at every width from 320 to 1440 px), the targets (24 px Discussions row links, 44 px Inbox controls), the mark sizes, the Inbox row menu without JavaScript and the marks' contrast. The specs that pinned the old words, and the 44 px Discussions row targets in `subject-discovery-release-a` and `release-4-discovery`, were changed to the new contract, not skipped; the evidence lists each change.
+
+## Release 2: navigation and menus
+
+Every item in the board rail and its phone drawer, the New menu, the Inbox's four menus (the view menu, a row's menu, the selection's Actions and the page's More) and the profile tabs leads with one mark beside its label (rule 6). The label stays. A mark beside a label is muted and hidden from assistive technology, and follows the member's icon size (16 or 20 px), as navigation icons do under ADR 0060 item 6. A current, selected, receding or locked item gives its mark the item's own ink.
+
+| Where | Mark |
+|---|---|
+| Rail: Discussions. Profile: Topics | Comment Multiple, `discussions` (new name) |
+| Rail: Boards. Settings rail: Boards | Number Symbol, `boards`; Filled for the settings rail's current section |
+| Rail: a public board, in a category or a personal folder | Number Symbol, `number-symbol` |
+| Rail: a private board | Lock Closed, `lock`, named "Private", in place of the word pill |
+| Rail: a hidden board | Eye Off, `hidden` (new name), named "Hidden", in place of the word pill |
+| Rail: Tags and a followed tag | Tag; a primary tag keeps its tone dot |
+| Rail: Connections. Profile: Connections | People, `users` |
+| Rail: a saved feed | Filter, `saved-feed` (new name) |
+| New menu | Comment Add (`new-topic`) and Chat Add (`new-message`, new name) |
+| Inbox views | Each view's mark, kept beside its label in `InboxView::ICONS`: Mail Inbox for For You (`for-you`), Mail Unread for Unread (`unread`), Clock for Snoozed (`snooze`), and the marks release 1 gave Mentions, Replies, Watching, Assigned, Starred, Mine, Needs answer, Decisions and Solved |
+| Inbox actions | Mail Read for Mark read (`mark-read`), Mail Unread for Mark unread, Star, Clock for Til tomorrow, Eye for Show in Inbox, Eye Off for Hide from Inbox, Info for Help |
+| Profile tabs | Person for Overview, Comment Multiple for Topics, Comment for Posts, Star for Commends, People for Connections |
+
+A private or hidden board's mark stands for the word it replaces, so it is named (`role="img"`, with `aria-label` and `title` from `label_text()`): `partials/board_mark` draws it for the rail, its personal folders and the compose picker. Both reach 3:1 against the rail and against their own selected row, in light and dark. The compose picker keeps its trailing lock for a board you cannot post to, with the reason as its title.
+
+The read toggle in a row's menu carries both states' marks and shows one. When a preview marks the topic read, the script switches the label and the mark together.
+
+Words stay on the sort choices, the view menu's trigger, the selection toolbar's Mark read button, the profile's activity filters, the drawer's heading, the rail's category headings and the presence widget. The top bar's route labels stay as ADR 0071 has them.
+
+Two defects were fixed on the way. A long board name now grows its rail row: the rail is capped at the viewport, and its flex column had shrunk every row to the row's 44 px minimum, so a wrapped name spilled over the rows beside it, on `main` too. And without scripts the Inbox's More menu lists Help once.
+
+### What release 2 amends
+
+- **[ADR 0032](0032-unified-member-chrome.md) decision 1.** A rail row no longer prints `.board-rail-tag`, the word pill after a private or hidden board's name. Every `.board-rail-item` leads with its mark, and a private or hidden board's mark is named.
+- **[ADR 0060](0060-fluent-system-icons-and-icon-size.md) item 3.** `boards` draws Number Symbol, so the rail's Boards and the settings rail's Boards share the mark of a board, Filled for the current settings section. Comment Multiple keeps its job on Discussions under a new name, `discussions`. The set also gains `hidden`, `saved-feed`, `new-message`, `for-you`, `unread`, `mark-read` and `snooze`.
+
+### Consequences of release 2
+
+- Labels keep their words; only the rail's Private and Hidden pills leave. Without its pill a private board's name fits on one line in the wide rail, where on `main` it wrapped. A name that nearly filled its row now wraps, since the mark takes the start of the row: on the seed, "capability-disclosure" breaks at its hyphen. On balance the seed's wide rail is 21 px shorter.
+- On a phone the profile tabs still wrap onto two rows, three and two where `main` has four and one, at the same 92 px.
+- PHPUnit pins the markup (`AppNavMarksTest`, `InboxViewMarksTest`, `IconsTest`). `tests/browser/nav-marks.spec.ts` measures the rail and the drawer at both icon sizes, a long board name beside its mark, the named marks' contrast, where each menu's labels start, the Inbox menus with and without JavaScript, the read toggle after a preview, the profile strip on a phone and the settings rail's Boards.

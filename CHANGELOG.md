@@ -2,6 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Marks beside the labels of navigation and menus
+
+- Every item in the board rail and its phone drawer, the **New** menu, the Inbox's view, row, **Actions** and **More** menus and the profile tabs now leads with a mark beside its label; the labels stay. A board draws the number symbol, and so does **Boards** in the rail and in Settings, where it used to draw speech bubbles; those now mark **Discussions**. Each Inbox view draws its own mark (For You a mail tray, Snoozed a clock, Unread a closed envelope), and a saved feed draws a filter. The marks follow the **Icon size** setting.
+- A private board in the rail shows a lock and a hidden board an eye with a line through it, in place of the word pill after its name. Each is named Private or Hidden for assistive technology and in its tooltip.
+- A long board name in the rail now makes its row taller instead of running over the rows beside it. Without JavaScript, the Inbox's **More** menu lists **Help** once. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-2-navigation-and-menus) · [Evidence](docs/evidence/icons-in-place-of-text-release-2/README.md)
+
 ## [Unreleased] - Marks in place of repeated words on topic rows
 
 - Topic rows on Discussions, tag pages, board pages and the Inbox say less in words. A reply count is a replies mark and a number, a time is a short stamp such as `15m` or `3d` with the full date as its tooltip, and the author is shown without "by". On Discussions and tag pages the board name wears its `#`, as it does everywhere else, so it is not taken for the author. Pinned and Locked are a pin and a lock after the title's last word in every list. Status pills keep their word and gain a mark, and the Inbox reason pill gains the reason's mark. A starred topic in the Inbox no longer carries a "Starred by you" pill; the filled star says it. Screen readers still hear "2 replies", "by" and "15 minutes ago".
