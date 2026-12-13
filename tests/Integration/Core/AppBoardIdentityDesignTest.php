@@ -44,7 +44,8 @@ final class AppBoardIdentityDesignTest extends TestCase
         self::assertStringContainsString('data-board-fact="posts"', $body);
         self::assertStringContainsString('data-board-fact="visibility"', $body);
         self::assertStringContainsString('<dt>Access</dt>', $body);
-        self::assertStringContainsString('<dd>Public</dd>', $body);
+        // Access is its word led by its mark (ADR 0072, release 3).
+        self::assertMatchesRegularExpression('~<dd><svg class="icon icon-public label-mark"[^>]*>.*?</svg>\\s*Public</dd>~s', $body);
         self::assertStringContainsString('data-board-topics', $body);
         self::assertStringContainsString('>Latest activity<', $body);
         self::assertStringContainsString('>Topics <span data-board-fact="topics">1</span></h2>', $body);

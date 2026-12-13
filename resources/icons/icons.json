@@ -43,6 +43,7 @@
     "copy": {"fluent": "copy", "sizes": [16, 20]},
     "check": {"fluent": "checkmark", "sizes": [16, 20]},
     "lock": {"fluent": "lock_closed", "sizes": [16, 20]},
+    "public": {"fluent": "globe", "sizes": [16, 20]},
     "hidden": {"fluent": "eye_off", "sizes": [16, 20]},
     "saved-feed": {"fluent": "filter", "sizes": [16, 20]},
     "pin": {"fluent": "pin", "sizes": [16, 20], "styles": ["filled"]},

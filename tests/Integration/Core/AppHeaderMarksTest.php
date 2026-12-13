@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Core;
 
+use App\Repository\BoardMemberRepository;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -218,6 +219,53 @@ final class AppHeaderMarksTest extends TestCase
         $switch = $this->firstChild($dom, $tools . '//form[@data-inbox-visibility]/button[@role="switch"]');
         self::assertTrue(self::hasClass($switch, 'label-mark'));
         self::assertTrue(self::hasClass($switch, 'icon-eye'));
+    }
+
+    public function test_the_board_header_marks_access_and_archive(): void
+    {
+        $member = $this->makeUser(['username' => 'headmarks_board_member']);
+        $category = $this->makeCategory('Header boards');
+        $public = $this->makeBoard($category, ['slug' => 'header-public', 'name' => 'Header public']);
+        $private = $this->makeBoard($category, ['slug' => 'header-private', 'name' => 'Header private', 'visibility' => 'private']);
+        $hidden = $this->makeBoard($category, ['slug' => 'header-hidden', 'name' => 'Header hidden', 'visibility' => 'hidden']);
+        $archived = $this->makeBoard($category, ['slug' => 'header-archived', 'name' => 'Header archived']);
+        $this->db->run('UPDATE boards SET is_archived = 1 WHERE id = ?', [(int) $archived['id']]);
+        (new BoardMemberRepository($this->db))->add((int) $private['id'], (int) $member['id'], null);
+        $this->actingAs($member);
+
+        foreach ([['header-public', 'icon-public', 'Public'], ['header-private', 'icon-lock', 'Private'], ['header-hidden', 'icon-hidden', 'Hidden'], ['header-archived', 'icon-public', 'Public']] as [$slug, $icon, $word]) {
+            $page = $this->get('/c/' . $slug);
+            $this->assertStatus(200, $page);
+            $dom = $this->dom($page->body());
+            $fact = '//dl[contains(@class, "board-identity-facts")]/div[@data-board-fact="visibility"]';
+            self::assertSame('Access', self::text($this->only($dom, $fact . '/dt')), $slug);
+            $value = $this->only($dom, $fact . '/dd');
+            $mark = $value->firstElementChild;
+            self::assertInstanceOf(DOMElement::class, $mark, $slug);
+            self::assertSame('svg', $mark->localName, $slug);
+            self::assertTrue(self::hasClass($mark, 'label-mark'), $slug);
+            self::assertTrue(self::hasClass($mark, $icon), $slug . ' leads its access with ' . $icon);
+            self::assertSame('true', $mark->getAttribute('aria-hidden'), $slug);
+            self::assertSame($word, self::text($value), $slug);
+        }
+
+        $dom = $this->dom($this->get('/c/header-archived')->body());
+        $archive = $this->only($dom, '//dl[contains(@class, "board-identity-facts")]/div[@data-board-fact="archive"]/dd');
+        $mark = $archive->firstElementChild;
+        self::assertInstanceOf(DOMElement::class, $mark);
+        self::assertTrue(self::hasClass($mark, 'label-mark'));
+        self::assertTrue(self::hasClass($mark, 'icon-archived'));
+        self::assertSame('Archived', self::text($archive));
+    }
+
+    private function only(DOMXPath $dom, string $query): DOMElement
+    {
+        $nodes = $dom->query($query);
+        self::assertSame(1, $nodes->length, $query);
+        $node = $nodes->item(0);
+        self::assertInstanceOf(DOMElement::class, $node, $query);
+
+        return $node;
     }
 
     private static function text(DOMElement $element): string

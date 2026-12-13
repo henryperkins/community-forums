@@ -20,6 +20,13 @@ $accessWord = match ((string) ($board['visibility'] ?? 'public')) {
     'private' => 'Private',
     default => 'Public',
 };
+// The access fact is its word led by its mark (ADR 0072): the marks the rail
+// names for the same boards, and the globe for a public one.
+$accessMark = match ((string) ($board['visibility'] ?? 'public')) {
+    'hidden' => ['icon' => 'hidden'],
+    'private' => ['icon' => 'lock'],
+    default => ['icon' => 'public'],
+};
 $perPage = max(1, (int) $per_page);
 $pageCount = max(1, (int) ceil($total / $perPage));
 $shownCount = count($threads);
@@ -58,12 +65,12 @@ $this->start('subheader_leading');
             <dl class="board-identity-facts" aria-label="Board facts">
                 <div data-board-fact="visibility">
                     <dt>Access</dt>
-                    <dd><?= $accessWord ?></dd>
+                    <dd><?= $this->partial('partials/icon', ['name' => $accessMark['icon'], 'class' => 'label-mark']) ?><?= $accessWord ?></dd>
                 </div>
                 <?php if ($archived): ?>
                     <div data-board-fact="archive">
                         <dt>Status</dt>
-                        <dd>Archived</dd>
+                        <dd><?= $this->partial('partials/icon', ['name' => 'archived', 'class' => 'label-mark']) ?>Archived</dd>
                     </div>
                 <?php endif; ?>
             </dl>
