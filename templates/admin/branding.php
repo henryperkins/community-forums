@@ -415,7 +415,7 @@ $colourDefaultText = static function (string $token, string $value) use ($brand_
                                 <a class="forum-bar-surface" href="#branding-preview">Inbox <span class="forum-bar-count">3</span></a>
                             </nav>
                             <nav class="brand-preview-rail" aria-label="Sample board navigation">
-                                <a class="board-rail-item is-active" href="#branding-preview" aria-current="page"><span class="board-rail-name">General discussion</span><span class="board-rail-unread" aria-label="3 unread topics">3</span></a>
+                                <a class="board-rail-item is-active" href="#branding-preview" aria-current="page"><?= $this->partial('partials/board_mark', ['visibility' => 'public']) ?><span class="board-rail-name">General discussion</span><span class="board-rail-unread" aria-label="3 unread topics">3</span></a>
                             </nav>
                             <section class="feed-view-menu brand-preview-menu" aria-label="Sample feed menu">
                                 <p class="brand-preview-copy">Feed view</p>
@@ -429,7 +429,7 @@ $colourDefaultText = static function (string $token, string $value) use ($brand_
                             <div class="brand-preview-content thread-row-inbox">
                                 <p class="brand-preview-copy"><span class="unread-dot" role="img" aria-label="Unread"></span> A sample discussion</p>
                                 <a class="thread-title" href="#branding-preview">Sample link</a>
-                                <p>Readable content with a <span class="chip chip-decision_made">Decision</span> status.</p>
+                                <p>Readable content with a <?= $this->partial('partials/topic_status_chip', ['status' => 'decision_made']) ?> status.</p>
                             </div>
                             <button class="btn" type="button">Primary button</button>
                             <span class="brand-preview-accent">Accent marker</span>

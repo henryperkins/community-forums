@@ -37,7 +37,7 @@
         "pin": "A pinned topic, as a mark after its title in every topic list, and Pinned in a topic's header. Solid, so it reads alone.",
         "replies": "How many replies a topic has, beside the number on a topic row and in the topic's byline.",
         "needs-answer": "A topic that still needs an answer, in its status pill, Topic tools and the Inbox's view menu.",
-        "decision": "A topic whose decision is made, in its status pill, Topic tools and the Inbox's view menu.",
+        "decision": "A topic whose decision is made, in its status pill, Topic tools and the Inbox's view menu. Also the branding preview's sample pill.",
         "open": "An open topic, in its status pill on the topic's page and in Topic tools.",
         "archived": "An archived topic, in its status pill and Topic tools, and an archived board, beside Archived in its header's facts.",
         "tag": "A Secondary tag on a topic row or tag card, Tags and a followed tag in the board rail, and Filter by tag. Also an Inbox topic that is there because you follow one of its tags.",
@@ -115,7 +115,7 @@
         "spoiler": "Spoiler.",
         "emoji": "Emoji in the composer. Also stands in for a custom reaction that has no image.",
         "attach": "Attach images.",
-        "number-symbol": "A public board, before its name in the board rail and the compose picker. Also Reference a board, topic or tag from the Insert menu, and an Inbox topic that is there because you follow its board.",
+        "number-symbol": "A public board, before its name in the board rail, the compose picker and the branding preview. Also Reference a board, topic or tag from the Insert menu, and an Inbox topic that is there because you follow its board.",
         "slash-forward": "Commands in the Insert menu."
       }
     },

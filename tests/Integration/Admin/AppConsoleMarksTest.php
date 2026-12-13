@@ -132,6 +132,37 @@ final class AppConsoleMarksTest extends TestCase
         }
     }
 
+    public function test_the_branding_preview_draws_the_members_marks(): void
+    {
+        $this->actingAs($this->makeAdmin(['username' => 'console_marks_brand']));
+        $page = $this->get('/admin/branding');
+        $this->assertStatus(200, $page);
+        $dom = $this->dom($page->body());
+
+        $row = $this->only(
+            $dom,
+            '//nav[contains(concat(" ", normalize-space(@class), " "), " brand-preview-rail ")]'
+                . '/a[contains(concat(" ", normalize-space(@class), " "), " board-rail-item ")]',
+        );
+        $this->assertLeadsWithMark($row, 'number-symbol', 'The sample board row');
+        $children = self::elementChildren($row);
+        self::assertTrue(self::hasClass($children[1], 'board-rail-name'), 'The name follows the mark, as in the rail.');
+        self::assertSame('General discussion', self::text($children[1]));
+
+        $pill = $this->only(
+            $dom,
+            '//div[contains(concat(" ", normalize-space(@class), " "), " brand-preview-content ")]'
+                . '//span[contains(concat(" ", normalize-space(@class), " "), " chip-decision_made ")]',
+        );
+        self::assertTrue(self::hasClass($pill, 'chip'));
+        $mark = $pill->firstElementChild;
+        self::assertInstanceOf(DOMElement::class, $mark);
+        self::assertSame('svg', $mark->localName, 'The sample pill leads with its mark.');
+        self::assertTrue(self::hasClass($mark, 'icon-decision'));
+        self::assertSame('true', $mark->getAttribute('aria-hidden'));
+        self::assertSame('Decision', self::text($pill));
+    }
+
     private function assertLeadsWithMark(DOMElement $item, string $icon, string $label): void
     {
         $mark = $item->firstElementChild;
