@@ -2,6 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Marks in place of repeated words on topic rows
+
+- Topic rows on Discussions, tag pages, board pages and the Inbox say less in words. A reply count is a replies mark and a number, a time is a short stamp such as `15m` or `3d` with the full date as its tooltip, and the author is shown without "by". On Discussions and tag pages the board name wears its `#`, as it does everywhere else, so it is not taken for the author. Pinned and Locked are a pin and a lock after the title's last word in every list. Status pills keep their word and gain a mark, and the Inbox reason pill gains the reason's mark. A starred topic in the Inbox no longer carries a "Starred by you" pill; the filled star says it. Screen readers still hear "2 replies", "by" and "15 minutes ago".
+- On a phone each row closes with one line: the author on the left, the replies and the time on the right. An Inbox row's commends, assignment or snooze follow on a line of their own, so they never narrow the author's name. Inbox rows are about a quarter shorter on a phone and a tenth shorter on a wide screen, since the star and the menu sit beside the details. Discussions rows are a fifth to a quarter shorter on a phone, since a row's board, tag and **Unread →** links take the 24 px floor of WCAG 2.2 instead of 44 px boxes (other phone controls keep 44 px). A board row without a status loses a line. Each list shows 6 to 19% fewer words, counting the board's `#` on Discussions as one.
+- The icon set gains `replies`, `needs-answer`, `decision`, `archived` and `assigned`. Row marks are drawn at 16 px and pill marks at the pill's own size, whatever the icon size setting. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md) · [Evidence](docs/evidence/icons-in-place-of-text-release-1/README.md)
+
 ## [Unreleased] - Fluent icon gaps and the icon catalogue
 
 - The single **New topic** button, shown when Messages is off, draws the New topic icon again. The search page's starting and empty states draw a search mark made for their size, and the **Seconded** reaction matches the weight of the reactions beside it.

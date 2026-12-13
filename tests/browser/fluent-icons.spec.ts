@@ -142,8 +142,12 @@ test('larger icons grow menus, toolbars and buttons but not row marks', async ({
     await page.goto('/inbox');
     const bell = await iconBox(page.locator('.forum-bar [data-bell] .icon'));
     const star = await iconBox(page.locator('[data-inbox-row] .star-toggle .icon').first());
+    // A pill's mark is drawn at the pill's own type size (ADR 0072), so it is
+    // compared with the pill's font size rather than a fixed accent size.
     const chips = page.locator('.thread-row-inbox .thread-row-chips .icon');
-    const chip = (await chips.count()) > 0 ? await iconBox(chips.first()) : null;
+    const chip = (await chips.count()) > 0
+      ? { ...(await iconBox(chips.first())), font: await chips.first().evaluate((svg) => parseFloat(getComputedStyle(svg.closest('.chip')!).fontSize)) }
+      : null;
     await page.locator('details.identity-menu > summary').click();
     const menu = await iconBox(page.locator('.identity-menu-panel a[href="/drafts"] .icon, .identity-menu-panel a[href^="/u/"] .icon').first());
     await page.locator('details.identity-menu > summary').click();
@@ -158,7 +162,7 @@ test('larger icons grow menus, toolbars and buttons but not row marks', async ({
   expect(large.toolbar).toMatchObject({ width: 20, viewBox: '0 0 20 20' });
   expect(large.bell.width).toBe(20);
   expect(large.star.width).toBe(18);
-  if (large.chip) expect(large.chip.width).toBe(9);
+  if (large.chip) expect(large.chip.width).toBe(large.chip.font);
   await page.locator('[data-post-toolbar]').first().screenshot({ path: shot(info.project.name, 'post-toolbar-larger') });
 
   await setIconSize(page, 'standard');
@@ -167,7 +171,8 @@ test('larger icons grow menus, toolbars and buttons but not row marks', async ({
   expect(standard.toolbar).toMatchObject({ width: 16, viewBox: '0 0 16 16' });
   expect(standard.bell.width).toBe(18);
   expect(standard.star.width).toBe(18);
-  if (standard.chip) expect(standard.chip.width).toBe(9);
+  if (standard.chip) expect(standard.chip.width).toBe(standard.chip.font);
+  if (large.chip && standard.chip) expect(large.chip.width).toBe(standard.chip.width);
   await page.locator('[data-post-toolbar]').first().screenshot({ path: shot(info.project.name, 'post-toolbar-standard') });
 });
 

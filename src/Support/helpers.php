@@ -115,6 +115,53 @@ if (!function_exists('post_datetime')) {
     }
 }
 
+if (!function_exists('elapsed_datetime_parts')) {
+    /**
+     * The elapsed-time unit both stamps read: [count, unit] with unit one of
+     * now, minute, hour, yesterday, day, week, month or year; null for an empty
+     * or unreadable value. One source, so the short stamp a reader sees and the
+     * long one a screen reader hears can never name different units, provided
+     * a caller printing both reads the clock once and passes that instant as
+     * $now to each (row_time.php does); left null, each call reads the clock.
+     *
+     * @return array{0:int,1:string}|null
+     */
+    function elapsed_datetime_parts(?string $utcDateTime, ?int $now = null): ?array
+    {
+        if ($utcDateTime === null || $utcDateTime === '') {
+            return null;
+        }
+        $ts = strtotime($utcDateTime . ' UTC');
+        if ($ts === false) {
+            return null;
+        }
+        $seconds = ($now ?? time()) - $ts;
+        if ($seconds < 60) {
+            return [0, 'now'];
+        }
+        if ($seconds < 3600) {
+            return [intdiv($seconds, 60), 'minute'];
+        }
+        if ($seconds < 86400) {
+            return [intdiv($seconds, 3600), 'hour'];
+        }
+        $days = intdiv($seconds, 86400);
+        if ($days === 1) {
+            return [1, 'yesterday'];
+        }
+        if ($days < 7) {
+            return [$days, 'day'];
+        }
+        if ($days < 35) {
+            return [intdiv($days, 7), 'week'];
+        }
+        if ($days < 365) {
+            return [max(1, intdiv($days, 30)), 'month'];
+        }
+        return [intdiv($days, 365), 'year'];
+    }
+}
+
 if (!function_exists('relative_datetime')) {
     /**
      * Elapsed-time stamp for an activity COLUMN — the board list's "when did
@@ -130,40 +177,45 @@ if (!function_exists('relative_datetime')) {
      * Deliberately coarse — no "3 minutes ago" precision on a list that is only
      * ever scanned, and no future tense: a clock skew reads as "just now".
      */
-    function relative_datetime(?string $utcDateTime): string
+    function relative_datetime(?string $utcDateTime, ?int $now = null): string
     {
-        if ($utcDateTime === null || $utcDateTime === '') {
+        $parts = elapsed_datetime_parts($utcDateTime, $now);
+        if ($parts === null) {
             return '';
         }
-        $ts = strtotime($utcDateTime . ' UTC');
-        if ($ts === false) {
+        [$n, $unit] = $parts;
+        return match ($unit) {
+            'now' => 'just now',
+            'yesterday' => 'yesterday',
+            'day' => $n . ' days ago',
+            default => $n . ' ' . $unit . ($n === 1 ? '' : 's') . ' ago',
+        };
+    }
+}
+
+if (!function_exists('short_datetime')) {
+    /**
+     * The same elapsed time as {@see relative_datetime}, sized for a topic
+     * row: now, 15m, 3h, 1d, 2w, 4mo, 1y. The long form stays beside it for
+     * screen readers, and the exact instant on the element's datetime/title.
+     * Pass both the same $now (see {@see elapsed_datetime_parts}).
+     */
+    function short_datetime(?string $utcDateTime, ?int $now = null): string
+    {
+        $parts = elapsed_datetime_parts($utcDateTime, $now);
+        if ($parts === null) {
             return '';
         }
-        $seconds = time() - $ts;
-        if ($seconds < 60) {
-            return 'just now';
-        }
-        $plural = static fn (int $n, string $unit): string => $n . ' ' . $unit . ($n === 1 ? '' : 's') . ' ago';
-        if ($seconds < 3600) {
-            return $plural(intdiv($seconds, 60), 'minute');
-        }
-        if ($seconds < 86400) {
-            return $plural(intdiv($seconds, 3600), 'hour');
-        }
-        $days = intdiv($seconds, 86400);
-        if ($days === 1) {
-            return 'yesterday';
-        }
-        if ($days < 7) {
-            return $days . ' days ago';
-        }
-        if ($days < 35) {
-            return $plural(intdiv($days, 7), 'week');
-        }
-        if ($days < 365) {
-            return $plural(max(1, intdiv($days, 30)), 'month');
-        }
-        return $plural(intdiv($days, 365), 'year');
+        [$n, $unit] = $parts;
+        return match ($unit) {
+            'now' => 'now',
+            'minute' => $n . 'm',
+            'hour' => $n . 'h',
+            'yesterday', 'day' => $n . 'd',
+            'week' => $n . 'w',
+            'month' => $n . 'mo',
+            default => $n . 'y',
+        };
     }
 }
 

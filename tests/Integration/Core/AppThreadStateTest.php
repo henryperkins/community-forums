@@ -202,6 +202,7 @@ final class AppThreadStateTest extends TestCase
         $rows = array_values(array_filter($forYou, static fn (array $row): bool => $row['title'] === 'Canonical delivered mention'));
         self::assertCount(1, $rows);
         self::assertSame('Mentioned you', $rows[0]['for_you_reason']);
+        self::assertSame('mention', $rows[0]['for_you_reason_kind']);
     }
 
     public function testReplyFiltersUseCanonicalDeliveredReplySignals(): void
@@ -234,6 +235,7 @@ final class AppThreadStateTest extends TestCase
         $rows = array_values(array_filter($forYou, static fn (array $row): bool => $row['title'] === 'Reply delivery is canonical'));
         self::assertCount(1, $rows);
         self::assertSame('Replies to your topic', $rows[0]['for_you_reason']);
+        self::assertSame('reply', $rows[0]['for_you_reason_kind']);
     }
 
     public function testWatchingAndForYouHonorThreadSubscriptionOffOverBoardWatch(): void

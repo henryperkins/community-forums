@@ -10107,38 +10107,26 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     box-sizing: border-box;
 }
 
-/* Title line — the title leads, and the marks that qualify it ride beside it.
-   Status does not: it has its own column, after the title. */
+/* Title line — the title leads, and the marks that qualify it ride after its
+   last word, as on Discussions: inline flow, so a title that wraps keeps its
+   pin and lock beside it rather than on a line of their own. Status does not
+   ride here: it has its own column, after the title. */
 .board-view .thread-row-board .thread-title-line {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 3px 9px;
+    display: block;
     min-width: 0;
+    text-wrap: pretty;
 }
 .board-view .thread-row-board .thread-title {
-    flex: 0 1 auto;
-    min-width: 0;
+    display: inline;
     overflow: visible;
     font-size: 1.14rem;
     line-height: 1.3;
     letter-spacing: -.005em;
     text-overflow: clip;
     white-space: normal;
-    text-wrap: pretty;
 }
-.board-view .thread-row-board .thread-mark {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-family: var(--font-label);
-    font-size: var(--text-chip);
-    letter-spacing: .12em;
-    text-transform: uppercase;
-}
-.board-view .thread-row-board .thread-mark .icon { width: 9px; height: 9px; }
-.board-view .thread-row-board .thread-mark.is-pinned { color: var(--gold-ink); }
-.board-view .thread-row-board .thread-mark.is-locked { color: var(--text-faint); }
+/* Pinned and Locked are bare marks after the title (ADR 0072), drawn by the
+   shared .thread-mark rules in the theme. */
 /* Unread is weight and ink, not a second badge. */
 .board-view .thread-row-board .thread-title { font-weight: var(--weight-medium); color: var(--text-body); }
 .board-view .thread-row-board.thread-unread .thread-title { font-weight: var(--weight-semibold); color: var(--text-strong); }
@@ -10168,23 +10156,28 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     font-size: var(--text-chip);
     white-space: nowrap;
 }
-.board-view .thread-row-status .chip .icon { width: 9px; height: 9px; }
 
-/* Activity — when it last moved, then how much of it there is. */
+/* Activity on one line: how much (the replies mark and the number), then when
+   (a short stamp), right-aligned so the stamps line up down the column. When
+   the two do not fit its 104px (a very large count, or large text), the stamp
+   wraps under the count instead of running into the status pill (ADR 0072). */
 .board-view .thread-row-activity {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 3px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1) var(--space-2);
     width: auto;
     font-family: var(--font-meta);
     font-size: max(var(--text-floor), .68rem);
     font-variant-numeric: tabular-nums;
     line-height: 1.35;
     text-align: right;
+    white-space: nowrap;
 }
+.board-view .thread-row-activity .row-count { color: var(--text-muted); }
 .board-view .thread-row-activity time { color: var(--text-body); white-space: nowrap; }
-.board-view .thread-row-activity .thread-row-replies { color: var(--text-faint); white-space: nowrap; }
 
 .board-view .thread-row-star { text-align: center; line-height: 1; }
 .board-view .thread-row-board .thread-star { margin-left: 0; padding-left: 0; }
@@ -10895,53 +10888,79 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
         margin-inline: -18px;   /* cancels .read-pad's 18px gutter at this width */
         border-top: 1px solid var(--border-hair);
     }
-    /* Two rows. The gutter and the monogram span both; the title and the star
-       share row 1 so the star stays level with the words it marks; status and
-       activity take row 2, where there is room for a pill beside a timestamp.
-       The ACTIVITY track is the content-sized one and the copy absorbs the
-       leftover, not the other way round: human_datetime() always emits the full
-       "Aug 8, 2026 at 14:32 UTC" with white-space: nowrap, so an auto copy track
-       would take its max-content first and starve a minmax(0, 1fr) activity
-       column to nothing — and the row's own overflow: hidden would delete the
-       stamp rather than overflow the page. */
+    /* Three lines beside the gutter and the monogram (ADR 0072): the title and
+       its marks with the star; the tags with the status pill at the right; then
+       one closing line, the author on the left and the count and the short
+       time on the right. The copy column is display: contents, so its title,
+       tags and byline place themselves and nothing is printed twice. Two
+       content-sized tracks let the middle line and the closing line split at
+       their own points: the pill spans both and the star's, the count and
+       the time the last two, and the byline the copy track and the first, so
+       a wide pill never narrows the byline. The copy absorbs the leftover, so
+       a long name truncates and never pushes the count off. */
     .board-view .thread-row-board {
-        grid-template-columns: 10px 32px minmax(0, 1fr) auto 18px;
+        grid-template-columns: 10px 32px minmax(0, 1fr) auto auto 18px;
         grid-template-areas:
-            "gutter mono main   main     star"
-            "gutter mono status activity activity";
+            "gutter mono title  title  title    star"
+            "gutter mono tags   status status   status"
+            "gutter mono byline byline activity activity";
         column-gap: 11px;
-        row-gap: 4px;
+        row-gap: 0;
         min-height: 68px;
         padding: 11px 18px;
     }
+    /* A topic with no tags and no status leaves the middle line empty, so the
+       lines are spaced by their own top margins, not a row gap: an empty line
+       then costs nothing. */
+    .board-view .thread-row-board .board-topic-tags,
+    .board-view .thread-row-board .thread-row-status > .chip { margin-block-start: var(--space-1); }
     .board-view .thread-row-board > .unread-slot { grid-area: gutter; align-self: start; margin-top: 5px; }
     .board-view .thread-row-board > .monogram { grid-area: mono; align-self: start; width: 32px; height: 32px; font-size: .6rem; }
-    /* NOT display: contents here — the copy occupies one area and stacks inside
-       it, so the title and the byline stay together above the second row. */
-    .board-view .thread-row-board .thread-row-main { grid-area: main; display: block; }
-    .board-view .thread-row-board .thread-row-status { grid-area: status; justify-content: flex-start; }
+    .board-view .thread-row-board .thread-row-main { display: contents; }
+    .board-view .thread-row-board .thread-title-line { grid-area: title; }
+    .board-view .thread-row-board .board-topic-tags { grid-area: tags; align-self: center; }
+    .board-view .thread-row-board .thread-row-status { grid-area: status; align-self: center; justify-content: flex-end; }
     .board-view .thread-row-board .thread-row-star { grid-area: star; align-self: start; }
-    .board-view .thread-row-board .thread-meta { gap: 0 7px; font-size: max(var(--text-floor), .8rem); }
+    .board-view .thread-row-board .thread-meta {
+        grid-area: byline;
+        align-self: center;
+        min-width: 0;
+        margin-top: var(--space-1);
+        gap: 0 7px;
+        font-size: max(var(--text-floor), .8rem);
+    }
+    .board-view .thread-row-board .thread-meta-author { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .board-view .board-topics.is-flat .thread-row-board {
-        grid-template-columns: 10px minmax(0, 1fr) auto 18px;
+        grid-template-columns: 10px minmax(0, 1fr) auto auto 18px;
         grid-template-areas:
-            "gutter main   main     star"
-            "gutter status activity activity";
+            "gutter title  title  title    star"
+            "gutter tags   status status   status"
+            "gutter byline byline activity activity";
         min-height: 60px;
     }
     .board-view .thread-row-board:active { background: var(--surface-raised); }
-    /* Replies and time sit side by side rather than stacked, so row 2 stays one
-       line tall next to the pill. */
-    .board-view .thread-row-activity {
-        grid-area: activity;
-        flex-direction: row;
-        align-items: baseline;
-        justify-content: flex-end;
-        gap: 8px;
-        text-align: right;
-    }
-    .board-view .thread-row-activity .thread-row-replies { font-size: max(var(--text-floor), .66rem); }
+    .board-view .thread-row-activity { grid-area: activity; align-self: center; margin-top: var(--space-1); }
     .pagination-board { flex-wrap: wrap; }
+}
+
+/* Beside a status pill, the tags line of the narrowest phone is too short
+   for one long tag name, so the pill takes a line of its own under the tags,
+   still at the right. */
+@media (max-width: 374px) {
+    .board-view .thread-row-board {
+        grid-template-areas:
+            "gutter mono title  title  title    star"
+            "gutter mono tags   tags   tags     tags"
+            "gutter mono status status status   status"
+            "gutter mono byline byline activity activity";
+    }
+    .board-view .board-topics.is-flat .thread-row-board {
+        grid-template-areas:
+            "gutter title  title  title    star"
+            "gutter tags   tags   tags     tags"
+            "gutter status status status   status"
+            "gutter byline byline activity activity";
+    }
 }
 
 @media (max-width: 430px) {
@@ -16622,7 +16641,16 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
     letter-spacing: .08em;
     text-transform: none;
 }
-.thread-row-inbox .thread-row-chips .icon { width: 9px; height: 9px; }
+/* The title and its Pinned and Locked marks are one item of the line, set as
+   text, so the marks follow the title's last word (ADR 0072). A short line
+   height here leaves the title's own leading in charge of its lines. A pill's
+   mark is the pill's own type size (theme.css). */
+.thread-row-inbox .thread-title-text { order: 1; flex: 0 1 auto; min-width: 0; line-height: 1.3; text-wrap: pretty; }
+.thread-row-inbox .thread-title-text > .thread-title { display: inline; }
+/* How much and when, kept on one line when the meta line wraps. The author
+   is shown here; the design system hides the class outside list variants. */
+.thread-row-inbox .thread-meta-activity { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.thread-row-inbox .thread-meta-author { display: inline; }
 .thread-row-inbox .thread-snippet {
     display: -webkit-box;
     margin: 3px 0 0;
@@ -18195,15 +18223,56 @@ html[data-dm-switch="1"] .dm-shell[data-dm-conversation] [data-dm-messages] {
     .inbox-switch-thumb,
     .inbox-visibility-toggle[aria-checked="true"] .inbox-switch-thumb { border: 1px solid CanvasText; background: CanvasText; forced-color-adjust: none; }
 }
+/* On a phone the row takes the reading-pane grid below (ADR 0072): the title
+   and its pills, the excerpt, then the meta line with the star and the row
+   menu beside it, so the two 44px targets spend no line of their own. */
 @media (max-width: 760px) {
-    .thread-row.thread-row-inbox { display: grid; grid-template-columns: 44px 7px minmax(0, 1fr) 44px; gap: 0 var(--space-2); }
-    .thread-row-inbox .thread-row-select { grid-column: 1; grid-row: 1; }
-    .thread-row-inbox .unread-slot { grid-column: 2; grid-row: 1; min-height: 44px; }
-    .thread-row-inbox .thread-row-main { grid-column: 3 / 5; grid-row: 1; }
-    .thread-row-inbox .thread-row-star { grid-column: 3; grid-row: 2; justify-self: end; }
-    .thread-row-inbox .thread-row-menu { grid-column: 4; grid-row: 2; }
-    .thread-row-inbox .thread-meta { font-size: var(--text-fine); }
-    html:not(.has-js) .thread-row-menu[open] { grid-column: 1 / -1; grid-row: 3; }
+    .thread-row.thread-row-inbox {
+        display: grid;
+        grid-template-columns: 44px 7px minmax(0, 1fr) 44px 44px;
+        grid-template-areas:
+            "select dot head head head"
+            "select dot snip snip snip"
+            "select dot meta star menu";
+        gap: 0 var(--space-2);
+        align-items: start;
+    }
+    .thread-row-inbox .thread-row-main { display: contents; }
+    .thread-row-inbox .thread-row-select { grid-area: select; }
+    .thread-row-inbox .unread-slot { grid-area: dot; min-height: 44px; }
+    .thread-row-inbox .thread-title-line { grid-area: head; min-width: 0; }
+    .thread-row-inbox .thread-snippet { grid-area: snip; min-width: 0; }
+    .thread-row-inbox .thread-meta { grid-area: meta; align-self: center; min-width: 0; font-size: var(--text-fine); }
+    .thread-row-inbox .thread-row-star { grid-area: star; align-self: end; }
+    .thread-row-inbox .thread-row-menu { grid-area: menu; align-self: end; }
+    html:not(.has-js) .thread-row-menu[open] { grid-column: 1 / -1; grid-row: 4; align-self: start; }
+    /* The row ends with one closing line, as every topic list does on a phone:
+       the board takes the line above (an empty full-width item ordered after it
+       breaks the line), then the author on the left, truncated if long, and the
+       count and the time on the right. Visual order stays the reading order.
+       A row's notes (commends, an assignment, a snooze) follow on a line of
+       their own, broken the same way and only when there is one, so a note
+       never takes the author's room: beside the time a short note left the
+       name a few pixels. */
+    .thread-row-inbox .thread-meta > * { order: 2; }
+    .thread-row-inbox .thread-meta > .thread-meta-board { order: 0; }
+    .thread-row-inbox .thread-meta::after { content: ""; order: 1; flex-basis: 100%; }
+    .thread-row-inbox .thread-meta-author { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .thread-row-inbox .thread-meta:has(> .thread-meta-commends, > .thread-meta-aside)::before { content: ""; order: 3; flex-basis: 100%; }
+    .thread-row-inbox .thread-meta > :is(.thread-meta-commends, .thread-meta-aside) { order: 4; }
+}
+/* On the narrowest phones two 44px targets beside the meta line would leave
+   the board and the author a few letters, so the star and the row menu take
+   a line of their own under the closing line, at the right. */
+@media (max-width: 374px) {
+    .thread-row.thread-row-inbox {
+        grid-template-areas:
+            "select dot head head head"
+            "select dot snip snip snip"
+            "select dot meta meta meta"
+            "select dot .    star menu";
+    }
+    html:not(.has-js) .thread-row-menu[open] { grid-row: 5; }
 }
 /* Beside an open reading pane the queue is the --list-w rail (410px), where
    the desktop row's avatar and trailing star and menu left a title about 100px
@@ -19211,7 +19280,10 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
 [data-density="compact"] .discussion-row { padding-block: var(--space-2); }
 .discussion-subject { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
-.discussion-meta > a { min-inline-size: 0; }
+/* Where a topic lives (board and tags) is its own line on a phone. On a wide
+   screen the group dissolves into the meta line, which reads as it always has. */
+.discussion-where { display: contents; }
+.discussion-where > a { min-inline-size: 0; }
 /* The board link holds the private-board lock, and a target size needs a box. */
 .discussion-tag, .discussion-board, .subject-pill { display: inline-flex; align-items: center; gap: var(--space-1); }
 .discussion-lens { display: inline-flex; flex-wrap: wrap; }
@@ -19220,11 +19292,15 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
    on the title's first line: at the title's font size its own 1lh is the
    title's line height. It replaces the shared dot's trailing margin. */
 .discussion-row.has-unread-gutter, .discussion-columns.has-unread-gutter { padding-inline-start: calc(var(--space-1) + 20px); }
-.discussion-row.has-unread-gutter .discussion-subject { position: relative; }
-.discussion-subject > .unread-dot {
+.discussion-row.has-unread-gutter .discussion-headline { position: relative; }
+.discussion-headline > .unread-dot {
     position: absolute; inset-inline-start: -14px; inset-block-start: calc(.5lh - 4px);
     margin: 0; font-size: var(--text-thread);
 }
+/* The pin and the lock ride after the title's last word (ADR 0072). Pretty
+   wrapping carries a word down with them, as on the board and Inbox title
+   lines, so they never take a line of their own. */
+.discussion-headline { text-wrap: pretty; }
 /* One meaning between 768px and 860px, where both blocks below apply: its own
    line under the count from 768px, and a 44px target through 860px. */
 .discussion-unread-jump { display: inline-flex; align-items: center; gap: var(--space-1); }
@@ -19236,8 +19312,15 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
 .subject-pill > span:last-child { min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-replies, .discussion-activity { align-self: center; }
 
+/* One closing line per row on a phone: the author on the left, the count and
+   the time on the right (ADR 0072). The copy's wrappers dissolve so its lines
+   become cells of the row's own grid, and no fact is printed twice. */
 @media (max-width: 767px) {
-    .discussion-activity { padding-inline-start: var(--space-2); }
+    .discussion-row { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-3); }
+    .discussion-subject, .discussion-meta { display: contents; }
+    .discussion-headline, .discussion-where { grid-column: 1 / -1; }
+    .discussion-where { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+    .discussion-author { grid-column: 1; align-self: center; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (min-width: 768px) {
     .discussion-row, .discussion-columns {
@@ -19246,7 +19329,8 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
     .discussion-columns { display: grid; padding-block: var(--space-2); }
     .discussion-columns > :not(:first-child), .discussion-replies, .discussion-activity { text-align: end; }
     .discussion-subject { grid-column: auto; }
-    .discussion-replies > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* The Replies column's heading names its number, so the mark is a phone's. */
+    .discussion-replies .row-count > .icon { display: none; }
     .discussion-row.has-unread-gutter, .discussion-columns.has-unread-gutter { padding-inline-start: calc(var(--space-3) + 20px); }
     .discussion-unread-jump { display: flex; justify-content: flex-end; }
     /* The column heading names the date from here, so the row's own label is for screen readers. */
@@ -19263,12 +19347,19 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
     .subject-shortcuts li { min-inline-size: 0; max-inline-size: 100%; }
     .subject-shortcuts li a { gap: var(--space-2); }
     .subject-shortcuts li a > span:last-child { min-inline-size: 0; }
-    .discussion-meta > :is(.discussion-board, .discussion-tag) {
+    .discussion-where > :is(.discussion-board, .discussion-tag) {
         min-inline-size: var(--control-min-size); min-block-size: var(--control-min-size);
         max-inline-size: 100%; overflow-wrap: anywhere;
     }
     .discussion-unread-jump { min-block-size: var(--control-min-size); min-inline-size: var(--control-min-size); }
     .discussion-density { display: none; }
     .discussion-empty-recovery a, .discussion-caught-up a { min-block-size: var(--control-min-size); min-inline-size: var(--control-min-size); }
+}
+/* On a phone a Discussions row's links keep the 24px floor instead of 44px
+   boxes, so a row is as tall as its own lines (ADR 0072). From 768px to 860px
+   they keep the 44px boxes above. */
+@media (max-width: 767px) {
+    .discussion-where > :is(.discussion-board, .discussion-tag),
+    .discussion-unread-jump { min-inline-size: var(--row-link-min-size); min-block-size: var(--row-link-min-size); }
 }
 }

@@ -659,6 +659,10 @@ final class ThreadUserRepository
      * Attach the top deterministic reason label shown by the UI. Page-size
      * bounded, and every check stays inside the same read-gated result set.
      *
+     * `for_you_reason_kind` names the reason for the row's mark: assigned,
+     * mention, reply, watched_topic, watched_board, starred, followed_board,
+     * followed_tag, or '' when there is none.
+     *
      * `for_you_reason_direct` marks the three reasons that call on the member
      * personally — an assignment, a mention, a reply to their topic. Only those
      * take the gold cue in the queue; a subscription the member set up once
@@ -685,27 +689,33 @@ final class ThreadUserRepository
             $row['for_you_reason_direct'] = true;
             if ($workflowEnabled && (int) ($row['assigned_user_id'] ?? 0) === $userId) {
                 $row['for_you_reason'] = 'Assigned to you';
+                $row['for_you_reason_kind'] = 'assigned';
                 continue;
             }
             if ($mentionsEnabled && $this->hasNotificationSignal($userId, $threadId, 'mention')) {
                 $row['for_you_reason'] = 'Mentioned you';
+                $row['for_you_reason_kind'] = 'mention';
                 continue;
             }
             if ($this->hasNotificationSignal($userId, $threadId, 'reply')) {
                 $row['for_you_reason'] = 'Replies to your topic';
+                $row['for_you_reason_kind'] = 'reply';
                 continue;
             }
             $row['for_you_reason_direct'] = false;
             if ($this->hasThreadSubscription($userId, $threadId)) {
                 $row['for_you_reason'] = 'Watched topic';
+                $row['for_you_reason_kind'] = 'watched_topic';
                 continue;
             }
             if ($this->hasBoardSubscription($userId, $threadId, (int) $row['board_id'])) {
                 $row['for_you_reason'] = 'Watched board';
+                $row['for_you_reason_kind'] = 'watched_board';
                 continue;
             }
             if (!empty($row['is_starred'])) {
                 $row['for_you_reason'] = 'Starred by you';
+                $row['for_you_reason_kind'] = 'starred';
                 continue;
             }
             if ($this->db->fetchValue(
@@ -713,9 +723,11 @@ final class ThreadUserRepository
                 [$userId, (int) $row['board_id']],
             ) !== false) {
                 $row['for_you_reason'] = 'Followed board';
+                $row['for_you_reason_kind'] = 'followed_board';
                 continue;
             }
             $row['for_you_reason'] = isset($names[$threadId]) ? 'Because you follow ' . $names[$threadId] : '';
+            $row['for_you_reason_kind'] = isset($names[$threadId]) ? 'followed_tag' : '';
         }
         unset($row);
 

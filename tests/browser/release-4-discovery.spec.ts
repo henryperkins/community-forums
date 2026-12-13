@@ -43,12 +43,12 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: path.join(evidence, name + '.png'), animations: 'disabled' });
 }
 
-async function targets(links: Locator) {
+async function targets(links: Locator, floor = 44) {
   expect(await links.count()).toBeGreaterThan(0);
   for (const link of await links.all()) {
     const bounds = await link.boundingBox();
-    expect(bounds?.height, await link.textContent()).toBeGreaterThanOrEqual(44);
-    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height, await link.textContent()).toBeGreaterThanOrEqual(floor);
+    expect(bounds?.width).toBeGreaterThanOrEqual(floor);
   }
 }
 
@@ -107,9 +107,10 @@ for (const [width, javaScriptEnabled, colorScheme] of [[320, false, 'dark'], [39
       await expect(nav.getByRole('list').getByRole('link')).toHaveText(['Accessibility', 'Keyboards', label]);
       await targets(nav.getByRole('link'));
       await expect(nav.getByRole('link', { name: 'All tags' })).toHaveAttribute('href', '/tags');
-      await targets(page.locator('.discussion-tag'));
+      // On a phone a row's tag link is its own pill, with the 24 px floor, so the row stays short (ADR 0072).
+      await targets(page.locator('.discussion-tag'), 24);
       const rowPill = page.locator('.discussion-tag').filter({ hasText: 'Accessibility' }).first();
-      expect((await rowPill.locator('.subject-pill').boundingBox())!.height).toBeLessThan((await rowPill.boundingBox())!.height);
+      expect((await rowPill.boundingBox())!.height - (await rowPill.locator('.subject-pill').boundingBox())!.height).toBeLessThanOrEqual(1);
       await capture(page, 'discussions-' + width);
       await nav.getByRole('link', { name: 'Accessibility' }).click();
       await expect(page).toHaveURL(subject);
@@ -130,12 +131,21 @@ test('hands the list to columns at 768 px and subject navigation to the rail abo
     await expect(page.locator(shortcuts)).toBeVisible({ visible: width <= 860 });
     await expect(page.locator('.discussion-columns')).toBeVisible({ visible: width >= 768 });
     const row = page.locator('.discussion-row').first();
-    const subjectBox = (await row.locator('.discussion-subject').boundingBox())!;
     const replies = (await row.locator('.discussion-replies').boundingBox())!;
     const activity = (await row.locator('.discussion-activity').boundingBox())!;
-    expect(Math.abs(replies.y - activity.y)).toBeLessThan(2);
-    if (width >= 768) expect(replies.x).toBeGreaterThanOrEqual(subjectBox.x + subjectBox.width - 1);
-    else expect(replies.y).toBeGreaterThanOrEqual(subjectBox.y + subjectBox.height - 1);
+    // Count and time share a line: their middles, since the count carries a
+    // 16px mark and the time does not (ADR 0072).
+    const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+    expect(Math.abs(middle(replies) - middle(activity))).toBeLessThan(2);
+    if (width >= 768) {
+      const subjectBox = (await row.locator('.discussion-subject').boundingBox())!;
+      expect(replies.x).toBeGreaterThanOrEqual(subjectBox.x + subjectBox.width - 1);
+    } else {
+      // On a phone the subject's lines are the row's own and the count closes
+      // the row, below the headline.
+      const headline = (await row.locator('.discussion-headline').boundingBox())!;
+      expect(replies.y).toBeGreaterThanOrEqual(headline.y + headline.height - 1);
+    }
     if (width > 860) await expect(page.locator('[data-primary-tags] a').first()).toBeInViewport();
     if (width === 1440) await capture(page, 'discussions-desktop');
   }

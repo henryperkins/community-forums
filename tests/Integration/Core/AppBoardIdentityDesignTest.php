@@ -52,7 +52,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         self::assertStringContainsString("Following affects your discovery feed; it does not change this board's order.", $body);
         self::assertStringContainsString('thread-row-board', $body);
         self::assertStringContainsString('class="thread-row-activity"', $body);
-        self::assertSame(1, substr_count($body, '0 replies'));
+        self::assertSame(1, substr_count($body, 'class="row-count"'));
         self::assertSame(1, substr_count($body, 'id="new-topic"'));
         self::assertStringNotContainsString('action="/threads"', $body);
         self::assertSame(1, substr_count($this->fixedBoardComposer('board-identity')->body(), 'action="/threads"'));
@@ -87,13 +87,16 @@ final class AppBoardIdentityDesignTest extends TestCase
         // topic fills them, so no row is a different width from its neighbours.
         self::assertSame(1, substr_count($body, '<span class="thread-row-status">'), 'status cell is reserved');
         self::assertSame(1, substr_count($body, '<span class="thread-row-star">'), 'star cell is reserved');
-        // One reply count, visible and with its noun — not a glyph plus an
-        // sr-only twin saying the same thing twice.
-        self::assertStringContainsString('<span class="thread-row-replies">0 replies</span>', $body);
+        // One reply count: the replies mark and the number, with the noun kept
+        // in the markup for a screen reader (ADR 0072). Never a second copy.
+        self::assertSame(1, substr_count($body, 'class="row-count"'));
+        self::assertSame(1, preg_match_all('~<span class="row-count-n">0</span>~', $body));
+        self::assertSame(1, preg_match_all('~<span class="row-count-noun"> replies</span>~', $body));
+        self::assertStringNotContainsString('thread-row-replies', $body);
         self::assertStringNotContainsString('<span class="sr-only">0 replies</span>', $body);
-        // Elapsed time is what a column is scanned for; the exact instant stays
-        // on the element.
-        self::assertMatchesRegularExpression('/<time datetime="[^"]+" title="[^"]+UTC">[^<]+<\/time>/', $body);
+        // Elapsed time is what a column is scanned for: a short stamp in sight,
+        // the long form for a screen reader, the exact instant on the element.
+        self::assertMatchesRegularExpression('/<time class="row-time" datetime="[^"]+" title="[^"]+UTC"><span aria-hidden="true">[^<]+<\/span><span class="sr-only">[^<]+<\/span><\/time>/', $body);
     }
 
     public function test_board_rows_state_status_once_in_its_own_column(): void
@@ -115,10 +118,19 @@ final class AppBoardIdentityDesignTest extends TestCase
         self::assertStringContainsString('chip chip-solved', $body);
         self::assertSame(1, substr_count($body, 'chip-solved'), 'status is stated once');
         self::assertStringNotContainsString('thread-flag', $body);
+        // The Solved pill leads with the shared solved mark, not a plain check.
+        self::assertSame(1, preg_match('~<span class="chip chip-solved">(.*?)</span>~s', $body, $chip));
+        self::assertSame(1, substr_count($chip[1], 'icon-solved'));
+        self::assertStringNotContainsString('icon-check', $chip[1]);
         // Pinned and Locked are not status: they qualify the title and ride its
-        // line as bare marks, never as pills.
-        self::assertStringContainsString('<span class="thread-mark is-pinned" title="Pinned">', $body);
+        // line as bare marks, named for a screen reader, never as words or pills.
+        self::assertStringContainsString('<span class="thread-mark is-pinned" role="img" aria-label="Pinned" title="Pinned">', $body);
         self::assertStringNotContainsString('chip chip-pinned', $body);
+        $rowStart = strpos($body, '<li class="thread-row thread-row-board');
+        self::assertNotFalse($rowStart);
+        $rowEnd = strpos($body, '</li>', $rowStart);
+        self::assertNotFalse($rowEnd);
+        self::assertStringNotContainsString('Pinned', strip_tags(substr($body, $rowStart, $rowEnd - $rowStart)), 'the row prints no word Pinned');
         // A chip stacked ABOVE the title stays forbidden on this presentation.
         self::assertStringNotContainsString('thread-row-chips', $body);
         // The row classes survive for the shared presentation's status rule.

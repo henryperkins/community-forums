@@ -53,6 +53,13 @@ $activityAt = (string) (($t['last_post_at'] ?? null) ?: $t['created_at']);
 $replyCount = (int) ($t['reply_count'] ?? 0);
 $replyNoun = $replyCount === 1 ? 'reply' : 'replies';
 $boardName = (string) ($t['board_name'] ?? $t['board_slug'] ?? '');
+// Pinned and Locked qualify the title, so they ride after it as bare marks,
+// named for a screen reader (ADR 0027, ADR 0072). They are siblings of the
+// title link, never children: the title alone stays the link's name. One
+// group, so a narrow line never parts the pin from the lock.
+$titleMarks = ($pinned ? '<span class="thread-mark is-pinned" role="img" aria-label="Pinned" title="Pinned">' . $this->partial('partials/icon', ['name' => 'pin']) . '</span>' : '')
+    . ($locked ? '<span class="thread-mark is-locked" role="img" aria-label="Locked" title="Locked">' . $this->partial('partials/icon', ['name' => 'lock']) . '</span>' : '');
+$titleMarks = $titleMarks === '' ? '' : '<span class="thread-marks">' . $titleMarks . '</span>';
 if ($presentation === 'discussion'):
     // A signed-in reader with engagement on gets the unread gutter on every row,
     // so read and unread titles share one left edge (unread_enabled). The dot,
@@ -66,15 +73,19 @@ if ($presentation === 'discussion'):
     ?>
 <li class="<?= $rowClasses ?>" data-discussion-id="<?= $threadId ?>">
     <div class="discussion-subject">
-        <?php /* No whitespace between the dot and the title: unread and read titles share one left edge. */ ?>
-        <?php if ($rowUnread): ?><span class="unread-dot" aria-hidden="true"></span><?php endif; ?><a class="discussion-title" id="discussion-<?= $threadId ?>" href="<?= $e($rowHref) ?>"><?= $e($title) ?></a>
-        <?php /* Only a topic this reader has never opened is new; starring, snoozing or marking unread is not opening. */ ?>
-        <?php if ($rowUnread && !empty($t['is_unopened_new'])): ?><span class="chip chip-new">New topic</span><?php endif; ?>
-        <?php if ($statusChip !== null): ?><span class="chip <?= $e($statusChip[0]) ?>"><?= $e($statusChip[1]) ?></span><?php endif; ?>
-        <?php if ($locked): ?><span class="chip chip-locked">Locked</span><?php endif; ?>
-        <?php if ($pinned): ?><span class="chip chip-pinned">Pinned</span><?php endif; ?>
+        <div class="discussion-headline">
+            <?php /* No whitespace between the dot and the title: unread and read titles share one left edge. */ ?>
+            <?php if ($rowUnread): ?><span class="unread-dot" aria-hidden="true"></span><?php endif; ?><a class="discussion-title" id="discussion-<?= $threadId ?>" href="<?= $e($rowHref) ?>"><?= $e($title) ?></a><?= $titleMarks ?>
+            <?php /* Only a topic this reader has never opened is new; starring, snoozing or marking unread is not opening. */ ?>
+            <?php if ($rowUnread && !empty($t['is_unopened_new'])): ?><span class="chip chip-new">New topic</span><?php endif; ?>
+            <?= $this->partial('partials/topic_status_chip', ['status' => $status]) ?>
+        </div>
         <div class="discussion-meta">
-            <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?php if (($t['board_visibility'] ?? 'public') === 'private'): ?><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only">Private board </span><?php endif; ?><?= $e($boardName) ?></a><?php endif; ?>
+            <?php /* Where the topic lives. On a phone this group is a line of its own and the author closes the row.
+                     The board wears its # as it does in every other line of text: with "by" out of sight, the sign is
+                     what tells a board from the author beside it on a wide screen. */ ?>
+            <?php if ($show_board || $tags !== []): ?><span class="discussion-where">
+            <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?php if (($t['board_visibility'] ?? 'public') === 'private'): ?><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only">Private board </span><?php endif; ?><span class="hash">#</span><?= $e($boardName) ?></a><?php endif; ?>
             <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
                 <?php
                 $subjectKind = \App\Support\TagTaxonomy::normalizeKind($subject['kind'] ?? null);
@@ -89,12 +100,13 @@ if ($presentation === 'discussion'):
                 </a>
             <?php endforeach; ?>
             <?php if (count($tags) > 2): ?><span>+<?= count($tags) - 2 ?><span class="sr-only"> more tags</span></span><?php endif; ?>
-            <?php /* Plain text, not another tab stop; masked when the opening post is anonymous. */ ?>
-            <span class="discussion-author">by <?= $e($a['label']) ?></span>
+            </span><?php endif; ?>
+            <?php /* Plain text, not another tab stop; masked when the opening post is anonymous. "by" is for a screen reader. */ ?>
+            <span class="discussion-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
         </div>
     </div>
-    <span class="discussion-replies"><?= $replyCount ?> <span><?= $replyNoun ?></span><?php if ($rowUnread): ?> <a class="discussion-unread-jump" href="<?= $e($rowHref) ?>" aria-label="Jump to first unread in <?= $e($title) ?>">Unread <span aria-hidden="true">→</span></a><?php endif; ?></span>
-    <span class="discussion-activity"><?php if ($openedSort): ?><span class="discussion-activity-label">Opened</span> <?php else: ?><span class="sr-only">Last activity </span><?php endif; ?><time datetime="<?= $e(iso_datetime($rowTime)) ?>" title="<?= $e(human_datetime($rowTime)) ?>"><?= $e(relative_datetime($rowTime)) ?></time></span>
+    <span class="discussion-replies"><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?><?php if ($rowUnread): ?> <a class="discussion-unread-jump" href="<?= $e($rowHref) ?>" aria-label="Jump to first unread in <?= $e($title) ?>">Unread <span aria-hidden="true">→</span></a><?php endif; ?></span>
+    <span class="discussion-activity"><?php if ($openedSort): ?><span class="discussion-activity-label">Opened</span> <?php else: ?><span class="sr-only">Last activity </span><?php endif; ?><?= $this->partial('partials/row_time', ['at' => $rowTime]) ?></span>
 </li>
 <?php return; endif;
 $rowClasses = 'thread-row' . ($presentation === 'default' ? '' : ' thread-row-' . $presentation);
@@ -152,8 +164,7 @@ if ($inboxPresentation) {
                 <?php /* Siblings of the anchor, never children: the title alone is the
                          link's accessible name, and specs match it exactly. Pinned and
                          Locked are marks on the title; status has its own column. */ ?>
-                <?php if ($pinned): ?><span class="thread-mark is-pinned" title="Pinned"><?= $this->partial('partials/icon', ['name' => 'pin']) ?>Pinned</span><?php endif; ?>
-                <?php if ($locked): ?><span class="thread-mark is-locked" title="Locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
+                <?= $titleMarks ?>
             </span>
             <?php if (!empty($tags)): ?>
                 <span class="board-topic-tags">
@@ -168,14 +179,19 @@ if ($inboxPresentation) {
             <?php endif; ?>
         <?php elseif ($inboxPresentation): ?>
             <div class="thread-title-line">
-                <a class="thread-title" href="<?= $e($topicUrl) ?>" data-inbox-preview-url="/inbox/preview/<?= $threadId ?>"><?= $e($title) ?></a>
-                <?php /* The queue leads with why the topic is here, then the topic's own marks. */ ?>
-                <span class="thread-row-chips">
-                    <?php if (!empty($t['for_you_reason'])): ?><span class="chip chip-reason<?= !empty($t['for_you_reason_direct']) ? ' is-direct' : '' ?>"><?= $e($t['for_you_reason']) ?></span><?php endif; ?>
-                    <?php if ($pinned): ?><span class="chip chip-pinned">Pinned</span><?php endif; ?>
-                    <?php if ($statusChip !== null): ?><span class="chip <?= $e($statusChip[0]) ?>"><?= $e($statusChip[1]) ?></span><?php endif; ?>
-                    <?php if ($locked): ?><span class="chip chip-locked">Locked</span><?php endif; ?>
-                </span>
+                <?php /* The title and its marks are one item of the line, so Pinned and
+                         Locked follow the title's last word as they do on every list. */ ?>
+                <span class="thread-title-text"><a class="thread-title" href="<?= $e($topicUrl) ?>" data-inbox-preview-url="/inbox/preview/<?= $threadId ?>"><?= $e($title) ?></a><?= $titleMarks ?></span>
+                <?php
+                /* The pills say why the topic is here, then its status; a starred
+                   topic has no reason pill, because the star at the row's end says it. */
+                $rowPills = $this->partial('partials/inbox_reason', [
+                    'kind' => (string) ($t['for_you_reason_kind'] ?? ''),
+                    'label' => (string) ($t['for_you_reason'] ?? ''),
+                    'direct' => !empty($t['for_you_reason_direct']),
+                ]) . $this->partial('partials/topic_status_chip', ['status' => $status]);
+                ?>
+                <?php if (trim($rowPills) !== ''): ?><span class="thread-row-chips"><?= $rowPills ?></span><?php endif; ?>
             </div>
             <?php if ($excerpt !== ''): ?><p class="thread-snippet"><?= $e($excerpt) ?></p><?php endif; ?>
         <?php else: ?>
@@ -188,18 +204,20 @@ if ($inboxPresentation) {
         <?php endif; ?>
         <span class="thread-meta">
             <?php if ($boardPresentation): ?>
-                <span class="thread-meta-author">by <?= $e($a['label']) ?></span>
+                <?php /* "by" is for a screen reader; the name alone reads as the author in sight. */ ?>
+                <span class="thread-meta-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
                 <?php if (!empty($t['assigned_username'])): ?><span class="thread-meta-aside">assigned to @<?= $e($t['assigned_username']) ?></span><?php endif; ?>
                 <?php /* The day, not the minute: a snooze is a date you are waiting on. */ ?>
                 <?php if ($snoozed): ?><span class="thread-meta-aside"><?= $e($snoozeLabel) ?></span><?php endif; ?>
             <?php elseif ($inboxPresentation): ?>
-                <a href="/c/<?= $e($t['board_slug']) ?>"><span class="hash">#</span><?= $e($boardName) ?></a>
-                <span>by <?= $e($a['label']) ?></span>
-                <span><?= $replyCount ?> <?= $replyNoun ?></span>
-                <time datetime="<?= $e(iso_datetime($activityAt)) ?>" title="<?= $e(human_datetime($activityAt)) ?>"><?= $e(relative_datetime($activityAt)) ?></time>
+                <a class="thread-meta-board" href="/c/<?= $e($t['board_slug']) ?>"><span class="hash">#</span><?= $e($boardName) ?></a>
+                <?php /* "by" is for a screen reader; the replies noun and the long time are too.
+                         The count and the time are one fact, so a wrapping line keeps them together. */ ?>
+                <span class="thread-meta-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
+                <span class="thread-meta-activity"><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?><?= $this->partial('partials/row_time', ['at' => $activityAt]) ?></span>
                 <?php if (($order ?? 'active') === 'commended' && (int) ($t['commend_count'] ?? 0) > 0): ?><span class="thread-meta-commends" title="Commends"><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?><?= $e(number_format((int) $t['commend_count'])) ?></span><?php endif; ?>
-                <?php if (!empty($t['assigned_username'])): ?><span>assigned to @<?= $e($t['assigned_username']) ?></span><?php endif; ?>
-                <?php if ($snoozed): ?><span><?= $e($snoozeLabel) ?></span><?php endif; ?>
+                <?php if (!empty($t['assigned_username'])): ?><span class="thread-meta-aside">assigned to @<?= $e($t['assigned_username']) ?></span><?php endif; ?>
+                <?php if ($snoozed): ?><span class="thread-meta-aside"><?= $e($snoozeLabel) ?></span><?php endif; ?>
             <?php else: ?>
                 <?php if (($show_board ?? false) && !empty($t['board_slug'])): ?><a class="thread-board" href="/c/<?= $e($t['board_slug']) ?>"><span class="hash">#</span><?= $e($boardName) ?></a> · <?php endif; ?>
                 by <?= $e($a['label']) ?>
@@ -217,16 +235,13 @@ if ($inboxPresentation) {
     <?php if ($boardPresentation): ?>
         <?php /* The status column is emitted whether or not there is a status, so
                  the activity column never shifts between rows. */ ?>
-        <span class="thread-row-status">
-            <?php if ($statusChip !== null): ?>
-                <span class="chip <?= $e($statusChip[0]) ?>"><?php if ($status === 'solved'): ?><?= $this->partial('partials/icon', ['name' => 'check']) ?><?php endif; ?><?= $e($statusChip[1]) ?></span>
-            <?php endif; ?>
-        </span>
-        <?php /* Elapsed time in the column, the exact instant on the element —
-                 a column is read by comparing its rows. */ ?>
+        <span class="thread-row-status"><?= $this->partial('partials/topic_status_chip', ['status' => $status]) ?></span>
+        <?php /* How much, then when: the replies mark and the number, then a short
+                 stamp. The long time is read out and the exact instant is on the
+                 element; a column is read by comparing its rows. */ ?>
         <div class="thread-row-activity">
-            <time datetime="<?= $e(iso_datetime($activityAt)) ?>" title="<?= $e(human_datetime($activityAt)) ?>"><?= $e(relative_datetime($activityAt)) ?></time>
-            <span class="thread-row-replies"><?= $replyCount ?> <?= $replyNoun ?></span>
+            <?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?>
+            <?= $this->partial('partials/row_time', ['at' => $activityAt]) ?>
         </div>
         <?php /* A reserved cell, so a starred row is the same width as its neighbours. */ ?>
         <span class="thread-row-star"><?= $starMarker ?></span>

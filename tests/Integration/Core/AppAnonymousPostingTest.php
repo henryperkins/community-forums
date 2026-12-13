@@ -90,7 +90,9 @@ final class AppAnonymousPostingTest extends TestCase
         $resp = $this->get('/c/' . $board['slug']);
         $this->assertStatus(200, $resp);
         $this->assertSeeText($resp, 'Listed anon topic');   // title still listed
-        $this->assertSeeText($resp, 'by Anonymous');
+        // The row names the starter without "by", which is read to a screen
+        // reader only (ADR 0072).
+        $this->assertSeeText($resp, '<span class="sr-only">by </span>Anonymous');
         $this->assertDontSeeText($resp, 'Alice Real');
         $this->assertDontSeeText($resp, '/u/alice');
     }

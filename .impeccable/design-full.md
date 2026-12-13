@@ -168,6 +168,8 @@ know, so attention goes to the conversation rather than the chrome. Interface
 text uses the platform's own face; discussion prose uses the reader's own
 default sans-serif at a larger size within a bounded measure. Density is
 moderate and adjustable, but never at the cost of legible text or 44px targets.
+The one exception is a Discussions row's own links on a phone, which take the
+24px floor so the row stays short (ADR 0072).
 
 Character comes from precise details rather than ornament: a firm 3px focus
 outline, explicit field boundaries, tinted subject pills and a composer whose
@@ -471,7 +473,9 @@ exceptions are documented separately.
 ### Chips, pills and badges
 
 - **Status pills** ("Open", "New"): sunken slate ground, slate text and a
-  hairline border in a full pill, .875rem with 3px 10px padding.
+  hairline border in a full pill, .875rem with 3px 10px padding. A topic's
+  workflow state on a row (Solved, Needs answer, Decision, Archived) keeps its
+  word and puts its 1em mark first.
 - **Role badges** ("OP", "Staff"): the selected wash and its dark blue text
   with a hairline border, in a pill.
 - **New topic chip:** the base chip's brand-subtle fill and ink, beside an
@@ -523,11 +527,14 @@ reply count. Read titles, and every title for guests, stay at weight 600. The
 dot is never the only cue: the weight, the jump link and the **All | Unread**
 lens carry the state, and in forced colors the dot uses `Highlight`.
 
-The meta line names the starter as plain text (**by Anonymous** for an
-anonymous opening post) and puts a lock icon before a private board's name.
+The meta line names the starter as plain text, **Anonymous** for an
+anonymous opening post, with "by" read to a screen reader only, and puts a
+lock icon before a private board's name. Below 768px each row ends with one
+line: the starter on the left, the reply count and the time on the right.
 Sorted by Newest, the time column reads **Opened**. The title stays an
 ordinary link, never a stretched overlay, so the board, tag and **Unread →**
-targets keep their own 44px boxes on a 320px phone. Text must reach 4.5:1 and
+links keep their own boxes: at least 24px on a phone, which holds the row to
+its own lines (ADR 0072), and 44px from 768px to 860px. Text must reach 4.5:1 and
 the dot 3:1 in light, explicit dark, system dark and under a package with
 operator branding.
 [Measurements](../docs/evidence/subject-discovery-release-a/README.md)
@@ -640,6 +647,18 @@ type and stay type. The icon catalogue
 (`docs/design-system/icon-catalogue.html`) lists every icon with its job.
 Authored images retain their existing content and alternative-text behavior.
 
+**Marks in place of repeated words** (ADR 0072). One idea has one mark,
+drawn the same wherever it appears. On topic rows a repeated count is its
+mark and its number (the replies mark and `2`) and a time is a short stamp
+(`now`, `15m`, `3h`, `2d`, `1w`, `4mo`, `1y`); the noun and the long time stay
+in the markup for a screen reader, and the full date is the tooltip. Pinned
+and Locked are bare marks after the title's last word, named with
+`role="img"` and `aria-label`. The author is shown without "by", which stays
+for a screen reader, so a board name beside it keeps its `#`. A state pill keeps its word and puts its mark
+first; so does the Inbox reason pill. A row mark that stands for a word is
+16px and a pill's mark `1em`, whatever the icon size. The words on
+navigation, menus, buttons and settings stay.
+
 ### Monograms
 
 Circular initials on the selected wash, in its dark blue text at weight 600,
@@ -659,7 +678,7 @@ white text in both themes, with focus drawn in the pale cover accent
 - **Do** honor browser sizing, reduced motion and forced colors.
 - **Do** use semantic tokens and familiar action labels.
 - **Do** write labels in sentence case at the source, using `label_text()` for stored values.
-- **Do** give primary controls, navigation and icon buttons a 44px target, and phone tag links 44 by 44 CSS pixels.
+- **Do** give primary controls, navigation and icon buttons a 44px target, and phone tag links 44 by 44 CSS pixels, except inside a Discussions row, whose board, tag and **Unread →** links take the 24px floor (ADR 0072).
 - **Do** keep posts, rows and the composer flat at rest, and let menus, popovers, drawers and dialogs carry the shadow.
 - **Do** confirm destructive actions in place, with a danger button and a plain way back.
 - **Do** add or change a color in `resources/forum/tokens.css` for light, explicit dark and system dark together.

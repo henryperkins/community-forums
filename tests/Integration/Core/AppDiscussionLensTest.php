@@ -52,7 +52,7 @@ final class AppDiscussionLensTest extends TestCase
         $dom = $this->dom($this->get('/discussions'));
         self::assertSame('discussion-row has-unread-gutter is-unread', $dom->evaluate('string(' . $row($new) . '/@class)'));
         self::assertSame('discussion-row has-unread-gutter', $dom->evaluate('string(' . $row($read) . '/@class)'));
-        self::assertSame(1, $dom->query($row($new) . '/div[@class="discussion-subject"]/span[1][@class="unread-dot" and @aria-hidden="true"]')->length);
+        self::assertSame(1, $dom->query($row($new) . '/div[@class="discussion-subject"]/div[@class="discussion-headline"]/span[1][@class="unread-dot" and @aria-hidden="true"]')->length);
         self::assertSame('New topic', $dom->evaluate('string(' . $row($new) . '//span[@class="chip chip-new"])'));
         $jump = '/t/' . $new['thread_id'] . '-' . $new['slug'] . '?' . http_build_query(['unread' => 1, 'return' => '/discussions']);
         self::assertSame($jump, $dom->evaluate('string(' . $row($new) . '//a[@class="discussion-title"]/@href)'));
@@ -164,6 +164,47 @@ final class AppDiscussionLensTest extends TestCase
         self::assertSame(0, $dom->query('//li[@data-discussion-id="' . $named['thread_id'] . '"]//a[@class="discussion-board"]/span[@class="sr-only"]')->length);
         $this->logoutClient();
         self::assertSame(0, $this->dom($this->get('/discussions'))->query('//li[@data-discussion-id="' . $secret['thread_id'] . '"]')->length);
+    }
+
+    /**
+     * A row says replies, time and state with marks (ADR 0072): the count is a
+     * mark and a number, the time a short stamp, Pinned and Locked marks after
+     * the title, and the words each replaces stay for a screen reader, once.
+     */
+    public function test_rows_say_replies_time_and_state_with_marks(): void
+    {
+        $author = $this->makeUser(['display_name' => 'Row Marker']);
+        $board = $this->makeBoard($this->makeCategory());
+        $this->makeBoard($this->makeCategory()); // two boards, so rows name theirs
+        $topic = $this->makeThread($board, $author, 'Marked topic');
+        $id = (int) $topic['thread_id'];
+        $threads = $this->threads();
+        $threads->setPinned($id, true);
+        $threads->setLocked($id, true);
+        $threads->setStatus($id, 'solved', (int) $author['id']);
+        $this->db->run('UPDATE threads SET last_post_at = ? WHERE id = ?', [gmdate('Y-m-d H:i:s', time() - 150), $id]);
+
+        $dom = $this->dom($this->get('/discussions'));
+        $row = '//li[@data-discussion-id="' . $id . '"]';
+
+        self::assertSame('0 replies', $dom->evaluate("normalize-space($row//span[@class='discussion-replies'])"));
+        self::assertSame(1, $dom->query("$row//span[@class='discussion-replies']//*[local-name()='svg' and @class='icon icon-replies']")->length);
+        self::assertSame('2m', $dom->evaluate("string($row//span[@class='discussion-activity']/time/span[@aria-hidden='true'])"));
+        self::assertSame('2 minutes ago', $dom->evaluate("string($row//span[@class='discussion-activity']/time/span[@class='sr-only'])"));
+
+        $headline = "$row/div[@class='discussion-subject']/div[@class='discussion-headline']";
+        self::assertSame(1, $dom->query("$headline/span[@class='thread-marks']/span[@class='thread-mark is-pinned' and @role='img' and @aria-label='Pinned']")->length);
+        self::assertSame(1, $dom->query("$headline/span[@class='thread-marks']/span[@class='thread-mark is-locked' and @role='img' and @aria-label='Locked']")->length);
+        self::assertSame(0, $dom->query("$row//*[contains(@class,'chip-pinned') or contains(@class,'chip-locked')]")->length);
+        self::assertSame('Solved', $dom->evaluate("normalize-space($headline/span[@class='chip chip-solved'])"));
+        self::assertSame(1, $dom->query("$headline/span[@class='chip chip-solved']/*[local-name()='svg' and @class='icon icon-solved']")->length);
+
+        $meta = "$row/div[@class='discussion-subject']/div[@class='discussion-meta']";
+        self::assertSame('by Row Marker', $dom->evaluate("string($meta/span[@class='discussion-author'])"));
+        self::assertSame('by ', $dom->evaluate("string($meta/span[@class='discussion-author']/span[@class='sr-only'])"));
+        self::assertSame(1, $dom->query("$meta/span[@class='discussion-where']/a[@class='discussion-board']")->length);
+        // With "by" out of sight, the board keeps the sign it wears in every other line of text.
+        self::assertSame('#', $dom->evaluate("string($meta/span[@class='discussion-where']/a[@class='discussion-board']/span[@class='hash'])"));
     }
 
     public function test_newest_sort_dates_rows_by_when_they_opened(): void
