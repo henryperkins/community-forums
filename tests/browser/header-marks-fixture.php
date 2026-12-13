@@ -18,6 +18,9 @@ declare(strict_types=1);
  *     hidden from his Inbox until a date nine days ahead.
  * The topic's stored reply count is set to 1234, not the one reply it holds,
  * so its byline carries a four-digit count: a repair would set it back to 1.
+ * Its status history holds one change, from Needs answer to Open by erestor,
+ * so a guest's header shows Status history while the topic stays open
+ * (release 4); the row goes with its topic.
  * Cleanup takes the category away whole and leaves the design's dataset as it
  * found it. Every write is repeatable.
  *
@@ -147,6 +150,16 @@ $contract = $db->transaction(function () use ($db, $me, $other, $at, $until): ar
     }
     $topic = (int) $topic;
     $db->run("UPDATE threads SET status = 'open', is_pinned = 0, is_locked = 0, reply_count = ? WHERE id = ?", [HEADER_MARKS_REPLY_COUNT, $topic]);
+    $changed = $db->fetchValue(
+        "SELECT id FROM thread_status_history WHERE thread_id = ? AND previous_status = 'needs_answer' AND new_status = 'open'",
+        [$topic],
+    );
+    if ($changed === false || $changed === null) {
+        $db->insert(
+            "INSERT INTO thread_status_history (thread_id, actor_id, previous_status, new_status, reason, created_at) VALUES (?, ?, 'needs_answer', 'open', NULL, ?)",
+            [$topic, $me, $at(30)],
+        );
+    }
     $db->run('UPDATE boards SET thread_count = 1, post_count = 2, last_thread_id = ?, last_post_at = ? WHERE id = ?', [$topic, $at(20), $house]);
 
     (new SubscriptionRepository($db))->set($me, 'thread', $topic, true, true, 'instant');

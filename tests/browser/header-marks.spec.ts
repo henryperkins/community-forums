@@ -452,6 +452,77 @@ test('without JavaScript the wide participants summary shows, opens to the roste
   await context.close();
 });
 
+/** A Status history summary: how it is drawn, whether the set's chevron ends it, and the chevron's turn. */
+async function statusHistoryOf(summary: Locator) {
+  return summary.evaluate((el) => {
+    const last = el.lastElementChild;
+    const style = getComputedStyle(el);
+    return {
+      display: style.display,
+      listStyle: style.listStyleType,
+      height: el.getBoundingClientRect().height,
+      chevron: !!last && last.localName === 'svg' && last.classList.contains('topic-tools-chevron') && last.classList.contains('icon-chevron-right'),
+      transform: last ? getComputedStyle(last).transform : '',
+      open: (el.parentElement as HTMLDetailsElement).open,
+    };
+  });
+}
+
+const RELEASE_4 = process.env.RB_EVIDENCE_DIR
+  ? path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR)
+  : path.resolve(repoRoot, 'docs/evidence/icons-in-place-of-text-release-4');
+
+test('a guest\'s status history draws the chevron alone and turns it when open', async ({ browser }, info) => {
+  // Release 4 (ADR 0072): wide screens drew the browser's triangle before the
+  // words while the set's chevron followed them.
+  const px = isPhone(info) ? 390 : 1440;
+  const context = await contextFor(browser, info, true);
+  const page = await context.newPage();
+  await page.goto(contract.tally.path);
+  const summary = page.locator('.thread-head > .thread-status-history > summary');
+  const closed = await statusHistoryOf(summary);
+  expect(closed.open, `${px} px: Status history starts closed`).toBe(false);
+  expect(closed.display, `${px} px: Status history draws no triangle`).not.toBe('list-item');
+  expect(closed.listStyle, `${px} px: Status history draws no triangle`).toBe('none');
+  expect(closed.chevron, `${px} px: Status history ends with the set's chevron`).toBe(true);
+  expect(closed.transform, `${px} px: the chevron points along the line when closed`).toBe('none');
+  if (isPhone(info)) expect(closed.height, '390 px: Status history keeps a 44 px target').toBeGreaterThanOrEqual(43.5);
+  fs.mkdirSync(RELEASE_4, { recursive: true });
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.locator('.thread-study-head').screenshot({ path: path.join(RELEASE_4, `${px}-guest-status-history-closed-${scheme}.png`) });
+  }
+  await summary.click();
+  const open = await statusHistoryOf(summary);
+  expect(open.open, `${px} px: Status history opens`).toBe(true);
+  expect(open.transform, `${px} px: the chevron turns down when open`).toBe(ROTATED);
+  await expect(page.locator('.thread-head .thread-status-history-list')).toBeVisible();
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.locator('.thread-study-head').screenshot({ path: path.join(RELEASE_4, `${px}-guest-status-history-open-${scheme}.png`) });
+  }
+  await noSidewaysScroll(page, `a guest's Status history open at ${px} px`);
+  await context.close();
+});
+
+test('Topic tools\' Status history keeps its chevron at the row\'s end', async ({ page }, info) => {
+  test.skip(isPhone(info), 'Measured once; the drawer draws the same row.');
+  await ready(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(contract.tally.path);
+  const drawer = await openTopicTools(page);
+  await drawer.locator('[data-topic-tools-section="standing"] > summary').click();
+  const summary = drawer.locator('.topic-tools-section-body .thread-status-history > summary');
+  await expect(summary).toBeVisible();
+  const end = await summary.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    const chevron = el.lastElementChild!.getBoundingClientRect();
+    return { chevronRight: chevron.right, contentRight: rect.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) };
+  });
+  expect(Math.abs(end.contentRight - end.chevronRight), `Topic tools' chevron ends its row (${end.chevronRight}, ${end.contentRight})`).toBeLessThanOrEqual(1.5);
+});
+
 test('under Larger icons the marks beside words grow to 20 px; pill and count marks keep their sizes', async ({ page }, info) => {
   test.skip(isPhone(info), 'Measured once; the phone draws the same marks.');
   await ready(page);
