@@ -29,7 +29,7 @@ against the same database, and is listed under Limits.
 | `mobile-board-topic`, `forum-header`, `tag-discovery`, `tag-first`, `tag-taxonomy`, `topic-row-consolidation`, `imladris-forum-surfaces` | 99 passed, 29 failed, 4 skipped. The same 29 fail on `main`, by name and assertion |
 | PHPUnit: the row partials, the Inbox, Discussions, board and runtime-asset tests | 96 tests passed; after review, with the tag, fidelity and runtime tests, 104 passed |
 | `php bin/build-forum-css.php --check`, `php bin/build-icons.php --check`, `php bin/build-icon-catalogue.php --check`, `npm run check:assets` | Current |
-| `vendor/bin/phpunit`, full suite, on the final candidate | 4,021 tests passed, 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database). An earlier full run failed two tests that pinned the old contract (below) |
+| `vendor/bin/phpunit`, full suite, on the final candidate | 4,022 tests: 4,021 passed and 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database). An earlier full run failed two tests that pinned the old contract (below) |
 
 ## What the spec measures
 
@@ -164,6 +164,14 @@ fixed here was first reproduced by a test that failed, then fixed.
    shots show one), as the Pinned pill did on `main`.
 4. **Discussions and board rows are not shorter on a phone.** Recorded in
    ADR 0072 and under "Rows: height and words"; the code stands.
+5. **The stamp and the spoken time read the clock apart** (from the code
+   review on the pull request). A row printed its short stamp and its long
+   form from two clock readings, so a second ticking over between them at a
+   unit's edge could show "59m" and say "1 hour ago". The row now reads the
+   clock once and passes that instant to both. The race itself cannot be timed
+   in a test, so the test that failed first pins what the fix rests on:
+   `ShortDatetimeTest` hands both forms a fixed instant and checks each side of
+   every unit's edge, which failed while the helpers read the clock themselves.
 
 ## Tests that pinned the old words
 
