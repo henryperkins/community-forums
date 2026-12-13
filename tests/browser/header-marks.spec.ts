@@ -148,7 +148,10 @@ async function labelStart(item: Locator): Promise<number> {
   });
 }
 
-/** A mark and the text that follows it: the mark sits on the text's first line, just before it. */
+/**
+ * A mark and the text that follows it: the mark sits on the text's first line, just before it.
+ * wordLines counts the text's line boxes, so a word broken across lines reads 2.
+ */
 async function besideItsWord(holder: Locator) {
   return holder.evaluate((el) => {
     const mark = el.querySelector(':scope > svg')!;
@@ -156,12 +159,14 @@ async function besideItsWord(holder: Locator) {
     while (node && !(node.textContent ?? '').trim()) node = node.nextSibling;
     const range = document.createRange();
     range.selectNodeContents(node!);
-    const line = Array.from(range.getClientRects()).filter((r) => r.width > 0)[0];
+    const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+    const line = lines[0];
     const m = mark.getBoundingClientRect();
     return {
       icon: Array.from(mark.classList).find((name) => name.startsWith('icon-')) ?? null,
       markWidth: m.width, markRight: m.right, markMiddle: m.top + m.height / 2,
       wordLeft: line.left, wordTop: line.top, wordBottom: line.bottom,
+      wordLines: new Set(lines.map((r) => Math.round(r.top))).size,
     };
   });
 }
@@ -321,9 +326,11 @@ test('the watch tail carries its bell on its word\'s line inside the facts row',
     await expect(page.locator('.topic-tools-open:visible .topic-tools-watch > svg')).toHaveClass(/\bicon-bell-off\b/);
     return;
   }
-  // Wide, narrow and under 200% text (a 32 px root, as text-only zoom gives).
-  for (const [w, root] of [[1440, ''], [800, ''], [1440, '32px'], [800, '32px']] as const) {
-    const label = `${w} px${root ? ', 200% text' : ''}`;
+  // Wide, narrow and under 200% text (a 32 px root, as text-only zoom gives). At 200% the
+  // button still fits one line, so 400% text at the narrowest wide layouts makes it wrap.
+  for (const [w, root] of [[1440, ''], [800, ''], [1440, '32px'], [800, '32px'], [769, '64px'], [800, '64px']] as const) {
+    const percent = root ? (parseFloat(root) / 16) * 100 : 100;
+    const label = `${w} px${root ? `, ${percent}% text` : ''}`;
     await page.setViewportSize({ width: w, height: 900 });
     await page.goto(contract.tally.path);
     if (root) await page.evaluate((r) => { document.documentElement.style.fontSize = r; }, root);
@@ -332,8 +339,17 @@ test('the watch tail carries its bell on its word\'s line inside the facts row',
     const tail = button.locator('.topic-tools-watch');
     await expect(tail, label).toBeVisible();
     await expect(tail, label).toHaveText('· Instant');
+    if (percent === 400) {
+      const labelLines = await button.locator(':scope > span:not(.topic-tools-watch)').evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+      });
+      expect(labelLines, `${label}: the button wraps`).toBeGreaterThan(1);
+    }
     const m = await besideItsWord(tail);
     expect(m.icon, label).toBe('icon-bell');
+    expect(m.wordLines, `${label}: the watch word stays whole`).toBe(1);
     expect(m.markRight, `${label}: the bell stands before its word`).toBeLessThanOrEqual(m.wordLeft + 0.5);
     expect(m.markMiddle, `${label}: the bell sits on its word's line`).toBeGreaterThanOrEqual(m.wordTop);
     expect(m.markMiddle, `${label}: the bell sits on its word's line`).toBeLessThanOrEqual(m.wordBottom);
@@ -341,7 +357,7 @@ test('the watch tail carries its bell on its word\'s line inside the facts row',
     const b = await box(button);
     expect(b.x, `${label}: the button starts inside the facts row`).toBeGreaterThanOrEqual(facts.x - 0.5);
     expect(b.x + b.width, `${label}: the button ends inside the facts row`).toBeLessThanOrEqual(facts.x + facts.width + 0.5);
-    if (root) await button.screenshot({ path: shot(`${w}-topic-tools-button-200-percent-text`) });
+    if (root) await button.screenshot({ path: shot(`${w}-topic-tools-button-${percent}-percent-text`) });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/t/30');

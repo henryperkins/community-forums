@@ -11467,7 +11467,10 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .thread-facts .thread-participants { margin: 0; }
 /* Tags keep the head, one line below the facts row — see templates/thread.php. */
 .thread-study-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-.topic-tools-watch { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-meta); font-size: var(--text-chip); color: var(--text-faint); }
+/* The watch tail is one unit. Its text runs are flex items, and the button's
+   overflow-wrap: anywhere, inherited, would let them break mid-word once the
+   button wraps under very large text (release 3 review). */
+.topic-tools-watch { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-meta); font-size: var(--text-chip); color: var(--text-faint); overflow-wrap: normal; }
 .topic-tools-open,
 .star-btn {
     min-height: 32px;

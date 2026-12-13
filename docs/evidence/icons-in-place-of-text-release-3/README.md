@@ -4,11 +4,11 @@
 [ADR 0072, release 3](../../adr/0072-icons-in-place-of-repeated-words.md#release-3-topic-and-board-headers)
 · **Design:** [Icons in place of repeated words](../../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md)
 · **Plan:** [Release 3](../../superpowers/plans/2026-12-13-icons-in-place-of-text-release-3.md)
-· **Asset candidate:** `aa5de3b6bcf13b77`
+· **Asset candidate:** `2af0dfaf0fd4f829`
 
 Local evidence only: PHP 8.3.6, Node 22.23.5, MariaDB 10.11.14, Playwright
 1.61.1 and Chrome for Testing 158.0.8127.88 at 1280 × 800 (desktop) and
-390 × 844 (mobile), with cases at 1440, 800 and 320 px wide. WebKit, Firefox,
+390 × 844 (mobile), with cases at 1440, 800, 769 and 320 px wide. WebKit, Firefox,
 physical devices and manual assistive-technology testing are not covered.
 Production deployment and verification are separate outcomes.
 
@@ -55,8 +55,12 @@ four-digit count. The spec takes the category away afterwards.
 - **The watch tail** (desktop): at 1440 and 800 px, and at both under 200% text
   (a 32 px root, as text-only zoom gives), the Topic tools button's tail reads
   `· Instant` after the bell, the bell sits on its word's line before it, and
-  the button stays inside the facts row. Topic 30, which erestor does not
-  watch, reads `· Off` after the bell-off. On a phone the tail stays hidden.
+  the button stays inside the facts row. At 200% the button still fits one
+  line, so the spec also sets 400% text (a 64 px root) at 769 and 800 px, the
+  narrowest wide layouts, where it wraps: "Topic tools" takes two lines and
+  `Instant` keeps one line box, with the bell on it. Topic 30, which erestor
+  does not watch, reads `· Off` after the bell-off. On a phone the tail stays
+  hidden.
 - **Topic tools** (both projects): Your watch and Status lead their values with
   the bell and the circle at 16 px; Snooze until tomorrow and Show in Inbox
   lead with the clock and the eye, and their labels start within 1.5 px of each
@@ -77,8 +81,8 @@ four-digit count. The spec takes the category away afterwards.
 - **Pictures** at 1440 and 390 px, light and dark: the headers of topics 30,
   37 and 40 and the tally, Topic tools open, and the headers of `/c/general`,
   Warden's study and Old records; the 320 px tally header; the button under
-  200% text at 1440 and 800 px; the roster opened without JavaScript; and Topic
-  tools under Larger icons.
+  200% text at 1440 and 800 px and under 400% text at 769 and 800 px; the
+  roster opened without JavaScript; and Topic tools under Larger icons.
 
 ## Before and after
 
@@ -106,6 +110,33 @@ database with the fixture above.
 - The spec's first run measured Topic tools while its drawer was still
   sliding in, so two labels read 60 px apart. The spec now waits for the slide
   to finish before measuring.
+
+## Review
+
+A fresh reviewer read the whole change before the pull request, compared the
+accessibility tree of every changed control with `main` (identical), and
+checked the plan's five focus cases in the browser on its own, at 320, 390,
+768 and 1440 px with standard and Larger icons. Four held. The fifth, the
+watch tail when the Topic tools button wraps, had never been reached, since at
+200% text the button still fits one line. Forced to wrap at 400% text at 769
+and 800 px, the tail broke `Instant` mid-word ("Instan / t") with the bell
+between the two lines, where `main` keeps the word whole. This release made
+the tail an inline flex box, so its text runs are flex items, and the
+button's inherited `overflow-wrap: anywhere` let them break at any letter.
+The tail now sets `overflow-wrap: normal`, and the spec forces the wrap and
+counts the word's line boxes: 2 before the fix, 1 after. A reader meets this
+only at about 350% text or more on a wide screen; phones hide the tail.
+
+Left for later, each small: an archived board's two facts now take 184 px
+instead of 152 (192 under Larger icons), so between about 361 and 420 px wide,
+390 among them, Follow board moves to the second row beside Board details,
+and opening Board details there moves its summary below Follow board, leaving
+the open header 52 px taller than `main`'s (boards with one fact, and widths
+of 430 px and up, do not change); no test checks that every workflow status
+has a mark; `board.php` switches on a board's visibility twice and
+`thread_tools.php` reads the watch frequency three times; two consecutive
+rules share one selector in the 680 px block; and ADR 0072's list of what
+release 1 left unchanged has no pointer forward to release 3.
 
 ## Changed assertions
 
