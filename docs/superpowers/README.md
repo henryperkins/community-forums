@@ -8,6 +8,8 @@ Plans in this index are frozen design/implementation records, not a live task bo
 
 | Date | Document | Title | Spec merged in |
 |---|---|---|:--:|
+| 2026-12-12 | [Icons in place of text, release 1](plans/2026-12-12-icons-in-place-of-text-release-1.md) | Release 1, topic rows: replies, times, authors, pinned, locked, states and Inbox reasons as marks, and the phone's closing line | [Design](specs/2026-12-12-icons-in-place-of-text-design.md) · [ADR 0072](../adr/0072-icons-in-place-of-repeated-words.md) · [Evidence](../evidence/icons-in-place-of-text-release-1/README.md) |
+| 2026-12-12 | [Icons in place of repeated words](specs/2026-12-12-icons-in-place-of-text-design.md) | Short design for scope B, lists, navigation and menus: the rule, the marks and releases 1 to 4 | — |
 | 2026-12-12 | [Fluent icon gaps](plans/2026-12-12-fluent-icon-gaps.md) | The three icon rule breaks, typed characters replaced by icons, the guard and the generated icon catalogue | [Design](specs/2026-12-12-fluent-icon-gaps-design.md) · [ADR 0060 follow-up](../adr/0060-fluent-system-icons-and-icon-size.md#follow-up-2026-12-12) · [Evidence](../evidence/fluent-icon-gaps-2026-12-12/README.md) |
 | 2026-12-12 | [Fluent icon gaps and the icon catalogue](specs/2026-12-12-fluent-icon-gaps-design.md) | Short design: closing the gaps in ADR 0060 and replacing the hand-written icon-set page | — |
 | 2026-12-11 | [Forum header](plans/2026-12-11-forum-header.md) | Mobile scrolling, drawer focus, stable unread counts, community identity, desktop account access and the Boards title | [ADR 0071](../adr/0071-responsive-forum-header.md) · [Browser checks](../../tests/browser/forum-header.spec.ts) |

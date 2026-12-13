@@ -2,6 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Marks in place of repeated words on topic rows
+
+- Topic rows on Discussions, tag pages, board pages and the Inbox say less in words. A reply count is a replies mark and a number, a time is a short stamp such as `15m` or `3d` with the full date as its tooltip, and the author is shown without "by". Pinned and Locked are a pin and a lock after the title's last word in every list. Status pills keep their word and gain a mark, and the Inbox reason pill gains the reason's mark. A starred topic in the Inbox no longer carries a "Starred by you" pill; the filled star says it. Screen readers still hear "2 replies", "by" and "15 minutes ago".
+- On a phone each row ends with one line: the author on the left, the replies and the time on the right. Inbox rows are about a quarter shorter on a phone and a tenth shorter on a wide screen, since the star and the menu sit beside the details; Discussions rows keep their height, and a board row without a status loses a line. Each list shows 12 to 22% fewer words.
+- The icon set gains `replies`, `needs-answer`, `decision`, `archived` and `assigned`. Row marks are drawn at 16 px and pill marks at the pill's own size, whatever the icon size setting. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md) · [Evidence](docs/evidence/icons-in-place-of-text-release-1/README.md)
+
 ## [Unreleased] - Fluent icon gaps and the icon catalogue
 
 - The single **New topic** button, shown when Messages is off, draws the New topic icon again. The search page's starting and empty states draw a search mark made for their size, and the **Seconded** reaction matches the weight of the reactions beside it.

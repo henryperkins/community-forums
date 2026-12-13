@@ -874,6 +874,21 @@ final class AppImladrisFidelityTest extends TestCase
                 => '',
             ".notification-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }\n"
                 => '',
+            // ADR 0072: a pill's mark is the pill's own type size (theme.css);
+            // the Inbox title and its Pinned and Locked marks are one inline
+            // item; the meta line keeps the count and the time together and
+            // shows the author.
+            ".thread-row-inbox .thread-row-chips .icon { width: 9px; height: 9px; }\n"
+                => "/* The title and its Pinned and Locked marks are one item of the line, set as\n"
+                . "   text, so the marks follow the title's last word (ADR 0072). A short line\n"
+                . "   height here leaves the title's own leading in charge of its lines. A pill's\n"
+                . "   mark is the pill's own type size (theme.css). */\n"
+                . ".thread-row-inbox .thread-title-text { order: 1; flex: 0 1 auto; min-width: 0; line-height: 1.3; text-wrap: pretty; }\n"
+                . ".thread-row-inbox .thread-title-text > .thread-title { display: inline; }\n"
+                . "/* How much and when, kept on one line when the meta line wraps. The author\n"
+                . "   is shown here; the design system hides the class outside list variants. */\n"
+                . ".thread-row-inbox .thread-meta-activity { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }\n"
+                . ".thread-row-inbox .thread-meta-author { display: inline; }\n",
             // ADR 0057: the empty-state mark is a muted inline Inbox icon.
             "   rendered in the SVG's own stroke. The design uses the quiet four-point star,\n"
                 . "   filled, at 30px (ForumInbox.dc.html:236, 302) - already in the icon map as\n"

@@ -4,6 +4,7 @@
 [ADR 0072](../../adr/0072-icons-in-place-of-repeated-words.md) · **Design:**
 [Icons in place of repeated words](../../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md)
 · **Plan:** [Release 1](../../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md)
+· **Asset candidate:** `d0fead04319ffa16`
 
 Local evidence only: PHP 8.3.6, Node 22.23.5, MariaDB 10.11.14, Playwright
 1.61.1 and Chrome for Testing 158.0.8127.88 at 1280 × 800 (desktop) and
@@ -25,6 +26,8 @@ against the same database, and is listed under Limits.
 | `inbox-controls-polish`, `inbox-accessibility-hardening` (private database, as they require) | 21 passed, 13 failed. The same 13 fail on `main` |
 | `mobile-board-topic`, `forum-header`, `tag-discovery`, `tag-first`, `tag-taxonomy`, `topic-row-consolidation`, `imladris-forum-surfaces` | 99 passed, 29 failed, 4 skipped. The same 29 fail on `main`, by name and assertion |
 | PHPUnit: the row partials, the Inbox, Discussions, board and runtime-asset tests | 96 tests passed |
+| `php bin/build-forum-css.php --check`, `php bin/build-icons.php --check`, `php bin/build-icon-catalogue.php --check`, `npm run check:assets` | Current |
+| `vendor/bin/phpunit`, full suite | 4,021 tests: 4,018 passed, 2 failed, 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database). Both failures pinned the old contract (below); after the update they pass (2 tests, 31 assertions). Only those two test files changed after the full run |
 
 ## What the spec measures
 
@@ -119,7 +122,7 @@ data.
    and the Inbox count and time are kept together, since they broke apart at
    390 px.
 
-## Specs that pinned the old words
+## Tests that pinned the old words
 
 Each was changed to the contract the design sets, not skipped. Each changed
 case passes.
@@ -141,6 +144,14 @@ case passes.
 - `inbox-controls-polish.spec.ts`: where a phone row's copy column is
   `display: contents` and has no box, "topic copy keeps useful width" measures
   the title line, as the same spec already does elsewhere.
+- `AppAnonymousPostingTest`: a board listing names the masked starter as
+  "Anonymous" with "by" read to a screen reader only, instead of the visible
+  "by Anonymous".
+- `AppImladrisFidelityTest`: the member-surface bridge in `app.css` must equal
+  its archived closure apart from listed deliberate edits; ADR 0072's Inbox
+  edits (the pill mark's fixed 9 px removed, the title and its marks as one
+  inline item, the meta line's author and its count and time kept together)
+  join that list.
 
 ## Screenshots
 
