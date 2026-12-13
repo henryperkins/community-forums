@@ -68,4 +68,54 @@ final class RowPartialsTest extends TestCase
 
         self::assertSame('', trim(self::render('partials/row_time', ['at' => ''])));
     }
+
+    public function test_each_workflow_state_keeps_its_word_and_gains_its_mark(): void
+    {
+        foreach ([
+            ['solved', 'chip chip-solved', 'Solved', 'icon icon-solved'],
+            ['needs_answer', 'chip chip-needs', 'Needs answer', 'icon icon-needs-answer'],
+            ['decision_made', 'chip chip-decision_made', 'Decision', 'icon icon-decision'],
+            ['archived', 'chip chip-archived', 'Archived', 'icon icon-archived'],
+        ] as [$status, $class, $label, $icon]) {
+            $dom = self::dom(self::render('partials/topic_status_chip', ['status' => $status]));
+            $chip = $dom->query('//span[@class="' . $class . '"]');
+            self::assertSame(1, $chip->length, $status);
+            self::assertSame($label, $dom->evaluate('normalize-space(//span[@class="' . $class . '"])'), $status);
+            $marks = $dom->query('//span[@class="' . $class . '"]/*[local-name()="svg"]');
+            self::assertSame(1, $marks->length, $status);
+            self::assertSame($icon, $marks->item(0)->getAttribute('class'), $status);
+        }
+
+        self::assertSame('', trim(self::render('partials/topic_status_chip', ['status' => 'open'])));
+        $other = self::render('partials/topic_status_chip', ['status' => 'under_review']);
+        self::assertSame('<span class="chip chip-under_review">Under review</span>', trim($other));
+    }
+
+    public function test_a_reason_leads_with_its_mark_and_a_starred_reason_prints_nothing(): void
+    {
+        foreach ([
+            ['reply', 'Replies to your topic', true, 'chip chip-reason is-direct', 'icon icon-reply'],
+            ['mention', 'Mentioned you', true, 'chip chip-reason is-direct', 'icon icon-mention'],
+            ['assigned', 'Assigned to you', true, 'chip chip-reason is-direct', 'icon icon-assigned'],
+            ['watched_topic', 'Watched topic', false, 'chip chip-reason', 'icon icon-bell'],
+            ['watched_board', 'Watched board', false, 'chip chip-reason', 'icon icon-bell'],
+            ['followed_board', 'Followed board', false, 'chip chip-reason', 'icon icon-number-symbol'],
+            ['followed_tag', 'Because you follow conduct', false, 'chip chip-reason', 'icon icon-tag'],
+        ] as [$kind, $label, $direct, $class, $icon]) {
+            $dom = self::dom(self::render('partials/inbox_reason', ['kind' => $kind, 'label' => $label, 'direct' => $direct]));
+            self::assertSame(1, $dom->query('//span[@class="' . $class . '"]')->length, $kind);
+            self::assertSame($label, $dom->evaluate('normalize-space(//span[@class="' . $class . '"])'), $kind);
+            $marks = $dom->query('//span[@class="' . $class . '"]/*[local-name()="svg"]');
+            self::assertSame(1, $marks->length, $kind);
+            self::assertSame($icon, $marks->item(0)->getAttribute('class'), $kind);
+        }
+
+        // The filled star at the row's end already says it.
+        self::assertSame('', trim(self::render('partials/inbox_reason', ['kind' => 'starred', 'label' => 'Starred by you', 'direct' => false])));
+        self::assertSame('', trim(self::render('partials/inbox_reason', ['kind' => '', 'label' => '', 'direct' => false])));
+        // A reason this partial does not know still states itself, without a mark.
+        $unknown = self::dom(self::render('partials/inbox_reason', ['kind' => 'new_reason', 'label' => 'Some new reason', 'direct' => false]));
+        self::assertSame('Some new reason', $unknown->evaluate('normalize-space(//span[@class="chip chip-reason"])'));
+        self::assertSame(0, $unknown->query('//*[local-name()="svg"]')->length);
+    }
 }

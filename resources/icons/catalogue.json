@@ -29,7 +29,10 @@
         "check": "Accept as answer, the accepted-answer flag, the Solved chip, a selected menu choice, Following, your poll vote, a saved draft and saving an edit.",
         "lock": "A locked topic, a private board or conversation, a board you cannot post in and a gated profile.",
         "pin": "A pinned topic. Solid, so it holds at 9px.",
-        "tag": "A Secondary tag on a topic row or tag card, a followed tag in the rail and Filter by tag.",
+        "needs-answer": "A topic that still needs an answer, in its status pill.",
+        "decision": "A topic whose decision is made, in its status pill.",
+        "archived": "An archived topic, in its status pill.",
+        "tag": "A Secondary tag on a topic row or tag card, a followed tag in the rail and Filter by tag. Also an Inbox topic that is there because you follow one of its tags.",
         "commend-star": "Starring a topic, commends, reputation, badge chips, favorite boards, Top contributors and the Commend reaction. Filled once set, Regular while unset.",
         "sparkle": "Marks generated Living Brief content, and nothing else. Solid.",
         "pause": "Living Brief's automatic refresh is paused.",
@@ -42,9 +45,10 @@
       "icons": {
         "user": "Profile in the account menu, View profile and Reveal author.",
         "users": "Following feed in the account menu. Members & details in a group conversation.",
+        "assigned": "An Inbox topic that is there because it is assigned to you.",
         "settings-profile": "Profile in the settings rail.",
         "settings": "Settings in the account menu. Also Topic tools.",
-        "bell": "Notifications in the top bar, the account menu, the settings rail and the admin console.",
+        "bell": "Notifications in the top bar, the account menu, the settings rail and the admin console. Also an Inbox topic that is there because you watch it or its board.",
         "bell-off": "Mutes or unmutes a conversation.",
         "file": "Drafts in the account menu and the settings rail.",
         "shield": "Administration, Moderation, Security in the settings rail, the profile's moderator strip and moderation notifications.",
@@ -68,13 +72,13 @@
     {
       "title": "Notifications",
       "icons": {
-        "reply": "Someone replied. Also marks the reply composer.",
+        "reply": "Someone replied. Also marks the reply composer, and an Inbox topic that is there because someone replied to yours.",
         "comment": "Someone posted in a topic.",
-        "mention": "Someone mentioned you. Also Mention a member in the composer's Insert menu.",
+        "mention": "Someone mentioned you. Also Mention a member in the composer's Insert menu, and an Inbox topic that is there because it mentions you.",
         "reaction": "Someone reacted to your post.",
         "follow": "Someone followed you.",
         "badge": "You earned a badge.",
-        "solved": "Your answer was accepted.",
+        "solved": "Your answer was accepted. Also the Solved pill on a topic.",
         "direct-message": "Someone sent you a message.",
         "announcement": "An announcement."
       }
@@ -95,7 +99,7 @@
         "spoiler": "Spoiler.",
         "emoji": "Emoji in the composer. Also stands in for a custom reaction that has no image.",
         "attach": "Attach images.",
-        "number-symbol": "Reference a board, topic or tag from the Insert menu.",
+        "number-symbol": "Reference a board, topic or tag from the Insert menu. Also an Inbox topic that is there because you follow its board.",
         "slash-forward": "Commands in the Insert menu."
       }
     },
