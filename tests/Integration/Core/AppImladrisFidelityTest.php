@@ -573,8 +573,10 @@ final class AppImladrisFidelityTest extends TestCase
         self::assertMatchesRegularExpression('#aria-current="page"><svg class="icon icon-shield label-mark"[^>]*>.*?</svg>\s*Moderation</span>#', $mobile[0]);
         // Pin the area label itself, not the substring: aria-label="Moderation
         // sections" satisfied a bare 'Moderation' unconditionally, so this
-        // assertion used to hold even with the tier empty.
-        self::assertStringContainsString('>Moderation</span>', $body, 'the moderation area is the one area offered');
+        // assertion used to hold even with the tier empty. The label follows its
+        // mark (ADR 0072, release 4); a bare '>Moderation</span>' would now match
+        // only the bar's Moderation badge.
+        self::assertMatchesRegularExpression('#<span class="admin-tier-item is-active" aria-current="page"><svg class="icon icon-shield label-mark"[^>]*>.*?</svg>\s*Moderation</span>#', $body, 'the moderation area is the one area offered');
         // No admin-only destination is offered -- neither as an AREA on the rail
         // nor as a TAB inside the one area the moderator keeps. /admin/moderation
         // is the tab case: it sits in the Moderation area but is behind

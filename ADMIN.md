@@ -672,7 +672,9 @@ A persistent two-row **console bar**, then the page, then the page's own section
    search / notifications / identity / sign-out cluster, and a persistent **Admin mode** indicator.
 2. **Area tier** — one horizontal row of the eleven areas below on desktop; at 860px and below, a native disclosure names the current area and opens the same destinations. The active area is marked
    `aria-current="page"` and is not a link. An area whose every entry is behind a disabled flag
-   renders disabled — never removed, never a live link to a dark route.
+   renders disabled — never removed, never a live link to a dark route. Each area leads with its
+   mark beside its label (ADR 0072), which the desktop row leaves out below 1280px, or 1366px under
+   Larger icons and 1440px under large text, rather than scroll.
 3. **Page heading**, then the **area's own section tabs** (underline register, 2–4 per area), then
    the pane. The three ranks are visually distinct: pill tier, display heading, underline tabs.
 

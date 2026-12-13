@@ -141,6 +141,8 @@ and none elsewhere.
 | Hidden | Eye Off | `hidden` (new name, release 2) |
 | Public | Globe | `public` (new name, release 3) |
 | Open | Circle | `open` (new name, release 3) |
+| The console's Overview, People | Grid, Person Key | `overview`, `roles` (new names, release 4) |
+| The console's Integrations, Packages, Features | Plug Connected, Box, Toggle Right | `integrations`, `packages`, `features` (new names, release 4) |
 
 (Changed 2026-12-13, release 2: the table's row for "Inbox, Messages,
 Connections" with Mail Inbox, Chat and People now names what release 2 marks.
@@ -152,6 +154,11 @@ Mark read, a saved feed and Hidden gained rows for the marks release 2 adds.)
 row. An open topic's pill in the topic's header and its status in Topic tools
 lead with a circle, so every state the header prints carries a mark; topic
 rows still print nothing for an open topic.)
+
+(Changed 2026-12-13, release 4: the console's areas gained two rows for the
+five areas with no mark elsewhere. The other six take the mark the member side
+gives the same idea: Moderation the shield, Content the boards mark, Members
+People, Appearance the sun, Notifications the bell and Settings the gear.)
 
 New names follow ADR 0060 item 3: a job gets its own name even when it shares
 artwork. An icon is added to the set in the release that first draws it.
@@ -266,7 +273,10 @@ Each ships on its own and gets its own plan.
    [release 3](../plans/2026-12-13-icons-in-place-of-text-release-3.md), which
    also marks Topic tools' Status, Your watch and Inbox controls; recorded in
    ADR 0072.
-4. **The operator console.** A mark beside each area link.
+4. **The operator console.** A mark beside each area link. Planned in
+   [release 4](../plans/2026-12-13-icons-in-place-of-text-release-4.md), which
+   also draws the members' marks in the branding preview and drops the
+   browser's triangle from a guest's Status history; recorded in ADR 0072.
 
 ## Left to the builder
 

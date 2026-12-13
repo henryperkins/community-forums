@@ -2,6 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Marks beside the operator console's areas
+
+- Each of the operator console's eleven areas now leads with a mark beside its label, in the area row and in the phone's **Admin areas** menu: a grid for **Overview**, a shield for **Moderation**, the number symbol for **Content**, a person with a key for **People**, people for **Members**, the sun for **Appearance**, the bell for **Notifications**, a plug for **Integrations**, a box for **Packages**, a switch for **Features** and the gear for **Settings**. The labels and the section tabs keep their words. A switched-off area keeps its mark, faded with its label. On a wide screen the area row leaves the marks out below 1,280 px wide (1,366 px with Larger icons, 1,440 px with large text), so it never has to scroll where it fits today.
+- The branding page's preview draws what members see: its sample board leads with the number symbol and its sample **Decision** pill with the gavel.
+- A guest's **Status history** in a topic's header shows only its chevron, turned down when open; on a wide screen it also showed the browser's triangle. The icon set gains `overview`, `roles`, `integrations`, `packages` and `features`. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-4-the-operator-console) · [Evidence](docs/evidence/icons-in-place-of-text-release-4/README.md)
+
 ## [Unreleased] - Marks in the topic and board headers
 
 - A topic's state pills now lead with their marks: **Pinned** with the pin, **Locked** with the lock, and **Open**, **Needs answer**, **Solved**, **Decision made** and **Archived** with the marks their rows draw, an open topic's with a circle. Topic tools states the status with the same word and mark. The byline's reply count and the participants summary are a mark and a number; the nouns stay for assistive technology.

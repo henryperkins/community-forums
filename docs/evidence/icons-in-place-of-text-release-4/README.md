@@ -28,7 +28,9 @@ database, fail on the same tests, at the same lines, with the same values
 | `admin-dashboard`, `content-console`, `mod-console`, `branding-revisions`, `branding-styles`, `admin-appearance-followup`, `a11y` (which also runs `field-error-a11y`), `chrome-consistency`, `header-marks`, `nav-marks`, `fluent-icons`, `fluent-icons-complete`, `topic-tools` and `thread-view-study` | 157 passed, 40 failed, 39 skipped, 30 did not run, because a file's serial cases stop at its first failure. On `main`: 156 passed, 41 failed, 39 skipped, 26 did not run. The 40 fail on `main` too, at the same lines with the same values. `main`'s 41st, an axe contrast finding on a phone's package details in `admin-appearance-followup`, passed on the branch. The four tests `main` lacks are `header-marks`' new cases, which did not run here: in this order the file's first case fails on both, and the file passes alone (row above) |
 | `gate-a` alone, on a fresh database | 45 passed, 10 failed, 3 skipped, on the branch and on `main`; the same 10 fail on both, at the same lines with the same values |
 | `mod-console` alone | 4 passed, 2 skipped by design. The queues carry the console bar with its marks for a board moderator and pass axe in every register |
+| `vendor/bin/phpunit`, full suite, on the final candidate | 4,043 tests: 4,041 passed, 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database) and 1 failed, an old assertion on the tier's label in `AppThemePackageTest`. It and one in `AppImladrisFidelityTest` were changed (below), and the two files then passed: 60 tests |
 | PHPUnit for each task: the console's marks and the tier's markup, the branding preview | 92 and 103 tests passed (tasks 2 and 3) |
+| `php bin/build-forum-css.php --check`, `php bin/build-icons.php --check`, `php bin/build-icon-catalogue.php --check`, `npm run check:assets`, `git diff --check` | Current |
 
 The accessibility case for the console's pages runs axe on six of them (the
 dashboard, General settings, the members' directory and invitations, Email
@@ -120,10 +122,17 @@ Status history.
 
 - `AppAdminNavIaTest`, `AppAdminDashboardRemediationTest` and
   `AppImladrisFidelityTest` matched a tier label straight after its opening
-  tag (`>Overview</span>`, `>Settings</a>`, `>Moderation</span>`). A label now
+  tag (`>Overview</span>`, `>Settings</span>`, `>Moderation</span>`). A label now
   follows its mark, so they match the mark and then the label, and the two
   checks of the tier's order read the labels with the whitespace after each
   tag removed.
+- `AppThemePackageTest` found the Appearance area on the packages page by
+  `>Appearance<`; it now matches the sun mark and then the label. The full
+  suite found it.
+- `AppImladrisFidelityTest` pinned a board moderator's one area as
+  `>Moderation</span>`. With the mark before the label, that matched only the
+  bar's Moderation badge, so it now matches the current item's shield and then
+  its label.
 
 ## Limits
 
