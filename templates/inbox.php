@@ -32,11 +32,11 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
                                 <input type="hidden" name="page" value="<?= (int) $page ?>">
                                 <input type="hidden" name="action" value="read">
                                 <?php foreach ($threads as $thread): ?><input type="hidden" name="thread_ids[]" value="<?= (int) $thread['id'] ?>"><?php endforeach; ?>
-                                <button type="submit">Mark this page read</button>
+                                <button type="submit"><?= $this->partial('partials/icon', ['name' => 'mark-read', 'class' => 'label-mark']) ?><span>Mark this page read</span></button>
                             </form>
                         <?php endif; ?>
                         <details class="inbox-help">
-                            <summary>Help</summary>
+                            <summary><?= $this->partial('partials/icon', ['name' => 'info', 'class' => 'label-mark']) ?><span>Help</span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
                             <div class="inbox-help-panel" data-inbox-help-content>
                             <header class="inbox-help-head"><h2 id="inbox-help-heading">Inbox help</h2><button type="button" data-inbox-help-close hidden aria-label="Close Inbox help"><?= $this->partial('partials/icon', ['name' => 'x']) ?></button></header>
                             <p>The view chooses which topics appear. Sorting changes their order.</p>
@@ -56,7 +56,7 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
                             </div>
                             </div>
                         </details>
-                        <button type="button" class="inbox-help-open" data-inbox-help-open hidden>Help <?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?></button>
+                        <button type="button" class="inbox-help-open" data-inbox-help-open hidden><?= $this->partial('partials/icon', ['name' => 'info', 'class' => 'label-mark']) ?><span>Help</span><?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?></button>
                     </div>
                 </details>
 </div>
@@ -86,16 +86,17 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
                 <details class="inbox-menu inbox-bulk-menu" name="inbox-controls" data-inbox-menu data-inbox-bulk-menu data-inbox-menu-align="end">
                     <summary>Actions <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
                     <div class="inbox-menu-panel">
-                        <button type="submit" name="action" value="unread">Mark unread</button>
+                        <?php // Each action leads with its mark, as in the row menu (ADR 0072). ?>
+                        <button type="submit" name="action" value="unread"><?= $this->partial('partials/icon', ['name' => 'unread', 'class' => 'label-mark']) ?><span>Mark unread</span></button>
                         <?php if ($current_user !== null && $current_user->isActive()): ?>
-                            <button type="submit" name="action" value="star">Star</button>
+                            <button type="submit" name="action" value="star"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'label-mark']) ?><span>Star</span></button>
                             <?php if (!empty($features['topic_workflow'])): ?>
                                 <div class="inbox-menu-divider"></div>
-                                <button type="submit" name="action" value="snooze">Til tomorrow</button>
+                                <button type="submit" name="action" value="snooze"><?= $this->partial('partials/icon', ['name' => 'snooze', 'class' => 'label-mark']) ?><span>Til tomorrow</span></button>
                                 <?php if ($scope === 'snoozed'): ?>
-                                    <button type="submit" name="action" value="restore">Show in Inbox</button>
+                                    <button type="submit" name="action" value="restore"><?= $this->partial('partials/icon', ['name' => 'eye', 'class' => 'label-mark']) ?><span>Show in Inbox</span></button>
                                 <?php else: ?>
-                                    <button type="submit" name="action" value="hide"><span>Hide from Inbox</span><span class="inbox-menu-note">Until you restore them</span></button>
+                                    <button type="submit" name="action" value="hide"><?= $this->partial('partials/icon', ['name' => 'hidden', 'class' => 'label-mark']) ?><span>Hide from Inbox</span><span class="inbox-menu-note">Until you restore them</span></button>
                                 <?php endif; ?>
                             <?php endif; ?>
                         <?php endif; ?>

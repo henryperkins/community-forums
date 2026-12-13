@@ -266,7 +266,8 @@ if ($inboxPresentation) {
                     <?= $this->csrfField() ?>
                     <input type="hidden" name="return" value="<?= $e($returnTo) ?>">
                     <input type="hidden" name="state" value="<?= $unread ? 'read' : 'unread' ?>">
-                    <button type="submit"><?= $unread ? 'Mark read' : 'Mark unread' ?></button>
+                    <?php // Each action leads with its mark (ADR 0072). The toggle carries both states' marks and shows one, so app.js can switch it when a preview marks the topic read. ?>
+                    <button type="submit"><span class="label-mark" data-read-mark="read"<?= $unread ? '' : ' hidden' ?>><?= $this->partial('partials/icon', ['name' => 'mark-read']) ?></span><span class="label-mark" data-read-mark="unread"<?= $unread ? ' hidden' : '' ?>><?= $this->partial('partials/icon', ['name' => 'unread']) ?></span><span data-read-label><?= $unread ? 'Mark read' : 'Mark unread' ?></span></button>
                 </form>
                 <?php if (!empty($workflow_enabled) && $canWrite): ?>
                     <div class="inbox-menu-divider"></div>
@@ -274,10 +275,10 @@ if ($inboxPresentation) {
                             <?= $this->csrfField() ?>
                             <input type="hidden" name="return" value="<?= $e($returnTo) ?>">
                             <input type="hidden" name="until" value="tomorrow">
-                            <button type="submit">Til tomorrow</button>
+                            <button type="submit"><?= $this->partial('partials/icon', ['name' => 'snooze', 'class' => 'label-mark']) ?><span>Til tomorrow</span></button>
                         </form>
                     <div class="inbox-menu-divider"></div>
-                    <?= $this->partial('partials/inbox_visibility', ['thread_id' => $threadId, 'hidden' => $snoozed, 'return_to' => $returnTo]) ?>
+                    <?= $this->partial('partials/inbox_visibility', ['thread_id' => $threadId, 'hidden' => $snoozed, 'return_to' => $returnTo, 'mark' => true]) ?>
                 <?php endif; ?>
             </div>
         </details>

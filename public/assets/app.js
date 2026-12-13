@@ -2238,7 +2238,18 @@
             var readForm = row.querySelector('[data-inbox-action="read"]');
             if (readForm) {
                 readForm.querySelector('input[name="state"]').value = 'unread';
-                readForm.querySelector('button[type="submit"]').textContent = 'Mark unread';
+                var readButton = readForm.querySelector('button[type="submit"]');
+                var readLabel = readButton.querySelector('[data-read-label]');
+                if (readLabel) {
+                    // The toggle carries both states' marks (ADR 0072): show
+                    // the one its new label names, as the server renders it.
+                    readLabel.textContent = 'Mark unread';
+                    Array.prototype.forEach.call(readButton.querySelectorAll('[data-read-mark]'), function (mark) {
+                        mark.hidden = mark.getAttribute('data-read-mark') !== 'unread';
+                    });
+                } else {
+                    readButton.textContent = 'Mark unread';
+                }
             }
             var dot = row.querySelector('.unread-dot');
             if (dot) { dot.remove(); }

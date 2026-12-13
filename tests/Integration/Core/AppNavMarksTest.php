@@ -8,7 +8,9 @@ use App\Repository\BoardFolderRepository;
 use App\Repository\BoardMemberRepository;
 use App\Repository\FollowRepository;
 use App\Repository\SavedFeedRepository;
+use App\Repository\SettingRepository;
 use App\Repository\TagRepository;
+use App\Repository\ThreadUserRepository;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -219,6 +221,96 @@ final class AppNavMarksTest extends TestCase
         }
         self::assertSame(2 * count(\App\Support\InboxView::SCOPES), $scopes, 'The scope menu and the compact menu each list every view.');
         self::assertSame(2 * count(\App\Support\InboxView::ORDERS), $sorts, 'The sort menu and the compact menu each list every order.');
+    }
+
+    public function test_the_row_menu_marks_its_actions_and_its_read_state(): void
+    {
+        $member = $this->makeUser(['username' => 'navmarks_triager']);
+        $board = $this->makeBoard($this->makeCategory('Triage rooms'), ['slug' => 'triage-room']);
+        $unread = $this->makeThread($board, $member, 'An unread topic');
+        $read = $this->makeThread($board, $member, 'A read topic');
+        (new SettingRepository($this->db))->set('engagement_cutover_at', '2000-01-01 00:00:00');
+        $states = new ThreadUserRepository($this->db);
+        $states->markUnread((int) $member['id'], (int) $unread['thread_id']);
+        $states->markRead((int) $member['id'], (int) $read['thread_id'], (int) $read['post_id']);
+        $this->actingAs($member);
+
+        $page = $this->get('/inbox', ['scope' => 'mine']);
+        $this->assertStatus(200, $page);
+        $dom = $this->dom($page->body());
+        foreach ([[$unread, 'read', 'mark-read', 'unread', 'unread', 'Mark read'], [$read, 'unread', 'unread', 'read', 'mark-read', 'Mark unread']] as [$thread, $shownState, $shownIcon, $hiddenState, $hiddenIcon, $label]) {
+            $id = (int) $thread['thread_id'];
+            $button = $dom->query('//li[@data-thread-id="' . $id . '"]//form[@data-inbox-action="read"]/button')->item(0);
+            self::assertInstanceOf(DOMElement::class, $button, $label);
+            $shown = $dom->query('./span[@data-read-mark="' . $shownState . '"]', $button)->item(0);
+            $other = $dom->query('./span[@data-read-mark="' . $hiddenState . '"]', $button)->item(0);
+            self::assertInstanceOf(DOMElement::class, $shown, $label);
+            self::assertInstanceOf(DOMElement::class, $other, $label);
+            self::assertTrue(self::hasClass($shown, 'label-mark'), $label);
+            self::assertFalse($shown->hasAttribute('hidden'), $label . ' shows its own mark.');
+            self::assertTrue($other->hasAttribute('hidden'), $label . ' hides the other state\'s mark.');
+            self::assertSame(1, $dom->query('./*[local-name()="svg"][contains(@class, "icon-' . $shownIcon . '")]', $shown)->length, $label);
+            self::assertSame(1, $dom->query('./*[local-name()="svg"][contains(@class, "icon-' . $hiddenIcon . '")]', $other)->length, $label);
+            self::assertSame($label, trim($dom->query('./span[@data-read-label]', $button)->item(0)?->textContent ?? ''));
+            self::assertSame($label, trim($button->textContent));
+
+            $snooze = $this->firstChild($dom, '//li[@data-thread-id="' . $id . '"]//form[@data-inbox-snooze="tomorrow"]/button');
+            self::assertTrue(self::hasClass($snooze, 'icon-snooze'));
+            self::assertTrue(self::hasClass($snooze, 'label-mark'));
+            $switch = $this->firstChild($dom, '//li[@data-thread-id="' . $id . '"]//form[@data-inbox-visibility]/button[@role="switch"]');
+            self::assertTrue(self::hasClass($switch, 'icon-eye'));
+            self::assertTrue(self::hasClass($switch, 'label-mark'));
+        }
+
+        // Topic tools draws the same switch without the mark (release 3 owns it).
+        $topic = $this->get('/t/' . (int) $read['thread_id'] . '-' . $read['slug']);
+        $this->assertStatus(200, $topic);
+        $tools = $this->dom($topic->body());
+        self::assertSame(1, $tools->query('//form[@data-inbox-visibility]')->length);
+        self::assertSame(0, $tools->query('//form[@data-inbox-visibility]//*[contains(@class, "label-mark")]')->length);
+    }
+
+    public function test_the_actions_and_more_menus_mark_their_actions(): void
+    {
+        $member = $this->makeUser(['username' => 'navmarks_sweeper']);
+        $board = $this->makeBoard($this->makeCategory('Sweep rooms'), ['slug' => 'sweep-room']);
+        $this->makeThread($board, $member, 'A topic to sweep');
+        $parked = $this->makeThread($board, $member, 'A parked topic');
+        (new ThreadUserRepository($this->db))->setSnooze((int) $member['id'], (int) $parked['thread_id'], null, true);
+        $this->actingAs($member);
+
+        $marks = [];
+        foreach (['mine', 'snoozed'] as $scope) {
+            $page = $this->get('/inbox', ['scope' => $scope]);
+            $this->assertStatus(200, $page);
+            $dom = $this->dom($page->body());
+            $buttons = $dom->query('//details[@data-inbox-bulk-menu]/div[contains(@class, "inbox-menu-panel")]/button');
+            self::assertSame(4, $buttons->length, $scope);
+            foreach ($buttons as $button) {
+                self::assertInstanceOf(DOMElement::class, $button);
+                $mark = $button->firstElementChild;
+                self::assertInstanceOf(DOMElement::class, $mark, $button->getAttribute('value'));
+                self::assertTrue(self::hasClass($mark, 'label-mark'), $button->getAttribute('value'));
+                $marks[$button->getAttribute('value')] = preg_replace('/^icon-/', '', (string) array_values(array_filter(
+                    preg_split('/\s+/', $mark->getAttribute('class')) ?: [],
+                    static fn (string $class): bool => str_starts_with($class, 'icon-'),
+                ))[0]);
+                if ($button->getAttribute('value') === 'hide') {
+                    self::assertSame('Until you restore them', trim($dom->query('./span[contains(@class, "inbox-menu-note")]', $button)->item(0)?->textContent ?? ''));
+                }
+            }
+
+            $pageRead = $this->firstChild($dom, '//details[contains(@class, "inbox-actions")]//form[contains(@class, "inbox-mark-all")]/button');
+            self::assertTrue(self::hasClass($pageRead, 'icon-mark-read'), $scope);
+            self::assertTrue(self::hasClass($pageRead, 'label-mark'), $scope);
+            foreach (['//details[contains(@class, "inbox-help")]/summary', '//button[@data-inbox-help-open]'] as $help) {
+                $info = $this->firstChild($dom, $help);
+                self::assertTrue(self::hasClass($info, 'icon-info'), $help);
+                self::assertTrue(self::hasClass($info, 'label-mark'), $help);
+            }
+        }
+        ksort($marks);
+        self::assertSame(['hide' => 'hidden', 'restore' => 'eye', 'snooze' => 'snooze', 'star' => 'commend-star', 'unread' => 'unread'], $marks);
     }
 
     private function dom(string $html): DOMXPath

@@ -18029,6 +18029,25 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
    words. The mark is muted until its choice is current or recedes. */
 .inbox-choice-label { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
 :is(.is-active, [aria-current="page"], .is-empty) > .inbox-choice-label > .label-mark { color: inherit; }
+/* An action in the Inbox's row, Actions and More menus leads with its mark
+   (ADR 0072): two columns, the mark then the label, with a note in the
+   label's column, so every label in one menu starts at one offset. The read
+   toggle carries both states' marks and shows one. */
+.label-mark[hidden] { display: none; }
+/* A hidden control (Help's dialog button without scripts) stays hidden. */
+:is(.inbox-menu-panel, .thread-row-menu-panel) :is(button, summary):not([hidden]):has(> .label-mark) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: var(--space-2);
+}
+:is(.inbox-menu-panel, .thread-row-menu-panel) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
+/* The switch's track and Help's chevron keep the end of their row; the
+   switch's note starts under its label. Help's disclosure, without scripts,
+   turns its chevron as the other menus' triggers do. */
+:is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) { grid-template-columns: auto minmax(0, 1fr) auto; }
+:is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) > :is(.inbox-switch-track, .icon:not(.label-mark)) { grid-column: 3; grid-row: 1; }
+.inbox-visibility:has(> .inbox-visibility-toggle > .label-mark) > .inbox-menu-note { padding-inline-start: calc(var(--space-3) + var(--icon-size) + var(--space-2)); }
+.inbox-help > summary:has(> .label-mark) { list-style: none; }
+.inbox-help > summary:has(> .label-mark)::-webkit-details-marker { display: none; }
+.inbox-help[open] > summary > .icon:not(.label-mark) { transform: rotate(180deg); }
 .inbox-sweep { gap: var(--space-1); padding: var(--space-1); box-shadow: none; }
 .inbox-sweep > button { min-height: 44px; padding: var(--space-2); font-size: var(--text-fine); }
 .inbox-select-all { min-height: 44px; font-size: var(--text-fine); letter-spacing: normal; text-transform: none; font-variant-caps: normal; color: var(--text-muted); }
