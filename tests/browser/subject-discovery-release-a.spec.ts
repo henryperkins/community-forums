@@ -326,11 +326,15 @@ for (const width of [320, 390, 800, 1280]) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     if (width <= 860) {
+      // A phone row's links keep the 24 px floor rather than 44 px boxes, so the
+      // row stays short; from 768 px to 860 px they keep 44 px boxes (ADR 0072).
+      const floor = width < 768 ? 24 : 44;
       const boxes: Box[] = [];
       for (const target of [row(data.topics.new).locator('.discussion-unread-jump'), row(data.topics.new).locator('.discussion-board'), row(data.topics.new).locator('.discussion-tag').first()]) {
         const box = (await target.boundingBox())!;
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.width).toBeGreaterThanOrEqual(floor);
+        expect(box.height).toBeGreaterThanOrEqual(floor);
+        if (width < 768) expect(box.height).toBeLessThan(44);
         boxes.push(toBox(box));
       }
       for (const [a, b] of pairs([...boxes, toBox(unreadTitle)])) expect(intersects(a, b)).toBe(false);

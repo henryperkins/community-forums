@@ -168,6 +168,8 @@ know, so attention goes to the conversation rather than the chrome. Interface
 text uses the platform's own face; discussion prose uses the reader's own
 default sans-serif at a larger size within a bounded measure. Density is
 moderate and adjustable, but never at the cost of legible text or 44px targets.
+The one exception is a Discussions row's own links on a phone, which take the
+24px floor so the row stays short (ADR 0072).
 
 Character comes from precise details rather than ornament: a firm 3px focus
 outline, explicit field boundaries, tinted subject pills and a composer whose
@@ -531,7 +533,8 @@ lock icon before a private board's name. Below 768px each row ends with one
 line: the starter on the left, the reply count and the time on the right.
 Sorted by Newest, the time column reads **Opened**. The title stays an
 ordinary link, never a stretched overlay, so the board, tag and **Unread →**
-targets keep their own 44px boxes on a 320px phone. Text must reach 4.5:1 and
+links keep their own boxes: at least 24px on a phone, which holds the row to
+its own lines (ADR 0072), and 44px from 768px to 860px. Text must reach 4.5:1 and
 the dot 3:1 in light, explicit dark, system dark and under a package with
 operator branding.
 [Measurements](../docs/evidence/subject-discovery-release-a/README.md)
@@ -675,7 +678,7 @@ white text in both themes, with focus drawn in the pale cover accent
 - **Do** honor browser sizing, reduced motion and forced colors.
 - **Do** use semantic tokens and familiar action labels.
 - **Do** write labels in sentence case at the source, using `label_text()` for stored values.
-- **Do** give primary controls, navigation and icon buttons a 44px target, and phone tag links 44 by 44 CSS pixels.
+- **Do** give primary controls, navigation and icon buttons a 44px target, and phone tag links 44 by 44 CSS pixels, except inside a Discussions row, whose board, tag and **Unread →** links take the 24px floor (ADR 0072).
 - **Do** keep posts, rows and the composer flat at rest, and let menus, popovers, drawers and dialogs carry the shadow.
 - **Do** confirm destructive actions in place, with a danger button and a plain way back.
 - **Do** add or change a color in `resources/forum/tokens.css` for light, explicit dark and system dark together.

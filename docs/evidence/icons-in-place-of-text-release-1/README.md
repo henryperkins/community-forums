@@ -4,7 +4,7 @@
 [ADR 0072](../../adr/0072-icons-in-place-of-repeated-words.md) · **Design:**
 [Icons in place of repeated words](../../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md)
 · **Plan:** [Release 1](../../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md)
-· **Asset candidate:** `363ccbeca8ed31d8`
+· **Asset candidate:** `0e100a6c855feff6`
 
 Local evidence only: PHP 8.3.6, Node 22.23.5, MariaDB 10.11.14, Playwright
 1.61.1 and Chrome for Testing 158.0.8127.88 at 1280 × 800 (desktop) and
@@ -29,6 +29,8 @@ against the same database, and is listed under Limits.
 | `mobile-board-topic`, `forum-header`, `tag-discovery`, `tag-first`, `tag-taxonomy`, `topic-row-consolidation`, `imladris-forum-surfaces` | 99 passed, 29 failed, 4 skipped. The same 29 fail on `main`, by name and assertion |
 | PHPUnit: the row partials, the Inbox, Discussions, board and runtime-asset tests | 96 tests passed; after review, with the tag, fidelity and runtime tests, 104 passed |
 | `php bin/build-forum-css.php --check`, `php bin/build-icons.php --check`, `php bin/build-icon-catalogue.php --check`, `npm run check:assets` | Current |
+| Shorter Discussions rows: the changed cases in `row-marks`, `subject-discovery-release-a` and `release-4-discovery` | Each failed first on the 44 px boxes (a 44 px Unread link; a tag link 17.7 px taller than its pill), then passed: 1 and 12 passed |
+| Shorter Discussions rows: `row-marks`, `topic-row-consolidation`, `release-4-discovery`, `subject-discovery-release-a`, `tag-discovery`, `tag-first`, `tag-taxonomy`, without the cases that fail on `main` | 156 passed, 9 skipped, 1 failed: `tag-taxonomy`'s 320 px large-text card (mobile), which fails on `main` on the same assertion (viewport ratio 0.9989). `row-marks` alone on a fresh database: 18 passed, 8 skipped |
 | `vendor/bin/phpunit`, full suite, on the final candidate | 4,022 tests: 4,021 passed and 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database). An earlier full run failed two tests that pinned the old contract (below) |
 
 ## What the spec measures
@@ -85,8 +87,8 @@ branch were measured on the same freshly prepared database.
 
 | List | Rows | `main` px | Branch px | Change | `main` words | Branch words | Change |
 |---|---|---|---|---|---|---|---|
-| 390 Discussions, page 1 (the seed's topics) | 10 | 156.5 | 156.5 | 0% | 173 | 153 | −11.6% |
-| 390 Discussions, the design's dataset (page 2) | 10 | 162.1 | 162.1 | 0% | 163 | 138 | −15.3% |
+| 390 Discussions, page 1 (the seed's topics) | 10 | 156.5 | 116.5 | −25.6% | 173 | 153 | −11.6% |
+| 390 Discussions, the design's dataset (page 2) | 10 | 162.1 | 130.1 | −19.7% | 163 | 138 | −15.3% |
 | 390 board (`/c/audit-trails`) | 5 | 126.9 | 124.7 | −1.7% | 86 | 70 | −18.6% |
 | 390 Inbox | 10 | 174.3 | 131.4 | −24.6% | 331 | 288 | −13.0% |
 | 1440 Discussions, page 1 | 10 | 71.4 | 71.4 | 0% | 163 | 153 | −6.1% |
@@ -101,10 +103,11 @@ the Inbox's `#` already did on both sides; without it Discussions shows 12 to
 
 Words fall on every list. Height falls in the Inbox, where the star and the
 menu no longer take a line of their own and the author, count and time share
-the details line. Discussions rows keep their height: on `main` a phone row
-already had three lines (headline, then board and author, then count and
-time), and it still has three (headline, board, then the closing line); on a
-wide screen the row is two lines either way. Board rows depend on their status:
+the details line. A Discussions row on a phone still has three lines
+(headline, board and tags, then the closing line), as it had on `main`; it is
+shorter because its board, tag and Unread links now take the 24 px floor
+instead of 44 px boxes (see "Shorter Discussions rows"). On a wide screen the
+row is two lines either way. Board rows depend on their status:
 a row with no status loses a line (123 to 101 px on `/c/audit-trails`), while a
 row with a status and no tags keeps a line for the pill alone, at the right
 under the title (129 to 132 px). On `/c/general` at 360 × 800, where the
@@ -112,6 +115,39 @@ under the title (129 to 132 px). On `/c/general` at 360 × 800, where the
 instead of 830 px. The proposal's mock-ups (157 to 143 px on Discussions,
 157 to 136 px on a board) assumed the pill after the title and denser demo
 data.
+
+## Shorter Discussions rows
+
+The first build kept a Discussions row at its height on a phone (157 px at
+390 px), and ADR 0072 left a shorter row to the owner, who asked for one on
+2026-12-13. Three versions were mocked up in the browser on the branch, over
+ten tagged topics like the live forum's, six of them unread:
+
+| Version | 390 px | 375 px | 360 px | 320 px |
+|---|---|---|---|---|
+| As built first | 161.5 | 167.8 | 175.1 | 196.4 |
+| Smaller links: 24 px instead of 44 px boxes | 131.1 | 137.4 | 142.7 | 160.0 |
+| A fuller last line: author, count and time join the board's line when they fit | 153.4 | 159.7 | 167.0 | 190.7 |
+| Both | 125.1 | 131.3 | 134.6 | 154.3 |
+
+Tags are what keep a row's facts from sharing one line on a phone, so the
+fuller last line helps only untagged topics (on the seed's, 157 to 109 px at
+390 px). This branch builds the smaller links: below 768 px a Discussions
+row's board, tag and **Unread →** links take `--row-link-min-size` (24 px, the
+WCAG 2.2 AA floor) instead of `--control-min-size`. From 768 px to 860 px they
+keep 44 px boxes; the Inbox's star and menu and every other phone control keep
+44 px. The cost: a board or tag link is a smaller target than before, though
+never under 24 px and never touching another target or the title. The design
+system's 44 px rule for phone tag links (`.impeccable/design-full.md`) now
+names this exception.
+
+Three specs pinned 44 px boxes on these links and were changed to the new
+contract, not skipped: `row-marks.spec.ts` ("targets beside the closing line
+keep their floors and do not overlap": at least 24 px, under 44 px, apart from
+each other and the title; the Inbox controls still at least 44 px),
+`subject-discovery-release-a.spec.ts` (unread rows: a 24 px floor and under
+44 px below 768 px, 44 px at 800 px), and `release-4-discovery.spec.ts` (a
+phone row's tag link is its pill, at least 24 px).
 
 ## Found in the browser
 
@@ -208,7 +244,7 @@ case passes.
 
 - `{390,1440}-{discussions,board,inbox}-{light,dark}.png`: each list in both
   registers. Discussions opens at the design dataset's first marked row, on
-  page 2.
+  page 2. The phone Discussions shots show the 24 px row links.
 - `320-{discussions,board,inbox}-long-name.png`: the first row with the
   62-character name and the 12345 count at 320 px.
 - `390-inbox-menu-no-js.png`: an Inbox row menu opened without JavaScript.

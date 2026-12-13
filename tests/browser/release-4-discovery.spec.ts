@@ -43,12 +43,12 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: path.join(evidence, name + '.png'), animations: 'disabled' });
 }
 
-async function targets(links: Locator) {
+async function targets(links: Locator, floor = 44) {
   expect(await links.count()).toBeGreaterThan(0);
   for (const link of await links.all()) {
     const bounds = await link.boundingBox();
-    expect(bounds?.height, await link.textContent()).toBeGreaterThanOrEqual(44);
-    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height, await link.textContent()).toBeGreaterThanOrEqual(floor);
+    expect(bounds?.width).toBeGreaterThanOrEqual(floor);
   }
 }
 
@@ -107,9 +107,10 @@ for (const [width, javaScriptEnabled, colorScheme] of [[320, false, 'dark'], [39
       await expect(nav.getByRole('list').getByRole('link')).toHaveText(['Accessibility', 'Keyboards', label]);
       await targets(nav.getByRole('link'));
       await expect(nav.getByRole('link', { name: 'All tags' })).toHaveAttribute('href', '/tags');
-      await targets(page.locator('.discussion-tag'));
+      // On a phone a row's tag link is its own pill, with the 24 px floor, so the row stays short (ADR 0072).
+      await targets(page.locator('.discussion-tag'), 24);
       const rowPill = page.locator('.discussion-tag').filter({ hasText: 'Accessibility' }).first();
-      expect((await rowPill.locator('.subject-pill').boundingBox())!.height).toBeLessThan((await rowPill.boundingBox())!.height);
+      expect((await rowPill.boundingBox())!.height - (await rowPill.locator('.subject-pill').boundingBox())!.height).toBeLessThanOrEqual(1);
       await capture(page, 'discussions-' + width);
       await nav.getByRole('link', { name: 'Accessibility' }).click();
       await expect(page).toHaveURL(subject);

@@ -40,6 +40,9 @@
        max(var(--text-floor), <size>) so they scale with the member preference. */
     --text-floor: .875rem;
     --control-min-size: 44px;
+    /* A link inside a list row on a phone (a Discussions row's board, tags and
+       Unread link): the WCAG 2.2 AA floor, so the row stays short (ADR 0072). */
+    --row-link-min-size: 24px;
     --measure-prose: 65ch;
     --measure-narrow: 60ch;
     --measure-wide: 75ch;

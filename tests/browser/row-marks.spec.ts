@@ -10,9 +10,10 @@ import path from 'node:path';
  * Inbox reason with a mark where it used words, and on a phone each row ends
  * with one closing line: the author on the left, the count and the time on
  * the right. This spec measures that line, the cases most likely to break it
- * (a long name and a five-digit count on a 320 px phone), the 44 px targets
- * beside it, the marks' own sizes under the Larger icon setting, the Inbox
- * row menu without JavaScript, and the marks' contrast in both registers.
+ * (a long name and a five-digit count on a 320 px phone), the targets beside
+ * it (24 px Discussions row links, 44 px Inbox controls), the marks' own sizes
+ * under the Larger icon setting, the Inbox row menu without JavaScript, and
+ * the marks' contrast in both registers.
  * Runs against the design's own dataset (tests/browser/forum-inbox-fixture.php).
  *
  *   DB_DATABASE=retroboards_e2e bash tests/browser/prepare.sh
@@ -397,32 +398,40 @@ test('a long name and a five-digit count fit a 320 px phone, a 768 px tablet and
   await noSidewaysScroll(page, 'board');
 });
 
-test('targets beside the closing line keep 44 px and do not overlap', async ({ page }, info) => {
+test('targets beside the closing line keep their floors and do not overlap', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'The phone floor.');
   await ready(page);
   const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-  const atLeast44 = async (locator: Locator, label: string) => {
+  const atLeast = async (locator: Locator, label: string, floor: number) => {
     const b = await box(locator);
-    expect(b.width, `${label} width`).toBeGreaterThanOrEqual(44);
-    expect(b.height, `${label} height`).toBeGreaterThanOrEqual(44);
+    expect(b.width, `${label} width`).toBeGreaterThanOrEqual(floor);
+    expect(b.height, `${label} height`).toBeGreaterThanOrEqual(floor);
+    return b;
+  };
+  // A Discussions row's board, tag and Unread links keep the 24 px floor (WCAG 2.2 AA)
+  // on a phone instead of a 44 px box, so the row stays short (ADR 0072).
+  const rowLink = async (locator: Locator, label: string) => {
+    const b = await atLeast(locator, label, 24);
+    expect(b.height, `${label} is as tall as its own text, not a 44 px box`).toBeLessThan(44);
     return b;
   };
 
   await page.goto('/discussions');
   const unreadRow = page.locator('.discussion-row').filter({ has: page.locator('.discussion-unread-jump') }).first();
-  const jump = await atLeast44(unreadRow.locator('.discussion-unread-jump'), 'Unread link');
-  const board = await atLeast44(unreadRow.locator('.discussion-board'), 'board link');
-  expect(overlaps(jump, board)).toBe(false);
+  const title = await box(unreadRow.locator('.discussion-title'));
+  const jump = await rowLink(unreadRow.locator('.discussion-unread-jump'), 'Unread link');
+  const board = await rowLink(unreadRow.locator('.discussion-board'), 'board link');
+  for (const [a, b] of [[jump, board], [jump, title], [board, title]]) expect(overlaps(a, b)).toBe(false);
   // The first page of Discussions holds the seed's untagged topics; a tag page's rows all carry a tag.
   await page.goto('/tags/conduct');
   const taggedRow = page.locator('.discussion-row').filter({ has: page.locator('.discussion-tag') }).first();
-  const tagged = [await atLeast44(taggedRow.locator('.discussion-board'), 'board link'), await atLeast44(taggedRow.locator('.discussion-tag').first(), 'tag')];
+  const tagged = [await rowLink(taggedRow.locator('.discussion-board'), 'board link'), await rowLink(taggedRow.locator('.discussion-tag').first(), 'tag')];
   expect(overlaps(tagged[0], tagged[1])).toBe(false);
 
   await page.goto('/inbox');
   const row = page.locator('[data-inbox-row]').first();
-  const star = await atLeast44(row.locator('.star-toggle'), 'star');
-  const menu = await atLeast44(row.locator('.thread-row-menu > summary'), 'row menu');
+  const star = await atLeast(row.locator('.star-toggle'), 'star', 44);
+  const menu = await atLeast(row.locator('.thread-row-menu > summary'), 'row menu', 44);
   expect(overlaps(star, menu)).toBe(false);
   // The star and the menu stand beside the details, not on a line of their own.
   const meta = await box(row.locator('.thread-meta'));

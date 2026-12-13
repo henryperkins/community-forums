@@ -86,3 +86,10 @@
     .discussion-density { display: none; }
     .discussion-empty-recovery a, .discussion-caught-up a { min-block-size: var(--control-min-size); min-inline-size: var(--control-min-size); }
 }
+/* On a phone a Discussions row's links keep the 24px floor instead of 44px
+   boxes, so a row is as tall as its own lines (ADR 0072). From 768px to 860px
+   they keep the 44px boxes above. */
+@media (max-width: 767px) {
+    .discussion-where > :is(.discussion-board, .discussion-tag),
+    .discussion-unread-jump { min-inline-size: var(--row-link-min-size); min-block-size: var(--row-link-min-size); }
+}
