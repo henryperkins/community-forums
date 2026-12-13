@@ -56,7 +56,7 @@ async function typeFindings(page: Page): Promise<TypeFinding[]> {
     // Labels that ADR 0056's layers once forced into capitals; their text is
     // written by templates, never by members.
     const labels = [
-      '.badge', '.pill', '.role-pill', '.state', '.chip', '.tag:not(a)', '.board-rail-tag', '.stat-label',
+      '.badge', '.pill', '.role-pill', '.state', '.chip', '.tag:not(a)', '.stat-label',
       '.account-draft-chip', '.account-state-chip', '.ref-type', '.poll-eyebrow', '.poll-eyebrow-mode',
       '.forum-directory__board-signal', '.oauth-sep', '.presence-you', '.presence-staff', '.thread-state-chip',
       '.thread-status-chip', '.thread-mark', '.content-board-chip', '.queue-card-state', '.dm-tier-pill', '.m-role',
@@ -189,10 +189,10 @@ test('member, moderation and operator routes keep the same contract', async ({ p
   test.setTimeout(420_000);
   await login(page, 'alice@retro.test');
   await sweep(page, info, [['/inbox', 'inbox'], ['/messages', 'messages'], ['/notifications', 'notifications'], ['/compose', 'compose'], ['/settings/appearance', 'appearance'], ['/drafts', 'drafts']]);
-  // Bob belongs to the private #staff-room (its rail tag) and has a removed post to appeal.
+  // Bob belongs to the private #staff-room (its rail row's named lock, ADR 0072) and has a removed post to appeal.
   await page.context().clearCookies();
   await login(page, 'bob@retro.test');
-  await expect(page.locator('.board-rail-tag').first()).toHaveText('Private');
+  await expect(page.locator('[data-sidebar]').getByRole('img', { name: 'Private', exact: true, includeHidden: true }).first()).toBeAttached();
   await sweep(page, info, [['/appeals', 'appeals']]);
   await page.context().clearCookies();
   await login(page, 'admin@retro.test');
