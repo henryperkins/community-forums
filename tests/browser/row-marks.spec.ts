@@ -11,9 +11,10 @@ import path from 'node:path';
  * with one closing line: the author on the left, the count and the time on
  * the right. This spec measures that line, the cases most likely to break it
  * (a long name and a five-digit count on a 320 px phone), the targets beside
- * it (24 px Discussions row links, 44 px Inbox controls), the marks' own sizes
- * under the Larger icon setting, the Inbox row menu without JavaScript, and
- * the marks' contrast in both registers.
+ * it (24 px Discussions row links, 44 px Inbox controls), a board's activity
+ * column under large text, the marks' own sizes under the Larger icon setting,
+ * the Inbox row menu without JavaScript, and the marks' contrast in both
+ * registers.
  * Runs against the design's own dataset (tests/browser/forum-inbox-fixture.php).
  *
  *   DB_DATABASE=retroboards_e2e bash tests/browser/prepare.sh
@@ -396,6 +397,36 @@ test('a long name and a five-digit count fit a 320 px phone, a 768 px tablet and
   expect(await activity.evaluate((el) => el.scrollWidth - el.clientWidth), 'the activity column holds its line').toBeLessThanOrEqual(0);
   expect(Math.abs(middle(await box(activity.locator('.row-count'))) - middle(await box(activity.locator('.row-time'))))).toBeLessThanOrEqual(2);
   await noSidewaysScroll(page, 'board');
+});
+
+test('under large text a board row keeps its count and time in their column, clear of the status pill', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The activity column is the wide board layout.');
+  await ready(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // The member's own Large setting, then a browser's text at 200% (a 32 px root, as text-only zoom gives).
+  for (const size of [{ label: 'Large', attr: 'large', root: '' }, { label: '200% text', attr: 'medium', root: '32px' }]) {
+    await page.goto('/c/audit-trails');
+    const row = page.locator('.thread-row-board').filter({ has: page.locator('.thread-row-status .chip') }).first();
+    await row.evaluate((el, s) => {
+      document.documentElement.dataset.fontSize = s.attr;
+      document.documentElement.style.fontSize = s.root;
+      el.querySelector('.thread-row-activity .row-count-n')!.textContent = '9999';
+      el.querySelector('.thread-row-activity .row-time [aria-hidden="true"]')!.textContent = '11mo';
+    }, size);
+    const cell = await box(row.locator('.thread-row-activity'));
+    const count = await box(row.locator('.thread-row-activity .row-count'));
+    const time = await box(row.locator('.thread-row-activity .row-time'));
+    const pill = await box(row.locator('.thread-row-status .chip'));
+    for (const [name, part] of [['count', count], ['time', time]] as const) {
+      expect(part.x, `${size.label}: the ${name} starts inside the activity column`).toBeGreaterThanOrEqual(cell.x - 0.5);
+      expect(part.x + part.width, `${size.label}: the ${name} ends inside the activity column`).toBeLessThanOrEqual(cell.x + cell.width + 0.5);
+      expect(part.x, `${size.label}: the ${name} clears the status pill`).toBeGreaterThanOrEqual(pill.x + pill.width);
+    }
+    // At 200% text the top bar runs past a 1440 px window, on main as well; the rows are what this measures.
+    if (size.attr === 'large') await noSidewaysScroll(page, `board, ${size.label}`);
+    await page.mouse.move(0, 0);
+    await row.screenshot({ path: shot(`1440-board-${size.attr === 'large' ? 'large' : '200-percent'}-text`) });
+  }
 });
 
 test('targets beside the closing line keep their floors and do not overlap', async ({ page }, info) => {

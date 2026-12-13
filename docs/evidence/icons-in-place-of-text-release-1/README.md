@@ -4,7 +4,7 @@
 [ADR 0072](../../adr/0072-icons-in-place-of-repeated-words.md) · **Design:**
 [Icons in place of repeated words](../../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md)
 · **Plan:** [Release 1](../../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md)
-· **Asset candidate:** `0e100a6c855feff6`
+· **Asset candidate:** `0202792f3c1cd9c2`
 
 Local evidence only: PHP 8.3.6, Node 22.23.5, MariaDB 10.11.14, Playwright
 1.61.1 and Chrome for Testing 158.0.8127.88 at 1280 × 800 (desktop) and
@@ -31,6 +31,8 @@ against the same database, and is listed under Limits.
 | `php bin/build-forum-css.php --check`, `php bin/build-icons.php --check`, `php bin/build-icon-catalogue.php --check`, `npm run check:assets` | Current |
 | Shorter Discussions rows: the changed cases in `row-marks`, `subject-discovery-release-a` and `release-4-discovery` | Each failed first on the 44 px boxes (a 44 px Unread link; a tag link 17.7 px taller than its pill), then passed: 1 and 12 passed |
 | Shorter Discussions rows: `row-marks`, `topic-row-consolidation`, `release-4-discovery`, `subject-discovery-release-a`, `tag-discovery`, `tag-first`, `tag-taxonomy`, without the cases that fail on `main` | 156 passed, 9 skipped, 1 failed: `tag-taxonomy`'s 320 px large-text card (mobile), which fails on `main` on the same assertion (viewport ratio 0.9989). `row-marks` alone on a fresh database: 18 passed, 8 skipped |
+| Large text on a board: the new `row-marks` case | Failed first (with Large text the count started 9.5 px left of its column), then passed |
+| After the large-text fix: `row-marks`, `topic-row-consolidation`, `mobile-board-topic`, `forum-header`, `tag-discovery`, without the cases that fail on `main` | 76 passed, 10 skipped, 14 failed: the `forum-header` (861 px account and community identity) and `mobile-board-topic` cases listed under Limits, which fail on `main`. Phone board rows measure the same with and without the new wrap, which never applies there |
 | `vendor/bin/phpunit`, full suite, on the final candidate | 4,022 tests: 4,021 passed and 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database). An earlier full run failed two tests that pinned the old contract (below) |
 
 ## What the spec measures
@@ -68,9 +70,15 @@ Inbox as one member, in comfortable density, the OS theme and standard icons.
   the Discussions Replies column holds the bare number on one line (its mark is
   not drawn there) and the board's activity column holds count and time on one
   line.
-- **Targets.** At 390 px the Discussions Unread link, board link and tag, and
-  the Inbox star and row menu, are at least 44 × 44 px and do not overlap; the
-  Inbox star stands beside the details.
+- **Targets.** At 390 px the Discussions Unread link, board link and tag are
+  at least 24 px and under 44 px, and touch neither each other nor the title;
+  the Inbox star and row menu are at least 44 × 44 px, and the Inbox star
+  stands beside the details.
+- **Large text on a board.** At 1440 px, with the member's Large text and with
+  text at 200% (a 32 px root, as text-only zoom gives), a row with a status
+  pill, a count of 9999 and an `11mo` stamp keeps its count and time inside the
+  104 px activity column and clear of the pill. With Large text nothing scrolls
+  sideways.
 - **Mark sizes.** With icon size Larger and Standard, a row's count mark is
   16 px and a pill's mark equals the pill's font size; the bell grows.
 - **The Inbox row menu without JavaScript.** At 390 px the opened menu's panel
@@ -210,6 +218,16 @@ fixed here was first reproduced by a test that failed, then fixed.
    in a test, so the test that failed first pins what the fix rests on:
    `ShortDatetimeTest` hands both forms a fixed instant and checks each side of
    every unit's edge, which failed while the helpers read the clock themselves.
+6. **Large text ran a board row's count and time into its status pill** (from
+   a CodeRabbit note on the pull request). A board's activity column is
+   104 px, and the count and the stamp now share one line there that could not
+   wrap. With the member's Large text a four-digit count and an `11mo` stamp
+   left the column by 10 px; with text at 200%, as browsers' text-only zoom or
+   a very large default font gives, even a two-digit count ran into the pill.
+   On `main` the column's two lines wrapped inside it. The stamp now wraps under
+   the count when the two do not fit (`flex-wrap`, a `--space-1` row gap), so
+   the usual row keeps its one line. The test that failed first is the
+   "Large text on a board" case above.
 
 ## Tests that pinned the old words
 
@@ -250,6 +268,9 @@ case passes.
 - `320-{discussions,board,inbox}-long-name.png`: the first row with the
   62-character name and the 12345 count at 320 px.
 - `390-inbox-menu-no-js.png`: an Inbox row menu opened without JavaScript.
+- `1440-board-{large,200-percent}-text.png`: a board row with a status pill, a
+  count of 9999 and an `11mo` stamp, with the member's Large text and with text
+  at 200%; the stamp wraps under the count.
 
 ## Limits
 
@@ -291,6 +312,9 @@ case passes.
     `tag-first.spec.ts`, "server draft explicitly clearing tags overrides board
     URL prefill", both projects; `tag-taxonomy.spec.ts`, the 320 px large-text
     catalogue card (mobile).
+- **The top bar at 200% text.** With a 32 px root the signed-in top bar runs
+  254 px past a 1440 px window, on `main` as well, so the large-text case checks
+  sideways scrolling only with the member's Large text.
 - **Order-dependent.** `release-4-discovery.spec.ts`, "keeps private subject
   colours … in an operator's session-only package preview", failed when it ran
   after other specs in the same run (on `main` it failed one step earlier, at

@@ -174,7 +174,8 @@ the count and the time on the right.
 **On a wide screen.** Discussions keeps its Replies column as a bare number,
 because the column heading names it; the Activity column shows the short
 time. Board rows show the count and the short time on one line in the
-activity column. Inbox rows change only in their words.
+activity column, the time wrapping under the count when the two do not fit.
+Inbox rows change only in their words.
 
 **Sizes** (**my call**). A row mark that stands for a word is drawn at 16 px,
 the artwork's own size, beside 14 px text. A mark inside a pill is drawn at
@@ -208,6 +209,8 @@ Stated before editing styles, as the repository asks.
   gutter and the monogram.
 - Board rows above 680 px: `.thread-row-activity` is one line, count then
   time.
+  (Added 2026-12-13: when the two do not fit its 104 px, the time wraps under
+  the count, with `flex-wrap: wrap` and a `--space-1` row gap.)
 - Inbox rows to 760 px: the row takes the reading-pane grid
   (`head / snip / meta star menu`).
 

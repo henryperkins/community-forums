@@ -10156,13 +10156,16 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 }
 
 /* Activity on one line: how much (the replies mark and the number), then when
-   (a short stamp), right-aligned so the stamps line up down the column. */
+   (a short stamp), right-aligned so the stamps line up down the column. When
+   the two do not fit its 104px (a very large count, or large text), the stamp
+   wraps under the count instead of running into the status pill (ADR 0072). */
 .board-view .thread-row-activity {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--space-2);
+    gap: var(--space-1) var(--space-2);
     width: auto;
     font-family: var(--font-meta);
     font-size: max(var(--text-floor), .68rem);
