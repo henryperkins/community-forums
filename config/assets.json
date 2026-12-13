@@ -1,9 +1,9 @@
 {
-  "version": "221c80cf4dd23c02",
+  "version": "aa5de3b6bcf13b77",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-Ceu69dgX.css",
     "app.css": "/assets/dist/app-style-BrXeqddR.css",
-    "forum-theme.css": "/assets/dist/forum-theme-style-BZ9uZQVg.css",
+    "forum-theme.css": "/assets/dist/forum-theme-style-S9voRVYu.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-2b7490327a4c01b7.js",
     "composer.js": "/assets/dist/composer-9fc0ec190bfe0350.js",
@@ -69,10 +69,6 @@
       "sha256": "fa2dab8453a32662a378210fa63fa03e99dfa18db1ceb56920063456383de31e",
       "immutable": true
     },
-    "/assets/dist/forum-theme-style-BZ9uZQVg.css": {
-      "sha256": "220caa7e3fae6d66a7a4ed8795a3639b9a12eb505de1b1cd811f31631b6739f6",
-      "immutable": true
-    },
     "/assets/dist/forum-theme-style-C_9KBXM9.css": {
       "sha256": "11610cdd2daa6d41b3b3eb901dee2a7628c3a9f805de0114320d9456fa454648",
       "immutable": true
@@ -83,6 +79,10 @@
     },
     "/assets/dist/forum-theme-style-CTHc51jI.css": {
       "sha256": "74a02076513d6221020d2149049add1db96a6f71215332e3e43dff6dc2b99669",
+      "immutable": true
+    },
+    "/assets/dist/forum-theme-style-S9voRVYu.css": {
+      "sha256": "ffc613d7dbc247a4e41f98baa4a67730bc83de11e5db3da536bb09db47b9e477",
       "immutable": true
     },
     "/assets/dist/milkdown-adapter-BZrfKmtd.js": {
@@ -110,7 +110,7 @@
       "immutable": false
     },
     "/assets/forum-theme.css": {
-      "sha256": "96bbdefbb1bf9d9ad49833b04f86e1326f2ae5de041ba8d6fb17a00ef9dad970",
+      "sha256": "738ad46fad55c484106848b99856b5e318981becda725e40884e4289c19c5e8f",
       "immutable": false
     },
     "/assets/passkeys.js": {
@@ -124,14 +124,14 @@
   },
   "releases": [
     {
-      "version": "221c80cf4dd23c02",
+      "version": "aa5de3b6bcf13b77",
       "files": [
         "/assets/dist/app-2b7490327a4c01b7.js",
         "/assets/dist/app-style-BrXeqddR.css",
         "/assets/dist/composer-9fc0ec190bfe0350.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-Ceu69dgX.css",
-        "/assets/dist/forum-theme-style-BZ9uZQVg.css",
+        "/assets/dist/forum-theme-style-S9voRVYu.css",
         "/assets/dist/milkdown-adapter-BZrfKmtd.js",
         "/assets/dist/passkeys-abc14d1e680e3beb.js",
         "/assets/dist/tour-22625e758b3946b3.js",

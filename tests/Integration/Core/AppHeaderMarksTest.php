@@ -258,6 +258,29 @@ final class AppHeaderMarksTest extends TestCase
         self::assertSame('Archived', self::text($archive));
     }
 
+    public function test_the_header_disclosures_end_with_the_chevron(): void
+    {
+        $author = $this->makeUser(['username' => 'headmarks_disclosure']);
+        $other = $this->makeUser(['username' => 'headmarks_disclosure_reply']);
+        $board = $this->makeBoard($this->makeCategory('Header disclosures'), ['slug' => 'header-disclosures']);
+        $topic = $this->makeThread($board, $author, 'A topic with two voices');
+        $this->posting()->reply($this->userEntity($other), (int) $topic['thread_id'], ['body' => 'A second voice in the topic.']);
+
+        $page = $this->get('/t/' . (int) $topic['thread_id'] . '-' . $topic['slug']);
+        $this->assertStatus(200, $page);
+        $dom = $this->dom($page->body());
+        $summary = $this->only($dom, '//details[contains(@class, "thread-participants-rule")]/summary');
+        $this->assertEndsWithTheChevron($summary, 'participants');
+        self::assertTrue(self::hasClass($this->firstChild($dom, '//details[contains(@class, "thread-participants-rule")]/summary'), 'row-count'), 'The count still leads the participants summary.');
+
+        $page = $this->get('/c/header-disclosures');
+        $this->assertStatus(200, $page);
+        $dom = $this->dom($page->body());
+        $summary = $this->only($dom, '//details[contains(@class, "board-details")]/summary');
+        $this->assertEndsWithTheChevron($summary, 'Board details');
+        self::assertSame('Board details', self::text($summary));
+    }
+
     private function only(DOMXPath $dom, string $query): DOMElement
     {
         $nodes = $dom->query($query);
@@ -300,6 +323,17 @@ final class AppHeaderMarksTest extends TestCase
         self::assertInstanceOf(DOMElement::class, $first, $query);
 
         return $first;
+    }
+
+    private function assertEndsWithTheChevron(DOMElement $summary, string $label): void
+    {
+        $last = $summary->lastElementChild;
+        self::assertInstanceOf(DOMElement::class, $last, $label);
+        self::assertSame('svg', $last->localName, $label . ' ends with the chevron');
+        self::assertTrue(self::hasClass($last, 'disclosure-chevron'), $label);
+        self::assertTrue(self::hasClass($last, 'icon-chevron-right'), $label);
+        self::assertSame('true', $last->getAttribute('aria-hidden'), $label);
+        self::assertSame('', trim((string) $last->nextSibling?->textContent), $label . ': nothing follows the chevron');
     }
 
     private static function hasClass(DOMElement $element, string $class): bool

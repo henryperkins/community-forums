@@ -91,7 +91,7 @@ $this->start('subheader_leading');
                 </div>
             <?php endif; ?>
             <details class="board-details">
-                <summary>Board details</summary>
+                <summary><span>Board details</span><?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'disclosure-chevron']) ?></summary>
                 <p data-board-fact="posts"><?= $e(number_format($postCount)) ?> <?= $postCount === 1 ? 'post' : 'posts' ?></p>
                 <?php if (!empty($can_follow_board)): ?>
                     <p>Following affects your discovery feed; it does not change this board's order.</p>

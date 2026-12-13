@@ -623,6 +623,12 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 
 .thread-facts .thread-participants-rule { display: block; }
 .thread-participants-rule summary { min-block-size: 44px; align-content: center; cursor: pointer; }
+/* The header disclosures end with the set's chevron in place of the browser's
+   triangle and turn it down when open, as Topic tools' rows do (ADR 0072, release 3). */
+:is(.thread-participants-rule, .board-details) > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
+:is(.thread-participants-rule, .board-details) > summary::-webkit-details-marker { display: none; }
+.disclosure-chevron { flex: none; inline-size: var(--icon-size); block-size: var(--icon-size); color: var(--text-muted); }
+details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
 .participant-name { display: none; }
 .thread-guest-reply .btn { min-block-size: 44px; }
 @media (min-width: 769px) and (scripting: enabled) {
