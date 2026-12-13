@@ -34,6 +34,7 @@ listed under Limits.
 | `forum-refinement` after its change (below) | 8 passed, 3 skipped, 1 failed: the short-viewport reply dock (desktop), which fails on `main` |
 | PHPUnit for each task: the rail, the New menu, the Inbox's view and action menus, the profile tabs, the icon registry, the catalogue and the runtime assets | 79, 29, 51, 65 and 100 tests passed (tasks 2 to 6) |
 | `php bin/build-forum-css.php --check`, `php bin/build-icons.php --check`, `php bin/build-icon-catalogue.php --check`, `npm run check:assets` | Current |
+| `vendor/bin/phpunit`, full suite, on the final candidate | 4,031 tests: 4,030 passed and 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database). An earlier full run failed one test that found the New menu's link by its exact text (below) |
 
 ## What the spec measures
 
@@ -121,6 +122,29 @@ and `{390,1440}-inbox-more-menu-no-js.png` without JavaScript; and
   hidden Help button too. The rule now skips `[hidden]`; with it taken off,
   "Help shows once" fails at 1440 and 390 px without JavaScript, and passes
   with it back.
+
+## Review
+
+A fresh reviewer read the whole change before the pull request and checked the
+plan's five focus cases in the browser on its own: a long name with a "99+"
+count at 320, 390 and 1440 px under Larger icons; the compose picker's locked
+private row; the read toggle after a preview; the combined view menu at 390 px
+without JavaScript (12 views marked, 3 sorts unmarked); and the named marks'
+contrast (7.24:1 light and 10.74:1 dark on the rail, 8.99:1 and 9.11:1 on a
+selected row). It found no defect in the product. Four sentences in the
+records were wrong and are corrected: the changelog and ADR 0072 claimed a
+fix for a duplicate Help that only this branch ever had; the ADR put the
+compose picker's reason on its trailing lock instead of the row; this file's
+changed assertions left out two tests; and the design's marks table lacked
+the dated note its other changes carry.
+
+Left for later, each small: a private board's accessible name now begins with
+"Private" (it still contains the visible name); one three-column menu rule
+never applies, though the menus lay out as intended; a locked compose-picker
+row's mark is darker than its neighbours'; a primary tag's dot centres on a
+multi-line name; the admin branding preview's sample rail row has no mark; and
+the spec measures menu marks at standard icons only (the reviewer checked
+Larger icons by hand).
 
 ## Changed assertions
 
