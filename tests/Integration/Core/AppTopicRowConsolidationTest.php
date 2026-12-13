@@ -123,12 +123,12 @@ final class AppTopicRowConsolidationTest extends TestCase
         ];
         foreach ($surfaces as $surface => $html) {
             // The pill keeps the ledger's word and leads with its mark (ADR 0072).
-            self::assertMatchesRegularExpression('~<span class="chip chip-decision_made">(?:<svg class="icon icon-decision"[^>]*>.*?</svg>\s*)?Decision</span>~s', $html, $surface . ' names the status in the ledger\'s word');
+            self::assertMatchesRegularExpression('~<span class="chip chip-decision_made"><svg class="icon icon-decision"[^>]*>.*?</svg>\s*Decision</span>~s', $html, $surface . ' names the status in the ledger\'s word');
             self::assertStringNotContainsString('Decision Made', $html, $surface);
             // Last activity is elapsed time on the page and the exact instant on
             // the element; a row's stamp is short for the eye and long for a
             // screen reader (ADR 0072).
-            self::assertMatchesRegularExpression('~<time (?:class="row-time" )?datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|\+00:00)" title="[^"]+ UTC">(?:[^<]+|<span aria-hidden="true">[^<]+</span><span class="sr-only">[^<]+</span>)</time>~', $html, $surface);
+            self::assertMatchesRegularExpression('~<time class="row-time" datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|\+00:00)" title="[^"]+ UTC"><span aria-hidden="true">[^<]+</span><span class="sr-only">[^<]+</span></time>~', $html, $surface);
         }
 
         (new SettingRepository($this->db))->set('features', ['topic_workflow' => false]);

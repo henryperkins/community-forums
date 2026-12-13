@@ -230,10 +230,63 @@ final class AppInboxRemediationTest extends TestCase
         $direct = $cue($dom, (int) $mentioned['thread_id']);
         self::assertSame('Mentioned you', trim($direct->textContent));
         self::assertStringContainsString(' is-direct', $direct->getAttribute('class'));
+        // Each reason leads with its own mark (ADR 0072): the words stay.
+        self::assertSame(1, $dom->query('.//svg[contains(concat(" ", @class, " "), " icon-mention ")]', $direct)->length);
 
         $quiet = $cue($dom, (int) $watched['thread_id']);
         self::assertSame('Watched topic', trim($quiet->textContent));
         self::assertStringNotContainsString('is-direct', $quiet->getAttribute('class'));
+        self::assertSame(1, $dom->query('.//svg[contains(concat(" ", @class, " "), " icon-bell ")]', $quiet)->length);
+    }
+
+    /**
+     * A topic the member starred is in For You because of the star, and the
+     * filled star at the row's end already says so: no "Starred by you" pill
+     * repeats it (ADR 0072).
+     */
+    public function test_a_starred_topic_prints_no_reason_pill(): void
+    {
+        $reader = $this->makeUser(['username' => 'starred_reason_reader']);
+        $topic = $this->makeThread($this->board, $this->author, 'A topic the reader starred');
+        $this->actingAs($reader);
+        $this->post('/t/' . (int) $topic['thread_id'] . '/star', ['return' => '/inbox']);
+
+        $dom = $this->dom($this->get('/inbox', ['scope' => 'for_you', 'order' => 'active'])->body());
+        $row = $dom->query('//*[@data-inbox-row][@data-thread-id="' . (int) $topic['thread_id'] . '"]')->item(0);
+        self::assertInstanceOf(\DOMElement::class, $row, 'A starred topic is in For You.');
+        self::assertSame(0, $dom->query('.//*[contains(concat(" ", @class, " "), " chip-reason ")]', $row)->length);
+        self::assertStringNotContainsString('Starred by you', $row->textContent);
+        self::assertSame(1, $dom->query('.//button[contains(concat(" ", @class, " "), " star-toggle ")][@aria-pressed="true"]', $row)->length);
+    }
+
+    /**
+     * The meta line says replies and time with marks, as every topic list does
+     * (ADR 0072): the replies mark and the number, with the noun kept for a
+     * screen reader; a short stamp with the long form read out; the author's
+     * name with "by" only for a screen reader. The row's text still reads
+     * "0 replies", which the reading-pane spec relies on.
+     */
+    public function test_inbox_rows_say_replies_and_time_with_marks(): void
+    {
+        $reader = $this->makeUser(['username' => 'meta_marks_reader']);
+        $topic = $this->makeThread($this->board, $this->author, 'A topic with a marked meta line');
+        $this->actingAs($reader);
+        $this->post('/t/' . (int) $topic['thread_id'] . '/star', ['return' => '/inbox']);
+
+        $dom = $this->dom($this->get('/inbox', ['scope' => 'starred', 'order' => 'active'])->body());
+        $row = $dom->query('//*[@data-inbox-row][@data-thread-id="' . (int) $topic['thread_id'] . '"]')->item(0);
+        self::assertInstanceOf(\DOMElement::class, $row);
+        $meta = $dom->query('.//*[contains(concat(" ", @class, " "), " thread-meta ")]', $row)->item(0);
+        self::assertInstanceOf(\DOMElement::class, $meta);
+
+        $counts = $dom->query('.//span[@class="row-count"]', $meta);
+        self::assertSame(1, $counts->length);
+        self::assertSame('0 replies', trim((string) preg_replace('/\s+/', ' ', $counts->item(0)->textContent)));
+        self::assertSame(1, $dom->query('.//svg[contains(concat(" ", @class, " "), " icon-replies ")]', $counts->item(0))->length);
+        self::assertSame(1, $dom->query('.//time[@class="row-time"]', $meta)->length);
+        self::assertSame(1, $dom->query('.//span[@class="sr-only"][. = "by "]', $meta)->length);
+        self::assertSame(0, $dom->query('.//text()[not(ancestor::*[@class="sr-only"])][contains(., "by ")]', $meta)->length, '"by" is for a screen reader only');
+        self::assertMatchesRegularExpression('/\d+\s+repl/', $row->textContent);
     }
 
     /**

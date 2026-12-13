@@ -177,14 +177,18 @@ if ($inboxPresentation) {
             <?php endif; ?>
         <?php elseif ($inboxPresentation): ?>
             <div class="thread-title-line">
-                <a class="thread-title" href="<?= $e($topicUrl) ?>" data-inbox-preview-url="/inbox/preview/<?= $threadId ?>"><?= $e($title) ?></a>
-                <?php /* The queue leads with why the topic is here, then the topic's own marks. */ ?>
-                <span class="thread-row-chips">
-                    <?php if (!empty($t['for_you_reason'])): ?><span class="chip chip-reason<?= !empty($t['for_you_reason_direct']) ? ' is-direct' : '' ?>"><?= $e($t['for_you_reason']) ?></span><?php endif; ?>
-                    <?php if ($pinned): ?><span class="chip chip-pinned">Pinned</span><?php endif; ?>
-                    <?php if ($statusChip !== null): ?><span class="chip <?= $e($statusChip[0]) ?>"><?= $e($statusChip[1]) ?></span><?php endif; ?>
-                    <?php if ($locked): ?><span class="chip chip-locked">Locked</span><?php endif; ?>
-                </span>
+                <a class="thread-title" href="<?= $e($topicUrl) ?>" data-inbox-preview-url="/inbox/preview/<?= $threadId ?>"><?= $e($title) ?></a><?= $titleMarks ?>
+                <?php
+                /* Pinned and Locked are marks on the title. The pills say why the
+                   topic is here, then its status; a starred topic has no reason
+                   pill, because the star at the row's end says it. */
+                $rowPills = $this->partial('partials/inbox_reason', [
+                    'kind' => (string) ($t['for_you_reason_kind'] ?? ''),
+                    'label' => (string) ($t['for_you_reason'] ?? ''),
+                    'direct' => !empty($t['for_you_reason_direct']),
+                ]) . $this->partial('partials/topic_status_chip', ['status' => $status]);
+                ?>
+                <?php if (trim($rowPills) !== ''): ?><span class="thread-row-chips"><?= $rowPills ?></span><?php endif; ?>
             </div>
             <?php if ($excerpt !== ''): ?><p class="thread-snippet"><?= $e($excerpt) ?></p><?php endif; ?>
         <?php else: ?>
@@ -204,9 +208,10 @@ if ($inboxPresentation) {
                 <?php if ($snoozed): ?><span class="thread-meta-aside"><?= $e($snoozeLabel) ?></span><?php endif; ?>
             <?php elseif ($inboxPresentation): ?>
                 <a href="/c/<?= $e($t['board_slug']) ?>"><span class="hash">#</span><?= $e($boardName) ?></a>
-                <span>by <?= $e($a['label']) ?></span>
-                <span><?= $replyCount ?> <?= $replyNoun ?></span>
-                <time datetime="<?= $e(iso_datetime($activityAt)) ?>" title="<?= $e(human_datetime($activityAt)) ?>"><?= $e(relative_datetime($activityAt)) ?></time>
+                <?php /* "by" is for a screen reader; the replies noun and the long time are too.
+                         The count and the time are one fact, so a wrapping line keeps them together. */ ?>
+                <span><span class="sr-only">by </span><?= $e($a['label']) ?></span>
+                <span class="thread-meta-activity"><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?><?= $this->partial('partials/row_time', ['at' => $activityAt]) ?></span>
                 <?php if (($order ?? 'active') === 'commended' && (int) ($t['commend_count'] ?? 0) > 0): ?><span class="thread-meta-commends" title="Commends"><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?><?= $e(number_format((int) $t['commend_count'])) ?></span><?php endif; ?>
                 <?php if (!empty($t['assigned_username'])): ?><span>assigned to @<?= $e($t['assigned_username']) ?></span><?php endif; ?>
                 <?php if ($snoozed): ?><span><?= $e($snoozeLabel) ?></span><?php endif; ?>

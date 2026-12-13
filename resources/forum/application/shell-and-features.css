@@ -16633,7 +16633,12 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
     letter-spacing: .08em;
     text-transform: none;
 }
-.thread-row-inbox .thread-row-chips .icon { width: 9px; height: 9px; }
+/* Pinned and Locked ride after the title as marks (ADR 0072), ahead of the
+   pills in the same flex order; the line's own gap spaces them. A pill's mark
+   is the pill's own type size (theme.css). */
+.thread-row-inbox .thread-marks { order: 2; align-self: center; margin-inline-start: 0; }
+/* How much and when, kept on one line when the meta line wraps. */
+.thread-row-inbox .thread-meta-activity { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .thread-row-inbox .thread-snippet {
     display: -webkit-box;
     margin: 3px 0 0;
@@ -18206,15 +18211,29 @@ html[data-dm-switch="1"] .dm-shell[data-dm-conversation] [data-dm-messages] {
     .inbox-switch-thumb,
     .inbox-visibility-toggle[aria-checked="true"] .inbox-switch-thumb { border: 1px solid CanvasText; background: CanvasText; forced-color-adjust: none; }
 }
+/* On a phone the row takes the reading-pane grid below (ADR 0072): the title
+   and its pills, the excerpt, then the meta line with the star and the row
+   menu beside it, so the two 44px targets spend no line of their own. */
 @media (max-width: 760px) {
-    .thread-row.thread-row-inbox { display: grid; grid-template-columns: 44px 7px minmax(0, 1fr) 44px; gap: 0 var(--space-2); }
-    .thread-row-inbox .thread-row-select { grid-column: 1; grid-row: 1; }
-    .thread-row-inbox .unread-slot { grid-column: 2; grid-row: 1; min-height: 44px; }
-    .thread-row-inbox .thread-row-main { grid-column: 3 / 5; grid-row: 1; }
-    .thread-row-inbox .thread-row-star { grid-column: 3; grid-row: 2; justify-self: end; }
-    .thread-row-inbox .thread-row-menu { grid-column: 4; grid-row: 2; }
-    .thread-row-inbox .thread-meta { font-size: var(--text-fine); }
-    html:not(.has-js) .thread-row-menu[open] { grid-column: 1 / -1; grid-row: 3; }
+    .thread-row.thread-row-inbox {
+        display: grid;
+        grid-template-columns: 44px 7px minmax(0, 1fr) 44px 44px;
+        grid-template-areas:
+            "select dot head head head"
+            "select dot snip snip snip"
+            "select dot meta star menu";
+        gap: 0 var(--space-2);
+        align-items: start;
+    }
+    .thread-row-inbox .thread-row-main { display: contents; }
+    .thread-row-inbox .thread-row-select { grid-area: select; }
+    .thread-row-inbox .unread-slot { grid-area: dot; min-height: 44px; }
+    .thread-row-inbox .thread-title-line { grid-area: head; min-width: 0; }
+    .thread-row-inbox .thread-snippet { grid-area: snip; min-width: 0; }
+    .thread-row-inbox .thread-meta { grid-area: meta; align-self: center; min-width: 0; font-size: var(--text-fine); }
+    .thread-row-inbox .thread-row-star { grid-area: star; }
+    .thread-row-inbox .thread-row-menu { grid-area: menu; }
+    html:not(.has-js) .thread-row-menu[open] { grid-column: 1 / -1; grid-row: 4; }
 }
 /* Beside an open reading pane the queue is the --list-w rail (410px), where
    the desktop row's avatar and trailing star and menu left a title about 100px
