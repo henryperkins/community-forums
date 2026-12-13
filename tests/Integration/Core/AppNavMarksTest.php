@@ -262,12 +262,12 @@ final class AppNavMarksTest extends TestCase
             self::assertTrue(self::hasClass($switch, 'label-mark'));
         }
 
-        // Topic tools draws the same switch without the mark (release 3 owns it).
+        // Topic tools draws the same switch with the same mark (release 3).
         $topic = $this->get('/t/' . (int) $read['thread_id'] . '-' . $read['slug']);
         $this->assertStatus(200, $topic);
         $tools = $this->dom($topic->body());
         self::assertSame(1, $tools->query('//form[@data-inbox-visibility]')->length);
-        self::assertSame(0, $tools->query('//form[@data-inbox-visibility]//*[contains(@class, "label-mark")]')->length);
+        self::assertSame(1, $tools->query('//form[@data-inbox-visibility]/button[@role="switch"]/*[local-name()="svg"][contains(@class, "label-mark")][contains(@class, "icon-eye")]')->length);
     }
 
     public function test_the_actions_and_more_menus_mark_their_actions(): void

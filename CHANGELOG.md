@@ -2,6 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Marks in the topic and board headers
+
+- A topic's state pills now lead with their marks: **Pinned** with the pin, **Locked** with the lock, and **Open**, **Needs answer**, **Solved**, **Decision made** and **Archived** with the marks their rows draw, an open topic's with a circle. Topic tools states the status with the same word and mark. The byline's reply count and the participants summary are a mark and a number; the nouns stay for assistive technology.
+- The **Topic tools** button shows your watch as a bell before its word (Instant or Daily), or a bell with a line through it (Off). In Topic tools, **Your watch**, **Status**, **Snooze until tomorrow** and **Show in Inbox** lead with their marks.
+- A board's **Access** fact leads with a globe (Public), a lock (Private) or an eye with a line through it (Hidden), and an archived board's **Status** with the archive mark. The participants and **Board details** disclosures end with a chevron that turns down when open, in place of the browser's triangle. The icon set gains `open` and `public`. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-3-topic-and-board-headers) · [Evidence](docs/evidence/icons-in-place-of-text-release-3/README.md)
+
 ## [Unreleased] - Marks beside the labels of navigation and menus
 
 - Every item in the board rail and its phone drawer, the **New** menu, the Inbox's view, row, **Actions** and **More** menus and the profile tabs now leads with a mark beside its label; the labels stay. A board draws the number symbol, and so does **Boards** in the rail and in Settings, where it used to draw speech bubbles; those now mark **Discussions**. Each Inbox view draws its own mark (For You a mail tray, Snoozed a clock, Unread a closed envelope), and a saved feed draws a filter. The marks follow the **Icon size** setting.

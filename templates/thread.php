@@ -49,8 +49,9 @@ $statusLabel = $status !== null ? ($status_labels[$status] ?? label_text($status
 // rather than tested with :empty, because the row's markup carries whitespace
 // even when every chip is conditional-false and :empty would never match.
 $hasStandingChips = (int) $thread['is_pinned'] === 1 || (int) $thread['is_locked'] === 1 || $status !== null || !empty($accepted_answer_url);
+$watchFrequency = (string) ($subscription['frequency'] ?? 'off');
 $watchLabel = ($notifications_on ?? false) && $current_user !== null
-    ? label_text((string) ($subscription['frequency'] ?? 'off'))
+    ? label_text($watchFrequency)
     : null;
 // Related topics are ONE row, after the stream, whether they came from the
 // brief's own overlay or the deterministic fallback — the design has a single
@@ -69,14 +70,15 @@ $this->start('subheader_leading');
         <?php /* Standing chips sit above the title, never inside it: an <h1> holding
                  three conditional chips announces itself as "Pinned Locked Solved Where
                  should ratified decisions live…" to anything that reads the page aloud.
-                 Same rule the board row already follows for Pinned/Locked. Status is a
-                 word and a colour — no glyph; the Topic tools drawer states the identical
-                 state glyph-less, and two labels for one status is the defect. */ ?>
+                 Same rule the board row already follows for Pinned/Locked. Each chip
+                 is its word led by its mark (ADR 0072). The status chip and the Topic
+                 tools drawer state one status with one word and one mark, drawn from
+                 partials/topic_status_mark; a second label for one status is the defect. */ ?>
         <?php if ($hasStandingChips): ?>
         <div class="thread-study-chips">
-            <?php if ((int) $thread['is_pinned'] === 1): ?><span class="thread-state-chip is-pinned">Pinned</span><?php endif; ?>
-            <?php if ((int) $thread['is_locked'] === 1): ?><span class="thread-state-chip is-locked">Locked</span><?php endif; ?>
-            <?php if ($status !== null): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $e($statusLabel) ?></span><?php endif; ?>
+            <?php if ((int) $thread['is_pinned'] === 1): ?><span class="thread-state-chip is-pinned"><?= $this->partial('partials/icon', ['name' => 'pin']) ?>Pinned</span><?php endif; ?>
+            <?php if ((int) $thread['is_locked'] === 1): ?><span class="thread-state-chip is-locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
+            <?php if ($status !== null): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $this->partial('partials/topic_status_mark', ['status' => $status]) ?><?= $e($statusLabel) ?></span><?php endif; ?>
             <?php if (!empty($accepted_answer_url)): ?><a class="thread-answer-link" href="<?= $e($accepted_answer_url) ?>">View answer</a><?php endif; ?>
         </div>
         <?php endif; ?>
@@ -92,11 +94,13 @@ $this->start('subheader_leading');
         $byReplies = (int) ($thread['reply_count'] ?? 0);
         ?>
         <div class="thread-facts-identity">
-        <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?>Opened by <?= $e($ba['label']) ?> · <?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $byReplies ?> repl<?= $byReplies === 1 ? 'y' : 'ies' ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
-        <?php // Participant avatar stack (§5.1): distinct non-anonymous authors, +N overflow. ?>
+        <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?>Opened by <?= $e($ba['label']) ?> · <?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $byReplies, 'noun' => $byReplies === 1 ? 'reply' : 'replies']) ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
+        <?php // Participant avatar stack (§5.1): distinct non-anonymous authors, +N overflow. Its
+              // summary, like the byline's reply count, is a mark and a number, and it ends with the
+              // set's chevron in place of the browser's triangle, turned down when open (ADR 0072). ?>
         <?php if (($participant_count ?? 0) >= 2 && !empty($participants)): ?>
             <details class="thread-participants-rule">
-                <summary><?= (int) $participant_count ?> participants</summary>
+                <summary><?= $this->partial('partials/row_count', ['icon' => 'users', 'count' => (int) $participant_count, 'noun' => 'participants']) ?><?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'disclosure-chevron']) ?></summary>
                 <ul class="thread-participants" aria-label="Participants">
                     <?php foreach ($participants as $pp): ?>
                         <?php $pa = mask_author($pp['author_display_name'] ?? null, $pp['author_username'] ?? null, $pp['author_role'] ?? 'user', false, $pp['author_avatar_path'] ?? null); ?>
@@ -119,8 +123,8 @@ $this->start('subheader_leading');
             ]) ?>
         <?php endif; ?>
         <?php if ($hasTopicTools): ?>
-            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $e($watchLabel) ?></span><?php endif; ?></a>
-            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $e($watchLabel) ?></span><?php endif; ?></button>
+            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $this->partial('partials/watch_mark', ['frequency' => $watchFrequency]) ?><?= $e($watchLabel) ?></span><?php endif; ?></a>
+            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $this->partial('partials/watch_mark', ['frequency' => $watchFrequency]) ?><?= $e($watchLabel) ?></span><?php endif; ?></button>
         <?php endif; ?>
         </div>
         </div>

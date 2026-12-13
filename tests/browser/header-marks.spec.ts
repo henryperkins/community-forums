@@ -1,0 +1,513 @@
+import { test, expect, Browser, Page, Locator, TestInfo } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/**
+ * Marks in the topic and board headers (ADR 0072), release 3.
+ *
+ * A topic's header leads each state pill with its mark, counts its replies and
+ * participants as a mark and a number, carries the reader's watch as a bell in
+ * the Topic tools button and the drawer, and Topic tools leads its Status, Your
+ * watch, Snooze and Inbox switch with their marks. A board's header leads its
+ * access and archive facts with their marks, and both header disclosures end
+ * with the set's chevron, turned down when open. This spec measures the marks'
+ * sizes and ink, a four-digit byline on a 320 px phone, the watch tail under
+ * 200% text, the disclosures with and without JavaScript, and Larger icons.
+ * Runs against the design's dataset (tests/browser/forum-inbox-fixture.php)
+ * and tests/browser/header-marks-fixture.php, which it takes away afterwards.
+ *
+ *   DB_DATABASE=retroboards_e2e bash tests/browser/prepare.sh
+ *   npx playwright test header-marks.spec.ts
+ */
+
+const repoRoot = path.resolve(__dirname, '..', '..');
+const OUT = process.env.RB_EVIDENCE_DIR
+  ? path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR)
+  : path.resolve(repoRoot, 'docs/evidence/icons-in-place-of-text-release-3');
+
+type Box = { x: number; y: number; width: number; height: number };
+type Board = { slug: string; name: string };
+type Contract = {
+  member: string; private: Board; hidden: Board; archived: Board;
+  tally: { slug: string; topic: number; path: string };
+};
+type Lead = { text: string; tag: string | null; icon: string | null; labelMark: boolean; width: number; hidden: string | null };
+
+const database = process.env.DB_DATABASE ?? 'retroboards_e2e';
+// Both fixtures write, so the database is checked before either runs, by the
+// rule header-marks-fixture.php applies to itself.
+const isolated = /^retroboards_e2e(?:_[a-z0-9_]+)?$/.test(database);
+const fixtureEnv = () => ({ ...process.env, DB_DATABASE: database });
+const headerFixture = (command: 'setup' | 'cleanup') => execFileSync(
+  'php', ['tests/browser/header-marks-fixture.php', command], { cwd: repoRoot, env: fixtureEnv() },
+).toString();
+
+let contract: Contract;
+
+// One member's appearance is changed and restored, so the tests run in order.
+test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(() => {
+  if (!isolated) throw new Error(`header-marks.spec.ts needs an isolated retroboards_e2e database, not "${database}"; no fixture ran.`);
+  execFileSync('php', ['tests/browser/forum-inbox-fixture.php'], { cwd: repoRoot, env: fixtureEnv(), stdio: 'inherit' });
+  contract = JSON.parse(headerFixture('setup')) as Contract;
+});
+
+test.afterAll(async ({ browser }) => {
+  // Nothing was set up on a database the spec refused.
+  if (!isolated) return;
+  // Leave the fixture member on standard icons and the dataset as it was.
+  const page = await browser.newPage();
+  await signIn(page);
+  await setAppearance(page, 'icon_size', 'standard');
+  await page.close();
+  headerFixture('cleanup');
+});
+
+function shot(name: string) {
+  fs.mkdirSync(OUT, { recursive: true });
+  return path.join(OUT, `${name}.png`);
+}
+
+const isPhone = (info: TestInfo) => info.project.name === 'mobile';
+
+async function signIn(page: Page) {
+  await page.goto('/login');
+  await page.fill('input[name="email"]', 'erestor@retro.test');
+  await page.fill('input[name="password"]', 'password123');
+  await page.click('form.auth-form button[type="submit"]');
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+}
+
+async function setAppearance(page: Page, field: 'theme' | 'density' | 'icon_size', value: string) {
+  await page.goto('/settings/appearance');
+  await page.locator(`input[name="${field}"][value="${value}"]`).check({ force: true });
+  await page.getByRole('button', { name: 'Save appearance' }).click();
+  await page.waitForURL((u) => u.pathname === '/settings/appearance');
+}
+
+/** The register every measurement assumes: comfortable density, the OS theme, standard icons. */
+async function ready(page: Page) {
+  await signIn(page);
+  await setAppearance(page, 'density', 'comfortable');
+  await setAppearance(page, 'theme', 'system');
+  await setAppearance(page, 'icon_size', 'standard');
+}
+
+/** The case's width: the phone project's 390 px, or a 1440 px desktop. */
+async function width(page: Page, info: TestInfo): Promise<number> {
+  if (isPhone(info)) return 390;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  return 1440;
+}
+
+/** A context of the project's own kind, with or without JavaScript. */
+async function contextFor(browser: Browser, info: TestInfo, javaScriptEnabled: boolean) {
+  const phone = isPhone(info);
+  return browser.newContext({
+    baseURL: info.project.use.baseURL, javaScriptEnabled,
+    viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    isMobile: phone, hasTouch: phone,
+  });
+}
+
+async function box(locator: Locator): Promise<Box> {
+  const b = await locator.boundingBox();
+  expect(b, 'the element is laid out').not.toBeNull();
+  return b!;
+}
+
+async function noSidewaysScroll(page: Page, label: string) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, `${label} scrolls sideways`).toBeLessThanOrEqual(0);
+}
+
+/** An element's first child: is it a mark, which artwork, how wide, and is it hidden from screen readers. */
+async function leadOf(item: Locator): Promise<Lead> {
+  return item.evaluate((el) => {
+    const first = el.firstElementChild;
+    return {
+      text: (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      tag: first ? first.localName : null,
+      icon: first ? Array.from(first.classList).find((name) => name.startsWith('icon-')) ?? null : null,
+      labelMark: !!first && first.classList.contains('label-mark'),
+      width: first ? first.getBoundingClientRect().width : 0,
+      hidden: first ? first.getAttribute('aria-hidden') : null,
+    };
+  });
+}
+
+/** Where an item's label starts: the left edge of its first shown character. */
+async function labelStart(item: Locator): Promise<number> {
+  return item.evaluate((el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let node: Node | null = walker.nextNode();
+    while (node && (!(node.textContent ?? '').trim() || node.parentElement?.closest('[hidden], .inbox-menu-note'))) {
+      node = walker.nextNode();
+    }
+    if (!node) return Number.NaN;
+    const offset = (node.textContent ?? '').search(/\S/);
+    const range = document.createRange();
+    range.setStart(node, offset);
+    range.setEnd(node, offset + 1);
+    return range.getBoundingClientRect().left;
+  });
+}
+
+/**
+ * A mark and the text that follows it: the mark sits on the text's first line, just before it.
+ * wordLines counts the text's line boxes, so a word broken across lines reads 2.
+ */
+async function besideItsWord(holder: Locator) {
+  return holder.evaluate((el) => {
+    const mark = el.querySelector(':scope > svg')!;
+    let node: ChildNode | null = mark.nextSibling;
+    while (node && !(node.textContent ?? '').trim()) node = node.nextSibling;
+    const range = document.createRange();
+    range.selectNodeContents(node!);
+    const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+    const line = lines[0];
+    const m = mark.getBoundingClientRect();
+    return {
+      icon: Array.from(mark.classList).find((name) => name.startsWith('icon-')) ?? null,
+      markWidth: m.width, markRight: m.right, markMiddle: m.top + m.height / 2,
+      wordLeft: line.left, wordTop: line.top, wordBottom: line.bottom,
+      wordLines: new Set(lines.map((r) => Math.round(r.top))).size,
+    };
+  });
+}
+
+/** The topic header's pills: each one's mark, the mark's size against the pill's font, and both inks. */
+async function pillsOf(page: Page) {
+  return page.locator('.thread-study-chips > span').evaluateAll((els) => els.map((el) => {
+    const first = el.firstElementChild;
+    return {
+      text: (el.textContent ?? '').trim(),
+      tag: first ? first.localName : null,
+      icon: first ? Array.from(first.classList).find((name) => name.startsWith('icon-')) ?? null : null,
+      width: first ? first.getBoundingClientRect().width : 0,
+      font: parseFloat(getComputedStyle(el).fontSize),
+      ink: getComputedStyle(el).color,
+      markInk: first ? getComputedStyle(first).color : null,
+      hidden: first ? first.getAttribute('aria-hidden') : null,
+    };
+  }));
+}
+
+async function openTopicTools(page: Page): Promise<Locator> {
+  await page.locator('[data-topic-tools-open]').click();
+  const drawer = page.locator('[data-topic-tools]');
+  await expect(drawer).toBeVisible();
+  // The drawer slides in: measure it where it comes to rest.
+  await drawer.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  return drawer;
+}
+
+const ROTATED = 'matrix(0, 1, -1, 0, 0, 0)';
+
+/** A header disclosure's summary: no list marker, ends with the chevron, at least 44 px, and the chevron's turn. */
+async function disclosureOf(summary: Locator) {
+  return summary.evaluate((el) => {
+    const last = el.lastElementChild;
+    const style = getComputedStyle(el);
+    return {
+      display: style.display,
+      listStyle: style.listStyleType,
+      height: el.getBoundingClientRect().height,
+      chevron: !!last && last.localName === 'svg' && last.classList.contains('disclosure-chevron') && last.classList.contains('icon-chevron-right'),
+      hidden: last ? last.getAttribute('aria-hidden') : null,
+      transform: last ? getComputedStyle(last).transform : '',
+      open: (el.parentElement as HTMLDetailsElement).open,
+    };
+  });
+}
+
+async function expectDisclosureTurns(summary: Locator, label: string) {
+  const closed = await disclosureOf(summary);
+  expect(closed.open, `${label} starts closed`).toBe(false);
+  expect(closed.display, `${label} draws no list marker`).not.toBe('list-item');
+  expect(closed.listStyle, `${label} draws no list marker`).toBe('none');
+  expect(closed.chevron, `${label} ends with the chevron`).toBe(true);
+  expect(closed.hidden, `${label}: the chevron is decorative`).toBe('true');
+  expect(closed.height, `${label} keeps a 44 px target`).toBeGreaterThanOrEqual(43.5);
+  expect(closed.transform, `${label}: the chevron points along the line when closed`).toBe('none');
+  await summary.click();
+  const open = await disclosureOf(summary);
+  expect(open.open, `${label} opens`).toBe(true);
+  expect(open.transform, `${label}: the chevron turns down when open`).toBe(ROTATED);
+  expect(open.height, `${label} keeps a 44 px target when open`).toBeGreaterThanOrEqual(43.5);
+}
+
+const PILLS: [number, string[]][] = [
+  [30, ['icon-pin', 'icon-decision']],
+  [37, ['icon-pin', 'icon-lock', 'icon-open']],
+  [40, ['icon-solved']],
+];
+
+test('every header pill leads with its mark, 1em of the pill and in its ink', async ({ page }, info) => {
+  await ready(page);
+  const px = await width(page, info);
+  for (const [id, icons] of PILLS) {
+    await page.goto(`/t/${id}`);
+    await expect(page.locator('.thread-study-chips')).toBeVisible();
+    const pills = await pillsOf(page);
+    expect(pills.map((p) => p.icon), `topic ${id} at ${px} px`).toEqual(icons);
+    for (const p of pills) {
+      expect(p.tag, `"${p.text}" leads with its mark`).toBe('svg');
+      expect(p.hidden, `"${p.text}": the mark is decorative`).toBe('true');
+      expect(Math.abs(p.width - p.font), `"${p.text}": the mark is 1em (${p.width} against ${p.font})`).toBeLessThanOrEqual(0.5);
+      expect(p.markInk, `"${p.text}": the mark is in the pill's ink`).toBe(p.ink);
+    }
+    await noSidewaysScroll(page, `topic ${id} at ${px} px`);
+  }
+  // An open topic, neither pinned nor locked: the Open pill and its circle on a wide screen, no chips row on a phone.
+  await page.goto(contract.tally.path);
+  if (isPhone(info)) {
+    await expect(page.locator('.thread-study-chips')).toBeHidden();
+  } else {
+    const pills = await pillsOf(page);
+    expect(pills.map((p) => [p.icon, p.text])).toEqual([['icon-open', 'Open']]);
+    expect(Math.abs(pills[0].width - pills[0].font)).toBeLessThanOrEqual(0.5);
+  }
+});
+
+test('the byline counts replies with the comment mark and keeps the noun for screen readers', async ({ page }, info) => {
+  await ready(page);
+  const px = await width(page, info);
+  await page.goto('/t/30');
+  const count = page.locator('.thread-byline > .row-count');
+  await expect(count).toHaveCount(1);
+  const lead = await leadOf(count);
+  expect([lead.tag, lead.icon, lead.width, lead.hidden], `${px} px`).toEqual(['svg', 'icon-replies', 16, 'true']);
+  await expect(count.locator('.row-count-n')).toHaveText('42');
+  // The noun is clipped from sight but read with the number.
+  const noun = await box(count.locator('.row-count-noun'));
+  expect(noun.width, 'the noun is clipped from sight').toBeLessThanOrEqual(1);
+  expect(await page.locator('.thread-byline').ariaSnapshot()).toContain('42 replies');
+  await expect(page.locator('.thread-byline')).not.toContainText('42 replies 42');
+});
+
+test('a long byline wraps as text and keeps 1234 beside its mark on a 320 px phone', async ({ page }, info) => {
+  test.skip(!isPhone(info), 'A 320 px phone.');
+  await ready(page);
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto(contract.tally.path);
+  const byline = page.locator('.thread-byline');
+  await expect(byline).toContainText('Until');
+  const m = await byline.evaluate((el) => {
+    const count = el.querySelector(':scope > .row-count')!;
+    const mark = count.querySelector(':scope > svg')!.getBoundingClientRect();
+    const n = count.querySelector(':scope > .row-count-n')!;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+    const style = getComputedStyle(el);
+    return {
+      text: n.textContent, height: el.getBoundingClientRect().height,
+      lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5,
+      numberLines: lines.length, number: lines[0].toJSON() as DOMRect, mark: mark.toJSON() as DOMRect,
+    };
+  });
+  expect(m.text).toBe('1234');
+  expect(m.height, 'the byline wraps').toBeGreaterThan(m.lineHeight * 1.5);
+  expect(m.numberLines, 'the count stays whole').toBe(1);
+  expect(m.mark.right, 'the mark stands before the count').toBeLessThanOrEqual(m.number.left + 0.5);
+  expect(m.number.left - m.mark.right, 'the mark stands beside the count').toBeLessThanOrEqual(8);
+  const middle = m.mark.top + m.mark.height / 2;
+  expect(middle, 'the mark sits on the count\'s line').toBeGreaterThanOrEqual(m.number.top);
+  expect(middle, 'the mark sits on the count\'s line').toBeLessThanOrEqual(m.number.bottom);
+  const summary = await box(page.locator('.thread-participants-rule > summary'));
+  expect(summary.height, 'the participants summary keeps a 44 px target').toBeGreaterThanOrEqual(43.5);
+  await noSidewaysScroll(page, 'the tally at 320 px');
+  await page.locator('.thread-study-head').screenshot({ path: shot('320-tally-header') });
+});
+
+test('the watch tail carries its bell on its word\'s line inside the facts row', async ({ page }, info) => {
+  await ready(page);
+  if (isPhone(info)) {
+    await page.goto(contract.tally.path);
+    await expect(page.locator('.topic-tools-open:visible')).toHaveCount(1);
+    await expect(page.locator('.topic-tools-open:visible .topic-tools-watch')).toBeHidden();
+    await page.goto('/t/30');
+    await expect(page.locator('.topic-tools-open:visible .topic-tools-watch > svg')).toHaveClass(/\bicon-bell-off\b/);
+    return;
+  }
+  // Wide, narrow and under 200% text (a 32 px root, as text-only zoom gives). At 200% the
+  // button still fits one line, so 400% text at the narrowest wide layouts makes it wrap.
+  for (const [w, root] of [[1440, ''], [800, ''], [1440, '32px'], [800, '32px'], [769, '64px'], [800, '64px']] as const) {
+    const percent = root ? (parseFloat(root) / 16) * 100 : 100;
+    const label = `${w} px${root ? `, ${percent}% text` : ''}`;
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.goto(contract.tally.path);
+    if (root) await page.evaluate((r) => { document.documentElement.style.fontSize = r; }, root);
+    const button = page.locator('.topic-tools-open:visible');
+    await expect(button).toHaveCount(1);
+    const tail = button.locator('.topic-tools-watch');
+    await expect(tail, label).toBeVisible();
+    await expect(tail, label).toHaveText('· Instant');
+    if (percent === 400) {
+      const labelLines = await button.locator(':scope > span:not(.topic-tools-watch)').evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+      });
+      expect(labelLines, `${label}: the button wraps`).toBeGreaterThan(1);
+    }
+    const m = await besideItsWord(tail);
+    expect(m.icon, label).toBe('icon-bell');
+    expect(m.wordLines, `${label}: the watch word stays whole`).toBe(1);
+    expect(m.markRight, `${label}: the bell stands before its word`).toBeLessThanOrEqual(m.wordLeft + 0.5);
+    expect(m.markMiddle, `${label}: the bell sits on its word's line`).toBeGreaterThanOrEqual(m.wordTop);
+    expect(m.markMiddle, `${label}: the bell sits on its word's line`).toBeLessThanOrEqual(m.wordBottom);
+    const facts = await box(page.locator('.thread-facts'));
+    const b = await box(button);
+    expect(b.x, `${label}: the button starts inside the facts row`).toBeGreaterThanOrEqual(facts.x - 0.5);
+    expect(b.x + b.width, `${label}: the button ends inside the facts row`).toBeLessThanOrEqual(facts.x + facts.width + 0.5);
+    if (root) await button.screenshot({ path: shot(`${w}-topic-tools-button-${percent}-percent-text`) });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/t/30');
+  const tail = page.locator('.topic-tools-open:visible .topic-tools-watch');
+  await expect(tail).toHaveText('· Off');
+  expect((await besideItsWord(tail)).icon, 'a topic the reader does not watch').toBe('icon-bell-off');
+});
+
+test('Topic tools leads Your watch and Status with their marks and starts Snooze and the switch together', async ({ page }, info) => {
+  await ready(page);
+  const px = await width(page, info);
+  await page.goto(contract.tally.path);
+  const drawer = await openTopicTools(page);
+  const watch = await leadOf(drawer.locator('[data-topic-tools-section="watch"] > summary .topic-tools-value'));
+  expect([watch.labelMark, watch.icon, watch.width, watch.text], `${px} px: Your watch`).toEqual([true, 'icon-bell', 16, 'Instant']);
+  const status = await leadOf(drawer.locator('[data-topic-tools-section="standing"] .topic-tools-value').first());
+  expect([status.labelMark, status.icon, status.width, status.text], `${px} px: Status`).toEqual([true, 'icon-open', 16, 'Open']);
+  const snooze = drawer.locator('.snooze-choice');
+  const toggle = drawer.locator('.inbox-visibility-toggle');
+  const snoozeLead = await leadOf(snooze);
+  const toggleLead = await leadOf(toggle);
+  expect([snoozeLead.labelMark, snoozeLead.icon, snoozeLead.width], 'Snooze until tomorrow').toEqual([true, 'icon-snooze', 16]);
+  expect([toggleLead.labelMark, toggleLead.icon, toggleLead.width], 'Show in Inbox').toEqual([true, 'icon-eye', 16]);
+  // Snooze is a bordered button and the switch is not: its label sits one border width in.
+  const [a, b] = [await labelStart(snooze), await labelStart(toggle)];
+  expect(Math.abs(a - b), `${px} px: Snooze's and the switch's labels start together (${a}, ${b})`).toBeLessThanOrEqual(1.5);
+  await noSidewaysScroll(page, `Topic tools at ${px} px`);
+});
+
+test('a board header leads its access and archive facts with their marks', async ({ page }, info) => {
+  await ready(page);
+  const px = await width(page, info);
+  const cases = [
+    ['general', 'icon-public', 'Public'],
+    [contract.private.slug, 'icon-lock', 'Private'],
+    [contract.hidden.slug, 'icon-hidden', 'Hidden'],
+    [contract.archived.slug, 'icon-public', 'Public'],
+  ] as const;
+  for (const [slug, icon, word] of cases) {
+    const response = await page.goto(`/c/${slug}`);
+    expect(response?.status(), slug).toBe(200);
+    const access = page.locator('.board-identity-facts [data-board-fact="visibility"] dd');
+    const lead = await leadOf(access);
+    expect([lead.labelMark, lead.icon, lead.width, lead.hidden, lead.text], `${slug} at ${px} px`).toEqual([true, icon, 16, 'true', word]);
+    const archive = page.locator('.board-identity-facts [data-board-fact="archive"] dd');
+    if (slug === contract.archived.slug) {
+      const archived = await leadOf(archive);
+      expect([archived.labelMark, archived.icon, archived.text], 'Old records').toEqual([true, 'icon-archived', 'Archived']);
+    } else {
+      await expect(archive).toHaveCount(0);
+    }
+    await noSidewaysScroll(page, `${slug} at ${px} px`);
+  }
+});
+
+test('the participants and Board details summaries end with the chevron and turn it when open', async ({ page }, info) => {
+  await ready(page);
+  const px = await width(page, info);
+  if (isPhone(info)) {
+    // A wide screen opens the roster by script and hides its summary; the phone keeps it.
+    await page.goto(contract.tally.path);
+    await expectDisclosureTurns(page.locator('.thread-participants-rule > summary'), `participants at ${px} px`);
+    await expect(page.locator('.thread-participants')).toBeVisible();
+  }
+  await page.goto('/c/general');
+  await expectDisclosureTurns(page.locator('.board-details > summary'), `Board details at ${px} px`);
+  await expect(page.locator('.board-details [data-board-fact="posts"]')).toBeVisible();
+  await noSidewaysScroll(page, `Board details open at ${px} px`);
+});
+
+test('without JavaScript the wide participants summary shows, opens to the roster and turns its chevron', async ({ browser }, info) => {
+  test.skip(isPhone(info), 'The wide topic page is the one whose script opens the roster.');
+  const context = await contextFor(browser, info, false);
+  const page = await context.newPage();
+  await signIn(page);
+  await page.goto(contract.tally.path);
+  const summary = page.locator('.thread-participants-rule > summary');
+  await expect(summary).toBeVisible();
+  await expect(page.locator('.thread-participants')).toBeHidden();
+  await expectDisclosureTurns(summary, 'participants without JavaScript');
+  await expect(page.locator('.thread-participants')).toBeVisible();
+  await page.locator('.thread-study-head').screenshot({ path: shot('1440-participants-open-no-js') });
+  await page.goto('/c/general');
+  await expectDisclosureTurns(page.locator('.board-details > summary'), 'Board details without JavaScript');
+  await context.close();
+});
+
+test('under Larger icons the marks beside words grow to 20 px; pill and count marks keep their sizes', async ({ page }, info) => {
+  test.skip(isPhone(info), 'Measured once; the phone draws the same marks.');
+  await ready(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setAppearance(page, 'icon_size', 'large');
+  await expect(page.locator('html')).toHaveAttribute('data-icon-size', 'large');
+
+  await page.goto('/c/general');
+  const access = page.locator('.board-identity-facts [data-board-fact="visibility"] dd');
+  expect((await leadOf(access)).width, 'the access mark').toBe(20);
+  const fact = await access.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el.lastChild!);
+    return { textRight: range.getBoundingClientRect().right, right: el.getBoundingClientRect().right };
+  });
+  expect(Math.abs(fact.right - fact.textRight), 'the access fact keeps the end').toBeLessThanOrEqual(1);
+  expect((await box(page.locator('.board-details > summary .disclosure-chevron'))).width, 'the chevron follows the icon size').toBe(20);
+
+  await page.goto(contract.tally.path);
+  const pills = await pillsOf(page);
+  expect(Math.abs(pills[0].width - pills[0].font), 'the Open pill\'s mark stays 1em').toBeLessThanOrEqual(0.5);
+  expect((await leadOf(page.locator('.thread-byline > .row-count'))).width, 'the byline\'s count mark stays 16 px').toBe(16);
+  const drawer = await openTopicTools(page);
+  for (const [name, locator] of [
+    ['Your watch', drawer.locator('[data-topic-tools-section="watch"] > summary .topic-tools-value')],
+    ['Status', drawer.locator('[data-topic-tools-section="standing"] .topic-tools-value').first()],
+    ['Snooze', drawer.locator('.snooze-choice')],
+    ['the switch', drawer.locator('.inbox-visibility-toggle')],
+  ] as const) {
+    const lead = await leadOf(locator);
+    expect([lead.labelMark, lead.width], name).toEqual([true, 20]);
+  }
+  const [a, b] = [await labelStart(drawer.locator('.snooze-choice')), await labelStart(drawer.locator('.inbox-visibility-toggle'))];
+  expect(Math.abs(a - b), `under Larger icons Snooze's and the switch's labels start together (${a}, ${b})`).toBeLessThanOrEqual(1.5);
+  await page.screenshot({ path: shot('1440-topic-tools-large-icons') });
+  await setAppearance(page, 'icon_size', 'standard');
+});
+
+test('evidence: the topic and board headers and Topic tools in both registers', async ({ page }, info) => {
+  await ready(page);
+  const px = await width(page, info);
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const [name, url] of [['topic-30', '/t/30'], ['topic-37', '/t/37'], ['topic-40', '/t/40'], ['tally', contract.tally.path]] as const) {
+      await page.goto(url);
+      await page.mouse.move(0, 0);
+      await page.locator('.thread-study-head').screenshot({ path: shot(`${px}-${name}-header-${scheme}`) });
+    }
+    await page.goto(contract.tally.path);
+    await openTopicTools(page);
+    await page.screenshot({ path: shot(`${px}-topic-tools-${scheme}`) });
+    for (const [name, slug] of [['general', 'general'], ['private', contract.private.slug], ['archived', contract.archived.slug]] as const) {
+      await page.goto(`/c/${slug}`);
+      await page.mouse.move(0, 0);
+      await page.locator('header.board-identity').screenshot({ path: shot(`${px}-board-${name}-header-${scheme}`) });
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+});

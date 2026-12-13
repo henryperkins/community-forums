@@ -977,9 +977,11 @@ test('the staff badge flips register and clears AA in both', async ({ page }) =>
  * B1/B2 from the round-2 thread-view handoff. The standing chips used to be
  * children of the <h1>, so the page heading announced itself as "Pinned Locked
  * Solved Where should…", and the solved chip alone carried a check glyph while
- * the Topic tools drawer stated the identical state as a bare word.
+ * the Topic tools drawer stated the identical state as a bare word. Since ADR
+ * 0072 (release 3) the chip and the drawer state it alike: one word led by one
+ * mark, drawn from the same partial.
  */
-test('standing chips sit above the title and state status as a word alone', async ({ page }, info) => {
+test('standing chips sit above the title and state status as one word and one mark', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'one pointer type is enough for a markup contract');
   await login(page);
   await openSeedTopic(page);
@@ -1002,9 +1004,11 @@ test('standing chips sit above the title and state status as a word alone', asyn
 
     const chip = page.locator('.thread-status-chip');
     await expect(chip).toHaveCount(1);
-    // The word alone. Not the check glyph plus the word — the drawer states the
-    // same state glyph-less, and two labels for one status is the defect.
+    // One word and one mark, as the drawer states the same status: two labels
+    // for one status is the defect (ADR 0072). The mark is decorative.
     await expect(chip).toHaveText('Solved');
+    await expect(chip.locator(':scope > svg.icon-solved[aria-hidden="true"]')).toHaveCount(1);
+    await expect(page.locator('[data-topic-tools] [data-topic-tools-section="standing"] .topic-tools-value > svg.icon-solved')).toHaveCount(1);
     await expect(chip).toHaveAttribute('data-thread-status', 'solved');
 
     // The chip is a sibling ABOVE the heading, never a descendant of it, so the

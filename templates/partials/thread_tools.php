@@ -46,8 +46,9 @@ if ($tagsError !== '') {
             <button class="btn btn-secondary topic-tools-star" type="submit" form="topic-star-<?= (int) $thread['id'] ?>" aria-pressed="<?= $is_starred ? 'true' : 'false' ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => $is_starred ? '' : 'is-outline']) ?> <?= $is_starred ? 'Starred' : 'Star' ?></button>
         <?php endif; ?>
         <?php if ($showWatch): ?>
+        <?php $frequency = (string) ($subscription['frequency'] ?? 'off'); ?>
         <details data-topic-tools-section="watch"<?= $errorSection === '' || $errorSection === 'watch' ? ' open' : '' ?>>
-            <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span><?= $e(label_text((string) ($subscription['frequency'] ?? 'off'))) ?></span><?php endif; ?><?= $chevron ?></summary>
+            <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span class="topic-tools-value"><?= $this->partial('partials/watch_mark', ['frequency' => $frequency, 'class' => 'label-mark']) ?><?= $e(label_text($frequency)) ?></span><?php endif; ?><?= $chevron ?></summary>
             <?php /* One click per choice, not a select and a Save
                      (ThreadView.dc.html:769-786). Three forms, each posting one
                      value, so the segmented control and the snooze pills work with
@@ -57,7 +58,6 @@ if ($tagsError !== '') {
             <div class="topic-tools-section-body">
                 <?php if (($notifications_on ?? false)): ?>
                     <?php
-                    $frequency = (string) ($subscription['frequency'] ?? 'off');
                     $watchChannels = $subscription ?? ['in_app_enabled' => true, 'email_enabled' => false];
                     $watchErrors = $subscription_errors ?? [];
                     $firstWatchError = array_key_first($watchErrors);
@@ -102,9 +102,9 @@ if ($tagsError !== '') {
                             <?= $this->csrfField() ?>
                             <input type="hidden" name="return" value="<?= $e($returnToTools) ?>">
                             <input type="hidden" name="until" value="tomorrow">
-                            <button type="submit" class="snooze-choice">Snooze until tomorrow</button>
+                            <button type="submit" class="snooze-choice"><?= $this->partial('partials/icon', ['name' => 'snooze', 'class' => 'label-mark']) ?><span>Snooze until tomorrow</span></button>
                         </form>
-                        <?= $this->partial('partials/inbox_visibility', ['thread_id' => (int) $thread['id'], 'hidden' => $hiddenFromInbox, 'return_to' => $returnToTools]) ?>
+                        <?= $this->partial('partials/inbox_visibility', ['thread_id' => (int) $thread['id'], 'hidden' => $hiddenFromInbox, 'return_to' => $returnToTools, 'mark' => true]) ?>
                         <?php if ($hiddenFromInbox): ?><p class="inbox-menu-note"><?= !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . $e(human_date($my_snooze)) ?></p><?php endif; ?>
                     </div>
                 <?php endif; ?>
@@ -112,10 +112,10 @@ if ($tagsError !== '') {
         </details>
         <?php endif; ?>
         <?php if ($showStanding && !$canChangeStatus && empty($status_history) && empty($status_error)): ?>
-            <div class="topic-tools-status" data-topic-tools-section="standing"><span>Status</span><span><?= $e($statusLabel) ?></span></div>
+            <div class="topic-tools-status" data-topic-tools-section="standing"><span>Status</span><span class="topic-tools-value"><?= $this->partial('partials/topic_status_mark', ['status' => (string) ($thread['status'] ?? 'open'), 'class' => 'label-mark']) ?><?= $e($statusLabel) ?></span></div>
         <?php elseif ($showStanding): ?>
         <details data-topic-tools-section="standing"<?= $errorSection === 'standing' ? ' open' : '' ?>>
-            <summary><span>Status</span><span><?= $e($statusLabel) ?></span><?= $chevron ?></summary>
+            <summary><span>Status</span><span class="topic-tools-value"><?= $this->partial('partials/topic_status_mark', ['status' => (string) ($thread['status'] ?? 'open'), 'class' => 'label-mark']) ?><?= $e($statusLabel) ?></span><?= $chevron ?></summary>
             <div class="topic-tools-section-body">
                 <?php if (!empty($status_error)): ?>
                     <p id="topic-status-error" class="field-error" role="alert" tabindex="-1" data-thread-feedback autofocus><?= $e($status_error) ?></p>
