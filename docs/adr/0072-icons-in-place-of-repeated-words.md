@@ -1,6 +1,6 @@
 # ADR 0072 · Marks in place of repeated words
 
-Accepted on 2026-12-13, when release 1 (the topic rows) merged. The owner chose the scope, "Lists, navigation and menus", on 2026-12-12; the rules below are the design's. Releases 2 to 4 (navigation and menus, topic and board headers, the operator console) add to this record as they land. [Design](../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md) · [Release 1 plan](../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md) · [Release 1 evidence](../evidence/icons-in-place-of-text-release-1/README.md) · [Release 2 plan](../superpowers/plans/2026-12-13-icons-in-place-of-text-release-2.md) · [Release 2 evidence](../evidence/icons-in-place-of-text-release-2/README.md)
+Accepted on 2026-12-13, when release 1 (the topic rows) merged. The owner chose the scope, "Lists, navigation and menus", on 2026-12-12; the rules below are the design's. Releases 2 to 4 (navigation and menus, topic and board headers, the operator console) add to this record as they land. [Design](../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md) · [Release 1 plan](../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md) · [Release 1 evidence](../evidence/icons-in-place-of-text-release-1/README.md) · [Release 2 plan](../superpowers/plans/2026-12-13-icons-in-place-of-text-release-2.md) · [Release 2 evidence](../evidence/icons-in-place-of-text-release-2/README.md) · [Release 3 plan](../superpowers/plans/2026-12-13-icons-in-place-of-text-release-3.md) · [Release 3 evidence](../evidence/icons-in-place-of-text-release-3/README.md)
 
 ## The rule
 
@@ -86,3 +86,39 @@ One defect on `main` was fixed on the way. A long board name now grows its rail 
 - Labels keep their words; only the rail's Private and Hidden pills leave. Without its pill a private board's name fits on one line in the wide rail, where on `main` it wrapped. A name that nearly filled its row now wraps, since the mark takes the start of the row: on the seed, "capability-disclosure" breaks at its hyphen. On balance the seed's wide rail is 21 px shorter.
 - On a phone the profile tabs still wrap onto two rows, three and two where `main` has four and one, at the same 92 px.
 - PHPUnit pins the markup (`AppNavMarksTest`, `InboxViewMarksTest`, `IconsTest`). `tests/browser/nav-marks.spec.ts` measures the rail and the drawer at both icon sizes, a long board name beside its mark, the named marks' contrast, where each menu's labels start, the Inbox menus with and without JavaScript, the read toggle after a preview, the profile strip on a phone and the settings rail's Boards.
+
+## Release 3: topic and board headers
+
+A topic's header states its standing, its counts and the reader's watch with the marks the lists and menus already use, and a board's header marks its access and its archive.
+
+| Where | Mark |
+|---|---|
+| Header pills: Pinned, Locked | Pin (Filled), Lock Closed |
+| Header pill and Topic tools' Status: Open | Circle, `open` (new name) |
+| Header pill and Topic tools' Status: Needs answer, Solved, Decision made, Archived | Question Circle, Checkmark Circle, Gavel, Archive, as the row pills draw them |
+| Byline: replies; the participants summary | Comment (`replies`) and People (`users`), as a mark and a number |
+| Topic tools button and Your watch: Instant, Daily; Off | Alert (`bell`); Alert Off (`bell-off`) |
+| Topic tools: Snooze until tomorrow, Show in Inbox | Clock (`snooze`), Eye (`eye`), as release 2 draws them in the Inbox |
+| A board's Access: Public, Private, Hidden | Globe, `public` (new name); Lock Closed; Eye Off (`hidden`) |
+| A board's Status: Archived | Archive (`archived`) |
+| The participants and Board details disclosures | Chevron Right after the words, turned down when open |
+
+A state pill leads its word with its mark at `1em`, in the pill's own ink (rule 3). An open topic's pill gains a circle, so every state the header prints carries a mark; rows still print nothing for an open topic. One partial, `partials/topic_status_mark`, maps a status to its mark for the row pill, the header pill and Topic tools, so the three cannot drift, and the header and the drawer state one status with one word and one mark.
+
+The byline's reply count and the participants summary are marks and numbers (rule 2), drawn by release 1's `partials/row_count`: the noun stays in the markup for a screen reader, once. The Topic tools button's tail carries the reader's watch as the bell before its word, at the word's size; a phone still hides the tail. In Topic tools, Your watch and Status lead their values with the same marks, and Snooze until tomorrow and the Show in Inbox switch take the marks release 2 gave them in the Inbox. A mark beside a word in Topic tools or in a board's facts is muted, hidden from assistive technology and follows the member's icon size, as release 2's label marks are.
+
+A board's Access fact leads its word with the globe, the lock or the eye-off, the marks the rail gives the same boards, and an archived board's Status leads with the archive mark. Each is decorative, since its word stays. The participants and Board details disclosures drop the browser's triangle for the set's chevron after their words, turned down when open, as Topic tools' rows turn theirs. Both keep their 44 px target; the wide topic page still opens the roster by script and hides its summary.
+
+Words stay on the typed `#` in board headings, breadcrumbs and rows (it is a character of the name and is read with it, and the rail already draws the Number Symbol before every board); on View answer, Follow board and Following, Mark all read, the three watch choices (each would draw the same bell) and Status history; on the board's post and topic counts; and on the byline's "Opened by", its date and its Inbox note ("Until …"), which the Inbox row's note also prints without a mark.
+
+### What release 3 amends
+
+- **This record's list of what release 1 left unchanged.** The topic header's state was "a word and a colour, no glyph" (`templates/thread.php`). Each pill now leads with its mark. What the note guarded against, two labels for one status, stays out: the pill and Topic tools draw the same word and the same mark.
+- **Release 2's planning ruling 4.** Topic tools drew the Show in Inbox switch without its eye, which belonged to this release. It now draws the eye, and Snooze until tomorrow draws the clock.
+- **[ADR 0060](0060-fluent-system-icons-and-icon-size.md) item 3.** The set gains `open` (Circle) and `public` (Globe), and `chevron-right`'s job takes in the two header disclosures.
+
+### Consequences of release 3
+
+- The header's pills keep their 25 px height and grow by their mark: Pinned from 68 to 86 px wide at 1440 px. The byline is shorter by its nouns. The Topic tools button keeps its 44 px, its tail's word keeps its baseline, and under 200% text the bell stays on its word's line inside the facts row.
+- In Topic tools, Snooze's label starts one pixel to the right of the switch's: Snooze is a bordered button and the switch is not.
+- PHPUnit pins the markup (`AppHeaderMarksTest`; `AppNavMarksTest` and `AppBoardIdentityDesignTest` changed with it). `tests/browser/header-marks.spec.ts` measures the pills' marks against their font and ink, a four-digit byline on a 320 px phone, the watch tail at 1440 and 800 px and under 200% text, Topic tools' marks and label offsets, the board facts, both disclosures with and without JavaScript, and Larger icons.

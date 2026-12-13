@@ -139,13 +139,19 @@ and none elsewhere.
 | Mark read | Mail Read | `mark-read` (new name, release 2) |
 | A saved feed | Filter | `saved-feed` (new name, release 2) |
 | Hidden | Eye Off | `hidden` (new name, release 2) |
-| Public | Globe | release 3 |
+| Public | Globe | `public` (new name, release 3) |
+| Open | Circle | `open` (new name, release 3) |
 
 (Changed 2026-12-13, release 2: the table's row for "Inbox, Messages,
 Connections" with Mail Inbox, Chat and People now names what release 2 marks.
 The Inbox's For You view takes Mail Inbox and the New menu's New message takes
 Chat Add, while the top bar's Inbox and Messages keep their words (ADR 0071).
 Mark read, a saved feed and Hidden gained rows for the marks release 2 adds.)
+
+(Changed 2026-12-13, release 3: Public's row names `public`, and Open gained a
+row. An open topic's pill in the topic's header and its status in Topic tools
+lead with a circle, so every state the header prints carries a mark; topic
+rows still print nothing for an open topic.)
 
 New names follow ADR 0060 item 3: a job gets its own name even when it shares
 artwork. An icon is added to the set in the release that first draws it.
@@ -256,7 +262,10 @@ Each ships on its own and gets its own plan.
    also marks the Inbox's Actions and More menus; recorded in ADR 0072.
 3. **Topic and board headers.** Marks in the state pills, the count and
    participants as marks in the byline, a watch bell, the board's access as a
-   mark with its word, and the set's chevron on disclosures.
+   mark with its word, and the set's chevron on disclosures. Planned in
+   [release 3](../plans/2026-12-13-icons-in-place-of-text-release-3.md), which
+   also marks Topic tools' Status, Your watch and Inbox controls; recorded in
+   ADR 0072.
 4. **The operator console.** A mark beside each area link.
 
 ## Left to the builder

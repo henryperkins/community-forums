@@ -663,7 +663,14 @@ beside the label, in the item's own ink when it is current, selected, receding
 or locked, and at the member's icon size. A board leads with its number
 symbol; a private or hidden board is told by its lock or eye-off, named
 Private or Hidden with `role="img"`, `aria-label` and `title`, in place of a
-word pill. A rail row grows to fit a long name.
+word pill. A rail row grows to fit a long name. In a topic's header each state
+pill leads its word with its mark, an open topic's with a circle, and Topic
+tools states the same status with the same word and mark; the byline's reply
+count and the participants summary are a mark and a number; the reader's watch
+carries its bell, or the bell-off, before its word. A board's access and
+archive facts lead their words with the globe, the lock, the eye-off or the
+archive mark. The participants and Board details disclosures end with the
+set's chevron, turned down when open, in place of the browser's triangle.
 
 ### Monograms
 
