@@ -176,6 +176,51 @@ final class AppNavMarksTest extends TestCase
         }
     }
 
+    public function test_every_inbox_view_choice_carries_its_mark(): void
+    {
+        $member = $this->makeUser(['username' => 'navmarks_reader']);
+        $board = $this->makeBoard($this->makeCategory('View rooms'), ['slug' => 'view-room']);
+        $this->makeThread($board, $member, 'A topic to sort');
+        $this->actingAs($member);
+
+        $page = $this->get('/inbox');
+        $this->assertStatus(200, $page);
+        $dom = $this->dom($page->body());
+        $choices = $dom->query('//nav[contains(@class, "inbox-view-bar")]//*[contains(concat(" ", normalize-space(@class), " "), " inbox-menu-panel ")]/a');
+        self::assertGreaterThan(0, $choices->length);
+
+        $scopes = 0;
+        $sorts = 0;
+        foreach ($choices as $choice) {
+            self::assertInstanceOf(DOMElement::class, $choice);
+            parse_str((string) parse_url($choice->getAttribute('href'), PHP_URL_QUERY), $query);
+            if ($dom->query('./span[contains(@class, "inbox-choice-state")]', $choice)->length === 0) {
+                $sorts++;
+                self::assertSame(0, $dom->query('.//*[contains(@class, "label-mark")]', $choice)->length, 'A sort choice stays a word.');
+                continue;
+            }
+            $scopes++;
+            $scope = (string) $query['scope'];
+            $labels = $dom->query('./span[@class="inbox-choice-label"]', $choice);
+            self::assertSame(1, $labels->length, $scope);
+            $label = $labels->item(0);
+            self::assertInstanceOf(DOMElement::class, $label);
+            $mark = $label->firstElementChild;
+            self::assertInstanceOf(DOMElement::class, $mark, $scope);
+            self::assertSame('svg', $mark->nodeName, $scope);
+            self::assertTrue(self::hasClass($mark, 'label-mark'), $scope);
+            self::assertTrue(self::hasClass($mark, 'icon-' . \App\Support\InboxView::ICONS[$scope]), $scope);
+            self::assertSame(\App\Support\InboxView::LABELS[$scope], trim($label->textContent), $scope);
+            if ($scope === 'for_you') {
+                self::assertSame('page', $choice->getAttribute('aria-current'));
+                self::assertSame(1, $dom->query('./span[contains(@class, "inbox-choice-state")]/*[local-name()="svg"][contains(@class, "icon-check")]', $choice)->length);
+                self::assertSame(1, $dom->query('./span[contains(@class, "inbox-choice-state")]/span[@data-inbox-scope-count="for_you"]', $choice)->length);
+            }
+        }
+        self::assertSame(2 * count(\App\Support\InboxView::SCOPES), $scopes, 'The scope menu and the compact menu each list every view.');
+        self::assertSame(2 * count(\App\Support\InboxView::ORDERS), $sorts, 'The sort menu and the compact menu each list every order.');
+    }
+
     private function dom(string $html): DOMXPath
     {
         $document = new DOMDocument();

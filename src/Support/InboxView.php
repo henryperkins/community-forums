@@ -45,6 +45,25 @@ final class InboxView
         'solved' => 'Solved',
     ];
 
+    /**
+     * Each view's mark, beside its label in the Inbox's view menus (ADR 0072):
+     * names from the icon set (resources/icons/icons.json).
+     */
+    public const ICONS = [
+        'for_you' => 'for-you',
+        'unread' => 'unread',
+        'mentions' => 'mention',
+        'replies' => 'reply',
+        'watching' => 'bell',
+        'assigned' => 'assigned',
+        'starred' => 'commend-star',
+        'mine' => 'user',
+        'snoozed' => 'snooze',
+        'needs_answer' => 'needs-answer',
+        'decisions' => 'decision',
+        'solved' => 'solved',
+    ];
+
     public const ORDER_LABELS = [
         'active' => ['short' => 'Activity', 'full' => 'latest activity'],
         'newest' => ['short' => 'Newest', 'full' => 'newest first'],

@@ -6,6 +6,7 @@ namespace Tests\Unit\Support;
 
 use App\Support\Icons;
 use App\Support\IconSet;
+use App\Support\InboxView;
 use App\Support\NotificationPresenter;
 use PHPUnit\Framework\TestCase;
 
@@ -342,8 +343,9 @@ final class IconsTest extends TestCase
         self::assertSame(1, preg_match('~foreach \(\[([^\]]+)\] as \$previewIcon\)~', $appearance, $preview));
         preg_match_all("~'([a-z0-9-]+)'~", $preview[1], $previewNames);
         array_push($names, ...$previewNames[1]);
-        // Notification rows, the composer and the stylesheets.
+        // Notification rows, the Inbox's views, the composer and the stylesheets.
         array_push($names, ...array_values(NotificationPresenter::ICONS));
+        array_push($names, ...array_values(InboxView::ICONS));
         $manifest = json_decode((string) file_get_contents(self::ROOT . '/resources/icons/icons.json'), true, 512, JSON_THROW_ON_ERROR);
         foreach ($manifest['scripts'] as $scriptNames) {
             array_push($names, ...$scriptNames);

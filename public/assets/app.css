@@ -18027,6 +18027,10 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
 .inbox-menu-panel > button:hover, .inbox-help-open:hover { background: var(--surface-sunken); }
 .inbox-scope-menu-panel a > .inbox-choice-state { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-muted); font-family: var(--font-meta); font-size: var(--text-chip); }
 .inbox-choice-state .icon, .inbox-menu-panel > a > .icon { width: 14px; height: 14px; flex: none; }
+/* A view leads with its mark beside its label (ADR 0072); sort choices stay
+   words. The mark is muted until its choice is current or recedes. */
+.inbox-choice-label { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+:is(.is-active, [aria-current="page"], .is-empty) > .inbox-choice-label > .label-mark { color: inherit; }
 .inbox-sweep { gap: var(--space-1); padding: var(--space-1); box-shadow: none; }
 .inbox-sweep > button { min-height: 44px; padding: var(--space-2); font-size: var(--text-fine); }
 .inbox-select-all { min-height: 44px; font-size: var(--text-fine); letter-spacing: normal; text-transform: none; font-variant-caps: normal; color: var(--text-muted); }

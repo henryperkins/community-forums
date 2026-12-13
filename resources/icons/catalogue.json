@@ -35,11 +35,11 @@
         "hidden": "A hidden board, before its name in the board rail, where it is named Hidden.",
         "pin": "A pinned topic, as a mark after its title in every topic list. Solid, so it reads alone.",
         "replies": "How many replies a topic has, beside the number on a topic row.",
-        "needs-answer": "A topic that still needs an answer, in its status pill.",
-        "decision": "A topic whose decision is made, in its status pill.",
+        "needs-answer": "A topic that still needs an answer, in its status pill, and Needs Answer in the Inbox's view menu.",
+        "decision": "A topic whose decision is made, in its status pill, and Decisions in the Inbox's view menu.",
         "archived": "An archived topic, in its status pill.",
         "tag": "A Secondary tag on a topic row or tag card, Tags and a followed tag in the board rail, and Filter by tag. Also an Inbox topic that is there because you follow one of its tags.",
-        "commend-star": "Starring a topic, commends, reputation, badge chips, favorite boards, Top contributors and the Commend reaction. Filled once set, Regular while unset.",
+        "commend-star": "Starring a topic, Starred in the Inbox's view menu, commends, reputation, badge chips, favorite boards, Top contributors and the Commend reaction. Filled once set, Regular while unset.",
         "sparkle": "Marks generated Living Brief content, and nothing else. Solid.",
         "pause": "Living Brief's automatic refresh is paused.",
         "history": "Catch me up.",
@@ -49,12 +49,12 @@
     {
       "title": "People and account",
       "icons": {
-        "user": "Profile in the account menu, View profile and Reveal author.",
+        "user": "Profile in the account menu, View profile, Reveal author and Mine in the Inbox's view menu.",
         "users": "Connections in the board rail and Following feed in the account menu. Members & details in a group conversation.",
-        "assigned": "An Inbox topic that is there because it is assigned to you.",
+        "assigned": "An Inbox topic that is there because it is assigned to you, and Assigned in the Inbox's view menu.",
         "settings-profile": "Profile in the settings rail.",
         "settings": "Settings in the account menu. Also Topic tools.",
-        "bell": "Notifications in the top bar, the account menu, the settings rail and the admin console. Also an Inbox topic that is there because you watch it or its board.",
+        "bell": "Notifications in the top bar, the account menu, the settings rail and the admin console. Also an Inbox topic that is there because you watch it or its board, and Watching in the Inbox's view menu.",
         "bell-off": "Mutes or unmutes a conversation.",
         "file": "Drafts in the account menu and the settings rail.",
         "shield": "Administration, Moderation, Security in the settings rail, the profile's moderator strip and moderation notifications.",
@@ -77,15 +77,23 @@
     {
       "title": "Notifications",
       "icons": {
-        "reply": "Someone replied. Also marks the reply composer, and an Inbox topic that is there because someone replied to yours.",
+        "reply": "Someone replied. Also marks the reply composer, an Inbox topic that is there because someone replied to yours, and Replies in the Inbox's view menu.",
         "comment": "Someone posted in a topic.",
-        "mention": "Someone mentioned you. Also Mention a member in the composer's Insert menu, and an Inbox topic that is there because it mentions you.",
+        "mention": "Someone mentioned you. Also Mention a member in the composer's Insert menu, an Inbox topic that is there because it mentions you, and Mentions in the Inbox's view menu.",
         "reaction": "Someone reacted to your post.",
         "follow": "Someone followed you.",
         "badge": "You earned a badge.",
-        "solved": "Your answer was accepted. Also the Solved pill on a topic, in every topic list.",
+        "solved": "Your answer was accepted. Also the Solved pill on a topic, in every topic list, and Solved in the Inbox's view menu.",
         "direct-message": "Someone sent you a message.",
         "announcement": "An announcement."
+      }
+    },
+    {
+      "title": "Inbox",
+      "icons": {
+        "for-you": "For You in the Inbox's view menu.",
+        "unread": "Unread in the Inbox's view menu.",
+        "snooze": "Snoozed in the Inbox's view menu."
       }
     },
     {
