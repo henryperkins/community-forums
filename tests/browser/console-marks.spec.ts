@@ -8,11 +8,12 @@ import path from 'node:path';
  *
  * Every area link in the wide tier and in the phone's Admin areas menu leads
  * with its mark. The wide tier leaves the marks out where they would make it
- * scroll at a width it fits today: below 1,280 px, below 1,366 px under Larger
- * icons and below 1,440 px under large text. A disabled area keeps its mark in
- * its own faded ink, and the branding preview draws the marks members see.
- * This spec measures the marks, the tier's room in each register, a disabled
- * area, the phone menu with and without JavaScript, and the branding preview.
+ * scroll at a width it fits today: it measures its own width against its
+ * labels at the reader's text size, the forum's or the browser's own. A
+ * disabled area keeps its mark in its own faded ink, and the branding preview
+ * draws the marks members see. This spec measures the marks, the tier's room in
+ * each register and under larger browser text, a disabled area, the phone menu
+ * with and without JavaScript, and the branding preview.
  * Runs against the seeded browser database. tests/browser/console-marks-fixture.php
  * switches the Packages area dark for one case and puts the setting back.
  *
@@ -204,14 +205,18 @@ test('the wide tier leads every area with its mark, muted beside the label', asy
 test('the tier draws its marks only where it still fits, in every register', async ({ page }, info) => {
   test.skip(isPhone(info), 'The wide tier is hidden at the phone\'s width.');
   await ready(page);
-  // [icons, text, window width, marks drawn]. Every width here fits today without marks.
+  // [icons, text, window width, marks drawn]. Every width here fits today without
+  // marks. The tier hides them below 436px + 49.75rem of its own width (480px +
+  // 49.75rem with Larger icons), which this project's 10px scrollbar gutter and
+  // the tier's 52px of padding put at windows of 1294px, 1338px with Larger
+  // icons, 1394px with large text and 1438px with both.
   const cases: [Appearance['icon_size'], Appearance['font_size'], number, boolean][] = [
-    ['standard', 'medium', 1440, true], ['standard', 'medium', 1280, true],
-    ['standard', 'medium', 1279, false], ['standard', 'medium', 1100, false],
-    ['large', 'medium', 1440, true], ['large', 'medium', 1366, true],
-    ['large', 'medium', 1365, false], ['large', 'medium', 1300, false],
-    ['standard', 'large', 1440, true], ['standard', 'large', 1439, false], ['standard', 'large', 1366, false],
-    ['large', 'large', 1440, true], ['large', 'large', 1439, false],
+    ['standard', 'medium', 1440, true], ['standard', 'medium', 1366, true],
+    ['standard', 'medium', 1280, false], ['standard', 'medium', 1100, false], ['standard', 'medium', 1040, false],
+    ['large', 'medium', 1440, true], ['large', 'medium', 1366, true], ['large', 'medium', 1300, false],
+    ['standard', 'large', 1440, true], ['standard', 'large', 1366, false],
+    ['large', 'large', 1440, true], ['large', 'large', 1400, false],
+    ['standard', 'small', 1280, true], ['standard', 'small', 1100, false],
   ];
   let register = '';
   let bare = 0;
@@ -223,7 +228,7 @@ test('the tier draws its marks only where it still fits, in every register', asy
       await page.goto('/admin');
       await expect(page.locator('html')).toHaveAttribute('data-icon-size', icons!);
       await expect(page.locator('html')).toHaveAttribute('data-font-size', text!);
-      await page.setViewportSize({ width: 1279, height: 900 });
+      await page.setViewportSize({ width: 1100, height: 900 });
       bare = (await tierRoom(page)).height;
     }
     await page.setViewportSize({ width: px, height: 900 });
@@ -235,6 +240,36 @@ test('the tier draws its marks only where it still fits, in every register', asy
     expect(Math.abs(room.height - bare), `${label}: the marks leave the items' height as it was`).toBeLessThanOrEqual(0.5);
   }
   await setAppearance(page, { icon_size: 'standard', font_size: 'medium' });
+});
+
+test('the tier keeps its fit when the browser\'s own text is larger', async ({ page }, info) => {
+  test.skip(isPhone(info), 'The wide tier is hidden at the phone\'s width.');
+  await ready(page);
+  // A browser set to larger text (Chrome's Large is 20 px, Very large 24 px)
+  // enlarges every rem. The forum's root is 100% of that default, so setting
+  // the root's size here does to the page what the preference does.
+  // [icons, root, window width, marks drawn]. The labels alone fit at each.
+  const cases: [Appearance['icon_size'], number, number, boolean][] = [
+    ['standard', 20, 1280, false], ['standard', 20, 1366, false], ['standard', 20, 1440, false], ['standard', 20, 1600, true],
+    ['large', 20, 1440, false], ['large', 20, 1600, true],
+    ['standard', 24, 1440, false], ['standard', 24, 1760, true],
+  ];
+  let icons = '';
+  for (const [size, root, px, drawn] of cases) {
+    if (icons !== size) {
+      icons = size!;
+      await setAppearance(page, { icon_size: size });
+    }
+    await page.setViewportSize({ width: px, height: 900 });
+    await page.goto('/admin');
+    await expect(page.locator('html')).toHaveAttribute('data-icon-size', size!);
+    await page.evaluate((rootPx) => { document.documentElement.style.fontSize = `${rootPx}px`; }, root);
+    const room = await tierRoom(page);
+    const label = `${size} icons, ${root} px text, at ${px} px`;
+    expect(room.shown, `${label}: marks drawn`).toBe(drawn ? AREAS.length : 0);
+    expect(room.fits, `${label}: the tier fits (overflow ${room.overflow} px)`).toBe(true);
+  }
+  await setAppearance(page, { icon_size: 'standard' });
 });
 
 test('a disabled area keeps its mark in its own faded ink', async ({ page }, info) => {
