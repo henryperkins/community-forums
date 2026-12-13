@@ -66,7 +66,11 @@ facts.
 - Strict CSP: no inline style or script. Styles are edited in
   `resources/forum/` and built.
 - The type floor is `.875rem`. Controls on a phone keep 44 px targets
-  (Discussions through 860 px, the Inbox at every width).
+  (Discussions through 860 px, the Inbox at every width). *Amended
+  2026-12-13:* the owner asked for shorter Discussions rows and chose smaller
+  links, so below 768 px a Discussions row's board, tag and **Unread →** links
+  take the 24 px floor of WCAG 2.2 instead (ADR 0072). From 768 px to 860 px
+  they keep 44 px, and every other phone control keeps 44 px.
 - Board rows state status once, in its own column on a wide screen (ADR 0027,
   `AppBoardIdentityDesignTest`).
 - UI-visible work needs browser evidence (PRODUCT_DESIGN §13) and follows the
@@ -192,6 +196,10 @@ Stated before editing styles, as the repository asks.
   `.discussion-headline` and `.discussion-where` span the row; the author
   takes the first column of the last line and truncates with an ellipsis; the
   hairline between count and time goes.
+- Discussions to 767 px (added 2026-12-13): the board and tag links in
+  `.discussion-where` and `.discussion-unread-jump` take
+  `--row-link-min-size` (24 px) as their minimum width and height instead of
+  `--control-min-size`.
 - Discussions from 768 px: `.discussion-where` is `display: contents`, so the
   meta line is the flex line it is today. The replies mark is not drawn
   there.
@@ -218,8 +226,9 @@ Stated before editing styles, as the repository asks.
 
 - ADR 0072 records the rule and what it amends: ADR 0027 decisions 5 and 7
   (board marks with words; the visible reply noun), ADR 0029's reason pill,
-  ADR 0060's row-mark sizes, and, as later releases land, the topic header's
-  "a word and a colour, no glyph" note and ADR 0060's `boards` name.
+  ADR 0060's row-mark sizes, the design system's 44 px phone tag links inside
+  a Discussions row (added 2026-12-13), and, as later releases land, the topic
+  header's "a word and a colour, no glyph" note and ADR 0060's `boards` name.
 - `CHANGELOG.md`, the icon catalogue, `DESIGN.md` and its sidecar, and
   evidence under `docs/evidence/`.
 
