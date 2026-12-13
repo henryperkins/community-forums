@@ -48,9 +48,14 @@ $followedTags = array_values(array_filter(
 if (in_array($active_tag_slug ?? null, array_merge(array_column($primaryTags, 'slug'), array_column($followedTags, 'slug')), true)) {
     $directoryPane = null;
 }
-$directoryLinks = ['discussions' => 'Discussions', 'boards' => 'Boards'];
-if (!empty($features['tags'])) { $directoryLinks['tags'] = 'Tags'; }
-if (!empty($features['community'])) { $directoryLinks['connections'] = 'Connections'; }
+// Every rail row leads with its mark beside the label (ADR 0072): Discussions
+// is Comment Multiple and `#` means a board, here as on the board rows below.
+$directoryLinks = [
+    'discussions' => ['label' => 'Discussions', 'icon' => 'discussions'],
+    'boards' => ['label' => 'Boards', 'icon' => 'boards'],
+];
+if (!empty($features['tags'])) { $directoryLinks['tags'] = ['label' => 'Tags', 'icon' => 'tag']; }
+if (!empty($features['community'])) { $directoryLinks['connections'] = ['label' => 'Connections', 'icon' => 'users']; }
 
 $unreadPill = static function (int $unread) use ($e): string {
     if ($unread <= 0) {
@@ -68,8 +73,8 @@ $unreadPill = static function (int $unread) use ($e): string {
     </div>
     <div class="board-rail-directory" data-directory-nav>
         <span class="board-rail-cat">Explore</span>
-        <?php foreach ($directoryLinks as $key => $label): ?>
-            <a class="board-rail-item<?= $directoryPane === $key ? ' is-active' : '' ?>" data-directory-link="<?= $e($key) ?>" href="<?= $key === 'discussions' ? '/discussions' : '/?pane=' . $e($key) ?>"<?= $directoryPane === $key ? ' aria-current="page"' : '' ?>><span class="board-rail-name"><?= $e($label) ?></span></a>
+        <?php foreach ($directoryLinks as $key => $link): ?>
+            <a class="board-rail-item<?= $directoryPane === $key ? ' is-active' : '' ?>" data-directory-link="<?= $e($key) ?>" href="<?= $key === 'discussions' ? '/discussions' : '/?pane=' . $e($key) ?>"<?= $directoryPane === $key ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => $link['icon'], 'class' => 'label-mark']) ?><span class="board-rail-name"><?= $e($link['label']) ?></span></a>
         <?php endforeach; ?>
     </div>
     <?php if ($primaryTags): ?>
@@ -89,7 +94,7 @@ $unreadPill = static function (int $unread) use ($e): string {
             <span class="board-rail-cat">Followed tags</span>
             <?php foreach ($followedTags as $followedTag): ?>
                 <?php $active = ($active_tag_slug ?? null) === $followedTag['slug']; ?>
-                <a class="board-rail-item<?= $active ? ' is-active' : '' ?>" href="/tags/<?= $e(rawurlencode((string) $followedTag['slug'])) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'tag']) ?><span class="board-rail-name"><?= $e($followedTag['name']) ?></span></a>
+                <a class="board-rail-item<?= $active ? ' is-active' : '' ?>" href="/tags/<?= $e(rawurlencode((string) $followedTag['slug'])) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'tag', 'class' => 'label-mark']) ?><span class="board-rail-name"><?= $e($followedTag['name']) ?></span></a>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
@@ -107,7 +112,7 @@ $unreadPill = static function (int $unread) use ($e): string {
     <?php if (!empty($shortcuts['feeds'])): ?>
         <span class="board-rail-cat">Saved feeds</span>
         <?php foreach ($shortcuts['feeds'] as $shortcut): ?>
-            <a class="board-rail-item<?= $request_path === '/feeds/saved/' . $shortcut['id'] ? ' is-active' : '' ?>" href="/feeds/saved/<?= (int) $shortcut['id'] ?>"<?= $request_path === '/feeds/saved/' . $shortcut['id'] ? ' aria-current="page"' : '' ?>><span class="board-rail-name"><?= $e($shortcut['name']) ?></span></a>
+            <a class="board-rail-item<?= $request_path === '/feeds/saved/' . $shortcut['id'] ? ' is-active' : '' ?>" href="/feeds/saved/<?= (int) $shortcut['id'] ?>"<?= $request_path === '/feeds/saved/' . $shortcut['id'] ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'saved-feed', 'class' => 'label-mark']) ?><span class="board-rail-name"><?= $e($shortcut['name']) ?></span></a>
         <?php endforeach; ?>
     <?php endif; ?>
     <?php if (empty($nav)): ?>
@@ -125,6 +130,7 @@ $unreadPill = static function (int $unread) use ($e): string {
                         <?php $picked = (int) $board['id'] === $composeSelectedId; ?>
                         <form class="compose-board-picker-form" method="post" action="/compose/switch-board">
                             <button class="board-rail-item compose-board-picker<?= $picked ? ' is-active' : '' ?>" type="submit" form="compose-topic-form" formaction="/compose/switch-board" formmethod="post" formnovalidate name="switch_board" value="<?= $e($board['slug']) ?>" data-board-slug="<?= $e($board['slug']) ?>" data-compose-board-picker="<?= $e($board['slug']) ?>" aria-pressed="<?= $picked ? 'true' : 'false' ?>">
+                                <?= $this->partial('partials/board_mark', ['visibility' => (string) $board['visibility']]) ?>
                                 <span class="board-rail-name"><?= $e($board['name']) ?></span>
                                 <?= $unreadPill($unread) ?>
                                 <?php if ($picked): ?><span class="board-rail-note">posting here</span><?php endif; ?>
@@ -137,6 +143,7 @@ $unreadPill = static function (int $unread) use ($e): string {
                         </form>
                     <?php else: ?>
                         <span class="board-rail-item is-locked" data-board-slug="<?= $e($board['slug']) ?>" data-compose-board-disabled="<?= $e($board['slug']) ?>" title="<?= $e($composeBoard['post_block_reason'] ?? 'You cannot open a topic here.') ?>">
+                            <?= $this->partial('partials/board_mark', ['visibility' => (string) $board['visibility']]) ?>
                             <span class="board-rail-name"><?= $e($board['name']) ?></span>
                             <?= $unreadPill($unread) ?>
                             <?= $this->partial('partials/icon', ['name' => 'lock', 'class' => 'board-rail-lock']) ?>

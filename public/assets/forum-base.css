@@ -590,7 +590,6 @@
 .board-rail-item.is-locked { color: var(--text-faint); cursor: default; }
 .board-rail-lock { flex: none; width: 11px; height: 11px; }
 .board-rail-note { flex: none; font-family: var(--font-meta); font-size: max(var(--text-floor), .62rem); }
-.board-rail-tag { flex: none; padding: 1px 7px; border: 1px solid var(--border-hair); border-radius: var(--radius-pill); font-family: var(--font-label); font-size: max(var(--text-floor), .58rem); letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
 .board-rail-foot { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-hair); }
 @media (max-width: 900px) {
     .board-rail { flex-basis: 208px; padding: 14px 8px 24px; }

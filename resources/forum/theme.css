@@ -193,8 +193,10 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .compose-board-switch-native[hidden] { display: none; }
 
 /* The composer's board picker states its choice beneath the name, so a name
-   never breaks mid-word to make room for the note. */
-.compose-board-picker { flex-direction: column; align-items: flex-start; gap: .125rem; }
+   never breaks mid-word to make room for the note. The board's mark leads the
+   name in a column of its own (ADR 0072). */
+.compose-board-picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; justify-items: start; gap: .125rem var(--space-2); }
+.compose-board-picker > :not(.label-mark) { grid-column: 2; }
 .compose-board-picker .board-rail-name { flex: none; max-width: 100%; }
 .board-rail-item.is-active, .board-rail-route.is-active { border-inline-start-color: var(--accent); background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: 600; }
 .board-rail-route-sub, .board-rail-count, .presence-count, .presence-note,
