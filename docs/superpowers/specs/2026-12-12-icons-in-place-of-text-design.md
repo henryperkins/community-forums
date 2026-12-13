@@ -66,11 +66,11 @@ facts.
 - Strict CSP: no inline style or script. Styles are edited in
   `resources/forum/` and built.
 - The type floor is `.875rem`. Controls on a phone keep 44 px targets
-  (Discussions through 860 px, the Inbox at every width). *Amended
-  2026-12-13:* the owner asked for shorter Discussions rows and chose smaller
-  links, so below 768 px a Discussions row's board, tag and **Unread →** links
-  take the 24 px floor of WCAG 2.2 instead (ADR 0072). From 768 px to 860 px
-  they keep 44 px, and every other phone control keeps 44 px.
+  (Discussions through 860 px, the Inbox at every width), except a
+  Discussions row's board, tag and **Unread →** links below 768 px, which take
+  the 24 px floor of WCAG 2.2 (ADR 0072). That exception was added on
+  2026-12-13, when the owner asked for shorter Discussions rows and chose
+  smaller links; from 768 px to 860 px those links keep 44 px.
 - Board rows state status once, in its own column on a wide screen (ADR 0027,
   `AppBoardIdentityDesignTest`).
 - UI-visible work needs browser evidence (PRODUCT_DESIGN §13) and follows the

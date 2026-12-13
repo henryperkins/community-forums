@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-12-icons-in-place-of-text-design.md`
 
+**Executed** 2026-12-13 on pull request #118, whose description lists every ruling made against a step. Two steps below were corrected afterwards: the `replies` registry name moves from Task 2 to Task 4, where the first template draws it (the icon builds refuse an icon nothing draws), and Task 7's target check follows the owner's shorter Discussions rows (ADR 0072).
+
 ## Global Constraints
 
 - One mark per idea. Registry names: `replies` (Comment), `pin`, `lock`, `solved`, `needs-answer` (Question Circle), `decision` (Gavel), `archived` (Archive), `assigned` (Person Arrow Right), `mention`, `reply`, `bell`, `number-symbol`, `tag`, `commend-star`.
@@ -50,14 +52,12 @@ The live site serves asset release `c2fc2ad02e7bd483`, verified on 2026-12-12: a
 **Files:**
 - Modify: `src/Support/helpers.php`
 - Create: `templates/partials/row_time.php`, `templates/partials/row_count.php`
-- Modify: `resources/icons/icons.json`, `resources/icons/catalogue.json`; generated `src/Support/IconSet.php`, `docs/design-system/icon-catalogue.html`
 - Test: `tests/Unit/Support/ShortDatetimeTest.php`, `tests/Unit/Core/RowPartialsTest.php`
 
 **Interfaces:**
 - Produces: `short_datetime(?string $utcDateTime): string`.
 - Produces: `partials/row_time` with `at` (UTC datetime string). Output: `<time class="row-time" datetime="{iso_datetime}" title="{human_datetime}"><span aria-hidden="true">{short_datetime}</span><span class="sr-only">{relative_datetime}</span></time>`; nothing when `at` is empty.
 - Produces: `partials/row_count` with `icon` (registry name), `count` (int), `noun` (already singular or plural). Output: `<span class="row-count" title="{count} {noun}">{icon}<span class="row-count-n">{count}</span><span class="row-count-noun"> {noun}</span></span>`. Callers write the literal `'icon' => 'replies'` so `IconsTest` sees the name.
-- Produces: registry name `replies` (`"fluent": "comment", "sizes": [16, 20]`).
 
 - [ ] **Step 1: Write the failing tests.**
 
@@ -106,9 +106,10 @@ public function test_the_long_form_is_unchanged(): void
 
 ```php
 public function test_a_count_is_one_number_one_hidden_noun_and_one_mark(): void
-// partial('partials/row_count', ['icon' => 'replies', 'count' => 2, 'noun' => 'replies'])
+// partial('partials/row_count', ['icon' => 'comment', 'count' => 2, 'noun' => 'replies'])
+// (the partial is generic over its icon; `replies` is registered in Task 4)
 // - one <span class="row-count"> whose title is "2 replies"
-// - exactly one svg with class "icon icon-replies" and aria-hidden="true"
+// - exactly one svg with class "icon icon-comment" and aria-hidden="true"
 // - string(.row-count-n) === '2'; string(.row-count-noun) === ' replies'
 // - normalize-space of the whole element === '2 replies'
 
@@ -124,7 +125,7 @@ public function test_a_time_is_short_for_the_eye_and_long_for_a_screen_reader():
 
 - [ ] **Step 2:** Run `vendor/bin/phpunit tests/Unit/Support/ShortDatetimeTest.php tests/Unit/Core/RowPartialsTest.php`. Expected: errors for the undefined function and missing templates.
 - [ ] **Step 3:** Implement `short_datetime()` beside `relative_datetime()`. Both read one private bucket function, so the two can never disagree about a unit; `relative_datetime()`'s output does not change.
-- [ ] **Step 4:** Create the two partials. Add `replies` to `icons.json` and a job line to `catalogue.json` ("How many replies a topic has, on a topic row."). Run `php bin/build-icons.php` and `php bin/build-icon-catalogue.php`.
+- [ ] **Step 4:** Create the two partials.
 - [ ] **Step 5:** Run the two test files plus `tests/Unit/Support/IconsTest.php tests/Unit/Support/IconCatalogueTest.php`. Expected: pass.
 - [ ] **Step 6:** Commit.
 
@@ -180,11 +181,13 @@ In `AppThreadStateTest`, beside the existing `for_you_reason` assertions (the me
 
 **Files:**
 - Modify: `templates/partials/thread_row.php` (the `discussion` presentation, and the shared head: `$titleMarks`, the status chip)
+- Modify: `resources/icons/icons.json`, `resources/icons/catalogue.json`; generated `src/Support/IconSet.php`, `docs/design-system/icon-catalogue.html`
 - Modify: `resources/forum/application/discovery.css` (layout), `resources/forum/discovery.css` (presentation), generated CSS and assets
 - Test: `tests/Integration/Core/AppDiscussionLensTest.php`
 
 **Interfaces:**
 - Consumes: `row_count`, `row_time`, `topic_status_chip`.
+- Produces: registry name `replies` (`"fluent": "comment", "sizes": [16, 20]`).
 - Produces (shared head of `thread_row.php`): `$titleMarks`, HTML for `<span class="thread-mark is-pinned" role="img" aria-label="Pinned" title="Pinned">{pin}</span>` and the same for `is-locked` / "Locked" / `lock`, empty when neither applies. Tasks 5 and 6 print it.
 - Produces markup:
 
@@ -206,7 +209,7 @@ In `AppThreadStateTest`, beside the existing `for_you_reason` assertions (the me
   - Update the dot assertion to `…/div[@class="discussion-subject"]/div[@class="discussion-headline"]/span[1][@class="unread-dot" and @aria-hidden="true"]`.
   - New `test_rows_say_replies_time_and_state_with_marks()`: a topic made pinned, locked and solved, last post 150 s ago. On `/discussions`: `normalize-space` of `.discussion-replies` is `0 replies`; one `svg` with class `icon icon-replies` inside it; `string(.discussion-activity/time/span[@aria-hidden="true"])` is `2m` and its sibling `sr-only` is `2 minutes ago`; the headline holds `span.thread-mark.is-pinned[@role="img"][@aria-label="Pinned"]` and the same for Locked; no `chip-pinned` or `chip-locked` in the row; `span.chip.chip-solved` has text `Solved` and one `svg` of class `icon-solved`; `string(.discussion-author)` is `by {name}` with `by ` inside a `sr-only` span; `.discussion-where` is a child of `.discussion-meta` and holds the board link.
 - [ ] **Step 2:** Run the file. Expected: the new test and the dot assertion fail.
-- [ ] **Step 3:** Change the template.
+- [ ] **Step 3:** Change the template. Add `replies` to `icons.json` and a job line to `catalogue.json` ("How many replies a topic has, on a topic row."), and run `php bin/build-icons.php` and `php bin/build-icon-catalogue.php`, now that a template draws it.
 - [ ] **Step 4:** Run the file. Expected: pass.
 - [ ] **Step 5: Styles.** Rules as the spec states them. In `application/discovery.css`: move the dot's positioning context and the 44 px target selectors to the new wrappers; to 767 px make `.discussion-subject` and `.discussion-meta` `display: contents`, the row `minmax(0, 1fr) auto auto`, headline and where spanning the row, author in column one with an ellipsis, and drop `.discussion-activity`'s inline-start padding; from 768 px make `.discussion-where` `display: contents`, hide the replies mark, and point the hidden-noun rule at `.row-count-noun` (it must stop matching `.discussion-replies > span`). In `discovery.css`: the shared row-mark block (`.row-count`, `.row-count-noun`, `.thread-mark`, pill marks) and removal of the phone hairline. Then `php bin/build-forum-css.php` and `npm run build`.
 - [ ] **Step 6:** Run `vendor/bin/phpunit tests/Unit/Core/ForumRuntimeAssetTest.php tests/Integration/Core/AppForumRuntimeTest.php tests/Integration/Core/AppDiscussionLensTest.php` and look at `/discussions` and a tag page at 390 and 1440 px. Expected: tests pass; the phone shows the closing line; the wide row keeps its columns.
