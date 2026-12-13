@@ -121,6 +121,43 @@ final class AppHeaderMarksTest extends TestCase
         self::assertSame(0, $dom->query($row($open) . '//span[contains(@class, "thread-row-status")]/*')->length, 'An open topic prints no pill.');
     }
 
+    public function test_the_byline_counts_with_marks(): void
+    {
+        $author = $this->makeUser(['username' => 'headmarks_byline']);
+        $other = $this->makeUser(['username' => 'headmarks_byline_reply']);
+        $board = $this->makeBoard($this->makeCategory('Header byline'), ['slug' => 'header-byline']);
+        $topic = $this->makeThread($board, $author, 'A topic with a tally');
+        $path = '/t/' . (int) $topic['thread_id'] . '-' . $topic['slug'];
+
+        foreach ([['1', ' reply', '1 reply'], ['2', ' replies', '2 replies']] as [$number, $noun, $spoken]) {
+            $this->posting()->reply($this->userEntity($other), (int) $topic['thread_id'], ['body' => 'A reply that counts as ' . $number . '.']);
+            $page = $this->get($path);
+            $this->assertStatus(200, $page);
+            $dom = $this->dom($page->body());
+            $byline = $dom->query('//p[contains(@class, "thread-byline")]')->item(0);
+            self::assertInstanceOf(DOMElement::class, $byline);
+            $counts = $dom->query('./span[contains(@class, "row-count")]', $byline);
+            self::assertSame(1, $counts->length, $spoken);
+            $count = $counts->item(0);
+            self::assertInstanceOf(DOMElement::class, $count);
+            $mark = $count->firstElementChild;
+            self::assertInstanceOf(DOMElement::class, $mark);
+            self::assertTrue(self::hasClass($mark, 'icon-replies'), $spoken);
+            self::assertSame($number, $dom->query('./span[@class="row-count-n"]', $count)->item(0)?->textContent);
+            self::assertSame($noun, $dom->query('./span[@class="row-count-noun"]', $count)->item(0)?->textContent);
+            self::assertSame(1, substr_count(preg_replace('/\s+/', ' ', $byline->textContent) ?? '', $spoken), 'The count is read once: ' . $spoken);
+
+            $summary = $dom->query('//details[contains(@class, "thread-participants-rule")]/summary')->item(0);
+            self::assertInstanceOf(DOMElement::class, $summary);
+            $people = $summary->firstElementChild;
+            self::assertInstanceOf(DOMElement::class, $people);
+            self::assertTrue(self::hasClass($people, 'row-count'));
+            self::assertTrue(self::hasClass($this->firstChild($dom, '//details[contains(@class, "thread-participants-rule")]/summary/span[contains(@class, "row-count")]'), 'icon-users'));
+            self::assertSame('2', $dom->query('./span[@class="row-count-n"]', $people)->item(0)?->textContent);
+            self::assertSame(' participants', $dom->query('./span[@class="row-count-noun"]', $people)->item(0)?->textContent);
+        }
+    }
+
     private function setStanding(int $threadId, bool $pinned, bool $locked, string $status): void
     {
         $this->db->run(

@@ -93,11 +93,12 @@ $this->start('subheader_leading');
         $byReplies = (int) ($thread['reply_count'] ?? 0);
         ?>
         <div class="thread-facts-identity">
-        <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?>Opened by <?= $e($ba['label']) ?> · <?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $byReplies ?> repl<?= $byReplies === 1 ? 'y' : 'ies' ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
-        <?php // Participant avatar stack (§5.1): distinct non-anonymous authors, +N overflow. ?>
+        <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?>Opened by <?= $e($ba['label']) ?> · <?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $byReplies, 'noun' => $byReplies === 1 ? 'reply' : 'replies']) ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
+        <?php // Participant avatar stack (§5.1): distinct non-anonymous authors, +N overflow. Its
+              // summary, like the byline's reply count, is a mark and a number (ADR 0072). ?>
         <?php if (($participant_count ?? 0) >= 2 && !empty($participants)): ?>
             <details class="thread-participants-rule">
-                <summary><?= (int) $participant_count ?> participants</summary>
+                <summary><?= $this->partial('partials/row_count', ['icon' => 'users', 'count' => (int) $participant_count, 'noun' => 'participants']) ?></summary>
                 <ul class="thread-participants" aria-label="Participants">
                     <?php foreach ($participants as $pp): ?>
                         <?php $pa = mask_author($pp['author_display_name'] ?? null, $pp['author_username'] ?? null, $pp['author_role'] ?? 'user', false, $pp['author_avatar_path'] ?? null); ?>

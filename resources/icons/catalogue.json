@@ -34,7 +34,7 @@
         "lock": "A locked topic, a private board or conversation, a board you cannot post in and a gated profile. Before a private board's name in the board rail and the compose picker it is named Private. Also Locked in a topic's header.",
         "hidden": "A hidden board, before its name in the board rail, where it is named Hidden. Also Hide from Inbox in the selection's Actions menu.",
         "pin": "A pinned topic, as a mark after its title in every topic list, and Pinned in a topic's header. Solid, so it reads alone.",
-        "replies": "How many replies a topic has, beside the number on a topic row.",
+        "replies": "How many replies a topic has, beside the number on a topic row and in the topic's byline.",
         "needs-answer": "A topic that still needs an answer, in its status pill, Topic tools and the Inbox's view menu.",
         "decision": "A topic whose decision is made, in its status pill, Topic tools and the Inbox's view menu.",
         "open": "An open topic, in its status pill on the topic's page and in Topic tools.",
@@ -51,7 +51,7 @@
       "title": "People and account",
       "icons": {
         "user": "Profile in the account menu, View profile, Reveal author, Mine in the Inbox's view menu and a profile's Overview tab.",
-        "users": "Connections in the board rail and on a profile, and Following feed in the account menu. Members & details in a group conversation.",
+        "users": "Connections in the board rail and on a profile, and Following feed in the account menu. Members & details in a group conversation, and how many took part, beside the number in a topic's header.",
         "assigned": "An Inbox topic that is there because it is assigned to you, and Assigned in the Inbox's view menu.",
         "settings-profile": "Profile in the settings rail.",
         "settings": "Settings in the account menu. Also Topic tools.",
