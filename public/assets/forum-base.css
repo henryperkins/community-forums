@@ -475,9 +475,23 @@
 .admin-tier::-webkit-scrollbar { height: 4px; }
 .admin-tier::-webkit-scrollbar-track { background: transparent; }
 .admin-tier::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: var(--radius-pill); }
-.admin-tier-item { flex: none; white-space: nowrap; padding: 6px 10px; border: 0; border-radius: var(--radius-md); background: transparent; font-family: var(--font-label); font-size: max(var(--text-floor), .8rem); letter-spacing: .03em; color: var(--text-muted); text-decoration: none; cursor: pointer; }
+.admin-tier-item { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; white-space: nowrap; padding: 6px 10px; border: 0; border-radius: var(--radius-md); background: transparent; font-family: var(--font-label); font-size: max(var(--text-floor), .8rem); letter-spacing: .03em; color: var(--text-muted); text-decoration: none; cursor: pointer; }
 .admin-tier-item:hover { color: var(--text-strong); background: var(--surface-sunken); }
 .admin-tier-item.is-active { background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: var(--weight-medium); cursor: default; }
+/* Each area leads with its mark (ADR 0072, release 4). The marks widen the row
+   by about 220px, so where they would make the tier scroll at a width it fits
+   today, the labels stand alone: below 1,280px, below 1,366px with Larger
+   icons and below 1,440px with large text, measured with room for a classic
+   scrollbar. The phone menu always draws them. */
+@media (max-width: 1279px) {
+    .admin-tier-item > .label-mark { display: none; }
+}
+@media (max-width: 1365px) {
+    html[data-icon-size="large"] .admin-tier-item > .label-mark { display: none; }
+}
+@media (max-width: 1439px) {
+    html[data-font-size="large"] .admin-tier-item > .label-mark { display: none; }
+}
 
 @media (max-width: 900px) {
     .admin-bar-id { min-height: 58px; height: auto; gap: 10px; padding: 10px 16px; }

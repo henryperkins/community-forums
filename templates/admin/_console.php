@@ -49,17 +49,18 @@ $brandName = (string) ($branding['name'] ?? $site_name ?? 'Admin');
 $viewer = $current_user ?? null;
 
 /**
- * area => [label, h1, aria, tabs => [tab => [label, href, flag|flags_any]]]
+ * area => [label, icon, h1, aria, tabs => [tab => [label, href, flag|flags_any]]]
  * Tier order is the design's ADMIN_AREAS with Moderation inserted at index 1
  * (ADR 0024 decision 2): it preserves the design's relative order and keeps
- * ADMIN.md's "Moderation second".
+ * ADMIN.md's "Moderation second". `icon` is the mark each area link leads with
+ * (ADR 0072, release 4), written as a literal so the icon set's checks see it.
  */
 $areas = [
-    'overview' => ['label' => 'Overview', 'h1' => 'Admin console', 'aria' => 'Admin sections', 'tabs' => [
+    'overview' => ['label' => 'Overview', 'icon' => 'overview', 'h1' => 'Admin console', 'aria' => 'Admin sections', 'tabs' => [
         'dashboard' => ['label' => 'Dashboard', 'href' => '/admin'],
         'audit' => ['label' => 'Audit log', 'href' => '/admin/audit'],
     ]],
-    'moderation' => ['label' => 'Moderation', 'h1' => 'Queues & anti-abuse', 'aria' => 'Moderation sections', 'tabs' => [
+    'moderation' => ['label' => 'Moderation', 'icon' => 'shield', 'h1' => 'Queues & anti-abuse', 'aria' => 'Moderation sections', 'tabs' => [
         'reports' => ['label' => 'Reports', 'href' => '/mod/reports', 'flag' => 'moderation_queue'],
         'approvals' => ['label' => 'Approvals', 'href' => '/mod/approvals', 'flag' => 'moderation_queue'],
         'appeals' => ['label' => 'Appeals', 'href' => '/mod/appeals', 'flag' => 'appeals'],
@@ -69,44 +70,44 @@ $areas = [
         // tier filter below exists to prevent.
         'antiabuse' => ['label' => 'Anti-abuse', 'href' => '/admin/moderation', 'flag' => 'anti_abuse', 'admin_only' => true],
     ]],
-    'content' => ['label' => 'Content', 'h1' => 'Boards & tags', 'aria' => 'Content sections', 'tabs' => [
+    'content' => ['label' => 'Content', 'icon' => 'boards', 'h1' => 'Boards & tags', 'aria' => 'Content sections', 'tabs' => [
         'structure' => ['label' => 'Boards & categories', 'href' => '/admin/structure'],
         'tags' => ['label' => 'Tags', 'href' => '/admin/tags', 'flag' => 'tags'],
     ]],
-    'people' => ['label' => 'People', 'h1' => 'Roles & capabilities', 'aria' => 'People sections', 'tabs' => [
+    'people' => ['label' => 'People', 'icon' => 'roles', 'h1' => 'Roles & capabilities', 'aria' => 'People sections', 'tabs' => [
         'roles' => ['label' => 'Roles', 'href' => '/admin/roles', 'flag' => 'capabilities'],
         'simulator' => ['label' => 'Permission simulator', 'href' => '/admin/roles/simulator', 'flag' => 'capabilities'],
     ]],
-    'members' => ['label' => 'Members', 'h1' => 'Members & invitations', 'aria' => 'Member sections', 'tabs' => [
+    'members' => ['label' => 'Members', 'icon' => 'users', 'h1' => 'Members & invitations', 'aria' => 'Member sections', 'tabs' => [
         'users' => ['label' => 'Directory', 'href' => '/admin/users'],
         'invitations' => ['label' => 'Invitations', 'href' => '/admin/invitations', 'flag' => 'invitations'],
     ]],
-    'appearance' => ['label' => 'Appearance', 'h1' => 'Branding & themes', 'aria' => 'Appearance sections', 'tabs' => [
+    'appearance' => ['label' => 'Appearance', 'icon' => 'sun', 'h1' => 'Branding & themes', 'aria' => 'Appearance sections', 'tabs' => [
         'branding' => ['label' => 'Branding', 'href' => '/admin/branding', 'flag' => 'branding'],
         'branding_history' => ['label' => 'History', 'href' => '/admin/branding/history', 'flag' => 'branding'],
         'themes' => ['label' => 'Themes', 'href' => '/admin/themes', 'flag' => 'package_themes'],
     ]],
-    'notifications' => ['label' => 'Notifications', 'h1' => 'Email & announcements', 'aria' => 'Notification sections', 'tabs' => [
+    'notifications' => ['label' => 'Notifications', 'icon' => 'bell', 'h1' => 'Email & announcements', 'aria' => 'Notification sections', 'tabs' => [
         'email' => ['label' => 'Email', 'href' => '/admin/email', 'flag' => 'email'],
         'announcements' => ['label' => 'Announcements', 'href' => '/admin/announcements', 'flag' => 'announcements'],
     ]],
-    'integrations' => ['label' => 'Integrations', 'h1' => 'Tokens, webhooks & sign-in', 'aria' => 'Integration sections', 'tabs' => [
+    'integrations' => ['label' => 'Integrations', 'icon' => 'integrations', 'h1' => 'Tokens, webhooks & sign-in', 'aria' => 'Integration sections', 'tabs' => [
         'api_tokens' => ['label' => 'API tokens', 'href' => '/admin/api-tokens', 'flag' => 'api_tokens'],
         'webhooks' => ['label' => 'Webhooks', 'href' => '/admin/webhooks', 'flag' => 'webhooks'],
         'providers' => ['label' => 'Sign-in providers', 'href' => '/admin/providers', 'flag' => 'provider_registry'],
     ]],
-    'packages' => ['label' => 'Packages', 'h1' => 'Packages & registries', 'aria' => 'Supply chain sections', 'tabs' => [
+    'packages' => ['label' => 'Packages', 'icon' => 'packages', 'h1' => 'Packages & registries', 'aria' => 'Supply chain sections', 'tabs' => [
         'packages' => ['label' => 'Packages', 'href' => '/admin/packages', 'flag' => 'package_registry'],
         'registries' => ['label' => 'Registry trust', 'href' => '/admin/registries', 'flag' => 'package_registry'],
         'extensions' => ['label' => 'Extensions', 'href' => '/admin/extensions', 'flag' => 'server_extensions'],
     ]],
-    'features' => ['label' => 'Features', 'h1' => 'Features & badges', 'aria' => 'Capability sections', 'tabs' => [
+    'features' => ['label' => 'Features', 'icon' => 'features', 'h1' => 'Features & badges', 'aria' => 'Capability sections', 'tabs' => [
         'features' => ['label' => 'Feature flags', 'href' => '/admin/features'],
         'badge_rules' => ['label' => 'Badge rules', 'href' => '/admin/badge-rules', 'flag' => 'badge_rules'],
         'custom_emoji' => ['label' => 'Custom emoji', 'href' => '/admin/custom-emoji', 'flag' => 'custom_emoji'],
         'link_previews' => ['label' => 'Link previews', 'href' => '/admin/link-previews', 'flag' => 'link_previews'],
     ]],
-    'settings' => ['label' => 'Settings', 'h1' => 'General & intelligence', 'aria' => 'Settings sections', 'tabs' => [
+    'settings' => ['label' => 'Settings', 'icon' => 'settings', 'h1' => 'General & intelligence', 'aria' => 'Settings sections', 'tabs' => [
         'settings' => ['label' => 'General & registration', 'href' => '/admin/settings'],
         'thread_intelligence' => ['label' => 'Thread Intelligence', 'href' => '/admin/thread-intelligence', 'flags_any' => ['community_memory', 'automated_context']],
     ]],
@@ -157,6 +158,7 @@ foreach ($tierAreas as $key => $meta) {
     $fallback = array_values($areaTabs);
     $tierEntries[$key] = [
         'label' => $meta['label'],
+        'icon' => $meta['icon'],
         'href' => $enabledTabs === []
             ? (string) ($fallback[0]['href'] ?? '/admin')
             : (string) (reset($enabledTabs)['href']),
