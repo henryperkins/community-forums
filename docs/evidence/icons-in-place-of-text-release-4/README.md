@@ -4,11 +4,11 @@
 [ADR 0072, release 4](../../adr/0072-icons-in-place-of-repeated-words.md#release-4-the-operator-console)
 · **Design:** [Icons in place of repeated words](../../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md)
 · **Plan:** [Release 4](../../superpowers/plans/2026-12-13-icons-in-place-of-text-release-4.md)
-· **Asset candidate:** `abd0612dd20b23e7`
+· **Asset candidate:** `3d461ab6f203515b`
 
 Local evidence only: PHP 8.3.6, Node 22.23.5, MariaDB 10.11.14, Playwright
 1.61.1 and Chrome for Testing 158.0.8127.88 at 1280 × 800 (desktop) and
-390 × 844 (mobile), with cases from 1440 down to 1100 px wide on the desktop
+390 × 844 (mobile), with cases from 1760 down to 1040 px wide on the desktop
 project and at 390 and 320 px on both. WebKit, Firefox, physical devices and
 manual assistive-technology testing are not covered. Production deployment and
 verification are separate outcomes.
@@ -23,19 +23,21 @@ database, fail on the same tests, at the same lines, with the same values
 
 | Check | Result |
 |---|---|
-| `console-marks.spec.ts` (new) | 9 passed. 3 skipped by design: the tier's two cases and the branding preview are measured on the desktop project |
+| `console-marks.spec.ts` (new) | 10 passed. 4 skipped by design: the tier's three cases and the branding preview are measured on the desktop project |
 | `header-marks.spec.ts`, with its two new cases, alone on a fresh database | 20 passed. 4 skipped by design: release 3's three, and Topic tools' Status history, measured on the desktop project |
 | `admin-dashboard`, `content-console`, `mod-console`, `branding-revisions`, `branding-styles`, `admin-appearance-followup`, `a11y` (which also runs `field-error-a11y`), `chrome-consistency`, `header-marks`, `nav-marks`, `fluent-icons`, `fluent-icons-complete`, `topic-tools` and `thread-view-study` | 157 passed, 40 failed, 39 skipped, 30 did not run, because a file's serial cases stop at its first failure. On `main`: 156 passed, 41 failed, 39 skipped, 26 did not run. The 40 fail on `main` too, at the same lines with the same values. `main`'s 41st, an axe contrast finding on a phone's package details in `admin-appearance-followup`, passed on the branch. The four tests `main` lacks are `header-marks`' new cases, which did not run here: in this order the file's first case fails on both, and the file passes alone (row above) |
 | `gate-a` alone, on a fresh database | 45 passed, 10 failed, 3 skipped, on the branch and on `main`; the same 10 fail on both, at the same lines with the same values |
+| After the review's fix: `admin-dashboard`, `content-console`, `mod-console` and `chrome-consistency`, on a fresh database | 25 passed, 9 failed, 16 skipped, on the branch and on `main`; the same 9 fail on both, at the same lines with the same values. In this order `content-console`'s structure case stops at its category count, since `chrome-consistency`'s fixture adds a category first |
 | `mod-console` alone | 4 passed, 2 skipped by design. The queues carry the console bar with its marks for a board moderator and pass axe in every register |
-| `vendor/bin/phpunit`, full suite, on the final candidate | 4,043 tests: 4,041 passed, 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database) and 1 failed, an old assertion on the tier's label in `AppThemePackageTest`. It and one in `AppImladrisFidelityTest` were changed (below), and the two files then passed: 60 tests |
+| `vendor/bin/phpunit`, full suite, on the final candidate | 4,043 tests: 4,042 passed and 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database). The run before the review's fix failed one old assertion on the tier's label in `AppThemePackageTest`; it and one in `AppImladrisFidelityTest` were changed (below) |
 | PHPUnit for each task: the console's marks and the tier's markup, the branding preview | 92 and 103 tests passed (tasks 2 and 3) |
 | `php bin/build-forum-css.php --check`, `php bin/build-icons.php --check`, `php bin/build-icon-catalogue.php --check`, `npm run check:assets`, `git diff --check` | Current |
 
 The accessibility case for the console's pages runs axe on six of them (the
 dashboard, General settings, the members' directory and invitations, Email
 and Announcements) before its shared failure, a 404 on `/admin/extensions`.
-All six pass with the marks, at 1280 and 390 px.
+All six pass at 1280 and 390 px. That run came before the review's fix, when
+1,280 px still drew the tier's marks; the fix only leaves them out there.
 
 ## What the spec measures
 
@@ -54,13 +56,18 @@ medium text afterwards.
   `.label-mark` hidden from assistive technology and drawn at 16 px. Overview,
   the current area, gives its mark the item's ink; every other mark is muted.
   Nothing scrolls sideways.
-- **The tier's room** (desktop): thirteen pairs of width and register. With
-  standard icons and medium text the marks show at 1440 and 1280 px and not at
-  1279 or 1100 px; under Larger icons they show at 20 px at 1440 and 1366 px and
-  not at 1365 or 1300 px; under large text they show at 1440 px and not at 1439
-  or 1366 px, with standard or Larger icons. At every pair the tier's
-  `scrollWidth` is at most its `clientWidth`, and the items keep the height
-  they have without marks.
+- **The tier's room** (desktop): fourteen pairs of width and register. With
+  standard icons and medium text the marks show at 1440 and 1366 px and not at
+  1280, 1100 or 1040 px; under Larger icons they show at 20 px at 1440 and
+  1366 px and not at 1300 px; under large text they show at 1440 px and not at
+  1366 px; under both at 1440 px and not at 1400 px; and with small text at
+  1280 px and not at 1100 px. At every pair the tier's `scrollWidth` is at most
+  its `clientWidth`, and the items keep the height they have without marks.
+- **The browser's own text** (desktop): with the page's root text at 20 px, as
+  a browser whose default is 20 px draws medium text, the marks leave the tier
+  at 1280, 1366 and 1440 px and show at 1600 px; under Larger icons they leave
+  it at 1440 px and show at 1600 px; at 24 px they leave it at 1440 px and show
+  at 1760 px. At every pair the tier fits.
 - **A disabled area** (both projects): with the fixture's flags off, only
   Packages is disabled; it still leads with its mark, the mark takes the
   item's computed colour, the item's opacity is 0.55, and neither menu links to
@@ -82,7 +89,7 @@ medium text afterwards.
   chevron, unturned when closed and turned 90° when open, keeps a 44 px target
   at 390 px, and the open list shows without sideways scroll. In Topic tools
   (desktop), Status history's chevron still ends its row, within 1.5 px.
-- **Pictures**, light and dark: the console bar at 1440, 1280 and 1100 px; the
+- **Pictures**, light and dark: the console bar at 1440, 1366 and 1280 px; the
   phone menu open at 390 px; the branding preview at 1440 px; a guest's Status
   history at 1440 and 390 px, closed and open; and Packages disabled, in the
   tier at 1440 px and in the phone menu.
@@ -96,27 +103,53 @@ Status history.
 | Surface | Picture |
 |---|---|
 | The area tier at 1440 px: every area leads with its mark, Overview's in the current area's ink | [before-after-tier-1440.png](before-after-tier-1440.png) |
-| The area tier at 1280 px, the narrowest window that draws the marks with standard icons and medium text | [before-after-tier-1280.png](before-after-tier-1280.png) |
+| The area tier at 1366 px, a common laptop width. With standard icons and medium text the marks show from 1,294 px, so at 1,280 px the tier keeps its labels alone, as today | [before-after-tier-1366.png](before-after-tier-1366.png) |
 | The phone's Admin areas menu, open at 390 px. The panel scrolls at 60% of the screen's height, so Settings sits below its fold on both | [before-after-areas-menu-390.png](before-after-areas-menu-390.png) |
 | The branding preview at 1440 px: the sample board's number symbol and the Decision pill's gavel | [before-after-branding-preview-1440.png](before-after-branding-preview-1440.png) |
 | A guest's Status history at 1440 px, closed and open: no triangle before the words, and the chevron turns down when open | [before-after-status-history-closed-1440.png](before-after-status-history-closed-1440.png), [before-after-status-history-open-1440.png](before-after-status-history-open-1440.png) |
 
 ## Found in the browser
 
-- The plan set the tier's thresholds from medium text alone (1,280 px, and
-  1,366 px under Larger icons). Measured under large text, the marked tier
-  needed 1,345 px (1,389 px under Larger icons) and scrolled from 1,280 to
-  1,365 px. The marks now also leave the tier below 1,440 px under large text.
-  Measured tier widths with marks, small, medium and large text: 1,155, 1,250
-  and 1,345 px with standard icons; 1,199, 1,294 and 1,389 px under Larger
-  icons. A window needs 10 px more, and 17 px more again with a classic
-  scrollbar. Below the thresholds the labels alone scroll only where they do on
-  `main`: at 1,024 px and below with medium text, 1,100 px with large text and
-  900 px with small text.
+- The plan set the tier's thresholds on the window from medium text alone
+  (1,280 px, and 1,366 px under Larger icons). Measured under large text, the
+  marked tier needed 1,345 px (1,389 px under Larger icons) and scrolled from
+  1,280 to 1,365 px, so the build added a third, 1,440 px under large text. The
+  final review then found that thresholds on the window in px miss the
+  browser's own text size: under a 20 px browser default the marked tier
+  scrolled from 1,280 to 1,449 px. The spec's case for the browser's own text
+  failed first (at 1,280 px, eleven marks drawn where none should be).
+- So the tier now measures itself. It is a size container and leaves the marks
+  out when its content box is narrower than 436 px of item padding, gaps and
+  16 px marks (480 px with Larger icons' 20 px marks) plus 49.75 rem of labels
+  and the gaps beside the marks. Measured, the eleven labels take 44.83 rem in
+  Inter (the container's interface font), 46.96 rem in DejaVu Sans and
+  41.98 rem in Liberation Sans; the rule allows 47 rem. A window adds the
+  tier's 52 px of side padding and the 10 px scrollbar gutter, so at the
+  browser's 16 px default the marks show from 1,294 px, from 1,338 px under
+  Larger icons, from 1,394 px under large text and from 1,438 px under both.
+  Where they do not show, the tier is `main`'s, and its labels alone scroll
+  only where they do on `main`: at 1,024 px and below with medium text,
+  1,100 px with large text and 900 px with small text.
 - On a phone a guest's Status history already drew the chevron alone: the
-  summary is a flex box there, so its list marker never draws. The fix changes
-  what a wide screen shows.
+  summary is a flex box there, so its list marker never draws. The new rules
+  apply there too: the summary spans its row with a small gap before the
+  chevron, and the chevron turns down when open.
 
+## Review
+
+A fresh review of the whole branch found one important issue and four minor
+ones.
+
+- Important, fixed: the tier's thresholds were window widths in px, which
+  ignore the browser's own text size (Found in the browser). The tier now
+  measures itself, and the spec's case for the browser's own text pins it.
+- Minor, settled by the same fix: a desktop whose interface font is DejaVu
+  Sans scrolled the marked tier from 1,280 to 1,293 px, and the records counted
+  the scrollbar gutter twice.
+- Minor, left for later: the phone's Status history summary changed with the
+  wide screen's (Found in the browser), and the tier's hiding rules sit in the
+  lowest style layer, where a later layer's rule could override them. The room
+  table also lacked 1,040 px, which it now has.
 
 ## Changed assertions
 
@@ -154,7 +187,9 @@ Status history.
     normal tracking where the spec expects 12.8 px and 0.512 px.
   - `content-console.spec.ts`: the same button metrics (desktop), five category
     cards where the spec expects two (mobile), and `has-js` on a page the
-    spec loads without JavaScript (desktop).
+    spec loads without JavaScript (desktop). In the run after the review's fix,
+    which takes `chrome-consistency` first, the structure case stops earlier on
+    both projects, at three category cards.
   - `branding-styles.spec.ts`: the Ledger and Vellum presets draw navigation
     in system-ui, not EB Garamond, and an override over a package draws
     `ui-serif, Georgia, serif`.
@@ -176,9 +211,10 @@ Status history.
     whose case times out; the composer journeys; slash status rows; the
     branding preview's bar colour; and a webhook URL the destination guard
     refuses).
-- The tier's thresholds were measured with Inter, the container's interface
-  font. A desktop whose interface font runs wider could still make the marked
-  tier scroll just above 1,280 px.
+- The tier's rule allows for labels as wide as DejaVu Sans draws them. A theme
+  package's wider label font, or a browser minimum font size larger than the
+  labels' text, could still make the marked tier scroll just above the width
+  where its marks appear, as `main`'s tier scrolls below 1,040 px.
 - The plan's first ruling named the settings rail's Moderation as the shield's
   member-side use. The settings rail's shield is Security; the account menu
   draws it for Administration and Moderation, and the records say so.

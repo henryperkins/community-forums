@@ -383,7 +383,7 @@ test('evidence: the console\'s areas and the branding preview in both registers'
       await page.screenshot({ path: shot(`390-areas-menu-open-${scheme}`) });
       continue;
     }
-    for (const px of [1440, 1280, 1100]) {
+    for (const px of [1440, 1366, 1280]) {
       await page.setViewportSize({ width: px, height: 900 });
       await page.goto('/admin');
       await page.mouse.move(0, 0);
