@@ -151,6 +151,31 @@ final class AppNavMarksTest extends TestCase
         self::assertFalse(self::hasClass($trail, 'label-mark'));
     }
 
+    public function test_the_new_menu_marks_each_item(): void
+    {
+        $this->makeBoard($this->makeCategory('New rooms'), ['slug' => 'new-room']);
+        $this->actingAs($this->makeUser(['username' => 'navmarks_creator']));
+
+        $dom = $this->dom($this->get('/')->body());
+        $panels = $dom->query('//*[contains(concat(" ", normalize-space(@class), " "), " create-menu-panel ")]');
+        self::assertGreaterThan(0, $panels->length);
+        foreach ($panels as $panel) {
+            $links = $dom->query('./a', $panel);
+            self::assertSame(2, $links->length);
+            foreach ([['new-topic', 'New topic'], ['new-message', 'New message']] as $index => [$icon, $label]) {
+                $link = $links->item($index);
+                self::assertInstanceOf(DOMElement::class, $link);
+                $mark = $link->firstElementChild;
+                self::assertInstanceOf(DOMElement::class, $mark, $label);
+                self::assertSame('svg', $mark->nodeName, $label);
+                self::assertTrue(self::hasClass($mark, 'icon-' . $icon), $label);
+                self::assertTrue(self::hasClass($mark, 'label-mark'), $label);
+                self::assertSame('true', $mark->getAttribute('aria-hidden'), $label);
+                self::assertSame($label, trim($link->textContent));
+            }
+        }
+    }
+
     private function dom(string $html): DOMXPath
     {
         $document = new DOMDocument();

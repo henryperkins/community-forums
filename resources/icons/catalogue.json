@@ -22,7 +22,8 @@
     {
       "title": "Topics and posts",
       "icons": {
-        "new-topic": "Starts a topic: the New topic buttons, the board's floating button, the single create trigger when Messages is off, and the new-topic notification.",
+        "new-topic": "Starts a topic: the New topic buttons, New topic in the New menu, the board's floating button, the single create trigger when Messages is off, and the new-topic notification.",
+        "new-message": "Starts a conversation: New message in the New menu.",
         "quote": "Quotes a post in your reply, and folds the quote a reply opens with on a very small screen. Also Quote in the composer's formatting row.",
         "post-link": "Opens or copies a post's link.",
         "copy": "Copies a profile link, a message's text or your correction after an edit conflict.",

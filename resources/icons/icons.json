@@ -50,6 +50,7 @@
     "boards": {"fluent": "number_symbol", "sizes": [16, 20], "styles": ["regular", "filled"]},
     "discussions": {"fluent": "comment_multiple", "sizes": [16, 20]},
     "new-topic": {"fluent": "comment_add", "sizes": [16, 20]},
+    "new-message": {"fluent": "chat_add", "sizes": [16, 20]},
     "post-link": {"fluent": "comment_link", "sizes": [16, 20]},
     "appeal": {"fluent": "gavel", "sizes": [16, 20], "styles": ["regular", "filled"]},
     "commend-star": {"fluent": "star", "sizes": [20], "styles": ["filled", "regular"]},
