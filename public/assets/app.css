@@ -18246,11 +18246,17 @@ html[data-dm-switch="1"] .dm-shell[data-dm-conversation] [data-dm-messages] {
     /* The row ends with one closing line, as every topic list does on a phone:
        the board takes the line above (an empty full-width item ordered after it
        breaks the line), then the author on the left, truncated if long, and the
-       count and the time on the right. Visual order stays the reading order. */
+       count and the time on the right. Visual order stays the reading order.
+       A row's notes (commends, an assignment, a snooze) follow on a line of
+       their own, broken the same way and only when there is one, so a note
+       never takes the author's room: beside the time a short note left the
+       name a few pixels. */
     .thread-row-inbox .thread-meta > * { order: 2; }
     .thread-row-inbox .thread-meta > .thread-meta-board { order: 0; }
     .thread-row-inbox .thread-meta::after { content: ""; order: 1; flex-basis: 100%; }
     .thread-row-inbox .thread-meta-author { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .thread-row-inbox .thread-meta:has(> .thread-meta-commends, > .thread-meta-aside)::before { content: ""; order: 3; flex-basis: 100%; }
+    .thread-row-inbox .thread-meta > :is(.thread-meta-commends, .thread-meta-aside) { order: 4; }
 }
 /* On the narrowest phones two 44px targets beside the meta line would leave
    the board and the author a few letters, so the star and the row menu take
@@ -19288,6 +19294,10 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
     position: absolute; inset-inline-start: -14px; inset-block-start: calc(.5lh - 4px);
     margin: 0; font-size: var(--text-thread);
 }
+/* The pin and the lock ride after the title's last word (ADR 0072). Pretty
+   wrapping carries a word down with them, as on the board and Inbox title
+   lines, so they never take a line of their own. */
+.discussion-headline { text-wrap: pretty; }
 /* One meaning between 768px and 860px, where both blocks below apply: its own
    line under the count from 768px, and a 44px target through 860px. */
 .discussion-unread-jump { display: inline-flex; align-items: center; gap: var(--space-1); }

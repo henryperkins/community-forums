@@ -81,9 +81,11 @@ if ($presentation === 'discussion'):
             <?= $this->partial('partials/topic_status_chip', ['status' => $status]) ?>
         </div>
         <div class="discussion-meta">
-            <?php /* Where the topic lives. On a phone this group is a line of its own and the author closes the row. */ ?>
+            <?php /* Where the topic lives. On a phone this group is a line of its own and the author closes the row.
+                     The board wears its # as it does in every other line of text: with "by" out of sight, the sign is
+                     what tells a board from the author beside it on a wide screen. */ ?>
             <?php if ($show_board || $tags !== []): ?><span class="discussion-where">
-            <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?php if (($t['board_visibility'] ?? 'public') === 'private'): ?><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only">Private board </span><?php endif; ?><?= $e($boardName) ?></a><?php endif; ?>
+            <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?php if (($t['board_visibility'] ?? 'public') === 'private'): ?><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only">Private board </span><?php endif; ?><span class="hash">#</span><?= $e($boardName) ?></a><?php endif; ?>
             <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
                 <?php
                 $subjectKind = \App\Support\TagTaxonomy::normalizeKind($subject['kind'] ?? null);
@@ -214,8 +216,8 @@ if ($inboxPresentation) {
                 <span class="thread-meta-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
                 <span class="thread-meta-activity"><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?><?= $this->partial('partials/row_time', ['at' => $activityAt]) ?></span>
                 <?php if (($order ?? 'active') === 'commended' && (int) ($t['commend_count'] ?? 0) > 0): ?><span class="thread-meta-commends" title="Commends"><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?><?= $e(number_format((int) $t['commend_count'])) ?></span><?php endif; ?>
-                <?php if (!empty($t['assigned_username'])): ?><span>assigned to @<?= $e($t['assigned_username']) ?></span><?php endif; ?>
-                <?php if ($snoozed): ?><span><?= $e($snoozeLabel) ?></span><?php endif; ?>
+                <?php if (!empty($t['assigned_username'])): ?><span class="thread-meta-aside">assigned to @<?= $e($t['assigned_username']) ?></span><?php endif; ?>
+                <?php if ($snoozed): ?><span class="thread-meta-aside"><?= $e($snoozeLabel) ?></span><?php endif; ?>
             <?php else: ?>
                 <?php if (($show_board ?? false) && !empty($t['board_slug'])): ?><a class="thread-board" href="/c/<?= $e($t['board_slug']) ?>"><span class="hash">#</span><?= $e($boardName) ?></a> · <?php endif; ?>
                 by <?= $e($a['label']) ?>

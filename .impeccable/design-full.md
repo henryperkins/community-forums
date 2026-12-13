@@ -650,7 +650,8 @@ mark and its number (the replies mark and `2`) and a time is a short stamp
 (`now`, `15m`, `3h`, `2d`, `1w`, `4mo`, `1y`); the noun and the long time stay
 in the markup for a screen reader, and the full date is the tooltip. Pinned
 and Locked are bare marks after the title's last word, named with
-`role="img"` and `aria-label`. A state pill keeps its word and puts its mark
+`role="img"` and `aria-label`. The author is shown without "by", which stays
+for a screen reader, so a board name beside it keeps its `#`. A state pill keeps its word and puts its mark
 first; so does the Inbox reason pill. A row mark that stands for a word is
 16px and a pill's mark `1em`, whatever the icon size. The words on
 navigation, menus, buttons and settings stay.

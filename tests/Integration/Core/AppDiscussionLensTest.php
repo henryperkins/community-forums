@@ -203,6 +203,8 @@ final class AppDiscussionLensTest extends TestCase
         self::assertSame('by Row Marker', $dom->evaluate("string($meta/span[@class='discussion-author'])"));
         self::assertSame('by ', $dom->evaluate("string($meta/span[@class='discussion-author']/span[@class='sr-only'])"));
         self::assertSame(1, $dom->query("$meta/span[@class='discussion-where']/a[@class='discussion-board']")->length);
+        // With "by" out of sight, the board keeps the sign it wears in every other line of text.
+        self::assertSame('#', $dom->evaluate("string($meta/span[@class='discussion-where']/a[@class='discussion-board']/span[@class='hash'])"));
     }
 
     public function test_newest_sort_dates_rows_by_when_they_opened(): void

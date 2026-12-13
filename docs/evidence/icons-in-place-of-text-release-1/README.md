@@ -4,7 +4,7 @@
 [ADR 0072](../../adr/0072-icons-in-place-of-repeated-words.md) · **Design:**
 [Icons in place of repeated words](../../superpowers/specs/2026-12-12-icons-in-place-of-text-design.md)
 · **Plan:** [Release 1](../../superpowers/plans/2026-12-12-icons-in-place-of-text-release-1.md)
-· **Asset candidate:** `d0fead04319ffa16`
+· **Asset candidate:** `363ccbeca8ed31d8`
 
 Local evidence only: PHP 8.3.6, Node 22.23.5, MariaDB 10.11.14, Playwright
 1.61.1 and Chrome for Testing 158.0.8127.88 at 1280 × 800 (desktop) and
@@ -21,13 +21,15 @@ against the same database, and is listed under Limits.
 
 | Check | Result |
 |---|---|
-| `row-marks.spec.ts` (new) | 13 passed. 7 skipped by design: the phone layout runs in the mobile project only, the mark sizes in the desktop project only |
+| `row-marks.spec.ts` (new) | 18 passed. 8 skipped by design: the phone layout runs in the mobile project only, the mark sizes in the desktop project only |
+| After review: `topic-row-consolidation`, `forum-inbox-remediation`, `inbox-reading-hardening`, `release-4-discovery`, `subject-discovery-release-a`, `fluent-icons`, `tag-discovery`, `tag-first` | 126 passed, 20 failed, 5 skipped, 47 did not run. All 20 fail on `main` (listed under Limits). Run again without them on a fresh database: 169 passed, 5 skipped, none failed |
+| After review: `inbox-controls-polish`, `inbox-accessibility-hardening` (private database) | 21 passed, 13 failed: the same 13 as before review, which fail on `main` |
 | `release-4-discovery`, `subject-discovery-release-a`, `topic-row-consolidation`, `forum-inbox-remediation`, `inbox-reading-hardening`, `fluent-icons`, `forum-refinement`, `conversation-mentions`, `board-index-hardening`, `board-index-remediation` | 166 passed, 26 failed, 11 skipped. 47 did not run, because a file's serial cases stop at its first failure. 25 of the 26 fail on `main`; the other is order-dependent (see Limits). Run again without the cases that fail on `main`: 146 passed, 10 skipped, none failed |
 | `inbox-controls-polish`, `inbox-accessibility-hardening` (private database, as they require) | 21 passed, 13 failed. The same 13 fail on `main` |
 | `mobile-board-topic`, `forum-header`, `tag-discovery`, `tag-first`, `tag-taxonomy`, `topic-row-consolidation`, `imladris-forum-surfaces` | 99 passed, 29 failed, 4 skipped. The same 29 fail on `main`, by name and assertion |
-| PHPUnit: the row partials, the Inbox, Discussions, board and runtime-asset tests | 96 tests passed |
+| PHPUnit: the row partials, the Inbox, Discussions, board and runtime-asset tests | 96 tests passed; after review, with the tag, fidelity and runtime tests, 104 passed |
 | `php bin/build-forum-css.php --check`, `php bin/build-icons.php --check`, `php bin/build-icon-catalogue.php --check`, `npm run check:assets` | Current |
-| `vendor/bin/phpunit`, full suite | 4,021 tests: 4,018 passed, 2 failed, 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database). Both failures pinned the old contract (below); after the update they pass (2 tests, 31 assertions). Only those two test files changed after the full run |
+| `vendor/bin/phpunit`, full suite, on the final candidate | 4,021 tests passed, 1 skipped by design (the Thread Intelligence migration rehearsal runs only on its own clean database). An earlier full run failed two tests that pinned the old contract (below) |
 
 ## What the spec measures
 
@@ -41,12 +43,22 @@ Inbox as one member, in comfortable density, the OS theme and standard icons.
 - **A board byline beside a status pill.** At 390 px the author and the
   assignment note share a line, and the byline stops before the count, on a
   row with a status pill, an assignment and a snooze.
+- **An Inbox note beside the author.** In the Snoozed and Assigned views, at
+  360, 375, 390, 412, 414, 428 and 430 px, as listed, in the Commended order,
+  with the longest note ("Until you turn it back on") and with a count of
+  12345: the count and the time share the author's line, right of it, and the
+  author is as wide as it is with the row's notes taken away.
+- **The board's sign.** On Discussions, in both projects, each row's board
+  link draws its `#` on the name's line, its visible text begins with `#`, and
+  the author's does not.
 - **The count's baseline.** The count's digits sit on the time's baseline
   (glyph bottoms within 1 px, same type size) on a tag page, beside a
   Discussions Unread link, on a board and in the Inbox.
 - **Pinned and Locked.** On a tag page, a board and the Inbox, in both
   projects, each pinned row's marks sit on its title's last line (middles
-  within 4 px) and after its last word.
+  within 4 px) and after its last word. On Discussions the pinned and locked
+  row is also copied with titles of 3 to 15 words and measured at every 3 px
+  from 320 to 767 (mobile) and every 8 px from 768 to 1440 (desktop).
 - **A long name and a large count.** The first row gets a 62-character author
   and a count of 12345. At 320 px the name truncates, the count and the time
   stay on screen, the row is no wider than its list and nothing scrolls
@@ -73,14 +85,19 @@ branch were measured on the same freshly prepared database.
 
 | List | Rows | `main` px | Branch px | Change | `main` words | Branch words | Change |
 |---|---|---|---|---|---|---|---|
-| 390 Discussions, page 1 (the seed's topics) | 10 | 156.5 | 156.5 | 0% | 173 | 143 | −17.3% |
-| 390 Discussions, the design's dataset (page 2) | 10 | 162.1 | 162.1 | 0% | 163 | 128 | −21.5% |
+| 390 Discussions, page 1 (the seed's topics) | 10 | 156.5 | 156.5 | 0% | 173 | 153 | −11.6% |
+| 390 Discussions, the design's dataset (page 2) | 10 | 162.1 | 162.1 | 0% | 163 | 138 | −15.3% |
 | 390 board (`/c/audit-trails`) | 5 | 126.9 | 124.7 | −1.7% | 86 | 70 | −18.6% |
-| 390 Inbox | 10 | 174.3 | 131.2 | −24.7% | 331 | 288 | −13.0% |
-| 1440 Discussions, page 1 | 10 | 71.4 | 71.4 | 0% | 163 | 143 | −12.3% |
-| 1440 Discussions, the design's dataset | 10 | 71.0 | 71.0 | 0% | 153 | 128 | −16.3% |
+| 390 Inbox | 10 | 174.3 | 131.4 | −24.6% | 331 | 288 | −13.0% |
+| 1440 Discussions, page 1 | 10 | 71.4 | 71.4 | 0% | 163 | 153 | −6.1% |
+| 1440 Discussions, the design's dataset | 10 | 71.0 | 71.0 | 0% | 153 | 138 | −9.8% |
 | 1440 board | 5 | 68.5 | 68.6 | +0.1% | 86 | 70 | −18.6% |
 | 1440 Inbox | 10 | 151.6 | 136.3 | −10.1% | 331 | 288 | −13.0% |
+
+Measured again after review on a freshly prepared database. The board's `#`
+on Discussions rows is a text node of its own and counts as a word here, as
+the Inbox's `#` already did on both sides; without it Discussions shows 12 to
+22 percent fewer words, as it did before review.
 
 Words fall on every list. Height falls in the Inbox, where the star and the
 menu no longer take a line of their own and the author, count and time share
@@ -121,6 +138,32 @@ data.
    because a 320 px tags line beside "Needs answer" broke a tag name mid-word;
    and the Inbox count and time are kept together, since they broke apart at
    390 px.
+
+## Found in review
+
+A fresh reviewer read the whole change before the pull request. Each finding
+fixed here was first reproduced by a test that failed, then fixed.
+
+1. **An Inbox note squeezed the author.** On a phone the author gave way to
+   anything after the time: in the Snoozed view at 360 px the snooze date left
+   the name 43 px of its 174. An author floor was tried first and dropped: at
+   375 and 390 px the closing line is 159 and 174 px, so a readable floor
+   pushed the count and the time off the author's line. A row's notes
+   (commends, an assignment, a snooze) now take a line of their own under the
+   closing line, only when there is one.
+2. **The board read as the author.** Without a visible "by", a wide
+   Discussions or tag row read "the-archive Erestor", two muted names side by
+   side. The board link now draws the board's `#`, as Inbox rows, breadcrumbs
+   and board headers already do.
+3. **Marks alone under a Discussions title.** Swept across title lengths and
+   widths, about one title in twelve left the pin and the lock on a line of
+   their own. The Discussions headline now uses `text-wrap: pretty`, as the
+   board and Inbox title lines already did. It acts only on a short last line:
+   where a status pill follows the marks under a title that fills its last
+   line, the marks lead the pill onto the next line (the 390 px Discussions
+   shots show one), as the Pinned pill did on `main`.
+4. **Discussions and board rows are not shorter on a phone.** Recorded in
+   ADR 0072 and under "Rows: height and words"; the code stands.
 
 ## Tests that pinned the old words
 
@@ -207,6 +250,9 @@ case passes.
   after other specs in the same run (on `main` it failed one step earlier, at
   End preview). Alone on a freshly prepared database it passes on both
   projects, on `main` and on this branch.
+- **Firefox.** `text-wrap: pretty` is in Chromium and Safari 26, not
+  Firefox, so there a pin and a lock can still stand on a line of their own
+  under a long title.
 - **Not changed.** A board row's "assigned to @name" and snooze date stay in
   words; the design's change table does not cover them. A board row with a
   status and no tags keeps a line for the pill. At 320 px the Inbox reason

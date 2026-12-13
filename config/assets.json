@@ -1,8 +1,8 @@
 {
-  "version": "d0fead04319ffa16",
+  "version": "363ccbeca8ed31d8",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-CguizzOi.css",
-    "app.css": "/assets/dist/app-style-NselfOcP.css",
+    "app.css": "/assets/dist/app-style-BtaelnvT.css",
     "forum-theme.css": "/assets/dist/forum-theme-style-BLbobJDm.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-7cf3b88e70de9799.js",
@@ -14,7 +14,7 @@
   },
   "files": {
     "/assets/app.css": {
-      "sha256": "332d4dc999e6443a7c8531d743c18b9637f045c4d3ac8500ad85e55f8a73ffc8",
+      "sha256": "90942dadd7acdbef44ebcd0d41ec7ec732d64a68b667ce19062fb7814ff1ccc4",
       "immutable": false
     },
     "/assets/app.js": {
@@ -41,6 +41,10 @@
       "sha256": "d48e10dfb718585eb4ed4c16bf32c7ebf540169dee513103ff5b5d36efee6701",
       "immutable": true
     },
+    "/assets/dist/app-style-BtaelnvT.css": {
+      "sha256": "786ff71af2b049d5c34f23655344c5b8602ee2616faf79cf2c68acb054d44cdf",
+      "immutable": true
+    },
     "/assets/dist/app-style-C0zHOzpI.css": {
       "sha256": "087253b1a8ef4a8222dd4a8e9fda6ad9ef62ab808696bd0a1c5e382e84c4e78c",
       "immutable": true
@@ -51,10 +55,6 @@
     },
     "/assets/dist/app-style-LbVxySD2.css": {
       "sha256": "86dd61900aece80a545977a703c0c30b3eb53cfb48668038c8e9300deb9e5214",
-      "immutable": true
-    },
-    "/assets/dist/app-style-NselfOcP.css": {
-      "sha256": "a666ae879af514a02afe1eb1cd94fa36ad5c36ba6c2695f5a0d3005c1d069208",
       "immutable": true
     },
     "/assets/dist/composer-9fc0ec190bfe0350.js": {
@@ -132,10 +132,10 @@
   },
   "releases": [
     {
-      "version": "d0fead04319ffa16",
+      "version": "363ccbeca8ed31d8",
       "files": [
         "/assets/dist/app-7cf3b88e70de9799.js",
-        "/assets/dist/app-style-NselfOcP.css",
+        "/assets/dist/app-style-BtaelnvT.css",
         "/assets/dist/composer-9fc0ec190bfe0350.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-CguizzOi.css",

@@ -166,6 +166,81 @@ test('a board byline takes the width the count and time leave, whatever the stat
   }
 });
 
+test('an Inbox note never squeezes the author off the closing line', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The closing line is the phone layout.');
+  await ready(page);
+  // The Snoozed view gives every row a snooze date and the Assigned view an
+  // assignment; the passes add the commend count, the longest note (a snooze
+  // with no end date) and a five-digit count, across the common phone widths.
+  const passes = [
+    { label: 'as listed', order: 'active', note: null, count: null },
+    { label: 'by commends', order: 'commended', note: null, count: null },
+    { label: 'snoozed with no end date', order: 'active', note: 'Until you turn it back on', count: null },
+    { label: 'a five-digit count', order: 'active', note: null, count: '12345' },
+  ];
+  for (const scope of ['snoozed', 'assigned']) {
+    for (const pass of passes) {
+      await page.setViewportSize({ width: 390, height: 900 });
+      await page.goto(`/inbox?scope=${scope}&order=${pass.order}`);
+      const rows = page.locator('[data-inbox-row]').filter({ has: page.locator('.thread-meta-aside') });
+      const n = await rows.count();
+      expect(n, `the ${scope} view lists rows with a note`).toBeGreaterThan(0);
+      await page.evaluate(({ note, count }) => {
+        document.querySelectorAll('[data-inbox-row] .thread-meta').forEach((meta) => {
+          if (note) meta.querySelectorAll('.thread-meta-aside').forEach((a) => { a.textContent = note; });
+          if (count) meta.querySelector('.row-count-n')!.textContent = count;
+        });
+      }, pass);
+      for (const width of [360, 375, 390, 412, 414, 428, 430]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (let i = 0; i < n; i++) {
+          const row = rows.nth(i);
+          const where = `${scope}, ${pass.label}, ${width}px, row ${i}`;
+          const a = await box(row.locator('.thread-meta-author'));
+          const activity = await box(row.locator('.thread-meta-activity'));
+          expect(Math.abs(middle(activity) - middle(a)), `${where}: the count and the time share the author's line`).toBeLessThanOrEqual(6);
+          expect(activity.x, `${where}: the count and the time are right of the author`).toBeGreaterThanOrEqual(a.x + a.width - 0.5);
+          // A note takes none of the author's room: the name is as wide as it
+          // is with the row's notes (commends, assignment, snooze) taken away.
+          const without = await row.evaluate((el) => {
+            const notes = Array.from(el.querySelectorAll<HTMLElement>('.thread-meta-commends, .thread-meta-aside'));
+            notes.forEach((note) => { note.style.display = 'none'; });
+            const width = el.querySelector('.thread-meta-author')!.getBoundingClientRect().width;
+            notes.forEach((note) => { note.style.display = ''; });
+            return width;
+          });
+          expect(a.width, `${where}: a note narrows the author (${Math.round(a.width)}px, ${Math.round(without)}px without its notes)`)
+            .toBeGreaterThanOrEqual(without - 0.5);
+        }
+        await noSidewaysScroll(page, `${scope}, ${pass.label}, ${width}px`);
+      }
+    }
+  }
+});
+
+test('a Discussions board name wears its # so it is not read as the author', async ({ page }) => {
+  await ready(page);
+  await page.goto('/discussions');
+  // On a wide screen the board and the author share one muted line; without a
+  // visible "by" only the board's sign tells them apart.
+  const rows = page.locator('.discussion-row').filter({ has: page.locator('.discussion-board') });
+  expect(await rows.count(), 'the dataset lists rows with their board').toBeGreaterThan(0);
+  // The words in sight, without the ones kept for a screen reader.
+  const inSight = (locator: Locator) => locator.evaluate((el) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('.sr-only').forEach((node) => node.remove());
+    return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+  });
+  for (let i = 0; i < Math.min(await rows.count(), 6); i++) {
+    const row = rows.nth(i);
+    const board = row.locator('.discussion-board');
+    await expect(board.locator('.hash'), `row ${i}: the board's sign is drawn`).toBeVisible();
+    expect(Math.abs(middle(await box(board.locator('.hash'))) - middle(await box(board))), `row ${i}: the sign sits on the name's line`).toBeLessThanOrEqual(2);
+    expect(await inSight(board), `row ${i}: the board reads as a board`).toMatch(/^#\S/);
+    expect(await inSight(row.locator('.discussion-author')), `row ${i}: the author reads as a name`).not.toMatch(/^#/);
+  }
+});
+
 test('the count sits on the baseline of the time beside it, with or without an Unread link', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'The closing line is the phone layout.');
   await ready(page);
@@ -217,6 +292,39 @@ test('Pinned and Locked follow the last word of the title, never a line of their
       expect(marks.x, `${surface.name} row ${i}: the marks follow the last word`).toBeGreaterThanOrEqual(lastLine.x + lastLine.width - 0.5);
     }
   }
+});
+
+test('on Discussions the marks keep to the last word whatever the title length and width', async ({ page }, info) => {
+  await ready(page);
+  await page.goto('/tags/conduct');
+  // The pinned and locked row, copied once per title length: three to fifteen
+  // words, so every width meets a title whose last line is about to break.
+  const words = 'Retention windows for anonymised IPs and the audit record of council votes kept by stewards'.split(' ');
+  const copies = await page.evaluate((list) => {
+    const row = Array.from(document.querySelectorAll('.discussion-row')).find((r) => r.querySelector('.thread-mark.is-pinned'))!;
+    for (let n = 3; n <= list.length; n++) {
+      const copy = row.cloneNode(true) as HTMLElement;
+      copy.classList.add('marks-sweep');
+      copy.querySelector('.discussion-title')!.textContent = list.slice(0, n).join(' ');
+      row.parentElement!.appendChild(copy);
+    }
+    return document.querySelectorAll('.marks-sweep').length;
+  }, words);
+  expect(copies).toBe(words.length - 2);
+  const [from, to, step] = info.project.name === 'mobile' ? [320, 767, 3] : [768, 1440, 8];
+  const alone: string[] = [];
+  for (let width = from; width <= to; width += step) {
+    await page.setViewportSize({ width, height: 900 });
+    const misses = await page.evaluate(() => Array.from(document.querySelectorAll('.marks-sweep')).flatMap((row) => {
+      const lines = Array.from(row.querySelector('.discussion-title')!.getClientRects());
+      const last = lines[lines.length - 1];
+      const marks = row.querySelector('.thread-marks')!.getBoundingClientRect();
+      const sameLine = Math.abs((marks.top + marks.height / 2) - (last.top + last.height / 2)) <= 4;
+      return sameLine && marks.left >= last.right - 0.5 ? [] : [row.querySelector('.discussion-title')!.textContent!.split(' ').length];
+    }));
+    for (const n of misses) alone.push(`${n} words at ${width}px`);
+  }
+  expect(alone, 'titles whose pin and lock fell onto a line of their own').toEqual([]);
 });
 
 test('a long name and a five-digit count fit a 320 px phone, a 768 px tablet and the wide columns', async ({ page }, info) => {

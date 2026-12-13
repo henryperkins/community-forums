@@ -28,6 +28,10 @@
     position: absolute; inset-inline-start: -14px; inset-block-start: calc(.5lh - 4px);
     margin: 0; font-size: var(--text-thread);
 }
+/* The pin and the lock ride after the title's last word (ADR 0072). Pretty
+   wrapping carries a word down with them, as on the board and Inbox title
+   lines, so they never take a line of their own. */
+.discussion-headline { text-wrap: pretty; }
 /* One meaning between 768px and 860px, where both blocks below apply: its own
    line under the count from 768px, and a 44px target through 860px. */
 .discussion-unread-jump { display: inline-flex; align-items: center; gap: var(--space-1); }
