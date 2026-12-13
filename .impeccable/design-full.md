@@ -657,7 +657,13 @@ and Locked are bare marks after the title's last word, named with
 for a screen reader, so a board name beside it keeps its `#`. A state pill keeps its word and puts its mark
 first; so does the Inbox reason pill. A row mark that stands for a word is
 16px and a pill's mark `1em`, whatever the icon size. The words on
-navigation, menus, buttons and settings stay.
+navigation, menus, buttons and settings stay. Rail items, menu items and
+profile tabs keep their words and lead with their mark (`.label-mark`): muted
+beside the label, in the item's own ink when it is current, selected, receding
+or locked, and at the member's icon size. A board leads with its number
+symbol; a private or hidden board is told by its lock or eye-off, named
+Private or Hidden with `role="img"`, `aria-label` and `title`, in place of a
+word pill. A rail row grows to fit a long name.
 
 ### Monograms
 

@@ -206,7 +206,7 @@ final class AppDiscussionIntersectionTest extends TestCase
         $compose = '/compose?tags=alpha,beta&return=' . rawurlencode($origin);
         self::assertStringEndsWith($origin, $dom->evaluate('string(//link[@rel="canonical"]/@href)'));
         self::assertSame($compose, $dom->evaluate('string(//a[contains(@class,"discussion-create")]/@href)'));
-        self::assertSame($compose, $dom->evaluate('string(//*[@data-create-menu]//a[.="New topic"]/@href)'));
+        self::assertSame($compose, $dom->evaluate('string(//*[@data-create-menu]//a[normalize-space(.)="New topic"]/@href)'));
         self::assertStringEndsWith('?return=' . rawurlencode($origin), $dom->evaluate('string(//a[@class="discussion-title"]/@href)'));
         self::assertSame('/discussions?tags=alpha,beta&sort=newest&page=1', $dom->evaluate('string(//a[@rel="prev"]/@href)'));
         self::assertSame('/discussions?tags=alpha,beta&sort=solved', $dom->evaluate('string(//a[.="Solved"]/@href)'));

@@ -19,8 +19,9 @@
                 // but it recedes, so the scopes holding topics stand out.
                 $itemClass = $item === $scope ? ' class="is-active" aria-current="page"' : ($itemCount === 0 ? ' class="is-empty"' : '');
                 ?>
+                <?php // A view leads with its mark beside its label (ADR 0072); sort choices stay words. ?>
                 <a href="<?= $e(\App\Support\InboxView::query($item, $order)) ?>"<?= $itemClass ?>>
-                    <span><?= $e(\App\Support\InboxView::LABELS[$item]) ?></span>
+                    <span class="inbox-choice-label"><?= $this->partial('partials/icon', ['name' => \App\Support\InboxView::ICONS[$item], 'class' => 'label-mark']) ?><span><?= $e(\App\Support\InboxView::LABELS[$item]) ?></span></span>
                     <span class="inbox-choice-state">
                         <?php if ($item === $scope): ?><?= $this->partial('partials/icon', ['name' => 'check']) ?><?php endif; ?>
                         <span data-inbox-scope-count="<?= $e($item) ?>"><?= $itemCount ?></span>

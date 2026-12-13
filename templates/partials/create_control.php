@@ -6,8 +6,9 @@
             <?= $this->partial('partials/icon', ['name' => 'plus']) ?><span class="create-label">New</span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
         </summary>
         <div class="create-menu-panel">
-            <a href="<?= $e($topic_href) ?>" tabindex="0"<?= $path === '/compose' ? ' aria-current="page"' : '' ?>>New topic</a>
-            <a href="/messages/new" tabindex="0" data-new-message<?= $path === '/messages/new' ? ' aria-current="page"' : '' ?>>New message</a>
+            <?php // Each item leads with its mark beside the label (ADR 0072). ?>
+            <a href="<?= $e($topic_href) ?>" tabindex="0"<?= $path === '/compose' ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'new-topic', 'class' => 'label-mark']) ?>New topic</a>
+            <a href="/messages/new" tabindex="0" data-new-message<?= $path === '/messages/new' ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'new-message', 'class' => 'label-mark']) ?>New message</a>
         </div>
     </details>
 <?php else: ?>

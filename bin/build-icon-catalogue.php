@@ -126,6 +126,13 @@ if (preg_match('~public const ICONS = \[(.*?)\];~s', $read('src/Support/Notifica
         $note($name, 'src/Support/NotificationPresenter.php');
     }
 }
+// The Inbox's views (ADR 0072): each view's mark beside its label.
+if (preg_match('~public const ICONS = \[(.*?)\];~s', $read('src/Support/InboxView.php'), $views) === 1) {
+    preg_match_all("~'[a-z_]+'\s*=>\s*'([a-z0-9-]+)'~", $views[1], $viewIcons);
+    foreach ($viewIcons[1] as $name) {
+        $note($name, 'src/Support/InboxView.php');
+    }
+}
 foreach ($manifest['scripts'] ?? [] as $script => $names) {
     foreach ($names as $name) {
         $note($name, $script);

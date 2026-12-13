@@ -751,15 +751,17 @@ final class AppImladrisFidelityTest extends TestCase
         $overview = $this->get('/u/tabbed');
         $this->assertStatus(200, $overview);
         $this->assertSeeText($overview, 'profile-tabs');
-        // Default view: the Overview tab is the active one, Posts is not.
-        $this->assertSeeText($overview, 'aria-current="page" href="/u/tabbed">Overview');
-        $this->assertDontSeeText($overview, 'aria-current="page" href="/u/tabbed?tab=posts">Posts');
+        // Default view: the Overview tab is the active one, Posts is not. Each
+        // tab's label follows its mark (ADR 0072).
+        $tab = static fn (string $href, string $label): string => '#aria-current="page" href="' . preg_quote($href, '#') . '">(?:<svg\b[^>]*>.*?</svg>\s*)?' . $label . '</a>#s';
+        self::assertMatchesRegularExpression($tab('/u/tabbed', 'Overview'), $overview->body());
+        self::assertDoesNotMatchRegularExpression($tab('/u/tabbed?tab=posts', 'Posts'), $overview->body());
 
         // ?tab=posts switches the active tab (proves the param is honoured, not ignored)…
         $posts = $this->get('/u/tabbed', ['tab' => 'posts']);
         $this->assertStatus(200, $posts);
-        $this->assertSeeText($posts, 'aria-current="page" href="/u/tabbed?tab=posts">Posts');
-        $this->assertDontSeeText($posts, 'aria-current="page" href="/u/tabbed">Overview');
+        self::assertMatchesRegularExpression($tab('/u/tabbed?tab=posts', 'Posts'), $posts->body());
+        self::assertDoesNotMatchRegularExpression($tab('/u/tabbed', 'Overview'), $posts->body());
         // …and the Posts tab lists the user's activity.
         $this->assertSeeText($posts, 'Tabbed topic');
     }

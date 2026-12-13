@@ -2474,6 +2474,8 @@ body[data-route="thread"] .thread-conversation {
 /* Profile controls use the shared system classes; hooks retain layout only. */
 .profile-tabs { margin: 26px 0 0; }
 .profile-tab { flex: 0 0 auto; }
+/* Each tab leads with its mark beside its label (ADR 0072). */
+.profile-tab { display: inline-flex; align-items: center; gap: var(--space-2); }
 /* Plain anchors get an unlayered accent color; these link components own ink. */
 .profile :is(.text-tab, .segmented-item) { color: revert-layer; text-decoration: revert-layer; }
 
@@ -17675,9 +17677,24 @@ a.presence-person:hover { text-decoration: none; }
 .board-rail-directory { margin-bottom: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-hair); }
 .board-rail-directory .board-rail-item { min-height: 44px; }
 .board-rail-directory .board-rail-name { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+/* A rail row never shrinks below its content. The rail is capped at the
+   viewport, and a row's 44px minimum would otherwise let the column squeeze a
+   long, wrapped name out over the rows beside it instead of growing its row. */
+.board-rail-item { flex-shrink: 0; }
 /* Compose's picker is a <button> in a rail row the design draws as a link; the
    user-agent's button border, width and alignment are reset here. */
 .compose-board-picker { width: 100%; border-width: 0 0 0 2px; text-align: left; line-height: 1.25; cursor: pointer; }
+/* Marks beside labels (ADR 0072, release 2). A rail row, a menu item and a
+   profile tab lead with one mark from the icon set, muted beside the label; a
+   current, selected, receding or locked item gives its mark the item's own
+   ink. A mark that stands for a word, a private or hidden board's access, is a
+   named span around its icon (partials/board_mark). */
+.label-mark { flex: none; color: var(--text-muted); }
+span.label-mark { display: inline-flex; }
+:is(.is-active, [aria-current="page"], .is-empty, .is-locked) > .label-mark { color: inherit; }
+/* In the rail a mark sits on its name's first line, so a long name wraps
+   beside it at either icon size; the row keeps at least its 44px. */
+.board-rail-item > .label-mark { align-self: flex-start; margin-block-start: calc((1lh - var(--icon-size)) / 2); }
 /* The persisted rail-closed state (⌘B) on desktop: the design renders no rail. */
 @media (min-width: 861px) {
     body.is-rail-closed .app-shell { grid-template-columns: minmax(0, 1fr); }
@@ -18016,6 +18033,29 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
 .inbox-menu-panel > button:hover, .inbox-help-open:hover { background: var(--surface-sunken); }
 .inbox-scope-menu-panel a > .inbox-choice-state { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-muted); font-family: var(--font-meta); font-size: var(--text-chip); }
 .inbox-choice-state .icon, .inbox-menu-panel > a > .icon { width: 14px; height: 14px; flex: none; }
+/* A view leads with its mark beside its label (ADR 0072); sort choices stay
+   words. The mark is muted until its choice is current or recedes. */
+.inbox-choice-label { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+:is(.is-active, [aria-current="page"], .is-empty) > .inbox-choice-label > .label-mark { color: inherit; }
+/* An action in the Inbox's row, Actions and More menus leads with its mark
+   (ADR 0072): two columns, the mark then the label, with a note in the
+   label's column, so every label in one menu starts at one offset. The read
+   toggle carries both states' marks and shows one. */
+.label-mark[hidden] { display: none; }
+/* A hidden control (Help's dialog button without scripts) stays hidden. */
+:is(.inbox-menu-panel, .thread-row-menu-panel) :is(button, summary):not([hidden]):has(> .label-mark) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: var(--space-2);
+}
+:is(.inbox-menu-panel, .thread-row-menu-panel) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
+/* The switch's track and Help's chevron keep the end of their row; the
+   switch's note starts under its label. Help's disclosure, without scripts,
+   turns its chevron as the other menus' triggers do. */
+:is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) { grid-template-columns: auto minmax(0, 1fr) auto; }
+:is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) > :is(.inbox-switch-track, .icon:not(.label-mark)) { grid-column: 3; grid-row: 1; }
+.inbox-visibility:has(> .inbox-visibility-toggle > .label-mark) > .inbox-menu-note { padding-inline-start: calc(var(--space-3) + var(--icon-size) + var(--space-2)); }
+.inbox-help > summary:has(> .label-mark) { list-style: none; }
+.inbox-help > summary:has(> .label-mark)::-webkit-details-marker { display: none; }
+.inbox-help[open] > summary > .icon:not(.label-mark) { transform: rotate(180deg); }
 .inbox-sweep { gap: var(--space-1); padding: var(--space-1); box-shadow: none; }
 .inbox-sweep > button { min-height: 44px; padding: var(--space-2); font-size: var(--text-fine); }
 .inbox-select-all { min-height: 44px; font-size: var(--text-fine); letter-spacing: normal; text-transform: none; font-variant-caps: normal; color: var(--text-muted); }
