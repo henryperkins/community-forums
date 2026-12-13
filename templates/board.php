@@ -15,17 +15,13 @@ $archived = (int) ($board['is_archived'] ?? 0) === 1;
 // The eyebrow names the shelf this board sits on. An orphaned board (no
 // category row) falls back to the constant the band used before.
 $categoryName = trim((string) ($board['category_name'] ?? '')) ?: 'Board';
-$accessWord = match ((string) ($board['visibility'] ?? 'public')) {
-    'hidden' => 'Hidden',
-    'private' => 'Private',
-    default => 'Public',
-};
 // The access fact is its word led by its mark (ADR 0072): the marks the rail
-// names for the same boards, and the globe for a public one.
-$accessMark = match ((string) ($board['visibility'] ?? 'public')) {
-    'hidden' => ['icon' => 'hidden'],
-    'private' => ['icon' => 'lock'],
-    default => ['icon' => 'public'],
+// names for the same boards, and the globe for a public one. One map, so the
+// word and the mark cannot drift apart.
+$accessFact = match ((string) ($board['visibility'] ?? 'public')) {
+    'hidden' => ['word' => 'Hidden', 'icon' => 'hidden'],
+    'private' => ['word' => 'Private', 'icon' => 'lock'],
+    default => ['word' => 'Public', 'icon' => 'public'],
 };
 $perPage = max(1, (int) $per_page);
 $pageCount = max(1, (int) ceil($total / $perPage));
@@ -65,7 +61,7 @@ $this->start('subheader_leading');
             <dl class="board-identity-facts" aria-label="Board facts">
                 <div data-board-fact="visibility">
                     <dt>Access</dt>
-                    <dd><?= $this->partial('partials/icon', ['name' => $accessMark['icon'], 'class' => 'label-mark']) ?><?= $accessWord ?></dd>
+                    <dd><?= $this->partial('partials/icon', ['name' => $accessFact['icon'], 'class' => 'label-mark']) ?><?= $accessFact['word'] ?></dd>
                 </div>
                 <?php if ($archived): ?>
                     <div data-board-fact="archive">

@@ -34,7 +34,11 @@ type Contract = {
 };
 type Lead = { text: string; tag: string | null; icon: string | null; labelMark: boolean; width: number; hidden: string | null };
 
-const fixtureEnv = () => ({ ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' });
+const database = process.env.DB_DATABASE ?? 'retroboards_e2e';
+// Both fixtures write, so the database is checked before either runs, by the
+// rule header-marks-fixture.php applies to itself.
+const isolated = /^retroboards_e2e(?:_[a-z0-9_]+)?$/.test(database);
+const fixtureEnv = () => ({ ...process.env, DB_DATABASE: database });
 const headerFixture = (command: 'setup' | 'cleanup') => execFileSync(
   'php', ['tests/browser/header-marks-fixture.php', command], { cwd: repoRoot, env: fixtureEnv() },
 ).toString();
@@ -45,11 +49,14 @@ let contract: Contract;
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(() => {
+  if (!isolated) throw new Error(`header-marks.spec.ts needs an isolated retroboards_e2e database, not "${database}"; no fixture ran.`);
   execFileSync('php', ['tests/browser/forum-inbox-fixture.php'], { cwd: repoRoot, env: fixtureEnv(), stdio: 'inherit' });
   contract = JSON.parse(headerFixture('setup')) as Contract;
 });
 
 test.afterAll(async ({ browser }) => {
+  // Nothing was set up on a database the spec refused.
+  if (!isolated) return;
   // Leave the fixture member on standard icons and the dataset as it was.
   const page = await browser.newPage();
   await signIn(page);

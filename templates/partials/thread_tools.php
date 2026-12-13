@@ -46,8 +46,9 @@ if ($tagsError !== '') {
             <button class="btn btn-secondary topic-tools-star" type="submit" form="topic-star-<?= (int) $thread['id'] ?>" aria-pressed="<?= $is_starred ? 'true' : 'false' ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => $is_starred ? '' : 'is-outline']) ?> <?= $is_starred ? 'Starred' : 'Star' ?></button>
         <?php endif; ?>
         <?php if ($showWatch): ?>
+        <?php $frequency = (string) ($subscription['frequency'] ?? 'off'); ?>
         <details data-topic-tools-section="watch"<?= $errorSection === '' || $errorSection === 'watch' ? ' open' : '' ?>>
-            <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span class="topic-tools-value"><?= $this->partial('partials/watch_mark', ['frequency' => (string) ($subscription['frequency'] ?? 'off'), 'class' => 'label-mark']) ?><?= $e(label_text((string) ($subscription['frequency'] ?? 'off'))) ?></span><?php endif; ?><?= $chevron ?></summary>
+            <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span class="topic-tools-value"><?= $this->partial('partials/watch_mark', ['frequency' => $frequency, 'class' => 'label-mark']) ?><?= $e(label_text($frequency)) ?></span><?php endif; ?><?= $chevron ?></summary>
             <?php /* One click per choice, not a select and a Save
                      (ThreadView.dc.html:769-786). Three forms, each posting one
                      value, so the segmented control and the snooze pills work with
@@ -57,7 +58,6 @@ if ($tagsError !== '') {
             <div class="topic-tools-section-body">
                 <?php if (($notifications_on ?? false)): ?>
                     <?php
-                    $frequency = (string) ($subscription['frequency'] ?? 'off');
                     $watchChannels = $subscription ?? ['in_app_enabled' => true, 'email_enabled' => false];
                     $watchErrors = $subscription_errors ?? [];
                     $firstWatchError = array_key_first($watchErrors);

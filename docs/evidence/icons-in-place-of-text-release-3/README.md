@@ -133,10 +133,19 @@ instead of 152 (192 under Larger icons), so between about 361 and 420 px wide,
 and opening Board details there moves its summary below Follow board, leaving
 the open header 52 px taller than `main`'s (boards with one fact, and widths
 of 430 px and up, do not change); no test checks that every workflow status
-has a mark; `board.php` switches on a board's visibility twice and
-`thread_tools.php` reads the watch frequency three times; two consecutive
-rules share one selector in the 680 px block; and ADR 0072's list of what
-release 1 left unchanged has no pointer forward to release 3.
+has a mark; two consecutive rules share one selector in the 680 px block;
+and ADR 0072's list of what release 1 left unchanged has no pointer forward to
+release 3.
+
+On the pull request, a review bot found that this spec ran the design's
+dataset fixture before checking the database's name, so a `DB_DATABASE`
+pointing at a working database would have taken that fixture's writes before
+the header fixture refused it. The spec now refuses any database but an
+isolated `retroboards_e2e` one before either fixture runs: pointed at an empty
+database, it first reached that fixture's SQL, and now stops with no fixture
+run. Two readability notes from another bot were taken: one map in
+`board.php` gives a board's access word and mark, and Topic tools reads the
+watch frequency once.
 
 ## Changed assertions
 
