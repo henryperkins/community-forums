@@ -80,6 +80,7 @@
     "reaction": {"fluent": "emoji", "sizes": [16, 20]},
     "follow": {"fluent": "person_add", "sizes": [16, 20]},
     "badge": {"fluent": "ribbon", "sizes": [16, 20]},
+    "open": {"fluent": "circle", "sizes": [16, 20]},
     "solved": {"fluent": "checkmark_circle", "sizes": [16, 20]},
     "needs-answer": {"fluent": "question_circle", "sizes": [16, 20]},
     "decision": {"fluent": "gavel", "sizes": [16, 20]},

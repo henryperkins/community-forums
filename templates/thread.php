@@ -69,14 +69,15 @@ $this->start('subheader_leading');
         <?php /* Standing chips sit above the title, never inside it: an <h1> holding
                  three conditional chips announces itself as "Pinned Locked Solved Where
                  should ratified decisions live…" to anything that reads the page aloud.
-                 Same rule the board row already follows for Pinned/Locked. Status is a
-                 word and a colour — no glyph; the Topic tools drawer states the identical
-                 state glyph-less, and two labels for one status is the defect. */ ?>
+                 Same rule the board row already follows for Pinned/Locked. Each chip
+                 is its word led by its mark (ADR 0072). The status chip and the Topic
+                 tools drawer state one status with one word and one mark, drawn from
+                 partials/topic_status_mark; a second label for one status is the defect. */ ?>
         <?php if ($hasStandingChips): ?>
         <div class="thread-study-chips">
-            <?php if ((int) $thread['is_pinned'] === 1): ?><span class="thread-state-chip is-pinned">Pinned</span><?php endif; ?>
-            <?php if ((int) $thread['is_locked'] === 1): ?><span class="thread-state-chip is-locked">Locked</span><?php endif; ?>
-            <?php if ($status !== null): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $e($statusLabel) ?></span><?php endif; ?>
+            <?php if ((int) $thread['is_pinned'] === 1): ?><span class="thread-state-chip is-pinned"><?= $this->partial('partials/icon', ['name' => 'pin']) ?>Pinned</span><?php endif; ?>
+            <?php if ((int) $thread['is_locked'] === 1): ?><span class="thread-state-chip is-locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
+            <?php if ($status !== null): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $this->partial('partials/topic_status_mark', ['status' => $status]) ?><?= $e($statusLabel) ?></span><?php endif; ?>
             <?php if (!empty($accepted_answer_url)): ?><a class="thread-answer-link" href="<?= $e($accepted_answer_url) ?>">View answer</a><?php endif; ?>
         </div>
         <?php endif; ?>

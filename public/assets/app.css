@@ -11898,6 +11898,8 @@ body.thread-restructure-open { overflow: hidden; }
     text-align: end;
     font: max(var(--text-floor), .875rem)/1.4 var(--font-meta);
 }
+/* A value that leads with its mark (Status, Your watch) keeps the end of its row. */
+.topic-tools-value { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
 .topic-tools-chevron {
     flex: none;
     width: var(--icon-size);

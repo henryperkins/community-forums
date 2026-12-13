@@ -343,6 +343,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .thread-mark { display: inline-flex; align-items: center; color: var(--text-muted); }
 .thread-mark.is-pinned { color: var(--accent); }
 :is(.discussion-headline, .thread-row-chips, .thread-row-status) .chip > .icon { flex: none; inline-size: 1em; block-size: 1em; }
+/* A topic header's pills lead with the same marks, in the pill's own ink (ADR 0072, release 3). */
+:is(.thread-state-chip, .thread-status-chip) > .icon { flex: none; inline-size: 1em; block-size: 1em; margin-inline-end: var(--space-1); }
 .thread-participants, .thread-context, .thread-status, .dm-ghead .dm-gtime,
 .inbox-preview-byline, .board-topics-order, .board-pager, .thread-row-activity, .board-view .thread-row-activity,
 .profile-stats dt, .profile-cover .profile-stats dt, .profile-rep-label, .profile-badges-label,

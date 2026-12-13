@@ -112,10 +112,10 @@ if ($tagsError !== '') {
         </details>
         <?php endif; ?>
         <?php if ($showStanding && !$canChangeStatus && empty($status_history) && empty($status_error)): ?>
-            <div class="topic-tools-status" data-topic-tools-section="standing"><span>Status</span><span><?= $e($statusLabel) ?></span></div>
+            <div class="topic-tools-status" data-topic-tools-section="standing"><span>Status</span><span class="topic-tools-value"><?= $this->partial('partials/topic_status_mark', ['status' => (string) ($thread['status'] ?? 'open'), 'class' => 'label-mark']) ?><?= $e($statusLabel) ?></span></div>
         <?php elseif ($showStanding): ?>
         <details data-topic-tools-section="standing"<?= $errorSection === 'standing' ? ' open' : '' ?>>
-            <summary><span>Status</span><span><?= $e($statusLabel) ?></span><?= $chevron ?></summary>
+            <summary><span>Status</span><span class="topic-tools-value"><?= $this->partial('partials/topic_status_mark', ['status' => (string) ($thread['status'] ?? 'open'), 'class' => 'label-mark']) ?><?= $e($statusLabel) ?></span><?= $chevron ?></summary>
             <div class="topic-tools-section-body">
                 <?php if (!empty($status_error)): ?>
                     <p id="topic-status-error" class="field-error" role="alert" tabindex="-1" data-thread-feedback autofocus><?= $e($status_error) ?></p>
