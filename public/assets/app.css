@@ -19211,7 +19211,10 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
 [data-density="compact"] .discussion-row { padding-block: var(--space-2); }
 .discussion-subject { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
-.discussion-meta > a { min-inline-size: 0; }
+/* Where a topic lives (board and tags) is its own line on a phone. On a wide
+   screen the group dissolves into the meta line, which reads as it always has. */
+.discussion-where { display: contents; }
+.discussion-where > a { min-inline-size: 0; }
 /* The board link holds the private-board lock, and a target size needs a box. */
 .discussion-tag, .discussion-board, .subject-pill { display: inline-flex; align-items: center; gap: var(--space-1); }
 .discussion-lens { display: inline-flex; flex-wrap: wrap; }
@@ -19220,8 +19223,8 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
    on the title's first line: at the title's font size its own 1lh is the
    title's line height. It replaces the shared dot's trailing margin. */
 .discussion-row.has-unread-gutter, .discussion-columns.has-unread-gutter { padding-inline-start: calc(var(--space-1) + 20px); }
-.discussion-row.has-unread-gutter .discussion-subject { position: relative; }
-.discussion-subject > .unread-dot {
+.discussion-row.has-unread-gutter .discussion-headline { position: relative; }
+.discussion-headline > .unread-dot {
     position: absolute; inset-inline-start: -14px; inset-block-start: calc(.5lh - 4px);
     margin: 0; font-size: var(--text-thread);
 }
@@ -19236,8 +19239,15 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
 .subject-pill > span:last-child { min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-replies, .discussion-activity { align-self: center; }
 
+/* One closing line per row on a phone: the author on the left, the count and
+   the time on the right (ADR 0072). The copy's wrappers dissolve so its lines
+   become cells of the row's own grid, and no fact is printed twice. */
 @media (max-width: 767px) {
-    .discussion-activity { padding-inline-start: var(--space-2); }
+    .discussion-row { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-3); }
+    .discussion-subject, .discussion-meta { display: contents; }
+    .discussion-headline, .discussion-where { grid-column: 1 / -1; }
+    .discussion-where { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+    .discussion-author { grid-column: 1; align-self: center; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (min-width: 768px) {
     .discussion-row, .discussion-columns {
@@ -19246,7 +19256,8 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
     .discussion-columns { display: grid; padding-block: var(--space-2); }
     .discussion-columns > :not(:first-child), .discussion-replies, .discussion-activity { text-align: end; }
     .discussion-subject { grid-column: auto; }
-    .discussion-replies > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* The Replies column's heading names its number, so the mark is a phone's. */
+    .discussion-replies .row-count > .icon { display: none; }
     .discussion-row.has-unread-gutter, .discussion-columns.has-unread-gutter { padding-inline-start: calc(var(--space-3) + 20px); }
     .discussion-unread-jump { display: flex; justify-content: flex-end; }
     /* The column heading names the date from here, so the row's own label is for screen readers. */
@@ -19263,7 +19274,7 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
     .subject-shortcuts li { min-inline-size: 0; max-inline-size: 100%; }
     .subject-shortcuts li a { gap: var(--space-2); }
     .subject-shortcuts li a > span:last-child { min-inline-size: 0; }
-    .discussion-meta > :is(.discussion-board, .discussion-tag) {
+    .discussion-where > :is(.discussion-board, .discussion-tag) {
         min-inline-size: var(--control-min-size); min-block-size: var(--control-min-size);
         max-inline-size: 100%; overflow-wrap: anywhere;
     }

@@ -67,6 +67,7 @@
     "move-down": {"fluent": "arrow_down", "sizes": [16, 20]},
     "reply": {"fluent": "arrow_reply", "sizes": [16, 20]},
     "comment": {"fluent": "comment", "sizes": [16, 20]},
+    "replies": {"fluent": "comment", "sizes": [16, 20]},
     "mention": {"fluent": "mention", "sizes": [16, 20]},
     "reaction": {"fluent": "emoji", "sizes": [16, 20]},
     "follow": {"fluent": "person_add", "sizes": [16, 20]},

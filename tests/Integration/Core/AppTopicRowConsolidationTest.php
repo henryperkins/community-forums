@@ -122,16 +122,19 @@ final class AppTopicRowConsolidationTest extends TestCase
             'queue' => $this->get('/inbox', ['scope' => 'starred', 'order' => 'active'])->body(),
         ];
         foreach ($surfaces as $surface => $html) {
-            self::assertMatchesRegularExpression('~<span class="chip chip-decision_made">(?:<svg[^>]*>.*?</svg>)?Decision</span>~s', $html, $surface . ' names the status in the ledger\'s word');
+            // The pill keeps the ledger's word and leads with its mark (ADR 0072).
+            self::assertMatchesRegularExpression('~<span class="chip chip-decision_made">(?:<svg class="icon icon-decision"[^>]*>.*?</svg>\s*)?Decision</span>~s', $html, $surface . ' names the status in the ledger\'s word');
             self::assertStringNotContainsString('Decision Made', $html, $surface);
-            // Last activity is elapsed time on the page and the exact instant on the element.
-            self::assertMatchesRegularExpression('~<time datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|\+00:00)" title="[^"]+ UTC">[^<]+</time>~', $html, $surface);
+            // Last activity is elapsed time on the page and the exact instant on
+            // the element; a row's stamp is short for the eye and long for a
+            // screen reader (ADR 0072).
+            self::assertMatchesRegularExpression('~<time (?:class="row-time" )?datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|\+00:00)" title="[^"]+ UTC">(?:[^<]+|<span aria-hidden="true">[^<]+</span><span class="sr-only">[^<]+</span>)</time>~', $html, $surface);
         }
 
         (new SettingRepository($this->db))->set('features', ['topic_workflow' => false]);
         $discovery = $this->get('/discussions', ['sort' => 'solved'])->body();
         self::assertStringContainsString('data-discussion-id="' . $id . '"', $discovery);
-        self::assertStringContainsString('class="chip chip-solved">Solved</span>', $discovery);
+        self::assertMatchesRegularExpression('~<span class="chip chip-solved"><svg class="icon icon-solved"[^>]*>.*?</svg>\s*Solved</span>~s', $discovery);
         self::assertStringNotContainsString('chip-decision_made', $discovery);
     }
 

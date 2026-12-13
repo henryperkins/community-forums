@@ -605,6 +605,19 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .thread-row { border-radius: 0; box-shadow: none; }
 .thread-row-activity, .board-view .thread-row-activity { font-family: var(--font-label); }
 .thread-row-activity time, .thread-row-activity .thread-row-replies { white-space: normal; }
+/* Marks in place of repeated words on topic rows (ADR 0072). A count is its
+   mark and its number, and the noun stays in the markup for a screen reader.
+   Pinned and Locked are marks after the title. A mark stands for a word, so it
+   keeps its own size rather than the member's icon size; a mark inside a pill
+   is the pill's own type size. */
+.row-count { display: inline-flex; align-items: center; gap: var(--space-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-count > .icon, .thread-mark > .icon { flex: none; inline-size: 16px; block-size: 16px; }
+.row-count-noun { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.row-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.thread-marks { display: inline-flex; align-items: center; gap: var(--space-1); margin-inline-start: var(--space-1); vertical-align: -.15em; white-space: nowrap; }
+.thread-mark { display: inline-flex; align-items: center; color: var(--text-muted); }
+.thread-mark.is-pinned { color: var(--accent); }
+:is(.discussion-headline, .thread-row-chips, .thread-row-status) .chip > .icon { flex: none; inline-size: 1em; block-size: 1em; }
 .thread-participants, .thread-context, .thread-status, .dm-ghead .dm-gtime,
 .inbox-preview-byline, .board-topics-order, .board-pager, .thread-row-activity, .board-view .thread-row-activity,
 .profile-stats dt, .profile-cover .profile-stats dt, .profile-rep-label, .profile-badges-label,
@@ -964,9 +977,6 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .subject-shortcuts a { font-size: max(var(--text-floor), var(--text-meta)); }
 .subject-shortcuts li a { font-weight: var(--weight-medium); }
 .discussion-list { background: var(--surface-raised); }
-@media (max-width: 767px) {
-    .discussion-activity { border-inline-start: 1px solid var(--border-hair); }
-}
 .discussion-view { max-inline-size: none; min-inline-size: 0; }
 .discussion-heading, .discussion-controls, .tag-catalogue-filter {
     display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3);

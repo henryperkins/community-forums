@@ -53,6 +53,13 @@ $activityAt = (string) (($t['last_post_at'] ?? null) ?: $t['created_at']);
 $replyCount = (int) ($t['reply_count'] ?? 0);
 $replyNoun = $replyCount === 1 ? 'reply' : 'replies';
 $boardName = (string) ($t['board_name'] ?? $t['board_slug'] ?? '');
+// Pinned and Locked qualify the title, so they ride after it as bare marks,
+// named for a screen reader (ADR 0027, ADR 0072). They are siblings of the
+// title link, never children: the title alone stays the link's name. One
+// group, so a narrow line never parts the pin from the lock.
+$titleMarks = ($pinned ? '<span class="thread-mark is-pinned" role="img" aria-label="Pinned" title="Pinned">' . $this->partial('partials/icon', ['name' => 'pin']) . '</span>' : '')
+    . ($locked ? '<span class="thread-mark is-locked" role="img" aria-label="Locked" title="Locked">' . $this->partial('partials/icon', ['name' => 'lock']) . '</span>' : '');
+$titleMarks = $titleMarks === '' ? '' : '<span class="thread-marks">' . $titleMarks . '</span>';
 if ($presentation === 'discussion'):
     // A signed-in reader with engagement on gets the unread gutter on every row,
     // so read and unread titles share one left edge (unread_enabled). The dot,
@@ -66,14 +73,16 @@ if ($presentation === 'discussion'):
     ?>
 <li class="<?= $rowClasses ?>" data-discussion-id="<?= $threadId ?>">
     <div class="discussion-subject">
-        <?php /* No whitespace between the dot and the title: unread and read titles share one left edge. */ ?>
-        <?php if ($rowUnread): ?><span class="unread-dot" aria-hidden="true"></span><?php endif; ?><a class="discussion-title" id="discussion-<?= $threadId ?>" href="<?= $e($rowHref) ?>"><?= $e($title) ?></a>
-        <?php /* Only a topic this reader has never opened is new; starring, snoozing or marking unread is not opening. */ ?>
-        <?php if ($rowUnread && !empty($t['is_unopened_new'])): ?><span class="chip chip-new">New topic</span><?php endif; ?>
-        <?php if ($statusChip !== null): ?><span class="chip <?= $e($statusChip[0]) ?>"><?= $e($statusChip[1]) ?></span><?php endif; ?>
-        <?php if ($locked): ?><span class="chip chip-locked">Locked</span><?php endif; ?>
-        <?php if ($pinned): ?><span class="chip chip-pinned">Pinned</span><?php endif; ?>
+        <div class="discussion-headline">
+            <?php /* No whitespace between the dot and the title: unread and read titles share one left edge. */ ?>
+            <?php if ($rowUnread): ?><span class="unread-dot" aria-hidden="true"></span><?php endif; ?><a class="discussion-title" id="discussion-<?= $threadId ?>" href="<?= $e($rowHref) ?>"><?= $e($title) ?></a><?= $titleMarks ?>
+            <?php /* Only a topic this reader has never opened is new; starring, snoozing or marking unread is not opening. */ ?>
+            <?php if ($rowUnread && !empty($t['is_unopened_new'])): ?><span class="chip chip-new">New topic</span><?php endif; ?>
+            <?= $this->partial('partials/topic_status_chip', ['status' => $status]) ?>
+        </div>
         <div class="discussion-meta">
+            <?php /* Where the topic lives. On a phone this group is a line of its own and the author closes the row. */ ?>
+            <?php if ($show_board || $tags !== []): ?><span class="discussion-where">
             <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?php if (($t['board_visibility'] ?? 'public') === 'private'): ?><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only">Private board </span><?php endif; ?><?= $e($boardName) ?></a><?php endif; ?>
             <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
                 <?php
@@ -89,12 +98,13 @@ if ($presentation === 'discussion'):
                 </a>
             <?php endforeach; ?>
             <?php if (count($tags) > 2): ?><span>+<?= count($tags) - 2 ?><span class="sr-only"> more tags</span></span><?php endif; ?>
-            <?php /* Plain text, not another tab stop; masked when the opening post is anonymous. */ ?>
-            <span class="discussion-author">by <?= $e($a['label']) ?></span>
+            </span><?php endif; ?>
+            <?php /* Plain text, not another tab stop; masked when the opening post is anonymous. "by" is for a screen reader. */ ?>
+            <span class="discussion-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
         </div>
     </div>
-    <span class="discussion-replies"><?= $replyCount ?> <span><?= $replyNoun ?></span><?php if ($rowUnread): ?> <a class="discussion-unread-jump" href="<?= $e($rowHref) ?>" aria-label="Jump to first unread in <?= $e($title) ?>">Unread <span aria-hidden="true">→</span></a><?php endif; ?></span>
-    <span class="discussion-activity"><?php if ($openedSort): ?><span class="discussion-activity-label">Opened</span> <?php else: ?><span class="sr-only">Last activity </span><?php endif; ?><time datetime="<?= $e(iso_datetime($rowTime)) ?>" title="<?= $e(human_datetime($rowTime)) ?>"><?= $e(relative_datetime($rowTime)) ?></time></span>
+    <span class="discussion-replies"><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?><?php if ($rowUnread): ?> <a class="discussion-unread-jump" href="<?= $e($rowHref) ?>" aria-label="Jump to first unread in <?= $e($title) ?>">Unread <span aria-hidden="true">→</span></a><?php endif; ?></span>
+    <span class="discussion-activity"><?php if ($openedSort): ?><span class="discussion-activity-label">Opened</span> <?php else: ?><span class="sr-only">Last activity </span><?php endif; ?><?= $this->partial('partials/row_time', ['at' => $rowTime]) ?></span>
 </li>
 <?php return; endif;
 $rowClasses = 'thread-row' . ($presentation === 'default' ? '' : ' thread-row-' . $presentation);
