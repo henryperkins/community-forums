@@ -131,6 +131,10 @@ and `{390,1440}-inbox-more-menu-no-js.png` without JavaScript; and
 - `AppImladrisFidelityTest` matched a profile tab's markup literally
   (`href="…">Overview</a>`). It now allows the tab's mark before the label and
   still pins which tab is current.
+- `AppDiscussionIntersectionTest` found the New menu's New topic link by its
+  exact text (`a[.="New topic"]`), which now begins with the whitespace after
+  the mark. It compares `normalize-space(.)` and still pins the link's
+  `/compose` address with its tags and return path.
 
 ## Limits
 
