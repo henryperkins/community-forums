@@ -1,5 +1,5 @@
 {
-  "version": "35ac64deb6f5ff3e",
+  "version": "783026f50b50c0b5",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-CH7RA7wA.css",
     "app.css": "/assets/dist/app-style-CtfJaFJB.css",
@@ -14,7 +14,7 @@
   },
   "files": {
     "/assets/app.css": {
-      "sha256": "eb8244b1c370476f9b3a12042cbc878d7ddd906ee0108c435376178e85e00a88",
+      "sha256": "50c004a38c747045050eb01dc8bccb8279719078557ba23a23c6ef8f1b06098b",
       "immutable": false
     },
     "/assets/app.js": {
@@ -106,7 +106,7 @@
       "immutable": false
     },
     "/assets/forum-theme.css": {
-      "sha256": "f68b3b10b53afdc4f38bda08ae6ef9595af8395f4ea0ba36083e8e8f5c699ebc",
+      "sha256": "f151b6a755c7da86ee3fa330ccf07b2399f81692ecfc88435d21bb0f1f9ac359",
       "immutable": false
     },
     "/assets/passkeys.js": {
@@ -120,7 +120,7 @@
   },
   "releases": [
     {
-      "version": "35ac64deb6f5ff3e",
+      "version": "783026f50b50c0b5",
       "files": [
         "/assets/dist/app-2b7490327a4c01b7.js",
         "/assets/dist/app-style-CtfJaFJB.css",
