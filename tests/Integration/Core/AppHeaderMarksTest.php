@@ -183,7 +183,11 @@ final class AppHeaderMarksTest extends TestCase
                 self::assertInstanceOf(DOMElement::class, $control);
                 $tail = $dom->query('./span[contains(@class, "topic-tools-watch")]', $control)->item(0);
                 self::assertInstanceOf(DOMElement::class, $tail, $word);
-                self::assertSame(1, $dom->query('./*[local-name()="svg"][contains(@class, "' . $icon . '")]', $tail)->length, $word . ' carries ' . $icon);
+                $marks = $dom->query('./*[local-name()="svg"]', $tail);
+                self::assertSame(1, $marks->length, $word . ': one mark in the tail');
+                $bell = $marks->item(0);
+                self::assertInstanceOf(DOMElement::class, $bell, $word);
+                self::assertTrue(self::hasClass($bell, $icon), $word . ' carries ' . $icon);
                 self::assertSame('· ' . $word, self::text($tail));
                 self::assertSame('Topic tools· ' . $word, self::text($control), 'The control reads as it did.');
             }

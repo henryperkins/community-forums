@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Core;
 
 use App\Core\View;
+use App\Service\ThreadWorkflowService;
 use DOMDocument;
 use DOMXPath;
 use PHPUnit\Framework\TestCase;
@@ -89,6 +90,25 @@ final class RowPartialsTest extends TestCase
         self::assertSame('', trim(self::render('partials/topic_status_chip', ['status' => 'open'])));
         $other = self::render('partials/topic_status_chip', ['status' => 'under_review']);
         self::assertSame('<span class="chip chip-under_review">Under review</span>', trim($other));
+    }
+
+    public function test_every_workflow_status_draws_its_mark(): void
+    {
+        $map = [
+            'open' => 'icon-open',
+            'needs_answer' => 'icon-needs-answer',
+            'solved' => 'icon-solved',
+            'decision_made' => 'icon-decision',
+            'archived' => 'icon-archived',
+        ];
+        self::assertSame(array_keys(ThreadWorkflowService::STATUSES), array_keys($map), 'every status has its mark here');
+
+        foreach ($map as $status => $icon) {
+            $dom = self::dom(self::render('partials/topic_status_mark', ['status' => $status]));
+            $marks = $dom->query('//*[local-name()="svg"]');
+            self::assertSame(1, $marks->length, $status);
+            self::assertSame('icon ' . $icon, $marks->item(0)->getAttribute('class'), $status);
+        }
     }
 
     public function test_a_reason_leads_with_its_mark_and_a_starred_reason_prints_nothing(): void
