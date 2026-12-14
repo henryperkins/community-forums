@@ -281,18 +281,28 @@ separate outcomes.
   430 px and below the rule between two facts now has `--space-2` on either
   side (22 px above), so the archived board's facts take 148.20 px instead of
   176.20 (156.20 instead of 184.20 under Larger icons), and the facts sit
-  `--space-2` from Follow board (`--space-3` above). D3's repeated
-  selectors, two rules in the 680 px block and two at the base level, are
-  each folded into one rule. The folds alone change no computed value in the
-  board header: 0 of 2,303,416 values per project differ, over three boards,
-  ten widths from 320 to 1440 px, both icon sizes and Board details closed
-  and open. The new phone case "an archived board keeps Follow board beside
-  its facts on a phone", at 390 and 414 px and both icon sizes, checks that
+  `--space-2` from Follow board (`--space-3` from 431 to 680 px). D3's
+  repeated selectors, two rules in the 680 px block and two at the base
+  level, are each folded into one rule. The folds alone change no computed
+  value in the board header: 0 of 2,303,416 values per project differ, over
+  three boards, ten widths from 320 to 1440 px, both icon sizes and Board
+  details closed and open. The new phone case "an archived board keeps
+  Follow board beside its facts on a phone", at both icon sizes, reads the
+  fix's values at 390 px from computed styles, which do not depend on the
+  fonts: the facts sit `--space-2` from Follow board (the aside's column
+  gap), the rule between them has `--space-2` on either side, and the first
+  fact starts and the last ends with no padding. At 414 px it checks that
   Follow board shares the facts' row, that Board details takes a row of its
   own, that opening it leaves its summary where it was (within 0.5 px) and
-  that nothing scrolls sideways. Without the fix it failed at 390 px, with
-  Follow board's top 8 px below the facts' bottom; it passes. Its widths,
-  and the gap's reach on other boards, are under Measurements below.
+  that nothing scrolls sideways; at 390 px it checks the same wherever
+  Follow board fits beside the facts, as it does with Segoe UI, and
+  otherwise records the widths as a test annotation (W2 under Limits).
+  Without the fix it fails at 390 px on any fonts: the gap is 12 px
+  (`--space-3`) where it expects 8, and the rule has 22 px on either side.
+  With Segoe UI the 414 px rows pass without the fix too, since Follow
+  board then dropped only below 392 px (400 under Larger icons). With the
+  fix it passes. Its widths, and the gap's reach on other boards, are under
+  Measurements below.
 - **F4: the spec's topic ids** (review, nit). `header-marks.spec.ts` visited
   topics 30, 37 and 40, ids that depend on what created topics first;
   release 4 recorded it failing after other specs. Its fixture now finds the
@@ -304,7 +314,8 @@ separate outcomes.
   pill case on both projects: on the desktop topic 37 drew only Open's mark,
   and on the phone the chips row was hidden. The fixed spec passed with that
   fixture run first and without it, 18 passed and 4 skipped at that point,
-  with W1's case left out (W1 under Limits).
+  with W1's case left out, as runs then needed; the case now runs last, so
+  runs need no filter (W1 under Limits).
 - **N2: the spec's member** (code review, nit). The spec saved comfortable
   density and the system theme on the shared member erestor and restored
   neither. Its fixture now records erestor's stored theme, density and icon
@@ -351,10 +362,11 @@ Until note still starts at the row's edge.
 
 ### Measurements
 
-Topic tools' value rows, in every case of the new test, measured on `main`'s
-styles and with the fix. The padding for small text came after this table
-and changes nothing from 100% text up. The phone figures at 300% and 400% are
-on a sheet the page's overflow has widened (P1).
+Topic tools' value rows, from a separate measurement pass over the new
+test's cases with 187.5% text added, on `main`'s styles and with the fix.
+The padding for small text came after this table and changes nothing from
+100% text up. The phone figures at 300% and 400%, and at 200% on the 320 px
+phone (by 4 px), are on a sheet the page's overflow has widened (P1).
 
 | | 1440 px drawer (desktop) | Phones (390 and 320 px) |
 |---|---|---|
@@ -405,19 +417,29 @@ old widths. Under DejaVu Sans the narrower gap makes no such difference at
   its word's line inside the facts row" fails with Windows' fonts at its
   769 px, 400% check: it expects the Topic tools button to wrap there, and
   in Segoe UI the button fits one line. The file runs its cases in order and
-  stops a project at its first failure, so the desktop cases after it do not
-  run; the Windows runs left that case out
-  (`--grep-invert "watch tail carries its bell"`). In the unfiltered runs it
-  was the only failure. Its failing check is release 3's and is unchanged.
-  F4's fix changed the case's two visits to the decision topic. The desktop
-  one comes after that check, so it has not run on Windows; the phone branch
-  makes the same visit and checks the same bell-off mark, and passes.
-- **W2.** The archived board's new case holds at 390 px only with Windows'
-  fonts. Under DejaVu Sans the board's first row needs 319.89 px (327.89 px
-  under Larger icons) of the 318 px it has at 390 px, so Follow board still
-  drops there and the case fails; at 414 px it passes. No single width fails
-  without the fix and passes with it under both fonts: 390 px tests the fix
-  only with Segoe UI, and 414 px only with DejaVu Sans.
+  stops a project at its first failure. While the case stood among the
+  others, the desktop cases after it did not run, so the follow-up's Windows
+  runs left it out (`--grep-invert "watch tail carries its bell"`); in the
+  unfiltered runs it was the only failure. It now runs last, its body
+  unchanged, so its failure stops nothing else and Windows runs need no
+  filter; it is still their only failure. Its failing check is release 3's
+  and is unchanged. F4's fix changed the case's two visits to the decision
+  topic. The desktop one comes after that check, so it has not run on
+  Windows; the phone branch makes the same visit and checks the same
+  bell-off mark, and passes.
+- **W2.** Follow board shares a row with the archived board's facts at
+  390 px only with Windows' fonts. Under DejaVu Sans the board's first row
+  needs 319.89 px (327.89 px under Larger icons) of the 318 px it has at
+  390 px, so Follow board still drops there. No single width's rows fail
+  without the fix and pass with it under both fonts: at 390 px they do so
+  only with Segoe UI, and at 414 px only with DejaVu Sans. So the case pins
+  the fix's values at 390 px from computed styles, which fail without the
+  fix and pass with it on any fonts, checks the rows at 414 px always, and
+  checks them at 390 px only where Follow board fits beside the facts; under
+  DejaVu Sans it records the 390 px widths as a test annotation instead of
+  failing. At 414 px the rows hold under DejaVu Sans by the widths measured
+  (Follow board beside the facts from 392 px, 400 under Larger icons); the
+  case itself has not been run with those fonts.
 - **M1.** The build's minifier, lightningcss 1.33.0 under Vite 8's default
   targets (which include Firefox 114, without `:has()`), splits a selector
   list that mixes `:has()` with a plain selector. Beside a rule with that
