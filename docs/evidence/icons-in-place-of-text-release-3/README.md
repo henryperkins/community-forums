@@ -408,7 +408,10 @@ old widths. Under DejaVu Sans the narrower gap makes no such difference at
   stops a project at its first failure, so the desktop cases after it do not
   run; the Windows runs left that case out
   (`--grep-invert "watch tail carries its bell"`). In the unfiltered runs it
-  was the only failure. The case is release 3's and is unchanged.
+  was the only failure. Its failing check is release 3's and is unchanged.
+  F4's fix changed the case's two visits to the decision topic. The desktop
+  one comes after that check, so it has not run on Windows; the phone branch
+  makes the same visit and checks the same bell-off mark, and passes.
 - **W2.** The archived board's new case holds at 390 px only with Windows'
   fonts. Under DejaVu Sans the board's first row needs 319.89 px (327.89 px
   under Larger icons) of the 318 px it has at 390 px, so Follow board still
