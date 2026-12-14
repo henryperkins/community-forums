@@ -9852,10 +9852,13 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
     font-size: 1.04rem;
     font-variant-numeric: tabular-nums;
     line-height: 1;
+    /* A fact's value leads with its mark (ADR 0072, release 3), aligned as the
+       register is: to the end on a wide screen, to the start at 680px and below. */
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1);
 }
-/* A fact's value leads with its mark (ADR 0072, release 3), aligned as the
-   register is: to the end on a wide screen, to the start at 680px and below. */
-.board-view .board-identity-facts dd { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
 .board-view .board-identity-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 9px; }
 .board-view .board-identity-actions form { display: flex; margin: 0; }
 .board-view .board-identity-actions .btn {
@@ -10847,9 +10850,8 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
        off the start of the line with nothing to divide. */
     .board-view .board-identity-facts { flex-wrap: wrap; gap: 10px 0; }
     .board-view .board-identity-facts > div { text-align: left; }
-    .board-view .board-identity-facts dd { justify-content: flex-start; }
+    .board-view .board-identity-facts dd { justify-content: flex-start; font-size: .95rem; }
     .board-view .board-identity-facts > div:first-child { padding-left: 0; border-left: 0; }
-    .board-view .board-identity-facts dd { font-size: .95rem; }
     /* Follow shrinks to an outline chip on the slab; the FAB already carries New
        topic at this width, which puts the first topic back above the fold. */
     .board-view .board-identity-actions { width: auto; }
@@ -10973,6 +10975,9 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     .board-view .board-identity-actions { align-items: stretch; flex-direction: column; }
     .board-view .board-identity-actions form,
     .board-view .board-identity-actions .btn { width: 100%; }
+    /* An archived board's two facts and Follow board share a row on a phone
+       (release 3 follow-up). */
+    .board-view .board-identity-facts > div { padding-inline: var(--space-2); }
 }
 
 @media (max-width: 860px) {

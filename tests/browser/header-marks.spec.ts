@@ -674,6 +674,49 @@ test('a board header leads its access and archive facts with their marks', async
   }
 });
 
+test('an archived board keeps Follow board beside its facts on a phone', async ({ page }, info) => {
+  // Release 3 follow-up (D1): from about 361 to 420 px the archived board's two facts pushed Follow
+  // board to the second row, beside Board details, and opening Board details then moved its summary down.
+  test.skip(!isPhone(info), 'The facts, Follow board and Board details share rows only on a phone.');
+  await ready(page);
+  // Where the summary starts on the page, so a scroll cannot pass for a move.
+  const topOf = (locator: Locator) => locator.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  for (const icons of ['standard', 'large'] as const) {
+    await setAppearance(page, 'icon_size', icons);
+    await expect(page.locator('html')).toHaveAttribute('data-icon-size', icons);
+    for (const w of [390, 414]) {
+      const label = `${w} px, ${icons} icons`;
+      const pictures = w === 390 && icons === 'standard';
+      await page.setViewportSize({ width: w, height: 844 });
+      await page.goto(`/c/${contract.archived.slug}`);
+      const facts = await box(page.locator('.board-identity-facts'));
+      const actions = await box(page.locator('.board-identity-actions'));
+      const details = page.locator('.board-details');
+      expect(actions.y, `${label}: Follow board shares the facts' row (its top ${actions.y}, their bottom ${facts.y + facts.height})`)
+        .toBeLessThan(facts.y + facts.height);
+      const below = (await box(details)).y;
+      expect(below, `${label}: Board details takes a row of its own (its top ${below}, Follow board's bottom ${actions.y + actions.height})`)
+        .toBeGreaterThanOrEqual(actions.y + actions.height - 0.5);
+      if (pictures) {
+        await page.mouse.move(0, 0);
+        await page.locator('header.board-identity').screenshot({ path: shot('390-board-archived-header-follow-up') });
+      }
+      const summary = details.locator(':scope > summary');
+      const closed = await topOf(summary);
+      await summary.click();
+      await expect(details, `${label}: Board details opens`).toHaveJSProperty('open', true);
+      const open = await topOf(summary);
+      expect(Math.abs(open - closed), `${label}: opening Board details moves nothing above it (${closed}, ${open})`).toBeLessThanOrEqual(0.5);
+      await noSidewaysScroll(page, `${label}, Board details open`);
+      if (pictures) {
+        await page.mouse.move(0, 0);
+        await page.locator('header.board-identity').screenshot({ path: shot('390-board-archived-details-open-follow-up') });
+      }
+    }
+  }
+  await setAppearance(page, 'icon_size', 'standard');
+});
+
 test('the participants and Board details summaries end with the chevron and turn it when open', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
