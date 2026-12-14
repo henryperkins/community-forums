@@ -220,13 +220,13 @@ N2), the three items left for later that release 4 did not close (D1 to D3)
 and a merge check on Windows (C1). Its visible fixes change styles only: no
 template, accessible name or role.
 
-Local evidence only, on Windows 11: PHP 8.3.37, Node 24.15.0, Playwright
-1.61.1 and its Chromium 149.0.7827.55 at 1280 × 800 (desktop) and 390 × 844
-(mobile), with cases at 1440, 414, 390 and 320 px wide. The interface font
-there is Segoe UI, narrower than the Linux fonts release 3 was measured with.
-The archived board's widths were also measured under DejaVu Sans, in WSL's
-Chromium of the same build. Production deployment and verification are
-separate outcomes.
+Local evidence only, on Windows 11: PHP 8.3.37, Node 24.15.0, MariaDB
+10.11.19, Playwright 1.61.1 and its Chromium 149.0.7827.55 at 1280 × 800
+(desktop) and 390 × 844 (mobile), with cases at 1440, 414, 390 and 320 px
+wide. The interface font there is Segoe UI, narrower than the Linux fonts
+release 3 was measured with. The archived board's widths were also measured
+under DejaVu Sans, in WSL's Chromium of the same build. Production
+deployment and verification are separate outcomes.
 
 ### Findings, fixes and proof
 
@@ -315,7 +315,9 @@ separate outcomes.
   and on the phone the chips row was hidden. The fixed spec passed with that
   fixture run first and without it, 18 passed and 4 skipped at that point,
   with W1's case left out, as runs then needed; the case now runs last, so
-  runs need no filter (W1 under Limits).
+  runs need no filter (W1 under Limits). The fix also changed the two visits
+  to the decision topic in W1's case: the desktop one has not run on
+  Windows, and under Linux fonts it ran and passed (under Qualification).
 - **N2: the spec's member** (code review, nit). The spec saved comfortable
   density and the system theme on the shared member erestor and restored
   neither. Its fixture now records erestor's stored theme, density and icon
@@ -409,6 +411,56 @@ summary 53 px down to a row of its own, as those boards already did at their
 old widths. Under DejaVu Sans the narrower gap makes no such difference at
 430 px or below.
 
+### Qualification
+
+The candidate is `c22d95c5`, the branch's code before this records-only
+change. `header-marks.spec.ts` ran unfiltered on Windows, on a fresh private
+database, in Chromium 149.0.7827.55 from Playwright 1.61.1 with Segoe UI. It
+also ran under Linux fonts: in WSL's Ubuntu 26.04, with the same Chromium
+build and DejaVu Sans 2.37, read back from the browser for the board header,
+the topic header and Topic tools. For that run the app was served from a
+Linux PHP container. PHPUnit ran the full suite on Linux, which is
+authoritative, and on Windows. On Linux it ran in Docker
+(`retroboards-qualification-tests:local`, PHP 8.2), from an LF `git archive`
+of the commit plus `vendor`, on a new empty database on MariaDB 10.11.19. On
+Windows (PHP 8.3.37) it ran `tests/Integration`, then `tests/Unit`, on a
+private test database.
+
+| Check | Result |
+|---|---|
+| `header-marks.spec.ts`, Windows | 24 passed, 1 failed, 5 skipped. The failure is release 3's watch-tail case on the desktop, at its 769 px, 400% precondition (W1). It now runs last, so it stops nothing else |
+| `header-marks.spec.ts`, Linux fonts | 25 passed, 5 skipped, no failures (desktop 13 passed and 2 skipped; mobile 12 passed and 3 skipped), the plan's count. The watch-tail case passes, and its desktop visit to the decision topic ran and passed (`· Off` after the bell-off). That closes the gap the Windows runs leave (W1). The archived board's case recorded a `fonts` annotation at 390 px for each icon size: the facts and Follow board need 319.89 px (327.89 px under Larger icons), and the aside has 318 px. All its 414 px checks passed (W2) |
+| `vendor/bin/phpunit`, full suite, Linux | 4,044 tests, 43,835 assertions, 1 skipped by design (`AppThreadIntelligenceMigrationTest`'s 0077 down-and-up rehearsal, which runs only on its own throwaway database). Exit 0 |
+| `vendor/bin/phpunit`, full suite, Windows | `tests/Integration`: 3,163 tests, 27,650 assertions, 1 skipped (the same designed skip). `tests/Unit`: 881 tests, 16,148 assertions, 5 skipped (the POSIX-only `CloudRunDeploymentContractTest` cases, which the Linux run covers). 4,044 in all, no failures. `IconCatalogueTest` now passes on Windows (C1) |
+| `php bin/build-forum-css.php --check`, `php bin/build-icons.php --check`, `php bin/build-icon-catalogue.php --check`, `npm run check:assets` | Current at `9f4116b2`. The final review's fixes rebuilt the generated files, and they were current again at `c22d95c5` |
+| `git diff --check origin/main...HEAD` | Clean. No migration changed |
+
+Release 3's related specs ran on Windows against the candidate, each on a
+fresh private database, and were compared with `main` @ `01d5a4f3`, run the
+same way. Every failure on the branch also fails on `main` at the same file,
+line and project, with the same message. `topic-tools.spec.ts`'s fixture
+refuses a database whose name does not end in `_e2e`, so it ran on such a
+database. `gate-a` was left out, as the plan says.
+
+| Spec | Branch | `main` |
+|---|---|---|
+| `topic-tools` | 20 passed | 20 passed |
+| `thread-view-study` | 31 passed, 1 failed (`:589`, desktop), 16 skipped | The same |
+| `thread-view-remediation` | 17 passed, 3 failed (`:234` desktop; `:707` desktop and mobile), 14 skipped | The same |
+| `forum-header` | 26 passed | 26 passed |
+| `imladris-forum-surfaces` | 5 passed, 6 failed (`:278` and `:399` desktop and mobile; `:459` and `:587` mobile), 3 skipped | The same |
+| `mobile-board-topic` | 21 passed, 3 failed (`:120` twice and `:200`, desktop) | The same |
+| `nav-marks` | 11 passed, 2 failed (`:402` desktop and mobile), 1 skipped, 8 did not run | `:402` is a race on `main` too: in three runs it passed once, failed on mobile once, and failed on both projects once (N3) |
+
+The asset candidate is manifest version `783026f50b50c0b5`:
+`app-style-CtfJaFJB.css` and `forum-theme-style-VBqDETB3.css` are new, and
+`forum-base-style-CH7RA7wA.css` and every script are unchanged.
+`deployedReleases` stays `3d461ab6f203515b`, `2af0dfaf0fd4f829` and
+`ea6a752177bd597b`. As step 4 of the Cloud Run runbook's
+[§5a](../../runbooks/deployment-cloud-run.md#5a-ordinary-releases-and-optional-broad-browser-regression)
+says, the next planned change records `783026f50b50c0b5` as deployed in its
+first commit, once it has checked that the release is live.
+
 ### Limits of the follow-up
 
 - Not covered: WebKit, Firefox, right-to-left layouts, physical devices and
@@ -426,7 +478,8 @@ old widths. Under DejaVu Sans the narrower gap makes no such difference at
   and is unchanged. F4's fix changed the case's two visits to the decision
   topic. The desktop one comes after that check, so it has not run on
   Windows; the phone branch makes the same visit and checks the same
-  bell-off mark, and passes.
+  bell-off mark, and passes. Under Linux fonts the case passes, and the
+  desktop visit ran and passed (under Qualification).
 - **W2.** Follow board shares a row with the archived board's facts at
   390 px only with Windows' fonts. Under DejaVu Sans the board's first row
   needs 319.89 px (327.89 px under Larger icons) of the 318 px it has at
@@ -438,8 +491,11 @@ old widths. Under DejaVu Sans the narrower gap makes no such difference at
   checks them at 390 px only where Follow board fits beside the facts; under
   DejaVu Sans it records the 390 px widths as a test annotation instead of
   failing. At 414 px the rows hold under DejaVu Sans by the widths measured
-  (Follow board beside the facts from 392 px, 400 under Larger icons); the
-  case itself has not been run with those fonts.
+  (Follow board beside the facts from 392 px, 400 under Larger icons). Run
+  with those fonts (under Qualification), the case recorded a `fonts`
+  annotation at 390 px for each icon size, with the same widths: the facts
+  and Follow board need 319.89 px (327.89 px under Larger icons), and the
+  aside has 318 px. All its 414 px checks passed.
 - **M1.** The build's minifier, lightningcss 1.33.0 under Vite 8's default
   targets (which include Firefox 114, without `:has()`), splits a selector
   list that mixes `:has()` with a plain selector. Beside a rule with that
