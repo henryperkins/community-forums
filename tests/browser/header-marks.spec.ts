@@ -154,6 +154,28 @@ async function labelStart(item: Locator): Promise<number> {
 }
 
 /**
+ * Where each of an item's text lines starts: the left edge of the line's first text box, top line first.
+ * The mark is not text, and text inside [hidden] is not read.
+ */
+async function lineStarts(item: Locator): Promise<number[]> {
+  return item.evaluate((el) => {
+    const starts = new Map<number, number>();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!(node.textContent ?? '').trim() || node.parentElement?.closest('svg, .label-mark, [hidden]')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const line of Array.from(range.getClientRects())) {
+        if (line.width <= 0) continue;
+        const top = Math.round(line.top);
+        starts.set(top, Math.min(starts.get(top) ?? Infinity, line.left));
+      }
+    }
+    return [...starts].sort(([a], [b]) => a - b).map(([, left]) => left);
+  });
+}
+
+/**
  * A mark and the text that follows it: the mark sits on the text's first line, just before it.
  * wordLines counts the text's line boxes, so a word broken across lines reads 2.
  */
@@ -589,6 +611,41 @@ test('Topic tools moves a value under its label before it breaks a word, and nev
     await expectValueRows(drawer, tally, percentOf(root), `erestor without JavaScript, the tally at 1440 px, ${percentOf(root)}% text`);
   }
   await context.close();
+});
+
+test('Topic tools starts a wrapped Snooze label and the Until note in the label column', async ({ page }, info) => {
+  // Release 3 follow-up (F2, N1): Snooze's lines centred once its label wrapped, and the
+  // Until note started at the row's edge rather than under the switch's label.
+  await ready(page);
+  const px = await width(page, info);
+  for (const root of ['', '28px', '32px']) {
+    const percent = root ? (parseFloat(root) / 16) * 100 : 100;
+    const label = `${px} px, ${percent}% text`;
+    await page.goto(contract.tally.path);
+    if (root) await page.evaluate((r) => { document.documentElement.style.fontSize = r; }, root);
+    const drawer = await openTopicTools(page);
+    const snooze = drawer.locator('.snooze-choice');
+    const snoozeLabel = snooze.locator(':scope > span');
+    const toggle = drawer.locator('.inbox-visibility-toggle');
+    // The tally is hidden from erestor's Inbox until a date, so the row ends with its Until note.
+    const until = drawer.locator('.snooze-row > .inbox-menu-note');
+    await expect(snoozeLabel, label).toHaveText('Snooze until tomorrow');
+    await expect(until, label).toHaveText(/^Until \w+ \d+, \d{4}$/);
+    if (percent >= 175) {
+      const lines = await lineStarts(snoozeLabel);
+      expect(lines.length, `${label}: Snooze's label wraps`).toBeGreaterThanOrEqual(2);
+      for (const [i, start] of lines.entries()) {
+        expect(Math.abs(start - lines[0]), `${label}: Snooze's line ${i + 1} starts where its first does (${start}, ${lines[0]})`).toBeLessThanOrEqual(0.5);
+      }
+    }
+    // Snooze is a bordered button and the switch is not: its label sits one border width in.
+    const [a, b] = [await labelStart(snooze), await labelStart(toggle)];
+    expect(Math.abs(a - b), `${label}: Snooze's and the switch's labels start together (${a}, ${b})`).toBeLessThanOrEqual(1.5);
+    const [untilStart] = await lineStarts(until);
+    const [noteStart] = await lineStarts(drawer.locator('.inbox-visibility > .inbox-menu-note'));
+    expect(Math.abs(untilStart - noteStart), `${label}: the Until note starts with the switch's note (${untilStart}, ${noteStart})`).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(untilStart - b), `${label}: the Until note starts in the switch's label column (${untilStart}, ${b})`).toBeLessThanOrEqual(0.5);
+  }
 });
 
 test('a board header leads its access and archive facts with their marks', async ({ page }, info) => {

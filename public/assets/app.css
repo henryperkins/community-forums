@@ -12112,6 +12112,8 @@ body.thread-restructure-open { overflow: hidden; }
     font-size: max(var(--text-floor), .9375rem);
     white-space: normal;
 }
+/* Snooze's label wraps from its start, in the switch label's column. */
+.topic-tools-section-body .snooze-choice { text-align: start; }
 .topic-tools-section-body .inbox-visibility { width: 100%; }
 .topic-tools-section-body label:is(.switchline, .checkline) {
     display: flex;
@@ -18084,6 +18086,8 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
 :is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) { grid-template-columns: auto minmax(0, 1fr) auto; }
 :is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) > :is(.inbox-switch-track, .icon:not(.label-mark)) { grid-column: 3; grid-row: 1; }
 .inbox-visibility:has(> .inbox-visibility-toggle > .label-mark) > .inbox-menu-note { padding-inline-start: calc(var(--space-3) + var(--icon-size) + var(--space-2)); }
+/* In Topic tools a hidden topic's "Until …" note follows the switch's own note. */
+.snooze-row:has(> .inbox-visibility > .inbox-visibility-toggle > .label-mark) > .inbox-menu-note { padding-inline-start: calc(var(--space-3) + var(--icon-size) + var(--space-2)); }
 .inbox-help > summary:has(> .label-mark) { list-style: none; }
 .inbox-help > summary:has(> .label-mark)::-webkit-details-marker { display: none; }
 .inbox-help[open] > summary > .icon:not(.label-mark) { transform: rotate(180deg); }
