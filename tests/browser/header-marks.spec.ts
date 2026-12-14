@@ -31,6 +31,8 @@ type Board = { slug: string; name: string };
 type Contract = {
   member: string; private: Board; hidden: Board; archived: Board;
   tally: { slug: string; topic: number; path: string };
+  topics: { decision: number; conduct: number; retention: number };
+  appearance: { theme: string | null; density: string | null; icon_size: string | null };
 };
 type Lead = { text: string; tag: string | null; icon: string | null; labelMark: boolean; width: number; hidden: string | null };
 
@@ -39,8 +41,8 @@ const database = process.env.DB_DATABASE ?? 'retroboards_e2e';
 // rule header-marks-fixture.php applies to itself.
 const isolated = /^retroboards_e2e(?:_[a-z0-9_]+)?$/.test(database);
 const fixtureEnv = () => ({ ...process.env, DB_DATABASE: database });
-const headerFixture = (command: 'setup' | 'cleanup') => execFileSync(
-  'php', ['tests/browser/header-marks-fixture.php', command], { cwd: repoRoot, env: fixtureEnv() },
+const headerFixture = (command: 'setup' | 'cleanup', ...args: string[]) => execFileSync(
+  'php', ['tests/browser/header-marks-fixture.php', command, ...args], { cwd: repoRoot, env: fixtureEnv() },
 ).toString();
 
 let contract: Contract;
@@ -54,15 +56,11 @@ test.beforeAll(() => {
   contract = JSON.parse(headerFixture('setup')) as Contract;
 });
 
-test.afterAll(async ({ browser }) => {
-  // Nothing was set up on a database the spec refused.
-  if (!isolated) return;
-  // Leave the fixture member on standard icons and the dataset as it was.
-  const page = await browser.newPage();
-  await signIn(page);
-  await setAppearance(page, 'icon_size', 'standard');
-  await page.close();
-  headerFixture('cleanup');
+test.afterAll(() => {
+  // Nothing was set up on a database the spec refused, or when setup failed.
+  if (!isolated || !contract) return;
+  // Leave the dataset as it was, and erestor's theme, density and icon size as setup found them.
+  headerFixture('cleanup', JSON.stringify(contract.appearance));
 });
 
 function shot(name: string) {
@@ -72,9 +70,9 @@ function shot(name: string) {
 
 const isPhone = (info: TestInfo) => info.project.name === 'mobile';
 
-async function signIn(page: Page) {
+async function signIn(page: Page, email = 'erestor@retro.test') {
   await page.goto('/login');
-  await page.fill('input[name="email"]', 'erestor@retro.test');
+  await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', 'password123');
   await page.click('form.auth-form button[type="submit"]');
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
@@ -239,27 +237,27 @@ async function expectDisclosureTurns(summary: Locator, label: string) {
   expect(open.height, `${label} keeps a 44 px target when open`).toBeGreaterThanOrEqual(43.5);
 }
 
-const PILLS: [number, string[]][] = [
-  [30, ['icon-pin', 'icon-decision']],
-  [37, ['icon-pin', 'icon-lock', 'icon-open']],
-  [40, ['icon-solved']],
+const PILLS: [keyof Contract['topics'], string[]][] = [
+  ['decision', ['icon-pin', 'icon-decision']],
+  ['conduct', ['icon-pin', 'icon-lock', 'icon-open']],
+  ['retention', ['icon-solved']],
 ];
 
 test('every header pill leads with its mark, 1em of the pill and in its ink', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
-  for (const [id, icons] of PILLS) {
-    await page.goto(`/t/${id}`);
-    await expect(page.locator('.thread-study-chips')).toBeVisible();
+  for (const [role, icons] of PILLS) {
+    await page.goto(`/t/${contract.topics[role]}`);
+    await expect(page.locator('.thread-study-chips'), `the ${role} topic at ${px} px`).toBeVisible();
     const pills = await pillsOf(page);
-    expect(pills.map((p) => p.icon), `topic ${id} at ${px} px`).toEqual(icons);
+    expect(pills.map((p) => p.icon), `the ${role} topic at ${px} px`).toEqual(icons);
     for (const p of pills) {
       expect(p.tag, `"${p.text}" leads with its mark`).toBe('svg');
       expect(p.hidden, `"${p.text}": the mark is decorative`).toBe('true');
       expect(Math.abs(p.width - p.font), `"${p.text}": the mark is 1em (${p.width} against ${p.font})`).toBeLessThanOrEqual(0.5);
       expect(p.markInk, `"${p.text}": the mark is in the pill's ink`).toBe(p.ink);
     }
-    await noSidewaysScroll(page, `topic ${id} at ${px} px`);
+    await noSidewaysScroll(page, `the ${role} topic at ${px} px`);
   }
   // An open topic, neither pinned nor locked: the Open pill and its circle on a wide screen, no chips row on a phone.
   await page.goto(contract.tally.path);
@@ -275,7 +273,7 @@ test('every header pill leads with its mark, 1em of the pill and in its ink', as
 test('the byline counts replies with the comment mark and keeps the noun for screen readers', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
-  await page.goto('/t/30');
+  await page.goto(`/t/${contract.topics.decision}`);
   const count = page.locator('.thread-byline > .row-count');
   await expect(count).toHaveCount(1);
   const lead = await leadOf(count);
@@ -329,7 +327,7 @@ test('the watch tail carries its bell on its word\'s line inside the facts row',
     await page.goto(contract.tally.path);
     await expect(page.locator('.topic-tools-open:visible')).toHaveCount(1);
     await expect(page.locator('.topic-tools-open:visible .topic-tools-watch')).toBeHidden();
-    await page.goto('/t/30');
+    await page.goto(`/t/${contract.topics.decision}`);
     await expect(page.locator('.topic-tools-open:visible .topic-tools-watch > svg')).toHaveClass(/\bicon-bell-off\b/);
     return;
   }
@@ -367,7 +365,7 @@ test('the watch tail carries its bell on its word\'s line inside the facts row',
     if (root) await button.screenshot({ path: shot(`${w}-topic-tools-button-${percent}-percent-text`) });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/t/30');
+  await page.goto(`/t/${contract.topics.decision}`);
   const tail = page.locator('.topic-tools-open:visible .topic-tools-watch');
   await expect(tail).toHaveText('· Off');
   expect((await besideItsWord(tail)).icon, 'a topic the reader does not watch').toBe('icon-bell-off');
@@ -566,7 +564,13 @@ test('evidence: the topic and board headers and Topic tools in both registers', 
   const px = await width(page, info);
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    for (const [name, url] of [['topic-30', '/t/30'], ['topic-37', '/t/37'], ['topic-40', '/t/40'], ['tally', contract.tally.path]] as const) {
+    // The images keep the names release 3's evidence cites: the topics' ids on a fresh database.
+    for (const [name, url] of [
+      ['topic-30', `/t/${contract.topics.decision}`],
+      ['topic-37', `/t/${contract.topics.conduct}`],
+      ['topic-40', `/t/${contract.topics.retention}`],
+      ['tally', contract.tally.path],
+    ] as const) {
       await page.goto(url);
       await page.mouse.move(0, 0);
       await page.locator('.thread-study-head').screenshot({ path: shot(`${px}-${name}-header-${scheme}`) });
