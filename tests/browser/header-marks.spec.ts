@@ -480,7 +480,7 @@ type ValueCase = { name: string; url: string; watch: string; status: string; sta
 /**
  * Your watch and Status at one text size (release 3 follow-up, F1). Up to 200% text no word
  * breaks; at every size label and value never overlap, no text leaves its row, a disclosure's
- * chevron stays on its label's first line and the drawer does not scroll sideways; at 100% text
+ * chevron stays on its label's first line and the drawer does not scroll sideways; up to 100% text
  * label and value share a line, as before.
  */
 async function expectValueRows(drawer: Locator, c: ValueCase, percent: number, label: string) {
@@ -506,7 +506,7 @@ async function expectValueRows(drawer: Locator, c: ValueCase, percent: number, l
       expect(m.chevronOffset, `${where} ends with its chevron`).not.toBeNull();
       expect(Math.abs(m.chevronOffset!), `${where}: the chevron stays on the label's first line (${m.chevronOffset})`).toBeLessThanOrEqual(1.5);
     }
-    if (percent === 100) expect(m.oneLine, `${where}: label and value share a line`).toBe(true);
+    if (percent <= 100) expect(m.oneLine, `${where}: label and value share a line`).toBe(true);
   }
   const sideways = await drawer.locator('.topic-tools-body').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(sideways, `${label}: Topic tools scrolls sideways`).toBeLessThanOrEqual(0);
@@ -520,8 +520,8 @@ const VALUE_PICTURES: Record<string, string> = {
 };
 
 test('Topic tools moves a value under its label before it breaks a word, and never runs sideways', async ({ page, browser }, info) => {
-  // erestor's two topics at both icon sizes and elrond's, at every width and five text sizes, then the
-  // inline drawer without JavaScript: far more than the default 30 s (about 27 s wide, 45 s on a phone).
+  // erestor's two topics at both icon sizes and elrond's, at every width and seven text sizes, then the
+  // inline drawer without JavaScript: far more than the default 30 s.
   test.setTimeout(180_000);
   const widths = isPhone(info) ? [390, 320] : [1440];
   const tally: ValueCase = { name: 'the tally', url: contract.tally.path, watch: 'Instant', status: 'Open', statusRow: 'summary' };
@@ -538,7 +538,7 @@ test('Topic tools moves a value under its label before it breaks a word, and nev
   const measure = async (p: Page, c: ValueCase, who: string, pictures = false) => {
     for (const w of widths) {
       await p.setViewportSize({ width: w, height: isPhone(info) ? 844 : 900 });
-      for (const root of ['', '28px', '32px', '48px', '64px']) {
+      for (const root of ['12px', '14px', '', '28px', '32px', '48px', '64px']) {
         const percent = percentOf(root);
         await p.goto(c.url);
         const drawer = await openTopicTools(p);
