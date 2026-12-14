@@ -137,6 +137,9 @@ has a mark; two consecutive rules share one selector in the 680 px block;
 and ADR 0072's list of what release 1 left unchanged has no pointer forward to
 release 3.
 
+Release 4 added ADR 0072's pointer forward to release 3. The follow-up below
+closes the other three.
+
 On the pull request, a review bot found that this spec ran the design's
 dataset fixture before checking the database's name, so a `DB_DATABASE`
 pointing at a working database would have taken that fixture's writes before
@@ -204,3 +207,234 @@ watch frequency once.
   the Messages heading wraps mid-word, and the floating New topic button
   covers a board row's reply count. At 200% text the signed-in top bar
   overflows, on `main` too.
+
+## Follow-up
+
+**Date:** 2026-12-14 (UTC) · **Base:** `main` @ `01d5a4f` · **Decision:**
+[ADR 0072, release 3 follow-up](../../adr/0072-icons-in-place-of-repeated-words.md#release-3-follow-up)
+· **Plan:** [Release 3 follow-ups](../../superpowers/plans/2026-12-13-icons-release-3-follow-ups.md)
+
+The follow-up closes ten findings, each under the ID its plan gives it: four
+from release 3's pull request review (F1 to F4), two code review nits (N1,
+N2), the three items left for later that release 4 did not close (D1 to D3)
+and a merge check on Windows (C1). Its visible fixes change styles only: no
+template, accessible name or role.
+
+Local evidence only, on Windows 11: PHP 8.3.37, Node 24.15.0, Playwright
+1.61.1 and its Chromium 149.0.7827.55 at 1280 × 800 (desktop) and 390 × 844
+(mobile), with cases at 1440, 414, 390 and 320 px wide. The interface font
+there is Segoe UI, narrower than the Linux fonts release 3 was measured with.
+The archived board's widths were also measured under DejaVu Sans, in WSL's
+Chromium of the same build. Production deployment and verification are
+separate outcomes.
+
+### Findings, fixes and proof
+
+- **F1: Topic tools broke words at large text** (review, important). On
+  `main` the label and value of Your watch and Status shrank into each other
+  until a word broke. In the 392 px drawer at 1440 px the Status of topic 30,
+  the decision topic, broke from 187.5% text ("Statu / s") and the tally's
+  Instant from 200% ("Instan / t"); on a 320 px phone both broke from 175%.
+  At 400% text under Larger icons, Your watch's "Off" ran 4.16 px under its
+  label. Wherever a row wrapped, the chevron left the label's first line, by
+  19.7 to 23.3 px at 175% and 200%. Now Your watch and Status let the value
+  take a line of its own under the label, at the row's end, and the chevron
+  is placed at the end of the first line. At small text (the member's
+  Smaller text is a 14 px root) a value summary's padding, not its minimum
+  height, makes up its 44 px, which keeps the chevron on the label's first
+  line there too. The new case "Topic tools moves a value under its label
+  before it breaks a word, and never runs sideways" measures both rows at
+  1440, 390 and 320 px and at seven text sizes from 75% to 400% (12 to 64 px
+  roots): as erestor at both icon sizes, on the tally (Instant; Open, a
+  disclosure) and on topic 30 (Off; Decision made, a static row); as elrond,
+  a moderator, whose Status on topic 30 is a disclosure; and without
+  JavaScript at 1440 px, where the drawer is inline, at 100% and 200%. Words
+  stay whole up to 200%. At every size label and value never overlap,
+  nothing leaves its row, the drawer never scrolls sideways and the chevron
+  sits within 1.5 px of the label's first line; up to 100% label and value
+  share their first line. Without the fix the case failed on both projects,
+  with "Instant" broken at 200% text at 1440 and 390 px; it passes.
+- **F2 and N1: Snooze and the Until note** (review, minor; code review,
+  nit). Once "Snooze until tomorrow" wrapped, from 162.5% text, its lines
+  were centred: at 175% in the drawer the second line started 62 px into the
+  label column but only about 15.4 px right of the first, which started
+  about 47 px in. (The plan's "62 px right of the first" measures from the
+  label column.) A hidden topic's "Until …" note started at the row's edge,
+  36 px left of the switch's own note at 100% text. Now every line of
+  Snooze's label starts in the switch label's column, and the Until note
+  starts with the switch's note. The new case "Topic tools starts a wrapped
+  Snooze label and the Until note in the label column", as erestor on the
+  tally at 1440 and 390 px and at 100%, 175% and 200% text, checks that the
+  wrapped label's lines start within 0.5 px of each other (at 175% and
+  200%), that the note's first line starts within 0.5 px of the switch's
+  note and of the switch's label, and that Snooze's and the switch's labels
+  start within 1.5 px. Without the fix it failed on both projects at 100%,
+  on the note; with the note's rule alone, at 175%, on Snooze's lines; with
+  both rules it passes. Measured from 100% to 200% text, Snooze's lines and
+  the note now start in the label column, 0 px off. Snooze's label still
+  starts 1 px right of the switch's, the width of its border, as release 3
+  recorded.
+- **D1 and D3: an archived board's header on a phone** (left for later).
+  Release 3's marks widened an archived board's two facts, so on a phone
+  Follow board dropped to the second row beside Board details, and opening
+  Board details there moved its summary 52 px down, below Follow board. At
+  430 px and below the rule between two facts now has `--space-2` on either
+  side (22 px above), so the archived board's facts take 148.20 px instead of
+  176.20 (156.20 instead of 184.20 under Larger icons), and the facts sit
+  `--space-2` from Follow board (`--space-3` above). D3's repeated
+  selectors, two rules in the 680 px block and two at the base level, are
+  each folded into one rule. The folds alone change no computed value in the
+  board header: 0 of 2,303,416 values per project differ, over three boards,
+  ten widths from 320 to 1440 px, both icon sizes and Board details closed
+  and open. The new phone case "an archived board keeps Follow board beside
+  its facts on a phone", at 390 and 414 px and both icon sizes, checks that
+  Follow board shares the facts' row, that Board details takes a row of its
+  own, that opening it leaves its summary where it was (within 0.5 px) and
+  that nothing scrolls sideways. Without the fix it failed at 390 px, with
+  Follow board's top 8 px below the facts' bottom; it passes. Its widths,
+  and the gap's reach on other boards, are under Measurements below.
+- **F4: the spec's topic ids** (review, nit). `header-marks.spec.ts` visited
+  topics 30, 37 and 40, ids that depend on what created topics first;
+  release 4 recorded it failing after other specs. Its fixture now finds the
+  decision, conduct and retention topics by title, as the dataset fixture
+  does, checks each one's board and reports their ids; the pictures keep
+  their `topic-30`, `topic-37` and `topic-40` names. Run after
+  `tests/browser/thread-view-fixture.php`, which creates a topic first and
+  so moves the dataset's later topics up one id, the old spec failed its
+  pill case on both projects: on the desktop topic 37 drew only Open's mark,
+  and on the phone the chips row was hidden. The fixed spec passed with that
+  fixture run first and without it, 18 passed and 4 skipped at that point,
+  with W1's case left out (W1 under Limits).
+- **N2: the spec's member** (code review, nit). The spec saved comfortable
+  density and the system theme on the shared member erestor and restored
+  neither. Its fixture now records erestor's stored theme, density and icon
+  size before the run and puts them back after it, removing any he did not
+  have. Checked end to end with the dark theme and Larger icons stored
+  first: both were back after the run.
+- **F3: the watch bell's class** (review, minor). `AppHeaderMarksTest`
+  matched the Topic tools button's bell with `contains(@class, …)`, so
+  `icon-bell` also matched `icon-bell-off`. It now requires one mark in the
+  tail, carrying the exact class. With the tail made to draw the bell-off
+  for every watch, the old check passed and the new one fails ("Instant
+  carries icon-bell").
+- **D2: every status's mark** (left for later).
+  `RowPartialsTest::test_every_workflow_status_draws_its_mark` ties a fixed
+  map of the five statuses and their marks to
+  `ThreadWorkflowService::STATUSES` and checks that
+  `partials/topic_status_mark` draws exactly that mark for each. It fails
+  for Archived when the partial loses its `archived` arm, and on its key
+  check when a status is added without a mark. With F3's change, both test
+  files pass: 14 tests, 325 assertions.
+- **C1: the icon catalogue on Windows** (merge check). With
+  `core.autocrlf=true` Git checked out
+  `docs/design-system/icon-catalogue.html` with CRLF, so
+  `IconCatalogueTest::test_the_catalogue_is_current`, which compares the
+  page byte for byte, failed though the committed page was current
+  (`i/lf w/crlf`). `.gitattributes` now gives the page `text eol=lf`, as it
+  gives `src/Support/IconSet.php`. Checked out afresh, the page shows
+  `i/lf w/lf attr/text eol=lf`, renormalizing stages nothing, the builder's
+  `--check` reports it current and the test passes (3 tests, 350
+  assertions). A Windows checkout made before the rule keeps its CRLF copy
+  until it deletes the page and checks it out once more after the merge.
+
+### Pictures
+
+| Surface | Picture |
+|---|---|
+| Topic tools on the tally under 200% text, at 1440 and 390 px: Your watch's "Instant" sits on its own line under the label, at the row's end, with the chevron on the first line; Status keeps "Open" beside its label, since the two fit | [1440-topic-tools-200-percent-text.png](1440-topic-tools-200-percent-text.png), [390-topic-tools-200-percent-text.png](390-topic-tools-200-percent-text.png) |
+| The same on a 320 px phone. The picture is 324 px wide, since the page already scrolls sideways by 4 px at 200% (P1 under Limits); it shows a dimmed band at the top and cuts off "Topic management". It is not taken at 400%, where the sheet opens off screen; the 400% cases are still measured | [320-topic-tools-200-percent-text.png](320-topic-tools-200-percent-text.png) |
+| Old records at 390 px, standard icons: Access, Status and Follow board share a row, and Board details opens on its own row below them | [390-board-archived-header-follow-up.png](390-board-archived-header-follow-up.png), [390-board-archived-details-open-follow-up.png](390-board-archived-details-open-follow-up.png) |
+
+Release 3's own Topic tools pictures above, `before-after-topic-tools-1440.png`
+among them, were taken before this follow-up and were not taken again: their
+Until note still starts at the row's edge.
+
+### Measurements
+
+Topic tools' value rows, in every case of the new test, measured on `main`'s
+styles and with the fix. The padding for small text came after this table
+and changes nothing from 100% text up. The phone figures at 300% and 400% are
+on a sheet the page's overflow has widened (P1).
+
+| | 1440 px drawer (desktop) | Phones (390 and 320 px) |
+|---|---|---|
+| Rows the same height as on `main` | 100%: 14 of 14; 175%: 12 of 12 | 100%: 24 of 24; 175%: 18 of 24 (6 rows 4.9 px shorter, where `main` broke a word at 320 px) |
+| 187.5% | 8 of 12 the same; 4 rows 5.25 px shorter, where `main` broke "Statu / s" | 10 of 24 the same; the others up to 5.25 px shorter |
+| 200% | 8 of 14 the same; the others up to 5.61 px shorter | 8 of 24 the same; −5.61 to +33.58 px (a line taller at 320 px, where `main` broke a word) |
+| 300% / 400% | −42 to +59 px / −101 to −224 px, where `main` broke words across many lines | −17 to +59 px / −22 to +78 px |
+| Words broken | Only at 400%: "Instan / t" and "Decisi / on", each wider than the 392 px drawer's row | None at any size |
+| Value on its own line | 34 rows | 76 rows |
+
+At 12, 14 and 16 px roots (75%, 87.5% and 100% text) the chevron's offset
+from the label's first line and the row's height equal `main`'s at both icon
+sizes: +0.41 px and 44 px, +0.30 px and 44 px, and +0.69 px and 46.39 px.
+
+An archived board on the phone project, as erestor, from 340 to 440 px wide
+in 2 px steps: the narrowest width at which Follow board stays beside the
+facts. The DejaVu Sans figures come from the board's page saved with its
+three stylesheets and laid out in WSL's Chromium; laid out on Windows, the
+same pages reproduce the Segoe UI figures exactly.
+
+| Fonts, icons | On `main` | With the fix |
+|---|---|---|
+| Segoe UI (Windows), standard | 392 px | 360 px |
+| Segoe UI, Larger | 400 px | 368 px |
+| DejaVu Sans (Linux), standard | 424 px | 392 px |
+| DejaVu Sans, Larger | 432 px | 400 px |
+
+With Segoe UI, below those widths Follow board shares the second row with
+Board details, and opening Board details moves its summary 52 px down; from
+them up, Board details has its own row and opening it moves nothing. Nothing
+scrolls sideways at any width, open or closed.
+
+The narrower column gap applies to every board at 430 px and below. A board
+with one fact keeps Follow board beside it at every width, but its closed
+Board details now joins that row 8 px narrower than before: from 392 px on
+the general board (400 before), 396 px on a private board (404) and 400 px
+on a hidden one (408), each 8 px more under Larger icons. In each 8 px band
+the closed header is 52 px shorter, and opening Board details moves its
+summary 53 px down to a row of its own, as those boards already did at their
+old widths. Under DejaVu Sans the narrower gap makes no such difference at
+430 px or below.
+
+### Limits of the follow-up
+
+- Not covered: WebKit, Firefox, right-to-left layouts, physical devices and
+  manual assistive-technology testing.
+- **W1, pre-existing.** Release 3's case "the watch tail carries its bell on
+  its word's line inside the facts row" fails with Windows' fonts at its
+  769 px, 400% check: it expects the Topic tools button to wrap there, and
+  in Segoe UI the button fits one line. The file runs its cases in order and
+  stops a project at its first failure, so the desktop cases after it do not
+  run; the Windows runs left that case out
+  (`--grep-invert "watch tail carries its bell"`). In the unfiltered runs it
+  was the only failure. The case is release 3's and is unchanged.
+- **W2.** The archived board's new case holds at 390 px only with Windows'
+  fonts. Under DejaVu Sans the board's first row needs 319.89 px (327.89 px
+  under Larger icons) of the 318 px it has at 390 px, so Follow board still
+  drops there and the case fails; at 414 px it passes. No single width fails
+  without the fix and passes with it under both fonts: 390 px tests the fix
+  only with Segoe UI, and 414 px only with DejaVu Sans.
+- **M1.** The build's minifier, lightningcss 1.33.0 under Vite 8's default
+  targets (which include Firefox 114, without `:has()`), splits a selector
+  list that mixes `:has()` with a plain selector. Beside a rule with that
+  plain selector it merged the plain half into that rule and silently
+  dropped the `:has()` half. The plan's grouping of the value rows lost the
+  summaries' `flex-wrap: wrap; row-gap: 0` that way, so those declarations
+  now stand in a rule of their own. A declaration-level scan of all three
+  shipped stylesheets found no other loss; no build check guards against it.
+- **P1, pre-existing.** The topic page scrolls sideways on a phone at large
+  text: the tally by 4 px at 200%, 159 px at 300% and 315 px at 400% at
+  320 px wide, and by 90 px at 300% and 245 px at 400% at 390 px. The
+  phone's layout viewport widens with it, so at 300% and 400% Topic tools'
+  sheet is 401 to 635 CSS px wide, and at 320 px and 400% it opens off
+  screen. The topic's sticky composer dock can also cover the Topic tools
+  button there, so the new case opens Topic tools before it enlarges the
+  text. Topic tools' own rows hold; the page's overflow is outside this
+  follow-up.
+- **N3, pre-existing.** `nav-marks.spec.ts:402` ("the Actions and More menus
+  lead every action with its mark, and Help shows once") counts the Actions
+  panel's buttons before `app.js` has revealed the panel, so it races the
+  script: it failed in 2 of 3 runs on `main` and in all three plain runs on
+  this branch. With one more round trip after the click the file passes, 19
+  passed and 3 skipped, as in `main`'s first run.
