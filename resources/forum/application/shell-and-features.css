@@ -11916,6 +11916,22 @@ body.thread-restructure-open { overflow: hidden; }
 .topic-tools-body details[open] > summary .topic-tools-chevron { transform: rotate(90deg); }
 .topic-tools-body > details[open] > summary { color: var(--accent); }
 .topic-tools-status { padding-inline-end: calc(var(--icon-size) + var(--space-3)); }
+/* A row that states a value (Your watch, Status) gives the value a line of its
+   own when label and value cannot sit side by side, rather than break a word;
+   the chevron keeps the end of the first line (release 3 follow-up). */
+.topic-tools-status { flex-wrap: wrap; row-gap: 0; }
+/* Its own rule: the build's minifier splits a list that mixes :has() with a plain selector, and lost this half beside the rule above. */
+.topic-tools-body > details > summary:has(> .topic-tools-value) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    position: relative;
+    padding-inline-end: calc(var(--icon-size) + var(--space-3));
+}
+.topic-tools-body > details > summary:has(> .topic-tools-value) > .topic-tools-chevron {
+    position: absolute;
+    inset-inline-end: var(--space-1);
+    inset-block-start: calc(var(--space-3) + (1lh - var(--icon-size)) / 2);
+}
 .topic-tools-star { width: 100%; margin-bottom: var(--space-2); }
 .topic-tools-star .icon { width: var(--icon-size); height: var(--icon-size); }
 /* Topic tools — the drawer's own controls (ThreadView.dc.html:760-922). The

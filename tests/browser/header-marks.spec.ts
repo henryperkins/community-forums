@@ -392,6 +392,205 @@ test('Topic tools leads Your watch and Status with their marks and starts Snooze
   await noSidewaysScroll(page, `Topic tools at ${px} px`);
 });
 
+/**
+ * The words in an item whose letters fall on more than one line box, so broken mid-word.
+ * Text inside [hidden] or .row-count-noun (clipped from sight) is not read.
+ */
+async function wordsAcrossLines(item: Locator): Promise<string[]> {
+  return item.evaluate((el) => {
+    const broken: string[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.parentElement?.closest('[hidden], .row-count-noun')) continue;
+      for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+        const start = word.index ?? 0;
+        const lines = new Set<number>();
+        for (let i = start; i < start + word[0].length; i++) {
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const letter = range.getBoundingClientRect();
+          if (letter.width > 0) lines.add(Math.round(letter.top));
+        }
+        if (lines.size > 1) broken.push(word[0]);
+      }
+    }
+    return broken;
+  });
+}
+
+/**
+ * A Topic tools row that states a value. Its label is its first span; its value is its
+ * .topic-tools-value, whose boxes are the mark and the words' line boxes.
+ *   overlap: the widest intersection, in px, between a line of the label and a box of the value;
+ *   outside: whether any of those boxes leaves the row's content box;
+ *   chevronOffset: the chevron's centre less the centre of the label's first line (null without one);
+ *   oneLine: whether the label's and the value's first lines share a top, within 2 px.
+ */
+async function valueRow(row: Locator): Promise<{ overlap: number; outside: boolean; chevronOffset: number | null; oneLine: boolean }> {
+  return row.evaluate((el) => {
+    const lines = (holder: Element) => {
+      const boxes: DOMRect[] = [];
+      const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement?.closest('svg')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        boxes.push(...Array.from(range.getClientRects()).filter((r) => r.width > 0));
+      }
+      return boxes;
+    };
+    const label = lines(el.querySelector(':scope > span')!);
+    const value = el.querySelector(':scope > .topic-tools-value')!;
+    const words = lines(value);
+    const mark = value.querySelector(':scope > svg');
+    const valueBoxes = mark ? [mark.getBoundingClientRect(), ...words] : words;
+    let overlap = 0;
+    for (const a of label) {
+      for (const b of valueBoxes) {
+        const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (across > 0 && down > 0) overlap = Math.max(overlap, across);
+      }
+    }
+    const style = getComputedStyle(el);
+    const outer = el.getBoundingClientRect();
+    const content = {
+      left: outer.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+      right: outer.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
+      top: outer.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
+      bottom: outer.bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom),
+    };
+    const outside = [...label, ...valueBoxes].some((r) => r.left < content.left - 0.5 || r.right > content.right + 0.5
+      || r.top < content.top - 0.5 || r.bottom > content.bottom + 0.5);
+    const chevron = el.querySelector(':scope > .topic-tools-chevron');
+    const middle = (r: DOMRect) => (r.top + r.bottom) / 2;
+    return {
+      overlap,
+      outside,
+      chevronOffset: chevron ? middle(chevron.getBoundingClientRect()) - middle(label[0]) : null,
+      oneLine: Math.abs(label[0].top - words[0].top) <= 2,
+    };
+  });
+}
+
+/** A topic Topic tools is measured on: the words its Your watch and Status rows state, and the Status row's kind. */
+type ValueCase = { name: string; url: string; watch: string; status: string; statusRow: 'summary' | 'div' };
+
+/**
+ * Your watch and Status at one text size (release 3 follow-up, F1). Up to 200% text no word
+ * breaks; at every size label and value never overlap, no text leaves its row, a disclosure's
+ * chevron stays on its label's first line and the drawer does not scroll sideways; at 100% text
+ * label and value share a line, as before.
+ */
+async function expectValueRows(drawer: Locator, c: ValueCase, percent: number, label: string) {
+  for (const [name, row, kind, word] of [
+    ['Your watch', drawer.locator('[data-topic-tools-section="watch"] > summary'), 'summary', c.watch],
+    ['Status', drawer.locator('div[data-topic-tools-section="standing"], [data-topic-tools-section="standing"] > summary'), c.statusRow, c.status],
+  ] as const) {
+    const where = `${label}: ${name}`;
+    await expect(row, where).toHaveCount(1);
+    expect(await row.evaluate((el) => el.localName), `${where}: the row's kind`).toBe(kind);
+    const rowLabel = row.locator(':scope > span').first();
+    const value = row.locator(':scope > .topic-tools-value');
+    await expect(rowLabel, where).toHaveText(name);
+    await expect(value, where).toHaveText(word);
+    if (percent <= 200) {
+      expect(await wordsAcrossLines(rowLabel), `${where}: the label's words stay whole`).toEqual([]);
+      expect(await wordsAcrossLines(value), `${where}: the value's words stay whole`).toEqual([]);
+    }
+    const m = await valueRow(row);
+    expect(m.overlap, `${where}: label and value never overlap`).toBe(0);
+    expect(m.outside, `${where}: no text leaves the row`).toBe(false);
+    if (kind === 'summary') {
+      expect(m.chevronOffset, `${where} ends with its chevron`).not.toBeNull();
+      expect(Math.abs(m.chevronOffset!), `${where}: the chevron stays on the label's first line (${m.chevronOffset})`).toBeLessThanOrEqual(1.5);
+    }
+    if (percent === 100) expect(m.oneLine, `${where}: label and value share a line`).toBe(true);
+  }
+  const sideways = await drawer.locator('.topic-tools-body').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(sideways, `${label}: Topic tools scrolls sideways`).toBeLessThanOrEqual(0);
+}
+
+/** This test's pictures of Topic tools, by width and text size: erestor's tally at standard icons. */
+const VALUE_PICTURES: Record<string, string> = {
+  '1440 200': '1440-topic-tools-200-percent-text',
+  '390 200': '390-topic-tools-200-percent-text',
+  '320 200': '320-topic-tools-200-percent-text',
+};
+
+test('Topic tools moves a value under its label before it breaks a word, and never runs sideways', async ({ page, browser }, info) => {
+  // erestor's two topics at both icon sizes and elrond's, at every width and five text sizes, then the
+  // inline drawer without JavaScript: far more than the default 30 s (about 27 s wide, 45 s on a phone).
+  test.setTimeout(180_000);
+  const widths = isPhone(info) ? [390, 320] : [1440];
+  const tally: ValueCase = { name: 'the tally', url: contract.tally.path, watch: 'Instant', status: 'Open', statusRow: 'summary' };
+  const decision: ValueCase = { name: 'the decision topic', url: `/t/${contract.topics.decision}`, watch: 'Off', status: 'Decision made', statusRow: 'div' };
+  const percentOf = (root: string) => (root ? (parseFloat(root) / 16) * 100 : 100);
+  const setRoot = (p: Page, root: string) => p.evaluate((r) => { document.documentElement.style.fontSize = r; }, root);
+
+  /**
+   * A case at every width and text size: open the topic and Topic tools, then set the root as the
+   * watch tail's test does. Topic tools opens first because on a phone, from 300% text, the sticky
+   * composer dock or the facts row covers its button wherever a click scrolls it to (as on main); the
+   * rows measure the same in either order wherever both run.
+   */
+  const measure = async (p: Page, c: ValueCase, who: string, pictures = false) => {
+    for (const w of widths) {
+      await p.setViewportSize({ width: w, height: isPhone(info) ? 844 : 900 });
+      for (const root of ['', '28px', '32px', '48px', '64px']) {
+        const percent = percentOf(root);
+        await p.goto(c.url);
+        const drawer = await openTopicTools(p);
+        if (root) await setRoot(p, root);
+        await expectValueRows(drawer, c, percent, `${who}, ${c.name} at ${w} px, ${percent}% text`);
+        const picture = VALUE_PICTURES[`${w} ${percent}`];
+        if (pictures && picture) {
+          // Both value rows in one picture of Topic tools: closing Your watch brings Status up to it.
+          // It closes without a click, which the sheet's scrim can catch on a phone at large text.
+          await drawer.locator('details[data-topic-tools-section="watch"]').evaluate((el) => { (el as HTMLDetailsElement).open = false; });
+          await p.mouse.move(0, 0);
+          await drawer.screenshot({ path: shot(picture) });
+        }
+      }
+    }
+  };
+
+  // erestor: the tally's Status is a disclosure (it has a history), the decision topic's the static row.
+  await ready(page);
+  for (const icons of ['standard', 'large'] as const) {
+    await setAppearance(page, 'icon_size', icons);
+    await expect(page.locator('html')).toHaveAttribute('data-icon-size', icons);
+    for (const c of [tally, decision]) await measure(page, c, `erestor, ${icons} icons`, icons === 'standard' && c === tally);
+  }
+  await setAppearance(page, 'icon_size', 'standard');
+  await expect(page.locator('html'), 'erestor is back at standard icons').toHaveAttribute('data-icon-size', 'standard');
+
+  // A moderator may change the decision topic's status, so its Status is a disclosure beside a long status.
+  const staffContext = await contextFor(browser, info, true);
+  const staff = await staffContext.newPage();
+  await signIn(staff, 'elrond@retro.test');
+  await staff.goto(decision.url);
+  await expect(staff.locator('html'), 'elrond is measured at his standard icons').toHaveAttribute('data-icon-size', 'standard');
+  await measure(staff, { ...decision, statusRow: 'summary' }, 'elrond');
+  await staffContext.close();
+
+  // Without JavaScript a wide screen draws Topic tools inline, and no button opens it.
+  if (isPhone(info)) return;
+  const context = await contextFor(browser, info, false);
+  const plain = await context.newPage();
+  await signIn(plain);
+  for (const root of ['', '32px']) {
+    await plain.goto(tally.url);
+    if (root) await setRoot(plain, root);
+    const drawer = plain.locator('[data-topic-tools]');
+    await expect(drawer, 'without JavaScript Topic tools is drawn').toBeVisible();
+    await expect(drawer, 'without JavaScript Topic tools stays inline').toHaveCSS('position', 'static');
+    await expectValueRows(drawer, tally, percentOf(root), `erestor without JavaScript, the tally at 1440 px, ${percentOf(root)}% text`);
+  }
+  await context.close();
+});
+
 test('a board header leads its access and archive facts with their marks', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
