@@ -315,8 +315,7 @@
     .writing-form[data-writing-layout="inline"] :is(.composer-input, .wysiwyg-composer .ProseMirror) {
         font-size: max(var(--text-size-body), var(--text-field-min)); line-height: 1.4;
     }
-    .writing-form .composer-minimize { min-block-size: 44px; }
-    .writing-form .writing-context-line .composer-minimize { order: -1; min-inline-size: 32px; }
+    .writing-form .writing-context-line .composer-minimize { order: -1; }
     .writing-form[data-writing-layout="page"] .composer-minimize { display: none; }
     .writing-form .writing-body-label { display: block; margin: 0 0 var(--space-1); font: var(--weight-semibold) var(--text-meta)/1.2 var(--font-ui); }
     .post-edit[data-post-edit-disclosure]:has(.writing-edit-view[open]) { padding: 0 var(--space-3) var(--space-3); }

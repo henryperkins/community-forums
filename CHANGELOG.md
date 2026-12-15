@@ -2,6 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Mobile Forum readability
+
+- Wide tables keep their column widths and scroll within the post instead of squeezing words into narrow columns.
+- On narrow phones, Messages puts the conversation name below the controls so long names can wrap instead of being cut off.
+- **Minimize reply** has a 44 × 44 px touch target.
+
 ## [Unreleased] - Topic tools at large text and the archived board header
 
 - In **Topic tools**, **Your watch** and **Status** give their value a line of its own under the label when the two no longer fit side by side, as at 200% text, rather than break a word such as "Instant" in two. The chevron stays at the end of the first line, and a value never overlaps its label. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-3-follow-up) · [Evidence](docs/evidence/icons-in-place-of-text-release-3/README.md#follow-up)

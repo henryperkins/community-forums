@@ -716,6 +716,34 @@ test('P2-3 a group composer addresses the group; a direct one keeps the counterp
   await context.close();
 });
 
+test('phone conversation headers show the full group and recipient names', async ({ browser, baseURL }, info) => {
+  const { counsel, group } = seed();
+  for (const [viewer, conversation, name] of [['alice', group, GROUP_TITLE], ['bob', counsel, 'Alice Avery']] as const) {
+    const { context, page } = await member(browser, baseURL!, viewer, { ...TOUCH, javaScriptEnabled: viewer === 'alice' });
+    try {
+      await page.goto(`/messages/${conversation.id}`);
+      const heading = page.getByRole('heading', { name, exact: true });
+      await expect(heading).toBeVisible();
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        const fits = await heading.evaluate(el => {
+          const bounds = el.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return Array.from(range.getClientRects()).every(line => line.left >= bounds.left - 1 && line.right <= bounds.right + 1);
+        });
+        expect(fits, `${name} at ${width}px`).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      }
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: info.outputPath(`conversation-header-${viewer}-320.png`), animations: 'disabled' });
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test('P2-4 touch: every Messages control takes a 44x44 tap', async ({ browser, baseURL }) => {
   const { counsel, group } = seed();
   const { context, page, errors } = await member(browser, baseURL!, 'alice', TOUCH);
