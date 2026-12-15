@@ -593,7 +593,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .prose p, .post-body p, .formatted-content p { margin-block: 0 1em; }
 :is(.prose, .post-body, .formatted-content) :is(h2, h3) { margin-block: 1.5em .5em; line-height: 1.35; }
 :is(.prose, .post-body, .formatted-content) blockquote { border-inline-start: 3px solid var(--border-strong); background: var(--surface-soft); color: var(--text-body); padding: .75rem 1rem; font-style: normal; }
-:is(.prose, .post-body, .formatted-content) :is(pre, table) { max-inline-size: 100%; overflow-x: auto; }
+/* A formatted table scrolls at its wrapper, not at the table itself. */
+:is(.prose, .post-body, .formatted-content) :is(pre, table:not(:where(.formatted-table > table))) { max-inline-size: 100%; overflow-x: auto; }
 :is(.prose, .post-body, .formatted-content) pre { font-size: .875rem; line-height: 1.6; white-space: pre; }
 :is(.prose, .post-body, .formatted-content) :is(img, video) { max-inline-size: 100%; height: auto; }
 .spoiler.is-revealed, .spoiler:focus { color: var(--text); background: var(--surface-3); }
@@ -1625,8 +1626,7 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     .writing-form[data-writing-layout="inline"] :is(.composer-input, .wysiwyg-composer .ProseMirror) {
         font-size: max(var(--text-size-body), var(--text-field-min)); line-height: 1.4;
     }
-    .writing-form .composer-minimize { min-block-size: 44px; }
-    .writing-form .writing-context-line .composer-minimize { order: -1; min-inline-size: 32px; }
+    .writing-form .writing-context-line .composer-minimize { order: -1; }
     .writing-form[data-writing-layout="page"] .composer-minimize { display: none; }
     .writing-form .writing-body-label { display: block; margin: 0 0 var(--space-1); font: var(--weight-semibold) var(--text-meta)/1.2 var(--font-ui); }
     .post-edit[data-post-edit-disclosure]:has(.writing-edit-view[open]) { padding: 0 var(--space-3) var(--space-3); }

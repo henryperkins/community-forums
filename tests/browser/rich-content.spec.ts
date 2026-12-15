@@ -1,10 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const repoRoot = path.resolve(__dirname, '..', '..');
-const evidenceDir = path.join(repoRoot, 'docs/evidence/browser');
+const evidenceDir = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/browser');
 const richTitle = 'Rich content rendering contract';
 
 test.beforeAll(() => {
@@ -67,6 +67,16 @@ async function pageOverflowReport(page: Page): Promise<{ clientWidth: number; sc
   });
 }
 
+async function expectTableScroll(tableRegion: Locator): Promise<void> {
+  const { width, content } = await tableRegion.evaluate(el => ({ width: el.clientWidth, content: el.scrollWidth }));
+  expect(content, 'Wide table scrolls inside its wrapper').toBeGreaterThan(width);
+  await tableRegion.focus();
+  await expect(tableRegion).toBeFocused();
+  await tableRegion.evaluate(el => { el.scrollLeft = 0; });
+  await tableRegion.press('ArrowRight');
+  await expect.poll(() => tableRegion.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+}
+
 test('rich post semantics stay faithful, accessible, and contained', async ({ page }, info) => {
   await installImageFixtures(page);
   await login(page);
@@ -107,7 +117,6 @@ test('rich post semantics stay faithful, accessible, and contained', async ({ pa
     const bodyBox = element.getBoundingClientRect();
     const regular = element.querySelector('img:not(.custom-emoji)') as HTMLImageElement;
     const custom = element.querySelector('img.custom-emoji') as HTMLImageElement;
-    const table = element.querySelector('.formatted-table') as HTMLElement;
     const imageBox = regular.getBoundingClientRect();
     const emojiBox = custom.getBoundingClientRect();
     return {
@@ -117,8 +126,6 @@ test('rich post semantics stay faithful, accessible, and contained', async ({ pa
       emojiWidth: emojiBox.width,
       emojiHeight: emojiBox.height,
       emojiDisplay: getComputedStyle(custom).display,
-      tableClientWidth: table.clientWidth,
-      tableScrollWidth: table.scrollWidth,
     };
   });
   expect(geometry.naturalWidth).toBeGreaterThan(0);
@@ -126,14 +133,10 @@ test('rich post semantics stay faithful, accessible, and contained', async ({ pa
   expect(geometry.emojiWidth).toBeLessThanOrEqual(24);
   expect(geometry.emojiHeight).toBeLessThanOrEqual(24);
   expect(geometry.emojiDisplay).toBe('inline-block');
-  expect(geometry.tableScrollWidth).toBeGreaterThan(geometry.tableClientWidth);
   const overflow = await pageOverflowReport(page);
   expect(overflow.scrollWidth, JSON.stringify(overflow, null, 2)).toBeLessThanOrEqual(overflow.clientWidth);
 
-  await tableRegion.focus();
-  await expect(tableRegion).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  await expect.poll(() => tableRegion.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  await expectTableScroll(tableRegion);
 
   const axe = await new AxeBuilder({ page })
     .include('.post-op .formatted-content')
@@ -161,20 +164,25 @@ test('rich post semantics stay faithful, accessible, and contained', async ({ pa
   });
 });
 
-test('rich content remains server-rendered with JavaScript disabled', async ({ browser }, info) => {
-  test.skip(info.project.name !== 'desktop', 'one narrow no-JS context proves the progressive-enhancement contract');
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+test('rich content remains server-rendered with JavaScript disabled', async ({ browser, baseURL }, info) => {
+  test.skip(info.project.name !== 'desktop', 'this test creates its own phone context');
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   try {
     await installImageFixtures(page);
-    await login(page);
     await openRichTopic(page);
     const body = page.locator('.post-op .post-body.formatted-content');
     await expect(body.getByRole('heading', { level: 2, name: 'Rendering contract' })).toBeVisible();
-    await expect(body.getByRole('region', { name: 'Scrollable table' })).toBeVisible();
     await expect(body.locator('img:not(.custom-emoji)')).toBeVisible();
-    const overflow = await pageOverflowReport(page);
-    expect(overflow.scrollWidth, JSON.stringify(overflow, null, 2)).toBeLessThanOrEqual(overflow.clientWidth);
+    const tableRegion = body.getByRole('region', { name: 'Scrollable table' });
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expectTableScroll(tableRegion);
+      const overflow = await pageOverflowReport(page);
+      expect(overflow.scrollWidth, JSON.stringify(overflow, null, 2)).toBe(width);
+      await tableRegion.evaluate(el => { el.scrollLeft = 0; });
+      await tableRegion.screenshot({ path: info.outputPath(`wide-table-${width}-no-js.png`) });
+    }
   } finally {
     await context.close();
   }

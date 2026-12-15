@@ -183,6 +183,25 @@ $db->run('DELETE FROM server_drafts WHERE user_id=(SELECT id FROM users WHERE em
   });
 }
 
+test('Minimize reply has a full touch target at 320px', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'phone reply controls');
+  await page.setViewportSize({ width: 320, height: 667 });
+  await login(page);
+  await page.goto(topic());
+  const form = page.locator('form.reply-composer');
+  await expect(form).toHaveAttribute('data-composer-dock', '1');
+  await form.locator('textarea.composer-input:visible, .ProseMirror:visible').tap();
+  await expect(form).toHaveClass(/is-expanded/);
+
+  const minimize = form.getByRole('button', { name: 'Minimize reply' });
+  const box = (await minimize.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await screenshot(page, 'reply-minimize-320');
+  await minimize.tap();
+  await expect(form).not.toHaveClass(/is-expanded/);
+});
+
 test('mobile reaction choices show distinct icons with accessible names', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'mobile post menu');
   // This contract covers the nine built-in icons. Gate A's earlier journeys
