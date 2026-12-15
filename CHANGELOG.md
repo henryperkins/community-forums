@@ -2,6 +2,12 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Topic tools at large text and the archived board header
+
+- In **Topic tools**, **Your watch** and **Status** give their value a line of its own under the label when the two no longer fit side by side, as at 200% text, rather than break a word such as "Instant" in two. The chevron stays at the end of the first line, and a value never overlaps its label. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-3-follow-up) · [Evidence](docs/evidence/icons-in-place-of-text-release-3/README.md#follow-up)
+- A wrapped **Snooze until tomorrow** label starts every line in the label column instead of centring its lines, and a hidden topic's "Until …" note starts under the **Show in Inbox** label instead of at the row's edge. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-3-follow-up) · [Evidence](docs/evidence/icons-in-place-of-text-release-3/README.md#follow-up)
+- On a phone an archived board keeps **Follow board** beside its two facts on narrower screens than before (from 360 px wide where it needed 392 px, measured with Windows' fonts), so **Board details** opens on a row of its own and moves nothing above it. At 430 px and below, a board's facts, **Follow board** and **Board details** sit closer together. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-3-follow-up) · [Evidence](docs/evidence/icons-in-place-of-text-release-3/README.md#follow-up)
+
 ## [Unreleased] - Marks beside the operator console's areas
 
 - Each of the operator console's eleven areas now leads with a mark beside its label, in the area row and in the phone's **Admin areas** menu: a grid for **Overview**, a shield for **Moderation**, the number symbol for **Content**, a person with a key for **People**, people for **Members**, the sun for **Appearance**, the bell for **Notifications**, a plug for **Integrations**, a box for **Packages**, a switch for **Features** and the gear for **Settings**. The labels and the section tabs keep their words. A switched-off area keeps its mark, faded with its label. On a wide screen the area row draws the marks only where they fit at the reader's text size, the forum's or the browser's (from 1,294 px wide at default text), so it never has to scroll where it fits today.
