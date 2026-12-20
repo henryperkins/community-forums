@@ -463,6 +463,30 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
+test('U16 · a hovered post\'s toolbar keeps off the strip, leading the stream or at the divider', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the toolbar rises above a post that a pointer hovers');
+  await signInReader(page);
+  // Page 1 first: drawing page 12 would move the read position past page 1's strip.
+  const placements = [
+    ['leading the stream', fixture.long_topic, '.catch-up + .post-stream > article[data-post]'],
+    ['at the divider', `${fixture.long_topic}?page=12`, '#first-unread + .catch-up + article[data-post]'],
+  ] as const;
+  for (const [where, url, selector] of placements) {
+    await page.goto(url);
+    const post = page.locator(selector).first();
+    await post.scrollIntoViewIfNeeded();
+    await post.hover({ position: { x: 200, y: 40 } });
+    const toolbar = post.locator('.post-toolbar');
+    await expect(toolbar).toBeVisible();
+    await expect.poll(() => page.evaluate((postSelector) => {
+      const article = document.querySelector(postSelector)!;
+      const strip = article.closest('.post-stream') ? article.closest('.post-stream')!.previousElementSibling! : article.previousElementSibling!;
+      const bar = article.querySelector('.post-toolbar')!.getBoundingClientRect();
+      return Math.round(bar.top - strip.getBoundingClientRect().bottom);
+    }, selector), { message: `space between the strip ${where} and the toolbar` }).toBeGreaterThanOrEqual(0);
+  }
+});
+
 test('U15 · a new member\'s rank reads Newcomer, and steps aside below 360 px', async ({ page }, info) => {
   // Owner decision 7: "New" sat beside the "New since you last read" divider.
   await signInReader(page);

@@ -11951,9 +11951,11 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     border-radius: var(--radius-md);
     background: var(--surface-sunken);
 }
-/* At the unread divider (thread-view audit D5) the strip is followed by a post
-   whose resting toolbar rises 13px above the post's edge; keep it off the strip. */
-.first-unread-divider + .catch-up { margin-block-end: var(--space-4); }
+/* At the unread divider (thread-view audit D5), and where the strip leads the
+   stream (U16), it is followed by a post whose toolbar rises 13px above the
+   post's edge when hovered; keep it off the strip. */
+.first-unread-divider + .catch-up,
+.catch-up:has(+ .post-stream) { margin-block-end: var(--space-4); }
 .catch-up-summary {
     display: flex;
     align-items: center;

@@ -76,7 +76,7 @@ The summary counts what it lists: "First 6 of 220 new replies — Glorfindel, Li
 
 Where the strip leads the stream because the first new reply is on another page, its panel starts with **Start at the first new reply**. The audit asked for a link to the divider; the link goes to the reply itself, on its page. When that page comes before this one, drawing this page has already moved the read position past it, so it no longer draws a divider, while the reply's anchor works either way. At the divider the strip has no such link: the reader is already there.
 
-The strip is a quiet well: a hairline border on every side and the sunken surface, in place of the 3px gold stripe down its start edge and the resting shadow. Its summary wraps to two lines instead of cutting the names off, and where the strip is narrower than 32rem the summary takes its own row under the label. The seeded ledger topic's 68-character summary is whole in two lines at 320, 360 and 390px; a longer one ends in an ellipsis on its second line.
+The strip is a quiet well: a hairline border on every side and the sunken surface, in place of the 3px gold stripe down its start edge and the resting shadow. Its summary wraps to two lines instead of cutting the names off, and where the strip is narrower than 32rem the summary takes its own row under the label. The seeded ledger topic's 68-character summary is whole in two lines at 320, 360 and 390px; a longer one ends in an ellipsis on its second line. Where the strip leads the stream, the first post starts 16px below it, as at the divider since Stage 1 (D5): with 2px between them, a hovered post's toolbar covered the strip's lower edge.
 
 ## Copy
 
