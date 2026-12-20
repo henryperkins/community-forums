@@ -175,6 +175,44 @@ final class AppPhase4GateATest extends TestCase
         $this->assertSeeText($page, 'please advise');
     }
 
+    public function testStatusHistoryWordsTheForumsOwnReasons(): void
+    {
+        $op = $this->makeUser(['username' => 'historywordsop']);
+        $answerer = $this->makeUser(['username' => 'historywordsanswerer']);
+        $board = $this->makeBoard($this->makeCategory(), ['name' => 'History Words']);
+        $thread = $this->makeThread($board, $op, 'Which answer works', 'Opening body');
+        $threadId = $thread['thread_id'];
+        $replyId = $this->posting()->reply($this->userEntity($answerer), $threadId, ['body' => 'Try this.']);
+        // Migration 0048 started every existing topic's history with a system row.
+        (new ThreadRepository($this->db))->addStatusHistory($threadId, null, null, 'open', 'phase4_backfill');
+
+        $this->actingAs($op);
+        $this->assertRedirectContains($this->post('/posts/' . $replyId . '/accept'), '/t/' . $threadId);
+        $this->assertRedirectContains($this->post('/t/' . $threadId . '/unaccept'), '/t/' . $threadId);
+        $this->assertRedirect($this->post('/t/' . $threadId . '/status', ['status' => 'needs_answer', 'reason' => 'Still checking']));
+        $this->logoutClient();
+
+        $page = $this->get('/t/' . $threadId . '-' . $thread['slug']);
+        $this->assertStatus(200, $page);
+        self::assertSame(1, preg_match('/<details class="thread-status-history".*?<\/details>/s', $page->body(), $history));
+
+        // The forum's own reasons read as words, not the codes it stores.
+        self::assertStringContainsString('Accepted an answer', $history[0]);
+        self::assertStringContainsString('Cleared the accepted answer', $history[0]);
+        self::assertStringContainsString('Recorded when status history began', $history[0]);
+        self::assertStringNotContainsString('accepted_answer', $history[0]);
+        self::assertStringNotContainsString('phase4_backfill', $history[0]);
+        self::assertStringNotContainsString('“Accepted an answer”', $history[0]);
+        // A member's typed reason is still quoted as their own words.
+        self::assertStringContainsString('“Still checking”', $history[0]);
+        // The codes stay stored as they were; only the page words them.
+        $stored = $this->db->fetchAll('SELECT reason FROM thread_status_history WHERE thread_id = ? ORDER BY id', [$threadId]);
+        self::assertSame(
+            ['phase4_backfill', 'accepted_answer', 'accepted_answer_cleared', 'Still checking'],
+            array_column($stored, 'reason'),
+        );
+    }
+
     public function testAcceptingAnswerSkipsStatusWhenWorkflowDarkAndRepairReconciles(): void
     {
         // Fix 3 (Option A): the community accept-answer path syncs threads.status

@@ -397,6 +397,7 @@ final class ThreadController extends Controller
             $workflow = $this->container->get(ThreadWorkflowService::class);
             $statusHistory = $this->container->get(ThreadRepository::class)->statusHistory((int) $thread['id'], 5);
             foreach ($statusHistory as &$statusEvent) {
+                $statusEvent['system_reason'] = ThreadWorkflowService::SYSTEM_REASONS[(string) ($statusEvent['reason'] ?? '')] ?? null;
                 if ($statusEvent['actor_id'] === null) {
                     $statusEvent['actor_label'] = 'System';
                     continue;

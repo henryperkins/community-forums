@@ -31,6 +31,19 @@ final class ThreadWorkflowService
         'archived' => 'Archived',
     ];
 
+    /**
+     * Reasons the forum records on its own status changes. History and the
+     * moderation log store these codes; Status history shows the words, while a
+     * member's typed reason is shown as typed.
+     *
+     * @var array<string,string>
+     */
+    public const SYSTEM_REASONS = [
+        'accepted_answer' => 'Accepted an answer',
+        'accepted_answer_cleared' => 'Cleared the accepted answer',
+        'phase4_backfill' => 'Recorded when status history began',
+    ];
+
     public function __construct(
         private Database $db,
         private ThreadRepository $threads,
