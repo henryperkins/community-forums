@@ -229,6 +229,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'isAnon' => $isAnon,
             'accepted' => $accepted,
             'has_accepted_answer' => $has_accepted_answer ?? false,
+            'reported' => $reported ?? false,
             'engagement' => $engagement,
             'show_reactions' => $show_reactions ?? true,
             'allowed' => $allowed,

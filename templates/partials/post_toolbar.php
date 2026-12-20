@@ -7,6 +7,10 @@ $canRemove = $canWrite && !empty($canModerate);
 $canReveal = $canWrite && !empty($isAnon) && !empty($can_reveal_anon);
 $canWiki = $canWrite && !empty($memory_on) && !empty($can_curate_wiki);
 $canReport = $canWrite && !empty($features['moderation_queue']) && empty($owner);
+// While the reader's own report is waiting on a moderator the menu says so and
+// the form is not offered again: ReportRepository would drop a second one
+// (thread-view audit U13).
+$reported = $canReport && !empty($reported);
 $canReact = $canWrite && !empty($engagement) && ($show_reactions ?? true) && $allowed !== [];
 $canMarkAnswer = $canWrite && !empty($can_mark_solved) && empty($accepted)
     && empty($thread['is_pending']) && empty($p['is_pending']) && empty($p['is_deleted']) && empty($p['is_op']);
@@ -138,7 +142,9 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                     <button type="submit"><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span>Make wiki</span></button>
                 </form>
             <?php endif; ?>
-            <?php if ($canReport): ?>
+            <?php if ($reported): ?>
+                <p class="post-menu-note post-menu-reported"><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span>Reported</span></p>
+            <?php elseif ($canReport): ?>
                 <button type="button" data-post-disclosure-open="post-report-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span>Report</span></button>
             <?php endif; ?>
             <?php if ($canReact): ?>
@@ -363,12 +369,29 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     </div>
 <?php endif; ?>
 
-<?php if ($canReport): ?>
+<?php if ($canReport && !$reported): ?>
+    <?php
+    // The form opens at the foot of the post, where a long post's byline is out of
+    // sight: it says whose post this is, quotes its first words and says who the
+    // report goes to (thread-view audit U13). A masked author is never named, and
+    // the excerpt is the post's own words: what it quotes is someone else's.
+    $reportId = (int) $p['id'];
+    $reportKind = $opRemoval ? 'opening post' : 'reply';
+    $reportTitle = empty($isAnon) && ($display_author['profile_url'] ?? null) !== null
+        ? 'Report ' . $display_author['label'] . '’s ' . $reportKind
+        : 'Report this ' . $reportKind;
+    $reportExcerpt = \App\Support\Str::discussionExcerpt((string) ($p['body_html'] ?? ''));
+    ?>
     <div class="post-report">
-        <details class="post-native-disclosure" id="post-report-<?= (int) $p['id'] ?>">
+        <details class="post-native-disclosure" id="post-report-<?= $reportId ?>">
             <summary class="linkbtn muted">Report</summary>
-            <button type="button" class="post-disclosure-close linkbtn muted" data-post-disclosure-close hidden aria-label="Close report form">Close</button>
-            <form method="post" action="/posts/<?= (int) $p['id'] ?>/report" class="composer">
+            <div class="post-report-head">
+                <strong class="post-report-title" id="post-report-title-<?= $reportId ?>"><?= $e($reportTitle) ?></strong>
+                <button type="button" class="post-disclosure-close linkbtn muted" data-post-disclosure-close hidden aria-label="Close report form">Close</button>
+            </div>
+            <?php if ($reportExcerpt !== ''): ?><blockquote class="post-report-excerpt"><?= $e($reportExcerpt) ?></blockquote><?php endif; ?>
+            <p class="post-report-audience" id="post-report-audience-<?= $reportId ?>">Your report goes to the people who moderate this board. It is never shown on the topic.</p>
+            <form method="post" action="/posts/<?= $reportId ?>/report" class="composer" aria-labelledby="post-report-title-<?= $reportId ?>">
                 <?= $this->csrfField() ?>
                 <?php foreach (($board_origin ?? []) as $name => $value): ?>
                     <input type="hidden" name="<?= $e($name) ?>" value="<?= (int) $value ?>">
@@ -383,7 +406,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 </label>
                 <input type="text" name="reason" class="input" placeholder="Details (optional)" aria-label="Report details (optional)" maxlength="255">
                 <label class="checkline"><input type="checkbox" name="notify_reporter" value="1"> Notify me of the outcome</label>
-                <button class="btn btn-small" type="submit">Submit report</button>
+                <button class="btn btn-small" type="submit" aria-describedby="post-report-audience-<?= $reportId ?>">Submit report</button>
             </form>
         </details>
     </div>

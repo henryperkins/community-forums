@@ -66,6 +66,30 @@ echo (string) count($rows);
   return count;
 }
 
+/**
+ * Close this member's unhandled reports the way a moderator's dismissal does.
+ * A post reads "Reported" and offers no form while its report is open, and the
+ * desktop and mobile projects report the same seeded post from one database.
+ */
+function dismissOpenReportsBy(email: string): void {
+  const php = `
+require 'vendor/autoload.php';
+\\App\\Core\\Env::load(getcwd() . '/.env');
+$config = \\App\\Core\\Config::fromFile(getcwd() . '/config/config.php');
+$db = new \\App\\Core\\Database($config->get('db'));
+$db->run(
+    "UPDATE reports r JOIN users u ON u.id = r.reporter_id
+     SET r.status = 'dismissed', r.resolved_at = UTC_TIMESTAMP()
+     WHERE u.email = ? AND r.status IN ('open','triaged')",
+    [(string) ($argv[1] ?? '')],
+);
+`;
+  execFileSync('php', ['-r', php, email], {
+    cwd: repoRoot,
+    env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' },
+  });
+}
+
 type ShotName =
   | '80-thread-study'
   | '81-thread-tools'
@@ -300,6 +324,7 @@ test('split or merge closes by every dismissal path and restores focus', async (
 });
 
 test('post menus are exclusive, dismiss outside, and open real disclosures safely', async ({ page }, info) => {
+  dismissOpenReportsBy('alice@retro.test');
   await login(page);
   await openSeedTopic(page);
 
@@ -345,6 +370,12 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   const reportReason = reportDisclosure.getByRole('combobox', { name: 'Report reason' });
   await expect(reportReason).toBeFocused();
   await expect(reportReason).toBeInViewport();
+  // The form says whose post it is about, quotes it, and says who receives the report.
+  const reportedAuthor = await posts.nth(1).getAttribute('data-quote-author');
+  await expect(posts.nth(1).getByRole('form', { name: `Report ${reportedAuthor}’s reply` })).toBeVisible();
+  await expect(reportDisclosure.locator('.post-report-excerpt')).not.toBeEmpty();
+  await expect(reportDisclosure.getByRole('button', { name: 'Submit report', exact: true }))
+    .toHaveAccessibleDescription('Your report goes to the people who moderate this board. It is never shown on the topic.');
   const reportClose = reportDisclosure.getByRole('button', { name: 'Close report form' });
   if (info.project.name === 'mobile') {
     const closeBox = await reportClose.boundingBox();
@@ -364,6 +395,17 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   await expect(reportStatus).toHaveText('Thanks — our moderators will review this.');
   await expect(reportStatus).toBeFocused();
   await expect(reportStatus).toBeInViewport();
+
+  // While that report waits on a moderator the menu says so where Report stood,
+  // and the post offers no second form.
+  await posts.nth(1).hover();
+  await secondMenu.locator(':scope > summary').click();
+  await expect(secondMenu.locator('.post-menu-reported')).toBeVisible();
+  await expect(secondMenu.locator('.post-menu-reported')).toHaveText('Reported');
+  await expect(secondMenu.getByRole('button', { name: 'Report', exact: true })).toHaveCount(0);
+  await expect(reportDisclosure).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(secondMenu).not.toHaveAttribute('open', '');
 
   await page.context().clearCookies();
   await login(page, 'admin@retro.test');

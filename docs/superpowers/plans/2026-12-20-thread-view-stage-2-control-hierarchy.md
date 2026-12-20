@@ -51,10 +51,17 @@
 
 **Files:** Modify `src/Repository/ReportRepository.php`, `src/Controller/ThreadController.php`, `templates/partials/post.php`, `templates/partials/post_toolbar.php`, `templates/thread.php`, CSS; Test `AppThreadControlHierarchyTest`.
 
-**Interfaces:** Consumes `Str::discussionExcerpt(string $html): string` (the post's own words: quotes dropped, spoilers masked, 160 characters). Produces `ReportRepository::openPostIdsFor(int $reporterId, array $postIds): array` (`list<int>` of posts with an `open` or `triaged` report by that member); view data `reported_post_ids` (`array<int,true>`); post partial param `reported` (bool). Markup: `h3.post-report-title`, `p.post-report-excerpt`, `p.post-report-audience`, and `p.post-menu-note.post-menu-reported` in the menu.
+**Interfaces:** Consumes `Str::discussionExcerpt(string $html): string` (the post's own words: quotes dropped, spoilers masked, 160 characters). Produces `ReportRepository::openPostIdsFor(int $reporterId, array $postIds): array` (`list<int>` of posts with an `open` or `triaged` report by that member); view data `reported_post_ids` (`array<int,true>`); post partial param `reported` (bool). Markup: `.post-report-head` holding `strong.post-report-title#post-report-title-{id}` and Close, `blockquote.post-report-excerpt`, `p.post-report-audience#post-report-audience-{id}`, the form named by the title (`aria-labelledby`) and its submit described by the audience sentence, and `p.post-menu-note.post-menu-reported` in the menu. The title is a `strong`, as the edit form's is: the theme's unlayered `h2` size would outrank an `application` rule.
 
 - [ ] PHPUnit: the form heads "Report {author}’s reply" (or "opening post"), an anonymous post's "Report this reply", carries the excerpt without quoted text, and states who receives it; after a report the menu shows "Reported", the form is gone and a second POST still creates nothing; a resolved report brings the form back.
 - [ ] Implement, run, commit.
+
+**Style rules (stated before editing; `application` layer, tokens only):**
+- `.post-report-head` is one row: the title takes the free width and wraps, Close stays at the inline end with its 44px minimum target and drops the bottom margin it carries where it stands alone (the remove form keeps `.post-disclosure-close` as it is).
+- `.post-report-title` is label type at `--text-size-body`, weight 600, `--text-strong`, with `overflow-wrap: anywhere` so a long display name cannot widen the post.
+- `.post-report-excerpt` is a quotation: no browser margins, `var(--space-1)` above, `padding-inline-start: var(--space-3)` behind a `2px` inline-start rule in `--border-strong`, `--text-body` at `max(var(--text-floor), var(--text-sm))`, line height 1.45, `overflow-wrap: anywhere`.
+- `.post-report-audience` is supporting text: `--text-muted` at the same small size, `var(--space-2)` above and `var(--space-3)` below, so the first field keeps its distance.
+- `.post-menu-reported` is a menu row that does nothing: the rows' flex, gap and padding so its flag and word line up with the rows around it, `--text-muted`, no hover state, and on the touch layout the rows' 44px height so the list keeps its rhythm.
 
 ### Task 3: U1 — Star and Watch in the topic head
 

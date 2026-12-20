@@ -12388,6 +12388,18 @@ body.thread-restructure-open { overflow: hidden; }
     font-size: max(var(--text-floor), var(--text-sm));
     color: var(--text-muted);
 }
+/* A post the reader has reported says so where Report stood (U13). It is a row
+   that does nothing: the rows' measure, so its flag and word line up with them,
+   and none of their hover. */
+.post-menu-reported {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    font-family: var(--font-label);
+    font-size: var(--text-size-body);
+    line-height: 1.35;
+}
 /* A message scoped to one post (a report received, a refused delete, an accepted
    answer) is the landing target of its redirect. Leave room above it so the
    reader also sees whose post it stands in, not only the message. */
@@ -12413,6 +12425,40 @@ body.thread-restructure-open { overflow: hidden; }
 [data-thread-enhanced="1"] .post-native-disclosure:not(.post-deleted-disclosure) > summary { display: none; }
 [data-thread-enhanced="1"] .post-native-disclosure:not(.post-deleted-disclosure):not([open]) { display: none; }
 .post-disclosure-close { min-width: 44px; margin: 0 0 8px auto; }
+/* The report form opens at the foot of its post, where a long post's byline is
+   out of sight. It says whose post this is, quotes its first words and says who
+   the report goes to (U13). */
+.post-report-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+.post-report-head > .post-disclosure-close { flex: none; margin: 0; }
+.post-report-title {
+    min-inline-size: 0;
+    color: var(--text-strong);
+    font-family: var(--font-label);
+    font-size: var(--text-size-body);
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.post-report-excerpt {
+    margin: var(--space-1) 0 0;
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--border-strong);
+    color: var(--text-body);
+    font-size: max(var(--text-floor), var(--text-sm));
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.post-report-audience {
+    margin: var(--space-2) 0 var(--space-3);
+    color: var(--text-muted);
+    font-size: max(var(--text-floor), var(--text-sm));
+    line-height: 1.45;
+}
 .thread-restructure-scrim:not([hidden]) {
     position: fixed;
     inset: 0;
@@ -12588,7 +12634,8 @@ body.thread-restructure-open { overflow: hidden; }
     .post-menu-touch > button,
     .post-menu-touch > form > button,
     .post-menu-reaction-picker > summary,
-    .post-menu-confirm > summary { min-height: 44px; }
+    .post-menu-confirm > summary,
+    .post-menu-reported { min-height: 44px; }
 }
 
 /* On a narrow reading pane, identity is a compact byline. Prose and attachments

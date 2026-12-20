@@ -257,4 +257,138 @@ final class AppThreadControlHierarchyTest extends TestCase
         self::assertStringNotContainsString('/accept"', $html);
         self::assertStringNotContainsString('Accept answer', $html);
     }
+
+    // ---- U13: the report form names its post -------------------------------
+
+    /** The report form for one post, or '' when that post offers none. */
+    private function reportForm(string $html, int $postId): string
+    {
+        $pattern = '~<details class="post-native-disclosure" id="post-report-' . $postId . '">.*?</details>~s';
+        return preg_match($pattern, $html, $match) === 1 ? $match[0] : '';
+    }
+
+    private function openReports(array $reporter, int $postId): int
+    {
+        return (int) $this->db->fetchValue(
+            'SELECT COUNT(*) FROM reports WHERE reporter_id = ? AND post_id = ?',
+            [(int) $reporter['id'], $postId],
+        );
+    }
+
+    public function test_the_report_form_names_the_post_quotes_it_and_says_who_receives_it(): void
+    {
+        $this->actingAs($this->second);
+        $html = $this->get($this->topic)->body();
+
+        $reply = $this->reportForm($html, $this->answerA);
+        self::assertStringContainsString(
+            '<strong class="post-report-title" id="post-report-title-' . $this->answerA . '">Report Glorfindel’s reply</strong>',
+            $reply,
+        );
+        self::assertStringContainsString('<blockquote class="post-report-excerpt">Keep them in the ledger.</blockquote>', $reply);
+        self::assertStringContainsString(
+            '<p class="post-report-audience" id="post-report-audience-' . $this->answerA . '">Your report goes to the people who moderate this board. It is never shown on the topic.</p>',
+            $reply,
+        );
+        self::assertStringContainsString(
+            '<form method="post" action="/posts/' . $this->answerA . '/report" class="composer" aria-labelledby="post-report-title-' . $this->answerA . '">',
+            $reply,
+            'the form is named by its title',
+        );
+        self::assertStringContainsString(
+            '<button class="btn btn-small" type="submit" aria-describedby="post-report-audience-' . $this->answerA . '">Submit report</button>',
+            $reply,
+            'who receives it is heard at the moment of sending',
+        );
+
+        $opening = $this->reportForm($html, $this->opPost);
+        self::assertStringContainsString('>Report hierarchy_op’s opening post</strong>', $opening);
+        self::assertStringContainsString('<blockquote class="post-report-excerpt">The opening question.</blockquote>', $opening);
+    }
+
+    public function test_the_report_excerpt_is_the_posts_own_words_not_the_words_it_quotes(): void
+    {
+        $quoting = $this->posting()->reply($this->userEntity($this->first), $this->threadId, [
+            'body' => "> Keep them in the archive.\n\nThe archive floods every spring.",
+        ]);
+        $this->actingAs($this->second);
+
+        $form = $this->reportForm($this->get($this->topic)->body(), $quoting);
+
+        self::assertStringContainsString('<blockquote class="post-report-excerpt">The archive floods every spring.</blockquote>', $form);
+    }
+
+    public function test_an_anonymous_post_is_reported_without_a_name(): void
+    {
+        $board = $this->makeBoard($this->makeCategory('Hierarchy masked'), ['slug' => 'hierarchy-masked', 'allow_anonymous' => 1]);
+        $thread = $this->makeThread($board, $this->op, 'A masked exchange', 'Who keeps the keys?');
+        $masked = $this->posting()->reply($this->userEntity($this->first), (int) $thread['thread_id'], [
+            'body' => 'Nobody you know.',
+            'is_anonymous' => 1,
+        ]);
+        $this->actingAs($this->second);
+
+        $html = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body();
+        $form = $this->reportForm($html, $masked);
+
+        self::assertStringContainsString('>Report this reply</strong>', $form);
+        self::assertStringContainsString('<blockquote class="post-report-excerpt">Nobody you know.</blockquote>', $form);
+        self::assertStringNotContainsString('Glorfindel', $html, 'the masked author is named nowhere on the page');
+    }
+
+    public function test_after_reporting_the_menu_says_reported_and_the_form_is_gone(): void
+    {
+        $this->actingAs($this->second);
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerA . '/report', ['reason_code' => 'spam']);
+
+        $html = $this->get($this->topic)->body();
+
+        self::assertSame('', $this->reportForm($html, $this->answerA));
+        self::assertStringNotContainsString('action="/posts/' . $this->answerA . '/report"', $html);
+        self::assertStringNotContainsString('data-post-disclosure-open="post-report-' . $this->answerA . '"', $html);
+        self::assertSame(1, preg_match_all('~<p class="post-menu-note post-menu-reported"><svg.*?</svg>\s*<span>Reported</span></p>~s', $html), 'only the reported post says so');
+        self::assertMatchesRegularExpression(
+            '~id="p' . $this->answerA . '".*?<p class="post-menu-note post-menu-reported">.*?id="p' . $this->answerB . '"~s',
+            $html,
+            'the note stands in the reported post’s own menu',
+        );
+        self::assertNotSame('', $this->reportForm($html, $this->opPost), 'other posts can still be reported');
+
+        // A page loaded before the report still carries the form: sending it again adds nothing.
+        $this->post('/posts/' . $this->answerA . '/report', ['reason_code' => 'harassment']);
+        self::assertSame(1, $this->openReports($this->second, $this->answerA));
+
+        // The state is the reporter's alone.
+        $this->actingAs($this->op);
+        $asAuthor = $this->get($this->topic)->body();
+        self::assertStringNotContainsString('post-menu-reported', $asAuthor);
+        self::assertNotSame('', $this->reportForm($asAuthor, $this->answerA));
+    }
+
+    public function test_a_report_a_moderator_has_claimed_still_reads_as_reported(): void
+    {
+        $this->actingAs($this->second);
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerA . '/report', ['reason_code' => 'spam']);
+        $this->db->run("UPDATE reports SET status = 'triaged' WHERE post_id = ?", [$this->answerA]);
+
+        $html = $this->get($this->topic)->body();
+
+        self::assertStringContainsString('post-menu-reported', $html);
+        self::assertSame('', $this->reportForm($html, $this->answerA));
+    }
+
+    public function test_a_handled_report_brings_the_form_back(): void
+    {
+        $this->actingAs($this->second);
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerA . '/report', ['reason_code' => 'spam']);
+        $this->db->run("UPDATE reports SET status = 'dismissed', resolved_at = UTC_TIMESTAMP() WHERE post_id = ?", [$this->answerA]);
+
+        $html = $this->get($this->topic)->body();
+
+        self::assertStringNotContainsString('post-menu-reported', $html);
+        self::assertStringContainsString('>Report Glorfindel’s reply</strong>', $this->reportForm($html, $this->answerA));
+    }
 }

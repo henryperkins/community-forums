@@ -331,6 +331,7 @@ $this->start('subheader_leading');
                     'accepted' => ($accepted_post_id ?? null) === (int) $p['id'],
                     'has_accepted_answer' => ($accepted_post_id ?? null) !== null,
                     'accept_undo' => $accept_undo ?? null,
+                    'reported' => isset(($reported_post_ids ?? [])[(int) $p['id']]),
                     'can_mark_solved' => $can_mark_solved ?? false,
                     'can_reveal_anon' => $can_reveal_anon ?? false,
                     'can_delete_posts' => $can_delete_posts ?? false,
