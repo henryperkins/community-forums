@@ -17990,10 +17990,10 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
    where the chrome's values live. */
 .forum-bar-brand, .forum-bar-surface, .forum-bar-search, .forum-bar-signin,
 .board-rail-item, a.presence-person, .presence-title a, .presence-all { color: revert-layer; }
-h2.presence-title {
-    font-family: revert-layer; font-weight: revert-layer; font-size: revert-layer; color: revert-layer;
-    letter-spacing: revert-layer; line-height: revert-layer; text-wrap: revert-layer;
-}
+/* The roster's label is a paragraph, so the page's own title leads the
+   heading outline (thread-view audit U6). It keeps the line height the heading
+   had; nothing else of the heading's reached it. */
+.presence-title { line-height: 1.25; }
 /* Hover. This file's own unlayered `a:hover { text-decoration: underline }`
    reaches every link in the chrome and beats the layer's rules regardless of
    specificity, so a pill, a rail row and a roster row would underline in gold

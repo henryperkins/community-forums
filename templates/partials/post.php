@@ -29,7 +29,12 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
     <div class="first-unread-divider" id="first-unread" data-first-unread-boundary role="separator"><span class="first-unread-dot" aria-hidden="true"></span><span>New since you last read<?= $unreadCount > 0 ? ' · ' . $unreadCount . ($unreadCount === 1 ? ' reply' : ' replies') : '' ?></span></div>
     <?php if (!empty($since_last_read_context)): ?><?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context]) ?><?php endif; ?>
 <?php endif; ?>
-<article class="post<?= $accepted ? ' post-accepted' : '' ?><?= (int) $p['is_op'] === 1 ? ' post-op' : '' ?><?= $grouped ? ' post-grouped' : '' ?>" id="p<?= (int) $p['id'] ?>" data-post data-quote-url="/posts/<?= (int) $p['id'] ?>" data-quote-author="<?= $e($a['label']) ?>"<?= !empty($p['is_first_unread']) ? ' data-first-unread="1"' : '' ?>>
+<article class="post<?= $accepted ? ' post-accepted' : '' ?><?= (int) $p['is_op'] === 1 ? ' post-op' : '' ?><?= $grouped ? ' post-grouped' : '' ?>" id="p<?= (int) $p['id'] ?>" aria-labelledby="post-heading-<?= (int) $p['id'] ?>" data-post data-quote-url="/posts/<?= (int) $p['id'] ?>" data-quote-author="<?= $e($a['label']) ?>"<?= !empty($p['is_first_unread']) ? ' data-first-unread="1"' : '' ?>>
+    <?php // One heading per post, for moving through a topic by headings
+          // (thread-view audit U6). Grouped replies keep theirs: the visible
+          // name is dropped, not the post. The masked label keeps an anonymous
+          // author anonymous. ?>
+    <h2 class="sr-only post-heading" id="post-heading-<?= (int) $p['id'] ?>"><?= (int) $p['is_op'] === 1 ? 'Opening post' : 'Reply' ?> by <?= $e($a['label']) ?>, <?= $e(post_datetime($p['created_at'])) ?></h2>
     <?php if ($show_avatars ?? true): ?>
         <?php if ($grouped): ?><span class="post-avatar-spacer" aria-hidden="true"></span>
         <?php else: ?>

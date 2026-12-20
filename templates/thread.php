@@ -3,6 +3,11 @@
 $this->layout('layout');
 $this->section('title', $thread['title']);
 $this->section('route', 'thread');
+// "Skip to reply" (thread-view audit U6) leads to the reply box, which
+// partials/composer names composer-body-reply-thread-{id}, when there is one.
+if (!empty($can_reply)) {
+    $this->section('skip_to_reply', 'composer-body-reply-thread-' . (int) $thread['id']);
+}
 // SEO (P3-10): canonical URL + description for public threads; threads in a
 // private/hidden board are excluded from indexing (defence in depth — the read
 // gate already blocks crawlers).

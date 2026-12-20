@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { evidenceShots, signIn } from './thread-member-safety-helpers';
+import { evidenceShots, setWysiwygComposer, signIn } from './thread-member-safety-helpers';
 
 /**
  * Navigation, feedback and structure in the thread view — Stage 3 of the
@@ -118,4 +118,59 @@ for (const javaScriptEnabled of [true, false]) {
       }
     });
   });
+
+  test.describe(`U6 · Skip to reply with JavaScript ${scripting}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('Tab, Tab and Enter from the top of the page reach the reply box', async ({ page }, info) => {
+      await signInReader(page);
+      await page.goto(`${fixture.long_topic}?page=3`);
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      const skip = page.getByRole('link', { name: 'Skip to reply' });
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeInViewport();
+      if (javaScriptEnabled) {
+        await shot(page, info, '04-skip-to-reply-focused');
+      }
+
+      await page.keyboard.press('Enter');
+      const editor = page.locator('textarea[id^="composer-body-reply-thread-"]');
+      await expect(editor).toBeFocused();
+      await expect(editor).toBeInViewport();
+      if (javaScriptEnabled) {
+        // The enhanced link opens the dock itself rather than following the fragment.
+        await expect(page.locator('form#reply')).toHaveClass(/\bis-expanded\b/);
+        expect(new URL(page.url()).hash).toBe('');
+        await shot(page, info, '05-skip-to-reply-opened');
+      } else {
+        expect(new URL(page.url()).hash).toMatch(/^#composer-body-reply-thread-\d+$/);
+      }
+      await page.keyboard.type('Straight to the reply box.');
+      await expect(editor).toHaveValue('Straight to the reply box.');
+    });
+  });
 }
+
+test.describe('U6 · Skip to reply with the rich editor', () => {
+  // Production runs the WYSIWYG composer, whose textarea is hidden: a bare
+  // fragment link would focus nothing there.
+  test.beforeEach(() => setWysiwygComposer(true));
+  test.afterEach(() => setWysiwygComposer(false));
+
+  test('opens the dock and focuses the rich editor', async ({ page }) => {
+    await signInReader(page);
+    await page.goto(`${fixture.long_topic}?page=3`);
+    const rich = page.locator('form#reply [contenteditable="true"]');
+    await expect(rich).toBeAttached();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to reply' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(rich).toBeFocused();
+    await expect(page.locator('form#reply')).toHaveClass(/\bis-expanded\b/);
+    await page.keyboard.type('Rich and ready.');
+    await expect(rich).toContainText('Rich and ready.');
+  });
+});

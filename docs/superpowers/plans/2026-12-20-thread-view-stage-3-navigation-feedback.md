@@ -66,7 +66,7 @@
 - [ ] Browser: from the top of the page, Tab, Tab and Enter put focus in the reply editor (dock open) in both projects, and with JavaScript off in the textarea.
 - [ ] Implement, run, commit.
 
-**Style rules:** `.presence-title` keeps the look `h2.presence-title` had (its `h2.` selectors become class selectors, and the paragraph's block margins are reset to what the heading had). No other visual change.
+**Style rules:** `.presence-title` keeps the look `h2.presence-title` had. Measured: as a paragraph only its line height changes (the heading's 1.25 became the body's 1.6), so the `h2.presence-title` block, whose `revert-layer` values no longer reached it inside the application layer, becomes `.presence-title { line-height: 1.25 }`. No other visual change.
 
 ### Task 3: U7 — say what a reaction, an edit and a reply did
 

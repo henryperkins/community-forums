@@ -99,6 +99,61 @@ final class AppThreadNavigationTest extends TestCase
         self::assertSame(0, $dom->query('//p[@class="thread-position"]')->length);
     }
 
+    public function test_each_post_is_headed_by_its_kind_author_and_time_after_the_title(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['allow_anonymous' => 1]);
+        $author = $this->makeUser(['display_name' => 'Opal Opener']);
+        $replier = $this->makeUser(['display_name' => 'Rhea Replier']);
+        $thread = $this->posting()->createThread($this->userEntity($author), [
+            'board_id' => (int) $board['id'], 'title' => 'Headings for every post', 'body' => 'Opening words.',
+        ]);
+        $reply = $this->posting()->reply($this->userEntity($replier), (int) $thread['thread_id'], ['body' => 'A named reply.']);
+        $masked = $this->posting()->reply($this->userEntity($replier), (int) $thread['thread_id'], ['body' => 'A masked reply.', 'is_anonymous' => '1']);
+        $op = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND is_op = 1', [(int) $thread['thread_id']]);
+        // This year's date, so the stamp needs no year.
+        $this->db->run('UPDATE posts SET created_at = ? WHERE id IN (?, ?, ?)', [gmdate('Y') . '-03-04 09:05:00', $op, $reply, $masked]);
+        $this->actingAs($replier);
+
+        $dom = $this->dom($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']));
+        $headings = $dom->query('//h1 | //h2 | //h3 | //h4 | //h5 | //h6');
+        self::assertGreaterThan(0, $headings->length);
+        self::assertSame('h1', $headings->item(0)->nodeName);
+        self::assertSame('Headings for every post', trim($headings->item(0)->textContent));
+
+        foreach ([[$op, 'Opening post by Opal Opener, Mar 4 at 09:05'], [$reply, 'Reply by Rhea Replier, Mar 4 at 09:05'], [$masked, 'Reply by Anonymous, Mar 4 at 09:05']] as [$postId, $label]) {
+            $heading = '//article[@id="p' . $postId . '"]/h2[@id="post-heading-' . $postId . '"]';
+            self::assertSame($label, $this->text($dom, $heading));
+            self::assertSame('sr-only post-heading', $dom->evaluate('string(' . $heading . '/@class)'));
+            self::assertSame('post-heading-' . $postId, $dom->evaluate('string(//article[@id="p' . $postId . '"]/@aria-labelledby)'));
+        }
+        self::assertStringNotContainsString('Rhea Replier', $this->text($dom, '//article[@id="p' . $masked . '"]/h2'));
+        // The rail's "Online" label is not a heading, so the title leads the outline.
+        self::assertSame('presence-title', $dom->evaluate('string(//section[@data-presence]/@aria-labelledby)'));
+        self::assertSame('p', $dom->query('//*[@id="presence-title"]')->item(0)?->nodeName);
+    }
+
+    public function test_skip_to_reply_leads_to_the_reply_box_only_when_the_reader_can_reply(): void
+    {
+        $topic = $this->topicWithReplies(1);
+        $skip = '//a[@class="skip-link" and @data-skip-to-reply]';
+        $member = $this->makeUser();
+        $this->actingAs($member);
+
+        $dom = $this->dom($this->get($topic['url']));
+        self::assertSame('Skip to reply', $this->text($dom, $skip));
+        self::assertSame('#composer-body-reply-thread-' . $topic['thread_id'], $dom->evaluate('string(' . $skip . '/@href)'));
+        self::assertSame(1, $dom->query('//textarea[@id="composer-body-reply-thread-' . $topic['thread_id'] . '"]')->length);
+        $links = $dom->query('//body/a[@class="skip-link"]');
+        self::assertSame(['Skip to content', 'Skip to reply'], [trim($links->item(0)->textContent), trim($links->item(1)?->textContent ?? '')]);
+
+        $this->db->run('UPDATE threads SET is_locked = 1 WHERE id = ?', [$topic['thread_id']]);
+        self::assertSame(0, $this->dom($this->get($topic['url']))->query($skip)->length);
+
+        $this->logoutClient();
+        $this->db->run('UPDATE threads SET is_locked = 0 WHERE id = ?', [$topic['thread_id']]);
+        self::assertSame(0, $this->dom($this->get($topic['url']))->query($skip)->length);
+    }
+
     /**
      * A topic opened by its own author with the given number of replies.
      *

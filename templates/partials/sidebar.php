@@ -172,11 +172,16 @@ $unreadPill = static function (int $unread) use ($e): string {
             // presence_person.php decided about the "Show avatars" preference.
             $presenceAvatars = is_callable($rail_avatars ?? null) ? ($rail_avatars)() : true;
             ?>
-            <section class="presence-widget" data-presence data-presence-limit="<?= $presenceLimit ?>" data-presence-avatars="<?= $presenceAvatars ? '1' : '0' ?>" data-presence-poll>
-                <h2 class="presence-title">
+            <?php
+            // A labelled region, not a heading: the rail comes before <main>, and
+            // a heading here put "Online" ahead of every page's own title in the
+            // outline (thread-view audit U6).
+            ?>
+            <section class="presence-widget" aria-labelledby="presence-title" data-presence data-presence-limit="<?= $presenceLimit ?>" data-presence-avatars="<?= $presenceAvatars ? '1' : '0' ?>" data-presence-poll>
+                <p class="presence-title" id="presence-title">
                     <a href="/users-online">Online</a>
                     <span class="presence-count" data-presence-count><?= $presenceCapped ? $presenceHere . '+' : $presenceHere ?></span>
-                </h2>
+                </p>
                 <?php
                 // Exactly one live region, and it announces a SUMMARY. The list used
                 // to be the live region while the poller replaced its innerHTML

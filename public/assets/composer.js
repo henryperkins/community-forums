@@ -5686,6 +5686,20 @@
         if (form._rbSubmitController) { form._rbSubmitController.restore(); }
     }
 
+    // "Skip to reply" (thread-view audit U6) is a fragment link to the reply
+    // box's textarea, which a browser focuses without help. Once the dock is
+    // enhanced it opens the dock and focuses whichever editor is in use, as a
+    // click on the resting dock does.
+    document.addEventListener('click', function (event) {
+        var link = event.target && event.target.closest ? event.target.closest('a[data-skip-to-reply]') : null;
+        if (!link) { return; }
+        var target = document.getElementById((link.getAttribute('href') || '').replace(/^#/, ''));
+        var form = target && target.closest ? target.closest('form') : null;
+        if (!form || !form._rbExpansion) { return; }
+        event.preventDefault();
+        form._rbExpansion.expand(true);
+    });
+
     document.addEventListener('DOMContentLoaded', function () {
         clearCompletedDraftSubmits();
         enhanceWithin(document);
