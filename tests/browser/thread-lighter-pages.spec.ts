@@ -11,6 +11,10 @@ import { evidenceShots, signIn } from './thread-member-safety-helpers';
  *        picker and its phone menu hold a link to the post's reaction page
  *        until they open, when app.js copies the reactions in with the
  *        reader's own pressed; without JavaScript the link is the control.
+ *   U18  The breadcrumb, Back to Discussions and the Living Brief's links
+ *        are 44px targets that leave their rows as tall as before; without
+ *        JavaScript Topic tools stay closed until asked for at every width;
+ *        the byline names the opener on every page; prose wraps "pretty".
  *
  * Runs against tests/browser/thread-navigation-fixture.php (Stage 3's), which
  * rebuilds its short topic and puts its reader's state back before every test.
@@ -231,5 +235,93 @@ test.describe('U17 · a twenty-post page', () => {
     expect(counts.palettes).toBe(1);
     expect(counts.posts).toBe(20);
     expect(Math.max(...counts.formsPerPost)).toBeLessThanOrEqual(3);
+  });
+});
+
+/** The height an element keeps when the given rules are switched off, beside its height now. */
+async function heightWithout(page: Page, element: Locator, css: string): Promise<{ now: number; without: number }> {
+  const now = (await element.boundingBox())!.height;
+  const style = await page.addStyleTag({ content: css });
+  const without = (await element.boundingBox())!.height;
+  await style.evaluate((node) => node.remove());
+  return { now, without };
+}
+
+test.describe('U18 · 44px links that keep their rows', () => {
+  test('the breadcrumb and Back to Discussions are 44px links, and the subheader does not grow', async ({ page }, info) => {
+    await signInReader(page);
+    await page.goto(`${fixture.short_topic}?return=${encodeURIComponent('/discussions')}`);
+    const links = page.locator('.forum-subheader :is(.breadcrumb a, .discussion-return)');
+    let visible = 0;
+    for (const link of await links.all()) {
+      if (!(await link.isVisible())) continue;
+      visible += 1;
+      expect((await link.boundingBox())!.height, await link.innerText()).toBeGreaterThanOrEqual(44);
+    }
+    expect(visible).toBeGreaterThanOrEqual(2);
+    const subheader = page.locator('.forum-subheader');
+    const { now, without } = await heightWithout(page, subheader, '.forum-subheader .breadcrumb a { min-block-size: 0 !important; }');
+    expect(now).toBeLessThanOrEqual(without + 0.5);
+    await shot(page, info, 'u18-breadcrumb');
+  });
+
+  test('the Living Brief’s label link, Where this came from and its sources are 44px targets', async ({ page }, info) => {
+    const intelligence = JSON.parse(execFileSync('php', ['tests/browser/thread-intelligence-fixture.php', 'reset-brief', info.project.name === 'mobile' ? 'mobile' : 'desktop'], {
+      cwd: repoRoot,
+      env: { ...process.env, DB_DATABASE: database },
+    }).toString()) as { brief: { path: string } };
+    await signInReader(page);
+    await page.goto(intelligence.brief.path);
+    const brief = page.locator('.living-brief');
+    await expect(brief).toBeVisible();
+    const label = brief.locator('.living-brief-label a');
+    const summary = brief.locator('.living-brief-provenance > summary');
+    for (const target of [label, summary]) {
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    // The card keeps its rhythm: the two targets give back the height they add.
+    const { now, without } = await heightWithout(page, brief,
+      '.living-brief-label a, .living-brief-provenance > summary { min-block-size: 0 !important; margin-block: 0 !important; }');
+    expect(Math.abs(now - without)).toBeLessThanOrEqual(3);
+
+    await summary.click();
+    const sources = brief.locator('.living-brief-sources a');
+    expect(await sources.count()).toBeGreaterThan(0);
+    for (const source of await sources.all()) {
+      expect((await source.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await brief.scrollIntoViewIfNeeded();
+    await shot(page, info, 'u18-brief-targets');
+  });
+
+  test('every page names who opened the topic, and post paragraphs wrap pretty', async ({ page }) => {
+    await signInReader(page);
+    await page.goto(`${fixture.long_topic}?page=2`);
+    await expect(page.locator('.thread-byline')).toHaveText(/^Opened by \S.* · /);
+    const wrap = await page.locator('.post-stream .post-body p').first().evaluate((paragraph) => {
+      const style = getComputedStyle(paragraph);
+      return style.getPropertyValue('text-wrap-style') || style.getPropertyValue('text-wrap');
+    });
+    expect(wrap).toContain('pretty');
+  });
+});
+
+test.describe('U18 · Topic tools without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('stay closed at every width until the head’s link opens them, and its close link shuts them', async ({ page }, info) => {
+    await signInReader(page);
+    await page.goto(fixture.short_topic);
+    const tools = page.locator('[data-topic-tools]');
+    await expect(tools).toBeHidden();
+    const open = page.locator('a[data-topic-tools-fallback]');
+    await expect(open).toBeVisible();
+    await open.click();
+    expect(new URL(page.url()).hash).toBe(`#topic-tools-${fixture.short_topic_id}`);
+    await expect(tools).toBeVisible();
+    await shot(page, info, 'u18-topic-tools-native');
+    await tools.locator('a[data-topic-tools-fallback-close]').click();
+    await expect(tools).toBeHidden();
+    await expect(open).toBeVisible();
   });
 });

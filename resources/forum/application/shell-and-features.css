@@ -460,6 +460,9 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
    leading makes a paragraph break read as roughly 2.4x an in-paragraph line
    break — the separation the flat post stream has to carry on its own. */
 .formatted-content p { margin-block: 0 1em; }
+/* No paragraph or list item ends on one short word where the line above it
+   could give one up (thread-view audit U18). */
+.formatted-content :is(p, li) { text-wrap: pretty; }
 /* A link inside a sentence is underlined at rest (WCAG 1.4.1): evergreen on the
    prose ink measures ~1.2:1 by day and ~1.5:1 by night, so colour alone cannot
    mark it. Longhands only, so the global `a` rule's translucent-gold underline
@@ -11474,6 +11477,14 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 /* --artifact-link, the token this system spends on a pointer INTO the record —
    the same choice Search.dc.html and the inbox's board reference make. */
 .living-brief-sources a { color: var(--artifact-link); }
+/* The brief's links are 44px targets (thread-view audit U18). The label's link
+   and Where this came from give back the height they add with a negative
+   block margin, as .inbox-preview-open does, so the card keeps its rhythm and
+   the hit area spills into its padding; the source links, shown once that
+   disclosure is open, are 44px rows. */
+.living-brief-label a { display: inline-flex; align-items: center; }
+.living-brief-label a, .living-brief-provenance > summary { min-block-size: 44px; margin-block: -14px; }
+.living-brief-sources a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .living-brief-meta {
     margin: 9px 0 0;
     font-family: var(--font-meta);
@@ -18309,6 +18320,9 @@ span.label-mark { display: inline-flex; }
 .forum-subheader-leading { flex: 1 1 auto; min-width: 0; }
 .forum-subheader .breadcrumb { margin: 0; font-size: var(--text-fine); overflow-wrap: anywhere; }
 .forum-subheader .breadcrumb a { color: var(--text-muted); }
+/* Navigation links are 44px tall (thread-view audit U18), like the directory
+   tabs below; the subheader's own minimum already holds a 44px row. */
+.forum-subheader .breadcrumb a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .forum-subheader .breadcrumb .hash { color: var(--gold-ink); }
 .forum-subheader .forum-directory__tabs { margin: 0; gap: var(--space-4); border: 0; }
 .forum-subheader .forum-directory__tabs a { display: inline-flex; align-items: center; min-height: 44px; padding-block: var(--space-2); }

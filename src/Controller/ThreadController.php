@@ -577,9 +577,24 @@ final class ThreadController extends Controller
                 && $pollService->canManageThread($user, $thread);
         }
 
+        // The byline names the opener on every page (thread-view audit U18): the
+        // opening post's own row says whether it was anonymous where it is on
+        // this page, and one read answers elsewhere.
+        $opIsAnonymous = null;
+        foreach ($posts as $listed) {
+            if ((int) ($listed['is_op'] ?? 0) === 1) {
+                $opIsAnonymous = (int) ($listed['is_anonymous'] ?? 0) === 1;
+                break;
+            }
+        }
+        if ($opIsAnonymous === null) {
+            $opIsAnonymous = $postRepo->openingPostAnonymity((int) $thread['id']);
+        }
+
         return $this->view('thread', array_merge([
             'thread' => $thread,
             'posts' => $posts,
+            'op_is_anonymous' => $opIsAnonymous,
             'participants' => $participants,
             'participant_count' => $participantCount,
             'markdown' => $markdown,

@@ -111,12 +111,10 @@ $this->start('subheader_leading');
         <h1 class="thread-study-title" id="thread-title-<?= (int) $thread['id'] ?>" tabindex="-1"><?= $e($thread['title']) ?></h1>
         <div class="thread-facts">
         <?php
-        // "Opened by" byline — derive OP anonymity from the OP post on this page so an
-        // anonymous opener is never deanonymised; omit the opener name if the OP isn't loaded here.
-        $opAnon = null;
-        foreach (($posts ?? []) as $opPost) {
-            if ((int) ($opPost['is_op'] ?? 0) === 1) { $opAnon = (int) ($opPost['is_anonymous'] ?? 0) === 1; break; }
-        }
+        // "Opened by" byline on every page (thread-view audit U18). ThreadController
+        // reads the opening post's anonymity, so an anonymous opener is never named;
+        // null (no live opening post) leaves the name out.
+        $opAnon = $op_is_anonymous ?? null;
         $byReplies = (int) ($thread['reply_count'] ?? 0);
         ?>
         <div class="thread-facts-identity">

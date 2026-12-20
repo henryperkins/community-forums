@@ -941,13 +941,14 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     .thread-participants .participant { margin: 0; align-items: center; gap: var(--space-1); }
     .participant-name { display: inline; overflow-wrap: anywhere; }
 }
-/* Mobile native navigation and the pre-enhancement drawer share one rule.
-   A failed POST arrives without a fragment. Close targets the topic title. */
-@media (max-width: 768px), (scripting: enabled) {
-    [data-thread-study]:not([data-thread-enhanced]) .topic-tools:not(:target):not([data-topic-tools-error]),
-    [data-thread-study]:not([data-thread-enhanced]):has(.thread-study-title:target) .topic-tools:not(:target) { display: none; }
-    [data-thread-study]:not([data-thread-enhanced]) :is([data-topic-tools-fallback], [data-topic-tools-fallback-close]) { display: inline-flex; }
-}
+/* Native navigation and the pre-enhancement drawer share one rule, at every
+   width: without JavaScript Topic tools stay closed until the head's Topic
+   tools link targets them, as on a phone (thread-view audit U18), where a
+   wide window used to print the whole panel above the posts. A failed POST
+   arrives without a fragment and keeps them open. Close targets the title. */
+[data-thread-study]:not([data-thread-enhanced]) .topic-tools:not(:target):not([data-topic-tools-error]),
+[data-thread-study]:not([data-thread-enhanced]):has(.thread-study-title:target) .topic-tools:not(:target) { display: none; }
+[data-thread-study]:not([data-thread-enhanced]) :is([data-topic-tools-fallback], [data-topic-tools-fallback-close]) { display: inline-flex; }
 
 .composer-attachment-options { display: none; }
 @media (max-width: 768px) {

@@ -604,6 +604,41 @@ final class AppThreadNavigationTest extends TestCase
         self::assertLessThanOrEqual(180, mb_strlen($long));
     }
 
+    /**
+     * Thread-view audit U18: the byline named the opener only on the page that
+     * held the opening post, so every later page said when the topic began but
+     * not who began it.
+     */
+    public function test_every_page_says_who_opened_the_topic(): void
+    {
+        $topic = $this->topicWithReplies(25);
+        $this->actingAs($this->makeUser());
+
+        foreach ([1, 2] as $page) {
+            $byline = $this->text($this->dom($this->get($topic['url'], ['page' => $page])), '//p[@class="thread-byline"]');
+            self::assertStringStartsWith('Opened by ' . $topic['author_label'] . ' · ', $byline, 'page ' . $page);
+        }
+    }
+
+    public function test_a_later_page_never_names_an_anonymous_opener(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['allow_anonymous' => 1]);
+        $opener = $this->makeUser(['username' => 'hidden_opener', 'display_name' => 'Hidden Opener']);
+        $thread = $this->posting()->createThread($this->userEntity($opener), [
+            'board_id' => $board['id'], 'title' => 'Asked without a name', 'body' => 'An anonymous question.', 'is_anonymous' => true,
+        ]);
+        $replier = $this->userEntity($this->makeUser());
+        for ($i = 1; $i <= 25; $i++) {
+            $this->posting()->reply($replier, (int) $thread['thread_id'], ['body' => 'Answer number ' . $i]);
+        }
+        $this->actingAs($this->makeUser());
+
+        $response = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'], ['page' => 2]);
+        self::assertStringStartsWith('Opened by Anonymous · ', $this->text($this->dom($response), '//p[@class="thread-byline"]'));
+        self::assertStringNotContainsString('Hidden Opener', $response->body());
+        self::assertStringNotContainsString('hidden_opener', $response->body());
+    }
+
     private function follow(Response $redirect): Response
     {
         $this->assertRedirect($redirect);
