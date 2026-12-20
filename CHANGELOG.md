@@ -2,6 +2,14 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Lighter topic pages
+
+- A topic page prints its reactions once instead of twice in every post. A post's reaction picker and its phone menu fill in when you open them, with your own reactions marked, so a 20-post page is 269 KB of HTML instead of 648 KB, with 59 forms instead of 410 and 236 icons instead of 587. [Decision](docs/adr/0076-thread-view-stage-4-lighter-pages.md#one-reaction-palette-per-page-u17) · [Evidence](docs/evidence/thread-view-stage4-2026-12-20/README.md)
+- Without JavaScript a post's **Choose a reaction** opens a page with every reaction named, yours pressed, and **Back to the post**; choosing one returns to the post and says "Reaction added." or "Reaction removed.". Reacting to a post you cannot read now says "Post not found." instead of "Thread not found.". An archived board, which refuses reactions, no longer offers a reaction picker.
+- A topic's breadcrumb on wider screens and the Living Brief's links are 44px targets, and nothing on the page moves for it; only the brief's list of sources, when opened, grows. Without JavaScript, Topic tools stay closed until you open them at every width. Every page of a topic says who opened it, and post paragraphs avoid ending on a single word.
+- A topic's last page ends with **Next unread: {title} ({n} new)**, the first topic in your Inbox's Unread view, and **Back to Inbox**. [Decision](docs/adr/0076-thread-view-stage-4-lighter-pages.md#a-next-step-at-the-end-of-a-topic-o3)
+- A signature shows once per author on each page, each post's time links to the post itself, and on phones a reply that continues the post above it starts closer to it. [Decision](docs/adr/0076-thread-view-stage-4-lighter-pages.md#lighter-repeated-chrome-o5)
+
 ## [Unreleased] - Finding your place on the topic page
 
 - A long topic's pager shows the pages near yours and both ends, in one row on a phone, and the topic's head says where you are ("Page 12 of 22") with **Jump to first unread** when unread replies are on this page or a later one. [Decision](docs/adr/0075-thread-view-stage-3-navigation-and-feedback.md#where-the-reader-is-in-a-long-topic-u5) · [Evidence](docs/evidence/thread-view-stage3-2026-12-20/README.md)

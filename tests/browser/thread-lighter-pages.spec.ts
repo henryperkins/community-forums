@@ -438,7 +438,7 @@ test.describe('O5 · lighter repeated chrome', () => {
     test.skip(!isMobile, 'The tighter run is a phone layout.');
     await signInReader(page);
     await page.goto(fixture.grouped_topic);
-    const [, first, second, last] = fixture.grouped_posts;
+    const [, , second, last] = fixture.grouped_posts;
     await expect(page.locator(`#p${second}`)).toHaveClass(/\bpost-grouped\b/);
     await expect(page.locator(`#p${last}`)).not.toHaveClass(/\bpost-grouped\b/);
 
@@ -461,7 +461,8 @@ test.describe('O5 · lighter repeated chrome', () => {
     expect(grouped.menu.top).toBeGreaterThanOrEqual(grouped.aboveEnd - 0.5);
     expect(grouped.menu.bottom).toBeLessThanOrEqual(grouped.bodyTop + 0.5);
     expect(grouped.timeRight).toBeLessThanOrEqual(grouped.menu.left);
-    await page.locator(`#p${first}`).scrollIntoViewIfNeeded();
+    // The picture centres the grouped reply, under the reply it continues.
+    await page.locator(`#p${second}`).evaluate((post) => post.scrollIntoView({ block: 'center' }));
     await shot(page, info, 'o5-grouped-reply');
 
     // After an accepted answer, a card with its own edge, the reply keeps its
