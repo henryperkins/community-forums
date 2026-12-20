@@ -151,6 +151,9 @@ $postIds = array_map('intval', array_column($db->fetchAll(
 $db->run('INSERT INTO thread_user (user_id, thread_id, last_read_post_id, is_starred) VALUES (?, ?, ?, 0)
     ON DUPLICATE KEY UPDATE last_read_post_id = VALUES(last_read_post_id)', [$readerId, $long['id'], $postIds[225]]);
 
+// A test's unsent reply must not come back as the next test's draft.
+$db->run('DELETE FROM server_drafts WHERE user_id = ?', [$readerId]);
+
 echo json_encode([
     'reader' => $readerEmail,
     'long_topic' => '/t/' . $long['id'] . '-' . $long['slug'],

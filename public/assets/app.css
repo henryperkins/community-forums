@@ -2021,6 +2021,30 @@ body[data-route="thread"] .thread-conversation {
 .thread-dock #reply.is-expanded [data-composer-after-box] { flex: 0 1 auto; min-block-size: 0; max-block-size: min(22dvh, 8rem); overflow-y: auto; }
 .composer [data-composer-after-box]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .thread-dock #reply.is-expanded .composer-upload-tray { min-block-size: 0; max-block-size: 5rem; overflow-y: auto; }
+/* On a wide screen the open reply box leaves most of the window to the topic
+   (thread-view audit U4): about 40% of the window's height, never under
+   23rem, which keeps about four lines of the editor beside its controls, and
+   never more than the space under the bar. A longer draft scrolls inside, and
+   Expand still gives the whole window. The dock and its stage become columns
+   so the form, under the stage's "Your reply" bar, shrinks to the space left;
+   the live preview gives way before the draft does, down to a strip that
+   still shows its status and scrolls. */
+@media (min-width: 861px) {
+    .thread-dock:not(:has(.reply-expand-disclosure[open])) {
+        display: flex;
+        flex-direction: column;
+        max-block-size: min(var(--thread-dock-available-height, calc(100dvh - var(--topbar-h) - 8px)), max(40dvh, 23rem));
+    }
+    .thread-dock:not(:has(.reply-expand-disclosure[open])) > .reply-composer-stage {
+        display: flex;
+        flex-direction: column;
+        min-block-size: 0;
+    }
+    .thread-dock:not(:has(.reply-expand-disclosure[open])) .reply-expand-disclosure { flex: none; }
+    .thread-dock:not(:has(.reply-expand-disclosure[open])) #reply.is-expanded { min-block-size: 0; max-block-size: none; }
+    .thread-dock:not(:has(.reply-expand-disclosure[open])) #reply.is-expanded [data-composer-after-box] { flex-shrink: 100; }
+    .thread-dock:not(:has(.reply-expand-disclosure[open])) #reply.is-expanded [data-composer-after-box]:has(.composer-preview:not(:empty)) { min-block-size: 3.5rem; }
+}
 /* The inbox reading pane scrolls itself at every width (.inbox-reading's own
    overflow-y: auto). It once embedded the whole topic with an inner scroller
    and docked reply, so an open pane was clipped and pinned to 100% height;
@@ -2043,7 +2067,7 @@ body[data-route="thread"] .thread-conversation {
    .is-expanded keeps a draft or a validation error open. Before wireExpansion
    installs, native focus and typed text expose the full form. The Inbox
    reading pane's reply box is the same dock (composer.js stamps it and shows
-   its Minimize at 860px and below), so it rests here too; outside these rules
+   its Minimize at every width), so it rests here too; outside these rules
    it stayed fully open and Minimize changed nothing anyone could see.
    Messages keeps its own rest inside the 860px block below — a desktop
    conversation is not this reading column. */

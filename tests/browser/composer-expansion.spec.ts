@@ -283,8 +283,8 @@ for (const mode of [
     await expect(form).toHaveClass(/\bis-expanded\b/);
   });
 
-  test(`minimize folds a draft away without discarding it and reopening restores it (${mode.name})`, async ({ page }, info) => {
-    test.skip(info.project.name !== 'mobile', 'the compact dock is a mobile contract');
+  // Minimize works at every width (thread-view audit U4), so both projects run this.
+  test(`minimize folds a draft away without discarding it and reopening restores it (${mode.name})`, async ({ page }) => {
     setWysiwygComposer(mode.rich);
     await login(page);
     const form = await openReply(page);
@@ -415,12 +415,8 @@ test('the reply composer is one framed surface with no nested editor card', asyn
   expect(await source.evaluate((node) => !!node.closest('.composer-format-slot'))).toBe(true);
   expect(await source.evaluate((node) => node.className)).not.toContain('btn-secondary');
 
-  const minimize = form.getByRole('button', { name: 'Minimize reply' });
-  if (info.project.name === 'mobile') {
-    await expect(minimize).toBeVisible();
-  } else {
-    await expect(minimize).toBeHidden();
-  }
+  // Minimize shows at every width (thread-view audit U4).
+  await expect(form.getByRole('button', { name: 'Minimize reply' })).toBeVisible();
 });
 
 test('an expanded empty reply leaves most of the mobile viewport to the conversation', async ({ page }, info) => {

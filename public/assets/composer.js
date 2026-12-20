@@ -4771,6 +4771,10 @@
                 if (form.closest('.post-native-disclosure[open]') || form.closest('[data-reply-stage]')?.querySelector('[data-reply-expand-disclosure][open]')) { return; }
                 e.preventDefault();
                 e.stopPropagation();
+                // Where the dock offers Minimize (the reply box), Escape also puts
+                // the box away, draft and all, as Minimize does (thread-view audit
+                // U4). Elsewhere, Messages included, it only leaves the editor.
+                if (form._rbExpansion && shellPart(form, '[data-composer-minimize]')) { form._rbExpansion.minimize(); }
                 var focused = document.activeElement;
                 if (focused && typeof focused.blur === 'function') { focused.blur(); }
                 else if (target && typeof target.blur === 'function') { target.blur(); }
@@ -5235,18 +5239,13 @@
     function wireExpansion(form) {
         if (!form.matches || !form.matches(DOCK_SELECTOR)) { return; }
         var minimize = shellPart(form, '[data-composer-minimize]');
-        var dockMedia = typeof window.matchMedia === 'function'
-            ? window.matchMedia('(max-width: 860px)')
-            : null;
         // CSS already supplies the compact geometry and native focus fallback.
         // This stamp hands expansion to the controller, so explicit minimize
         // can fold even a non-empty draft without the fallback reopening it.
         form.setAttribute('data-composer-dock', '1');
-        if (minimize) {
-            var syncMinimize = function () { minimize.hidden = !dockMedia || !dockMedia.matches; };
-            syncMinimize();
-            if (dockMedia) { listenWithCleanup(form, dockMedia, 'change', syncMinimize); }
-        }
+        // Minimize shows wherever the dock does: a long draft covers a wide
+        // window's topic as surely as a phone's (thread-view audit U4).
+        if (minimize) { minimize.hidden = false; }
         watchDockPointer();
 
         function isExpanded() { return form.classList.contains('is-expanded'); }

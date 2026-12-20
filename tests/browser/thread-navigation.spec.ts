@@ -7,6 +7,8 @@ import { evidenceShots, setWysiwygComposer, signIn } from './thread-member-safet
  * Navigation, feedback and structure in the thread view — Stage 3 of the
  * 9 December 2026 audit.
  *
+ *   U4   The reply box folds away at any width, by Minimize or by Escape, and
+ *        keeps its draft; on a wide screen it never takes half the window.
  *   U5   A long topic's pager shows the pages near the reader's and both ends,
  *        in one row on a phone; the head says which page is open and jumps to
  *        the first unread reply.
@@ -272,6 +274,88 @@ for (const javaScriptEnabled of [true, false]) {
     });
   });
 }
+
+test.describe('U4 · the reply box folds away at any width', () => {
+  const thirtyLines = Array.from({ length: 30 }, (_, line) => `Line ${line + 1} of a long answer.`).join('\n');
+
+  test('a long draft leaves most of a wide window to the topic', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the wide-window budget');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInReader(page);
+    await page.goto(fixture.short_topic);
+    const form = page.locator('form#reply');
+    const editor = form.locator('textarea[name="body"]');
+    await editor.click();
+    await editor.fill(thirtyLines);
+    await expect(form).toHaveClass(/\bis-expanded\b/);
+
+    // About 40% of the window: 40dvh, or 23rem where that keeps four lines of
+    // the editor beside its controls. Here max(360px, 368px).
+    const dock = (await page.locator('.thread-dock').boundingBox())!;
+    expect(dock.height, `the dock is ${Math.round(dock.height)}px tall`).toBeLessThanOrEqual(368.5);
+    // Everything in the dock fits inside it: the form ends above the dock's edge.
+    const reply = (await form.boundingBox())!;
+    expect(reply.y + reply.height).toBeLessThanOrEqual(dock.y + dock.height + 0.5);
+    // The draft scrolls inside the box, which keeps room for about four lines;
+    // sending stays in reach.
+    await expect(editor).toHaveValue(thirtyLines);
+    expect(await editor.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
+    expect((await form.locator('.composer-input-wrap').boundingBox())!.height).toBeGreaterThanOrEqual(90);
+    await expect(form.getByRole('button', { name: 'Reply', exact: true })).toBeInViewport({ ratio: 1 });
+    await shot(page, info, '09-long-draft-wide-window');
+
+    // Expand still gives the draft the whole window.
+    await page.locator('.reply-expand-bar').click();
+    await expect(page.locator('.reply-expand-disclosure')).toHaveAttribute('open', '');
+    expect((await form.boundingBox())!.height).toBeGreaterThan(600);
+  });
+
+  test('Minimize folds a draft away and keeps it', async ({ page }, info) => {
+    await signInReader(page);
+    await page.goto(fixture.short_topic);
+    const form = page.locator('form#reply');
+    const editor = form.locator('textarea[name="body"]');
+    await editor.click();
+    await editor.fill('Half an answer, to finish later.');
+    const minimize = form.getByRole('button', { name: 'Minimize reply' });
+    await expect(minimize).toBeVisible();
+    await minimize.click();
+    await expect(form).not.toHaveClass(/\bis-expanded\b/);
+    expect(await form.evaluate(node => node.contains(document.activeElement))).toBe(false);
+    await expect(editor).toHaveValue('Half an answer, to finish later.');
+    await shot(page, info, '10-minimized-with-draft');
+
+    await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
+    await expect(form).toHaveClass(/\bis-expanded\b/);
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('Half an answer, to finish later.');
+  });
+
+  for (const rich of [false, true]) {
+    test(`Escape folds the box with its draft, and a click opens it again (${rich ? 'rich editor' : 'textarea'})`, async ({ page }) => {
+      setWysiwygComposer(rich);
+      try {
+        await signInReader(page);
+        await page.goto(fixture.short_topic);
+        const form = page.locator('form#reply');
+        const surface = rich ? form.locator('[contenteditable="true"]') : form.locator('textarea[name="body"]');
+        await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
+        await expect(surface).toBeFocused();
+        await page.keyboard.type('Escape should only put this away.');
+        await page.keyboard.press('Escape');
+        await expect(form).not.toHaveClass(/\bis-expanded\b/);
+        expect(await form.evaluate(node => node.contains(document.activeElement))).toBe(false);
+
+        await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
+        await expect(form).toHaveClass(/\bis-expanded\b/);
+        await expect(surface).toBeFocused();
+        await expect(form.locator('textarea[name="body"]')).toHaveValue('Escape should only put this away.');
+      } finally {
+        setWysiwygComposer(false);
+      }
+    });
+  }
+});
 
 test.describe('U6 · Skip to reply with the rich editor', () => {
   // Production runs the WYSIWYG composer, whose textarea is hidden: a bare

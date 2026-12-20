@@ -82,12 +82,12 @@
 
 **Files:** Modify `public/assets/composer.js`, CSS; Test `thread-navigation.spec.ts` (and the composer specs that pin Minimize's width gate).
 
-**Interfaces:** Minimize shows wherever the reply dock does. Escape in the dock's editor folds the dock (`_rbExpansion.minimize()`), keeping the draft; Escape inside a popover keeps closing only that popover. From 861px the dock's height is capped at `max(40dvh, 18rem)`, its input scrolling inside.
+**Interfaces:** Minimize shows wherever the reply dock does, the Inbox reading pane's reply box included. Escape in the reply box's editor folds it (`_rbExpansion.minimize()`), keeping the draft; Escape inside a popover keeps closing only that popover, and Messages, which offers no Minimize, keeps Escape as leaving the editor. From 861px the dock's height is capped at `max(40dvh, 23rem)`, its input scrolling inside. (Measured while building: the dock's own controls take about 216px with the textarea and 260px with the rich editor, so a plain `max(40dvh, 18rem)` left the rich editor two lines at 1280 × 800 and the textarea under one; 23rem keeps about four.)
 
-- [ ] Browser: at 1440 × 900 the expanded dock is at most 40% of the window with a 30-line draft and keeps the draft; Minimize folds it at 1280 and 390 wide; Escape folds it and a click reopens it with the draft.
-- [ ] Implement, run, commit.
+- [x] Browser: at 1440 × 900 the expanded dock is at most 40% of the window with a 30-line draft and keeps the draft; Minimize folds it at 1280 and 390 wide; Escape folds it and a click reopens it with the draft.
+- [x] Implement, run, commit.
 
-**Style rules:** From 861px, `.thread-dock` takes `max-block-size: min(<its current limit>, max(40dvh, 18rem))`; `#reply.is-expanded` subtracts the same paddings from that limit. Minimize keeps its existing look.
+**Style rules:** From 861px, while the expanded writing view is closed, `.thread-dock` takes `max-block-size: min(<its current limit>, max(40dvh, 23rem))` and becomes a column, as does `.reply-composer-stage`, so `#reply.is-expanded` (no `max-block-size` of its own there) shrinks under the stage's "Your reply" bar; subtracting paddings alone left the form 38px past the dock's edge. The live preview (`[data-composer-after-box]`) gives way first (`flex-shrink: 100`), down to `3.5rem` while it shows a preview. The resting dock is unchanged (measured at 1440, 1280 and 900 wide). Minimize keeps its existing look.
 
 ### Task 5: U8 — the opening post's first lines on a phone
 
