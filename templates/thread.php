@@ -165,6 +165,13 @@ $this->start('subheader_leading');
             <?= $this->partial('partials/flash', ['flash_at' => $headFeedbackId, 'flash_id' => $headFeedbackId]) ?>
             <span class="sr-only" role="status" data-thread-head-status></span>
         <?php endif; ?>
+        <?php /* Where the reader is in a long topic, and the way to the first reply
+                 they have not read (thread-view audit U5). Page 1 of a topic with
+                 nothing new to jump to needs neither. */ ?>
+        <?php $jumpToUnread = $jump_to_unread ?? null; ?>
+        <?php if ((int) $pages > 1 && ((int) $page > 1 || $jumpToUnread !== null)): ?>
+            <p class="thread-position"><span>Page <?= (int) $page ?> of <?= (int) $pages ?></span><?php if ($jumpToUnread !== null): ?><a class="thread-position-jump" href="<?= $e($jumpToUnread) ?>">Jump to first unread</a><?php endif; ?></p>
+        <?php endif; ?>
         <?php /* Tags are a row of their own, not passengers on the facts line. The
                  design keeps them out of the header entirely and reads them in the
                  drawer, but the drawer is signed-in only — a guest would lose every
@@ -392,6 +399,7 @@ $this->start('subheader_leading');
     <?php endif; ?>
 
     <?= $this->partial('partials/pagination', [
+        'variant' => 'topic',
         'page' => $page,
         'pages' => $pages,
         'base_url' => $threadUrl . '?' . ($readingOrigin ? http_build_query($readingOrigin) . '&' : ''),

@@ -74,7 +74,7 @@ for (const entry of ['Sign up', 'Log in'] as const) {
       await submit.click();
 
       await expect(page).toHaveURL(origin);
-      await expect(page.getByRole('navigation', { name: 'Pagination' }).locator('[aria-current="page"]')).toHaveText('2');
+      await expect(page.getByRole('navigation', { name: 'Topic pages' }).locator('[aria-current="page"]')).toHaveText('Page 2');
       await expect(reply).toBeVisible();
       await expect(page.getByText(/Welcome to the community, Browser reader!/)).toBeVisible();
       await page.screenshot({ path: info.outputPath('registered-on-topic-page-two.png') });

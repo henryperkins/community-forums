@@ -151,6 +151,17 @@ final class ThreadController extends Controller
         } else {
             $page = 1;
         }
+        // The head's way to the first unread reply (thread-view audit U5): the
+        // divider when it is on this page, ?unread=1 (which lands on it) when it
+        // is on a later one. An earlier page is not offered, because rendering
+        // this page moves the read position past it.
+        $jumpToUnread = null;
+        if ($firstUnread !== null && (int) $firstUnread['page'] === $page) {
+            $jumpToUnread = '#first-unread';
+        } elseif ($firstUnread !== null && (int) $firstUnread['page'] > $page) {
+            $jumpToUnread = '/t/' . (int) $thread['id'] . '-' . rawurlencode((string) $thread['slug'])
+                . '?' . http_build_query(['unread' => 1] + $this->readingOrigin($request, (int) $thread['board_id']));
+        }
 
         $posts = $postRepo->listByThread((int) $thread['id'], $perPage, ($page - 1) * $perPage, $includeDeleted);
         $titleService = $this->container->get(TitleService::class);
@@ -567,6 +578,7 @@ final class ThreadController extends Controller
             'pages' => $pages,
             'total' => $total,
             'per_page' => $perPage,
+            'jump_to_unread' => $jumpToUnread,
             'can_reply' => $canReply,
             'can_write' => $canWriteUser,
             'locked' => $locked,

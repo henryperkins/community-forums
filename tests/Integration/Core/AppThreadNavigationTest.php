@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Core;
+
+use App\Core\Response;
+use App\Repository\ThreadUserRepository;
+use App\Repository\UserPreferenceRepository;
+use DOMDocument;
+use DOMXPath;
+use Tests\Support\TestCase;
+
+/**
+ * Thread-view audit Stage 3: finding your place in a topic, hearing what an
+ * action did, and a locked topic that explains itself.
+ */
+final class AppThreadNavigationTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Until an administrator exists, every request redirects to /setup.
+        $this->makeAdmin();
+    }
+
+    public function test_a_long_topic_has_a_windowed_pager_that_says_which_page_is_open(): void
+    {
+        $topic = $this->topicWithReplies(45);
+
+        $dom = $this->dom($this->get($topic['url'], ['page' => 2]));
+        $pager = '//nav[@aria-label="Topic pages"]';
+        self::assertSame(1, $dom->query($pager)->length);
+        self::assertSame('Page 2 of 3', $this->text($dom, $pager . '/span[@class="pagination-count"]'));
+        self::assertSame($topic['url'] . '?page=1', $dom->evaluate('string(' . $pager . '//a[@rel="prev"]/@href)'));
+        self::assertSame($topic['url'] . '?page=3', $dom->evaluate('string(' . $pager . '//a[@rel="next"]/@href)'));
+        self::assertSame('Previous page', $this->text($dom, $pager . '//a[@rel="prev"]'));
+        self::assertSame('Next page', $this->text($dom, $pager . '//a[@rel="next"]'));
+        self::assertSame('Page 2', $this->text($dom, $pager . '//*[@aria-current="page"]'));
+        self::assertSame(0, $dom->query($pager . '//a[normalize-space()="Page 2"]')->length);
+        self::assertSame(['Page 1', 'Page 3'], $this->texts($dom, $pager . '//a[not(@rel)]'));
+        self::assertSame(0, $dom->query('//nav[@aria-label="Pagination"]')->length);
+
+        // A reader who chose ten posts a page has five: from page 1 the wide
+        // strip reads 1 2 … 5 and a phone's 1 … 5.
+        $reader = $this->makeUser();
+        (new UserPreferenceRepository($this->db))->merge((int) $reader['id'], ['posts_per_page' => 10]);
+        $this->actingAs($reader);
+        $dom = $this->dom($this->get($topic['url']));
+        self::assertSame('Page 1 of 5', $this->text($dom, $pager . '/span[@class="pagination-count"]'));
+        self::assertSame(['Page 2'], $this->texts($dom, $pager . '//a[contains(concat(" ", @class, " "), " is-wide-only ")]'));
+        self::assertSame(1, $dom->query($pager . '//span[@class="page-gap" and @aria-hidden="true"]')->length);
+        self::assertSame(0, $dom->query($pager . '//a[@rel="prev"]')->length);
+    }
+
+    public function test_the_head_says_where_the_reader_is_and_jumps_to_the_first_unread_reply(): void
+    {
+        $topic = $this->topicWithReplies(45);
+        $reader = $this->makeUser();
+        // Read up to reply 25, the sixth post of page 2: reply 26 is the first unread.
+        (new ThreadUserRepository($this->db))->markRead((int) $reader['id'], $topic['thread_id'], $topic['replies'][24]);
+        $this->actingAs($reader);
+        $origin = ['from_board' => $topic['board_id'], 'board_page' => 1];
+
+        $first = $this->dom($this->get($topic['url'], $origin));
+        self::assertSame('Page 1 of 3', $this->text($first, '//header//p[@class="thread-position"]/span'));
+        self::assertSame(
+            $topic['url'] . '?unread=1&from_board=' . $topic['board_id'] . '&board_page=1',
+            $first->evaluate('string(//header//p[@class="thread-position"]/a[@class="thread-position-jump"]/@href)'),
+        );
+        self::assertSame('Jump to first unread', $this->text($first, '//a[@class="thread-position-jump"]'));
+
+        $jump = $this->get($topic['url'], ['unread' => 1]);
+        $this->assertRedirect($jump, $topic['url'] . '?page=2#first-unread');
+
+        $second = $this->dom($this->get($topic['url'], ['page' => 2]));
+        self::assertSame('Page 2 of 3', $this->text($second, '//header//p[@class="thread-position"]/span'));
+        self::assertSame('#first-unread', $second->evaluate('string(//a[@class="thread-position-jump"]/@href)'));
+        self::assertSame(1, $second->query('//*[@id="first-unread"]')->length);
+    }
+
+    public function test_a_read_topic_says_its_page_only_past_page_one_and_a_short_topic_has_no_pager(): void
+    {
+        $topic = $this->topicWithReplies(45);
+        $reader = $this->makeUser();
+        (new ThreadUserRepository($this->db))->markRead((int) $reader['id'], $topic['thread_id'], $topic['replies'][44]);
+        $this->actingAs($reader);
+
+        $first = $this->dom($this->get($topic['url']));
+        self::assertSame(0, $first->query('//p[@class="thread-position"]')->length);
+        $last = $this->dom($this->get($topic['url'], ['page' => 3]));
+        self::assertSame('Page 3 of 3', $this->text($last, '//header//p[@class="thread-position"]/span'));
+        self::assertSame(0, $last->query('//a[@class="thread-position-jump"]')->length);
+        self::assertSame(0, $last->query('//nav[@aria-label="Topic pages"]//a[@rel="next"]')->length);
+
+        $short = $this->topicWithReplies(2);
+        $dom = $this->dom($this->get($short['url']));
+        self::assertSame(0, $dom->query('//nav[contains(@class, "pagination")]')->length);
+        self::assertSame(0, $dom->query('//p[@class="thread-position"]')->length);
+    }
+
+    /**
+     * A topic opened by its own author with the given number of replies.
+     *
+     * @return array{thread_id:int, board_id:int, url:string, op:int, replies:list<int>}
+     */
+    private function topicWithReplies(int $count): array
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser();
+        $thread = $this->makeThread($board, $author, 'Where to start reading');
+        $replies = [];
+        for ($i = 1; $i <= $count; $i++) {
+            $replies[] = $this->posting()->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => 'Reply number ' . $i]);
+        }
+        return [
+            'thread_id' => (int) $thread['thread_id'],
+            'board_id' => (int) $board['id'],
+            'url' => '/t/' . $thread['thread_id'] . '-' . $thread['slug'],
+            'op' => (int) $thread['post_id'],
+            'replies' => $replies,
+        ];
+    }
+
+    private function dom(Response $response): DOMXPath
+    {
+        $this->assertStatus(200, $response);
+        $doc = new DOMDocument();
+        $doc->loadHTML($response->body(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        return new DOMXPath($doc);
+    }
+
+    private function text(DOMXPath $dom, string $query): string
+    {
+        $node = $dom->query($query)->item(0);
+        self::assertNotNull($node, $query);
+        return trim((string) preg_replace('/\s+/u', ' ', $node->textContent));
+    }
+
+    /** @return list<string> */
+    private function texts(DOMXPath $dom, string $query): array
+    {
+        $texts = [];
+        foreach ($dom->query($query) as $node) {
+            $texts[] = trim((string) preg_replace('/\s+/u', ' ', $node->textContent));
+        }
+        return $texts;
+    }
+}

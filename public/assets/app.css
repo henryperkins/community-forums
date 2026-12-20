@@ -10245,6 +10245,36 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .pagination-board a.page:hover { background: var(--surface-sunken); }
 .pagination-board .page.is-disabled { border-color: var(--border-hair); color: var(--text-faint); }
 
+/* A topic's pager (thread-view audit U5) says which page is open on a line of
+   its own, then offers the pages near it and both ends. A phone keeps the
+   open page and the ends; "…" never stands for a single page. */
+.pagination-topic { justify-content: center; align-items: center; gap: var(--space-1); margin-block: var(--space-6); }
+.pagination-topic .pagination-count {
+    flex-basis: 100%;
+    text-align: center;
+    color: var(--text-muted);
+    font-family: var(--font-meta);
+    font-size: max(var(--text-floor), var(--text-meta));
+}
+.pagination-topic .page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-min-size);
+    min-height: var(--control-min-size);
+    padding-block: 0;
+    padding-inline: var(--space-2);
+    text-decoration: none;
+}
+.pagination-topic .page-step .icon { flex: none; }
+.pagination-topic .page-gap { display: inline-flex; justify-content: center; inline-size: 24px; color: var(--text-muted); }
+@media (max-width: 479.98px) {
+    .pagination-topic .is-wide-only { display: none; }
+}
+@media (min-width: 480px) {
+    .pagination-topic .is-phone-only { display: none; }
+}
+
 /* show_avatars = false: thread_row.php already omits the monogram; the section
    class (not a :has() probe) drops the track for header and rows together. */
 .board-view .board-topics.is-flat .thread-row-board { min-height: 56px; }
@@ -11483,6 +11513,18 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .thread-facts .thread-byline { display: block; margin: 0; min-width: 0; }
 .thread-facts .thread-byline time { white-space: nowrap; }
 .thread-answer-link { display: inline-flex; align-items: center; min-height: var(--control-min-size); font-size: var(--text-meta); }
+/* Where the reader is in a long topic, and the way to their first unread reply (U5). */
+.thread-position {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+    font-family: var(--font-meta);
+    font-size: max(var(--text-floor), var(--text-meta));
+}
+.thread-position-jump { display: inline-flex; align-items: center; min-height: var(--control-min-size); }
 /* The roster is ruled off from the byline rather than pushed to the far edge: at
    the design's measure `margin-left: auto` put four monograms against the Star
    pill with the byline's ellipsis stranded in between. */
