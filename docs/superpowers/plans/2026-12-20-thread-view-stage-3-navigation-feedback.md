@@ -153,7 +153,7 @@
 
 ### Task 10: records and evidence
 
-- [ ] ADR 0075, CHANGELOG, USER.md where it describes these surfaces, `docs/superpowers/README.md`, evidence README with pictures; full PHPUnit once on the final candidate; related browser specs beside the Stage 2 branch; whole-branch review.
+- [x] ADR 0075, CHANGELOG, USER.md where it describes these surfaces, `docs/superpowers/README.md`, evidence README with pictures; full PHPUnit once on the final candidate; related browser specs beside the Stage 2 branch; whole-branch review.
 
 ## Deferred and recorded in ADR 0075
 
