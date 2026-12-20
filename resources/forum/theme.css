@@ -219,6 +219,11 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     :is(.main, .container):has(> .forum-subheader[data-create-only]) { --subheader-h: 0px; }
 }
 .forum-page-title { font-size: 1rem; font-weight: 600; }
+/* The Messages heading is an h1 or h2, and the heading sizes above outrank the
+   application layer's narrow-row size for it, so that size is set here. */
+@container member-page-row (max-width: 460px) {
+    .forum-subheader .dm-listpane-title { font-size: var(--text-thread); }
+}
 
 /* Native rooms share the viewport with the actual heading, including wrapped
    Messages text. The conversation keeps its readable message-history floor. */

@@ -9970,6 +9970,22 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 }
 /* No JS: nothing toggles .is-condensed, so the slab stays the only masthead. */
 html:not(.has-js) .board-view .board-identity-sticky { display: none; }
+/* The phone's floating New topic hands over to the condensed bar's: while the bar
+   shows its own New topic, the floating button slides away instead of covering
+   the rows' counts and titles. It stays the phone's keyboard path (the bar's
+   copy is pointer-only), so keyboard focus brings it back. A short screen hides
+   the bar, so there the button stays. */
+.board-view .fab { transition: opacity var(--dur-base) var(--ease-calm), transform var(--dur-base) var(--ease-calm); }
+@media (height > 480px) {
+    .board-view.is-condensed .fab:not(:focus-visible) {
+        opacity: 0;
+        transform: translateY(calc(100% + 22px));
+        pointer-events: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .board-view .fab { transition: none; }
+}
 
 /* The two banners share the archived chassis: a quiet well with a gold rule
    stating that the sentence is about this board, not about your topic. */
@@ -17806,6 +17822,26 @@ span.label-mark { display: inline-flex; }
        lockup already leads. It keeps one row at the shared 62px height. */
     .forum-bar-surfaces:not(:has(.forum-bar-surface + .forum-bar-surface)) { display: none; }
 }
+/* From 861px the bar keeps one row while it fits and takes its content's
+   height, so enlarged text grows the row instead of spilling out of it; the
+   theme's 72px minimum is the standard bar's height. Where the row would still
+   run past the window once the name and search have yielded (at 200% text it
+   ran 254px past a 1440px window), app.js marks the bar stacked and the
+   primary routes take a row of their own under the lockup, search and account
+   controls, as the phone bar's do (ADR 0071). On a desktop the row starts at
+   the lockup's edge, where the routes began, rather than centring as on a
+   phone. app.js moves the routes last in the reading order too and measures
+   the taller bar for the sticky offsets. Without JavaScript nothing measures
+   it, so the bar keeps its single row at the stylesheet's height. That row
+   draws the routes beside the lockup wherever they sit in the document, so
+   app.js measures the row it would show. */
+@media (min-width: 861px) {
+    .has-js .forum-bar { height: auto; flex-basis: auto; }
+    .forum-bar > .forum-bar-lockup { order: -2; }
+    .forum-bar > .forum-bar-surfaces { order: -1; }
+    .forum-bar[data-bar-stacked] { flex-wrap: wrap; align-content: center; row-gap: 0; padding-block: 5px; }
+    .forum-bar[data-bar-stacked] > .forum-bar-surfaces { order: 1; flex: 0 0 100%; min-width: 0; flex-wrap: wrap; justify-content: flex-start; padding-block: 4px; }
+}
 /* Without scripting there is no drawer, so on a phone the rail stacks above
    the content. It stayed sticky: once the page scrolled it held its place
    under the bar, covering the content and taking its taps. It scrolls away
@@ -17989,6 +18025,16 @@ html:not(.has-js) .forum-subheader .inbox-menu-panel { top: calc(100% + var(--sp
 html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notification-action-menu) > .inbox-menu-panel { left: auto; right: var(--space-2); }
 .forum-subheader .dm-listpane-head { padding: 0; border: 0; position: static; }
 .forum-subheader .dm-listpane-top { flex: 1; min-width: 0; }
+/* The heading is one word and keeps it whole. Where the row cannot hold it
+   beside the filters and search, those drop to a line of their own under it.
+   The row packs from its end (row-reverse) and stacks a wrapped line above
+   (wrap-reverse), so the heading, packed last, is the one that moves up; the
+   orders keep the drawn order the reading order: heading, filters, search. */
+.forum-subheader .dm-listpane-title { overflow-wrap: break-word; }
+.forum-subheader .dm-listpane-head { flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-end; }
+.forum-subheader .dm-listpane-head > .dm-search-menu { order: 1; }
+.forum-subheader .dm-listpane-head > .dm-listpane-filters { order: 2; }
+.forum-subheader .dm-listpane-head > .dm-listpane-top { order: 3; min-width: auto; }
 .forum-subheader .dm-listpane-filters { flex: none; flex-wrap: nowrap; margin: 0; gap: var(--space-1); }
 .forum-subheader .dm-listpane-filters .pill { min-width: 44px; justify-content: center; padding-inline: var(--space-2); color: var(--text-body); }
 .forum-subheader .dm-listpane-filters .pill.is-active { color: var(--dm-on-brand); }
