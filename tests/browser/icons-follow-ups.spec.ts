@@ -1,0 +1,401 @@
+import { test, expect, Page, TestInfo } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/**
+ * Follow-ups to the icons work (ADR 0073): five display defects.
+ *
+ * 1. A board moderator's console tier holds one area, Moderation, and its
+ *    shield shows at every desktop width. The full tier still leaves its marks
+ *    out where they would make it scroll.
+ * 2. Status history words the forum's own reasons and quotes a member's.
+ * 3. On a phone the Messages heading keeps its one word whole, at Large text
+ *    and at 200% text; the filters and search move under it instead.
+ * 4. On a phone the floating New topic button gives way to the condensed
+ *    board bar's New topic while that bar shows. Keyboard focus brings it
+ *    back, and on a short screen, which hides the bar, it stays.
+ * 5. Under enlarged text the signed-in desktop bar stays inside the window:
+ *    its routes take a row of their own, in the reading order too, and the
+ *    standard bar is unchanged.
+ *
+ * Runs against the seeded browser database. tests/browser/icons-follow-ups-fixture.php
+ * adds four Status history rows to the seed's welcome topic for case 2 and
+ * takes them away again.
+ *
+ *   DB_DATABASE=retroboards_e2e bash tests/browser/prepare.sh
+ *   npx playwright test icons-follow-ups.spec.ts
+ */
+
+const repoRoot = path.resolve(__dirname, '..', '..');
+const OUT = process.env.RB_EVIDENCE_DIR
+  ? path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR)
+  : path.resolve(repoRoot, 'docs/evidence/icons-follow-ups');
+
+const database = process.env.DB_DATABASE ?? 'retroboards_e2e';
+const isolated = /^retroboards_e2e(?:_[a-z0-9_]+)?$/.test(database);
+const historyFixture = (...args: string[]) => execFileSync(
+  'php', ['tests/browser/icons-follow-ups-fixture.php', ...args],
+  { cwd: repoRoot, env: { ...process.env, DB_DATABASE: database } },
+).toString();
+
+function shot(name: string) {
+  fs.mkdirSync(OUT, { recursive: true });
+  return path.join(OUT, `${name}.png`);
+}
+
+const isPhone = (info: TestInfo) => info.project.name === 'mobile';
+
+async function signIn(page: Page, email: string) {
+  await page.goto('/login');
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', 'password123');
+  await page.click('form.auth-form button[type="submit"]');
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  // A fresh seed has not taken the product tour; its popover would cover what these cases measure.
+  if (await page.locator('body').getAttribute('data-tour') === '1') {
+    await page.locator('.tour-popover').getByRole('button', { name: 'Skip', exact: true }).click();
+    await expect(page.locator('.tour-popover')).toBeHidden();
+  }
+}
+
+type TextSize = 'standard' | 'large' | '150%' | '200%';
+
+/** The member's Large setting is stamped on <html>; browser text at 150% or 200% is a 24 or 32 px root, as text-only zoom gives. */
+async function setText(page: Page, size: TextSize) {
+  await page.evaluate((s) => {
+    const root = document.documentElement;
+    root.dataset.fontSize = s === 'large' ? 'large' : 'medium';
+    root.style.fontSize = s === '200%' ? '32px' : s === '150%' ? '24px' : '';
+  }, size);
+}
+
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+// ---- 1. A board moderator's lone Moderation link -------------------------------
+
+test('a board moderator keeps the Moderation shield at every desktop width', async ({ page }, info) => {
+  test.skip(isPhone(info), 'The area tier is the wide console; phones use the Admin areas menu.');
+  await signIn(page, 'alice@retro.test');
+  const tier = page.locator('.admin-tier');
+  const items = tier.locator('.admin-tier-item');
+  for (const width of [880, 1000, 1200, 1293, 1294, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/mod/reports');
+    await expect(items).toHaveCount(1);
+    await expect(items.first()).toContainText('Moderation');
+    await expect(items.first().locator('.label-mark'), `shield at ${width}`).toBeVisible();
+    expect(await tier.evaluate((el) => el.scrollWidth - el.clientWidth), `tier scrolls at ${width}`).toBeLessThanOrEqual(1);
+    if (width === 1000) await page.locator('.admin-bar').screenshot({ path: shot('moderator-tier-1000') });
+  }
+  // Larger icons have their own budget; one mark still fits.
+  await page.setViewportSize({ width: 880, height: 800 });
+  await page.goto('/mod/reports');
+  await page.evaluate(() => { document.documentElement.dataset.iconSize = 'large'; });
+  await expect(items.first().locator('.label-mark')).toBeVisible();
+});
+
+test('the full console tier still leaves its marks out where they would make it scroll', async ({ page }, info) => {
+  test.skip(isPhone(info), 'The area tier is the wide console.');
+  await signIn(page, 'admin@retro.test');
+  const marks = page.locator('.admin-tier .admin-tier-item > .label-mark');
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.goto('/admin');
+  expect(await marks.count()).toBeGreaterThan(1);
+  for (const mark of await marks.all()) await expect(mark).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto('/admin');
+  for (const mark of await marks.all()) await expect(mark).toBeVisible();
+});
+
+// ---- 2. Status history wording -------------------------------------------------
+
+test.describe('Status history', () => {
+  let topic = '';
+  let rows: number[] = [];
+  test.beforeAll(() => {
+    if (!isolated) throw new Error(`icons-follow-ups.spec.ts needs an isolated retroboards_e2e database, not "${database}"; no fixture ran.`);
+    ({ path: topic, ids: rows } = JSON.parse(historyFixture('setup')));
+  });
+  test.afterAll(() => {
+    if (rows.length) historyFixture('cleanup', JSON.stringify(rows));
+  });
+
+  const expectWords = async (texts: string[]) => {
+    const lines = texts.map((t) => t.replace(/\s+/g, ' ').trim());
+    expect(lines).toHaveLength(4);
+    // Newest first: the cleared answer, the accepted one, the member's typed reason, then the backfill.
+    expect(lines[0]).toMatch(/^Open ← Solved · Site Admin · .+ · Cleared the accepted answer$/);
+    expect(lines[1]).toMatch(/^Solved ← Needs answer · Site Admin · .+ · Accepted an answer$/);
+    expect(lines[2]).toMatch(/^Needs answer ← Open · Alice Avery · .+ “Still checking the venue”$/);
+    expect(lines[3]).toMatch(/^Open · System · .+ · Recorded when status history began$/);
+    for (const code of ['accepted_answer', 'phase4_backfill']) expect(lines.join('\n')).not.toContain(code);
+  };
+
+  test('a guest reads the forum\'s own reasons as words', async ({ page }, info) => {
+    await page.goto(topic);
+    const history = page.locator('.thread-head .thread-status-history');
+    await history.locator('summary').click();
+    await expectWords(await history.locator('li').allInnerTexts());
+    await history.screenshot({ path: shot(`status-history-guest-${info.project.name}`) });
+  });
+
+  test('a member reads the same words in Topic tools', async ({ page }, info) => {
+    test.skip(isPhone(info), 'Topic tools draws the same partial on every width.');
+    await signIn(page, 'admin@retro.test');
+    await page.goto(topic);
+    await page.locator('[data-topic-tools-open]').first().click();
+    await page.locator('[data-topic-tools-section="standing"] > summary').first().click();
+    const history = page.locator('.topic-tools-section-body .thread-status-history').first();
+    await history.scrollIntoViewIfNeeded();
+    await history.locator('summary').click();
+    await expectWords(await history.locator('li').allInnerTexts());
+    await history.screenshot({ path: shot('status-history-topic-tools-desktop') });
+  });
+});
+
+// ---- 3. The Messages heading on phones -------------------------------------------
+
+test('the Messages heading keeps its word whole on phones', async ({ page }, info) => {
+  test.skip(!isPhone(info), 'The heading shares its row with the filters and search below 861 px.');
+  await signIn(page, 'alice@retro.test');
+  for (const width of [320, 360, 390, 430]) {
+    for (const size of ['standard', 'large', '200%'] as TextSize[]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/messages');
+      await setText(page, size);
+      const where = `${width} px, ${size} text`;
+      const m = await page.locator('.forum-subheader').evaluate((sub) => {
+        const heading = sub.querySelector('.dm-listpane-title')!;
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        const box = (selector: string) => sub.querySelector(selector)?.getBoundingClientRect() ?? null;
+        const filters = box('.dm-listpane-filters');
+        const search = box('.dm-search-menu');
+        const h = heading.getBoundingClientRect();
+        const overlaps = (b: DOMRect | null) => !!b && b.width > 0 && b.left < h.right - 0.5 && b.right > h.left + 0.5 && b.top < h.bottom - 0.5 && b.bottom > h.top + 0.5;
+        return {
+          lines: new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size,
+          clipped: heading.scrollWidth - heading.clientWidth,
+          overlap: overlaps(filters) || overlaps(search),
+          overflow: sub.scrollWidth - sub.clientWidth,
+          controlsUnder: !!filters && filters.top >= h.bottom - 1,
+        };
+      });
+      expect(m.lines, `${where}: one line`).toBe(1);
+      expect(m.clipped, `${where}: whole word`).toBeLessThanOrEqual(0);
+      expect(m.overlap, `${where}: clear of the filters and search`).toBe(false);
+      expect(m.overflow, `${where}: inside the row`).toBeLessThanOrEqual(0);
+      if (size === 'standard' && width >= 360) expect(m.controlsUnder, `${where}: one row`).toBe(false);
+      if (size === '200%') expect(m.controlsUnder, `${where}: the controls move under the heading`).toBe(true);
+      if ((width === 390 && size === 'standard') || (width === 320 && size === '200%')) {
+        await page.locator('.forum-subheader').screenshot({ path: shot(`messages-heading-${width}-${size === '200%' ? '200-percent' : size}`) });
+      }
+    }
+  }
+  // A new conversation's list heading is an h2; it keeps one line too.
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/messages/new');
+    await setText(page, 'standard');
+    const heading = page.locator('.forum-subheader .dm-listpane-title');
+    if (await heading.isVisible()) {
+      const lines = await heading.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
+      });
+      expect(lines, `/messages/new at ${width} px`).toBe(1);
+    }
+  }
+});
+
+// ---- 4. The phone's floating New topic button ----------------------------------
+
+async function fab(page: Page) {
+  return page.locator('[data-board-new-topic-fab]').evaluate((el) => {
+    const s = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    const under = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return {
+      opacity: Number(s.opacity),
+      pointerEvents: s.pointerEvents,
+      hit: under === el || el.contains(under),
+      condensed: document.querySelector('.board-view')!.classList.contains('is-condensed'),
+      echo: (() => {
+        const echo = document.querySelector<HTMLElement>('[data-board-new-topic-sticky]');
+        return !!echo && !echo.hidden && echo.getClientRects().length > 0;
+      })(),
+    };
+  });
+}
+
+test('the floating New topic button gives way to the condensed bar on a phone', async ({ page }, info) => {
+  test.skip(!isPhone(info), 'The floating button is the phone layout.');
+  await signIn(page, 'alice@retro.test');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/c/ti-briefs');
+  // At rest the board's identity shows and the button is the way to start a topic.
+  await expect.poll(async () => (await fab(page)).opacity).toBe(1);
+  expect((await fab(page)).condensed).toBe(false);
+  expect((await fab(page)).hit).toBe(true);
+  await page.screenshot({ path: shot('board-fab-390-rest') });
+  // Scrolled, the condensed bar carries New topic; the button slides away and takes no taps.
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect.poll(async () => (await fab(page)).condensed).toBe(true);
+  await expect.poll(async () => (await fab(page)).opacity).toBe(0);
+  const scrolled = await fab(page);
+  expect(scrolled.echo).toBe(true);
+  expect(scrolled.pointerEvents).toBe('none');
+  expect(scrolled.hit).toBe(false);
+  await page.screenshot({ path: shot('board-fab-390-scrolled') });
+  // The bar's copy is pointer-only, so the button stays the keyboard's way in.
+  await page.evaluate(() => {
+    const button = document.querySelector('[data-board-new-topic-fab]')!;
+    const tabbable = Array.from(document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]'))
+      .filter((el) => el.tabIndex >= 0 && !el.hasAttribute('disabled') && el.getClientRects().length > 0);
+    tabbable[tabbable.indexOf(button as HTMLElement) - 1].focus({ preventScroll: true });
+  });
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-board-new-topic-fab]')).toBeFocused();
+  await expect.poll(async () => (await fab(page)).opacity).toBe(1);
+  expect((await fab(page)).pointerEvents).not.toBe('none');
+  // A short screen hides the condensed bar, so the button stays.
+  await page.setViewportSize({ width: 390, height: 470 });
+  await page.goto('/c/ti-briefs');
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await page.waitForTimeout(400);
+  const short = await fab(page);
+  expect(short.opacity).toBe(1);
+  expect(short.hit).toBe(true);
+});
+
+// ---- 5. The signed-in desktop bar under enlarged text ---------------------------
+
+async function bar(page: Page) {
+  return page.locator('.forum-bar').evaluate((header) => {
+    const root = document.documentElement;
+    // A closed menu's items are not drawn, though they keep their boxes.
+    const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true });
+    const controls = Array.from(header.querySelectorAll(':is(a, button, summary)')).filter(shown).map((el) => el.getBoundingClientRect());
+    const routes = Array.from(header.querySelectorAll('.forum-bar-surface')).filter(shown).map((el) => el.getBoundingClientRect());
+    const lockup = header.querySelector('.forum-bar-lockup')!.getBoundingClientRect();
+    return {
+      height: header.getBoundingClientRect().height,
+      stacked: header.hasAttribute('data-bar-stacked'),
+      token: parseFloat(getComputedStyle(root).getPropertyValue('--topbar-h')),
+      inlineToken: root.style.getPropertyValue('--topbar-h'),
+      left: Math.min(...controls.map((r) => r.left)),
+      right: Math.max(...controls.map((r) => r.right)),
+      viewport: root.clientWidth,
+      overflow: root.scrollWidth - root.clientWidth,
+      routesTop: Math.min(...routes.map((r) => r.top)),
+      routeLines: new Set(routes.map((r) => Math.round(r.top))).size,
+      lockupBottom: lockup.bottom,
+      routesLast: header.lastElementChild!.classList.contains('forum-bar-surfaces'),
+      routesAfterLockup: header.querySelector('.forum-bar-lockup')!.nextElementSibling!.classList.contains('forum-bar-surfaces'),
+    };
+  });
+}
+
+test('the signed-in desktop bar keeps its standard single row', async ({ page }, info) => {
+  test.skip(isPhone(info), 'The single row is the desktop bar.');
+  await signIn(page, 'admin@retro.test');
+  for (const width of [861, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/discussions');
+    const m = await bar(page);
+    expect(m.stacked, `${width}: one row`).toBe(false);
+    expect(m.height, `${width}: 72 px`).toBe(72);
+    expect(m.token).toBe(72);
+    expect(m.inlineToken, `${width}: the stylesheet's height stands`).toBe('');
+    expect(m.routesAfterLockup).toBe(true);
+    expect(m.overflow).toBeLessThanOrEqual(0);
+  }
+});
+
+test('under enlarged text the signed-in desktop bar stays inside the window', async ({ page }, info) => {
+  test.skip(isPhone(info), 'Phones already give the routes their own row.');
+  await signIn(page, 'admin@retro.test');
+  for (const size of ['large', '150%', '200%'] as TextSize[]) {
+    for (const width of [861, 1024, 1280, 1440, 1920]) {
+      const where = `${size} text at ${width} px`;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/discussions');
+      await setText(page, size);
+      await expect.poll(() => sideways(page), { message: `${where}: no sideways scroll` }).toBeLessThanOrEqual(0);
+      const m = await bar(page);
+      expect(m.left, `${where}: controls start inside the window`).toBeGreaterThanOrEqual(0);
+      expect(m.right, `${where}: controls end inside the window`).toBeLessThanOrEqual(m.viewport);
+      if (m.stacked) {
+        expect(m.routesTop, `${where}: routes under the first row`).toBeGreaterThanOrEqual(m.lockupBottom - 1);
+        expect(m.routesLast, `${where}: routes last in the reading order`).toBe(true);
+        expect(m.routeLines, `${where}: one row of routes`).toBe(1);
+        await expect.poll(async () => (await bar(page)).token, { message: `${where}: offsets follow the bar` }).toBe(Math.ceil(m.height));
+      } else {
+        expect(m.routesAfterLockup, `${where}: routes beside the lockup`).toBe(true);
+        expect(m.token, `${where}: offsets cover the bar`).toBeGreaterThanOrEqual(Math.ceil(m.height));
+      }
+      if (width === 1440 && size === '200%') {
+        expect(m.stacked, 'at 200% text a 1440 px window stacks the bar').toBe(true);
+        await page.screenshot({ path: shot('top-bar-1440-200-percent'), clip: { x: 0, y: 0, width, height: 320 } });
+      }
+      if (width === 861 && size === 'large') await page.screenshot({ path: shot('top-bar-861-large'), clip: { x: 0, y: 0, width, height: 240 } });
+    }
+  }
+});
+
+test('a stacked desktop bar reads row by row and returns to one row', async ({ page }, info) => {
+  test.skip(isPhone(info), 'The stacked bar is the desktop one.');
+  await signIn(page, 'admin@retro.test');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/discussions');
+  await setText(page, '200%');
+  await expect.poll(async () => (await bar(page)).stacked).toBe(true);
+  // Keyboard order: the first row's controls, then the routes.
+  await page.locator('.forum-bar-brand').focus();
+  const order: string[] = [];
+  for (let i = 0; i < 20; i++) {
+    const name = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || !el.closest('.forum-bar')) return null;
+      if (!el.classList.contains('forum-bar-surface')) return 'control';
+      const label = Array.from(el.childNodes).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
+      return `route:${label ? label.textContent!.trim() : ''}`;
+    });
+    if (name === null) break;
+    order.push(name);
+    await page.keyboard.press('Tab');
+  }
+  const firstRoute = order.findIndex((n) => n.startsWith('route:'));
+  expect(firstRoute, 'routes follow the first row').toBeGreaterThan(1);
+  expect(order.slice(firstRoute)).toEqual(['route:Discussions', 'route:Boards', 'route:Inbox', 'route:Messages']);
+  // Focus stays on a route while the window widens past the point where one row fits.
+  await page.locator('.forum-bar-surface', { hasText: 'Inbox' }).focus();
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await expect.poll(async () => (await bar(page)).stacked).toBe(false);
+  await expect(page.locator('.forum-bar-surface', { hasText: 'Inbox' })).toBeFocused();
+  expect((await bar(page)).routesAfterLockup).toBe(true);
+  // Standard text again: the 72 px row and the stylesheet's height.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setText(page, 'standard');
+  await expect.poll(async () => (await bar(page)).stacked).toBe(false);
+  await expect.poll(async () => (await bar(page)).height).toBe(72);
+  await expect.poll(async () => (await bar(page)).inlineToken).toBe('');
+});
+
+test('without JavaScript the desktop bar keeps its single row', async ({ browser, baseURL }, info) => {
+  test.skip(isPhone(info), 'The single row is the desktop bar.');
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await signIn(page, 'admin@retro.test');
+    await page.goto('/discussions');
+    const m = await bar(page);
+    expect(m.stacked).toBe(false);
+    expect(m.height).toBe(72);
+    expect(m.routesAfterLockup).toBe(true);
+  } finally {
+    await context.close();
+  }
+});
