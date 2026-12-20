@@ -374,8 +374,13 @@ final class AppThreadNavigationTest extends TestCase
         $private = $this->makeBoard($this->makeCategory(), ['visibility' => 'private']);
         $hidden = $this->makeThread($private, $this->makeAdmin(), 'Staff only');
         $refused['unreadable board'] = [(int) $hidden['post_id'], (int) $hidden['thread_id']];
+        // Every refusal reads the same, so the answer never says which topic a
+        // post the reader cannot see belongs to.
         foreach ($refused as $case => [$postId, $threadId]) {
-            $this->assertStatus(404, $this->post('/posts/' . $postId . '/unread', ['thread_id' => $threadId]), $case);
+            $response = $this->post('/posts/' . $postId . '/unread', ['thread_id' => $threadId]);
+            $this->assertStatus(404, $response, $case);
+            self::assertStringContainsString('Post not found.', $response->body(), $case);
+            self::assertStringNotContainsString('Thread not found.', $response->body(), $case);
         }
         self::assertSame($topic['replies'][3], (int) $threadUsers->find((int) $reader['id'], $topic['thread_id'])['last_read_post_id']);
         self::assertNull($threadUsers->find((int) $reader['id'], (int) $hidden['thread_id']));

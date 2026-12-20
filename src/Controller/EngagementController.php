@@ -200,7 +200,14 @@ final class EngagementController extends Controller
             throw new NotFoundException('Post not found.');
         }
         $threadId = (int) $post['thread_id'];
-        $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId);
+        try {
+            $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId);
+        } catch (NotFoundException) {
+            // The read gate says "Thread not found." A post in a topic the
+            // reader cannot see must read like any other refused post, or the
+            // two answers would tell them which topic it belongs to.
+            throw new NotFoundException('Post not found.');
+        }
         $this->container->get(ThreadUserRepository::class)->markUnreadFrom($user->id(), $threadId, (int) $post['id']);
 
         if ((int) $post['is_op'] === 1) {
