@@ -470,13 +470,16 @@ final class PostingService
             if ($claim !== null && $this->matchesPostEditClaim($claim, $postId, $fingerprint)) {
                 return $lockedPost + ['edit_replayed' => true, 'edit_changed' => false, 'request_fingerprint' => $fingerprint];
             }
-            $windowError = $this->editWindowError($user, (int) $board['id'], (int) $board['edit_window_seconds'], (string) $lockedPost['created_at']);
-            if ($windowError !== null) {
+            // A locked topic, like a closed edit window, refuses the change but
+            // still replays an edit accepted before it closed.
+            $closed = $this->lockedTopicError($user, (int) $board['id'], !empty($thread['is_locked']))
+                ?? $this->editWindowError($user, (int) $board['id'], (int) $board['edit_window_seconds'], (string) $lockedPost['created_at']);
+            if ($closed !== null) {
                 if ($idemKey !== null && !$staleRechecked && $ownsTransaction) {
                     $staleRechecked = true;
                     return ['edit_recheck_claim' => true];
                 }
-                throw new ValidationException(['body' => $windowError], ['body' => $body, 'edit_base' => $rawEditBase]);
+                throw new ValidationException(['body' => $closed], ['body' => $body, 'edit_base' => $rawEditBase]);
             }
             if ($claim !== null || $afterCollision) {
                 throw new EditConflictException(EditConflictException::REASON_KEY_MISMATCH);
@@ -703,6 +706,20 @@ final class PostingService
             && hash_equals($claim['request_fingerprint'], $fingerprint);
     }
 
+    /**
+     * A locked topic keeps its posts as the moderators left them (thread-view
+     * audit, owner decision 2): a member who cannot moderate the board may
+     * still react there, but not edit or delete. Exempts whom
+     * {@see editWindowError()} exempts.
+     */
+    public function lockedTopicError(User $user, int $boardId, bool $topicLocked): ?string
+    {
+        if (!$topicLocked || $user->isModerator() || $this->boardAuthority?->canModerate($user, $boardId)) {
+            return null;
+        }
+        return 'This topic is locked. Ask a moderator to change or remove a post.';
+    }
+
     public function editWindowError(User $user, int $boardId, int $seconds, string $createdAt): ?string
     {
         if ($seconds <= 0 || $user->isModerator()) {
@@ -741,6 +758,10 @@ final class PostingService
         $deleteBoard = $this->boards->find((int) $post['board_id']);
         if ($deleteBoard !== null && $this->policy->isArchived($deleteBoard)) {
             throw new ForbiddenException('This board is archived and is read-only.');
+        }
+        $lockError = $this->lockedTopicError($user, (int) $post['board_id'], !empty($post['thread_locked']));
+        if ($lockError !== null) {
+            throw new ValidationException(['post' => $lockError]);
         }
         if ((int) $post['is_deleted'] === 1) {
             if ((int) $post['is_op'] === 1) {
@@ -793,6 +814,11 @@ final class PostingService
                 }
                 if ($thread === null || $board === null) {
                     return false;
+                }
+                // A lock that landed after the first check still holds.
+                $lockError = $this->lockedTopicError($user, (int) $board['id'], !empty($thread['is_locked']));
+                if ($lockError !== null) {
+                    throw new ValidationException(['post' => $lockError]);
                 }
                 // Only adjust counters if this call actually performed the delete
                 // (guards against a concurrent/duplicate delete double-decrementing).

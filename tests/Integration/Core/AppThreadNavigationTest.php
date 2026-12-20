@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Core\Response;
+use App\Repository\BoardModeratorRepository;
 use App\Repository\PostRepository;
 use App\Repository\TagRepository;
 use App\Repository\ThreadUserRepository;
@@ -406,13 +407,15 @@ final class AppThreadNavigationTest extends TestCase
         $this->db->run("UPDATE threads SET status = 'open' WHERE id = ?", [$topic['thread_id']]);
 
         // The notice follows the head's facts, and the same words stand where
-        // the reply box would be. Neither says "thread".
+        // the reply box would be. Neither says "thread". A member who cannot
+        // moderate the board is also told what still works (owner decision 2).
         $sentence = 'This topic is locked. It is not accepting replies.';
+        $notice = 'This topic is locked. You can still react, but replies, edits and deletions are closed.';
         $head = '//header[contains(@class, "thread-head")]/div[contains(@class, "thread-facts")]/following-sibling::*[1][self::p][contains(@class, "thread-lock-notice")]';
-        self::assertSame($sentence, $this->text($dom, $head));
+        self::assertSame($notice, $this->text($dom, $head));
         self::assertSame(1, $dom->query($head . '/*[local-name()="svg"][contains(@class, "icon-lock")]')->length);
         $foot = '//p[contains(@class, "thread-lock-notice")][not(ancestor::header)]';
-        self::assertSame($sentence, $this->text($dom, $foot));
+        self::assertSame($notice, $this->text($dom, $foot));
         self::assertSame(2, $dom->query('//*[contains(@class, "thread-lock-notice")]')->length);
         self::assertSame(0, $dom->query('//form[@id="reply"]')->length);
 
@@ -426,6 +429,68 @@ final class AppThreadNavigationTest extends TestCase
         $open = $this->dom($this->get($topic['url']));
         self::assertSame(1, $open->query('//*[@data-thread-status="open"]')->length);
         self::assertSame(0, $open->query('//*[contains(@class, "thread-lock-notice")]')->length);
+    }
+
+    public function test_a_locked_topic_lets_a_member_react_but_not_change_or_remove_their_post(): void
+    {
+        // Owner decision 2, reactions only: a lock keeps the record as the
+        // moderators left it, and the page says what still works.
+        $topic = $this->topicWithReplies(1);
+        $member = $this->makeUser(['display_name' => 'Lamp Writer']);
+        $moderator = $this->makeUser(['display_name' => 'Lamp Keeper']);
+        (new BoardModeratorRepository($this->db))->assign($topic['board_id'], (int) $moderator['id']);
+        $reply = $this->posting()->reply($this->userEntity($member), $topic['thread_id'], ['body' => 'Written before the lock.']);
+        $kept = $this->posting()->reply($this->userEntity($moderator), $topic['thread_id'], ['body' => 'Kept by the moderator.']);
+        $this->db->run('UPDATE threads SET is_locked = 1 WHERE id = ?', [$topic['thread_id']]);
+        $refusal = 'This topic is locked. Ask a moderator to change or remove a post.';
+
+        $this->actingAs($member);
+        $dom = $this->dom($this->get($topic['url']));
+        $sentence = 'This topic is locked. You can still react, but replies, edits and deletions are closed.';
+        self::assertSame([$sentence, $sentence], $this->texts($dom, '//p[contains(@class, "thread-lock-notice")]'));
+        // One note in the post's menu instead of Edit and Delete, and no separator before nothing.
+        $menu = '//article[@id="p' . $reply . '"]//details[@data-post-menu]';
+        self::assertSame([$refusal], $this->texts($dom, $menu . '//p[contains(@class, "post-menu-note")]'));
+        self::assertSame(0, $dom->query($menu . '//*[@data-post-disclosure-open="post-edit-' . $reply . '"]')->length);
+        self::assertSame(0, $dom->query($menu . '//details[@data-post-delete]')->length);
+        self::assertSame(0, $dom->query($menu . '//hr[contains(@class, "post-menu-separator")]')->length);
+        self::assertSame(0, $dom->query('//form[@action="/posts/' . $reply . '/edit"]')->length);
+
+        // An edit sent anyway changes nothing and answers beside the post with the words kept.
+        $edit = $this->post('/posts/' . $reply . '/edit', ['body' => 'Rewritten after the lock.', 'edit_base' => $this->editBase($reply), 'idempotency_key' => 'locked-edit-1']);
+        $this->assertStatus(422, $edit);
+        $form = $this->xpathOf($edit);
+        self::assertStringContainsString($refusal, $this->text($form, '//article[@id="p' . $reply . '"]'));
+        self::assertSame('Rewritten after the lock.', $form->evaluate('string(//form[@action="/posts/' . $reply . '/edit"]//textarea[@name="body"])'));
+        self::assertSame('Written before the lock.', (string) $this->posts()->find($reply)['body']);
+
+        // So does a delete.
+        $delete = $this->post('/posts/' . $reply . '/delete', ['confirm' => '1']);
+        $alert = '//article[@id="p' . $reply . '"]//*[@id="post-feedback-' . $reply . '" and @role="alert"]';
+        self::assertSame($refusal, $this->text($this->dom($this->follow($delete)), $alert));
+        self::assertSame(0, (int) $this->posts()->find($reply)['is_deleted']);
+
+        // A reaction still counts.
+        $reacted = $this->post('/posts/' . $kept . '/react', ['emoji' => '👍']);
+        self::assertSame('Reaction added.', $this->feedbackIn($this->follow($reacted), $kept));
+
+        // The board's moderator reads the plain notice and may still correct their own post.
+        $this->actingAs($moderator);
+        $dom = $this->dom($this->get($topic['url']));
+        self::assertSame(['This topic is locked. It is not accepting replies.'], array_values(array_unique($this->texts($dom, '//p[contains(@class, "thread-lock-notice")]'))));
+        self::assertSame(1, $dom->query('//article[@id="p' . $kept . '"]//details[@data-post-menu]//*[@data-post-disclosure-open="post-edit-' . $kept . '"]')->length);
+        $corrected = $this->post('/posts/' . $kept . '/edit', ['body' => 'Kept, and corrected.', 'edit_base' => $this->editBase($kept), 'idempotency_key' => 'locked-edit-2']);
+        $this->assertRedirect($corrected, $topic['url'] . '#p' . $kept);
+
+        // A guest, who could not react either, reads the plain sentence.
+        $this->logoutClient();
+        self::assertSame(['This topic is locked. It is not accepting replies.'], array_values(array_unique($this->texts($this->dom($this->get($topic['url'])), '//p[contains(@class, "thread-lock-notice")]'))));
+
+        // Unlocked, the member may edit again.
+        $this->db->run('UPDATE threads SET is_locked = 0 WHERE id = ?', [$topic['thread_id']]);
+        $this->actingAs($member);
+        $saved = $this->post('/posts/' . $reply . '/edit', ['body' => 'Rewritten after the lock.', 'edit_base' => $this->editBase($reply), 'idempotency_key' => 'locked-edit-3']);
+        $this->assertRedirect($saved, $topic['url'] . '#p' . $reply);
     }
 
     private function follow(Response $redirect): Response
@@ -468,6 +533,14 @@ final class AppThreadNavigationTest extends TestCase
             'replies' => $replies,
             'author_label' => (string) $author['display_name'],
         ];
+    }
+
+    /** The page of a response of any status, for a refusal re-rendered as 422. */
+    private function xpathOf(Response $response): DOMXPath
+    {
+        $doc = new DOMDocument();
+        $doc->loadHTML($response->body(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        return new DOMXPath($doc);
     }
 
     private function dom(Response $response): DOMXPath

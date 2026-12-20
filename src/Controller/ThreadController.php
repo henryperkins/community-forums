@@ -307,21 +307,32 @@ final class ThreadController extends Controller
         $canChangeTopic = $canWriteUser && !$boardArchived;
         $canRestoreAfterUnarchive = $canRestorePosts && $canWriteUser;
         $canRestoreReplies = $canRestoreAfterUnarchive && !$boardArchived;
+        // What a locked topic still lets this reader do (thread-view audit U10,
+        // owner decision 2): a member who cannot moderate the board may react,
+        // and the notice says so; a moderator or a guest reads the plain sentence.
+        $lockNotice = null;
         if ($canWriteUser) {
             $boardId = (int) $thread['board_id'];
+            $posting = $this->container->get(PostingService::class);
             $archiveMessage = $boardArchived ? 'This board is archived and is read-only.' : null;
+            $lockMessage = $archiveMessage === null ? $posting->lockedTopicError($user, $boardId, $locked) : null;
+            $closedMessage = $archiveMessage ?? $lockMessage;
+            if ($lockMessage !== null) {
+                $lockNotice = $engagement && $reading['show_reactions']
+                    ? 'This topic is locked. You can still react, but replies, edits and deletions are closed.'
+                    : 'This topic is locked. Replies, edits and deletions are closed.';
+            }
             $editWindow = (int) ($thread['board_edit_window_seconds'] ?? 0);
             foreach ($posts as &$post) {
                 if (!$user->owns((int) $post['user_id']) || !empty($post['is_deleted'])) {
                     continue;
                 }
-                $post['owner_edit_block'] = $archiveMessage;
-                if ($archiveMessage === null && $editWindow > 0) {
-                    $post['owner_edit_block'] = $this->container->get(PostingService::class)
-                        ->editWindowError($user, $boardId, $editWindow, (string) $post['created_at']);
+                $post['owner_edit_block'] = $closedMessage;
+                if ($closedMessage === null && $editWindow > 0) {
+                    $post['owner_edit_block'] = $posting->editWindowError($user, $boardId, $editWindow, (string) $post['created_at']);
                 }
-                $post['owner_delete_block'] = $archiveMessage;
-                if ($archiveMessage === null && !empty($post['is_op']) && $postRepo->hasOtherParticipants((int) $thread['id'], $user->id())) {
+                $post['owner_delete_block'] = $closedMessage;
+                if ($closedMessage === null && !empty($post['is_op']) && $postRepo->hasOtherParticipants((int) $thread['id'], $user->id())) {
                     $post['owner_delete_block'] = 'Ask a moderator to remove this topic.';
                 }
             }
@@ -582,6 +593,7 @@ final class ThreadController extends Controller
             'can_reply' => $canReply,
             'can_write' => $canWriteUser,
             'locked' => $locked,
+            'lock_notice' => $lockNotice,
             'is_admin' => $user?->isAdmin() ?? false,
             'can_pin' => $canPin,
             'can_lock' => $canLock,

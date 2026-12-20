@@ -21,7 +21,8 @@ import { evidenceShots, setWysiwygComposer, signIn } from './thread-member-safet
  *   U9   "Mark unread from here" in a post's menu sets the reader's place to
  *        just before that post and returns to the board.
  *   U10  A locked topic shows one Locked chip and says it is locked under its
- *        head and in place of the reply box.
+ *        head and in place of the reply box. A member may react there but not
+ *        edit or delete (owner decision 2, reactions only).
  *
  * Every control is a plain link or form first, so the cases that do not test
  * a script run with JavaScript on and off, in both projects.
@@ -347,7 +348,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(head.locator('.thread-study-chips > *')).toHaveText(['Locked']);
       await expect(head.locator('[data-thread-status]')).toHaveCount(0);
 
-      const sentence = 'This topic is locked. It is not accepting replies.';
+      // A member who cannot moderate the board is told what still works (owner decision 2).
+      const sentence = 'This topic is locked. You can still react, but replies, edits and deletions are closed.';
       const headNotice = head.locator(':scope > .thread-lock-notice');
       await expect(headNotice).toHaveText(sentence);
       await expect(headNotice.locator('svg.icon-lock')).toBeVisible();
@@ -374,6 +376,35 @@ for (const javaScriptEnabled of [true, false]) {
         expect(Math.abs((mark!.y + mark!.height / 2) - (box!.y + lineHeight / 2))).toBeLessThanOrEqual(2);
       }
       if (javaScriptEnabled) await shot(page, info, '15-locked-topic-foot');
+    });
+
+    test('a member may react there but not change or remove their own reply', async ({ page, isMobile }, info) => {
+      await signInReader(page);
+      await page.goto(fixture.locked_topic);
+      const own = page.locator(`#p${fixture.locked_posts[1]}`);
+      const menu = own.locator('[data-post-menu]');
+      if (!isMobile) await own.hover();
+      await menu.locator(':scope > summary').click();
+      await expect(menu).toHaveAttribute('open', '');
+      // One note in place of Edit and Delete, and no separator before nothing.
+      await expect(menu.locator('.post-menu-note')).toHaveText(['This topic is locked. Ask a moderator to change or remove a post.']);
+      await expect(menu.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+      await expect(menu.locator('[data-post-delete]')).toHaveCount(0);
+      await expect(menu.locator('.post-menu-separator')).toHaveCount(0);
+      await expect(own.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+      if (javaScriptEnabled) await shot(page, info, '16-locked-own-reply-menu');
+      await menu.locator(':scope > summary').click();
+
+      // A reaction on someone else's reply still counts.
+      const target = fixture.locked_posts[2];
+      const post = page.locator(`#p${target}`);
+      await (await openReactions(post, isMobile)).getByRole('button', { name: 'Heart', exact: true }).click();
+      await expect(post.locator('.reactions button.reaction[data-label="Heart"]')).toHaveAttribute('aria-pressed', 'true');
+      if (javaScriptEnabled) {
+        await expect(page.locator('[data-reaction-announcer]')).toHaveText('Reaction added.');
+      } else {
+        await expect(post.locator(`#post-feedback-${target}[role="status"]`)).toHaveText('Reaction added.');
+      }
     });
   });
 }

@@ -66,7 +66,9 @@ $statusLabel = $status !== null ? ($status_labels[$status] ?? label_text($status
 // replies ("Open", "Needs answer") is not shown beside the Locked chip. A
 // settled status still says how the topic ended.
 $topicLocked = (int) $thread['is_locked'] === 1;
-$lockSentence = 'This topic is locked. It is not accepting replies.';
+// A member who cannot moderate the board is told what still works there
+// (ThreadController's lock_notice, owner decision 2).
+$lockSentence = $lock_notice ?? 'This topic is locked. It is not accepting replies.';
 $showStatusChip = $status !== null && !($topicLocked && in_array($status, ['open', 'needs_answer'], true));
 // The standing chips are a row of their own, above the title. Precomputed here
 // rather than tested with :empty, because the row's markup carries whitespace
