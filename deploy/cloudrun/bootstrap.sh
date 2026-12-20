@@ -48,7 +48,10 @@ retry() {
 }
 
 echo "bootstrap: APIs"
-g services enable run.googleapis.com sqladmin.googleapis.com cloudscheduler.googleapis.com \
+# `gcloud run deploy --set-cloudsql-instances` checks sql-component as well as
+# sqladmin, and aborts a --quiet deploy if it is off.
+g services enable run.googleapis.com sqladmin.googleapis.com sql-component.googleapis.com \
+    cloudscheduler.googleapis.com \
     artifactregistry.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com \
     servicenetworking.googleapis.com compute.googleapis.com iam.googleapis.com \
     iamcredentials.googleapis.com storage.googleapis.com logging.googleapis.com \
@@ -155,7 +158,7 @@ sql_users() { # METHOD QUERY
     local header response status=0 operation
     header="$(mktemp)"
     printf 'Authorization: Bearer %s\nContent-Type: application/json\n' \
-        "$(gcloud auth print-access-token)" > "$header"
+        "$(gcloud auth print-access-token | lines)" > "$header"
     response="$(curl -sS --fail-with-body -X "$1" -H @"$(native "$header")" --data-binary @- \
         "https://sqladmin.googleapis.com/v1/projects/$PROJECT/instances/$SQL_NAME/users$2")" || status=$?
     rm -f "$header"
