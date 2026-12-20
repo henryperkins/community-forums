@@ -1,6 +1,6 @@
 # ADR 0076 · Thread view Stage 4: lighter topic pages and small fixes
 
-Accepted for Stage 4 of the December 9, 2026 thread-view audit of `main` at `03c75eb`, rechecked on the Stage 3 branch on December 20, 2026, where every Stage 4 finding still reproduced. Stage 4 is the audit's page weight (U17), its smaller items (U18) and the optional enhancements O1–O5. The owner was offered three ways to take the optional ones: the two small extras (O3, a next step at the end of a topic, and O5, lighter repeated chrome), all five, or none. This stage ships the recommended two, each in a commit of its own, so either can be dropped without touching the rest. [Plan](../superpowers/plans/2026-12-20-thread-view-stage-4-lighter-pages.md) · [Evidence](../evidence/thread-view-stage4-2026-12-20/README.md)
+Accepted for Stage 4 of the December 9, 2026 thread-view audit of `main` at `03c75eb`, rechecked on the Stage 3 branch on December 20, 2026, where every Stage 4 finding still reproduced. Stage 4 is the audit's page weight (U17), its smaller items (U18) and the optional enhancements O1–O5. The owner was offered three ways to take the optional ones: the two small extras (O3, a next step at the end of a topic, and O5, lighter repeated chrome), all five, or none, and on December 20, 2026 chose the two small extras. This stage ships them, each in a commit of its own, so either can be dropped without touching the rest. [Plan](../superpowers/plans/2026-12-20-thread-view-stage-4-lighter-pages.md) · [Evidence](../evidence/thread-view-stage4-2026-12-20/README.md)
 
 ## One reaction palette per page (U17)
 
@@ -51,7 +51,7 @@ With nothing else unread only **Back to Inbox** shows. Guests and earlier pages 
 
 ## Not in this stage
 
-- **O1** (shortcuts inside a topic), **O2** (marking posts read as they scroll into view) and **O4** (the preview beside the editor on wide screens) stay recorded as ideas, as the owner's card offered. O2 would change unread counts in the Inbox, the larger shift of the three.
+- **O1** (shortcuts inside a topic), **O2** (marking posts read as they scroll into view) and **O4** (the preview beside the editor on wide screens) stay recorded as ideas, as the owner chose. O2 would change unread counts in the Inbox, the larger shift of the three.
 - An icon sprite (above).
 - Pointing each post's time and **Open post link** at `/posts/{id}`, so a copied address finds the post whatever the next reader's page size (O5, above).
 

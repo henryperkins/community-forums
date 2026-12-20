@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Finish the thread view audit's Stage 4: one reaction palette per topic page instead of two per post (U17), the smaller items (U18), and the two small optional items the owner was offered as the recommended pick (O3 next unread at a topic's end, O5 lighter repeated chrome).
+**Goal:** Finish the thread view audit's Stage 4: one reaction palette per topic page instead of two per post (U17), the smaller items (U18), and the two small optional items the owner chose (O3 next unread at a topic's end, O5 lighter repeated chrome).
 
 **Architecture:** The server stops printing a reaction picker into every post. Each post's desktop picker and phone menu hold one link to a new per-post reaction page (`GET /posts/{id}/react`), which is the no-JavaScript path. `thread.php` prints the palette once, in a `<template>`; `app.js` clones it into a post's picker or phone menu when that control is opened. The reaction rules move into one `ReactionService` guard that the page and the toggle share. U18, O3 and O5 are template, controller and CSS changes in the same files.
 
@@ -88,7 +88,7 @@
 
 ### Task 4: A next step at the end of a topic (O3)
 
-Build unless the owner picks "No extras" on the Stage 4 card.
+Build unless the owner picks "No extras" on the Stage 4 card. (On December 20 the owner chose the two small extras.)
 
 **Files:**
 - Modify: `src/Controller/ThreadController.php`, `templates/thread.php`, `resources/forum/application/shell-and-features.css`
@@ -106,7 +106,7 @@ Build unless the owner picks "No extras" on the Stage 4 card.
 
 ### Task 5: Lighter repeated chrome (O5)
 
-Build unless the owner picks "No extras".
+Build unless the owner picks "No extras". (The owner chose the two small extras.)
 
 **Files:**
 - Modify: `templates/thread.php`, `templates/partials/post.php`, `templates/partials/post_toolbar.php` (takes `permalink` from the post), `resources/forum/application/shell-and-features.css`, `tests/browser/thread-navigation-fixture.php` (a grouped topic on Feedback)
