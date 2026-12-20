@@ -98,9 +98,11 @@ test.describe('U17 · one reaction palette per page', () => {
 
     const id = fixture.short_posts[1];
     const post = page.locator(`#p${id}`);
+    // Both sit in closed disclosures, which a role query skips unless told not to.
     for (const container of [post.locator('.reaction-menu'), post.locator('.post-menu-reactions')]) {
       await expect(container.locator('form')).toHaveCount(0);
-      await expect(container.getByRole('link', { name: 'Choose a reaction' })).toHaveAttribute('href', `/posts/${id}/react`);
+      await expect(container.getByRole('link', { name: 'Choose a reaction', includeHidden: true }))
+        .toHaveAttribute('href', `/posts/${id}/react`);
     }
 
     // The keyboard opens it filled: the copy is made before the disclosure opens.
@@ -244,12 +246,20 @@ test.describe('U17 · a twenty-post page', () => {
   });
 });
 
-/** The height an element keeps when the given rules are switched off, beside its height now. */
+/**
+ * The height an element keeps when the given rules are switched off, beside its height now.
+ * The rules go in a constructed style sheet, since the page's `style-src 'self'` refuses
+ * the inline <style> that page.addStyleTag writes.
+ */
 async function heightWithout(page: Page, element: Locator, css: string): Promise<{ now: number; without: number }> {
   const now = (await element.boundingBox())!.height;
-  const style = await page.addStyleTag({ content: css });
+  await page.evaluate((rules) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(rules);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  }, css);
   const without = (await element.boundingBox())!.height;
-  await style.evaluate((node) => node.remove());
+  await page.evaluate(() => { document.adoptedStyleSheets = document.adoptedStyleSheets.slice(0, -1); });
   return { now, without };
 }
 
