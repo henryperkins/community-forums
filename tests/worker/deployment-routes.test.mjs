@@ -26,7 +26,7 @@ test('production retires the container without losing its migration history or a
   // App/database/mail/storage settings belong only to Cloud Run. Exact keys
   // catch a stale container secret/variable being reintroduced on the edge.
   assert.deepEqual(config.vars, {
-    ORIGIN_URL: 'https://retroboards-616731728350.us-east4.run.app',
+    ORIGIN_URL: 'https://retroboards-694206832770.us-east4.run.app',
     APP_URL: 'https://forum.candidary.online',
   });
   assert.equal(config.assets.binding, 'ASSETS');
