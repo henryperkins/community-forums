@@ -125,11 +125,11 @@
         "heart": "The Heart reaction.",
         "laugh": "The Laugh reaction.",
         "party-popper": "The Celebrate reaction. Fluent has no party popper, so it draws Balloon.",
-        "flame": "The Kindled reaction.",
-        "seconded": "The Seconded reaction.",
+        "flame": "The Fire reaction.",
+        "seconded": "The Agree reaction.",
         "surprised": "The Surprise reaction.",
         "frown": "The Sorrow reaction.",
-        "lightbulb": "The Illuminating reaction."
+        "lightbulb": "The Insightful reaction."
       }
     },
     {

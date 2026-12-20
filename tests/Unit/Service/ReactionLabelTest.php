@@ -9,12 +9,13 @@ use PHPUnit\Framework\TestCase;
 
 final class ReactionLabelTest extends TestCase
 {
-    public function test_shipped_glyphs_use_council_words_or_a_plain_name(): void
+    public function test_shipped_glyphs_use_plain_names(): void
     {
         self::assertSame('Commend', ReactionService::label('👍'));
-        self::assertSame('Kindled', ReactionService::label('🔥'));
-        self::assertSame('Seconded', ReactionService::label('💯'));
-        self::assertSame('Illuminating', ReactionService::label('👀'));
+        // Owner decision 6: the three council words became plain ones; the stored glyphs did not change.
+        self::assertSame('Fire', ReactionService::label('🔥'));
+        self::assertSame('Agree', ReactionService::label('💯'));
+        self::assertSame('Insightful', ReactionService::label('👀'));
         self::assertSame('Laugh', ReactionService::label('😂'));
     }
 

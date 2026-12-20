@@ -320,13 +320,13 @@ for (const javaScriptEnabled of [true, false]) {
           await page.goto(topic());
           await post.locator('[data-post-menu] > summary').click();
         }
-        const button = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions').getByRole('button', { name: 'Seconded', exact: true });
+        const button = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions').getByRole('button', { name: 'Agree', exact: true });
         const response = page.waitForResponse(r => r.url().endsWith(`/posts/${fixture.post}/react`) && r.request().method() === 'POST');
         await button.click();
         // Enhanced, the desktop picker adds in place like every other picker
         // (thread-view audit D4); without JavaScript the form still posts.
         expect((await response).status()).toBe(javaScriptEnabled ? 200 : 303);
-        await expect(page.locator(`#p${fixture.post} .reactions button[data-label="Seconded"]`)).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator(`#p${fixture.post} .reactions button[data-label="Agree"]`)).toHaveAttribute('aria-pressed', 'true');
       } finally {
         restoreReactionFixture(fixture);
       }
@@ -350,7 +350,7 @@ for (const javaScriptEnabled of [true, false]) {
             await expect(tray.locator('.reaction-static')).toHaveCount(3);
             await expect(tray.locator('button, form, .reaction-tip')).toHaveCount(0);
             expect(await tray.innerHTML()).not.toContain('@bob');
-            for (const [name, icon] of [['Commend', 'commend-star'], ['Seconded', 'check'], ['Illuminating', 'lightbulb']]) {
+            for (const [name, icon] of [['Commend', 'commend-star'], ['Agree', 'seconded'], ['Insightful', 'lightbulb']]) {
               const chip = tray.locator('.reaction-static').filter({ has: page.locator('.reaction-name').filter({ hasText: new RegExp(`^${name}$`) }) });
               const label = chip.locator('.reaction-name');
               await expect(label).toBeVisible();

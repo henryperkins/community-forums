@@ -31,9 +31,11 @@ final class ReactionService
     public const ALLOWED = ['👍', '❤️', '😂', '🎉', '🔥', '💯', '😮', '😢', '👀'];
 
     /**
-     * Visible names for the shipped set. The four council words name the
-     * gestures the lexicon already claims; the rest keep a plain word so the
-     * tray is not a row of unlabeled emoji. Custom shortcodes label themselves.
+     * Visible names for the shipped set: plain words, so the tray is not a row
+     * of unlabeled emoji. Fire, Agree and Insightful replaced the retired
+     * Imladris words Kindled, Seconded and Illuminating (owner decision 6,
+     * ADR 0074); names are only rendered, so stored reactions are unchanged.
+     * Custom shortcodes label themselves.
      *
      * @var array<string,string>
      */
@@ -42,11 +44,11 @@ final class ReactionService
         '❤️' => 'Heart',
         '😂' => 'Laugh',
         '🎉' => 'Celebrate',
-        '🔥' => 'Kindled',
-        '💯' => 'Seconded',
+        '🔥' => 'Fire',
+        '💯' => 'Agree',
         '😮' => 'Surprise',
         '😢' => 'Sorrow',
-        '👀' => 'Illuminating',
+        '👀' => 'Insightful',
     ];
 
     public static function label(string $emoji): string
