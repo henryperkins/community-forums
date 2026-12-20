@@ -196,6 +196,9 @@ for (const touch of [false, true]) {
         const opener = page.locator('.identity-menu > summary');
         for (const width of [1081, 861, 1023, 1024, 1080, 1100, 1120, 1180, 1280, 1440]) {
           await page.setViewportSize({ width, height: 810 });
+          // From 861px the bar stacks its routes in its resize handler, before
+          // the next frame paints (ADR 0073): measure the frame people see.
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const label = size + ' at ' + width;
           await checkInboxCountWidth(page);
           const box = (await opener.boundingBox())!;

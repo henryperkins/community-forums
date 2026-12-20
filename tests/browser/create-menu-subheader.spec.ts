@@ -200,13 +200,16 @@ async function contract(page: Page, route: string, width: number, theme: string,
     // Four member routes wrap to another line on narrow phones rather than
     // shrinking below the text floor (ADR 0069). A wrapped bar is taller than
     // 116px, and --topbar-h still covers it; otherwise the bar keeps 116px.
+    // From 861px a bar whose one row would overflow puts its routes on a
+    // second row instead (ADR 0073), held to the same rule against 72px.
     await expect.poll(async () => header.evaluate((el, expected) => {
         const height = el.getBoundingClientRect().height;
         const lines = new Set(Array.from(el.querySelectorAll('.forum-bar-surfaces > .forum-bar-surface'))
             .filter(link => link.getClientRects().length > 0)
             .map(link => Math.round(link.getBoundingClientRect().top))).size;
         const token = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'));
-        return lines > 1 ? (height > expected && token >= height - 1 ? 0 : Math.max(1.5, height - token)) : Math.abs(height - expected);
+        const wrapped = lines > 1 || el.hasAttribute('data-bar-stacked');
+        return wrapped ? (height > expected && token >= height - 1 ? 0 : Math.max(1.5, height - token)) : Math.abs(height - expected);
     }, expectedHeaderHeight), { message: `${route}: header height near ${expectedHeaderHeight}px, or a wrapped route row under --topbar-h` }).toBeLessThanOrEqual(1);
     const g = await page.evaluate(() => {
         const send = document.querySelector('.dm-shell[data-dm-conversation] .dm-composer .composer-send')?.getBoundingClientRect();
