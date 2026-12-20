@@ -17,7 +17,8 @@ declare(strict_types=1);
  *     replies from other members and no accepted answer, so he is offered
  *     Accept answer, then a confirmed change, then Undo. Its solved history
  *     (status ledger, moderation log, the answer's reputation event) is
- *     removed with its posts.
+ *     removed with its posts. Arwen has commended Glorfindel's reply, so the
+ *     topic shows a reaction chip the member has not added.
  *
  * Idempotent. Run after tests/browser/prepare.sh, tests/browser/thread-view-fixture.php
  * and tests/browser/thread-member-safety-fixture.php, against the same database:
@@ -126,6 +127,12 @@ foreach ($posts as $index => $post) {
         ],
     );
 }
+// One reaction the member did not add: Arwen commends Glorfindel's reply (U14
+// measures a resting chip's edge, then the member's own).
+$db->run(
+    'INSERT INTO reactions (post_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)',
+    [$postIds[2], $userIds['arwen'], '👍', $at('-6 hours')],
+);
 $last = $posts[count($posts) - 1];
 $db->run(
     'UPDATE threads SET reply_count = ?, last_post_id = ?, last_post_user_id = ?, last_post_at = ?, created_at = ? WHERE id = ?',

@@ -687,4 +687,180 @@ final class AppThreadControlHierarchyTest extends TestCase
         $this->assertRedirect($response, '/c/hierarchy');
         self::assertStringContainsString('Topic starred.', $this->get('/c/hierarchy')->body());
     }
+
+    // ---- U2: one ordered post menu ------------------------------------------
+
+    /**
+     * One post's ⋯ menu, row by row, each row named by what it does. A row that
+     * shows only where the toolbar folds into the menu (touch, or a narrow
+     * window) ends in ":touch".
+     *
+     * @return list<string>
+     */
+    private function menuRows(string $html, int $postId): array
+    {
+        $dom = $this->dom($html);
+        $pop = $this->one($dom, '//article[@id="p' . $postId . '"]//details[@data-post-menu]/div[contains(concat(" ", normalize-space(@class), " "), " post-menu-pop ")]');
+        $rows = [];
+        foreach ($pop->childNodes as $child) {
+            if (!$child instanceof DOMElement) {
+                continue;
+            }
+            $classes = ' ' . $child->getAttribute('class') . ' ';
+            if (!str_contains($classes, ' post-menu-touch ')) {
+                $rows[] = self::rowName($child);
+                continue;
+            }
+            if (str_contains($classes, ' post-menu-react ')) {
+                $rows[] = 'react:touch';
+                continue;
+            }
+            $controls = $dom->query('./*', $child);
+            self::assertSame(1, $controls->length, 'a touch row holds one control');
+            $control = $controls->item(0);
+            self::assertInstanceOf(DOMElement::class, $control);
+            $rows[] = self::rowName($control) . ':touch';
+        }
+
+        return $rows;
+    }
+
+    private static function rowName(DOMElement $row): string
+    {
+        $classes = ' ' . $row->getAttribute('class') . ' ';
+        $opens = $row->getAttribute('data-post-disclosure-open');
+        $action = $row->tagName === 'form' ? $row->getAttribute('action') : '';
+
+        return match (true) {
+            $row->hasAttribute('data-quote-post') => 'quote',
+            $row->hasAttribute('data-copy-post') => 'link',
+            str_starts_with($opens, 'post-edit-') => 'edit',
+            str_starts_with($opens, 'post-report-') => 'report',
+            str_starts_with($opens, 'post-remove-') => 'remove',
+            $row->tagName === 'hr' => 'separator',
+            str_contains($classes, ' post-menu-reported ') => 'reported',
+            str_contains($classes, ' post-menu-note ') => 'note',
+            str_contains($classes, ' post-accept-change ') => 'change answer',
+            str_contains($classes, ' post-delete-confirm ') => 'delete',
+            str_ends_with($action, '/accept') => 'accept',
+            str_ends_with($action, '/reveal') => 'reveal',
+            str_ends_with($action, '/wiki') => 'wiki',
+            default => 'unknown ' . $row->tagName,
+        };
+    }
+
+    private function toolbar(DOMXPath $dom, int $postId): DOMElement
+    {
+        return $this->one($dom, '//article[@id="p' . $postId . '"]//div[@data-post-toolbar]');
+    }
+
+    public function test_a_members_menu_leads_with_reactions_and_ends_with_report_after_a_separator(): void
+    {
+        $this->actingAs($this->second);
+
+        self::assertSame(
+            ['react:touch', 'quote:touch', 'link', 'separator', 'report'],
+            $this->menuRows($this->get($this->topic)->body(), $this->answerA),
+        );
+
+        $this->post('/posts/' . $this->answerA . '/report', ['reason_code' => 'spam']);
+        self::assertSame(
+            ['react:touch', 'quote:touch', 'link', 'separator', 'reported'],
+            $this->menuRows($this->get($this->topic)->body(), $this->answerA),
+            '"Reported" stands where Report stood',
+        );
+    }
+
+    public function test_the_menus_reactions_are_one_named_group_with_no_second_disclosure(): void
+    {
+        $this->actingAs($this->second);
+        $dom = $this->dom($this->get($this->topic)->body());
+        $menu = $this->one($dom, '//article[@id="p' . $this->answerA . '"]//details[@data-post-menu]');
+        $react = $this->one($dom, './div[contains(@class, "post-menu-pop")]/div[contains(concat(" ", normalize-space(@class), " "), " post-menu-react ")]', $menu);
+
+        $eyebrow = $this->one($dom, './p[@class="post-menu-eyebrow"]', $react);
+        self::assertSame('React', self::text($eyebrow));
+        self::assertSame('post-menu-react-label-' . $this->answerA, $eyebrow->getAttribute('id'));
+        $group = $this->one($dom, './div[@class="post-menu-reactions"][@role="group"]', $react);
+        self::assertSame($eyebrow->getAttribute('id'), $group->getAttribute('aria-labelledby'), 'the eyebrow names the group');
+
+        $buttons = $dom->query('./form[contains(@class, "reaction-form")][@action="/posts/' . $this->answerA . '/react"]/button[contains(concat(" ", @class, " "), " reaction ")]', $group);
+        self::assertSame(9, $buttons->length, 'every reaction is one tap away once the menu is open');
+        foreach ($buttons as $button) {
+            self::assertInstanceOf(DOMElement::class, $button);
+            $name = $this->one($dom, './span[@class="reaction-name"]', $button);
+            self::assertNotSame('', self::text($name));
+            self::assertSame($button->getAttribute('data-label'), self::text($name), 'each option carries its own name');
+        }
+        self::assertSame(0, $dom->query('.//details', $react)->length);
+        self::assertSame(0, $dom->query('//*[contains(@class, "post-menu-reaction-picker")]')->length, 'no nested reaction disclosure anywhere');
+    }
+
+    public function test_on_your_own_post_the_pill_offers_edit_and_quote_moves_into_the_menu(): void
+    {
+        $this->actingAs($this->second);
+        $html = $this->get($this->topic)->body();
+        $dom = $this->dom($html);
+
+        $own = $this->toolbar($dom, $this->answerB);
+        $edit = $this->one($dom, './button[@data-post-disclosure-open="post-edit-' . $this->answerB . '"]', $own);
+        self::assertSame('Edit', $edit->getAttribute('aria-label'));
+        self::assertSame('post-toolbar-button', $edit->getAttribute('class'));
+        self::assertSame('button', $edit->getAttribute('type'));
+        self::assertTrue($edit->hasAttribute('hidden'), 'shown once the edit disclosure is enhanced, as the menu rows are');
+        self::assertSame(1, $dom->query('./*[local-name()="svg"][contains(@class, "icon-edit-3")]', $edit)->length);
+        self::assertSame(0, $dom->query('./*[@data-quote-post]', $own)->length, 'Quote leaves the pill on your own post');
+        self::assertSame(
+            ['react:touch', 'quote', 'link', 'edit:touch', 'separator', 'delete'],
+            $this->menuRows($html, $this->answerB),
+        );
+
+        // Someone else's post keeps Quote in its pill and offers no Edit.
+        $other = $this->toolbar($dom, $this->answerA);
+        self::assertSame(1, $dom->query('./button[@data-quote-post]', $other)->length);
+        self::assertSame(0, $dom->query('./*[@data-post-disclosure-open]', $other)->length);
+    }
+
+    public function test_once_the_edit_window_closes_the_pill_keeps_quote_and_the_menu_says_why(): void
+    {
+        $this->db->run('UPDATE boards SET edit_window_seconds = 60 WHERE id = ?', [(int) $this->board['id']]);
+        $this->db->run('UPDATE posts SET created_at = UTC_TIMESTAMP() - INTERVAL 2 HOUR WHERE id = ?', [$this->answerB]);
+        $this->actingAs($this->second);
+        $html = $this->get($this->topic)->body();
+        $dom = $this->dom($html);
+
+        $own = $this->toolbar($dom, $this->answerB);
+        self::assertSame(1, $dom->query('./button[@data-quote-post]', $own)->length);
+        self::assertSame(0, $dom->query('./*[@data-post-disclosure-open]', $own)->length);
+        self::assertSame(
+            ['react:touch', 'quote:touch', 'link', 'note', 'separator', 'delete'],
+            $this->menuRows($html, $this->answerB),
+        );
+    }
+
+    public function test_the_topic_authors_menus_hold_accept_and_change_where_the_audit_puts_them(): void
+    {
+        $this->actingAs($this->op);
+        $html = $this->get($this->topic)->body();
+
+        self::assertSame(['react:touch', 'quote:touch', 'link', 'accept:touch', 'separator', 'report'], $this->menuRows($html, $this->answerA));
+        // The opening post has other people's replies under it, so it cannot be
+        // deleted by its author: the note stands where Delete would.
+        self::assertSame(['react:touch', 'quote', 'link', 'edit:touch', 'separator', 'note'], $this->menuRows($html, $this->opPost));
+
+        $this->post('/posts/' . $this->answerA . '/accept');
+        $answered = $this->get($this->topic)->body();
+        self::assertSame(['react:touch', 'quote:touch', 'link', 'separator', 'report'], $this->menuRows($answered, $this->answerA));
+        self::assertSame(['react:touch', 'quote:touch', 'link', 'change answer', 'separator', 'report'], $this->menuRows($answered, $this->answerB));
+    }
+
+    public function test_a_moderators_menu_keeps_report_then_remove_after_the_separator(): void
+    {
+        $this->actingAs($this->makeAdmin(['username' => 'hierarchy_moderator']));
+
+        self::assertSame(
+            ['react:touch', 'quote:touch', 'link', 'accept:touch', 'separator', 'report', 'remove'],
+            $this->menuRows($this->get($this->topic)->body(), $this->answerA),
+        );
+    }
 }

@@ -230,7 +230,6 @@ async function openReactions(page: Page): Promise<Locator> {
     return toolbar.locator('.reaction-menu');
   }
   await toolbar.locator('[data-post-menu] > summary').click();
-  await toolbar.locator('.post-menu-reaction-picker > summary').click();
   return toolbar.locator('.post-menu-reactions');
 }
 

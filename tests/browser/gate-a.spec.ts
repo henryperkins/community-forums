@@ -952,8 +952,8 @@ test('phase 4 custom emoji: admin catalogue, Markdown render, and reaction', asy
   const picker = toolbar.locator('.reaction-add > summary');
   const compact = !(await picker.isVisible());
   if (compact) {
+    // The reactions lead the folded menu; there is no second disclosure (U2).
     await toolbar.locator('[data-post-menu] > summary').click();
-    await toolbar.locator('.post-menu-reaction-picker > summary').click();
   } else {
     await picker.click();
   }

@@ -208,7 +208,6 @@ test('reaction choices keep their names available in both layouts', async ({ pag
   const menu = post.locator(compact ? '.post-menu-reactions' : '.reaction-menu');
   if (compact) {
     await post.locator('[data-post-menu] > summary').click();
-    await post.locator('.post-menu-reaction-picker > summary').click();
   } else {
     await post.locator('.post-toolbar-reactions > summary').click();
   }

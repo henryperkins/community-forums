@@ -11,6 +11,12 @@ import { evidenceShots, seed, signIn } from './thread-member-safety-helpers';
  *   U3   Accept answer is one click while a topic has none; changing it asks
  *        first, and the member who changed it is offered Undo.
  *   U13  The report form names its post, and the menu says Reported after.
+ *   U2   The post menu opens on the reactions where the toolbar folds into
+ *        it, and ends with Report, Remove or Delete after a rule.
+ *   U12  With a mouse, ⋯ rests as a muted glyph; the pill returns on hover
+ *        and focus.
+ *   U14  A reaction chip's edge reaches 3:1, and your own reaction adds a
+ *        2px edge and semibold text.
  *
  * Every flow is a plain form first, so the cases that do not test a script run
  * with JavaScript on and off, in both projects.
@@ -580,5 +586,182 @@ test.describe('U13 · a report form that names its post', () => {
     await expect(menu.locator('.post-menu-reported')).toHaveText('Reported');
     await expect(menu.getByRole('button', { name: 'Report', exact: true })).toHaveCount(0);
     await shot(page, info, 'u13-reported');
+  });
+});
+
+// ---- U2, U12, U14: one ordered post menu, quiet at rest ---------------------
+
+/**
+ * The open menu's rows as a reader meets them: the visible ones only, in order,
+ * by their words ("React" for the reaction group, "—" for the rule).
+ */
+async function visibleMenuRows(menu: Locator): Promise<string[]> {
+  return menu.locator('.post-menu-pop').evaluate((pop) => {
+    const rows: string[] = [];
+    for (const child of Array.from(pop.children)) {
+      const row = child.classList.contains('post-menu-touch') && !child.classList.contains('post-menu-react')
+        ? child.firstElementChild
+        : child;
+      if (!row || !row.checkVisibility({ visibilityProperty: true })) continue;
+      if (row.matches('hr')) rows.push('—');
+      else if (row.classList.contains('post-menu-react')) rows.push('React');
+      else rows.push((row.textContent ?? '').replace(/\s+/g, ' ').trim());
+    }
+    return rows;
+  });
+}
+
+/** WCAG contrast of an element's edge against its own fill and against what lies behind it. */
+async function edgeContrast(element: Locator): Promise<{ fill: number; behind: number }> {
+  return element.evaluate((el) => {
+    const channels = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number);
+    const luminance = ([r, g, b]: number[]) => {
+      const linear = (c: number) => {
+        const v = c / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    };
+    const ratio = (a: number[], b: number[]) => {
+      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    const opaqueFill = (start: Element | null): number[] => {
+      for (let at = start; at; at = at.parentElement) {
+        const c = channels(getComputedStyle(at).backgroundColor);
+        if (c.length === 3 || c[3] === 1) return c.slice(0, 3);
+      }
+      return [255, 255, 255];
+    };
+    const edge = channels(getComputedStyle(el).borderTopColor).slice(0, 3);
+    return { fill: ratio(edge, opaqueFill(el)), behind: ratio(edge, opaqueFill(el.parentElement)) };
+  });
+}
+
+test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => {
+  test('the menu opens on the reactions where the toolbar folds, ends with Report after a rule, and a reaction closes it', async ({ page }, info) => {
+    const touch = info.project.name === 'mobile';
+    await signIn(page);
+    await page.goto(topics.question);
+    const post = page.locator(`#p${topics.answers[1]}`);
+    const menu = post.locator('[data-post-menu]');
+    await post.hover();
+    await menu.locator(':scope > summary').click();
+    await expect(menu).toHaveAttribute('open', '');
+
+    // The topic's author sees Accept answer on a reply; the pill holds it with a mouse.
+    expect(await visibleMenuRows(menu)).toEqual(touch
+      ? ['React', 'Quote in your reply', 'Copy link', 'Accept answer', '—', 'Report']
+      : ['Copy link', '—', 'Report']);
+    if (!touch) {
+      await shot(page, info, 'u2-menu');
+      return;
+    }
+    const group = menu.getByRole('group', { name: 'React' });
+    await expect(group.getByRole('button')).toHaveCount(9);
+    const heart = group.getByRole('button', { name: 'Heart', exact: true });
+    await expect(heart).toBeVisible();
+    await expect(heart).toBeInViewport();
+    await shot(page, info, 'u2-menu-react-first');
+
+    await heart.click();
+    await expect(menu).not.toHaveAttribute('open', '');
+    const chip = post.locator('.reactions button.reaction[data-label="Heart"]');
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip.locator('.reaction-n-val')).toHaveText('1');
+  });
+
+  test('with a mouse ⋯ rests as a muted glyph, and the pill comes back on hover and on focus', async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'touch keeps its folded toolbar');
+    await signIn(page);
+    await page.goto(topics.question);
+    const post = page.locator(`#p${topics.answers[1]}`);
+    const toolbar = post.locator('.post-toolbar');
+    const more = post.locator('[data-post-menu] > summary');
+    const look = () => toolbar.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { edge: style.borderTopColor, fill: style.backgroundColor, shadow: style.boxShadow };
+    });
+    const transparent = 'rgba(0, 0, 0, 0)';
+
+    await page.mouse.move(1, 1);
+    await expect.poll(look).toEqual({ edge: transparent, fill: transparent, shadow: 'none' });
+    await expect(more).toBeVisible();
+    const [glyph, muted] = await more.evaluate((el) => {
+      const hex = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim().replace('#', '');
+      const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+      return [getComputedStyle(el).color, `rgb(${r}, ${g}, ${b})`];
+    });
+    expect(glyph, '⋯ is drawn in the muted text colour').toBe(muted);
+    await expect(post.locator('.post-toolbar > [data-quote-post]')).toBeHidden();
+    await shot(page, info, 'u12-rest');
+
+    await post.hover();
+    await expect.poll(async () => (await look()).shadow).not.toBe('none');
+    const hovered = await look();
+    expect(hovered.edge).not.toBe(transparent);
+    expect(hovered.fill).not.toBe(transparent);
+    await expect(post.locator('.post-toolbar > [data-quote-post]')).toBeVisible();
+    await shot(page, info, 'u12-hover');
+
+    await page.mouse.move(1, 1);
+    await expect.poll(look).toEqual({ edge: transparent, fill: transparent, shadow: 'none' });
+    await more.focus();
+    await expect.poll(async () => (await look()).shadow).not.toBe('none');
+    expect((await look()).edge).not.toBe(transparent);
+  });
+
+  test('a reaction chip rests on a 3:1 edge, and your own reaction adds a 2px edge without changing size', async ({ page }, info) => {
+    await signIn(page);
+    await page.goto(topics.question);
+    const post = page.locator(`#p${topics.answers[1]}`);
+    const chip = post.locator('.reactions button.reaction[data-label="Commend"]');
+    await expect(chip).toHaveAttribute('aria-pressed', 'false');
+    const resting = await edgeContrast(chip);
+    expect(resting.fill, 'the edge against the chip').toBeGreaterThanOrEqual(3);
+    expect(resting.behind, 'the edge against the post').toBeGreaterThanOrEqual(3);
+    const before = (await chip.boundingBox())!;
+
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip.locator('.reaction-n-val')).toHaveText('2');
+    const style = await chip.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { shadow: s.boxShadow, weight: Number(s.fontWeight), width: s.borderTopWidth };
+    });
+    expect(style.shadow, 'a second pixel of edge drawn inside the border').toContain('inset');
+    expect(style.weight).toBeGreaterThanOrEqual(600);
+    expect(style.width).toBe('1px');
+    const after = (await chip.boundingBox())!;
+    expect(after.height).toBeCloseTo(before.height, 0);
+    expect(Math.abs(after.width - before.width), 'the chip keeps its size').toBeLessThanOrEqual(2);
+    const reacted = await edgeContrast(chip);
+    expect(reacted.behind, 'the reacted edge against the post').toBeGreaterThanOrEqual(3);
+    // The chip's tooltip would cover the chips beside it in the picture.
+    await page.mouse.move(1, 1);
+    await shot(page, info, 'u14-chips');
+  });
+});
+
+test.describe('U2 · the folded menu without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the reactions still lead the menu and react by form post, and no rule is left with nothing under it', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the menu folds the toolbar on touch');
+    await signIn(page);
+    await page.goto(topics.question);
+    const post = page.locator(`#p${topics.answers[1]}`);
+    const menu = post.locator('[data-post-menu]');
+    await menu.locator(':scope > summary').click();
+    await expect(menu).toHaveAttribute('open', '');
+    // Quote and the Report opener need JavaScript; Report is the form under the post.
+    expect(await visibleMenuRows(menu)).toEqual(['React', 'Open post link', 'Accept answer']);
+    await expect(post.locator('details#post-report-' + topics.answers[1] + ' > summary')).toBeVisible();
+    await shot(page, info, 'u2-menu-react-first-native');
+
+    await menu.getByRole('group', { name: 'React' }).getByRole('button', { name: 'Heart', exact: true }).click();
+    const chip = page.locator(`#p${topics.answers[1]} .reactions button.reaction[data-label="Heart"]`);
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
   });
 });

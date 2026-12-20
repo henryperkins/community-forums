@@ -1639,8 +1639,6 @@
             opened.removeAttribute('data-edit-show-reply');
         }
         if (opened.matches && opened.matches('[data-post-menu]:not([open])')) {
-            var reactions = opened.querySelector('.post-menu-reaction-picker');
-            if (reactions) { reactions.open = false; }
             // A menu that closes for any reason forgets a half-made delete or
             // a half-made change of the accepted answer.
             var pendingConfirms = opened.querySelectorAll('[data-post-delete], [data-post-confirm]');

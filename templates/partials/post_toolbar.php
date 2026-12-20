@@ -23,6 +23,14 @@ $editingThis = ($edit_post_id ?? 0) === (int) $p['id'];
 $opRemoval = (int) $p['is_op'] === 1;
 $editBlock = $p['owner_edit_block'] ?? null;
 $deleteBlock = $p['owner_delete_block'] ?? null;
+// On your own post, while you may still edit it, Edit takes Quote's place in
+// the pill and Quote becomes a menu row (thread-view audit U2).
+$pillEdit = $canOwnerWrite && $editBlock === null;
+// Report, Remove and Delete close the menu after a separator, so a slip on the
+// rows above cannot land on them (U2). The separator is drawn only when one of
+// them, or Delete's note, follows it.
+$hasEndGroup = $canReport || $canRemove
+    || ($canOwnerWrite && ($deleteBlock === null || $deleteBlock !== $editBlock));
 $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     . ((int) $page > 1 ? '?page=' . (int) $page : '')
     . '#p' . (int) $p['id'];
@@ -48,7 +56,9 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
             </div>
         </details>
     <?php endif; ?>
-    <?php if ($canReply): ?>
+    <?php if ($pillEdit): ?>
+        <button type="button" class="post-toolbar-button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden aria-label="Edit"><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?></button>
+    <?php elseif ($canReply): ?>
         <button type="button" class="post-toolbar-button" data-quote-post hidden aria-label="Quote in your reply"><?= $this->partial('partials/icon', ['name' => 'quote']) ?></button>
     <?php endif; ?>
     <?php if ($canAccept): ?>
@@ -61,26 +71,58 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     <details class="post-menu" data-post-menu>
         <summary class="post-toolbar-button" aria-label="More post actions"><?= $this->partial('partials/icon', ['name' => 'more-horizontal']) ?></summary>
         <div class="post-menu-pop">
-            <?php // Coarse pointers collapse the toolbar to this one disclosure: there is
-                  // no hover to reveal the reference's floating pill, and four in-flow 44px
-                  // targets cost a whole band under every post. React / quote / accept are
-                  // rendered a second time here; CSS shows exactly one set per pointer type,
-                  // so only one is ever in the accessibility tree. ?>
-            <?php if ($canReply || $canAccept): ?>
-            <div class="post-menu-touch">
-                <?php if ($canReply): ?>
+            <?php // Coarse pointers and narrow windows fold the toolbar into this one
+                  // disclosure: there is no hover to reveal the reference's floating pill,
+                  // and four in-flow 44px targets cost a whole band under every post. What
+                  // the pill holds (react, quote or edit, accept) is rendered a second
+                  // time here, each in its own .post-menu-touch row; CSS shows exactly one
+                  // set per layout, so only one is ever in the accessibility tree.
+                  // The order is the audit's (U2): react first, so a reaction is two taps;
+                  // then quote, link, edit and the answer; Report, Remove and Delete last,
+                  // after a separator. ?>
+            <?php if ($canReact): ?>
+            <div class="post-menu-touch post-menu-react">
+                <p class="post-menu-eyebrow" id="post-menu-react-label-<?= (int) $p['id'] ?>">React</p>
+                <div class="post-menu-reactions" role="group" aria-labelledby="post-menu-react-label-<?= (int) $p['id'] ?>">
+                    <?php foreach ($allowed as $emoji): ?>
+                        <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
+                            <?= $this->csrfField() ?>
+                            <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
+                            <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', [
+                                'emoji' => $emoji,
+                                'show_label' => true,
+                                'compact_icon' => true,
+                                'reaction_image' => $reaction_images[$emoji] ?? null,
+                            ]) ?></button>
+                        </form>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+            <?php if ($canReply): ?>
+                <?php if ($pillEdit): ?>
                     <button type="button" data-quote-post hidden><?= $this->partial('partials/icon', ['name' => 'quote']) ?><span>Quote in your reply</span></button>
+                <?php else: ?>
+                    <div class="post-menu-touch"><button type="button" data-quote-post hidden><?= $this->partial('partials/icon', ['name' => 'quote']) ?><span>Quote in your reply</span></button></div>
                 <?php endif; ?>
-                <?php if ($canAccept): ?>
+            <?php endif; ?>
+            <a href="<?= $e($permalink) ?>" data-copy-post><?= $this->partial('partials/icon', ['name' => 'post-link']) ?><span data-post-copy-label>Open post link</span></a>
+            <?php if ($canOwnerWrite): ?>
+                <?php if ($editBlock === null): ?>
+                    <div class="post-menu-touch"><button type="button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span>Edit</span></button></div>
+                <?php else: ?>
+                    <p class="post-menu-note"><?= $e($editBlock) ?></p>
+                <?php endif; ?>
+            <?php endif; ?>
+            <?php if ($canAccept): ?>
+                <div class="post-menu-touch">
                     <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept">
                         <?= $this->csrfField() ?>
                         <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
                         <button type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
                     </form>
-                <?php endif; ?>
-            </div>
+                </div>
             <?php endif; ?>
-            <a href="<?= $e($permalink) ?>" data-copy-post><?= $this->partial('partials/icon', ['name' => 'post-link']) ?><span data-post-copy-label>Open post link</span></a>
             <?php if ($canChangeAnswer): ?>
                 <?php // The same two-step as Delete: a native disclosure without JavaScript;
                       // with it, Keep current answer and Escape close the menu and return
@@ -98,12 +140,30 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                     </div>
                 </details>
             <?php endif; ?>
+            <?php if ($canReveal): ?>
+                <form method="post" action="/mod/p/<?= (int) $p['id'] ?>/reveal">
+                    <?= $this->csrfField() ?>
+                    <button type="submit"><?= $this->partial('partials/icon', ['name' => 'user']) ?><span>Reveal author — logged</span></button>
+                </form>
+            <?php endif; ?>
+            <?php if ($canWiki && empty($p['is_wiki'])): ?>
+                <form method="post" action="/posts/<?= (int) $p['id'] ?>/wiki">
+                    <?= $this->csrfField() ?>
+                    <button type="submit"><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span>Make wiki</span></button>
+                </form>
+            <?php endif; ?>
+            <?php if ($hasEndGroup): ?>
+                <hr class="post-menu-separator">
+            <?php endif; ?>
+            <?php if ($reported): ?>
+                <p class="post-menu-note post-menu-reported"><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span>Reported</span></p>
+            <?php elseif ($canReport): ?>
+                <button type="button" data-post-disclosure-open="post-report-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span>Report</span></button>
+            <?php endif; ?>
+            <?php if ($canRemove): ?>
+                <button type="button" class="danger" data-post-disclosure-open="post-remove-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span><?= $opRemoval ? 'Remove topic' : 'Remove post' ?></span></button>
+            <?php endif; ?>
             <?php if ($canOwnerWrite): ?>
-                <?php if ($editBlock === null): ?>
-                    <button type="button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span>Edit</span></button>
-                <?php else: ?>
-                    <p class="post-menu-note"><?= $e($editBlock) ?></p>
-                <?php endif; ?>
                 <?php if ($deleteBlock === null): ?>
                     <?php // Confirm destructive actions (WCAG 2.2 SC 3.3.4).
                           // A native disclosure is the two-step without JavaScript; with it,
@@ -126,45 +186,6 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 <?php elseif ($deleteBlock !== $editBlock): ?>
                     <p class="post-menu-note"><?= $e($deleteBlock) ?></p>
                 <?php endif; ?>
-            <?php endif; ?>
-            <?php if ($canRemove): ?>
-                <button type="button" class="danger" data-post-disclosure-open="post-remove-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span><?= $opRemoval ? 'Remove topic' : 'Remove post' ?></span></button>
-            <?php endif; ?>
-            <?php if ($canReveal): ?>
-                <form method="post" action="/mod/p/<?= (int) $p['id'] ?>/reveal">
-                    <?= $this->csrfField() ?>
-                    <button type="submit"><?= $this->partial('partials/icon', ['name' => 'user']) ?><span>Reveal author — logged</span></button>
-                </form>
-            <?php endif; ?>
-            <?php if ($canWiki && empty($p['is_wiki'])): ?>
-                <form method="post" action="/posts/<?= (int) $p['id'] ?>/wiki">
-                    <?= $this->csrfField() ?>
-                    <button type="submit"><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span>Make wiki</span></button>
-                </form>
-            <?php endif; ?>
-            <?php if ($reported): ?>
-                <p class="post-menu-note post-menu-reported"><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span>Reported</span></p>
-            <?php elseif ($canReport): ?>
-                <button type="button" data-post-disclosure-open="post-report-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'flag']) ?><span>Report</span></button>
-            <?php endif; ?>
-            <?php if ($canReact): ?>
-                <details class="post-menu-touch post-menu-reaction-picker">
-                    <summary aria-label="Add a reaction"><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?></summary>
-                    <div class="post-menu-reactions" role="group" aria-label="Reactions">
-                        <?php foreach ($allowed as $emoji): ?>
-                            <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
-                                <?= $this->csrfField() ?>
-                                <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                                <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', [
-                                    'emoji' => $emoji,
-                                    'show_label' => true,
-                                    'compact_icon' => true,
-                                    'reaction_image' => $reaction_images[$emoji] ?? null,
-                                ]) ?></button>
-                            </form>
-                        <?php endforeach; ?>
-                    </div>
-                </details>
             <?php endif; ?>
         </div>
     </details>

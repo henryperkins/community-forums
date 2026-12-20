@@ -198,14 +198,15 @@ $settings->set('features', $features);`);
     await page.goto(topic());
     const post = page.locator('.post').first();
     const menu = post.locator('.post-menu');
-    const picker = menu.locator('.post-menu-reaction-picker > summary');
+    // The reactions lead the menu, one group named by its eyebrow, with no
+    // second disclosure to open (thread-view audit U2).
+    const group = menu.getByRole('group', { name: 'React' });
     const openChoices = async () => {
       await menu.locator(':scope > summary').click();
-      await picker.click();
     };
     await openChoices();
-    await expect(picker).toHaveAccessibleName('Add a reaction');
-    expect((await picker.textContent())!.trim()).toBe('');
+    await expect(group).toBeVisible();
+    await expect(menu.locator('.post-menu-eyebrow')).toHaveText('React');
     const tray = post.locator('.post-menu-reactions');
     const heartButton = tray.getByRole('button', { name: 'Heart', exact: true });
     const wasOn = await heartButton.getAttribute('aria-pressed') === 'true';
@@ -289,7 +290,6 @@ for (const javaScriptEnabled of [true, false]) {
             if (width <= 860) {
               await expect(post.locator('.reaction-add > summary')).toBeHidden();
               await post.locator('[data-post-menu] > summary').click();
-              await post.locator('.post-menu-reaction-picker > summary').click();
             } else {
               await post.hover({ position: { x: 80, y: 80 } });
               await post.locator('.reaction-add > summary').click();
@@ -317,7 +317,6 @@ for (const javaScriptEnabled of [true, false]) {
           await page.setViewportSize({ width: 820, height: 844 });
           await page.goto(topic());
           await post.locator('[data-post-menu] > summary').click();
-          await post.locator('.post-menu-reaction-picker > summary').click();
         }
         const button = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions').getByRole('button', { name: 'Seconded', exact: true });
         const response = page.waitForResponse(r => r.url().endsWith(`/posts/${fixture.post}/react`) && r.request().method() === 'POST');

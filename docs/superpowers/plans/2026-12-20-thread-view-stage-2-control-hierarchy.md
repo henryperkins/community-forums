@@ -8,7 +8,7 @@
 
 **Tech Stack:** PHP 8.2+ (no framework), MariaDB, vanilla JS (progressive enhancement), PHPUnit, Playwright.
 
-**Spec:** `retroboards-thread-view-audit.md` (audit of `main` at `03c75eb`, 9 Dec 2026; the owner's private document, not committed) — findings U1–U3 and U11–U14, the control-hierarchy table, mock-ups M1, M4 and M5, and "Stage 2 · Control hierarchy". Rechecked against `main` at `595908a` on 20 Dec 2026: every Stage 2 finding still reproduces. Constraints from `AGENTS.md`, ADR 0036, ADR 0050, ADR 0051, ADR 0067 and ADR 0072. Decisions and deferrals: [ADR 0074](../../adr/0073-thread-view-stage-2-control-hierarchy.md).
+**Spec:** `retroboards-thread-view-audit.md` (audit of `main` at `03c75eb`, 9 Dec 2026; the owner's private document, not committed) — findings U1–U3 and U11–U14, the control-hierarchy table, mock-ups M1, M4 and M5, and "Stage 2 · Control hierarchy". Rechecked against `main` at `595908a` on 20 Dec 2026: every Stage 2 finding still reproduces. Constraints from `AGENTS.md`, ADR 0036, ADR 0050, ADR 0051, ADR 0067 and ADR 0072. Decisions and deferrals: [ADR 0074](../../adr/0074-thread-view-stage-2-control-hierarchy.md).
 
 ## Global Constraints
 
@@ -101,6 +101,14 @@
 - [ ] PHPUnit: DOM order of the menu for a member, an author and a moderator; own post has Edit in the pill and Quote in the menu.
 - [ ] Playwright: phone menu shows nine named reactions first and reacting from it closes the menu and updates the chip; desktop resting pill computes a transparent border and no shadow, and shows both on hover and keyboard focus; chip borders reach 3:1 in light and dark.
 - [ ] Implement, rebuild CSS, run both, commit.
+
+**Style rules (stated before editing; `application` layer unless noted, tokens only):**
+- The menu keeps its row rule. Each row that only the folded toolbar needs (the reaction group, Quote where the pill has it, Edit where the pill has it, Accept answer) sits in its own `div.post-menu-touch`, hidden for fine pointers and a block in the narrow-or-coarse layout, as the one wrapper was.
+- `.post-menu-separator` is an `hr`: no border but `1px solid var(--border-hair)` above it, `margin-block: var(--space-1)`, no inline margin. It is drawn only when Report, "Reported", Remove, Delete or Delete's note follows it, and it replaces the rule Delete drew above itself (`.post-delete-confirm` loses its border, margin and padding).
+- `.post-menu-react` heads the folded menu, with `padding: var(--space-1) var(--space-1) var(--space-2)`, ruled off below by `1px solid var(--border-hair)` and `margin-block-end: var(--space-1)`. Its eyebrow `.post-menu-eyebrow` is supporting text in label type: `--text-muted` at `max(var(--text-floor), var(--text-sm))`, weight 600, `margin: 0 0 var(--space-1)`, `padding-inline: var(--space-1)`. In this commit the grid keeps its 44px icon cells, its `--space-1` gap and its clipped names; the owner's decision 3 (names first) changes the cells in its own commit.
+- On the narrow-or-coarse layout every pill child but the ⋯ menu leaves the pill (`.post-toolbar > :not(.post-menu) { display: none; }`), which now covers the own-post Edit button.
+- With a mouse (`(min-width: 861px) and (hover: hover) and (pointer: fine)`) and scripting, the resting pill has a transparent border and background and no shadow, so ⋯ reads as a muted glyph; when the post is hovered or holds focus, or its menu or picker is open, `--border-soft`, `--surface-raised` and `--shadow-md` return with the other buttons. Touch and the pill without JavaScript keep their look.
+- Reaction chips (`.reaction`) rest on a `--border-strong` edge (4.76:1 on white; about 5.9:1 on the dark surface). `.reaction-on` keeps its tint and `--accent-2` border and adds `box-shadow: inset 0 0 0 1px var(--accent-2)`, a 2px edge that does not change the chip's size, and `font-weight: var(--weight-semibold)`. The theme's unlayered focus ring replaces box shadows, so `.reaction-on:focus-visible` in `theme.css` carries both (`0 0 0 2px var(--focus-contrast), inset 0 0 0 1px var(--accent-2)`). Forced colours already outline `[aria-pressed="true"]` 2px in Highlight, which a reacted chip is.
 
 ### Task 5: Owner-decision items (separate commits)
 

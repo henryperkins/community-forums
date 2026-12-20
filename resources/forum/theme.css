@@ -31,6 +31,8 @@ a:hover { text-decoration-color: currentColor; }
 :where(.prose, .post-body, .formatted-content, .page-content, .callout, .field-help, .form-help, .muted) a,
 .forum-directory__hero a, .forum-directory__peek a, .presence-all { text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
+/* Your own reaction keeps its 2px edge (U14) while it has focus. */
+.reaction-on:focus-visible { box-shadow: 0 0 0 2px var(--focus-contrast), inset 0 0 0 1px var(--accent-2); }
 
 /* Retained-layer normalization (ADR 0057). The layered component and
    application rules still set capitals and letter-spacing on functional text.

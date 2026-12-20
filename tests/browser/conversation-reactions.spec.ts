@@ -376,7 +376,8 @@ test('touch reaction addition enters the tray and removing it updates every menu
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
   await expect(heart.locator('.reaction-n-val')).toHaveText('1');
   await expect(menuButton).toHaveAttribute('aria-pressed', 'true');
-  await post.locator('.post-menu > summary').click();
+  // Reacting from the menu closes it, so the tray is in view (thread-view audit U2).
+  await expect(post.locator('.post-menu')).not.toHaveAttribute('open', '');
   await capture(page, info, 'conversation-touch-reaction-tray');
   await toggle(page, heart, false);
   await expect(heart).toHaveCount(0);
