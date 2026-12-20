@@ -2,6 +2,14 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Follow-ups to the icons work
+
+- A board moderator's operator console keeps the shield beside **Moderation** at every width. It used to drop below about 1,294 px, the width the full row of eleven areas needs, though a lone area always has room for its mark. [Decision](docs/adr/0073-icons-work-follow-ups.md#1-a-lone-console-area-keeps-its-mark) · [Evidence](docs/evidence/icons-follow-ups/README.md)
+- A topic's **Status history** words the changes the forum makes itself: "Accepted an answer", "Cleared the accepted answer" and "Recorded when status history began" in place of codes such as "accepted_answer" in quotes. A reason a member typed is still shown in quotes. [Decision](docs/adr/0073-icons-work-follow-ups.md#2-status-history-words-the-forums-own-reasons) · [Evidence](docs/evidence/icons-follow-ups/README.md)
+- On a phone the **Messages** heading no longer breaks inside the word. Where it cannot sit beside the filters and search, as at 320 px or with larger text, they move to a line under it. [Decision](docs/adr/0073-icons-work-follow-ups.md#3-the-messages-heading-stays-whole-on-a-phone) · [Evidence](docs/evidence/icons-follow-ups/README.md)
+- On a phone a board's floating **New topic** button slides out of sight while the compact board bar, which has its own **New topic**, shows after you scroll, so it no longer covers a row's reply count. Keyboard focus brings it back. [Decision](docs/adr/0073-icons-work-follow-ups.md#4-the-phones-floating-new-topic-hands-over-to-the-compact-bar) · [Evidence](docs/evidence/icons-follow-ups/README.md)
+- On a wide screen the signed-in top bar no longer runs past the window at large text sizes (at 200% text it ran 254 px past a 1,440 px window). Where its one row cannot fit, **Discussions**, **Boards**, **Inbox** and **Messages** move to a second row, as on a phone, and the bar returns to one row when there is room. At default text it is unchanged. [Decision](docs/adr/0073-icons-work-follow-ups.md#5-a-desktop-top-bar-that-runs-out-of-room-stacks-its-routes) · [Evidence](docs/evidence/icons-follow-ups/README.md)
+
 ## [Unreleased] - Topic tools at large text and the archived board header
 
 - In **Topic tools**, **Your watch** and **Status** give their value a line of its own under the label when the two no longer fit side by side, as at 200% text, rather than break a word such as "Instant" in two. The chevron stays at the end of the first line, and a value never overlaps its label. [Decision](docs/adr/0072-icons-in-place-of-repeated-words.md#release-3-follow-up) · [Evidence](docs/evidence/icons-in-place-of-text-release-3/README.md#follow-up)

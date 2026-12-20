@@ -674,7 +674,8 @@ A persistent two-row **console bar**, then the page, then the page's own section
    `aria-current="page"` and is not a link. An area whose every entry is behind a disabled flag
    renders disabled — never removed, never a live link to a dark route. Each area leads with its
    mark beside its label (ADR 0072), which the desktop row leaves out, rather than scroll, where it
-   is narrower than the marked row needs at the reader's text size.
+   is narrower than the marked row needs at the reader's text size. A lone area, as a board
+   moderator's Moderation is, always has room for its mark and keeps it at every width (ADR 0073).
 3. **Page heading**, then the **area's own section tabs** (underline register, 2–4 per area), then
    the pane. The three ranks are visually distinct: pill tier, display heading, underline tabs.
 
