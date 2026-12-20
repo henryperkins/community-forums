@@ -902,6 +902,7 @@ final class AppThreadControlHierarchyTest extends TestCase
             str_contains($classes, ' post-accept-change ') => 'change answer',
             str_contains($classes, ' post-delete-confirm ') => 'delete',
             str_ends_with($action, '/accept') => 'accept',
+            str_ends_with($action, '/unread') => 'unread',
             str_ends_with($action, '/reveal') => 'reveal',
             str_ends_with($action, '/wiki') => 'wiki',
             default => 'unknown ' . $row->tagName,
@@ -918,13 +919,13 @@ final class AppThreadControlHierarchyTest extends TestCase
         $this->actingAs($this->second);
 
         self::assertSame(
-            ['react:touch', 'quote:touch', 'link', 'separator', 'report'],
+            ['react:touch', 'quote:touch', 'link', 'unread', 'separator', 'report'],
             $this->menuRows($this->get($this->topic)->body(), $this->answerA),
         );
 
         $this->post('/posts/' . $this->answerA . '/report', ['reason_code' => 'spam']);
         self::assertSame(
-            ['react:touch', 'quote:touch', 'link', 'separator', 'reported'],
+            ['react:touch', 'quote:touch', 'link', 'unread', 'separator', 'reported'],
             $this->menuRows($this->get($this->topic)->body(), $this->answerA),
             '"Reported" stands where Report stood',
         );
@@ -970,7 +971,7 @@ final class AppThreadControlHierarchyTest extends TestCase
         self::assertSame(1, $dom->query('./*[local-name()="svg"][contains(@class, "icon-edit-3")]', $edit)->length);
         self::assertSame(0, $dom->query('./*[@data-quote-post]', $own)->length, 'Quote leaves the pill on your own post');
         self::assertSame(
-            ['react:touch', 'quote', 'link', 'edit:touch', 'separator', 'delete'],
+            ['react:touch', 'quote', 'link', 'unread', 'edit:touch', 'separator', 'delete'],
             $this->menuRows($html, $this->answerB),
         );
 
@@ -992,7 +993,7 @@ final class AppThreadControlHierarchyTest extends TestCase
         self::assertSame(1, $dom->query('./button[@data-quote-post]', $own)->length);
         self::assertSame(0, $dom->query('./*[@data-post-disclosure-open]', $own)->length);
         self::assertSame(
-            ['react:touch', 'quote:touch', 'link', 'note', 'separator', 'delete'],
+            ['react:touch', 'quote:touch', 'link', 'unread', 'note', 'separator', 'delete'],
             $this->menuRows($html, $this->answerB),
         );
     }
@@ -1002,15 +1003,15 @@ final class AppThreadControlHierarchyTest extends TestCase
         $this->actingAs($this->op);
         $html = $this->get($this->topic)->body();
 
-        self::assertSame(['react:touch', 'quote:touch', 'link', 'accept:touch', 'separator', 'report'], $this->menuRows($html, $this->answerA));
+        self::assertSame(['react:touch', 'quote:touch', 'link', 'unread', 'accept:touch', 'separator', 'report'], $this->menuRows($html, $this->answerA));
         // The opening post has other people's replies under it, so it cannot be
         // deleted by its author: the note stands where Delete would.
-        self::assertSame(['react:touch', 'quote', 'link', 'edit:touch', 'separator', 'note'], $this->menuRows($html, $this->opPost));
+        self::assertSame(['react:touch', 'quote', 'link', 'unread', 'edit:touch', 'separator', 'note'], $this->menuRows($html, $this->opPost));
 
         $this->post('/posts/' . $this->answerA . '/accept');
         $answered = $this->get($this->topic)->body();
-        self::assertSame(['react:touch', 'quote:touch', 'link', 'separator', 'report'], $this->menuRows($answered, $this->answerA));
-        self::assertSame(['react:touch', 'quote:touch', 'link', 'change answer', 'separator', 'report'], $this->menuRows($answered, $this->answerB));
+        self::assertSame(['react:touch', 'quote:touch', 'link', 'unread', 'separator', 'report'], $this->menuRows($answered, $this->answerA));
+        self::assertSame(['react:touch', 'quote:touch', 'link', 'unread', 'change answer', 'separator', 'report'], $this->menuRows($answered, $this->answerB));
     }
 
     public function test_a_moderators_menu_keeps_report_then_remove_after_the_separator(): void
@@ -1018,7 +1019,7 @@ final class AppThreadControlHierarchyTest extends TestCase
         $this->actingAs($this->makeAdmin(['username' => 'hierarchy_moderator']));
 
         self::assertSame(
-            ['react:touch', 'quote:touch', 'link', 'accept:touch', 'separator', 'report', 'remove'],
+            ['react:touch', 'quote:touch', 'link', 'unread', 'accept:touch', 'separator', 'report', 'remove'],
             $this->menuRows($this->get($this->topic)->body(), $this->answerA),
         );
     }

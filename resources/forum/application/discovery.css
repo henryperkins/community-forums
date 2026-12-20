@@ -11,6 +11,8 @@
 [data-density="compact"] .discussion-row { padding-block: var(--space-2); }
 .discussion-subject { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
+/* "Mark unread from here" answers in the row it returns to (thread-view audit U9). */
+.discussion-subject > [data-thread-feedback] { margin: var(--space-2) 0 0; }
 /* Where a topic lives (board and tags) is its own line on a phone. On a wide
    screen the group dissolves into the meta line, which reads as it always has. */
 .discussion-where { display: contents; }
@@ -52,6 +54,8 @@
     .discussion-headline, .discussion-where { grid-column: 1 / -1; }
     .discussion-where { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
     .discussion-author { grid-column: 1; align-self: center; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* The message spans the row under its closing line, which keeps its author, count and time. */
+    .discussion-subject > [data-thread-feedback] { grid-column: 1 / -1; order: 1; }
 }
 @media (min-width: 768px) {
     .discussion-row, .discussion-columns {

@@ -21,6 +21,12 @@ if ($boardOrigin) {
     $boardUrl .= '?page=' . $boardOrigin['board_page'] . '#board-topic-' . (int) $thread['id'];
 }
 $this->section('page_url', $page > 1 || $readingOrigin ? $threadPageUrl : $threadUrl);
+// Where a post menu's "Mark unread from here" (thread-view audit U9) sends the
+// reader: back to the list they came from, as the head's back links do, since
+// staying on the topic would read it again.
+$listReturn = !empty($discussion_return)
+    ? $discussion_return . '#discussion-' . (int) $thread['id']
+    : $boardUrl . ($boardOrigin ? '' : '#board-topic-' . (int) $thread['id']);
 $hiddenFromInbox = ($workflow_on ?? false) && \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($my_snooze_indefinitely));
 $inboxVisibilityLabel = !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . human_date($my_snooze ?? null);
 $this->section('og_type', 'article');
@@ -353,6 +359,7 @@ $this->start('subheader_leading');
                     // The report form keeps board_origin; edits and deletes carry the whole reading origin.
                     'board_origin' => $boardOrigin,
                     'reading_origin' => $readingOrigin,
+                    'list_return' => $listReturn,
                     'features' => $features ?? [],
                     'can_write' => $can_write ?? false,
                     'can_reply' => $can_reply ?? false,

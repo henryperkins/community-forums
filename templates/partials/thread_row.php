@@ -104,6 +104,8 @@ if ($presentation === 'discussion'):
             <?php /* Plain text, not another tab stop; masked when the opening post is anonymous. "by" is for a screen reader. */ ?>
             <span class="discussion-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
         </div>
+        <?php /* "Mark unread from here" returns to this row and answers in it (thread-view audit U9). */ ?>
+        <?php if (($flash_target ?? null) === 'topic-row-' . $threadId): ?><?= $this->partial('partials/flash', ['flash_at' => 'topic-row-' . $threadId, 'flash_id' => 'topic-row-feedback-' . $threadId]) ?><?php endif; ?>
     </div>
     <span class="discussion-replies"><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?><?php if ($rowUnread): ?> <a class="discussion-unread-jump" href="<?= $e($rowHref) ?>" aria-label="Jump to first unread in <?= $e($title) ?>">Unread <span aria-hidden="true">→</span></a><?php endif; ?></span>
     <span class="discussion-activity"><?php if ($openedSort): ?><span class="discussion-activity-label">Opened</span> <?php else: ?><span class="sr-only">Last activity </span><?php endif; ?><?= $this->partial('partials/row_time', ['at' => $rowTime]) ?></span>
@@ -231,6 +233,7 @@ if ($inboxPresentation) {
                 <?php endif; ?>
             <?php endif; ?>
         </span>
+        <?php if ($boardPresentation && ($flash_target ?? null) === 'topic-row-' . $threadId): ?><?= $this->partial('partials/flash', ['flash_at' => 'topic-row-' . $threadId, 'flash_id' => 'topic-row-feedback-' . $threadId]) ?><?php endif; ?>
     </div>
     <?php if ($boardPresentation): ?>
         <?php /* The status column is emitted whether or not there is a status, so

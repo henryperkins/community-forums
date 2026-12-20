@@ -11,7 +11,9 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\ValidationException;
 use App\Repository\BoardRepository;
+use App\Repository\PostRepository;
 use App\Repository\ThreadUserRepository;
+use App\Repository\UserRepository;
 use App\Security\BoardPolicy;
 use App\Security\WriteGate;
 use App\Service\BadgeService;
@@ -170,6 +172,50 @@ final class EngagementController extends Controller
 
         $return = $this->localReturn($request, '/t/' . $threadId . '-' . $thread['slug']);
         return $this->redirectWithFlash($return, $unread ? 'Marked unread.' : 'Marked read.');
+    }
+
+    /**
+     * Make one post the first unread post of its topic for this reader — the
+     * post menu's "Mark unread from here" (thread-view audit U9). Like
+     * readState() it is not behind WriteGate: it moves the reader's own read
+     * position, which reading a page moves anyway.
+     *
+     * The form names the topic it was rendered in, so a post that has since
+     * moved, a pending or deleted post and a topic the reader cannot read all
+     * answer 404 and change nothing. It returns to the list the reader came
+     * from, never to the topic: rendering the topic would read it again.
+     * The message is scoped to the topic's row there.
+     *
+     * @param array<string,string> $params
+     */
+    public function markUnreadFrom(Request $request, array $params): Response
+    {
+        $this->requireEngagement();
+        $user = $this->requireUser();
+        $post = $this->container->get(PostRepository::class)->find((int) ($params['id'] ?? 0));
+        if (
+            $post === null || (int) $post['is_deleted'] === 1 || (int) $post['is_pending'] === 1
+            || (int) $post['thread_id'] !== (int) $request->post('thread_id', '0')
+        ) {
+            throw new NotFoundException('Post not found.');
+        }
+        $threadId = (int) $post['thread_id'];
+        $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId);
+        $this->container->get(ThreadUserRepository::class)->markUnreadFrom($user->id(), $threadId, (int) $post['id']);
+
+        if ((int) $post['is_op'] === 1) {
+            $message = 'Topic marked unread.';
+        } elseif ((int) $post['is_anonymous'] === 1) {
+            $message = 'Topic marked unread from that reply.';
+        } else {
+            $author = $this->container->get(UserRepository::class)->find((int) $post['user_id']);
+            $label = mask_author($author['display_name'] ?? null, $author['username'] ?? null)['label'];
+            $message = 'Topic marked unread from ' . $label . '’s reply.';
+        }
+        // The return lands on the topic's row, so the message stands in that row
+        // (a board's or a Discussions list's), and at the top of any other page.
+        $board = '/c/' . rawurlencode((string) $thread['board_slug']) . '#board-topic-' . $threadId;
+        return $this->redirectWithFlash($this->localReturn($request, $board), $message, 'topic-row-' . $threadId);
     }
 
     /**

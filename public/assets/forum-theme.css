@@ -900,7 +900,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 /* The root scroll padding already clears the global header. Leave room
    for the board's own two headings when returning to a row or tabbing. */
 @media (min-height: 481px) {
-    .board-view :is(.thread-title, .unread-toggle) {
+    .board-view :is(.thread-title, .unread-toggle, [data-thread-feedback]) {
         scroll-margin-block-start: calc(var(--board-condensed-h) + var(--board-topics-h, 6.5rem));
     }
 }

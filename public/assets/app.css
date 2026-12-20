@@ -10134,6 +10134,10 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
    copy column a flex row, so a long meta line squeezed the title into a column
    of single clipped words. The copy stacks at every density. */
 .board-view .thread-row-board .thread-row-main { min-width: 0; display: block; }
+/* "Mark unread from here" answers in the row it returns to (thread-view audit
+   U9): the flash's own plate under the row's text, closed by the row's padding
+   rather than the flash's bottom margin. */
+.thread-row-main > [data-thread-feedback] { margin: var(--space-2) 0 0; }
 .board-view .thread-row-board > .unread-slot { display: flex; justify-content: center; }
 .board-view .thread-row-board > .unread-slot .unread-dot { margin-right: 0; }
 /* The marker is a real control: 16px of ink inside a 24px hit area that
@@ -11001,6 +11005,7 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     .board-view .thread-row-board > .unread-slot { grid-area: gutter; align-self: start; margin-top: 5px; }
     .board-view .thread-row-board > .monogram { grid-area: mono; align-self: start; width: 32px; height: 32px; font-size: .6rem; }
     .board-view .thread-row-board .thread-row-main { display: contents; }
+    .board-view .thread-row-board .thread-row-main > [data-thread-feedback] { grid-column: byline-start / -1; }
     .board-view .thread-row-board .thread-title-line { grid-area: title; }
     .board-view .thread-row-board .board-topic-tags { grid-area: tags; align-self: center; }
     .board-view .thread-row-board .thread-row-status { grid-area: status; align-self: center; justify-content: flex-end; }
@@ -19728,6 +19733,8 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
 [data-density="compact"] .discussion-row { padding-block: var(--space-2); }
 .discussion-subject { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
+/* "Mark unread from here" answers in the row it returns to (thread-view audit U9). */
+.discussion-subject > [data-thread-feedback] { margin: var(--space-2) 0 0; }
 /* Where a topic lives (board and tags) is its own line on a phone. On a wide
    screen the group dissolves into the meta line, which reads as it always has. */
 .discussion-where { display: contents; }
@@ -19769,6 +19776,8 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
     .discussion-headline, .discussion-where { grid-column: 1 / -1; }
     .discussion-where { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
     .discussion-author { grid-column: 1; align-self: center; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* The message spans the row under its closing line, which keeps its author, count and time. */
+    .discussion-subject > [data-thread-feedback] { grid-column: 1 / -1; order: 1; }
 }
 @media (min-width: 768px) {
     .discussion-row, .discussion-columns {

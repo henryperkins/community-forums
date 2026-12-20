@@ -1117,6 +1117,26 @@
         else { window.addEventListener('load', afterNavigation, { once: true }); }
     }
 
+    // "Mark unread from here" answers in the topic's row of the list it returns
+    // to (thread-view audit U9). The return's fragment scrolls to the row's
+    // title and focuses it, which also keeps autofocus from running. Once that
+    // has happened, hand the message focus where the title has it, as a topic
+    // page does its own messages, without moving the scroll the title chose.
+    var rowFeedback = document.querySelector(':is(.thread-row-main, .discussion-subject) > [data-thread-feedback]');
+    if (rowFeedback && visible(rowFeedback)) {
+        var feedbackRow = rowFeedback.closest('li');
+        var claimRowFeedback = function () {
+            var active = document.activeElement;
+            if (!rowFeedback.isConnected) { return; }
+            if (!active || active === document.body || (feedbackRow && feedbackRow.contains(active))) {
+                rowFeedback.focus({ preventScroll: true });
+            }
+        };
+        claimRowFeedback();
+        if (document.readyState === 'complete') { window.requestAnimationFrame(claimRowFeedback); }
+        else { window.addEventListener('load', function () { window.requestAnimationFrame(claimRowFeedback); }, { once: true }); }
+    }
+
     // On a wide full-topic header the facepile is already in view. The same
     // roster becomes a native, initially closed disclosure on a phone.
     var participantDetails = document.querySelector('.thread-study-head details.thread-participants-rule');

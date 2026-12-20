@@ -94,7 +94,7 @@
       "title": "Inbox",
       "icons": {
         "for-you": "For You in the Inbox's view menu.",
-        "unread": "Unread in the Inbox's view menu, and Mark unread in an Inbox row's menu and the selection's Actions menu.",
+        "unread": "Unread in the Inbox's view menu, Mark unread in an Inbox row's menu and the selection's Actions menu, and Mark unread from here in a post's menu.",
         "mark-read": "Mark read in an Inbox row's menu, and Mark this page read in the Inbox's More menu.",
         "snooze": "Snoozed in the Inbox's view menu, Til tomorrow in an Inbox row's menu and the selection's Actions menu, and Snooze until tomorrow in Topic tools."
       }

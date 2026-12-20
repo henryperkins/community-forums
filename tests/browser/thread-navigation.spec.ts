@@ -18,6 +18,8 @@ import { evidenceShots, setWysiwygComposer, signIn } from './thread-member-safet
  *        post they changed.
  *   U8   A topic's tags follow its opening post, so a phone's first screen
  *        reaches the post's first lines.
+ *   U9   "Mark unread from here" in a post's menu sets the reader's place to
+ *        just before that post and returns to the board.
  *
  * Every control is a plain link or form first, so the cases that do not test
  * a script run with JavaScript on and off, in both projects.
@@ -277,6 +279,50 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(message).toBeFocused();
         await shot(page, info, '08-changes-saved');
       }
+    });
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  const scripting = javaScriptEnabled ? 'on' : 'off';
+
+  test.describe(`U9 · Mark unread from here, with JavaScript ${scripting}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('a reply\'s menu marks the topic unread from that reply and returns to the board', async ({ page, isMobile }, info) => {
+      await signInReader(page);
+      // Opening the topic reads it to the end.
+      await page.goto(fixture.short_topic);
+      const target = fixture.short_posts[1];
+      const post = page.locator(`#p${target}`);
+      const menu = post.locator('[data-post-menu]');
+      if (!isMobile) await post.hover();
+      await menu.locator(':scope > summary').click();
+      await expect(menu).toHaveAttribute('open', '');
+      const markUnread = menu.getByRole('button', { name: 'Mark unread from here', exact: true });
+      await expect(markUnread).toBeVisible();
+      if (javaScriptEnabled) await shot(page, info, '12-mark-unread-menu');
+
+      await markUnread.click();
+      await page.waitForURL(url => url.pathname === '/c/general');
+      expect(new URL(page.url()).hash).toBe(`#board-topic-${fixture.short_topic_id}`);
+      const row = page.locator(`#board-topic-${fixture.short_topic_id}`);
+      await expect(row).toHaveAttribute('href', /[?&]unread=1(&|$)/);
+      // The message stands in the topic's own row, where the return lands; the
+      // page does not print it a second time. The enhanced page hands it focus,
+      // so a screen reader says it.
+      const message = page.locator(`li:has(> .thread-row-main #board-topic-${fixture.short_topic_id}) [data-thread-feedback][role="status"]`);
+      await expect(message).toHaveText('Topic marked unread from Carol Chen’s reply.');
+      if (javaScriptEnabled) await expect(message).toBeFocused();
+      await expect(message).toBeInViewport();
+      await expect(row).toBeInViewport();
+      await expect(page.locator('.flash')).toHaveCount(1);
+      await shot(page, info, javaScriptEnabled ? '13-marked-unread' : '13-marked-unread-native');
+
+      // The row opens the topic at the reply the reader chose.
+      await row.click();
+      await page.waitForURL(url => url.hash === '#first-unread');
+      await expect(page.locator('article[data-first-unread="1"]')).toHaveAttribute('id', `p${target}`);
     });
   });
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Core\Response;
+use App\Repository\PostRepository;
 use App\Repository\TagRepository;
 use App\Repository\ThreadUserRepository;
 use App\Repository\UserPreferenceRepository;
@@ -233,6 +234,152 @@ final class AppThreadNavigationTest extends TestCase
         }
     }
 
+    public function test_mark_unread_from_a_reply_returns_to_the_board_with_the_first_unread_there(): void
+    {
+        $topic = $this->topicWithReplies(45);
+        $reader = $this->makeUser();
+        $threadUsers = new ThreadUserRepository($this->db);
+        $threadUsers->markRead((int) $reader['id'], $topic['thread_id'], $topic['replies'][44]);
+        $this->actingAs($reader);
+
+        // Reply 23 is on page 2. The ⋯ menu offers the action after Copy link,
+        // and it returns to the board row the reader came from: staying on the
+        // topic would read it again.
+        $reply = $topic['replies'][22];
+        $dom = $this->dom($this->get($topic['url'], ['page' => 2, 'from_board' => $topic['board_id'], 'board_page' => 1]));
+        $form = '//article[@id="p' . $reply . '"]//a[@data-copy-post]/following-sibling::form[1][@action="/posts/' . $reply . '/unread"]';
+        self::assertSame('Mark unread from here', $this->text($dom, $form . '//button[@type="submit"]'));
+        $return = $dom->evaluate('string(' . $form . '//input[@name="return"]/@value)');
+        self::assertSame($topic['board_url'] . '?page=1#board-topic-' . $topic['thread_id'], $return);
+        self::assertSame((string) $topic['thread_id'], $dom->evaluate('string(' . $form . '//input[@name="thread_id"]/@value)'));
+
+        $marked = $this->post('/posts/' . $reply . '/unread', ['return' => $return, 'thread_id' => $topic['thread_id']]);
+        $this->assertRedirect($marked, $return);
+        $board = $this->dom($this->follow($marked));
+        self::assertSame(1, $board->query('//form[@action="/t/' . $topic['thread_id'] . '/read"]//button[@aria-label="Unread. Mark as read."]')->length);
+        // The message stands in the topic's own row, where the return lands,
+        // and the page prints it once.
+        $row = '//li[.//a[@id="board-topic-' . $topic['thread_id'] . '"]]';
+        self::assertSame(
+            'Topic marked unread from ' . $topic['author_label'] . '’s reply.',
+            $this->text($board, $row . '//*[@id="topic-row-feedback-' . $topic['thread_id'] . '"][@role="status"]'),
+        );
+        self::assertSame(1, $board->query('//*[contains(concat(" ", normalize-space(@class), " "), " flash ")]')->length);
+
+        // The next visit lands on reply 23, under the divider.
+        $this->assertRedirect($this->get($topic['url'], ['unread' => 1]), $topic['url'] . '?page=2#first-unread');
+        $second = $this->dom($this->get($topic['url'], ['page' => 2]));
+        self::assertSame('p' . $reply, $second->evaluate('string(//*[@id="first-unread"]/following-sibling::article[1]/@id)'));
+    }
+
+    public function test_mark_unread_from_a_topic_opened_from_discussions_answers_in_its_row_there(): void
+    {
+        $topic = $this->topicWithReplies(3);
+        $reader = $this->makeUser();
+        (new ThreadUserRepository($this->db))->markRead((int) $reader['id'], $topic['thread_id'], $topic['replies'][2]);
+        $this->actingAs($reader);
+
+        $reply = $topic['replies'][1];
+        $dom = $this->dom($this->get($topic['url'], ['return' => '/discussions']));
+        $return = $dom->evaluate('string(//form[@action="/posts/' . $reply . '/unread"]//input[@name="return"]/@value)');
+        self::assertSame('/discussions#discussion-' . $topic['thread_id'], $return);
+
+        $marked = $this->post('/posts/' . $reply . '/unread', ['return' => $return, 'thread_id' => $topic['thread_id']]);
+        $this->assertRedirect($marked, $return);
+        $list = $this->dom($this->follow($marked));
+        $row = '//li[@data-discussion-id="' . $topic['thread_id'] . '"]';
+        self::assertSame(1, $list->query($row . '[contains(concat(" ", normalize-space(@class), " "), " is-unread ")]')->length);
+        self::assertSame(
+            'Topic marked unread from ' . $topic['author_label'] . '’s reply.',
+            $this->text($list, $row . '//*[@id="topic-row-feedback-' . $topic['thread_id'] . '"][@role="status"]'),
+        );
+        self::assertSame(1, $list->query('//*[contains(concat(" ", normalize-space(@class), " "), " flash ")]')->length);
+    }
+
+    public function test_mark_unread_answers_at_the_top_of_a_page_that_does_not_list_the_topic(): void
+    {
+        $topic = $this->topicWithReplies(2);
+        $reader = $this->makeUser();
+        (new ThreadUserRepository($this->db))->markRead((int) $reader['id'], $topic['thread_id'], $topic['replies'][1]);
+        $this->actingAs($reader);
+
+        $page = $this->dom($this->follow($this->post('/posts/' . $topic['replies'][0] . '/unread', [
+            'return' => '/settings/appearance',
+            'thread_id' => $topic['thread_id'],
+        ])));
+        self::assertSame(0, $page->query('//*[@id="topic-row-feedback-' . $topic['thread_id'] . '"]')->length);
+        self::assertSame(
+            'Topic marked unread from ' . $topic['author_label'] . '’s reply.',
+            $this->text($page, '//*[contains(concat(" ", normalize-space(@class), " "), " flash ")]'),
+        );
+    }
+
+    public function test_mark_unread_from_the_opening_post_leaves_the_whole_topic_unread(): void
+    {
+        $topic = $this->topicWithReplies(3);
+        $reader = $this->makeUser();
+        (new ThreadUserRepository($this->db))->markRead((int) $reader['id'], $topic['thread_id'], $topic['replies'][2]);
+        $this->actingAs($reader);
+
+        $marked = $this->post('/posts/' . $topic['op'] . '/unread', ['thread_id' => $topic['thread_id']]);
+        $this->assertRedirect($marked, $topic['board_url'] . '#board-topic-' . $topic['thread_id']);
+        $board = $this->follow($marked);
+        $this->assertSeeText($board, 'Topic marked unread.');
+        self::assertSame(1, $this->dom($board)->query('//form[@action="/t/' . $topic['thread_id'] . '/read"]//button[@aria-label="Unread. Mark as read."]')->length);
+        // Nothing has been read, so there is no divider to land on.
+        $page = $this->dom($this->get($topic['url'], ['unread' => 1]));
+        self::assertSame(0, $page->query('//*[@id="first-unread"]')->length);
+    }
+
+    public function test_mark_unread_from_an_anonymous_reply_does_not_name_its_author(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['allow_anonymous' => 1]);
+        $author = $this->makeUser(['display_name' => 'Masked Writer']);
+        $thread = $this->makeThread($board, $this->makeUser(), 'A question asked plainly');
+        $reply = $this->posting()->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => 'An answer from behind a mask.', 'is_anonymous' => true]);
+        $this->actingAs($this->makeUser());
+
+        $board = $this->follow($this->post('/posts/' . $reply . '/unread', ['thread_id' => $thread['thread_id']]));
+        $this->assertSeeText($board, 'Topic marked unread from that reply.');
+        $this->assertDontSeeText($board, 'Masked Writer');
+    }
+
+    public function test_mark_unread_refuses_a_post_it_cannot_use_and_changes_nothing(): void
+    {
+        $topic = $this->topicWithReplies(4);
+        $other = $this->topicWithReplies(1);
+        $reader = $this->makeUser();
+        $threadUsers = new ThreadUserRepository($this->db);
+        $threadUsers->markRead((int) $reader['id'], $topic['thread_id'], $topic['replies'][3]);
+        $posts = new PostRepository($this->db);
+        $posts->setPending($topic['replies'][1], true);
+        $posts->softDelete($topic['replies'][2], (int) $reader['id']);
+
+        // A guest has no menu item, and one who has a form token from the
+        // sign-in page is sent back to it.
+        $guestPage = $this->dom($this->get($topic['url']));
+        self::assertSame(0, $guestPage->query('//form[contains(@action, "/unread")]')->length);
+        $this->get('/login');
+        $guest = $this->post('/posts/' . $topic['replies'][0] . '/unread', ['thread_id' => $topic['thread_id']]);
+        $this->assertRedirect($guest, '/login?next=' . rawurlencode('/posts/' . $topic['replies'][0] . '/unread'));
+
+        $this->actingAs($reader);
+        $refused = [
+            'pending' => [$topic['replies'][1], $topic['thread_id']],
+            'deleted' => [$topic['replies'][2], $topic['thread_id']],
+            'another topic' => [$other['replies'][0], $topic['thread_id']],
+            'missing' => [999999999, $topic['thread_id']],
+        ];
+        $private = $this->makeBoard($this->makeCategory(), ['visibility' => 'private']);
+        $hidden = $this->makeThread($private, $this->makeAdmin(), 'Staff only');
+        $refused['unreadable board'] = [(int) $hidden['post_id'], (int) $hidden['thread_id']];
+        foreach ($refused as $case => [$postId, $threadId]) {
+            $this->assertStatus(404, $this->post('/posts/' . $postId . '/unread', ['thread_id' => $threadId]), $case);
+        }
+        self::assertSame($topic['replies'][3], (int) $threadUsers->find((int) $reader['id'], $topic['thread_id'])['last_read_post_id']);
+        self::assertNull($threadUsers->find((int) $reader['id'], (int) $hidden['thread_id']));
+    }
+
     /** GET a redirect's target, as a browser would, without its fragment. */
     private function follow(Response $redirect): Response
     {
@@ -254,12 +401,12 @@ final class AppThreadNavigationTest extends TestCase
     /**
      * A topic opened by its own author with the given number of replies.
      *
-     * @return array{thread_id:int, board_id:int, url:string, op:int, replies:list<int>}
+     * @return array{thread_id:int, board_id:int, board_url:string, url:string, op:int, replies:list<int>, author_label:string}
      */
     private function topicWithReplies(int $count): array
     {
         $board = $this->makeBoard($this->makeCategory());
-        $author = $this->makeUser();
+        $author = $this->makeUser(['display_name' => 'Reply Writer ' . bin2hex(random_bytes(2))]);
         $thread = $this->makeThread($board, $author, 'Where to start reading');
         $replies = [];
         for ($i = 1; $i <= $count; $i++) {
@@ -268,9 +415,11 @@ final class AppThreadNavigationTest extends TestCase
         return [
             'thread_id' => (int) $thread['thread_id'],
             'board_id' => (int) $board['id'],
+            'board_url' => '/c/' . $board['slug'],
             'url' => '/t/' . $thread['thread_id'] . '-' . $thread['slug'],
             'op' => (int) $thread['post_id'],
             'replies' => $replies,
+            'author_label' => (string) $author['display_name'],
         ];
     }
 

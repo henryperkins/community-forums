@@ -12,6 +12,11 @@ $canReport = $canWrite && !empty($features['moderation_queue']) && empty($owner)
 // (thread-view audit U13).
 $reported = $canReport && !empty($reported);
 $canReact = $canWrite && !empty($engagement) && ($show_reactions ?? true) && $allowed !== [];
+// "Mark unread from here" (thread-view audit U9) moves only the reader's own
+// read position, so a suspended member keeps it, as they keep the board row's
+// read marker. A held or removed post cannot be read from.
+$canMarkUnread = $current_user !== null && !empty($engagement)
+    && empty($p['is_pending']) && empty($p['is_deleted']);
 $canMarkAnswer = $canWrite && !empty($can_mark_solved) && empty($accepted)
     && empty($thread['is_pending']) && empty($p['is_pending']) && empty($p['is_deleted']) && empty($p['is_op']);
 // One labelled click while the topic has no answer. Once it has one, moving it is
@@ -107,6 +112,16 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                 <?php endif; ?>
             <?php endif; ?>
             <a href="<?= $e($permalink) ?>" data-copy-post><?= $this->partial('partials/icon', ['name' => 'post-link']) ?><span data-post-copy-label>Open post link</span></a>
+            <?php if ($canMarkUnread): ?>
+                <?php // The reader's own read position, so not behind the write gate
+                      // (EngagementController::markUnreadFrom); it returns to the list. ?>
+                <form method="post" action="/posts/<?= (int) $p['id'] ?>/unread">
+                    <?= $this->csrfField() ?>
+                    <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
+                    <?php if (($list_return ?? '') !== ''): ?><input type="hidden" name="return" value="<?= $e($list_return) ?>"><?php endif; ?>
+                    <button type="submit"><?= $this->partial('partials/icon', ['name' => 'unread']) ?><span>Mark unread from here</span></button>
+                </form>
+            <?php endif; ?>
             <?php if ($canOwnerWrite): ?>
                 <?php if ($editBlock === null): ?>
                     <div class="post-menu-touch"><button type="button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span>Edit</span></button></div>

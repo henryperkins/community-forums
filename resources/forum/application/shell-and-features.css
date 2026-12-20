@@ -10132,6 +10132,10 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
    copy column a flex row, so a long meta line squeezed the title into a column
    of single clipped words. The copy stacks at every density. */
 .board-view .thread-row-board .thread-row-main { min-width: 0; display: block; }
+/* "Mark unread from here" answers in the row it returns to (thread-view audit
+   U9): the flash's own plate under the row's text, closed by the row's padding
+   rather than the flash's bottom margin. */
+.thread-row-main > [data-thread-feedback] { margin: var(--space-2) 0 0; }
 .board-view .thread-row-board > .unread-slot { display: flex; justify-content: center; }
 .board-view .thread-row-board > .unread-slot .unread-dot { margin-right: 0; }
 /* The marker is a real control: 16px of ink inside a 24px hit area that
@@ -10999,6 +11003,7 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     .board-view .thread-row-board > .unread-slot { grid-area: gutter; align-self: start; margin-top: 5px; }
     .board-view .thread-row-board > .monogram { grid-area: mono; align-self: start; width: 32px; height: 32px; font-size: .6rem; }
     .board-view .thread-row-board .thread-row-main { display: contents; }
+    .board-view .thread-row-board .thread-row-main > [data-thread-feedback] { grid-column: byline-start / -1; }
     .board-view .thread-row-board .thread-title-line { grid-area: title; }
     .board-view .thread-row-board .board-topic-tags { grid-area: tags; align-self: center; }
     .board-view .thread-row-board .thread-row-status { grid-area: status; align-self: center; justify-content: flex-end; }
