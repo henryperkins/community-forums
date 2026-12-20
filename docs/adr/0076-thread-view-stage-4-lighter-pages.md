@@ -39,7 +39,7 @@ The page and the toggle share one guard, `ReactionService::assertCanReact`: the 
 
 ## A next step at the end of a topic (O3)
 
-A topic's last page now ends, after its pager and before **Related**, with **Next unread: {title} ({n} new)** and **Back to Inbox**, for a signed-in member while engagement is on. The next topic is the one at the top of the member's Unread view in the Inbox, other than the open topic. `ThreadUserRepository::nextUnread` builds its query from the Inbox's own read gate, unread rule (muted boards and snoozes included) and order (pinned first, then latest activity), so the link never offers a topic the Inbox would not list, and it reads only a title and an address: a one-page topic's only page is its last, so most topic views by a member run it. It links to the topic's `?unread=1`, which lands on its first new post. The count is the live posts after the member's read position, or every live post when they have none (never opened, or marked unread from the start); a count of zero is left out.
+A topic's last page now ends, after its pager and before **Related**, with **Next unread: {title} ({n} new)** and **Back to Inbox**, for a signed-in member while engagement is on. The next topic is the one at the top of the member's Unread view in the Inbox, other than the open topic. `ThreadUserRepository::nextUnread` builds its query from the Inbox's own read gate, unread rule (muted boards and snoozes included) and order (pinned first, then latest activity), so the link never offers a topic the Inbox would not list, and it reads only a title and an address: a one-page topic's only page is its last, so most topic views by a member run it. That is one query, which the request budgets in `AppRequestPerformanceTest` now allow (52 for a member's topic view, from 51). It links to the topic's `?unread=1`, which lands on its first new post. The count is the live posts after the member's read position, or every live post when they have none (never opened, or marked unread from the start); a count of zero is left out.
 
 With nothing else unread only **Back to Inbox** shows. Guests and earlier pages show neither. Both links are 44px tall, and on a narrow screen only the title shortens, so "Next unread:" and the count always read whole. The row draws the same rule above it as **Related** and shares it when **Related** follows.
 
@@ -57,4 +57,9 @@ With nothing else unread only **Back to Inbox** shows. Guests and earlier pages 
 
 ## Checks
 
-{{CHECKS}}
+- `thread-lighter-pages.spec.ts`: 21 passed and 1 skipped (the phone-only grouped reply on desktop) in light and in dark, each on a freshly seeded database.
+- 34 related spec files beside Stage 3's final run: nothing fails only on Stage 4. Four older specs read markup this stage changes on purpose (the reaction copies a post printed up front, Topic tools open without JavaScript on a wide screen) and were brought up to date in `f0f9f5b`.
+- Full PHPUnit on the application candidate: 4,147 tests, one skipped by design. Its two failures were request budgets one query short for O3's lookup; `fc5159a` allows that query.
+- Generated CSS, asset manifest and icon catalogue current; all 35 `npm run test:assets` checks pass.
+
+Details are in the [evidence README](../evidence/thread-view-stage4-2026-12-20/README.md).

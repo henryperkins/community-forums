@@ -43,7 +43,7 @@ The Living Brief's card is 387.7px on desktop and 536.2px on a phone on both. A 
 
 The first evidence run on this branch found that the earlier rules moved things, which the spec had not been able to measure: it switched rules off with an inline `<style>`, which the page's `style-src 'self'` refuses. With 44px minimum heights the topic's subheader was 105px from Discussions above 760px, a tag page's subheader was 21.6px taller at every width, and the brief's card was 6.4px shorter. The spec now switches rules off through a constructed style sheet, and the rules above replaced those.
 
-O5_PLACEHOLDER
+**A grouped reply on a phone (O5).** In the fixture's "A reply in two parts" at 390 × 844, Carol's second reply, grouped with her first, starts its text 53px below the end of the reply it continues, where Stage 3 left 65px. Its row is 32px instead of 44px, and its ⋯ is still 44px, starting where the post above's text ends. A reply that is not grouped starts its text 126.8px below the post above on both, and on desktop every post in the topic is as tall as on Stage 3. Each post's time is now a 24px link where the time was 21px tall, and no post's text moved for it.
 
 ## Browser results
 
@@ -58,8 +58,46 @@ The skip in each run is the grouped reply, a phone layout, on desktop.
 
 ### Related specs beside Stage 3
 
-RELATED_PLACEHOLDER
+Stage 4 changes markup, styles and scripts that 34 other spec files measure or click: the 33 that Stage 3 compared with Stage 2, and Stage 3's own `thread-navigation`. They ran on `45892e7`, 29 in one batch and the five longest alone (`gate-a`, `mobile-controls`, `thread-mobile-recovery`, `thread-view-remediation` and `thread-navigation`), each run on a freshly seeded database and in the order of Stage 3's final run. Failures were compared with Stage 3's by test title.
+
+Four files failed only on Stage 4, because they read markup this stage changes on purpose. `f0f9f5b` brings them up to date:
+
+- `conversation-reactions` counted three copies of a reaction's form in a post while a toggle was on its way, and the page now prints them only when a picker opens. Both tests now fill the desktop picker before the toggle and the ⋯ menu during it, so the lock is also checked on a copy made mid-toggle, and the response bound releases both.
+- `composer-taxonomy-release-b`, `header-marks` and `thread-intelligence` expected Topic tools open without JavaScript on a wide screen. They now open them from the head's link at every width. `thread-intelligence`'s no-JavaScript brief test had failed that way on a phone, on Stage 3 and `main`, and now passes in both projects.
+
+Those four then ran again alone on a freshly seeded database, with `composer-expansion`, whose four timeouts late in the batch did not come back alone, and `wysiwyg-composer`, which Stage 3 also ran alone. **Nothing fails only on Stage 4.** `thread-navigation`, Stage 3's own spec, passes as it did there: 54 passed and 4 skipped. `mobile-board-topic` also ran alone on a freshly seeded database on each side, because its 320 × 667 test, which keeps the opening post's first paragraph above the reply box, failed late in both batches at the same height: alone it passes on both, and the same three other tests fail on both.
+
+| Spec | Failing on Stage 4 | Failing on Stage 3 |
+| --- | ---: | ---: |
+| `a11y` | 12 | 12 |
+| `admin-remediation` | 1 | 1 |
+| `avatar-display` | 2 | 2 |
+| `community-inbox-theme` | 2 | 2 |
+| `composer-expansion` (run alone) | 6 | 6 |
+| `composer-phase3-journeys` | 1 | 1 |
+| `composer-taxonomy-release-b` (run alone) | 2 | 2 |
+| `conversation-mentions` | 6 | 6 |
+| `fluent-icons` | 2 | 2 |
+| `gate-a` | 10 | 10 |
+| `header-phone-rows` | 3 | 3 |
+| `imladris-forum-surfaces` | 5 | 7 |
+| `mobile-board-topic` | 7 | 7 |
+| `mobile-controls` | 4 | 4 |
+| `role-assignments` | 4 | 4 |
+| `startup-geometry` | 3 | 3 |
+| `subject-discovery-release-a` | 2 | 2 |
+| `thread-control-hierarchy` | 4 | 4 |
+| `thread-intelligence` (run alone) | 0 | 1 |
+| `thread-member-safety` | 3 | 3 |
+| `thread-mobile-recovery` | 1 | 1 |
+| `thread-view-remediation` | 3 | 3 |
+| `thread-view-study` | 2 | 2 |
+| `topic-row-consolidation` | 2 | 2 |
+| `wysiwyg-composer` (run alone) | 2 | 2 |
+
+`board-index-hardening`, `composer-shell`, `conversation-reactions`, `fluent-icon-gaps`, `header-marks`, `thread-unread-landing` and `topic-tools` pass on both, and `upload-http` skips all 18 of its tests in this container on both. The failures on both sides are this container's known ones, listed in Stage 2's evidence; `composer-taxonomy-release-b`'s are its theming fixture, which refuses a database whose name lacks "browser". `imladris-forum-surfaces`' no-JavaScript board and topic test passes on Stage 4, which updated it for Topic tools that start closed; on Stage 3 it failed on a phone for that reason, and on desktop for a 404 on a custom emoji's image (`/emoji/a11y_desktop.png`) in that batch.
 
 ## PHP and asset results
 
-PHP_PLACEHOLDER
+- Full `vendor/bin/phpunit` on the application candidate (`f0f9f5b`, 19:44 UTC): 4,147 tests, 74,974 assertions, one skipped by design, in 2 min 39 s, with two failures. Both were `AppRequestPerformanceTest`'s query budgets. A member's view of a topic's last page now asks for the next unread topic (O3), one query, so a member's topic view took 52 queries where the budget was 51, and the unread-context page 56 where it was 55. With that lookup switched off both stay within the old budgets, so `fc5159a` raises each by that one query, with the reason beside it, and the file passes (8 tests). Nothing else changed after the run.
+- `php bin/build-forum-css.php --check`, `npm run check:assets` and `php bin/build-icon-catalogue.php --check` report the generated files current, and all 35 `npm run test:assets` checks pass.
