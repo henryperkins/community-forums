@@ -362,9 +362,10 @@ final class AppBoardIdentityDesignTest extends TestCase
 
         $body = $this->get('/t/' . (int) $thread['thread_id'] . '-' . $thread['slug'])->body();
 
-        // The board's two-move variant is opt-in; every other caller keeps the
-        // numbered strip it had.
-        self::assertStringContainsString('class="pagination"', $body);
+        // The board's two-move variant is opt-in. A topic keeps numbered pages,
+        // in its own windowed strip since thread-view audit U5 (ADR 0075).
+        self::assertStringContainsString('class="pagination pagination-topic"', $body);
+        self::assertStringContainsString('page=2"><span class="sr-only">Page </span>2</a>', $body);
         self::assertStringNotContainsString('pagination-board', $body);
     }
 
