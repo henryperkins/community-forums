@@ -45,10 +45,6 @@
       "sha256": "3b0176c60372cd303c379650be682cdaa1d1ae4bfe03ca105cda420061f0c410",
       "immutable": true
     },
-    "/assets/dist/app-style-wMnjNH20.css": {
-      "sha256": "e08ffefcddad4be8f6e2e0d4735dc8c11fda20d21ec550610e12be3bf741953e",
-      "immutable": true
-    },
     "/assets/dist/composer-9fc0ec190bfe0350.js": {
       "sha256": "9fc0ec190bfe03503454bc8a440e46640a7e2b9dc737efaf2ee579e14d6ad753",
       "immutable": true
@@ -67,10 +63,6 @@
     },
     "/assets/dist/forum-theme-style-BuD2Fti8.css": {
       "sha256": "18a12ffb17d8372beec25582bd6951dab7f8d7a25a0e84a8580b1034fdd28beb",
-      "immutable": true
-    },
-    "/assets/dist/forum-theme-style-C_9KBXM9.css": {
-      "sha256": "11610cdd2daa6d41b3b3eb901dee2a7628c3a9f805de0114320d9456fa454648",
       "immutable": true
     },
     "/assets/dist/forum-theme-style-S9voRVYu.css": {
@@ -166,25 +158,25 @@
         "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
         "/assets/dist/wysiwyg-composer-DsWi90ds.js"
       ]
-    },
+    }
+  ],
+  "deployedReleases": [
     {
-      "version": "ea6a752177bd597b",
+      "version": "783026f50b50c0b5",
       "files": [
         "/assets/dist/app-2b7490327a4c01b7.js",
-        "/assets/dist/app-style-wMnjNH20.css",
+        "/assets/dist/app-style-CtfJaFJB.css",
         "/assets/dist/composer-9fc0ec190bfe0350.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
-        "/assets/dist/forum-base-style-Ceu69dgX.css",
-        "/assets/dist/forum-theme-style-C_9KBXM9.css",
+        "/assets/dist/forum-base-style-CH7RA7wA.css",
+        "/assets/dist/forum-theme-style-VBqDETB3.css",
         "/assets/dist/milkdown-adapter-BZrfKmtd.js",
         "/assets/dist/passkeys-abc14d1e680e3beb.js",
         "/assets/dist/tour-22625e758b3946b3.js",
         "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
         "/assets/dist/wysiwyg-composer-DsWi90ds.js"
       ]
-    }
-  ],
-  "deployedReleases": [
+    },
     {
       "version": "3d461ab6f203515b",
       "files": [
@@ -210,22 +202,6 @@
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-Ceu69dgX.css",
         "/assets/dist/forum-theme-style-S9voRVYu.css",
-        "/assets/dist/milkdown-adapter-BZrfKmtd.js",
-        "/assets/dist/passkeys-abc14d1e680e3beb.js",
-        "/assets/dist/tour-22625e758b3946b3.js",
-        "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
-        "/assets/dist/wysiwyg-composer-DsWi90ds.js"
-      ]
-    },
-    {
-      "version": "ea6a752177bd597b",
-      "files": [
-        "/assets/dist/app-2b7490327a4c01b7.js",
-        "/assets/dist/app-style-wMnjNH20.css",
-        "/assets/dist/composer-9fc0ec190bfe0350.js",
-        "/assets/dist/conversation-entry-74964ff3b56c482d.js",
-        "/assets/dist/forum-base-style-Ceu69dgX.css",
-        "/assets/dist/forum-theme-style-C_9KBXM9.css",
         "/assets/dist/milkdown-adapter-BZrfKmtd.js",
         "/assets/dist/passkeys-abc14d1e680e3beb.js",
         "/assets/dist/tour-22625e758b3946b3.js",
