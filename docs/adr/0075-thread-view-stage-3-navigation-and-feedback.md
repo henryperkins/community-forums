@@ -12,6 +12,8 @@ Under the head's facts, "Page n of N" says where the reader is, with **Jump to f
 
 Each post opens with a visually hidden heading, "Opening post by {author}, {time}" or "Reply by {author}, {time}", with the author masked as everywhere else, and the post is labelled by it, so a screen reader's heading list is the topic. The board rail's "Online" label is a paragraph now, so the topic's title is the page's first heading.
 
+The post's heading is an `h2`, and so is a heading written in a post, which the sanitiser clamps to `h2` or `h3`. A post's own headings therefore stand beside its author heading in the heading list instead of under it. Nesting them would mean changing how stored posts render, so it is left for the screen-reader pass below.
+
 **Skip to reply** follows **Skip to content** when the reader can reply, so the reply box is the second stop from the top of the page instead of 41 Tab presses in. With scripting it opens the reply dock and puts the caret in the editor; without it, it focuses the textarea. It is absent for guests and in a locked topic.
 
 ## Saying what an action did (U7)
@@ -36,11 +38,11 @@ The audit's other two ideas for that screen are deferred. Folding the header's s
 
 A post's ⋯ menu offers **Mark unread from here** after **Copy link** to signed-in readers when engagement is on. It moves the reader's existing read position to the live post just before this one, in the `(created_at, id)` order the rest of the read model uses; from the opening post the whole topic reads as unread. It is a plain form post, so it works without scripting, and it is not behind the write gate, because reading state is not.
 
-It returns to where the topic was opened from: the Discussions or tag view, or the board page at the topic's row. The message stands in that row ("Topic marked unread from Arwen’s reply.", "Topic marked unread from that reply." when the author is anonymous, or "Topic marked unread." from the opening post), and at the top of any page that does not list the topic. A post the reader cannot see (pending, deleted, in another topic or on a board they cannot read) is a 404 and changes nothing. The audit's mock-up said **Mark unread**; "from here" says which posts become unread.
+It returns to where the topic was opened from: the Discussions or tag view, or the board page at the topic's row. The message stands in that row ("Topic marked unread from Arwen’s reply.", "Topic marked unread from that reply." when the author is anonymous, or "Topic marked unread." from the opening post), and at the top of any page that does not list the topic. A post the reader cannot see (pending, deleted, in another topic or on a board they cannot read) is a 404 that changes nothing and says "Post not found." every time, so the answer never tells the reader which topic a hidden post is in. The audit's mock-up said **Mark unread**; "from here" says which posts become unread.
 
 ## A locked topic says so once (U10)
 
-A locked topic's head shows the **Locked** chip and drops a status that asks for replies (**Open**, **Needs answer**), which is the contradiction the audit captured (A10). A settled status (**Solved**, **Decision made**, **Archived**) stays beside it, as [ADR 0072](0072-icons-in-place-of-repeated-words.md)'s header shows it, and so does **View answer**. This narrows the audit's "hide the workflow status while locked" to that contradiction: a locked, solved topic still says it is solved.
+A locked topic's head shows the **Locked** chip and drops a status that asks for replies (**Open**, **Needs answer**), which is the contradiction the audit captured (A10). A settled status (**Solved**, **Decision made**, **Archived**) stays beside it, as [ADR 0072](0072-icons-in-place-of-repeated-words.md)'s header shows it, and so does **View answer**. This narrows the audit's "hide the workflow status while locked" to that contradiction: a locked, solved topic still says it is solved. Topic lists and Topic tools keep the stored status: a locked topic that needs an answer still shows **Needs answer** in its row, beside its lock mark.
 
 Under the head's facts a lock mark and one sentence say what the lock means, and the same sentence stands where the reply box would be. Guests and moderators read "This topic is locked. It is not accepting replies."; the reply refusal reads the same.
 
@@ -48,7 +50,9 @@ Under the head's facts a lock mark and one sentence say what the lock means, and
 
 The audit found that a lock stopped only replies: members could still react, edit and delete, including deleting their own locked topic when nobody else had replied. Its recommendation was edits and deletions inside the board's edit window. The owner's card recommended reactions only, because boards have no edit window by default, so that rule would have left most locked topics fully editable, and a lock should keep the record as the moderators left it.
 
-In a locked topic a member may react. Their edits and deletions are refused with "This topic is locked. Ask a moderator to change or remove a post.", beside the post with the typed text kept, and a deletion is checked again under the topic lock. Global moderators and the board's own moderators can still edit and delete. The post's menu shows that sentence where **Edit** and **Delete** stood, and members who are refused read "This topic is locked. You can still react, but replies, edits and deletions are closed." in the notices ("…Replies, edits and deletions are closed." where they cannot react). An edit accepted before the lock still replays as accepted.
+In a locked topic a member may react. Their edits and deletions are refused with "This topic is locked. Ask a moderator to change or remove a post.", beside the post with the typed text kept. A reply's deletion is checked again once the topic's row is locked for the write; withdrawing a whole topic is checked once, just before it is removed. Global moderators and the board's own moderators can still edit and delete. The post's menu shows that sentence where **Edit** and **Delete** stood, and members who are refused read "This topic is locked. You can still react, but replies, edits and deletions are closed." in the notices ("…Replies, edits and deletions are closed." where they cannot react). An edit accepted before the lock still replays as accepted.
+
+The decision covers posts, which is what the owner's card asked about. What can be done to the topic itself in a locked topic is unchanged: its opener and moderators can still change its tags and status and accept or clear an answer, polls can still be added and closed, and members can still vote. Whether a lock should also freeze those is a question for the owner, not part of this stage.
 
 This is the recommended option, shipped in its own commit. Dropping it restores editing and deleting in locked topics, and the notices return to the plain sentence.
 
@@ -82,5 +86,6 @@ New or changed member-facing strings: "Topic pages", "Page n of N", "Previous pa
 
 - **Time zones (U15).** Post times stay in UTC, as above.
 - **The phone header (U8).** Folding its second row away on scroll waits for #123 and #124, and the participants stay where Stage 2 put them.
-- **Screen readers.** The headings, landmarks, focus moves and announcements are checked in the DOM and the browser (PHPUnit and `thread-navigation.spec.ts`). VoiceOver and NVDA, which the audit's Stage 3 acceptance names, are not available in the container this work ran in, so a pass with each is still owed.
+- **Screen readers.** The headings, landmarks, focus moves and announcements are checked in the DOM and the browser (PHPUnit and `thread-navigation.spec.ts`). VoiceOver and NVDA, which the audit's Stage 3 acceptance names, are not available in the container this work ran in, so a pass with each is still owed. It should also judge the heading levels in posts (U6).
+- **Locked topics beyond posts.** Tags, status, accepted answers and polls still change in a locked topic (owner decision 2, above).
 - Browser specs that also fail on the Stage 2 branch in this container are listed in the evidence README, beside the comparison that shows what fails only on this branch.
