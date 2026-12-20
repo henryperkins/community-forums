@@ -298,7 +298,9 @@ async function expectDisclosureTurns(summary: Locator, label: string) {
 
 const PILLS: [keyof Contract['topics'], string[]][] = [
   ['decision', ['icon-pin', 'icon-decision']],
-  ['conduct', ['icon-pin', 'icon-lock', 'icon-open']],
+  // Locked, the conduct topic drops the Open pill, a status that asks for
+  // replies (thread-view audit U10, ADR 0075).
+  ['conduct', ['icon-pin', 'icon-lock']],
   ['retention', ['icon-solved']],
 ];
 
