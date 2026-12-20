@@ -2,6 +2,77 @@
 
 ## PR #124 review fixes
 
+### Whole words in the Inbox toolbar
+
+On Linux the resizing test failed on `e2a7d593` in both projects. This
+container's `system-ui` is Inter, which sets text wider than Segoe UI. At
+320 px with a 36 px root, Needs Answer broke inside its words because the
+compact view label allowed `overflow-wrap: anywhere`. The desktop project
+drew "Need / s / Answ / er". `main` (`595908aa`) breaks the label from a
+32 px root.
+
+A sweep measured the toolbar on `e2a7d593` in both projects at 320, 360,
+390 and 430 px with 16, 18, 20, 24, 28, 32 and 36 px roots. It covered For
+You, Needs Answer sorted by Commended, Decisions sorted by Newest and
+Mentions: 224 combinations. 35 broke a word. Commended broke from a 24 px
+root at 320 px, 28 px at 360, 32 px at 390 and 36 px at 430. Decisions,
+Mentions and Newest broke from 28 px at 320 px, Activity from 32 px and
+Needs Answer from 36 px. The tallest toolbar measured 463 px.
+
+Where the row has at most 16rem, the toolbar now packs from its end and
+stacks a wrapped line above ([ADR 0073](../../adr/0073-icons-work-follow-ups.md)).
+View and sort words wrap only between words. When one cannot fit beside
+**Inbox**, the title takes a line above the controls. The same sweep on the
+fix found no broken word and no sideways scroll.
+
+- The title moved above in 31 of the 35 combinations. In the other four the
+  words now wrap between words in one row.
+- No combination that kept whole words before changed its layout or height.
+  Nothing changed at 16, 18 or 20 px roots.
+- Of the 35, 23 toolbars are shorter, by 23 to 149 px; the tallest is now
+  314 px. Ten are 6 to 9 px taller. Two are 53 px taller on the desktop
+  project, Decisions and Mentions at 360 px with a 36 px root, where the
+  title now has its own line.
+- At 861, 1024, 1280 and 1440 px the same 224 combinations measured the
+  same on both builds.
+
+Each picture shows `e2a7d593` on the left and the fix on the right, on the
+same database:
+
+- [Needs Answer sorted by Commended at 320 px with a 36 px root](before-after-inbox-words-320-225-percent.png),
+  emulated phone, and [the same on the desktop project](before-after-inbox-words-320-225-percent-desktop.png).
+- [Decisions sorted by Commended at 390 px with a 32 px root](before-after-inbox-words-390-200-percent.png),
+  emulated phone. The title keeps its place beside the controls.
+
+The [resizing test](../../../tests/browser/inbox-accessibility-hardening.spec.ts)
+now also covers Decisions. It checks that every word of the title, view and
+sort stays on one line, and counts the title as colliding with the view only
+where the two share a line. It sorts by Commended. On `e2a7d593` it fails
+24 of its 120 cases in each project: every case at 320 and 390 px with a
+32 or 36 px root, in both densities. Commended breaks in all of them. With
+the fix it passes in both projects.
+
+The top bar's Discussions and Messages also break inside the word at 320 px
+with a 36 px root, on `main` too. This change leaves the top bar alone.
+
+Local checks on the fix used Playwright 1.61.1 with Chrome for Testing
+158.0.8127.88, PHP 8.3.6 and MariaDB 10.11.14 on Linux.
+
+- Five related specs ran in both projects: `inbox-accessibility-hardening`,
+  `inbox-reading-hardening`, `icons-follow-ups`, `shared-subheader-context`
+  and `create-menu-subheader`. Of 120 tests, 87 passed, 26 were skipped by
+  project and 7 failed. On freshly prepared databases `e2a7d593` and the fix
+  fail the same six with the same messages. The create menu's no-JavaScript
+  route matrix and the shared subheader's one-row Inbox test without
+  JavaScript each find 5 px of sideways scroll at 861 px. The shared
+  subheader's page-headings test finds no `h1` in the shared row, with and
+  without JavaScript, in both projects. The seventh, `queue and reading-pane
+  focus retain topic shortcuts` on the emulated phone, failed only late in
+  the batch and passes alone on both builds.
+- `vendor/bin/phpunit` ran 4,047 tests with 43,872 assertions in 3 min 3 s.
+  One was skipped by design, the migration 0077 rehearsal.
+- `php bin/build-forum-css.php --check` and `npm run check:assets` passed.
+
 ### Short screens and the board heading
 
 On 2026-12-20 the changes to `62df1fc8` produced asset manifest

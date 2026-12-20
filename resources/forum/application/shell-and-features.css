@@ -18263,8 +18263,25 @@ html:not(.has-js) .inbox-bulk-menu > .inbox-menu-panel { left: auto; right: 0; m
     .inbox-toolbar .inbox-compact-meta .inbox-scope-count { white-space: normal; }
     .inbox-toolbar .inbox-compact-menu > summary > .icon { flex: none; align-self: flex-end; margin-inline-start: auto; }
 }
+/* From about 150% text on a phone, a view or sort word can be wider than the
+   room beside the title, and wider system fonts reach that sooner. The words
+   stay whole: the row packs from its end and stacks a wrapped line above
+   (row-reverse, wrap-reverse), so the title, packed last, moves up and the
+   controls keep the full width below it, as the Messages heading does. The
+   orders keep the drawn order the reading order: title, view, actions. Each
+   item breaks lines at its narrowest whole-word width; the view then takes
+   most of the spare room and the title the rest, up to its natural width. */
+@container member-page-row (max-width: 16rem) {
+    .inbox-toolbar { flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-end; }
+    .inbox-toolbar > .inbox-actions { order: 1; }
+    .inbox-toolbar > .inbox-view-bar { order: 2; flex: 4 1 0; min-width: auto; }
+    .inbox-toolbar > .inbox-title-line { order: 3; flex: 1 1 0; min-width: min-content; max-width: max-content; }
+    .inbox-toolbar .inbox-compact-menu .inbox-selected-scope,
+    .inbox-toolbar .inbox-compact-meta > span { overflow-wrap: break-word; }
+}
 /* At 320px with enlarged text, reserve room for Needs Answer beside
-   the title and the two 44px actions. The toolbar already supplies a gap. */
+   the title and the two 44px actions, in fonts narrow enough for its
+   words to fit there. The toolbar already supplies a gap. */
 @container member-page-row (max-width: 10rem) {
     .inbox-toolbar .inbox-title-line .badge { margin-inline: 0; }
     .forum-subheader .inbox-toolbar .inbox-compact-menu > summary { padding-inline: 2px; }
