@@ -61,6 +61,13 @@ $status = ($workflow_on ?? false)
     ? (string) ($thread['status'] ?? 'open')
     : (($accepted_post_id ?? null) !== null ? 'solved' : null);
 $statusLabel = $status !== null ? ($status_labels[$status] ?? label_text($status)) : null;
+// A locked topic says so once (thread-view audit U10): one sentence follows
+// the head's facts and takes the reply box's place, and a status that asks for
+// replies ("Open", "Needs answer") is not shown beside the Locked chip. A
+// settled status still says how the topic ended.
+$topicLocked = (int) $thread['is_locked'] === 1;
+$lockSentence = 'This topic is locked. It is not accepting replies.';
+$showStatusChip = $status !== null && !($topicLocked && in_array($status, ['open', 'needs_answer'], true));
 // The standing chips are a row of their own, above the title. Precomputed here
 // rather than tested with :empty, because the row's markup carries whitespace
 // even when every chip is conditional-false and :empty would never match.
@@ -94,8 +101,8 @@ $this->start('subheader_leading');
         <?php if ($hasStandingChips): ?>
         <div class="thread-study-chips">
             <?php if ((int) $thread['is_pinned'] === 1): ?><span class="thread-state-chip is-pinned"><?= $this->partial('partials/icon', ['name' => 'pin']) ?>Pinned</span><?php endif; ?>
-            <?php if ((int) $thread['is_locked'] === 1): ?><span class="thread-state-chip is-locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
-            <?php if ($status !== null): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $this->partial('partials/topic_status_mark', ['status' => $status]) ?><?= $e($statusLabel) ?></span><?php endif; ?>
+            <?php if ($topicLocked): ?><span class="thread-state-chip is-locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
+            <?php if ($showStatusChip): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $this->partial('partials/topic_status_mark', ['status' => $status]) ?><?= $e($statusLabel) ?></span><?php endif; ?>
             <?php if (!empty($accepted_answer_url)): ?><a class="thread-answer-link" href="<?= $e($accepted_answer_url) ?>">View answer</a><?php endif; ?>
         </div>
         <?php endif; ?>
@@ -169,6 +176,9 @@ $this->start('subheader_leading');
         </div>
         <?php endif; ?>
         </div>
+        <?php if ($topicLocked): ?>
+            <p class="thread-lock-notice"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span><?= $e($lockSentence) ?></span></p>
+        <?php endif; ?>
         <?php /* What Star, Watch and Inbox visibility did is said here, beside
                  them. The empty status region is in the page from the start so
                  a star toggled in place is announced. */ ?>
@@ -433,7 +443,7 @@ $this->start('subheader_leading');
     <?php endif; ?>
     <?php if (!$can_reply && empty($thread['board_is_archived'])): ?>
         <?php if ($locked): ?>
-            <p class="joinbar">This thread is locked and is not accepting replies.</p>
+            <p class="joinbar thread-lock-notice"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span><?= $e($lockSentence) ?></span></p>
         <?php elseif ($current_user === null && ($thread['board_post_min_role'] ?? 'user') === 'user'): ?>
             <p class="thread-guest-reply"><a class="btn btn-secondary" href="/login?next=<?= $e(rawurlencode($this->block('page_url'))) ?>">Log in to reply</a></p>
         <?php elseif ($current_user !== null && !$current_user->isActive()): ?>

@@ -11552,6 +11552,28 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     font-size: max(var(--text-floor), var(--text-meta));
 }
 .thread-position-jump { display: inline-flex; align-items: center; min-height: var(--control-min-size); }
+/* A locked topic says so once in its head, under the facts, in the position
+   line's voice, and again where the reply box would be (thread-view audit U10).
+   The mark is the Locked chip's lock, a step quieter than the sentence, and
+   stays on the sentence's first line when a phone wraps it. */
+.thread-head > .thread-lock-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+    font-family: var(--font-meta);
+    font-size: max(var(--text-floor), var(--text-meta));
+}
+.thread-lock-notice > .icon {
+    flex: none;
+    margin-block-start: max(0px, calc((1lh - var(--icon-size)) / 2));
+    color: var(--text-faint);
+}
+/* The foot keeps the joinbar's well; the mark leads the sentence instead of the
+   joinbar's space-between pushing the words to the far edge, and the words
+   wrap beside it rather than dropping under it. */
+.joinbar.thread-lock-notice { flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; gap: var(--space-2); }
 /* The roster is ruled off from the byline rather than pushed to the far edge: at
    the design's measure `margin-left: auto` put four monograms against the Star
    pill with the byline's ellipsis stranded in between. */

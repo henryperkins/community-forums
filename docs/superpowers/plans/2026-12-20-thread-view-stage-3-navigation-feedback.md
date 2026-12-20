@@ -116,12 +116,12 @@
 
 **Files:** Modify `templates/thread.php`, `src/Service/PostingService.php`, CSS; Test `AppThreadNavigationTest`.
 
-**Interfaces:** While locked the head shows the Locked chip and no workflow status chip (the "View answer" link stays). `p.thread-lock-notice` (lock mark and "This topic is locked. It is not accepting replies.") follows the head's facts, and the same sentence replaces the reply box. The reply refusal reads the same.
+**Interfaces:** While locked the head shows the Locked chip and drops a status that asks for replies ("Open", "Needs answer"); a settled status (Solved, Decision made, Archived) stays beside it, as ADR 0072's header shows it, and so does the "View answer" link. This narrows the audit's "hide the workflow status while locked" to the contradiction it describes (ADR 0075). `p.thread-lock-notice` (lock mark and "This topic is locked. It is not accepting replies.") follows the head's facts, and the same sentence replaces the reply box. The reply refusal reads the same.
 
-- [ ] PHPUnit: a locked topic has one Locked chip and no status chip, the notice in the head and at the foot, and the word "thread" nowhere in either.
-- [ ] Implement, run, commit.
+- [x] PHPUnit: a locked topic has one Locked chip and no Open or Needs answer chip, keeps Solved and Decision made, shows the notice in the head and at the foot, and says "thread" in neither. Browser: `thread-navigation.spec.ts` U10, JavaScript on and off, both projects.
+- [x] Implement, run, commit.
 
-**Style rules:** `.thread-lock-notice` is a row, `gap: var(--space-2)`, `margin-block-start: var(--space-2)`, `--text-muted` at `max(var(--text-floor), var(--text-sm))`, its 16px lock mark in `--text-subtle`.
+**Style rules:** the head's `.thread-lock-notice` is the position line's row (`display: flex`, `gap: var(--space-2)`, `margin: var(--space-2) 0 0`, `--text-muted`, `--font-meta` at `max(var(--text-floor), var(--text-meta))`); the lock mark keeps `--icon-size`, takes `--text-faint` (there is no `--text-subtle` token) and sits centred on the sentence's first line (`align-items: flex-start`, `margin-block-start: max(0px, calc((1lh - var(--icon-size)) / 2))`). At the foot the notice keeps the joinbar's well with `justify-content: flex-start` and `flex-wrap: nowrap`, so the words wrap beside the mark.
 
 **Decision 2 commit (reactions only):** `PostingService::editOwnPost` and `deleteOwnPost` refuse a member who cannot moderate the board while the topic is locked (`ValidationException`, "This topic is locked. Ask a moderator to change or remove a post."); the menu hides Edit and Delete from them; the notice reads "This topic is locked. You can still react, but replies, edits and deletions are closed." PHPUnit: the member's edit and delete change nothing and answer beside the post; a board moderator still can; a reaction still counts; after unlocking the member can edit again.
 

@@ -381,6 +381,53 @@ final class AppThreadNavigationTest extends TestCase
     }
 
     /** GET a redirect's target, as a browser would, without its fragment. */
+    public function test_a_locked_topic_says_so_once_under_its_title_and_in_place_of_the_reply_box(): void
+    {
+        $topic = $this->topicWithReplies(2);
+        $this->db->run("UPDATE threads SET is_locked = 1, status = 'open' WHERE id = ?", [$topic['thread_id']]);
+        $this->actingAs($this->makeUser());
+        $dom = $this->dom($this->get($topic['url']));
+
+        // One Locked chip, led by its lock; the workflow's Open is not shown beside it.
+        $chips = '//header[contains(@class, "thread-head")]//div[contains(@class, "thread-study-chips")]';
+        self::assertSame(['Locked'], $this->texts($dom, $chips . '/*'));
+        self::assertSame(1, $dom->query($chips . '/span[contains(@class, "is-locked")]/*[local-name()="svg"][contains(@class, "icon-lock")]')->length);
+        self::assertSame(0, $dom->query('//*[@data-thread-status]')->length);
+        // Only a status that asks for replies contradicts the lock. A settled
+        // one still says how the topic ended (ADR 0072's header shows it).
+        foreach ([
+            'needs_answer' => ['Locked'],
+            'solved' => ['Locked', 'Solved'],
+            'decision_made' => ['Locked', 'Decision made'],
+        ] as $status => $expected) {
+            $this->db->run('UPDATE threads SET status = ? WHERE id = ?', [$status, $topic['thread_id']]);
+            self::assertSame($expected, $this->texts($this->dom($this->get($topic['url'])), $chips . '/*'), $status);
+        }
+        $this->db->run("UPDATE threads SET status = 'open' WHERE id = ?", [$topic['thread_id']]);
+
+        // The notice follows the head's facts, and the same words stand where
+        // the reply box would be. Neither says "thread".
+        $sentence = 'This topic is locked. It is not accepting replies.';
+        $head = '//header[contains(@class, "thread-head")]/div[contains(@class, "thread-facts")]/following-sibling::*[1][self::p][contains(@class, "thread-lock-notice")]';
+        self::assertSame($sentence, $this->text($dom, $head));
+        self::assertSame(1, $dom->query($head . '/*[local-name()="svg"][contains(@class, "icon-lock")]')->length);
+        $foot = '//p[contains(@class, "thread-lock-notice")][not(ancestor::header)]';
+        self::assertSame($sentence, $this->text($dom, $foot));
+        self::assertSame(2, $dom->query('//*[contains(@class, "thread-lock-notice")]')->length);
+        self::assertSame(0, $dom->query('//form[@id="reply"]')->length);
+
+        // A reply sent anyway is refused in the same words.
+        $refused = $this->post('/t/' . $topic['thread_id'] . '/reply', ['body' => 'One more thing.']);
+        $this->assertStatus(403, $refused);
+        $this->assertSeeText($refused, $sentence);
+
+        // Unlocked, the status comes back and the notices go.
+        $this->db->run('UPDATE threads SET is_locked = 0 WHERE id = ?', [$topic['thread_id']]);
+        $open = $this->dom($this->get($topic['url']));
+        self::assertSame(1, $open->query('//*[@data-thread-status="open"]')->length);
+        self::assertSame(0, $open->query('//*[contains(@class, "thread-lock-notice")]')->length);
+    }
+
     private function follow(Response $redirect): Response
     {
         $this->assertRedirect($redirect);

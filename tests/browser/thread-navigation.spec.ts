@@ -20,6 +20,8 @@ import { evidenceShots, setWysiwygComposer, signIn } from './thread-member-safet
  *        reaches the post's first lines.
  *   U9   "Mark unread from here" in a post's menu sets the reader's place to
  *        just before that post and returns to the board.
+ *   U10  A locked topic shows one Locked chip and says it is locked under its
+ *        head and in place of the reply box.
  *
  * Every control is a plain link or form first, so the cases that do not test
  * a script run with JavaScript on and off, in both projects.
@@ -52,6 +54,10 @@ type Navigation = {
   tagged_topic: string;
   /** Its opening post (three lines of text on that phone) and one reply. */
   tagged_posts: number[];
+  /** Locked with its status Open: alice asks, the reader replies, carol replies. */
+  locked_topic: string;
+  /** The locked topic's posts in order; index 1 is the reader's own reply. */
+  locked_posts: number[];
 };
 
 let fixture: Navigation;
@@ -323,6 +329,51 @@ for (const javaScriptEnabled of [true, false]) {
       await row.click();
       await page.waitForURL(url => url.hash === '#first-unread');
       await expect(page.locator('article[data-first-unread="1"]')).toHaveAttribute('id', `p${target}`);
+    });
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  const scripting = javaScriptEnabled ? 'on' : 'off';
+
+  test.describe(`U10 · a locked topic, with JavaScript ${scripting}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('says it is locked once under its head and again in place of the reply box', async ({ page }, info) => {
+      await signInReader(page);
+      await page.goto(fixture.locked_topic);
+      const head = page.locator('header.thread-head');
+      // One chip: the workflow's "Open" would contradict it.
+      await expect(head.locator('.thread-study-chips > *')).toHaveText(['Locked']);
+      await expect(head.locator('[data-thread-status]')).toHaveCount(0);
+
+      const sentence = 'This topic is locked. It is not accepting replies.';
+      const headNotice = head.locator(':scope > .thread-lock-notice');
+      await expect(headNotice).toHaveText(sentence);
+      await expect(headNotice.locator('svg.icon-lock')).toBeVisible();
+      await expect(headNotice).toBeInViewport();
+      // Nothing offers a reply that cannot be sent.
+      await expect(page.locator('form#reply')).toHaveCount(0);
+      await expect(page.locator('[data-skip-to-reply]')).toHaveCount(0);
+      await shot(page, info, javaScriptEnabled ? '14-locked-topic' : '14-locked-topic-native');
+
+      const footNotice = page.locator('.joinbar.thread-lock-notice');
+      await expect(footNotice).toHaveText(sentence);
+      await footNotice.scrollIntoViewIfNeeded();
+      // In both places the mark leads the words, on their first line, rather
+      // than standing at the far edge or dropping under them.
+      for (const notice of [headNotice, footNotice]) {
+        const mark = await notice.locator('svg.icon-lock').boundingBox();
+        const words = notice.locator(':scope > span');
+        const box = await words.boundingBox();
+        const lineHeight = await words.evaluate(node => parseFloat(getComputedStyle(node).lineHeight));
+        expect(mark).not.toBeNull();
+        expect(box).not.toBeNull();
+        expect(box!.x - (mark!.x + mark!.width)).toBeGreaterThanOrEqual(0);
+        expect(box!.x - (mark!.x + mark!.width)).toBeLessThanOrEqual(16);
+        expect(Math.abs((mark!.y + mark!.height / 2) - (box!.y + lineHeight / 2))).toBeLessThanOrEqual(2);
+      }
+      if (javaScriptEnabled) await shot(page, info, '15-locked-topic-foot');
     });
   });
 }

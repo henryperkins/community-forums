@@ -405,7 +405,7 @@ final class PostingService
         $this->assertBoardPostable($user, $board, Cap::POST_CREATE, 'PostingService::reply', $locked);
         $this->assertThreadReadable($user, $thread, $board, $locked);
         if (!empty($thread['is_locked'])) {
-            throw new ForbiddenException('This thread is locked and is not accepting replies.');
+            throw new ForbiddenException('This topic is locked. It is not accepting replies.');
         }
     }
 

@@ -161,6 +161,14 @@ foreach ([['keyboards', 'Keyboards', 'primary', 'blue', 1], ['ergonomics', 'Ergo
 $db->run("UPDATE tags SET is_enabled = 1 WHERE id IN (" . implode(',', array_map('intval', $tagIds)) . ")");
 $tags->setForThread($firstLines['id'], $tagIds, $curator);
 
+// ── A locked topic the reader has replied in, rebuilt every time ─────────
+$lockedTopic = $rebuild('a-locked-topic-about-desk-lamps', 'A locked topic about desk lamps', 'general', [
+    ['alice', '-75 minutes', 'Which desk lamp keeps your eyes rested through a long evening of writing?'],
+    ['stage3-reader', '-70 minutes', 'A plain one with a warm bulb, angled away from the screen.'],
+    ['carol', '-65 minutes', 'The same, and a second one behind the monitor.'],
+]);
+$db->run('UPDATE threads SET is_locked = 1 WHERE id = ?', [$lockedTopic['id']]);
+
 // Live posts in reading order: index 0 is the opening post, index n is reply n.
 $postIds = array_map('intval', array_column($db->fetchAll(
     'SELECT id FROM posts WHERE thread_id = ? AND is_deleted = 0 AND is_pending = 0 ORDER BY created_at, id',
@@ -181,4 +189,6 @@ echo json_encode([
     'short_posts' => $short['posts'],
     'tagged_topic' => '/t/' . $firstLines['id'] . '-' . $firstLines['slug'],
     'tagged_posts' => $firstLines['posts'],
+    'locked_topic' => '/t/' . $lockedTopic['id'] . '-' . $lockedTopic['slug'],
+    'locked_posts' => $lockedTopic['posts'],
 ], JSON_THROW_ON_ERROR), "\n";
