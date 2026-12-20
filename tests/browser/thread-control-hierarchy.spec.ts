@@ -819,3 +819,56 @@ test.describe('U2 · the folded menu without JavaScript', () => {
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
   });
 });
+
+/** WCAG contrast of an element's text against the first opaque fill behind it. */
+async function textContrast(element: Locator): Promise<number> {
+  return element.evaluate((el) => {
+    const channels = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number);
+    const luminance = ([r, g, b]: number[]) => {
+      const linear = (c: number) => {
+        const v = c / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    };
+    let fill = [255, 255, 255];
+    for (let at: Element | null = el; at; at = at.parentElement) {
+      const c = channels(getComputedStyle(at).backgroundColor);
+      if (c.length === 3 || c[3] === 1) { fill = c.slice(0, 3); break; }
+    }
+    const [light, dark] = [luminance(channels(getComputedStyle(el).color)), luminance(fill)].sort((x, y) => y - x);
+    return (light + 0.05) / (dark + 0.05);
+  });
+}
+
+// U11 and the owner's reputation-label decision: the star and number under an
+// author say in words what they count, because the same star marks a starred
+// topic and the Commend reaction, and a phone has no tooltip.
+test.describe('U11 · the number under an author says it is reputation', () => {
+  for (const root of ['', '32px'] as const) {
+    test(`the word sits under the number, inside the author's column${root ? ' at 200% text' : ''}`, async ({ page }, info) => {
+      await signIn(page);
+      await page.goto(topics.question);
+      await setRootSize(page, root);
+      const post = page.locator(`#p${topics.answers[0]}`);
+      const block = post.locator('.regard-block');
+      await expect(block).toHaveAttribute('title', /^[\d,]+ reputation$/);
+      const word = block.locator('.regard-label');
+      await expect(word).toHaveText('reputation');
+      const column = (await post.locator('.post-avatar').boundingBox())!;
+      const number = (await block.locator('.regard-n').boundingBox())!;
+      const box = (await word.boundingBox())!;
+      expect(box.y, 'under the number').toBeGreaterThanOrEqual(number.y + number.height - 0.5);
+      expect(box.x, 'inside the column').toBeGreaterThanOrEqual(column.x - 0.5);
+      expect(box.x + box.width, 'inside the column').toBeLessThanOrEqual(column.x + column.width + 0.5);
+      expect(await brokenWords(block)).toEqual([]);
+      expect(await textContrast(word)).toBeGreaterThanOrEqual(4.5);
+      // Nothing in the post runs past it. (At 200% text the signed-in top bar on
+      // this base still runs past a wide window; that is the header's own fix.)
+      expect(await post.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      await block.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.mouse.move(1, 1);
+      await shot(page, info, `u11-reputation${root ? '-large-text' : ''}`);
+    });
+  }
+});

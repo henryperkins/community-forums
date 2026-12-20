@@ -11672,8 +11672,11 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 .post-head .post-time { margin-left: 0; }
 /* Reference value (ThreadView.dc.html:222). The local layer had drifted to
    .53rem, which renders "Commends" wider than the 48px rail it sits in — on
-   desktop the page gutter absorbs the spill, on mobile it reached the card edge. */
-.regard-block .regard-label { font-size: max(var(--text-floor), .5rem); }
+   desktop the page gutter absorbs the spill, on mobile it reached the card edge.
+   The caption returned as "reputation" (U11, ADR 0074): the rail is now
+   max(48px, 7ch), which holds it at default and 200% text, and a short line
+   height keeps the column one small line taller. */
+.regard-block .regard-label { font-size: max(var(--text-floor), .5rem); line-height: 1.2; }
 .post-day-divider { display: flex; align-items: center; gap: 14px; margin: 26px 0 12px; }
 .post-day-divider span { flex: 1; height: 1px; background: var(--border-hair); }
 .post-day-divider time { color: var(--text-faint); font: max(var(--text-floor), .66rem) var(--font-label); }
@@ -12809,9 +12812,12 @@ body.thread-restructure-open { overflow: hidden; }
 }
 
 /* On a narrow reading pane, identity is a compact byline. Prose and attachments
-   use the full measure below it rather than paying for an empty avatar rail. */
+   use the full measure below it rather than paying for an empty avatar rail.
+   The identity column may pass 35% only to hold the word "reputation" whole
+   at large text (5rem is one line of it; U11, ADR 0074); at default text the
+   cap is unchanged. */
 @media (max-width: 860px) {
-    .post:not(.post-deleted) { display: grid; grid-template-columns: fit-content(35%) minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-2); }
+    .post:not(.post-deleted) { display: grid; grid-template-columns: fit-content(max(35%, 5rem)) minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-2); }
     .post:not(.post-deleted) > .post-main { display: contents; }
     .post-main > * { grid-column: 1 / -1; min-width: 0; }
     .post-avatar { grid-column: 1; grid-row: 1; width: auto; min-width: 0; }

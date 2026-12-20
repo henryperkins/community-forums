@@ -34,6 +34,17 @@ final class AppCouncilTopicFidelityTest extends TestCase
         $this->db->run('UPDATE users SET reputation = ? WHERE id = ?', [$rep, $userId]);
     }
 
+    private function xpath(string $html): \DOMXPath
+    {
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="UTF-8">' . $html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        return new \DOMXPath($document);
+    }
+
     public function test_post_avatar_shows_the_author_regard_plinth(): void
     {
         $board = $this->makeBoard($this->cat, ['slug' => 'commons']);
@@ -44,15 +55,24 @@ final class AppCouncilTopicFidelityTest extends TestCase
         $resp = $this->get('/t/' . $t['thread_id'] . '-' . $t['slug']);
 
         $this->assertStatus(200, $resp);
-        // The regard plinth renders, carrying the author's real reputation. The
-        // unit is the plinth's accessible name, not a printed caption under every
-        // avatar in the stream (ADR 0030 #10; ThreadView.dc.html:246): 48px of
-        // rail cannot hold the word, which is why an earlier slice had already
-        // shrunk it to .5rem.
+        // The regard plinth renders, carrying the author's real reputation, and
+        // says what the number counts in words: the same star also marks a
+        // starred topic and the Commend reaction, and a phone has no tooltip
+        // (thread-view audit U11, owner's reputation-label decision; ADR 0074
+        // revises ADR 0030 #10). Assistive technology reads one phrase.
         $this->assertSeeText($resp, 'regard-block');
         $this->assertSeeText($resp, '4,242');
-        $this->assertSeeText($resp, 'title="4,242 commends"');
-        self::assertStringNotContainsString('regard-label', $resp->body());
+        $this->assertSeeText($resp, 'title="4,242 reputation"');
+        $xpath = $this->xpath($resp->body());
+        $block = $xpath->query('//span[contains(concat(" ", normalize-space(@class), " "), " regard-block ")]')->item(0);
+        self::assertNotNull($block);
+        $label = $xpath->query('.//span[contains(concat(" ", normalize-space(@class), " "), " regard-label ")]', $block)->item(0);
+        self::assertNotNull($label, 'the unit is printed under the number');
+        self::assertSame('reputation', trim($label->textContent));
+        self::assertSame('true', $label->getAttribute('aria-hidden'));
+        $spoken = $xpath->query('.//span[contains(concat(" ", normalize-space(@class), " "), " sr-only ")]', $block)->item(0);
+        self::assertSame('4,242 reputation', trim((string) $spoken?->textContent));
+        self::assertStringNotContainsString('commends', $block->ownerDocument->saveHTML($block));
     }
 
     public function test_anonymous_post_does_not_leak_the_author_regard(): void

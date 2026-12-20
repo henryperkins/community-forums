@@ -431,16 +431,17 @@ test.describe('desktop', () => {
     });
     expect(gap, 'the stamp follows the badges').toBeLessThan(24);
 
-    // And no reader is told the word "Commends" once per post: it is the
-    // plinth's accessible name, not its caption.
+    // The plinth says what its number counts, once, in the word members know:
+    // the star alone also means a starred topic and the Commend reaction
+    // (thread-view audit U11, ADR 0074).
     const regard = page.locator('.post-op .regard-block');
-    await expect(regard).toHaveAttribute('title', '3,940 commends');
+    await expect(regard).toHaveAttribute('title', '3,940 reputation');
     const visible = await regard.evaluate((el) => {
       const clone = el.cloneNode(true) as HTMLElement;
       clone.querySelectorAll('.sr-only').forEach((n) => n.remove());
       return clone.textContent!.replace(/\s+/g, ' ').trim();
     });
-    expect(visible).toBe('3,940');
+    expect(visible).toBe('3,940 reputation');
   });
 
   /**
