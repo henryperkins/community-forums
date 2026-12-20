@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Core\Response;
+use App\Repository\TagRepository;
 use App\Repository\ThreadUserRepository;
 use App\Repository\UserPreferenceRepository;
 use DOMDocument;
@@ -199,6 +200,37 @@ final class AppThreadNavigationTest extends TestCase
         $page = $this->follow($sent);
         $this->assertSeeText($page, 'Your reply was submitted and is awaiting moderator approval.');
         $this->assertDontSeeText($page, 'Reply posted.');
+    }
+
+    public function test_the_tags_follow_the_opening_post_and_lead_a_later_page(): void
+    {
+        // 26 posts: page 1 holds the opening post, page 2 the last six replies.
+        $topic = $this->topicWithReplies(25);
+        $curator = $this->makeAdmin();
+        $tags = new TagRepository($this->db);
+        $tags->setForThread($topic['thread_id'], [
+            $tags->create('switches', 'Switches', null, (int) $curator['id'], 'primary', 'blue', 1),
+            $tags->create('ergonomics', 'Ergonomics', null, (int) $curator['id'], 'secondary', 'teal', 0),
+        ], (int) $curator['id']);
+        $row = 'contains(concat(" ", normalize-space(@class), " "), " thread-study-tags ")';
+
+        foreach ([null, $this->makeUser()] as $viewer) {
+            if ($viewer !== null) {
+                $this->actingAs($viewer);
+            }
+            $dom = $this->dom($this->get($topic['url']));
+            // One row, out of the head, straight after the opening post: on a
+            // phone the head no longer spends a line on it before the topic's words.
+            self::assertSame(1, $dom->query('//*[' . $row . ']')->length);
+            self::assertSame(0, $dom->query('//header[contains(@class, "thread-head")]//*[' . $row . ']')->length);
+            self::assertSame(['Switches', 'Ergonomics'], $this->texts($dom, '//article[@id="p' . $topic['op'] . '"]/following-sibling::*[1][' . $row . ']/a'));
+            self::assertSame('/tags/switches', $dom->evaluate('string(//*[' . $row . ']/a[1]/@href)'));
+
+            // A later page has no opening post: the row leads its stream.
+            $dom = $this->dom($this->get($topic['url'], ['page' => 2]));
+            self::assertSame(0, $dom->query('//header[contains(@class, "thread-head")]//*[' . $row . ']')->length);
+            self::assertSame('p' . $topic['replies'][19], $dom->evaluate('string((//*[' . $row . '])[1]/following::article[1]/@id)'));
+        }
     }
 
     /** GET a redirect's target, as a browser would, without its fragment. */

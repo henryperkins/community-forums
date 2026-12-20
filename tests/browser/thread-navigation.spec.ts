@@ -16,6 +16,8 @@ import { evidenceShots, setWysiwygComposer, signIn } from './thread-member-safet
  *        reply box and puts the caret in it.
  *   U7   A reaction, a reply and an edit each say what they did, inside the
  *        post they changed.
+ *   U8   A topic's tags follow its opening post, so a phone's first screen
+ *        reaches the post's first lines.
  *
  * Every control is a plain link or form first, so the cases that do not test
  * a script run with JavaScript on and off, in both projects.
@@ -44,6 +46,10 @@ type Navigation = {
   short_topic_id: number;
   /** The short topic's posts in order; the last one is the reader's own. */
   short_posts: number[];
+  /** Tagged Keyboards and Ergonomics; its title takes two lines on a 390px phone. */
+  tagged_topic: string;
+  /** Its opening post (three lines of text on that phone) and one reply. */
+  tagged_posts: number[];
 };
 
 let fixture: Navigation;
@@ -377,4 +383,39 @@ test.describe('U6 · Skip to reply with the rich editor', () => {
     await page.keyboard.type('Rich and ready.');
     await expect(rich).toContainText('Rich and ready.');
   });
+});
+
+test.describe('U8 · the opening post\'s first lines on a phone', () => {
+  for (const rich of [false, true]) {
+    test(`a tagged topic shows two lines of its opening post above the reply box (${rich ? 'rich' : 'textarea'} editor)`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'mobile', 'The audit measured a 390 × 664 phone.');
+      setWysiwygComposer(rich);
+      try {
+        await page.setViewportSize({ width: 390, height: 664 });
+        await signInReader(page);
+        await page.goto(fixture.tagged_topic);
+        await page.evaluate(() => document.fonts.ready);
+        const title = page.locator('.thread-head h1');
+        expect(await title.evaluate((heading) =>
+          Math.round(heading.getBoundingClientRect().height / parseFloat(getComputedStyle(heading).lineHeight)))).toBe(2);
+        // The tags follow the opening post instead of taking a row of the head.
+        const opening = page.locator(`#p${fixture.tagged_posts[0]}`);
+        await expect(page.locator('.thread-head .thread-study-tags')).toHaveCount(0);
+        await expect(page.locator(`#p${fixture.tagged_posts[0]} + .thread-study-tags`).getByRole('link')).toHaveText(['Keyboards', 'Ergonomics']);
+        const dock = page.locator('.thread-dock');
+        await expect(dock).toBeVisible();
+        const dockTop = await dock.evaluate((node) => node.getBoundingClientRect().top);
+        const lineBottoms = await opening.locator('.post-body p').first().evaluate((paragraph) => {
+          const range = document.createRange();
+          range.selectNodeContents(paragraph);
+          return [...new Set([...range.getClientRects()].map((line) => Math.round(line.bottom)))];
+        });
+        expect(lineBottoms.length).toBeGreaterThanOrEqual(3);
+        expect(lineBottoms.filter((bottom) => bottom <= dockTop).length).toBeGreaterThanOrEqual(2);
+        await shot(page, info, `11-phone-first-screen-${rich ? 'rich' : 'textarea'}`);
+      } finally {
+        setWysiwygComposer(false);
+      }
+    });
+  }
 });

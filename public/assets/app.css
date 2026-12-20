@@ -11560,8 +11560,28 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     border-left: 1px solid var(--border-hair);
 }
 .thread-facts .thread-participants { margin: 0; }
-/* Tags keep the head, one line below the facts row — see templates/thread.php. */
-.thread-study-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+/* The tag row follows the opening post, or leads a later page's stream beside
+   the poll and the brief (thread-view audit U8; templates/thread.php). It keeps
+   its look and lines up with what the posts hold, inset as a post is. A post
+   above already ends in its own padding, so the row adds none after one and
+   keeps its air below, where the next reply's rule parts it from what follows. */
+.thread-study-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block: var(--space-2) var(--space-5);
+    padding-inline: var(--space-4);
+}
+.post + .thread-study-tags { margin-block-start: 0; }
+/* The rule a reply draws above itself still parts it from the post the row
+   closes. */
+.post-stream > .thread-study-tags + .post:not(.post-grouped):not(.post-accepted):not(.post-deleted) {
+    border-block-start-color: var(--border-hair);
+}
+@media (max-width: 860px), (hover: none), (pointer: coarse) {
+    .thread-study-tags { padding-inline: var(--space-3); }
+}
 .topic-tools-open,
 .star-btn,
 .thread-watch-open {

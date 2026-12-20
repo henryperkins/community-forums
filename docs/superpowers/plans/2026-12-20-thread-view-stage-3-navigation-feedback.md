@@ -95,11 +95,11 @@
 
 **Interfaces:** The tag row (`div.thread-study-tags`, unchanged inside) leaves the head and follows the opening post, before its poll and brief, at every width; a page without the opening post shows it at the head of its stream with them.
 
-- [ ] PHPUnit: the tag links follow the opening post's article and are not in the head; on page 2 they lead the stream.
-- [ ] Browser: at 390 × 664 a member sees at least two lines of a tagged, two-line-titled topic's opening post above the reply box.
-- [ ] Implement, run, commit.
+- [x] PHPUnit: the tag links follow the opening post's article and are not in the head; on page 2 they lead the stream.
+- [x] Browser: at 390 × 664 a member sees at least two lines of a tagged, two-line-titled topic's opening post above the reply box. (Measured: three lines end above the dock; with the tags in the head the first line already crosses it.)
+- [x] Implement, run, commit.
 
-**Style rules:** `.post-stream > .thread-study-tags` keeps the row's look and sits in the post column: `margin-block: var(--space-2) var(--space-4)`, `padding-inline` equal to the post's own.
+**Style rules:** `.thread-study-tags` keeps the row's look and lines up with what the posts hold: `padding-inline: var(--space-4)`, `var(--space-3)` at the phone breakpoint (within a pixel of the post's own 14px and 10px insets plus its 1px edge). `margin-block: var(--space-2) var(--space-5)`, with no top margin right after a post, which already ends in its own padding. The reply after the row keeps the hairline a reply draws above itself, so the row reads as closing the opening post.
 
 ### Task 6: U9 — "Mark unread from here"
 

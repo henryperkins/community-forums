@@ -177,18 +177,6 @@ $this->start('subheader_leading');
         <?php if ((int) $pages > 1 && ((int) $page > 1 || $jumpToUnread !== null)): ?>
             <p class="thread-position"><span>Page <?= (int) $page ?> of <?= (int) $pages ?></span><?php if ($jumpToUnread !== null): ?><a class="thread-position-jump" href="<?= $e($jumpToUnread) ?>">Jump to first unread</a><?php endif; ?></p>
         <?php endif; ?>
-        <?php /* Tags are a row of their own, not passengers on the facts line. The
-                 design keeps them out of the header entirely and reads them in the
-                 drawer, but the drawer is signed-in only — a guest would lose every
-                 route from a topic into /tags/{slug}, and those links are how a
-                 forum's cross-board taxonomy is crawled at all. They keep the head,
-                 one line lower, where nothing has to give up width for them. */ ?>
-        <?php if (!empty($thread_tags)): ?>
-        <div class="thread-study-tags"><?php foreach ($thread_tags as $tag): ?><?php
-            $tagKind = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null);
-            $tagTone = \App\Support\TagTaxonomy::normalizeTone($tag['tone'] ?? null);
-        ?><a class="tag" href="/tags/<?= $e(rawurlencode((string) $tag['slug'])) ?>" data-tag-kind="<?= $e($tagKind) ?>" data-tag-tone="<?= $e($tagTone) ?>"><?php if ($tagKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php endif; ?><?= $e($tag['name']) ?></a><?php endforeach; ?></div>
-        <?php endif; ?>
         <?php if ($current_user === null): ?><?= $this->partial('partials/thread_status_history', compact('status_history', 'status_labels')) ?><?php endif; ?>
     </header>
     <?php if (!empty($thread['board_is_archived'])): ?>
@@ -271,6 +259,15 @@ $this->start('subheader_leading');
        artifact written to spare a reader the backlog, from exactly the reader who
        is deepest in it. */
     $afterOpeningPost = '';
+    /* Tags are a row of their own, not passengers on the facts line. The design
+       reads them in the drawer, but the drawer is signed-in only: a guest would
+       lose every route from a topic into /tags/{slug}, and those links are how a
+       forum's cross-board taxonomy is crawled at all. So they stay on the page,
+       right after the opening post they describe (thread-view audit U8): in the
+       head they cost a phone a line of the topic's first words. */
+    if (!empty($thread_tags)) {
+        $afterOpeningPost .= $this->partial('partials/thread_tags', ['thread_tags' => $thread_tags]);
+    }
     if (!empty($polls_on) && !empty($poll)) {
         $afterOpeningPost .= $this->partial('partials/poll', ['poll' => $poll]);
     }

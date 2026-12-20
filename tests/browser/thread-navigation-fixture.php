@@ -16,6 +16,8 @@ declare(strict_types=1);
  *     Alice, a reply by Carol, one by Alice and one by the reader, and no
  *     reactions, so a reaction, an edit and a new reply start from the same
  *     place every time.
+ *   · "Which keyboard layout…": a tagged topic whose title takes two lines on a
+ *     phone, with a three-line opening post, rebuilt on every call.
  *
  * Refuses any database that is not a retroboards_e2e one: it deletes rows.
  * Prints JSON with the paths and ids the spec needs.
@@ -26,6 +28,7 @@ use App\Core\Database;
 use App\Core\Env;
 use App\Repository\BoardRepository;
 use App\Repository\PostRepository;
+use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
 use App\Repository\UserRepository;
 use App\Security\BoardPolicy;
@@ -143,6 +146,21 @@ $short = $rebuild('a-short-topic-to-answer', 'A short topic to answer', 'general
     ['stage3-reader', '-2 hours', 'The one that came with my desk. It has a sticky space bar.'],
 ]);
 
+// ── A tagged topic with a two-line title on a phone, rebuilt every time ──
+$firstLines = $rebuild('which-keyboard-layout-do-you-write-on', 'Which keyboard layout do you write on?', 'general', [
+    ['alice', '-90 minutes', "I have typed on QWERTY for twenty years and keep wondering whether a switch would pay off. Colemak friends swear by it; my wrists are not sure. What do you write on, and what made you stay or move?"],
+    ['carol', '-80 minutes', 'Colemak, after a long winter of practice. I would do it again.'],
+]);
+$tags = new TagRepository($db);
+$curator = $member('alice');
+$tagIds = [];
+foreach ([['keyboards', 'Keyboards', 'primary', 'blue', 1], ['ergonomics', 'Ergonomics', 'secondary', 'teal', 0]] as [$slug, $name, $kind, $tone, $position]) {
+    $tag = $tags->findBySlug($slug);
+    $tagIds[] = $tag !== null ? (int) $tag['id'] : $tags->create($slug, $name, null, $curator, $kind, $tone, $position);
+}
+$db->run("UPDATE tags SET is_enabled = 1 WHERE id IN (" . implode(',', array_map('intval', $tagIds)) . ")");
+$tags->setForThread($firstLines['id'], $tagIds, $curator);
+
 // Live posts in reading order: index 0 is the opening post, index n is reply n.
 $postIds = array_map('intval', array_column($db->fetchAll(
     'SELECT id FROM posts WHERE thread_id = ? AND is_deleted = 0 AND is_pending = 0 ORDER BY created_at, id',
@@ -161,4 +179,6 @@ echo json_encode([
     'short_topic' => '/t/' . $short['id'] . '-' . $short['slug'],
     'short_topic_id' => $short['id'],
     'short_posts' => $short['posts'],
+    'tagged_topic' => '/t/' . $firstLines['id'] . '-' . $firstLines['slug'],
+    'tagged_posts' => $firstLines['posts'],
 ], JSON_THROW_ON_ERROR), "\n";
