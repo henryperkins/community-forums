@@ -306,6 +306,42 @@ final class ThreadUserRepository
     }
 
     /**
+     * The topic the Inbox's Unread view lists first, leaving out $exceptThreadId,
+     * for the "Next unread" link at the end of a topic (thread-view audit O3).
+     * The same board-visibility gate, unread predicate (mutes and snoozes
+     * included) and order as inbox() with the 'unread' scope and the 'active'
+     * order, without the Inbox row's columns: a topic page asks only for one
+     * title and address.
+     *
+     * @return array{id:int,title:string,slug:string}|null
+     */
+    public function nextUnread(int $userId, bool $isAdmin, string $cutover, int $exceptThreadId, bool $workflowEnabled = true): ?array
+    {
+        [$visSql, $visParams] = $this->visibility($isAdmin, $userId);
+        $row = $this->db->fetch(
+            "SELECT t.id, t.title, t.slug
+             FROM threads t
+             JOIN boards b ON b.id = t.board_id
+             LEFT JOIN thread_user tu ON tu.thread_id = t.id AND tu.user_id = ?
+             LEFT JOIN posts read_post
+               ON read_post.id = tu.last_read_post_id
+              AND read_post.thread_id = t.id
+              AND read_post.is_deleted = 0
+              AND read_post.is_pending = 0
+             LEFT JOIN user_board_prefs ubp ON ubp.user_id = ? AND ubp.board_id = t.board_id
+             WHERE t.is_deleted = 0
+               AND t.is_pending = 0
+               AND t.id <> ?
+               AND ($visSql)
+               " . $this->unreadQueueFragment($workflowEnabled) . "
+             ORDER BY " . $this->orderFragment('active') . "
+             LIMIT 1",
+            array_merge([$userId, $userId, $exceptThreadId], $visParams, [$cutover]),
+        );
+        return $row === null ? null : ['id' => (int) $row['id'], 'title' => (string) $row['title'], 'slug' => (string) $row['slug']];
+    }
+
+    /**
      * One bulk unread aggregate for the shared board rail. It deliberately uses
      * the exact Inbox-unread predicate, including active snoozes and board mute,
      * so the topbar total equals the aggregate across unique boards. Personal

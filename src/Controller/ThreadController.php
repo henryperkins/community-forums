@@ -594,36 +594,29 @@ final class ThreadController extends Controller
 
         // Where to go after the topic (thread-view audit O3): on its last page,
         // the topic at the top of the reader's Unread view in the Inbox, other
-        // than this one, and the way back to the Inbox. The Inbox's own query
-        // supplies its read gate, mutes, snoozes and order, so this never offers
-        // a topic the Inbox would not list. It runs after the read position has
-        // moved; two rows, because this topic can still be unread (a POST
-        // re-render does not move the position).
+        // than this one, and the way back to the Inbox. The query shares the
+        // Inbox's read gate, unread rule (mutes and snoozes included) and order,
+        // so this never offers a topic the Inbox would not list, and it asks
+        // only for a title and an address: a one-page topic's only page is its
+        // last, so most topic views run it. It runs after the read position has
+        // moved.
         $nextStep = null;
         if ($user !== null && $engagement && $page === $pages) {
             $nextUnread = null;
-            $candidates = $this->container->get(ThreadUserRepository::class)->inbox(
+            $candidate = $this->container->get(ThreadUserRepository::class)->nextUnread(
                 $user->id(),
-                'unread',
-                'active',
                 $user->isAdmin(),
                 $this->container->get(SettingRepository::class)
                     ->getString('engagement_cutover_at', ThreadUserRepository::NO_CUTOVER),
-                2,
-                0,
+                (int) $thread['id'],
                 $featureFlags->enabled('topic_workflow'),
-                $featureFlags->enabled('mentions'),
             );
-            foreach ($candidates as $candidate) {
-                if ((int) $candidate['id'] === (int) $thread['id']) {
-                    continue;
-                }
+            if ($candidate !== null) {
                 $nextUnread = [
-                    'title' => (string) $candidate['title'],
-                    'url' => '/t/' . (int) $candidate['id'] . '-' . rawurlencode((string) $candidate['slug']) . '?unread=1',
-                    'new' => $postRepo->unreadCountForUser($user->id(), (int) $candidate['id']),
+                    'title' => $candidate['title'],
+                    'url' => '/t/' . $candidate['id'] . '-' . rawurlencode($candidate['slug']) . '?unread=1',
+                    'new' => $postRepo->unreadCountForUser($user->id(), $candidate['id']),
                 ];
-                break;
             }
             $nextStep = ['unread' => $nextUnread];
         }

@@ -689,6 +689,36 @@ final class AppThreadNavigationTest extends TestCase
         self::assertSame(['Back to Inbox'], $this->texts($last, $next . '/a'));
     }
 
+    public function test_next_unread_skips_muted_boards_and_snoozed_topics_as_the_inbox_does(): void
+    {
+        $reader = $this->makeUser();
+        $readerId = (int) $reader['id'];
+        $current = $this->topicWithReplies(25);
+        $board = $this->makeBoard($this->makeCategory());
+        $muted = $this->makeBoard($this->makeCategory());
+        $writer = $this->makeUser();
+        $this->unreadTopicFor($readerId, $board, $writer, 'The one to read next', 1);
+        // Newer, but the Inbox's Unread view leaves out a muted board's topics
+        // and, while the snooze lasts, a snoozed topic.
+        $this->unreadTopicFor($readerId, $muted, $writer, 'On a muted board', 1);
+        (new \App\Repository\UserBoardPrefRepository($this->db))->setMuted($readerId, (int) $muted['id'], true);
+        $snoozed = $this->unreadTopicFor($readerId, $board, $writer, 'Snoozed until next week', 1);
+        (new ThreadUserRepository($this->db))->setSnooze($readerId, $snoozed['thread_id'], gmdate('Y-m-d H:i:s', time() + 7 * 86400));
+        $this->actingAs($reader);
+        $next = '//nav[@aria-label="What to read next"]';
+
+        $inbox = $this->get('/inbox', ['scope' => 'unread', 'order' => 'active']);
+        $this->assertStatus(200, $inbox);
+        $inbox = $inbox->body();
+        self::assertStringContainsString('The one to read next', $inbox);
+        self::assertStringNotContainsString('On a muted board', $inbox);
+        self::assertStringNotContainsString('Snoozed until next week', $inbox);
+        self::assertSame(
+            'Next unread: The one to read next (1 new)',
+            $this->text($this->dom($this->get($current['url'], ['page' => 2])), $next . '/a[1]'),
+        );
+    }
+
     public function test_no_next_step_before_the_last_page_for_a_guest_or_without_the_inbox(): void
     {
         $current = $this->topicWithReplies(25);
