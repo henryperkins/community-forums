@@ -101,9 +101,27 @@ final class SinceLastReadContextService
         ];
     }
 
+    /**
+     * One line of plain text from a post's sanitised HTML, or its Markdown when
+     * there is none (thread-view audit U16). Where a block ends, a space: the
+     * sanitiser writes a code block flush against its neighbours, and stored HTML
+     * need not break lines at all, so stripping tags alone ran "Lead in:" into
+     * the code after it. Entities are decoded after the tags are gone, so a "<"
+     * someone typed cannot open a tag, and the page's own escaping is the only
+     * one ("Fish & chips", never "Fish &amp; chips"). A cut ends in one "…".
+     */
     private function excerpt(string $body): string
     {
-        $text = trim(preg_replace('/\s+/', ' ', strip_tags($body)) ?? '');
-        return mb_strimwidth($text, 0, 180, '...');
+        $spaced = preg_replace(
+            '~<(?:br|hr)\b[^>]*>|</?(?:p|li|ul|ol|h[1-6]|blockquote|pre|div|table|thead|tbody|tfoot|tr|td|th|dl|dt|dd|figure|figcaption|details|summary|section)\b[^>]*>~i',
+            ' ',
+            $body,
+        ) ?? $body;
+        $text = html_entity_decode(strip_tags($spaced), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        if (mb_strwidth($text) <= 180) {
+            return $text;
+        }
+        return rtrim(mb_strimwidth($text, 0, 179)) . '…';
     }
 }

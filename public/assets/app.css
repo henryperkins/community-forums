@@ -11939,14 +11939,15 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
    The since-you-last-read strip (ThreadView.dc.html:196-215): one line until it
    is asked to open. It replaced `.memory-panel.since-last-read`, a full panel —
    heading, count paragraph, bulleted excerpt list — printed above the topic on
-   every visit that had anything unread at all. */
+   every visit that had anything unread at all. A quiet well with a full hairline
+   border (thread-view audit U16): the 3px gold stripe down its start edge was a
+   side-stripe accent, and a well casts no shadow. */
 .catch-up {
+    container: catch-up / inline-size;
     margin: 0 0 2px;
     border: 1px solid var(--border-hair);
-    border-left: 3px solid var(--rule-gold);
     border-radius: var(--radius-md);
-    background: var(--surface-raised);
-    box-shadow: var(--shadow-xs);
+    background: var(--surface-sunken);
 }
 /* At the unread divider (thread-view audit D5) the strip is followed by a post
    whose resting toolbar rises 13px above the post's edge; keep it off the strip. */
@@ -11970,16 +11971,25 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     color: var(--text-strong);
     white-space: nowrap;
 }
-/* The summary line gives up its width first: it is the one item here whose
-   value survives an ellipsis. */
+/* The summary line gives up its width first. It wraps to a second line rather
+   than losing the names to an ellipsis, and only a third is cut (U16). */
 .catch-up-line {
     flex: 1 1 auto;
     min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     font-size: var(--text-fine);
     color: var(--text-muted);
+    text-wrap: pretty;
+}
+/* In a narrow strip the line would get a third of the width beside the label
+   and Read, so it takes its own row under the label, which Read then ends. */
+@container catch-up (max-width: 32rem) {
+    .catch-up-summary { flex-wrap: wrap; row-gap: 2px; }
+    .catch-up-line { order: 1; flex-basis: 100%; padding-inline-start: 24px; }
+    .catch-up-toggle { margin-inline-start: auto; }
 }
 .catch-up-toggle {
     flex: 0 0 auto;
@@ -11990,6 +12000,19 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
 .catch-up .catch-up-toggle-close,
 .catch-up[open] .catch-up-toggle-open { display: none; }
 .catch-up[open] .catch-up-toggle-close { display: inline; }
+/* Where the strip leads the stream, the first new reply is on another page:
+   the open panel starts with the way there, at the excerpts' indent. */
+.catch-up-start {
+    margin: 0;
+    padding: 0 15px 4px 34px;
+    font-size: var(--text-sm);
+}
+.catch-up-start > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-min-size);
+    font-weight: var(--weight-semibold);
+}
 .catch-up-points {
     display: flex;
     flex-direction: column;

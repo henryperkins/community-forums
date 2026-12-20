@@ -315,7 +315,7 @@ $this->start('subheader_leading');
     <?php $catchUpAtDivider = false; ?>
     <?php foreach ($posts as $candidate) { if (!empty($candidate['is_first_unread']) && (int) ($candidate['is_deleted'] ?? 0) === 0) { $catchUpAtDivider = true; break; } } ?>
     <?php if (!empty($since_last_read_context) && !$catchUpAtDivider): ?>
-        <?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context]) ?>
+        <?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context, 'leads_stream' => true]) ?>
     <?php endif; ?>
 
     <?php if (!$openingPostOnThisPage): ?><?= $afterOpeningPost ?><?php $afterOpeningPost = ''; endif; ?>

@@ -146,10 +146,10 @@
 
 **Interfaces:** Excerpts put a space where a paragraph, list item, heading, quote or line break ended and end with "…". The summary reads "First {k} of {n} new replies — names" when it shows fewer than all, otherwise "{n} new reply|replies — names". When Catch me up leads the stream (the first unread reply is on another page) its panel starts with "Start at the first new reply", linking to that reply.
 
-- [ ] PHPUnit: two-paragraph excerpts keep a space between them; 8 unread replies give "First 6 of 8 new replies"; 3 give "3 new replies"; the start link appears only away from the divider.
-- [ ] Implement, run, commit.
+- [x] PHPUnit: an excerpt keeps a space where a block ended (the sanitiser writes a code block flush against its neighbours, so "Lead in:" ran into the code), decodes entities once ("Fish & chips", not "Fish &amp;amp; chips" on the page) and ends a cut with one "…"; 8 unread replies give "First 6 of 8 new replies", 3 give "3 new replies", 1 gives "1 new reply"; the start link appears only away from the divider and points at the first new reply on its page (`AppThreadNavigationTest`; `AppAutomatedContextTest` now reads "1 new reply — Anonymous"). Browser: `thread-navigation.spec.ts` U16, JavaScript on and off, both projects; `thread-unread-landing` and `thread-view-remediation` read the new summary.
+- [x] Implement, run, commit.
 
-**Style rules:** `.catch-up` loses its 3px inline-start stripe for a 1px `--border-hair` border on every side and the `--surface-sunken` tint; `.catch-up-line` may wrap to two lines (clamped at two).
+**Style rules:** `.catch-up` loses its 3px inline-start stripe and its resting shadow for a 1px `--border-hair` border on every side and the `--surface-sunken` tint (a well casts no shadow). `.catch-up-line` wraps to at most two lines (`-webkit-line-clamp: 2`, `text-wrap: pretty`) instead of one cut line. Where the strip is under 32rem wide (a named `catch-up` container), the line takes its own row under the label, indented to the label's start, and Read/Hide keeps the end of the first row. `.catch-up-start` stands above the excerpts at their indent; its link is a 44px target (`--control-min-size`) at `--text-sm`, in the link colour.
 
 ### Task 10: records and evidence
 

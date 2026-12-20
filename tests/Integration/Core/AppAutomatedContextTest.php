@@ -189,7 +189,7 @@ final class AppAutomatedContextTest extends TestCase
             '/<a href="#p\d+">Anonymous<\/a>/',
             $page->body(),
         );
-        self::assertStringContainsString('1 reply — Anonymous', $page->body());
+        self::assertStringContainsString('1 new reply — Anonymous', $page->body());
         self::assertStringNotContainsString('@Anonymous', $page->body());
         self::assertStringNotContainsString('context-secret-identity', $page->body());
         self::assertStringNotContainsString('Context Secret Name', $page->body());

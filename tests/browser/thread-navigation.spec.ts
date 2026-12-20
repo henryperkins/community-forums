@@ -24,6 +24,9 @@ import { evidenceShots, setWysiwygComposer, signIn } from './thread-member-safet
  *        head and in place of the reply box. A member may react there but not
  *        edit or delete (owner decision 2, reactions only).
  *   U15  A new member's rank reads "Newcomer" (owner decision 7).
+ *   U16  Catch me up counts the replies it lists ("First 6 of 205 new
+ *        replies"), keeps its summary whole in two lines, and where the
+ *        first new reply is on another page starts with the way there.
  *
  * Every control is a plain link or form first, so the cases that do not test
  * a script run with JavaScript on and off, in both projects.
@@ -406,6 +409,56 @@ for (const javaScriptEnabled of [true, false]) {
       } else {
         await expect(post.locator(`#post-feedback-${target}[role="status"]`)).toHaveText('Reaction added.');
       }
+    });
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  const scripting = javaScriptEnabled ? 'on' : 'off';
+
+  test.describe(`U16 · Catch me up, with JavaScript ${scripting}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('counts what it lists and, away from the divider, starts with the way to the first new reply', async ({ page }, info) => {
+      await signInReader(page);
+      // Page 1 holds no unread reply, so the strip leads the stream.
+      await page.goto(fixture.long_topic);
+      await expect(page.locator('#first-unread')).toHaveCount(0);
+      const strip = page.locator('.catch-up');
+      await expect(strip).toHaveCount(1);
+      const line = strip.locator('.catch-up-line');
+      await expect(line).toHaveText(/^First 6 of 205 new replies — \S/);
+      // The whole summary, in two lines at most, and a full hairline border
+      // in place of the old gold stripe.
+      const fit = await line.evaluate((el) => ({
+        cut: el.scrollHeight > el.clientHeight + 1,
+        lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+      }));
+      expect(fit.cut, 'the summary is not cut').toBe(false);
+      expect(fit.lines).toBeLessThanOrEqual(2);
+      expect(await strip.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth];
+      })).toEqual(['1px', '1px', '1px', '1px']);
+      if (javaScriptEnabled) {
+        await shot(page, info, '18-catch-up-leading');
+      }
+
+      await strip.locator('summary').click();
+      const start = strip.getByRole('link', { name: 'Start at the first new reply' });
+      await expect(start).toBeVisible();
+      await expect(strip.locator('.catch-up-points li')).toHaveCount(6);
+      if (javaScriptEnabled) {
+        await shot(page, info, '19-catch-up-open');
+      }
+      await start.click();
+      await expect(page).toHaveURL(url => url.searchParams.get('page') === '12' && url.hash === `#p${fixture.first_unread_post}`);
+      await expect(page.locator(`#p${fixture.first_unread_post}`)).toBeInViewport();
+
+      // There the strip stands at the divider, where the link has no job.
+      const atDivider = page.locator('#first-unread + .catch-up');
+      await expect(atDivider).toHaveCount(1);
+      await expect(atDivider.locator('.catch-up-start')).toHaveCount(0);
     });
   });
 }

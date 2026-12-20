@@ -512,6 +512,93 @@ final class AppThreadNavigationTest extends TestCase
         $this->assertRedirect($saved, $topic['url'] . '#p' . $reply);
     }
 
+    public function test_catch_me_up_says_how_many_of_the_new_replies_it_shows(): void
+    {
+        $topic = $this->topicWithReplies(0);
+        $arwen = $this->makeUser(['display_name' => 'Arwen Scribe']);
+        $elrond = $this->makeUser(['display_name' => 'Elrond Host']);
+        $replies = [];
+        for ($i = 1; $i <= 8; $i++) {
+            $writer = $i % 2 === 1 ? $arwen : $elrond;
+            $replies[] = $this->posting()->reply($this->userEntity($writer), $topic['thread_id'], ['body' => 'Catch-up reply ' . $i . '.']);
+        }
+        $line = '//details[@data-catch-up]//span[@class="catch-up-line"]';
+
+        // Eight new replies, six listed: the count says so, and the names are
+        // the six it lists, not the latest.
+        $reader = $this->makeUser();
+        (new ThreadUserRepository($this->db))->markRead((int) $reader['id'], $topic['thread_id'], $topic['op']);
+        $this->actingAs($reader);
+        $dom = $this->dom($this->get($topic['url']));
+        self::assertSame('First 6 of 8 new replies — Arwen Scribe and Elrond Host', $this->text($dom, $line));
+        self::assertSame(6, $dom->query('//details[@data-catch-up]//ul[@class="catch-up-points"]/li')->length);
+        // At the divider the reader is already where the new replies start.
+        self::assertSame(1, $dom->query('//div[@id="first-unread"]/following-sibling::*[1][self::details[@data-catch-up]]')->length);
+        self::assertSame(0, $dom->query('//details[@data-catch-up]//*[@class="catch-up-start"]')->length);
+
+        // Three new replies, all listed: no "First".
+        $second = $this->makeUser();
+        (new ThreadUserRepository($this->db))->markRead((int) $second['id'], $topic['thread_id'], $replies[4]);
+        $this->actingAs($second);
+        self::assertSame('3 new replies — Elrond Host and Arwen Scribe', $this->text($this->dom($this->get($topic['url'])), $line));
+
+        // One new reply.
+        $third = $this->makeUser();
+        (new ThreadUserRepository($this->db))->markRead((int) $third['id'], $topic['thread_id'], $replies[6]);
+        $this->actingAs($third);
+        self::assertSame('1 new reply — Elrond Host', $this->text($this->dom($this->get($topic['url'])), $line));
+    }
+
+    public function test_catch_me_up_away_from_the_divider_starts_with_a_link_to_the_first_new_reply(): void
+    {
+        $topic = $this->topicWithReplies(45);
+        $reader = $this->makeUser();
+        // Read up to reply 25: reply 26, on page 2, is the first new one.
+        (new ThreadUserRepository($this->db))->markRead((int) $reader['id'], $topic['thread_id'], $topic['replies'][24]);
+        $this->actingAs($reader);
+
+        // Page 1 has no divider, so the strip leads the stream and its panel
+        // opens with the way to where the new replies start.
+        $first = $this->dom($this->get($topic['url'], ['page' => 1]));
+        self::assertSame(0, $first->query('//*[@id="first-unread"]')->length);
+        self::assertStringStartsWith('First 6 of 20 new replies — ', $this->text($first, '//details[@data-catch-up]//span[@class="catch-up-line"]'));
+        $start = '//details[@data-catch-up]/p[@class="catch-up-start"]/a';
+        self::assertSame('Start at the first new reply', $this->text($first, $start));
+        self::assertSame($topic['url'] . '?page=2#p' . $topic['replies'][25], $first->evaluate('string(' . $start . '/@href)'));
+        // It comes before the list of excerpts.
+        self::assertSame(1, $first->query('//details[@data-catch-up]/p[@class="catch-up-start"]/following-sibling::ul[@class="catch-up-points"]')->length);
+
+        // On page 2 the strip stands at the divider, with no such link.
+        $second = $this->dom($this->get($topic['url'], ['page' => 2]));
+        self::assertSame(1, $second->query('//div[@id="first-unread"]/following-sibling::*[1][self::details[@data-catch-up]]')->length);
+        self::assertSame(0, $second->query('//details[@data-catch-up]//*[@class="catch-up-start"]')->length);
+    }
+
+    public function test_catch_me_up_excerpts_read_as_plain_text_with_blocks_kept_apart(): void
+    {
+        $topic = $this->topicWithReplies(0);
+        $writer = $this->makeUser(['display_name' => 'Lindir Minstrel']);
+        $posting = $this->posting();
+        $codeReply = $posting->reply($this->userEntity($writer), $topic['thread_id'], ['body' => "Lead in:\n\n```\ncode line one\n```\nAfter the code."]);
+        $menuReply = $posting->reply($this->userEntity($writer), $topic['thread_id'], ['body' => 'Fish & chips <3 are "back" on the menu.']);
+        $longReply = $posting->reply($this->userEntity($writer), $topic['thread_id'], ['body' => str_repeat('A long reply that keeps going. ', 12)]);
+        $reader = $this->makeUser();
+        (new ThreadUserRepository($this->db))->markRead((int) $reader['id'], $topic['thread_id'], $topic['op']);
+        $this->actingAs($reader);
+
+        $dom = $this->dom($this->get($topic['url']));
+        $excerpt = static fn (int $postId): string => '//details[@data-catch-up]//li[a[@href="#p' . $postId . '"]]/span';
+        // A block that ends where another starts keeps a space between them.
+        self::assertSame('Lead in: code line one After the code.', $this->text($dom, $excerpt($codeReply)));
+        // Escaped once, on the page: the reader sees the characters they typed.
+        self::assertSame('Fish & chips <3 are "back" on the menu.', $this->text($dom, $excerpt($menuReply)));
+        // A long reply is cut, and the cut ends in one ellipsis character.
+        $long = $this->text($dom, $excerpt($longReply));
+        self::assertStringEndsWith('…', $long);
+        self::assertStringNotContainsString('...', $long);
+        self::assertLessThanOrEqual(180, mb_strlen($long));
+    }
+
     private function follow(Response $redirect): Response
     {
         $this->assertRedirect($redirect);
