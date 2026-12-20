@@ -110,6 +110,21 @@
 - With a mouse (`(min-width: 861px) and (hover: hover) and (pointer: fine)`) and scripting, the resting pill has a transparent border and background and no shadow, so ⋯ reads as a muted glyph; when the post is hovered or holds focus, or its menu or picker is open, `--border-soft`, `--surface-raised` and `--shadow-md` return with the other buttons. Touch and the pill without JavaScript keep their look.
 - Reaction chips (`.reaction`) rest on a `--border-strong` edge (4.76:1 on white; about 5.9:1 on the dark surface). `.reaction-on` keeps its tint and `--accent-2` border and adds `box-shadow: inset 0 0 0 1px var(--accent-2)`, a 2px edge that does not change the chip's size, and `font-weight: var(--weight-semibold)`. The theme's unlayered focus ring replaces box shadows, so `.reaction-on:focus-visible` in `theme.css` carries both (`0 0 0 2px var(--focus-contrast), inset 0 0 0 1px var(--accent-2)`). Forced colours already outline `[aria-pressed="true"]` 2px in Highlight, which a reacted chip is.
 
+### Task 4b: owner decision 3 — names in the phone menu (its own commit)
+
+**Files:** CSS; `thread-control-hierarchy.spec.ts`, `gate-a.spec.ts`, `mobile-controls.spec.ts`, `thread-mobile-recovery.spec.ts`.
+
+**Interfaces:** None new. The folded menu's React group shows each reaction's name under its mark (the audit's M4), as ADR 0050 already says a picker does; reaction chips under a post keep their phone look (mark and count, the name only in the button's text).
+
+- [ ] Playwright (mobile): every tile in the group shows its name inside the tile and inside the menu, each tile clears 44px both ways, and the three tiles of the first row share one top edge; at 320×667 and at 200% text the names still sit inside their tiles. Older specs that expect clipped names in the menu expect visible ones.
+- [ ] Implement, rebuild CSS, run both, commit.
+
+**Style rules (stated before editing; `application` layer, tokens only):**
+- `.post-menu-reactions` lays tiles out with `grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr))`: three to a row in the phone menu at default text, fewer as text grows (the track is in rem), never a sideways scroll. The gap stays `var(--space-1)`.
+- `.post-menu-reactions .reaction` is a tile: a column (`flex-direction: column`) centred on both axes, mark above name, `gap: 2px`, `padding: var(--space-1) 2px`, `min-height: var(--control-min-size)`, `border-radius: var(--radius-sm)`, centred text. The resting edge, the reacted tint, its 2px edge and semibold text come from `.reaction` and `.reaction-on` unchanged.
+- The tile's name is visible: the coarse-layout clipping rule names only `.reactions button.reaction > .reaction-name` (chips under a post). In a tile the name sets `line-height: 1.2`, `letter-spacing: 0`, and may break inside a long word (`overflow-wrap: break-word`, `hyphens: auto`) rather than leave its tile; its size stays the chip's `max(var(--text-floor), .85rem)`.
+- A custom reaction's compact mark keeps showing in a tile (the existing `.reaction-mark-compact` rule in the coarse block stays for both lists).
+
 ### Task 5: Owner-decision items (separate commits)
 
 **Files:** `src/Service/ReactionService.php` (labels), tests that name the three reactions; `templates/partials/post.php`, CSS for the reputation unit.

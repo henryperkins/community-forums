@@ -671,6 +671,60 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
     await expect(chip.locator('.reaction-n-val')).toHaveText('1');
   });
 
+  // Owner decision 3: the menu names each reaction, as ADR 0050 says a picker does.
+  for (const [label, size, root] of [
+    ['', { width: 390, height: 844 }, ''],
+    ['-320', { width: 320, height: 667 }, ''],
+    ['-large-text', { width: 390, height: 844 }, '32px'],
+  ] as const) {
+    test(`on touch each reaction in the menu shows its name under its mark${label ? ` (${label.slice(1)})` : ''}`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'mobile', 'the folded menu is the touch layout');
+      await page.setViewportSize(size);
+      await signIn(page);
+      await page.goto(topics.question);
+      await setRootSize(page, root);
+      const post = page.locator(`#p${topics.answers[1]}`);
+      const menu = post.locator('[data-post-menu]');
+      await menu.locator(':scope > summary').click();
+      await settle(page, true);
+      const group = menu.getByRole('group', { name: 'React' });
+      const tiles = group.getByRole('button');
+      await expect(tiles).toHaveCount(9);
+
+      const pop = (await menu.locator('.post-menu-pop').boundingBox())!;
+      const tops: number[] = [];
+      for (const tile of await tiles.all()) {
+        const name = tile.locator('.reaction-name');
+        await expect(name).toHaveText((await tile.getAttribute('data-label'))!);
+        await expect(name).toHaveCSS('clip-path', 'none');
+        const box = (await tile.boundingBox())!;
+        const words = (await name.boundingBox())!;
+        expect.soft(words.width, 'the name is shown').toBeGreaterThan(1);
+        expect.soft(words.x, 'the name starts inside its tile').toBeGreaterThanOrEqual(box.x - 0.5);
+        expect.soft(words.x + words.width, 'the name ends inside its tile').toBeLessThanOrEqual(box.x + box.width + 0.5);
+        expect.soft(words.y, 'the name sits under the mark').toBeGreaterThan(box.y);
+        expect.soft(words.y + words.height, 'the name ends inside its tile').toBeLessThanOrEqual(box.y + box.height + 0.5);
+        expect.soft(box.x, 'the tile starts inside the menu').toBeGreaterThanOrEqual(pop.x);
+        expect.soft(box.x + box.width, 'the tile ends inside the menu').toBeLessThanOrEqual(pop.x + pop.width);
+        expect.soft(box.width).toBeGreaterThanOrEqual(44);
+        expect.soft(box.height).toBeGreaterThanOrEqual(44);
+        tops.push(box.y);
+      }
+      // No name breaks inside a word, and the page never scrolls sideways.
+      expect(await brokenWords(group)).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      if (!root) {
+        // Three to a row: the menu stays three rows of reactions tall.
+        const rows = tops.filter((top, index) => index === 0 || Math.abs(top - tops[index - 1]) > 1).length;
+        expect(tops.slice(0, 3).every((top) => Math.abs(top - tops[0]) <= 1), `first row ${tops.slice(0, 3)}`).toBe(true);
+        expect(rows, `row tops ${tops}`).toBe(3);
+      }
+      // A pointer left over a tile would tint it like a hover.
+      await page.mouse.move(1, 1);
+      await shot(page, info, `u2-menu-names${label}`);
+    });
+  }
+
   test('with a mouse ⋯ rests as a muted glyph, and the pill comes back on hover and on focus', async ({ page }, info) => {
     test.skip(info.project.name === 'mobile', 'touch keeps its folded toolbar');
     await signIn(page);

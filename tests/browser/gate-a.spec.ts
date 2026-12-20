@@ -959,8 +959,11 @@ test('phase 4 custom emoji: admin catalogue, Markdown render, and reaction', asy
   }
   const choice = toolbar.getByRole('button', { name: reactionLabel, exact: true });
   if (compact) {
+    // The menu names a custom reaction under its image too (owner decision 3);
+    // the chip it adds keeps the compact look below.
     await expect(choice.locator(`img[src="${imagePath}"]`)).toBeVisible();
-    await expect(choice.locator('.reaction-name')).toHaveCSS('clip-path', 'inset(50%)');
+    await expect(choice.locator('.reaction-name')).toHaveCSS('clip-path', 'none');
+    await expect(choice.locator('.reaction-name')).toBeVisible();
   }
   await choice.click();
   const customReaction = emojiPost.locator(`.reactions form:has(input[name="emoji"][value="${token}"]) button.reaction-on`);

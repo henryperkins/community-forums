@@ -225,18 +225,20 @@ $settings->set('features', $features);`);
     for (const button of await buttons.all()) {
       const label = await button.getAttribute('data-label');
       await expect(button).toHaveAccessibleName(label!);
+      // Each choice shows its name under its mark (owner decision 3, ADR 0050).
       const name = button.locator('.reaction-name');
       await expect(name).toHaveText(label!);
-      await expect(name).toHaveCSS('clip-path', 'inset(50%)');
+      await expect(name).toHaveCSS('clip-path', 'none');
       const box = (await button.boundingBox())!;
       const nameBox = (await name.boundingBox())!;
-      expect.soft(box.width).toBeCloseTo(44);
+      expect.soft(box.width).toBeGreaterThanOrEqual(44);
       expect.soft(box.height).toBeGreaterThanOrEqual(44);
-      expect.soft(nameBox.width).toBeLessThanOrEqual(1);
+      expect.soft(nameBox.width).toBeGreaterThan(1);
+      expect.soft(nameBox.x + nameBox.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
       rows.add(Math.round(box.y));
       shapes.add(await button.locator('svg').innerHTML());
     }
-    expect.soft(rows.size).toBe(2);
+    expect.soft(rows.size).toBe(3);
     expect.soft(shapes.size).toBe(9);
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       await page.evaluate(() => document.documentElement.clientWidth),

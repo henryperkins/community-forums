@@ -12527,8 +12527,21 @@ body.thread-restructure-open { overflow: hidden; }
     font-weight: 600;
     line-height: 1.35;
 }
-.post-menu-reactions { display: grid; grid-template-columns: repeat(auto-fit, var(--control-min-size)); gap: var(--space-1); padding-block-end: var(--space-1); }
-.post-menu-reactions .reaction { justify-content: center; width: 100%; min-height: var(--control-min-size); padding: 0; border-radius: var(--radius-sm); }
+/* Each reaction is a tile with its name under its mark (owner decision 3, as
+   ADR 0050 says a picker shows names): three to a row in the phone menu at
+   default text, fewer as text grows, never a sideways scroll. */
+.post-menu-reactions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr)); gap: var(--space-1); padding-block-end: var(--space-1); }
+.post-menu-reactions .reaction {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: var(--control-min-size);
+    padding: var(--space-1) 2px;
+    border-radius: var(--radius-sm);
+    text-align: center;
+}
+.post-menu-reactions .reaction-name { line-height: 1.2; letter-spacing: 0; overflow-wrap: break-word; hyphens: auto; }
 /* Deleted stubs have no separate enhanced opener, so their native disclosure
    remains available in both scripting modes. */
 [data-thread-enhanced="1"] .post-native-disclosure:not(.post-deleted-disclosure) > summary { display: none; }
@@ -12751,8 +12764,10 @@ body.thread-restructure-open { overflow: hidden; }
     .post-toolbar > :not(.post-menu) { display: none; }
     .post-menu-touch { display: block; }
     .reactions button.reaction { justify-content: center; padding: 0 var(--space-1); }
-    /* Keep the names in the accessible button text, including chips cloned from the picker. */
-    :is(.post-menu-reactions, .reactions) button.reaction > .reaction-name {
+    /* A chip under a post shows its mark and count; its name stays in the
+       accessible button text, including chips cloned from the menu. The menu's
+       tiles show their names. */
+    .reactions button.reaction > .reaction-name {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
