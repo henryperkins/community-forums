@@ -89,7 +89,7 @@ async function openSettingsSections(page: Page): Promise<void> {
   }
 }
 
-async function openTopicTools(page: Page, section: 'watch' | 'standing' | 'tags' | 'memory' | 'management') {
+async function openTopicTools(page: Page, section: 'standing' | 'tags' | 'memory' | 'management') {
   const trigger = page.getByRole('button', { name: /^Topic tools/ });
   const tools = page.locator('[data-topic-tools]');
   await expect(page.locator('[data-thread-study]')).toHaveAttribute('data-thread-enhanced', '1');
@@ -99,6 +99,23 @@ async function openTopicTools(page: Page, section: 'watch' | 'standing' | 'tags'
   const details = tools.locator(`[data-topic-tools-section="${section}"]`);
   if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) await details.locator(':scope > summary').click();
   return { tools, details };
+}
+
+/**
+ * The topic head's Watch panel, which holds the reader's watch and whether the
+ * topic shows in their Inbox. Topic tools is closed first: a form posted from
+ * the drawer comes back with the drawer open over the head.
+ */
+async function openThreadWatch(page: Page) {
+  const tools = page.locator('[data-topic-tools]');
+  await expect(page.locator('[data-thread-study]')).toHaveAttribute('data-thread-enhanced', '1');
+  if (await tools.isVisible()) await page.getByRole('button', { name: 'Close Topic tools' }).click();
+  await expect(tools).toBeHidden();
+  const watch = page.locator('.thread-facts-actions [data-thread-watch]');
+  if (!(await watch.evaluate((element) => (element as HTMLDetailsElement).open))) await watch.locator(':scope > summary').click();
+  const panel = watch.locator('.thread-watch-panel');
+  await expect(panel).toBeVisible();
+  return panel;
 }
 
 function lifecyclePackageUid(info: TestInfo): string {
@@ -411,18 +428,19 @@ test('phase 4 topic workflow: status, snooze, and assignment via the server-rend
 
   // Inbox visibility is personal. The same switch restores both tomorrow's
   // timed hide and a persistent manual hide, without affecting another member.
-  let watch = await openTopicTools(page, 'watch');
+  // It lives in the topic head's Watch panel, and reports beside the head.
+  let watch = await openThreadWatch(page);
   // The desktop and mobile projects intentionally share one prepared database.
   // Normalize through the native visibility control if an earlier project left
   // the topic hidden, so this journey does not depend on project order.
-  const visibility = watch.details.getByRole('switch', { name: 'Show in Inbox', exact: true });
+  const visibility = watch.getByRole('switch', { name: 'Show in Inbox', exact: true });
   if (await visibility.getAttribute('aria-checked') === 'false') {
     await visibility.click();
-    watch = await openTopicTools(page, 'watch');
+    watch = await openThreadWatch(page);
   }
-  await expect(watch.details.getByRole('switch', { name: 'Show in Inbox', exact: true })).toHaveAttribute('aria-checked', 'true');
-  await watch.details.getByRole('button', { name: 'Snooze until tomorrow', exact: true }).click();
-  await expect(watch.tools.getByText('Topic snoozed til tomorrow.', { exact: true })).toBeFocused();
+  await expect(watch.getByRole('switch', { name: 'Show in Inbox', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await watch.getByRole('button', { name: 'Snooze until tomorrow', exact: true }).click();
+  await expect(page.locator('.thread-head').getByText('Topic snoozed until tomorrow.', { exact: true })).toBeFocused();
   const untilDate = /Until [A-Za-z]+ \d{1,2}, \d{4}/;
   const byline = page.locator('.thread-byline');
   await expect(byline).toContainText(untilDate);
@@ -431,10 +449,11 @@ test('phase 4 topic workflow: status, snooze, and assignment via the server-rend
   const snoozedTopic = snoozedInbox.locator('.thread-row').filter({ hasText: 'Share your favourite keyboard shortcuts' });
   await expect(snoozedTopic).toContainText((await byline.innerText()).match(untilDate)![0]);
   await snoozedInbox.close();
-  const watchAgain = await openTopicTools(page, 'watch');
-  await expect(watchAgain.details.getByRole('switch', { name: 'Show in Inbox', exact: true }))
+  const watchAgain = await openThreadWatch(page);
+  await expect(watchAgain.getByRole('switch', { name: 'Show in Inbox', exact: true }))
     .toHaveAttribute('aria-checked', 'false');
-  await page.getByRole('button', { name: 'Close Topic tools' }).click();
+  await page.keyboard.press('Escape');
+  await expect(watchAgain).toBeHidden();
 
   // Assignment: staff assigns the topic to @bob (board is opted into assignment).
   let management = await openTopicTools(page, 'management');

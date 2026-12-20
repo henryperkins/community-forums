@@ -81,7 +81,7 @@ function shot(name: string) {
   return path.join(OUT, name);
 }
 
-test('the watch choices keep their keyboard outline inside the visible drawer', async ({ page }, info) => {
+test('opening Topic tools leaves the page body as it was', async ({ page }) => {
   await signIn(page, 'elladan@retro.test');
   await page.goto(topicPath);
   const opener = page.locator('[data-topic-tools-open]');
@@ -95,12 +95,22 @@ test('the watch choices keep their keyboard outline inside the visible drawer', 
     await Promise.all(drawer.getAnimations().map(animation => animation.finished));
   });
   expect(await bodyStyle()).toEqual(initial);
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
+/** Watch is the reader's own control in the topic head (thread-view audit U1). */
+test('the watch choices keep their keyboard outline inside the Watch panel', async ({ page }, info) => {
+  await signIn(page, 'elladan@retro.test');
+  await page.goto(topicPath);
+  const opener = page.locator('.thread-facts-actions [data-thread-watch] > summary');
+  await opener.click();
   const watch = page.getByRole('group', { name: 'Watch this topic' });
   const choices = watch.getByRole('button');
   await expect(choices).toHaveCount(3);
   for (const forcedColors of ['none', 'active'] as const) {
     await page.emulateMedia({ forcedColors });
-    await page.locator('[data-topic-tools-section="watch"] > summary').focus();
+    await opener.focus();
     for (const button of await choices.all()) {
       await page.keyboard.press('Tab');
       await expect(button).toBeFocused();
@@ -124,9 +134,10 @@ test('the watch choices keep their keyboard outline inside the visible drawer', 
       expect(size!.height).toBeGreaterThanOrEqual(44);
       await expect(button).toHaveCSS('outline-offset', '3px');
     }
-    await page.locator('.topic-tools').screenshot({ path: info.outputPath('watch-focus-' + forcedColors + '.png') });
+    await page.locator('.thread-watch-panel').screenshot({ path: info.outputPath('watch-focus-' + forcedColors + '.png') });
   }
   await page.keyboard.press('Escape');
+  await expect(page.locator('[data-thread-watch]')).not.toHaveAttribute('open', '');
   await expect(opener).toBeFocused();
 });
 
@@ -598,7 +609,7 @@ test.describe('desktop', () => {
    * A select plus a Save charged two interactions and a page load for the one
    * setting whose value is that it is quick to change.
    */
-  test('the drawer commits a watch in one press, and states pin and lock as states', async ({ page }) => {
+  test('Watch commits a choice in one press, and the drawer states pin and lock as states', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1200 });
     await signIn(page, 'elrond@retro.test');
     await page.goto('/settings/notifications');
@@ -607,18 +618,26 @@ test.describe('desktop', () => {
     await subscription.getByRole('button', { name: /^Save subscription for / }).click();
     await expect(subscription.getByRole('switch', { name: 'Email notifications' })).not.toBeChecked();
     await page.goto(topicPath);
-    await page.click('[data-topic-tools-open]');
+    // The watch is set from the topic head (thread-view audit U1), and its
+    // confirmation lands beside the control.
+    const watchOpen = page.locator('.thread-facts-actions [data-thread-watch] > summary');
+    await watchOpen.click();
 
     const watch = page.locator('.watch-segmented');
     await expect(watch).toBeVisible();
-    await expect(watch.getByRole('button', { name: 'Instant' })).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('.topic-tools').screenshot({ path: shot('08-topic-tools-watch.png') });
+    await expect(watch.getByRole('button', { name: 'Every reply' })).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.thread-head').screenshot({ path: shot('08-topic-watch.png') });
 
-    await watch.getByRole('button', { name: 'Daily' }).click();
-    await expect(page.getByRole('dialog', { name: 'Topic tools' })).toBeVisible();
-    await expect(watch.getByRole('button', { name: 'Daily' })).toHaveAttribute('aria-pressed', 'true');
+    await watch.getByRole('button', { name: 'Daily digest' }).click();
+    const said = page.locator('.thread-head > [data-thread-feedback]');
+    await expect(said).toHaveText('Watching this topic: daily digest.');
+    await expect(said).toBeFocused();
+    await expect(watchOpen).toHaveAccessibleName('Watching daily digest');
+    await watchOpen.click();
+    await expect(watch.getByRole('button', { name: 'Daily digest' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('In-app on · Email off', { exact: true })).toBeVisible();
-    await expect(page.locator('[data-topic-tools] [data-thread-feedback]')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.click('[data-topic-tools-open]');
 
     await page.locator('[data-topic-tools-section="management"] > summary').click();
     const pin = page.getByRole('switch', { name: 'Pinned above the board' });

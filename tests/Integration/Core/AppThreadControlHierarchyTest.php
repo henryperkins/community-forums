@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Core;
 
+use App\Repository\SubscriptionRepository;
+use DOMDocument;
+use DOMElement;
+use DOMNode;
+use DOMXPath;
 use Tests\Support\TestCase;
 
 /**
@@ -390,5 +395,296 @@ final class AppThreadControlHierarchyTest extends TestCase
 
         self::assertStringNotContainsString('post-menu-reported', $html);
         self::assertStringContainsString('>Report Glorfindel’s reply</strong>', $this->reportForm($html, $this->answerA));
+    }
+
+    // ---- U1: Star and Watch in the topic head --------------------------------
+
+    private function dom(string $html): DOMXPath
+    {
+        $document = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="UTF-8">' . $html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        return new DOMXPath($document);
+    }
+
+    private static function text(?DOMNode $node): string
+    {
+        return $node === null ? '' : trim(preg_replace('/\s+/u', ' ', $node->textContent) ?? '');
+    }
+
+    private function one(DOMXPath $dom, string $query, ?DOMNode $context = null): DOMElement
+    {
+        $nodes = $dom->query($query, $context);
+        self::assertNotFalse($nodes, $query);
+        self::assertSame(1, $nodes->length, $query);
+        $node = $nodes->item(0);
+        self::assertInstanceOf(DOMElement::class, $node);
+
+        return $node;
+    }
+
+    private function subscriptions(): SubscriptionRepository
+    {
+        return new SubscriptionRepository($this->db);
+    }
+
+    private function headReturn(): string
+    {
+        return $this->topic . '?page=1#topic-head-feedback-' . $this->threadId;
+    }
+
+    /** The message in the topic head's feedback slot, or '' when the slot is empty. */
+    private function headFeedback(string $html): string
+    {
+        $slot = $this->dom($html)->query('//header[contains(@class, "thread-study-head")]/div[@id="topic-head-feedback-' . $this->threadId . '"]');
+
+        return $slot !== false && $slot->length === 1 ? self::text($slot->item(0)) : '';
+    }
+
+    private function watchSummary(string $html): DOMElement
+    {
+        $dom = $this->dom($html);
+
+        return $this->one($dom, '//details[@data-thread-watch]/summary');
+    }
+
+    public function test_the_topic_head_holds_star_watch_and_topic_tools_in_that_order(): void
+    {
+        $this->actingAs($this->second);
+
+        $dom = $this->dom($this->get($this->topic)->body());
+
+        $order = [];
+        foreach ($dom->query('//div[contains(@class, "thread-facts-actions")]/*') ?: [] as $control) {
+            self::assertInstanceOf(DOMElement::class, $control);
+            $order[] = match (true) {
+                str_contains($control->getAttribute('class'), 'star-form') => 'star',
+                $control->hasAttribute('data-thread-watch') => 'watch',
+                $control->hasAttribute('data-topic-tools-fallback') => 'tools link',
+                $control->hasAttribute('data-topic-tools-open') => 'tools button',
+                default => $control->nodeName,
+            };
+        }
+        self::assertSame(['star', 'watch', 'tools link', 'tools button'], $order);
+        foreach ($dom->query('//*[contains(@class, "topic-tools-open")]') ?: [] as $tools) {
+            self::assertSame('Topic tools', self::text($this->one($dom, './span[@class="topic-tools-label"]', $tools)));
+            self::assertSame('Tools', self::text($this->one($dom, './span[@class="topic-tools-label-short"][@aria-hidden="true"]', $tools)));
+            self::assertSame(0, $dom->query('.//*[contains(@class, "topic-tools-watch")]', $tools)->length, 'the watch has its own control');
+        }
+    }
+
+    public function test_watch_states_the_readers_setting_in_words_with_its_bell(): void
+    {
+        $this->actingAs($this->second);
+        $cases = [
+            'off' => ['icon-bell-off', 'Not watching', ''],
+            'instant' => ['icon-bell', 'Watching', 'every reply'],
+            'daily' => ['icon-bell', 'Watching', 'daily digest'],
+        ];
+        foreach ($cases as $frequency => [$icon, $state, $detail]) {
+            $this->subscriptions()->set((int) $this->second['id'], 'thread', $this->threadId, true, false, $frequency);
+
+            $html = $this->get($this->topic)->body();
+            $dom = $this->dom($html);
+            $summary = $this->one($dom, '//details[@data-thread-watch]/summary');
+
+            self::assertStringContainsString($icon, $this->one($dom, './*[local-name()="svg"][1]', $summary)->getAttribute('class'), $frequency);
+            self::assertSame($state, self::text($this->one($dom, './span[@class="thread-watch-state"]', $summary)), $frequency);
+            $details = $dom->query('./span[@class="thread-watch-detail"]', $summary);
+            self::assertSame($detail, $details->length === 1 ? self::text($details->item(0)) : '', $frequency);
+            $pressed = $dom->query('//details[@data-thread-watch]//button[contains(@class, "watch-choice")][@aria-pressed="true"]');
+            self::assertSame(1, $pressed->length, $frequency);
+            self::assertSame(['off' => 'Off', 'instant' => 'Every reply', 'daily' => 'Daily digest'][$frequency], self::text($pressed->item(0)));
+        }
+    }
+
+    public function test_the_drawer_no_longer_holds_star_or_watch(): void
+    {
+        $this->actingAs($this->second);
+
+        $html = $this->get($this->topic)->body();
+        $dom = $this->dom($html);
+
+        self::assertSame(0, $dom->query('//*[contains(@class, "topic-tools-star")]')->length);
+        self::assertSame(0, $dom->query('//aside[@data-topic-tools]//*[@data-topic-tools-section="watch"]')->length);
+        self::assertSame(0, $dom->query('//aside[@data-topic-tools]//form[contains(@action, "/subscribe") or contains(@action, "/snooze") or contains(@action, "/star")]')->length);
+        self::assertSame(3, $dom->query('//details[@data-thread-watch]//form[input[@name="intent"][@value="frequency"]]')->length);
+        self::assertSame(0, $dom->query('//select[@name="frequency"]')->length, 'the frequency is chosen in one place');
+        self::assertSame(1, $dom->query('//form[@id="topic-star-' . $this->threadId . '"]')->length);
+    }
+
+    public function test_each_frequency_choice_lands_beside_the_head_and_says_what_was_set(): void
+    {
+        $this->actingAs($this->second);
+        $messages = [
+            'instant' => 'Watching this topic: every reply.',
+            'daily' => 'Watching this topic: daily digest.',
+            'off' => 'Not watching this topic.',
+        ];
+        foreach ($messages as $frequency => $message) {
+            $page = $this->get($this->topic)->body();
+            self::assertSame(
+                $this->headReturn(),
+                $this->one($this->dom($page), '//details[@data-thread-watch]//form[input[@name="frequency"][@value="' . $frequency . '"]][input[@name="intent"]]/input[@name="return"]')->getAttribute('value'),
+            );
+
+            $response = $this->post('/t/' . $this->threadId . '/subscribe', [
+                'intent' => 'frequency', 'frequency' => $frequency, 'return' => $this->headReturn(), 'page' => '1',
+            ]);
+
+            $this->assertRedirect($response, $this->headReturn());
+            self::assertSame($message, $this->headFeedback($this->get($this->topic)->body()), $frequency);
+        }
+    }
+
+    public function test_a_return_to_the_drawer_from_a_page_loaded_earlier_still_lands_on_the_head(): void
+    {
+        $this->actingAs($this->second);
+        $this->get($this->topic);
+        $legacy = $this->topic . '?page=1#topic-tools-' . $this->threadId;
+
+        $watch = $this->post('/t/' . $this->threadId . '/subscribe', ['intent' => 'frequency', 'frequency' => 'instant', 'return' => $legacy]);
+        $this->assertRedirect($watch, $this->headReturn());
+        self::assertSame('Watching this topic: every reply.', $this->headFeedback($this->get($this->topic)->body()));
+
+        $snooze = $this->post('/t/' . $this->threadId . '/snooze', ['until' => 'tomorrow', 'return' => $legacy]);
+        $this->assertRedirect($snooze, $this->headReturn());
+        self::assertSame('Topic snoozed until tomorrow.', $this->headFeedback($this->get($this->topic)->body()));
+    }
+
+    public function test_a_rejected_watch_reopens_the_panel_with_the_channel_editor_and_the_attempted_choice(): void
+    {
+        $this->subscriptions()->set((int) $this->second['id'], 'thread', $this->threadId, false, false, 'off');
+        $this->actingAs($this->second);
+        $this->get($this->topic);
+
+        $rejected = $this->post('/t/' . $this->threadId . '/subscribe', [
+            'intent' => 'frequency', 'frequency' => 'daily', 'return' => $this->headReturn(), 'page' => '1',
+        ]);
+
+        $this->assertStatus(422, $rejected);
+        $dom = $this->dom($rejected->body());
+        $watch = $this->one($dom, '//details[@data-thread-watch][@open]');
+        $error = $this->one($dom, './/p[@id="watch-error-channels"][@role="alert"][@data-thread-feedback][@autofocus]', $watch);
+        self::assertSame('Choose at least one delivery channel to turn on this watch.', self::text($error));
+        $editor = $this->one($dom, './/details[contains(@class, "thread-watch-channels")][@open]', $watch);
+        self::assertSame('daily', $this->one($dom, './/input[@type="hidden"][@name="frequency"]', $editor)->getAttribute('value'), 'the editor carries the choice that was refused');
+        self::assertSame(0, $dom->query('.//input[@type="checkbox"][@checked]', $editor)->length);
+        self::assertSame('watch-error-channels', $this->one($dom, './/input[@name="in_app"]', $editor)->getAttribute('aria-describedby'));
+        self::assertSame(0, $dom->query('//aside[@data-topic-tools][@data-topic-tools-error]')->length, 'the drawer is not the place the error lives');
+        self::assertSame('off', $this->subscriptions()->get((int) $this->second['id'], 'thread', $this->threadId)['frequency']);
+
+        $saved = $this->post('/t/' . $this->threadId . '/subscribe', [
+            'frequency' => 'daily', 'in_app' => '1', 'return' => $this->headReturn(), 'page' => '1',
+        ]);
+
+        $this->assertRedirect($saved, $this->headReturn());
+        self::assertSame('Watching this topic: daily digest.', $this->headFeedback($this->get($this->topic)->body()));
+        self::assertSame('daily', $this->subscriptions()->get((int) $this->second['id'], 'thread', $this->threadId)['frequency']);
+    }
+
+    public function test_saving_channels_says_what_the_watch_now_is(): void
+    {
+        $memberId = (int) $this->second['id'];
+        $this->subscriptions()->set($memberId, 'thread', $this->threadId, true, false, 'instant');
+        $this->actingAs($this->second);
+        $this->get($this->topic);
+        $path = '/t/' . $this->threadId . '/subscribe';
+
+        $this->assertRedirect($this->post($path, ['frequency' => 'instant', 'in_app' => '1', 'email' => '1', 'return' => $this->headReturn()]), $this->headReturn());
+        self::assertSame('Delivery channels saved.', $this->headFeedback($this->get($this->topic)->body()));
+        self::assertSame(1, (int) $this->subscriptions()->get($memberId, 'thread', $this->threadId)['email_enabled']);
+
+        $this->assertRedirect($this->post($path, ['frequency' => 'instant', 'return' => $this->headReturn()]), $this->headReturn());
+        self::assertSame('Both channels are off, so you’re not watching this topic.', $this->headFeedback($this->get($this->topic)->body()));
+        self::assertSame('off', $this->subscriptions()->get($memberId, 'thread', $this->threadId)['frequency']);
+
+        $this->assertRedirect($this->post($path, ['frequency' => 'off', 'in_app' => '1', 'return' => $this->headReturn()]), $this->headReturn());
+        self::assertSame('Delivery channels saved.', $this->headFeedback($this->get($this->topic)->body()), 'channels can be set without turning the watch on');
+        self::assertSame('off', $this->subscriptions()->get($memberId, 'thread', $this->threadId)['frequency']);
+    }
+
+    public function test_daily_digest_without_email_says_the_digest_is_sent_by_email(): void
+    {
+        $memberId = (int) $this->second['id'];
+        $this->actingAs($this->second);
+        $caveat = 'The daily digest is sent by email, and Email is off for this topic.';
+
+        $this->subscriptions()->set($memberId, 'thread', $this->threadId, true, false, 'daily');
+        $notes = self::text($this->one($this->dom($this->get($this->topic)->body()), '//details[@data-thread-watch]//p[contains(@class, "thread-watch-note")]'));
+        self::assertStringContainsString('In-app on · Email off', $notes);
+        self::assertStringContainsString($caveat, $notes);
+
+        foreach ([['daily', true], ['instant', false]] as [$frequency, $email]) {
+            $this->subscriptions()->set($memberId, 'thread', $this->threadId, true, $email, $frequency);
+            self::assertStringNotContainsString('The daily digest is sent by email', $this->get($this->topic)->body(), $frequency);
+        }
+    }
+
+    public function test_a_read_only_account_sees_its_watch_and_can_only_turn_a_topic_watch_off(): void
+    {
+        $member = $this->makeUser(['username' => 'hierarchy_readonly', 'status' => 'suspended', 'suspended_until' => '2099-01-01 00:00:00']);
+        $memberId = (int) $member['id'];
+        $this->subscriptions()->set($memberId, 'thread', $this->threadId, true, false, 'daily');
+        $this->actingAs($member);
+
+        $dom = $this->dom($this->get($this->topic)->body());
+
+        $summary = $this->one($dom, '//details[@data-thread-watch]/summary');
+        self::assertSame('Watching', self::text($this->one($dom, './span[@class="thread-watch-state"]', $summary)));
+        $enabled = [];
+        foreach ($dom->query('//details[@data-thread-watch]//button[contains(@class, "watch-choice")]') ?: [] as $choice) {
+            self::assertInstanceOf(DOMElement::class, $choice);
+            $enabled[self::text($choice)] = !$choice->hasAttribute('disabled');
+        }
+        self::assertSame(['Every reply' => false, 'Daily digest' => false, 'Off' => true], $enabled);
+        self::assertSame(0, $dom->query('//div[contains(@class, "thread-facts-actions")]//form[contains(@class, "star-form")]')->length, 'starring is a write');
+        self::assertSame(0, $dom->query('//details[@data-thread-watch]//form[contains(@action, "/snooze")]')->length);
+        self::assertSame(0, $dom->query('//details[@data-thread-watch]//details[contains(@class, "thread-watch-channels")]')->length);
+
+        // A watch inherited from the board is not this topic's to turn off.
+        $this->db->run("DELETE FROM subscriptions WHERE user_id = ? AND target_type = 'thread'", [$memberId]);
+        $this->subscriptions()->set($memberId, 'board', (int) $this->board['id'], true, false, 'instant');
+        $inherited = $this->dom($this->get($this->topic)->body());
+        self::assertSame(3, $inherited->query('//details[@data-thread-watch]//button[contains(@class, "watch-choice")][@disabled]')->length);
+    }
+
+    public function test_star_and_snooze_from_the_head_report_beside_it(): void
+    {
+        $this->actingAs($this->second);
+        $page = $this->dom($this->get($this->topic)->body());
+        $star = $this->one($page, '//form[@id="topic-star-' . $this->threadId . '"][@data-star-in-place]');
+        self::assertSame($this->headReturn(), $this->one($page, './input[@name="return"]', $star)->getAttribute('value'));
+        self::assertSame(1, $page->query('//header[contains(@class, "thread-study-head")]//*[@data-thread-head-status][@role="status"]')->length);
+        // The other state's artwork rides along, so the control can flip where it stands.
+        self::assertStringContainsString('is-outline', $this->one($page, './button/*[local-name()="svg"]', $star)->getAttribute('class'));
+        self::assertSame('icon icon-commend-star', $this->one($page, './template[@data-star-alt]/*[local-name()="svg"]', $star)->getAttribute('class'));
+
+        $this->assertRedirect($this->post('/t/' . $this->threadId . '/star', ['starred' => '1', 'return' => $this->headReturn()]), $this->headReturn());
+        $starred = $this->get($this->topic)->body();
+        self::assertSame('Topic starred.', $this->headFeedback($starred));
+        self::assertSame('Starred', self::text($this->one($this->dom($starred), '//form[@id="topic-star-' . $this->threadId . '"]/button[@aria-pressed="true"]')));
+
+        $this->assertRedirect($this->post('/t/' . $this->threadId . '/star', ['starred' => '0', 'return' => $this->headReturn()]), $this->headReturn());
+        self::assertSame('Star removed.', $this->headFeedback($this->get($this->topic)->body()));
+
+        $snooze = $this->one($page, '//details[@data-thread-watch]//form[@action="/t/' . $this->threadId . '/snooze"][input[@name="until"][@value="tomorrow"]]');
+        self::assertSame($this->headReturn(), $this->one($page, './input[@name="return"]', $snooze)->getAttribute('value'));
+        $this->assertRedirect($this->post('/t/' . $this->threadId . '/snooze', ['until' => 'tomorrow', 'return' => $this->headReturn()]), $this->headReturn());
+        self::assertSame('Topic snoozed until tomorrow.', $this->headFeedback($this->get($this->topic)->body()));
+    }
+
+    public function test_a_star_from_a_list_still_returns_to_the_list(): void
+    {
+        $this->actingAs($this->second);
+        $this->get($this->topic);
+
+        $response = $this->post('/t/' . $this->threadId . '/star', ['starred' => '1', 'return' => '/c/hierarchy']);
+
+        $this->assertRedirect($response, '/c/hierarchy');
+        self::assertStringContainsString('Topic starred.', $this->get('/c/hierarchy')->body());
     }
 }

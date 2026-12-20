@@ -104,8 +104,15 @@ final class EngagementController extends Controller
             return Response::json(['ok' => true, 'starred' => $starred]);
         }
 
-        $return = $this->localReturn($request, '/t/' . $threadId . '-' . $thread['slug']);
-        return $this->redirectWithFlash($return, $starred ? 'Thread starred.' : 'Star removed.');
+        $topicUrl = '/t/' . $threadId . '-' . $thread['slug'];
+        $return = $this->localReturn($request, $topicUrl);
+        // The topic head's star reports beside itself; a row's star returns to
+        // its list with the page's own message.
+        $target = $this->topicHeadFeedback($request, $threadId);
+        if ($target !== null) {
+            $return = $this->threadActionReturn($request, $topicUrl, $target);
+        }
+        return $this->redirectWithFlash($return, $starred ? 'Topic starred.' : 'Star removed.', $target);
     }
 
     /**

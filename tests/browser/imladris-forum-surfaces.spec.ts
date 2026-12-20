@@ -649,9 +649,13 @@ test('no-JavaScript board composer and canonical thread remain usable', async ({
     expect(geometry.toolsBeforeStream, why).toBe(true);
     expect(geometry.toolsRendered, why).toBe(true);
 
-    // Native disclosures still operate the tools without script.
-    const watch = page.locator('[data-topic-tools-section="watch"]');
+    // The reader's watch is the head's native disclosure, and operates without script.
+    const watch = page.locator('.thread-facts-actions [data-thread-watch]');
     await expect(watch).toHaveCount(1);
+    await watch.locator(':scope > summary').click();
+    await expect(watch.getByRole('group', { name: 'Watch this topic' })).toBeVisible();
+    await watch.locator(':scope > summary').click();
+    await expect(watch.locator('.thread-watch-panel')).toBeHidden();
 
     // And a real reply still posts through the server-rendered form.
     const replyForm = page.locator('form[action$="/reply"]').first();

@@ -265,7 +265,7 @@ test('desktop Topic tools accords, traps focus, and restores each opener', async
 
   await tools.locator('[data-topic-tools-section="standing"] > summary').click();
   await expect(tools.locator('[data-topic-tools-section="standing"]')).toHaveAttribute('open', '');
-  await expect(tools.locator('[data-topic-tools-section="watch"]')).not.toHaveAttribute('open', '');
+  await expect(management).not.toHaveAttribute('open', '');
   await closeTools.click();
   await expect(tools).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -273,7 +273,7 @@ test('desktop Topic tools accords, traps focus, and restores each opener', async
   await trigger.evaluate((element) => element.setAttribute('data-topic-tools-open', 'standing'));
   await trigger.click();
   await expect(tools.locator('[data-topic-tools-section="standing"]')).toHaveAttribute('open', '');
-  await expect(tools.locator('[data-topic-tools-section="watch"]')).not.toHaveAttribute('open', '');
+  await expect(management).not.toHaveAttribute('open', '');
   await page.locator('[data-topic-tools-scrim]').click({ position: { x: 5, y: 5 } });
   await expect(tools).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -504,31 +504,41 @@ test('activating a watch with both channels off opens the channel editor', async
   test.skip(info.project.name !== 'mobile', 'the channel recovery flow is exercised on the phone viewport');
   await login(page);
   await openLongFeedbackTopic(page, 'watch channels');
-  await page.locator('[data-topic-tools-open]').click();
-  const watch = page.locator('[data-topic-tools-section="watch"]');
+  // Watch is the reader's own control in the topic head (thread-view audit U1).
+  // A saved choice returns with its panel closed; a refused one comes back open.
+  const watch = page.locator('.thread-facts-actions [data-thread-watch]');
+  const openWatch = async (): Promise<void> => {
+    if (!(await watch.evaluate((element) => (element as HTMLDetailsElement).open))) await watch.locator(':scope > summary').click();
+    await expect(watch).toHaveAttribute('open', '');
+  };
   const inApp = watch.getByRole('switch', { name: 'In-app notifications' });
   const email = watch.getByRole('switch', { name: 'Email notifications' });
-  const save = watch.getByRole('button', { name: 'Save subscription' });
+  const save = watch.getByRole('button', { name: 'Save channels' });
 
+  await openWatch();
   await watch.getByText('Edit delivery channels', { exact: true }).click();
   await inApp.uncheck();
   await email.uncheck();
   await save.click();
+  await openWatch();
   await expect(watch.getByText('In-app off · Email off')).toBeVisible();
 
-  await watch.getByRole('button', { name: 'Instant', exact: true }).click();
+  await watch.getByRole('button', { name: 'Every reply', exact: true }).click();
   const error = watch.getByRole('alert');
   await expect(error).toHaveText('Choose at least one delivery channel to turn on this watch.');
   await expect(error).toBeFocused();
+  await expect(watch).toHaveAttribute('open', '');
   await expect(watch.getByRole('button', { name: 'Off', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(watch.getByRole('combobox', { name: 'Frequency' })).toHaveValue('instant');
+  // The refused choice travels with the channel form, so turning a channel on finishes it.
+  await expect(watch.locator('.thread-watch-channel-form input[name="frequency"]')).toHaveValue('instant');
   await expect(inApp).not.toBeChecked();
   await expect(email).not.toBeChecked();
   await page.screenshot({ path: path.join(EVIDENCE_DIR, info.project.name, 'watch-choose-delivery-channel.jpg') });
 
   await inApp.check();
   await save.click();
-  await expect(watch.getByRole('button', { name: 'Instant', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await openWatch();
+  await expect(watch.getByRole('button', { name: 'Every reply', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(watch.getByText('In-app on · Email off')).toBeVisible();
 });
 
@@ -1125,7 +1135,11 @@ test('the star pill draws the outline star until starred and keeps the facts row
     await shot(page, info, '90-thread-star-pill');
   } finally {
     const current = await page.locator('.star-btn').getAttribute('aria-pressed') === 'true';
-    if (current !== initiallyStarred) await page.locator('.star-btn').click();
+    if (current !== initiallyStarred) {
+      // The star flips in place: wait for the answer, or the test ends with the request still out.
+      await page.locator('.star-btn').click();
+      await expect(page.locator('.star-btn')).toHaveAttribute('aria-pressed', String(initiallyStarred));
+    }
   }
 });
 

@@ -215,10 +215,12 @@ final class AppThreadUxAuditTest extends TestCase
         $afterReport = $this->get($threadUrl, ['page' => '2'])->body();
         self::assertMatchesRegularExpression('~id="p' . $lastReply . '".+id="post-report-feedback-' . $lastReply . '"[^>]*data-thread-feedback[^>]*>Thanks — our moderators will review this\.</div>\s+<div class="post-body~s', $afterReport);
 
-        $return = $threadUrl . '?page=2#topic-tools-' . $thread['thread_id'];
+        // Snooze lives in the head's Watch panel (thread-view audit U1) and
+        // reports beside the head's controls, on the page it was pressed on.
+        $return = $threadUrl . '?page=2#topic-head-feedback-' . $thread['thread_id'];
         $this->assertRedirect($this->post('/t/' . $thread['thread_id'] . '/snooze', ['until' => 'tomorrow', 'return' => $return]), $return);
         $afterSnooze = $this->get($threadUrl, ['page' => '2'])->body();
-        self::assertMatchesRegularExpression('~<aside[^>]+data-topic-tools.+data-thread-feedback[^>]*>Topic snoozed til tomorrow\.</div>.+</aside>~s', $afterSnooze);
+        self::assertMatchesRegularExpression('~<header class="thread-head[^"]*">.+id="topic-head-feedback-' . $thread['thread_id'] . '"[^>]*data-thread-feedback[^>]*>Topic snoozed until tomorrow\.</div>.+</header>~s', $afterSnooze);
 
         // Reacting to the opening post stays on the canonical page-1 URL (no ?page).
         $reactOp = $this->post('/posts/' . $opId . '/react', ['emoji' => '👍']);

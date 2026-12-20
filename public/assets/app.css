@@ -11470,7 +11470,7 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .thread-facts-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; flex: 1 1 100%; min-width: 0; }
 .thread-facts-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); flex: 1 1 100%; min-width: 0; max-width: 100%; }
 .thread-facts-actions > * { min-width: 0; max-width: 100%; }
-.thread-facts-actions :is(.topic-tools-open, .star-btn) { white-space: normal; overflow-wrap: anywhere; }
+.thread-facts-actions :is(.topic-tools-open, .star-btn, .thread-watch-open) { white-space: normal; overflow-wrap: anywhere; }
 /* display: block, against imladris.css's `.thread-byline { display: flex }`, so a
    long byline wraps as text rather than breaking at its first flex item. */
 .thread-facts .thread-byline { display: block; margin: 0; min-width: 0; }
@@ -11489,12 +11489,9 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .thread-facts .thread-participants { margin: 0; }
 /* Tags keep the head, one line below the facts row — see templates/thread.php. */
 .thread-study-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-/* The watch tail is one unit. Its text runs are flex items, and the button's
-   overflow-wrap: anywhere, inherited, would let them break mid-word once the
-   button wraps under very large text (release 3 review). */
-.topic-tools-watch { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-meta); font-size: var(--text-chip); color: var(--text-faint); overflow-wrap: normal; }
 .topic-tools-open,
-.star-btn {
+.star-btn,
+.thread-watch-open {
     min-height: 32px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-pill);
@@ -11510,6 +11507,85 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
    carries the state — outline until starred, filled once it is (D9) — alongside
    the pill's own .star-on colour. */
 .star-btn .icon-commend-star { flex: 0 0 auto; width: 13px; height: 13px; color: var(--star); }
+/* While its own request is in flight the star keeps focus and shows it is busy. */
+.star-btn[aria-disabled="true"] { cursor: progress; }
+/* The third control is "Topic tools" where there is room and "Tools" on a
+   phone, so Star, Watch and it share one row. The long label is clipped there,
+   not removed: it stays the control's name. */
+.topic-tools-label-short { display: none; }
+/* The reader's watch (thread-view audit U1): the head's second control, with
+   the star's and the tools button's pill. Its words state what is set; the
+   frequency is quieter than the state, and the chevron turns over while the
+   panel is open. The dot and the frequency are their own flex items, so the
+   pill's gap spaces them. The pill wraps: where the text is so large that the
+   control alone is wider than the row, its parts take further lines before
+   any word breaks, and a word breaks only when it alone is wider than the
+   row, so the control never leaves the row. */
+.thread-watch-open { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); list-style: none; cursor: pointer; }
+.thread-watch-open::-webkit-details-marker { display: none; }
+.thread-watch-open:hover { background: var(--surface-sunken); }
+.thread-watch-open > .icon { flex: none; width: var(--icon-size); height: var(--icon-size); }
+.thread-watch-open > :is(.thread-watch-dot, .thread-watch-detail) { color: var(--text-muted); font-weight: 400; }
+.thread-watch-open > .thread-watch-chevron { color: var(--text-muted); }
+.thread-watch[open] > .thread-watch-open > .thread-watch-chevron { transform: rotate(180deg); }
+/* The panel is a popover with scripting on or off. It paints over the reply
+   dock, as the post menu does (popovers that must cover the chrome start at
+   42, see --z-*). The controls row is its containing block at every width, and
+   it never passes the row's end, so it cannot leave the viewport or push the
+   page sideways however large the text. Wider than a phone it keeps its static
+   position, which is under the control from the control's inline start, and
+   its width is fit-content: the one track's ceiling makes 22rem what it
+   prefers whatever it holds, and it narrows only when the row leaves it less
+   (text-only zoom in a narrow window). On a phone it starts at the row's start
+   (below). */
+.thread-facts-actions { position: relative; }
+.thread-watch-panel {
+    position: absolute;
+    z-index: calc(var(--z-chrome, 40) + 2);
+    display: grid;
+    grid-template-columns: minmax(0, calc(22rem - 2 * var(--space-3) - 2px));
+    gap: var(--space-3);
+    max-inline-size: 22rem;
+    margin-block-start: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-lg);
+    overflow-wrap: anywhere;
+}
+.thread-watch-panel form { margin: 0; }
+.thread-watch-panel :is(.inbox-menu-note, .field-error, .thread-watch-note) { margin: 0; }
+.thread-watch-panel .field-error { line-height: 1.45; }
+.thread-watch-panel .field-error:focus { border-radius: var(--radius-sm); }
+.thread-watch-panel .watch-segmented > form { display: flex; min-width: 0; }
+.thread-watch-note { color: var(--text-muted); font-size: max(var(--text-floor), var(--text-sm)); line-height: 1.45; }
+.thread-watch-caveat { display: block; }
+/* The channel editor opens in place. Its summary is a full row ending in the
+   set's chevron (the theme turns it when open). */
+.thread-watch-channels > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--control-min-size);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+    color: var(--text-body);
+    font: 600 max(var(--text-floor), .9375rem)/1.4 var(--font-label);
+    list-style: none;
+    cursor: pointer;
+}
+.thread-watch-channels > summary::-webkit-details-marker { display: none; }
+.thread-watch-channels > summary:hover { background: var(--surface-sunken); }
+.thread-watch-channel-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-1) var(--space-2) 0; }
+.thread-watch-channel-form .btn { justify-self: start; }
+/* Whether the topic shows in the Inbox is a second question, ruled off from
+   what the reader is told about it. */
+.thread-watch-panel > :not(.thread-watch-inbox) ~ .thread-watch-inbox { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-hair); }
+/* What Star, Watch and Inbox visibility did is said under the controls. Landing
+   on it leaves the title's last line and the controls in view below the top bar. */
+.thread-head > [data-thread-feedback] { margin-block-start: var(--space-2); scroll-margin-block-start: calc(var(--topbar-h, 0px) + var(--control-min-size) + var(--space-12)); }
 .post-stream { gap: 0; }
 .first-unread-divider {
     display: flex;
@@ -11963,8 +12039,6 @@ body.thread-restructure-open { overflow: hidden; }
     inset-inline-end: var(--space-1);
     inset-block-start: calc(var(--value-row-pad) + (var(--value-row-line) - var(--icon-size)) / 2);
 }
-.topic-tools-star { width: 100%; margin-bottom: var(--space-2); }
-.topic-tools-star .icon { width: var(--icon-size); height: var(--icon-size); }
 /* Topic tools — the drawer's own controls (ThreadView.dc.html:760-922). The
    section body is a grid, so a <form> holding one link-button stretched to the
    full 364px and centred its label: five management actions rendered as five
@@ -12105,8 +12179,7 @@ body.thread-restructure-open { overflow: hidden; }
     gap: var(--space-2);
 }
 .topic-tools-section-body { padding: var(--space-1) var(--space-1) var(--space-4); }
-.topic-tools-group + .topic-tools-group,
-.topic-tools-section-body .tool-confirm + .topic-tools-eyebrow {
+.topic-tools-group + .topic-tools-group {
     padding-block-start: var(--space-3);
     margin-block-start: var(--space-1);
     border-block-start: 1px solid var(--border-hair);
@@ -12131,23 +12204,25 @@ body.thread-restructure-open { overflow: hidden; }
 .topic-tools-section-body details > summary .topic-tools-chevron { margin-inline-start: auto; }
 .topic-tools-section-body details > summary:hover { background: var(--surface-sunken); }
 .topic-tools-section-body details[open] > :not(summary) { margin-block-start: var(--space-2); }
-.topic-tools-section-body .watch-segmented > form { display: flex; min-width: 0; }
-.topic-tools-section-body :is(.snooze-choice, .watch-choice, .tool-switch, .inbox-visibility-toggle, [data-thread-restructure-open]) {
+/* The watch's choices, Snooze and the Inbox switch now live in the head's Watch
+   panel (thread-view audit U1); they keep the sizes they had in the drawer. */
+.topic-tools-section-body :is(.tool-switch, [data-thread-restructure-open]),
+.thread-watch-panel :is(.snooze-choice, .watch-choice, .inbox-visibility-toggle) {
     min-height: 44px;
     font-size: max(var(--text-floor), .9375rem);
     white-space: normal;
 }
 /* Snooze's label wraps from its start, in the switch label's column. */
-.topic-tools-section-body .snooze-choice { text-align: start; }
-.topic-tools-section-body .inbox-visibility { width: 100%; }
-.topic-tools-section-body label:is(.switchline, .checkline) {
+.thread-watch-panel .snooze-choice { text-align: start; }
+.thread-watch-panel .inbox-visibility { width: 100%; }
+:is(.topic-tools-section-body, .thread-watch-panel) label:is(.switchline, .checkline) {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     min-height: 44px;
     margin: 0;
 }
-.topic-tools-section-body .switchline .switch { margin: 0; }
+:is(.topic-tools-section-body, .thread-watch-panel) .switchline .switch { margin: 0; }
 .topic-tools-section-body a.tag { display: inline-flex; min-height: 44px; align-items: center; justify-self: start; }
 .topic-tools-body, .thread-restructure-dialog { overflow-wrap: anywhere; }
 .topic-tools-section-body .stacked :is(.field, .field > label) { margin: 0; }
@@ -12511,12 +12586,31 @@ body.thread-restructure-open { overflow: hidden; }
 
 @media (max-width: 768px) {
     .thread-study-title { font-size: 1.75rem; max-width: none; }
-    /* The identity group and the controls already take a row each; on a phone the
-       byline takes its own line inside the identity group, and the controls clear
-       the 44px touch target. */
-    .thread-facts-actions :is(.topic-tools-open, .star-btn) { min-height: 44px; }
-    .thread-facts .thread-byline { flex-basis: 100%; }
+    /* On a phone the byline and the participants disclosure share a line, and
+       Star, Watch and Tools share the next (thread-view audit U1, M5). The
+       controls clear the 44px touch target and sit closer, with less inner
+       padding, so "Starred", "Not watching" and "Tools" still share the row
+       at 360px. The Watch panel starts at the row's start there, under the
+       control's line, at the row's width or 22rem; the frequency and the
+       chevron leave the pill, and the frequency stays in the control's
+       name. */
+    .thread-facts-actions :is(.topic-tools-open, .star-btn, .thread-watch-open) { min-height: 44px; padding-inline: var(--space-2); }
     .thread-facts .thread-participants-rule { padding-left: 0; border-left: 0; }
+    .thread-facts-actions { column-gap: var(--space-1); }
+    .thread-watch-panel { inset-inline-start: 0; inline-size: min(22rem, 100%); }
+    .thread-watch-open > :is(.thread-watch-dot, .thread-watch-chevron) { display: none; }
+    .thread-watch-open > .thread-watch-detail,
+    .topic-tools-open > .topic-tools-label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .topic-tools-open > .topic-tools-label-short { display: inline; }
     @media (scripting: enabled) {
         [data-thread-enhanced] .topic-tools:not([hidden]),
         .topic-tools:target:not([hidden]) {
@@ -12557,6 +12651,33 @@ body.thread-restructure-open { overflow: hidden; }
         border-radius: 0;
         align-content: start;
         padding: var(--space-4) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    }
+}
+/* Below 360px "Starred", "Not watching" and "Tools" no longer fit one line, and
+   at 320 × 667 the labelled row took two lines of its own and pushed the opening
+   paragraph under the collapsed reply dock, which the phone layout keeps it
+   above (mobile boards plan, 6 December 2026). There the row stops owning a
+   line: it sits beside the participants disclosure when it fits and takes its
+   own line otherwise, and it never shrinks the byline. Star and Watch show
+   their marks without their words, each a 44px square, the star at the icon
+   size like the bell and the Tools mark beside it; the marks carry the
+   state in their shape (outline or filled star, bell or bell-off), and the
+   words are clipped, not removed, so they stay the controls' names. "Tools"
+   keeps its word. */
+@media (max-width: 359px) {
+    .thread-facts-actions { flex: 0 0 auto; }
+    .thread-facts-actions :is(.star-btn, .thread-watch-open) { min-inline-size: 44px; justify-content: center; padding-inline: 0; }
+    .thread-facts-actions .star-btn .icon-commend-star { inline-size: var(--icon-size); block-size: var(--icon-size); }
+    .thread-facts-actions .star-btn > span,
+    .thread-watch-open > .thread-watch-state {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
 @keyframes study-sheet-in { from { transform: translateY(104%); } to { transform: translateY(0); } }
@@ -18185,17 +18306,17 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
    toggle carries both states' marks and shows one. */
 .label-mark[hidden] { display: none; }
 /* A hidden control (Help's dialog button without scripts) stays hidden. */
-:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body) :is(button, summary):not([hidden]):has(> .label-mark) {
+:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary):not([hidden]):has(> .label-mark) {
     display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: var(--space-2);
 }
-:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
+:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
 /* The switch's track and Help's chevron keep the end of their row; the
    switch's note starts under its label. Help's disclosure, without scripts,
    turns its chevron as the other menus' triggers do. */
 :is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) { grid-template-columns: auto minmax(0, 1fr) auto; }
 :is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) > :is(.inbox-switch-track, .icon:not(.label-mark)) { grid-column: 3; grid-row: 1; }
 .inbox-visibility:has(> .inbox-visibility-toggle > .label-mark) > .inbox-menu-note { padding-inline-start: calc(var(--space-3) + var(--icon-size) + var(--space-2)); }
-/* In Topic tools a hidden topic's "Until …" note follows the switch's own note. */
+/* In the topic's Watch panel a hidden topic's "Until …" note follows the switch's own note. */
 .snooze-row:has(> .inbox-visibility > .inbox-visibility-toggle > .label-mark) > .inbox-menu-note { padding-inline-start: calc(var(--space-3) + var(--icon-size) + var(--space-2)); }
 .inbox-help > summary:has(> .label-mark) { list-style: none; }
 .inbox-help > summary:has(> .label-mark)::-webkit-details-marker { display: none; }

@@ -127,7 +127,7 @@ final class AppThreadViewStudyTest extends TestCase
         $this->assertDontSeeText($clamped, 'board_page=99');
     }
 
-    public function test_star_remains_available_as_the_only_topic_tool(): void
+    public function test_star_remains_available_as_the_only_head_control(): void
     {
         (new \App\Repository\SettingRepository($this->db))->set('features', [
             'engagement' => true, 'notifications' => false, 'topic_workflow' => false,
@@ -138,10 +138,14 @@ final class AppThreadViewStudyTest extends TestCase
         $this->actingAs($this->makeUser());
         $id = (int) $topic['thread_id'];
         $html = $this->get('/t/' . $id . '-' . $topic['slug'])->body();
-        self::assertStringContainsString('data-topic-tools-fallback ', $html);
-        self::assertStringContainsString('form="topic-star-' . $id . '"', $html);
+        // The star is the head's own control (thread-view audit U1), so it
+        // needs no drawer to live in: with every other subsystem off the head
+        // shows it alone, with no Watch control and no Topic tools.
         self::assertSame(1, substr_count($html, 'id="topic-star-' . $id . '"'));
-        self::assertStringNotContainsString('data-topic-tools-section=', $html);
+        self::assertStringContainsString('class="thread-facts-actions"', $html);
+        self::assertStringNotContainsString('form="topic-star-' . $id . '"', $html);
+        self::assertStringNotContainsString('data-thread-watch', $html);
+        self::assertStringNotContainsString('data-topic-tools', $html);
     }
 
     public function test_participants_render_as_a_semantic_named_list(): void
@@ -266,7 +270,10 @@ final class AppThreadViewStudyTest extends TestCase
         self::assertStringContainsString('icon-settings', $page->body());
         self::assertStringNotContainsString('icon-eight-point-star', $page->body());
         self::assertStringContainsString('icon-x', $page->body());
-        self::assertStringContainsString('data-topic-tools-section="watch"', $page->body());
+        // The reader's watch and snooze are in the head's Watch control
+        // (thread-view audit U1); the drawer keeps the topic's own tools.
+        self::assertStringContainsString(' data-thread-watch', $page->body());
+        self::assertStringNotContainsString('data-topic-tools-section="watch"', $page->body());
         self::assertStringContainsString('data-topic-tools-section="standing"', $page->body());
         self::assertStringContainsString('action="/t/' . $thread['thread_id'] . '/snooze"', $page->body());
         self::assertStringNotContainsString('action="/mod/t/' . $thread['thread_id'] . '/pin"', $page->body());

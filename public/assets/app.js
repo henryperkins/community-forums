@@ -296,6 +296,85 @@
         });
     });
 
+    // The topic head's Star flips where it stands (thread-view audit U1). It is
+    // the same form post with an explicit desired state, so when the answer is
+    // lost or refused the form is submitted natively instead: repeating it
+    // cannot undo a star, and a refusal shows the server's own page.
+    var topicHeadAnnounceTimer = null;
+    function announceTopicHead(root, message) {
+        var status = root && root.querySelector('[data-thread-head-status]');
+        if (!status) { return; }
+        // Clear first, so the same message twice is still a change to announce.
+        window.clearTimeout(topicHeadAnnounceTimer);
+        status.textContent = '';
+        topicHeadAnnounceTimer = window.setTimeout(function () { status.textContent = message; }, 50);
+    }
+    function showTopicStar(form, starred) {
+        var button = form.querySelector('button[type="submit"]');
+        var other = form.querySelector('template[data-star-alt]');
+        if (starred !== (button.getAttribute('aria-pressed') === 'true')) {
+            // Outline and filled are different drawings (ADR 0060); the
+            // template holds whichever one is not showing.
+            var shown = button.querySelector('svg');
+            var next = other.content.querySelector('svg');
+            if (shown && next) {
+                button.replaceChild(next, shown);
+                other.content.appendChild(shown);
+            }
+        }
+        button.setAttribute('aria-pressed', starred ? 'true' : 'false');
+        button.classList.toggle('star-on', starred);
+        var label = button.querySelector('span');
+        if (label) { label.textContent = starred ? 'Starred' : 'Star'; }
+        form.elements.starred.value = starred ? '0' : '1';
+    }
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form.matches || !form.matches('form[data-star-in-place]')) { return; }
+        var button = form.querySelector('button[type="submit"]');
+        if (!window.fetch || !window.FormData || !button || !form.elements.starred
+            || !form.querySelector('template[data-star-alt]')) { return; }
+        event.preventDefault();
+        if (button.getAttribute('aria-disabled') === 'true') { return; }
+        // aria-disabled keeps the focused button in the focus order while the
+        // request is out; native disabled would drop focus to the body.
+        button.setAttribute('aria-disabled', 'true');
+        var root = form.closest('[data-thread-study]');
+        var request = window.AbortController ? new window.AbortController() : null;
+        var deadline = null;
+        var stalled = new Promise(function (resolve, reject) {
+            deadline = window.setTimeout(function () {
+                if (request) { request.abort(); }
+                reject(new Error('Star response timed out'));
+            }, REACTION_TIMEOUT_MS);
+        });
+        var options = {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+        };
+        if (request) { options.signal = request.signal; }
+        Promise.race([fetch(form.action, options).then(function (response) {
+            if (!response.ok) { throw new Error('Star response refused'); }
+            return response.json();
+        }), stalled]).then(function (data) {
+            if (!data || !data.ok) { throw new Error('Star response refused'); }
+            window.clearTimeout(deadline);
+            var starred = !!data.starred;
+            showTopicStar(form, starred);
+            // A message left beside the head by an earlier action no longer
+            // describes the page, as it would not after a navigation.
+            var stale = root && root.querySelector('.thread-head > [data-thread-feedback]');
+            if (stale) { stale.remove(); }
+            announceTopicHead(root, starred ? 'Topic starred.' : 'Star removed.');
+            button.removeAttribute('aria-disabled');
+        }).catch(function () {
+            window.clearTimeout(deadline);
+            form.submit();
+        });
+    });
+
     /**
      * Shared short-poll lifecycle for the bell and the presence roster
      * (DECISIONS §2: short-polling, no WebSockets).
@@ -1155,6 +1234,15 @@
         }
     }
 
+    // The topic head's Watch control is a native disclosure whose panel floats
+    // over the page, so it dismisses the way the menus do (U1).
+    function closeThreadWatches(except) {
+        var watches = document.querySelectorAll('[data-thread-watch][open]');
+        for (var i = 0; i < watches.length; i++) {
+            if (watches[i] !== except) { watches[i].open = false; }
+        }
+    }
+
     function closePostMenu(menu, restoreFocus) {
         if (!menu) { return; }
         menu.open = false;
@@ -1356,6 +1444,7 @@
         closePostMenus(clickedMenu);
         // The desktop reaction picker dismisses like the menu (D4).
         closeReactionPickers(target.closest('[data-reaction-picker]'));
+        closeThreadWatches(target.closest('[data-thread-watch]'));
 
         // Keep it cancels a delete, and Keep current answer a change of the
         // accepted answer: the confirmation and its menu close, and focus goes
@@ -1567,6 +1656,10 @@
             var confirmPanel = opened.querySelector('.post-delete-panel, .post-confirm-panel');
             if (confirmPanel) { confirmPanel.scrollIntoView({ block: 'nearest' }); }
         }
+        if (opened.matches && opened.matches('[data-thread-watch][open]')) {
+            var watchPanel = opened.querySelector('.thread-watch-panel');
+            if (watchPanel) { watchPanel.scrollIntoView({ block: 'nearest' }); }
+        }
         var pendingDisclosure = disclosureFocus.get(opened);
         if (pendingDisclosure) {
             disclosureFocus.delete(opened);
@@ -1596,6 +1689,15 @@
                 var root = dialog.closest('[data-thread-study]');
                 if (dialog.matches('[data-topic-tools]')) { setTopicTools(root, false); }
                 else { setThreadRestructure(root, false); }
+                event.preventDefault();
+                return;
+            }
+            var watches = document.querySelectorAll('[data-thread-watch][open]');
+            for (var wi = watches.length - 1; wi >= 0; wi--) {
+                if (!visible(watches[wi])) { continue; }
+                var watchTrigger = watches[wi].querySelector(':scope > summary');
+                watches[wi].open = false;
+                if (watchTrigger) { watchTrigger.focus(); }
                 event.preventDefault();
                 return;
             }

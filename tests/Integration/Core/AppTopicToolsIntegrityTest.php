@@ -211,7 +211,7 @@ final class AppTopicToolsIntegrityTest extends TestCase
         $this->assertSeeText($assign, 'value="@unknownmember"');
         $this->assertSeeText($assign, 'aria-describedby="assignment-error"');
         $this->assertSeeText($assign, 'Back to Discussions');
-        $this->assertDontSeeText($assign, 'data-topic-tools-section="watch" open');
+        $this->assertDontSeeText($assign, ' data-thread-watch open');
     }
 
     public function test_self_answers_never_earn_points_or_replace_staff_status_and_archive_keeps_history(): void

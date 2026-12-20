@@ -27,9 +27,14 @@ if (($thread['board_visibility'] ?? 'public') !== 'public') {
 // and the memory slot below. The drawer's only content is an anchor into markup
 // that the slot alone renders, so the two must not be able to drift apart.
 $canCurateMemory = $current_user !== null && !empty($can_write) && !empty($can_curate_memory);
-$topicToolSections = [
+// Star and Watch are the reader's own controls and live in the topic head at
+// every width (thread-view audit U1). The drawer keeps the topic's tools.
+$headControls = [
     'star' => ($engagement ?? false) && $current_user !== null && !empty($can_write),
     'watch' => $current_user !== null && (($notifications_on ?? false) || (!empty($can_write) && ($workflow_on ?? false))),
+];
+$headFeedbackId = 'topic-head-feedback-' . (int) $thread['id'];
+$topicToolSections = [
     'standing' => $current_user !== null && ($workflow_on ?? false),
     'tags' => $current_user !== null && ($tags_on ?? false) && (!empty($thread_tags) || !empty($can_edit_tags)),
     'memory' => $canCurateMemory,
@@ -49,10 +54,11 @@ $statusLabel = $status !== null ? ($status_labels[$status] ?? label_text($status
 // rather than tested with :empty, because the row's markup carries whitespace
 // even when every chip is conditional-false and :empty would never match.
 $hasStandingChips = (int) $thread['is_pinned'] === 1 || (int) $thread['is_locked'] === 1 || $status !== null || !empty($accepted_answer_url);
-$watchFrequency = (string) ($subscription['frequency'] ?? 'off');
-$watchLabel = ($notifications_on ?? false) && $current_user !== null
-    ? label_text($watchFrequency)
-    : null;
+// The reading context every topic tool posts back, so a rejected save returns
+// to this page of the topic and to where the reader came from.
+$contextFields = $this->partial('partials/thread_tool_context', [
+    'page' => $page, 'board_origin' => $boardOrigin, 'discussion_return' => $discussion_return ?? '',
+]);
 // Related topics are ONE row, after the stream, whether they came from the
 // brief's own overlay or the deterministic fallback — the design has a single
 // `Related` rail and no cards inside the brief (ThreadView.dc.html:659).
@@ -113,21 +119,52 @@ $this->start('subheader_leading');
             </details>
         <?php endif; ?>
         </div>
+        <?php /* One row, one order, at every width: Star, Watch, Topic tools
+                 (thread-view audit U1). Star and Watch are the reader's own
+                 settings and each has this one home; the drawer keeps the
+                 topic's tools. On a phone the third control reads "Tools" so
+                 the three share a row, and keeps its full name for assistive
+                 technology. */ ?>
+        <?php if ($headControls['star'] || $headControls['watch'] || $hasTopicTools): ?>
         <div class="thread-facts-actions">
-        <?php if ($topicToolSections['star']): ?>
+        <?php if ($headControls['star']): ?>
             <?= $this->partial('partials/star_toggle', [
                 'thread_id' => (int) $thread['id'],
                 'starred' => $is_starred ?? false,
-                'return_to' => $threadPageUrl,
+                'return_to' => $threadPageUrl . '#' . $headFeedbackId,
                 'form_id' => 'topic-star-' . (int) $thread['id'],
+                'in_place' => true,
+            ]) ?>
+        <?php endif; ?>
+        <?php if ($headControls['watch']): ?>
+            <?= $this->partial('partials/thread_watch', [
+                'thread' => $thread,
+                'subscription' => $subscription,
+                'subscription_errors' => $subscription_errors ?? [],
+                'subscription_old' => $subscription_old ?? [],
+                'thread_page_url' => $threadPageUrl,
+                'context_fields' => $contextFields,
+                'notifications_on' => $notifications_on ?? false,
+                'workflow_on' => $workflow_on ?? false,
+                'can_write' => $can_write ?? false,
+                'my_snooze' => $my_snooze ?? null,
+                'my_snooze_indefinitely' => $my_snooze_indefinitely ?? false,
             ]) ?>
         <?php endif; ?>
         <?php if ($hasTopicTools): ?>
-            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $this->partial('partials/watch_mark', ['frequency' => $watchFrequency]) ?><?= $e($watchLabel) ?></span><?php endif; ?></a>
-            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span>Topic tools</span><?php if ($watchLabel !== null): ?><span class="topic-tools-watch">· <?= $this->partial('partials/watch_mark', ['frequency' => $watchFrequency]) ?><?= $e($watchLabel) ?></span><?php endif; ?></button>
+            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span><span class="topic-tools-label-short" aria-hidden="true">Tools</span></a>
+            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span><span class="topic-tools-label-short" aria-hidden="true">Tools</span></button>
         <?php endif; ?>
         </div>
+        <?php endif; ?>
         </div>
+        <?php /* What Star, Watch and Inbox visibility did is said here, beside
+                 them. The empty status region is in the page from the start so
+                 a star toggled in place is announced. */ ?>
+        <?php if ($headControls['star'] || $headControls['watch']): ?>
+            <?= $this->partial('partials/flash', ['flash_at' => $headFeedbackId, 'flash_id' => $headFeedbackId]) ?>
+            <span class="sr-only" role="status" data-thread-head-status></span>
+        <?php endif; ?>
         <?php /* Tags are a row of their own, not passengers on the facts line. The
                  design keeps them out of the header entirely and reads them in the
                  drawer, but the drawer is signed-in only — a guest would lose every
@@ -150,25 +187,15 @@ $this->start('subheader_leading');
        of the stream and sticky reply dock. They stay SIBLINGS here: nesting the
        restructure markup inside [data-topic-tools]
        would make app.js hide the dialog's own ancestor when opening it. */
-    $contextFields = $this->partial('partials/thread_tool_context', [
-        'page' => $page, 'board_origin' => $boardOrigin, 'discussion_return' => $discussion_return ?? '',
-    ]);
     ?>
     <?= $this->partial('partials/thread_tools', [
         'thread' => $thread,
         'topic_tool_sections' => $topicToolSections,
-        'is_starred' => $is_starred ?? false,
-        'subscription' => $subscription,
-        'subscription_errors' => $subscription_errors ?? [],
-        'subscription_old' => $subscription_old ?? [],
         'thread_page_url' => $threadPageUrl,
         'page' => $page,
         'reading_origin' => $readingOrigin,
         'context_fields' => $contextFields,
-        'notifications_on' => $notifications_on,
         'workflow_on' => $workflow_on,
-        'my_snooze' => $my_snooze,
-        'my_snooze_indefinitely' => $my_snooze_indefinitely ?? false,
         'is_staff' => !empty($can_pin) || !empty($can_lock) || !empty($can_split_merge) || !empty($can_move),
         'can_write' => $can_write,
         'can_change_statuses' => $can_change_statuses,

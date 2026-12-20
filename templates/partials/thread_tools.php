@@ -1,6 +1,7 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php
-$showWatch = !empty($topic_tool_sections['watch']);
+// The reader's own Star and Watch are in the topic head (thread-view audit U1,
+// partials/thread_watch); the drawer holds the topic's tools.
 $showStanding = !empty($topic_tool_sections['standing']);
 $showTags = !empty($topic_tool_sections['tags']);
 $showMemory = !empty($topic_tool_sections['memory']);
@@ -9,7 +10,7 @@ $hasTools = in_array(true, $topic_tool_sections, true);
 $moveBoards = is_array($move_boards ?? null) ? $move_boards : [];
 $moveError = (string) ($move_error ?? '');
 $moveSelected = (int) ($move_selected ?? 0);
-$errorSection = !empty($subscription_errors) ? 'watch' : '';
+$errorSection = '';
 if ($moveError !== '' || !empty($poll_errors) || !empty($management_error) || !empty($assignment_error)) {
     $errorSection = 'management';
 } elseif (!empty($status_error)) {
@@ -21,9 +22,7 @@ $canChangeStatus = !empty($can_write) && !empty(array_filter($can_change_statuse
 $showAssignment = !empty($can_self_assign) || !empty($can_staff_assign) || !empty($assignment);
 $canClearAnswer = !empty($accepted_post_id) && !empty($can_mark_solved);
 $showMove = !empty($can_move) && $moveBoards !== [];
-$hiddenFromInbox = \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($my_snooze_indefinitely));
 $toolsId = 'topic-tools-' . (int) $thread['id'];
-$returnToTools = $thread_page_url . '#' . $toolsId;
 // A rejected tag save reopens the drawer on the tags section, with every
 // submitted tag still checked; only one section starts open.
 $tagsError = (string) ($tags_error ?? '');
@@ -41,76 +40,6 @@ if ($tagsError !== '') {
         <button type="button" class="topic-tools-close" data-topic-tools-close hidden aria-label="Close Topic tools"><?= $this->partial('partials/icon', ['name' => 'x']) ?></button>
     </header>
     <div class="topic-tools-body">
-        <?= $this->partial('partials/flash', ['flash_at' => $toolsId]) ?>
-        <?php if (!empty($topic_tool_sections['star'])): ?>
-            <button class="btn btn-secondary topic-tools-star" type="submit" form="topic-star-<?= (int) $thread['id'] ?>" aria-pressed="<?= $is_starred ? 'true' : 'false' ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => $is_starred ? '' : 'is-outline']) ?> <?= $is_starred ? 'Starred' : 'Star' ?></button>
-        <?php endif; ?>
-        <?php if ($showWatch): ?>
-        <?php $frequency = (string) ($subscription['frequency'] ?? 'off'); ?>
-        <details data-topic-tools-section="watch"<?= $errorSection === '' || $errorSection === 'watch' ? ' open' : '' ?>>
-            <summary><span><?= ($notifications_on ?? false) ? 'Your watch' : 'Inbox visibility' ?></span><?php if ($notifications_on ?? false): ?><span class="topic-tools-value"><?= $this->partial('partials/watch_mark', ['frequency' => $frequency, 'class' => 'label-mark']) ?><?= $e(label_text($frequency)) ?></span><?php endif; ?><?= $chevron ?></summary>
-            <?php /* One click per choice, not a select and a Save
-                     (ThreadView.dc.html:769-786). Three forms, each posting one
-                     value, so the segmented control and the snooze pills work with
-                     JavaScript off exactly as they do with it — the picker-plus-
-                     commit shape charged two interactions and a page load for a
-                     setting whose whole value is that it is quick to change. */ ?>
-            <div class="topic-tools-section-body">
-                <?php if (($notifications_on ?? false)): ?>
-                    <?php
-                    $watchChannels = $subscription ?? ['in_app_enabled' => true, 'email_enabled' => false];
-                    $watchErrors = $subscription_errors ?? [];
-                    $firstWatchError = array_key_first($watchErrors);
-                    ?>
-                    <?php foreach ($watchErrors as $key => $error): ?>
-                        <p id="watch-error-<?= $e($key) ?>" class="field-error" role="alert" tabindex="-1"<?= $key === $firstWatchError ? ' data-thread-feedback autofocus' : '' ?>><?= $e($error) ?></p>
-                    <?php endforeach; ?>
-                    <div class="watch-segmented" role="group" aria-label="Watch this topic">
-                        <?php foreach ([
-                            'instant' => 'Notify me about each reply',
-                            'daily' => 'Include replies in my daily digest',
-                            'off' => 'Turn off watch notifications for this topic',
-                        ] as $value => $hint): ?>
-                            <form class="inline" method="post" action="/t/<?= (int) $thread['id'] ?>/subscribe">
-                                <?= $this->csrfField() ?>
-                                <input type="hidden" name="intent" value="frequency">
-                                <input type="hidden" name="return" value="<?= $e($returnToTools) ?>">
-                                <?= $context_fields ?>
-                                <input type="hidden" name="frequency" value="<?= $e($value) ?>">
-                                <button type="submit" class="watch-choice<?= $frequency === $value ? ' is-on' : '' ?>" title="<?= $e($hint) ?>" aria-pressed="<?= $frequency === $value ? 'true' : 'false' ?>"<?= empty($can_write) && ($value !== 'off' || ($subscription['target_type'] ?? '') !== 'thread') ? ' disabled' : '' ?>><?= $e(label_text($value)) ?></button>
-                            </form>
-                        <?php endforeach; ?>
-                    </div>
-                    <p class="inbox-menu-note">In-app <?= !empty($watchChannels['in_app_enabled']) ? 'on' : 'off' ?> · Email <?= !empty($watchChannels['email_enabled']) ? 'on' : 'off' ?></p>
-                    <?php if (!empty($can_write) || !empty($subscription_errors)): ?>
-                        <details class="tool-confirm"<?= !empty($subscription_errors) ? ' open' : '' ?>>
-                            <summary class="linkbtn">Edit delivery channels<?= $chevron ?></summary>
-                            <form class="stacked" method="post" action="/t/<?= (int) $thread['id'] ?>/subscribe">
-                                <?= $this->csrfField() ?>
-                                <input type="hidden" name="return" value="<?= $e($returnToTools) ?>">
-                                <?= $context_fields ?>
-                                <?= $this->partial('partials/subscription_controls', ['subscription' => $watchChannels, 'subscription_old' => $subscription_old ?? [], 'watch_errors' => $watchErrors]) ?>
-                                <button class="btn btn-small" type="submit">Save subscription</button>
-                            </form>
-                        </details>
-                    <?php endif; ?>
-                <?php endif; ?>
-                <?php if (($workflow_on ?? false) && !empty($can_write)): ?>
-                    <?php if (!empty($notifications_on)): ?><h3 class="topic-tools-eyebrow">Inbox visibility</h3><?php endif; ?>
-                    <div class="snooze-row" role="group" aria-label="Inbox visibility">
-                        <form class="inline" method="post" action="/t/<?= (int) $thread['id'] ?>/snooze">
-                            <?= $this->csrfField() ?>
-                            <input type="hidden" name="return" value="<?= $e($returnToTools) ?>">
-                            <input type="hidden" name="until" value="tomorrow">
-                            <button type="submit" class="snooze-choice"><?= $this->partial('partials/icon', ['name' => 'snooze', 'class' => 'label-mark']) ?><span>Snooze until tomorrow</span></button>
-                        </form>
-                        <?= $this->partial('partials/inbox_visibility', ['thread_id' => (int) $thread['id'], 'hidden' => $hiddenFromInbox, 'return_to' => $returnToTools, 'mark' => true]) ?>
-                        <?php if ($hiddenFromInbox): ?><p class="inbox-menu-note"><?= !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . $e(human_date($my_snooze)) ?></p><?php endif; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </details>
-        <?php endif; ?>
         <?php if ($showStanding && !$canChangeStatus && empty($status_history) && empty($status_error)): ?>
             <div class="topic-tools-status" data-topic-tools-section="standing"><span>Status</span><span class="topic-tools-value"><?= $this->partial('partials/topic_status_mark', ['status' => (string) ($thread['status'] ?? 'open'), 'class' => 'label-mark']) ?><?= $e($statusLabel) ?></span></div>
         <?php elseif ($showStanding): ?>

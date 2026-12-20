@@ -43,11 +43,20 @@ final class SubscriptionService
         });
     }
 
-    public function updateTarget(User $viewer, string $targetType, int $targetId, array $input): void
+    /**
+     * Save a target's frequency and channels together.
+     *
+     * @return array{frequency: string, previous: ?string, requested: string} the
+     *         frequency that was saved, the one this target's own row held before
+     *         (null when it had none), and the one the form asked for. They differ
+     *         when both channels are off: nothing can be delivered, so the watch
+     *         is saved as off whatever was asked.
+     */
+    public function updateTarget(User $viewer, string $targetType, int $targetId, array $input): array
     {
-        $this->db->transaction(function () use ($viewer, $targetType, $targetId, $input): void {
+        return $this->db->transaction(function () use ($viewer, $targetType, $targetId, $input): array {
             $row = $this->subscriptions->get($viewer->id(), $targetType, $targetId, true);
-            $this->apply($viewer, $targetType, $targetId, $input, $row);
+            return $this->apply($viewer, $targetType, $targetId, $input, $row);
         });
     }
 
@@ -79,7 +88,8 @@ final class SubscriptionService
         });
     }
 
-    private function apply(User $viewer, string $type, int $id, array $input, ?array $old): void
+    /** @return array{frequency: string, previous: ?string, requested: string} */
+    private function apply(User $viewer, string $type, int $id, array $input, ?array $old): array
     {
         $errors = [];
         $draft = [];
@@ -109,6 +119,12 @@ final class SubscriptionService
             $this->targetUrl($viewer, $type, $id);
         }
         $this->subscriptions->set($viewer->id(), $type, $id, $inApp, $email, $frequency);
+
+        return [
+            'frequency' => $frequency,
+            'previous' => $old === null ? null : (string) $old['frequency'],
+            'requested' => $draft['frequency'],
+        ];
     }
 
     /** Canonical read check; callers may use the safe URL after a successful reduction. */

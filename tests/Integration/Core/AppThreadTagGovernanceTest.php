@@ -196,7 +196,8 @@ final class AppThreadTagGovernanceTest extends TestCase
         $this->assertStatus(422, $rejected);
         $this->assertSeeText($rejected, '<p class="field-error" id="err-thread-tags-' . (int) $topic['thread_id'] . '" role="alert" data-thread-feedback tabindex="-1" autofocus>Remove one tag to save tags.</p>');
         $this->assertSeeText($rejected, '<details data-topic-tools-section="tags" open>');
-        $this->assertDontSeeText($rejected, '<details data-topic-tools-section="watch" open>');
+        // The head's Watch panel is not part of the drawer and stays closed.
+        $this->assertDontSeeText($rejected, ' data-thread-watch open');
         $this->assertSeeText($rejected, ' data-topic-tools-error');
         $description = 'thread-tags-hint-' . (int) $topic['thread_id'] . ' err-thread-tags-' . (int) $topic['thread_id'];
         foreach ($ids as $id) {

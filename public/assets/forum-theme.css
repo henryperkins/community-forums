@@ -342,7 +342,7 @@ a:hover { text-decoration-color: currentColor; }
 
 /* Conventional, recognisable controls; compact mode reduces spacing only. */
 .btn, .btn-primary, .btn-secondary, .linkbtn, .create-trigger, .star-btn,
-.topic-tools-open, .pager a, .pager button, .board-mute-toggle {
+.topic-tools-open, .thread-watch-open, .pager a, .pager button, .board-mute-toggle {
     min-height: 44px; font-family: var(--font-label); font-size: 1rem;
     font-weight: 600; line-height: 1.35; letter-spacing: normal;
     text-transform: none; border-radius: var(--radius-md);
@@ -357,7 +357,7 @@ a:hover { text-decoration-color: currentColor; }
 .btn, .btn-primary { background: var(--accent); color: var(--accent-contrast); }
 .btn:hover, .btn-primary:hover { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--brand-primary-hover-contrast, var(--accent-contrast)); }
 .btn-secondary, .btn-ghost, .btn.btn-ghost, .btn.secondary, .star-btn,
-.topic-tools-open, .create-trigger { background: var(--surface-raised); color: var(--accent); border: 1px solid var(--border-strong); }
+.topic-tools-open, .thread-watch-open, .create-trigger { background: var(--surface-raised); color: var(--accent); border: 1px solid var(--border-strong); }
 .btn-danger, .btn.btn-danger, .btn.danger { background: var(--danger); color: var(--danger-contrast); border-color: var(--danger); }
 .btn-danger:hover, .btn.btn-danger:hover, .btn.danger:hover { background: color-mix(in srgb, var(--danger) 82%, #000); color: var(--danger-contrast); }
 .input, .input-engraved, .textarea-engraved, select, textarea.input {
@@ -715,8 +715,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .living-brief-cite a { color: var(--accent); text-decoration: none; }
 .living-brief-cite a:hover { text-decoration: underline; }
 .topic-tools-open .icon, .topic-tools-mark .icon { width: var(--icon-size); height: var(--icon-size); color: currentColor; }
-/* The reader's watch carries its bell at the size of its word (ADR 0072, release 3). */
-.topic-tools-open .topic-tools-watch > .icon { flex: none; width: 1em; height: 1em; }
 
 /* Stored style keys are retained for compatibility; the old font families are
    retired. These are optional heading variations on a sans-serif UI. */
@@ -936,8 +934,6 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     .thread-study-title { margin-block-start: var(--space-1); }
     .thread-facts { gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
     .thread-facts-identity { display: contents; }
-    .thread-facts-actions { flex: 0 1 auto; }
-    .thread-facts-actions .star-form, .thread-facts-actions .topic-tools-watch { display: none; }
     .thread-participants-rule[open] { flex-basis: 100%; }
     .thread-participants-rule .thread-participants { display: flex; flex-wrap: wrap; gap: var(--space-2); }
     .thread-participants .participant { margin: 0; align-items: center; gap: var(--space-1); }

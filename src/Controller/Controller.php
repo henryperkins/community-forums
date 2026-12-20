@@ -128,6 +128,21 @@ abstract class Controller
     }
 
     /**
+     * The topic head's feedback slot, when the posted return asks for it: Star,
+     * Watch and Inbox visibility live in the head and report beside it. The
+     * Topic tools anchor is accepted as well, because a page loaded while those
+     * controls were in the drawer still posts it. Any other return (a list, the
+     * Inbox) has no slot and gets the page's own message.
+     */
+    protected function topicHeadFeedback(Request $request, int $threadId): ?string
+    {
+        $fragment = explode('#', $this->localReturn($request, ''), 2)[1] ?? '';
+        $slot = 'topic-head-feedback-' . $threadId;
+
+        return in_array($fragment, [$slot, 'topic-tools-' . $threadId], true) ? $slot : null;
+    }
+
+    /**
      * $path if it is local, $default otherwise. Browsers strip tab and newline
      * from a Location before resolving it, so "/<TAB>/evil" is "//evil":
      * control characters, spaces and backslashes are refused anywhere, not just

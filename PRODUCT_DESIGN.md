@@ -246,7 +246,7 @@ On phones a board topic’s title link covers the row. The read marker has its o
 This is a cornerstone and the most recently designed area. **Two unmistakable signals** communicate auth state:
 
 1. **Top-bar identity.** Logged out → a "Guest" pill with **Log in / Sign up** buttons and a generic silhouette. Logged in → the user's avatar + name + green presence dot + caret, opening an account menu (Set status, Profile, Preferences, **Log out**), plus a notification dot on the bell.
-2. **The composer.** Guests can log in to reply after the posts on a writable topic. Members see the identity their post will use. On phones, Topic tools contains Star and the expanded reply editor retains its visible Reply label. COMPOSER.md §13 describes the controls and saved formatting preference.
+2. **The composer.** Guests can log in to reply after the posts on a writable topic. Members see the identity their post will use. A topic's head holds Star, Watch and Topic tools in that order at every width (ADR 0074), and on phones the expanded reply editor retains its visible Reply label. COMPOSER.md §13 describes the controls and saved formatting preference.
 
 | Feature | Priority | Status | Notes |
 |---|---|---|---|

@@ -5,15 +5,15 @@ import path from 'node:path';
 
 /**
  * Shared by thread-member-safety.spec.ts and thread-unread-landing.spec.ts
- * (Stage 1 of the 9 December 2026 thread-view audit): reseeding, Elladan's
- * sign-in, the WYSIWYG flag and the evidence screenshots.
+ * (Stage 1 of the 9 December 2026 thread-view audit) and by
+ * thread-control-hierarchy.spec.ts (Stage 2): reseeding, Elladan's sign-in,
+ * the WYSIWYG flag and the evidence screenshots.
  *
- * Screenshots land in `${RB_EVIDENCE_DIR}/{project}-{light|dark}/`, so one run
+ * Screenshots land in `{evidence folder}/{project}-{light|dark}/`, so one run
  * per colour scheme (RB_COLOR_SCHEME=dark) keeps both sets side by side.
  */
 
 const repoRoot = path.resolve(__dirname, '..', '..');
-const OUT = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/thread-view-stage1-2026-12-08');
 const database = process.env.DB_DATABASE ?? 'retroboards_e2e';
 
 export type Safety = {
@@ -60,9 +60,18 @@ export async function signIn(page: Page, username = 'elladan'): Promise<void> {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
 }
 
-export async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
-  const scheme = process.env.RB_COLOR_SCHEME === 'dark' ? 'dark' : 'light';
-  const dir = path.join(OUT, `${info.project.name}-${scheme}`);
-  fs.mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: path.join(dir, `${name}.png`), animations: 'disabled' });
+/**
+ * A screenshot writer for one stage's evidence folder. RB_EVIDENCE_DIR sends a
+ * run's captures somewhere else, so a scratch run leaves the committed set alone.
+ */
+export function evidenceShots(folder: string): (page: Page, info: TestInfo, name: string) => Promise<void> {
+  const out = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? folder);
+  return async (page, info, name) => {
+    const scheme = process.env.RB_COLOR_SCHEME === 'dark' ? 'dark' : 'light';
+    const dir = path.join(out, `${info.project.name}-${scheme}`);
+    fs.mkdirSync(dir, { recursive: true });
+    await page.screenshot({ path: path.join(dir, `${name}.png`), animations: 'disabled' });
+  };
 }
+
+export const shot = evidenceShots('docs/evidence/thread-view-stage1-2026-12-08');
