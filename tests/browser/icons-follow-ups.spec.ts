@@ -20,8 +20,8 @@ import path from 'node:path';
  *    standard bar is unchanged.
  *
  * Runs against the seeded browser database. tests/browser/icons-follow-ups-fixture.php
- * adds four Status history rows to the seed's welcome topic for case 2 and
- * takes them away again.
+ * adds five history entries and two separate conversations for the tests
+ * that use them, then removes them.
  *
  *   DB_DATABASE=retroboards_e2e bash tests/browser/prepare.sh
  *   npx playwright test icons-follow-ups.spec.ts
@@ -34,7 +34,7 @@ const OUT = process.env.RB_EVIDENCE_DIR
 
 const database = process.env.DB_DATABASE ?? 'retroboards_e2e';
 const isolated = /^retroboards_e2e(?:_[a-z0-9_]+)?$/.test(database);
-const historyFixture = (...args: string[]) => execFileSync(
+const fixture = (...args: string[]) => execFileSync(
   'php', ['tests/browser/icons-follow-ups-fixture.php', ...args],
   { cwd: repoRoot, env: { ...process.env, DB_DATABASE: database } },
 ).toString();
@@ -115,21 +115,21 @@ test.describe('Status history', () => {
   let rows: number[] = [];
   test.beforeAll(() => {
     if (!isolated) throw new Error(`icons-follow-ups.spec.ts needs an isolated retroboards_e2e database, not "${database}"; no fixture ran.`);
-    ({ path: topic, ids: rows } = JSON.parse(historyFixture('setup')));
+    ({ path: topic, ids: rows } = JSON.parse(fixture('setup')));
   });
   test.afterAll(() => {
-    if (rows.length) historyFixture('cleanup', JSON.stringify(rows));
+    if (rows.length) fixture('cleanup', JSON.stringify(rows));
   });
 
   const expectWords = async (texts: string[]) => {
     const lines = texts.map((t) => t.replace(/\s+/g, ' ').trim());
-    expect(lines).toHaveLength(4);
-    // Newest first: the cleared answer, the accepted one, the member's typed reason, then the backfill.
+    expect(lines).toHaveLength(5);
     expect(lines[0]).toMatch(/^Open ← Solved · Site Admin · .+ · Cleared the accepted answer$/);
-    expect(lines[1]).toMatch(/^Solved ← Needs answer · Site Admin · .+ · Accepted an answer$/);
-    expect(lines[2]).toMatch(/^Needs answer ← Open · Alice Avery · .+ “Still checking the venue”$/);
-    expect(lines[3]).toMatch(/^Open · System · .+ · Recorded when status history began$/);
-    for (const code of ['accepted_answer', 'phase4_backfill']) expect(lines.join('\n')).not.toContain(code);
+    expect(lines[1]).toMatch(/^Solved ← Open · Site Admin · .+ · Accepted an answer$/);
+    expect(lines[2]).toMatch(/^Open ← Needs answer · Alice Avery · .+ “accepted_answer”$/);
+    expect(lines[3]).toMatch(/^Needs answer ← Open · Alice Avery · .+ “Still checking the venue”$/);
+    expect(lines[4]).toMatch(/^Open · System · .+ · Recorded when status history began$/);
+    for (const i of [0, 1, 4]) expect(lines[i]).not.toMatch(/accepted_answer|phase4_backfill/);
   };
 
   test('a guest reads the forum\'s own reasons as words', async ({ page }, info) => {
@@ -209,6 +209,47 @@ test('the Messages heading keeps its word whole on phones', async ({ page }, inf
     }
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a short Messages list keeps a whole conversation reachable (JS ${javaScriptEnabled})`, async ({ browser, baseURL }, info) => {
+    test.skip(isPhone(info), 'This case sets its own landscape viewports.');
+    if (!isolated) throw new Error('Use a private retroboards_e2e database.');
+    const ids: number[] = JSON.parse(fixture('messages'));
+    const page = await browser.newPage({ baseURL, javaScriptEnabled, viewport: { width: 896, height: 414 } });
+    try {
+      await signIn(page, 'admin@retro.test');
+      await page.goto('/messages');
+      const first = page.locator('.dm-list .dm-row').first();
+      await expect(first).toBeVisible();
+      await setText(page, '200%');
+      for (const [width, height] of [[896, 414], [1024, 360], [667, 375], [390, 844]]) {
+        await page.setViewportSize({ width, height });
+        if (javaScriptEnabled) {
+          await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        }
+        const list = page.locator('.dm-list');
+        const row = (await first.boundingBox())!;
+        expect((await list.boundingBox())!.height, `room for a row at ${width}`).toBeGreaterThanOrEqual(row.height);
+        if (width === 896 && javaScriptEnabled) {
+          await expect(first).toBeInViewport({ ratio: 0.99 });
+          await page.screenshot({ path: shot('messages-landscape-896-200-percent') });
+        }
+        await first.focus();
+        await first.scrollIntoViewIfNeeded();
+        await expect(first).toBeInViewport({ ratio: 0.99 });
+        expect(await first.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          return [box.top + 2, box.bottom - 2].every(y => el.contains(document.elementFromPoint(box.left + box.width / 2, y)));
+        }), `both ends of the row are exposed at ${width}`).toBe(true);
+      }
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/\/messages\/\d+/);
+    } finally {
+      await page.close();
+      fixture('cleanup-messages', JSON.stringify(ids));
+    }
+  });
+}
 
 // ---- 4. The phone's floating New topic button ----------------------------------
 
@@ -341,6 +382,35 @@ test('under enlarged text the signed-in desktop bar stays inside the window', as
         await page.screenshot({ path: shot('top-bar-1440-200-percent'), clip: { x: 0, y: 0, width, height: 320 } });
       }
       if (width === 861 && size === 'large') await page.screenshot({ path: shot('top-bar-861-large'), clip: { x: 0, y: 0, width, height: 240 } });
+    }
+  }
+});
+
+test('a stacked desktop bar keeps long names and search on the first row', async ({ page }, info) => {
+  test.skip(isPhone(info), 'Desktop displays the name from 1280 px.');
+  await signIn(page, 'admin@retro.test');
+  await page.goto('/inbox');
+  await setText(page, '200%');
+  for (const name of ['Alexandra Montgomery-Kensington Smith', 'W'.repeat(64)]) {
+    await page.locator('.forum-bar-username').evaluate((el, text) => { el.textContent = text; }, name);
+    for (const width of [1280, 1360, 1440]) {
+      await page.setViewportSize({ width, height: 720 });
+      await expect.poll(async () => (await bar(page)).stacked).toBe(true);
+      const m = await bar(page);
+      expect(m.routeLines).toBe(1);
+      expect(m.routesLast).toBe(true);
+      expect(m.overflow).toBeLessThanOrEqual(0);
+      const boxes = await page.locator('.forum-bar :is(.forum-bar-brand, .forum-bar-search, [data-create-trigger], .forum-bar-user)').evaluateAll(
+        list => list.map(el => el.getBoundingClientRect()),
+      );
+      expect(boxes).toHaveLength(4);
+      expect(Math.max(...boxes.map(b => b.top)), `controls share one row at ${width}`).toBeLessThan(Math.min(...boxes.map(b => b.bottom)));
+      expect(Math.max(...boxes.map(b => b.bottom))).toBeLessThanOrEqual(m.routesTop);
+      for (const box of boxes) {
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.right).toBeLessThanOrEqual(m.viewport);
+      }
+      if (width === 1280 && name.startsWith('Alexandra')) await page.locator('.forum-bar').screenshot({ path: shot('top-bar-1280-long-name') });
     }
   }
 });

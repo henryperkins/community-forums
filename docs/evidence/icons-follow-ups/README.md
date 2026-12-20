@@ -1,8 +1,53 @@
 # Follow-ups to the icons work: evidence
 
-**Date:** 2026-12-20 (UTC) · **Base:** `main` @ `595908a` · **Decision:**
-[ADR 0073](../../adr/0073-icons-work-follow-ups.md) · **Asset candidate:**
-`7e3b2392277ffb06`
+## PR #124 review fixes
+
+The 2026-12-20 local revision of `dd68c7f3` uses asset manifest
+`919c7d3b1633781b`. See [ADR 0073](../../adr/0073-icons-work-follow-ups.md)
+and the [upgrade instructions](../../runbooks/topic_workflow.md).
+
+| Regression on the reviewed branch | What the revised tests check |
+|---|---|
+| Setting a replyless topic to Solved with reason `accepted_answer` displayed “Accepted an answer”. | The original HTTP reproduction passes. All three reserved strings and `0` remain quoted when typed, even if the form submits a source. A genuine answer change gets its label. Compare the two adjacent entries in the [guest view](status-history-guest-desktop.png), [mobile view](status-history-guest-mobile.png) and [Topic tools](status-history-topic-tools-desktop.png). |
+| [Only 14 px of a populated Messages list](review-dd68c7f3-messages.png) showed at 896 × 414 with a 32 px root. | A [complete first row](messages-landscape-896-200-percent.png) is visible before scrolling with JavaScript. At 896 × 414, 1024 × 360, 667 × 375 and 390 × 844, both scripting modes allow focus and scrolling to expose a whole row. Hit tests cover both edges and Enter opens the conversation. |
+| At 1280 × 720 and 200% text a long name forced a third row in the Inbox header. | The [two-row bar](top-bar-1280-long-name.png) keeps search and account controls together. The test substitutes the reported name and a 64-character name in the rendered page at 1280, 1360 and 1440 px and checks control bounds, route order and horizontal overflow. |
+
+A separate Playwright check saved the reported name through Account settings.
+The Inbox header at 1280 × 720 went from [245 px on the reviewed branch](review-dd68c7f3-saved-name.png)
+to [187.375 px with the fix](saved-name-1280.png). After resizing through
+1920 px and back, the account menu still opened. The test restored the seed
+profile. The two runs used different unread counts.
+
+Migration `0090` was applied to a private MariaDB database containing four
+history rows. All four retained their values with a null source. A second
+migration run found nothing pending. The PHP regression tests also call the
+guarded migration again and check that ambiguous legacy reasons stay quoted.
+
+On Linux, `COMPOSER_PROCESS_TIMEOUT=0 composer test -- --display-skipped`
+ran 4,047 tests with PHP 8.3.38 and PHPUnit 11.5.56. 4,046 passed with
+43,871 assertions. The one skipped test, the migration 0077 rehearsal,
+passed separately with 26 assertions on its required empty database
+`retroboards_thread_intelligence_clean`. The passing run used a disposable
+application key, `APP_ENV=testing`, the repository's `deploy/php-uploads.ini`
+and a 768 MiB PHP memory limit. Earlier attempts hit the container's 128 MiB
+limit and then failed with an unconfigured application key and default PHP
+settings. No application code changed between these runs.
+
+Playwright 1.61.1 ran locally on Windows with Chromium 149.0.7827.55,
+PHP 8.3.37 and MariaDB 11.4.12. `icons-follow-ups.spec.ts` passed 14 cases
+and skipped 12 by project. Seven related desktop cases passed, covering the
+861 px create menu matrix, account expansion with mouse and touch, headers
+at 861, 1280 and 1440 px, and board row marks under large text.
+`composer check:forum` and `npm run check:assets` passed. All 35 Worker
+tests passed. These are local checks. Physical devices, assistive technology
+and hosted deployments were outside this run.
+
+## Original branch evidence
+
+The remaining sections record the original comparison before review fixes.
+They describe `main` at `595908a` and the initial PR through `dd68c7f3`
+with asset manifest `7e3b2392277ffb06`. The original before-and-after images
+are preserved. The individual history captures above show the revised fixture.
 
 Local evidence only: PHP 8.3.6, Node 22.23.5, MariaDB 10.11.14, Playwright
 1.61.1 and Chrome for Testing 158.0.8127.88 at 1280 × 800 (desktop) and
@@ -103,7 +148,7 @@ A throwaway script measured `main` and this change, signed in as Alice, at
   text up to 1,440 px; 181 to 188 px at 200% text up to 1,440 px. At 1,440 px
   and 150% text, and at 1,920 px at every size, one row fits (72, 81 and 93 px
   high at 150%, 175% and 200% text at 1,920 px, rounded up).
-- A guest's bar, which has no routes, fits one row up to 300% text and stacks
+- A guest's bar fits one row up to 300% text and stacks
   at 400%. A member's bar stacks at 200 to 400% text on Discussions, the board
   index, a board, the Inbox, Messages and a topic.
 - At 150% text the single row fits at 1,358 px, overflows again from 1,365
@@ -194,4 +239,3 @@ not diagnose them.
   the bar stacks, and the Messages controls move under the heading, differ a
   little with other fonts. The spec measures behaviour (no sideways scroll,
   one line), not those widths.
-

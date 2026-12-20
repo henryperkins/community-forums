@@ -529,6 +529,10 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     }
     .main:has(> .dm-shell[data-dm-conversation]) { min-height: min-content; }
 }
+/* Keep a populated list readable when enlarged headers consume the viewport.
+   Use the conversation's 8rem floor in both scripting modes. The page can
+   scroll to the list, which still scrolls independently for longer queues. */
+.main > .dm-shell:not(.reading):has(.dm-list) { min-height: 8rem; }
 
 /* Board directory: labels above descriptions, with quiet topic previews. */
 .board-index[data-directory-pane="boards"] { width: 100%; max-width: none; padding: 1.5rem 2rem 3rem; }
@@ -829,6 +833,10 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     .forum-directory .directory-viewbar { display: none; }
 }
 @media (max-height: 480px) {
+    /* Use the narrow heading here too so the first conversation can come
+       into view before the reader scrolls. Keep its privacy text accessible. */
+    .forum-subheader .dm-lock-eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .forum-subheader .dm-listpane-title { font-size: var(--text-thread); }
     /* A short viewport (including high browser zoom) must retain reading room.
        The reply or guest dock joins the end of the topic instead of covering
        up to half the screen and the posts that keyboard focus moves to. */

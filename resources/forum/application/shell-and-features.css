@@ -17837,8 +17837,22 @@ span.label-mark { display: inline-flex; }
     .has-js .forum-bar { height: auto; flex-basis: auto; }
     .forum-bar > .forum-bar-lockup { order: -2; }
     .forum-bar > .forum-bar-surfaces { order: -1; }
-    .forum-bar[data-bar-stacked] { flex-wrap: wrap; align-content: center; row-gap: 0; padding-block: 5px; }
-    .forum-bar[data-bar-stacked] > .forum-bar-surfaces { order: 1; flex: 0 0 100%; min-width: 0; flex-wrap: wrap; justify-content: flex-start; padding-block: 4px; }
+    /* Flex wrapping decides the line before a long name can shrink. Keep
+       the controls together and let the existing name ellipsis take over. */
+    .forum-bar[data-bar-stacked] {
+        display: grid;
+        grid-template-columns: minmax(var(--control-min-size), 1fr) auto minmax(0, max-content);
+        row-gap: 0;
+        padding-block: 5px;
+    }
+    .forum-bar[data-bar-stacked] > .forum-bar-right { grid-area: 1 / 3; margin-left: 0; justify-content: flex-end; }
+    .forum-bar[data-bar-stacked] > .forum-bar-surfaces {
+        grid-area: 2 / 1 / auto / -1;
+        min-width: 0;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        padding-block: 4px;
+    }
 }
 /* Without scripting there is no drawer, so on a phone the rail stacks above
    the content. It stayed sticky: once the page scrolled it held its place

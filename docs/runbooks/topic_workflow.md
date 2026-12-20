@@ -12,6 +12,10 @@ preserves the data, including history and assignments.
 `boards.assignment_mode`, `thread_assignments`, `thread_assignment_history`)
 ships in migration `0048_phase4_gate_a.php`.
 
+Apply `0090_status_reason_source.php` before enabling the new writer. It adds a
+nullable source to history. Older application versions can still write rows
+without it. Leave the column in place on an application rollback.
+
 Routes (all POST, CSRF-protected; gated **in-controller** via
 `ThreadWorkflowController::requireWorkflow()`, which 404s when the flag is off):
 
@@ -54,7 +58,12 @@ site-wide repairs. Review the full impact before running it.
 - Authors can set Open, Needs answer or Solved. Staff control Decision made
   and Archived and transitions away from those two statuses. The last five
   changes appear under **Status history**, including the actor, date and
-  reason. Earlier changes remain in `thread_status_history`.
+  reason. Earlier changes remain in `thread_status_history`. The workflow
+  records whether a member typed the reason or the forum generated it during
+  an answer change. Typed reasons stay in quotes even when they match a code.
+  Older answer codes remain quoted because their origin is uncertain. The
+  original `phase4_backfill` entry is identifiable by its missing actor and
+  previous status. Do not infer an answer action from the reason text alone.
 - **An archived board is read-only.** Its topics and history stay readable,
   including when opened by an administrator. Shared controls disappear and
   a saved form cannot change a topic. Personal actions such as Star, watch

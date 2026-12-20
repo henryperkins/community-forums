@@ -11,7 +11,7 @@
                 <?php endif; ?>
                 <?php // The forum's own reasons read as words after who and when; a member's typed reason stays quoted. ?>
                 <span>· <?= $e($event['actor_label'] ?? 'System') ?> · <?= $e(human_datetime($event['created_at'])) ?><?php if (!empty($event['system_reason'])): ?> · <?= $e($event['system_reason']) ?><?php endif; ?></span>
-                <?php if (empty($event['system_reason']) && !empty($event['reason'])): ?><em>“<?= $e($event['reason']) ?>”</em><?php endif; ?>
+                <?php if (empty($event['system_reason']) && ($event['reason'] ?? '') !== ''): ?><em>“<?= $e($event['reason']) ?>”</em><?php endif; ?>
             </li>
         <?php endforeach; ?>
     </ol>

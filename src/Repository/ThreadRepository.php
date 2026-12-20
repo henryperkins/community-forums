@@ -709,12 +709,19 @@ final class ThreadRepository
         );
     }
 
-    public function addStatusHistory(int $id, ?int $actorId, ?string $previous, string $status, ?string $reason): void
-    {
+    /** @param 'member'|'system' $reasonSource */
+    public function addStatusHistory(
+        int $id,
+        ?int $actorId,
+        ?string $previous,
+        string $status,
+        ?string $reason,
+        string $reasonSource = 'member',
+    ): void {
         $this->db->run(
-            'INSERT INTO thread_status_history (thread_id, actor_id, previous_status, new_status, reason, created_at)
-             VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())',
-            [$id, $actorId, $previous, $status, $reason],
+            'INSERT INTO thread_status_history (thread_id, actor_id, previous_status, new_status, reason, reason_source, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())',
+            [$id, $actorId, $previous, $status, $reason, $reasonSource],
         );
     }
 
