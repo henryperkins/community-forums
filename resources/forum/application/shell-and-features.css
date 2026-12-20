@@ -2042,6 +2042,10 @@ body[data-route="thread"] .thread-conversation {
     .thread-dock:not(:has(.reply-expand-disclosure[open])) #reply.is-expanded { min-block-size: 0; max-block-size: none; }
     .thread-dock:not(:has(.reply-expand-disclosure[open])) #reply.is-expanded [data-composer-after-box] { flex-shrink: 100; }
     .thread-dock:not(:has(.reply-expand-disclosure[open])) #reply.is-expanded [data-composer-after-box]:has(.composer-preview:not(:empty)) { min-block-size: 3.5rem; }
+    /* A draft notice (an account copy that differs, or a sync message) asks
+       the writer to choose, so it keeps its own scroll box and the draft gives
+       way instead. */
+    .thread-dock:not(:has(.reply-expand-disclosure[open])) #reply.is-expanded [data-composer-after-box]:has(.composer-draft-sync:not([hidden])) { flex-shrink: 0; }
 }
 /* The inbox reading pane scrolls itself at every width (.inbox-reading's own
    overflow-y: auto). It once embedded the whole topic with an inner scroller

@@ -26,7 +26,7 @@ With scripting the message takes focus. Without it the browser lands on the post
 
 **Minimize** shows wherever the reply dock does, at every width and in the Inbox reading pane. Escape in the reply editor folds the box and keeps the draft, as Minimize does. Escape inside a popover still closes only the popover, and Messages, which has no Minimize, keeps Escape as leaving the editor.
 
-From 861px an expanded dock is capped at `max(40dvh, 23rem)`, with the draft scrolling inside it: 368px of a 1440 × 900 window, where it was 381px with a short draft and unbounded with a long one. 40dvh alone left the rich editor two lines at 1280 × 800 beside its controls; 23rem keeps about four. The live preview gives way first. **Expand** still gives a draft the whole window.
+From 861px an expanded dock is capped at `max(40dvh, 23rem)`, with the draft scrolling inside it: 368px of a 1440 × 900 window, where it was 381px with a short draft and unbounded with a long one. 40dvh alone left the rich editor two lines at 1280 × 800 beside its controls; 23rem keeps about four. The live preview gives way first. A draft notice (an account copy that differs from this tab's, or a sync message) asks the writer to choose, so it keeps its own scroll box and the draft gives way to it; squeezed to nothing, its buttons sat under the dock's controls. **Expand** still gives a draft the whole window.
 
 ## The opening post's first lines on a phone (U8)
 
