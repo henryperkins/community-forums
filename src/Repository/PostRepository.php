@@ -142,7 +142,6 @@ final class PostRepository
         );
     }
 
-    /** Pagination companion to {@see listByThread} — same visibility rules. */
     /**
      * Whether a topic's opening post was posted anonymously, for a page of the
      * topic that does not hold it (thread-view audit U18); null when the topic
@@ -157,6 +156,7 @@ final class PostRepository
         return $value === false || $value === null ? null : (int) $value === 1;
     }
 
+    /** Pagination companion to {@see listByThread} — same visibility rules. */
     public function countByThread(int $threadId, bool $includeDeleted = false): int
     {
         $deletedClause = $includeDeleted ? '' : ' AND is_deleted = 0';

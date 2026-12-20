@@ -107,9 +107,11 @@ final class EngagementController extends Controller
             (int) ($post['is_anonymous'] ?? 0) === 1,
         );
         $kind = (int) $post['is_op'] === 1 ? 'opening post' : 'reply';
-        $heading = $masked['profile_url'] !== null
-            ? 'React to ' . $masked['label'] . '’s ' . $kind
-            : 'React to this ' . $kind;
+        $heading = match (true) {
+            (int) $post['user_id'] === $user->id() => 'React to your ' . $kind,
+            $masked['profile_url'] !== null => 'React to ' . $masked['label'] . '’s ' . $kind,
+            default => 'React to this ' . $kind,
+        };
 
         return $this->view('post_react', [
             'heading' => $heading,

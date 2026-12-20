@@ -303,7 +303,14 @@ for (const javaScriptEnabled of [true, false]) {
             expect.soft(box.x, `${theme}/${width}px left edge`).toBeGreaterThanOrEqual(0);
             expect.soft(box.x + box.width, `${theme}/${width}px right edge`).toBeLessThanOrEqual(viewport);
             expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${theme}/${width}px document width`).toBeLessThanOrEqual(viewport);
-            for (const button of await menu.locator('button.reaction').all()) {
+            // Enhanced, the picker holds the page's reaction palette; without
+            // JavaScript it holds the link to the post's reaction page (U17).
+            const targets = javaScriptEnabled
+              ? await menu.locator('button.reaction').all()
+              : [menu.getByRole('link', { name: 'Choose a reaction' })];
+            if (javaScriptEnabled) expect(targets.length, `${theme}/${width}px palette`).toBeGreaterThan(1);
+            for (const button of targets) {
+              await expect(button).toBeVisible();
               const target = (await button.boundingBox())!;
               expect.soft(target.x, `${theme}/${width}px option left edge`).toBeGreaterThanOrEqual(0);
               expect.soft(target.x + target.width, `${theme}/${width}px option right edge`).toBeLessThanOrEqual(viewport);

@@ -122,10 +122,17 @@ for (const javaScriptEnabled of [true, false]) {
       await submit(chip(post));
       const picker = post.locator(info.project.name === 'mobile' ? '.post-menu' : '.reaction-add');
       await picker.locator(':scope > summary').click();
-      // Every picker adds in place when enhanced; the desktop one used to post
-      // natively and reload the page (thread-view audit D4).
-      await submit(picker.locator('button[data-label="Celebrate"]'));
-      if (await picker.getAttribute('open') !== null) await picker.locator(':scope > summary').click();
+      if (javaScriptEnabled) {
+        // Every picker adds in place when enhanced; the desktop one used to post
+        // natively and reload the page (thread-view audit D4).
+        await submit(picker.locator('button[data-label="Celebrate"]'));
+        if (await picker.getAttribute('open') !== null) await picker.locator(':scope > summary').click();
+      } else {
+        // Without JavaScript a picker links to the post's reaction page, whose
+        // forms post to the same toggle and return to the post (U17).
+        await picker.getByRole('link', { name: 'Choose a reaction' }).click();
+        await submit(page.getByRole('group', { name: 'Reactions' }).locator('button[data-label="Celebrate"]'));
+      }
 
       await expect(chip(post)).toHaveAttribute('aria-pressed', 'true');
       await expect(chip(post).locator('.reaction-n-val')).toHaveText('2');

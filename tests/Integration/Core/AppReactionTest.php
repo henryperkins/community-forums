@@ -534,7 +534,7 @@ final class AppReactionTest extends TestCase
         return new \DOMXPath($dom);
     }
 
-    /** @return array{thread:array{thread_id:int,slug:string}, reply_id:int} */
+    /** @return array{thread:array{thread_id:int,slug:string}, reply_id:int, board:array<string,mixed>} */
     private function replyBy(array $author, string $body, array $boardAttrs = []): array
     {
         $board = $this->makeBoard($this->makeCategory(), $boardAttrs);
@@ -602,6 +602,18 @@ final class AppReactionTest extends TestCase
         self::assertSame('React to this opening post', trim($this->xpath($response->body())->evaluate('string(//h1)')));
         self::assertStringNotContainsString('maskedopener', $response->body());
         self::assertStringNotContainsString('Masked Opener', $response->body());
+    }
+
+    /** On your own post the heading says so, anonymous or not, rather than naming you to yourself. */
+    public function test_reaction_page_on_your_own_post_says_your(): void
+    {
+        $author = $this->makeUser(['username' => 'selfreactor', 'display_name' => 'Self Reactor']);
+        $s = $this->replyBy($author, 'My own reply.');
+        $this->actingAs($author);
+
+        $response = $this->get('/posts/' . $s['reply_id'] . '/react');
+        $this->assertStatus(200, $response);
+        self::assertSame('React to your reply', trim($this->xpath($response->body())->evaluate('string(//h1)')));
     }
 
     /** The page refuses whatever the toggle refuses, and says the same thing. */

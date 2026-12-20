@@ -27,7 +27,7 @@
 1. A reader who reacted from a chip, then opens the picker: the palette shows that reaction pressed (state is read from the post's chips when the palette is filled). Pinned in Task 2's browser test.
 2. A palette opened while a reaction request is still pending: the new copies are marked pending too, so a second submit is refused like today. Pinned in Task 2's browser test.
 3. Custom emoji reactions (image faces) appear in the template and on the reaction page. Pinned in Task 1 and Task 2's PHPUnit tests.
-4. Reactions hidden (the reader's "show reactions" off, `engagement` off, an archived board, a suspended reader): no template, no fallback link, and the reaction page refuses. Pinned in Task 1 and Task 2's PHPUnit tests.
+4. Reactions hidden (the reader's "show reactions" off, `engagement` off, an archived board, a suspended reader): no template and no fallback link; the reaction page refuses all but the first, a display preference that only hides reactions. Pinned in Task 1 and Task 2's PHPUnit tests (the archived case was added after the whole-branch review).
 5. Keyboard: Enter or Space on the picker's summary opens a filled palette (the fill runs in the summary's click handler, before the browser opens the disclosure); Escape still closes and returns focus (Stage 1, D4). Pinned in Task 2's browser test.
 
 ---
@@ -63,13 +63,13 @@
 - Consumes: Task 1's route for the fallback link.
 - Produces: `<template data-reaction-palette>` once per page, holding one `form.reaction-form` per allowed reaction with `action=""` and the same button markup the toolbar prints today; each picker container (`.reaction-menu`, `.post-menu-reactions`) carries `data-reaction-post="{id}"` and holds only `<a class="reaction-menu-fallback" href="/posts/{id}/react">Choose a reaction</a>`. In `app.js`, `fillReactionPalette(container)` clones the template, sets each form's action, copies pending and pressed state from the post's other reaction forms, and replaces the fallback; it runs on click of `[data-reaction-picker] > summary` and `[data-post-menu] > summary`, and on `toggle` when a disclosure opens without a click.
 
-- [ ] **Step 1: Write the failing PHPUnit test** `test_a_twenty_post_page_prints_one_reaction_palette`: a member reads a 20-reply topic where each reply has one reaction from someone else; the page has exactly one `template[data-reaction-palette]` with one form per allowed reaction (custom emoji included); no `form` inside any `.reaction-menu` or `.post-menu-reactions`; every post's two containers hold a fallback link to `/posts/{id}/react`; forms inside `.post-stream` number no more than 3 per post. Second case: reactions hidden or `engagement` off prints no template and no fallback link. Update the Stage 2 grid assertions in `AppThreadControlHierarchyTest` to read the template and the menu's fallback link.
-- [ ] **Step 2: Run** both files; expect the new test to fail on the form count.
-- [ ] **Step 3: Implement** the template, the toolbar change and `fillReactionPalette`. CSS rule (state before editing): the fallback link is a 44px row in either container, shown only without JavaScript or before a fill; the filled palette keeps today's layout.
-- [ ] **Step 4: Run** PHPUnit; expect PASS. Rebuild CSS and assets.
+- [x] **Step 1: Write the failing PHPUnit test** `test_a_twenty_post_page_prints_one_reaction_palette`: a member reads a 20-reply topic where each reply has one reaction from someone else; the page has exactly one `template[data-reaction-palette]` with one form per allowed reaction (custom emoji included); no `form` inside any `.reaction-menu` or `.post-menu-reactions`; every post's two containers hold a fallback link to `/posts/{id}/react`; forms inside `.post-stream` number no more than 3 per post. Second case: reactions hidden or `engagement` off prints no template and no fallback link. Update the Stage 2 grid assertions in `AppThreadControlHierarchyTest` to read the template and the menu's fallback link.
+- [x] **Step 2: Run** both files; expect the new test to fail on the form count.
+- [x] **Step 3: Implement** the template, the toolbar change and `fillReactionPalette`. CSS rule (state before editing): the fallback link is a 44px row in either container, shown only without JavaScript or before a fill; the filled palette keeps today's layout.
+- [x] **Step 4: Run** PHPUnit; expect PASS. Rebuild CSS and assets.
 - [ ] **Step 5: Browser tests** in `thread-view-study.spec.ts`: the desktop picker opens with nine reactions in one row (Enter on the summary too), a reaction added from a chip shows pressed in the palette, a palette opened during a pending request refuses a second submit, Escape closes and returns focus; in `thread-control-hierarchy.spec.ts`: the phone menu opens with the named grid first; without JavaScript, both containers link to the reaction page, reacting there returns to the post with "Reaction added.". Fix every related spec that read picker buttons before opening.
 - [ ] **Step 6: Measure** a 20-post page before and after (bytes, forms, SVGs) for ADR 0076.
-- [ ] **Step 7: Commit.**
+- [x] **Step 7: Commit.**
 
 ### Task 3: Smaller items (U18)
 
@@ -80,11 +80,11 @@
 **Interfaces:**
 - Produces: view variable `op_is_anonymous` (`?bool`: null when the topic has no live opening post), read by the byline in place of the scan over `$posts`.
 
-- [ ] **Step 1: Failing tests.** PHPUnit: page 2 of a long topic says "Opened by {name}"; when the opening post was anonymous, page 2 says "Opened by Anonymous" and never the name. Browser (desktop and mobile): the breadcrumb's links and "Back to Discussions" are at least 44px tall and the subheader's height is unchanged; the Living Brief's label link, "Where this came from" and its source links are at least 44px tall; without JavaScript, Topic tools are not on the page until "Topic tools" is followed, the drawer's close link hides them again, and a rejected tag save still shows them; post paragraphs compute `text-wrap-style: pretty`.
-- [ ] **Step 2: Run;** expect failures.
-- [ ] **Step 3: Implement.** Controller: one `SELECT is_anonymous FROM posts WHERE thread_id = ? AND is_op = 1 AND is_deleted = 0 LIMIT 1` through a new `PostRepository::openingPostAnonymity(int $threadId): ?bool`, used only when the opening post is not on the page. CSS rules (state before editing): `.forum-subheader .breadcrumb a, .discussion-return` become inline-flex with `min-block-size: 44px` (the subheader is already 44px plus padding, so nothing grows); the brief's three link kinds the same; `html:not(.has-js) .topic-tools-open[data-topic-tools-fallback]` and the drawer's fallback close are shown, and `html:not(.has-js) .topic-tools:not(:target):not([data-topic-tools-error])` is hidden; `.post-body :is(p, li) { text-wrap: pretty; }`.
+- [x] **Step 1: Failing tests.** PHPUnit: page 2 of a long topic says "Opened by {name}"; when the opening post was anonymous, page 2 says "Opened by Anonymous" and never the name. Browser (desktop and mobile): the breadcrumb's links and "Back to Discussions" are at least 44px tall and the subheader's height is unchanged; the Living Brief's label link, "Where this came from" and its source links are at least 44px tall; without JavaScript, Topic tools are not on the page until "Topic tools" is followed, the drawer's close link hides them again, and a rejected tag save still shows them; post paragraphs compute `text-wrap-style: pretty`.
+- [x] **Step 2: Run;** expect failures.
+- [x] **Step 3: Implement.** Controller: one `SELECT is_anonymous FROM posts WHERE thread_id = ? AND is_op = 1 AND is_deleted = 0 LIMIT 1` through a new `PostRepository::openingPostAnonymity(int $threadId): ?bool`, used only when the opening post is not on the page. CSS rules (state before editing): `.forum-subheader .breadcrumb a, .discussion-return` become inline-flex with `min-block-size: 44px` (the subheader is already 44px plus padding, so nothing grows); the brief's three link kinds the same; `html:not(.has-js) .topic-tools-open[data-topic-tools-fallback]` and the drawer's fallback close are shown, and `html:not(.has-js) .topic-tools:not(:target):not([data-topic-tools-error])` is hidden; `.post-body :is(p, li) { text-wrap: pretty; }`. After the whole-branch review: the subheader's crumbs keep to one row (`flex-wrap: nowrap`, the board link shrinks and wraps its own text), because a board name long enough to wrap would otherwise start a second 44px row; the browser test measures an 80-character name.
 - [ ] **Step 4: Run;** expect PASS. Check mobile-board-topic's 320 x 667 test still passes.
-- [ ] **Step 5: Commit.**
+- [x] **Step 5: Commit.**
 
 ### Task 4: A next step at the end of a topic (O3)
 
@@ -100,7 +100,7 @@ Build unless the owner picks "No extras" on the Stage 4 card.
 
 - [x] **Step 1: Failing tests.** On the last page, after the last post and before Related: "Next unread: {title} ({n} new)" linking to that topic's `?unread=1`, and "Back to Inbox"; the next topic is the newest unread one in the member's Inbox other than this one, and never one the member cannot read; with nothing unread elsewhere only "Back to Inbox" shows; guests and earlier pages show neither.
 - [x] **Step 2: Run;** expect failures.
-- [x] **Step 3: Implement** with `ThreadUserRepository::inbox($uid, 'unread', 'active', …, 2, 0)` (two rows, so the current topic can be skipped) and a count of live posts after the member's read position for the chosen topic.
+- [x] **Step 3: Implement** with `ThreadUserRepository::inbox($uid, 'unread', 'active', …, 2, 0)` (two rows, so the current topic can be skipped) and a count of live posts after the member's read position for the chosen topic. After the whole-branch review: `ThreadUserRepository::nextUnread()` replaces the Inbox call with the same visibility gate, unread rule and order, selecting only id, title and slug and leaving out the open topic in SQL, since most topic views run it; a test pins muted boards and snoozed topics.
 - [x] **Step 4: Run;** expect PASS.
 - [x] **Step 5: Commit.**
 
