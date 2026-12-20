@@ -274,7 +274,12 @@ for (const mode of [
     await expect(form.getByRole('dialog', { name: 'Emoji' })).toBeVisible();
     await page.waitForTimeout(50);
     await expect(form).toHaveClass(/\bis-expanded\b/);
+    // Escape closes the dialog only; it does not put the reply box away
+    // (thread-view audit U4 folds the box on an Escape nothing else claims).
     await page.keyboard.press('Escape');
+    await expect(form.getByRole('dialog', { name: 'Emoji' })).toBeHidden();
+    await page.waitForTimeout(50);
+    await expect(form).toHaveClass(/\bis-expanded\b/);
 
     // The mention suggestion popover is the same story.
     await bodyOf(form, mode.rich).click();

@@ -11941,6 +11941,10 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
    border (thread-view audit U16): the 3px gold stripe down its start edge was a
    side-stripe accent, and a well casts no shadow. */
 .catch-up {
+    /* The open panel's content starts past the excerpts' bullets; the way to
+       the first new reply and the excerpts share this inset so they line up. */
+    --catch-up-inset: 34px;
+    --catch-up-inset-end: 15px;
     container: catch-up / inline-size;
     margin: 0 0 2px;
     border: 1px solid var(--border-hair);
@@ -12002,7 +12006,7 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
    the open panel starts with the way there, at the excerpts' indent. */
 .catch-up-start {
     margin: 0;
-    padding: 0 15px 4px 34px;
+    padding: 0 var(--catch-up-inset-end) var(--space-1) var(--catch-up-inset);
     font-size: var(--text-sm);
 }
 .catch-up-start > a {
@@ -12016,7 +12020,7 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     flex-direction: column;
     gap: 9px;
     margin: 0;
-    padding: 0 15px 14px 34px;
+    padding: 0 var(--catch-up-inset-end) 14px var(--catch-up-inset);
     list-style: none;
 }
 .catch-up-points > li {

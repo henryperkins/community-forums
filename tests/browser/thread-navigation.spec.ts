@@ -543,7 +543,16 @@ test.describe('U4 · the reply box folds away at any width', () => {
         const surface = rich ? form.locator('[contenteditable="true"]') : form.locator('textarea[name="body"]');
         await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
         await expect(surface).toBeFocused();
-        await page.keyboard.type('Escape should only put this away.');
+        await page.keyboard.type('Escape should only put this away. Ask @ali');
+        // An open suggestion list takes the first Escape: the list closes, and
+        // the box stays open with the caret where it was.
+        const suggestions = form.locator('.composer-reference-menu');
+        await expect(suggestions).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(suggestions).toBeHidden();
+        await expect(form).toHaveClass(/\bis-expanded\b/);
+        await expect(surface).toBeFocused();
+
         await page.keyboard.press('Escape');
         await expect(form).not.toHaveClass(/\bis-expanded\b/);
         expect(await form.evaluate(node => node.contains(document.activeElement))).toBe(false);
@@ -551,7 +560,7 @@ test.describe('U4 · the reply box folds away at any width', () => {
         await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
         await expect(form).toHaveClass(/\bis-expanded\b/);
         await expect(surface).toBeFocused();
-        await expect(form.locator('textarea[name="body"]')).toHaveValue('Escape should only put this away.');
+        await expect(form.locator('textarea[name="body"]')).toHaveValue('Escape should only put this away. Ask @ali');
       } finally {
         setWysiwygComposer(false);
       }
