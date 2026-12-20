@@ -223,6 +223,8 @@ Appearance prefs are **client-applied** (instant) and override the site default 
 
 Pagination and the fixed board topic order are **server-enforced** (they shape queries); the rest are display toggles.
 
+In a topic of more than one page, the head says which page is open and offers **Jump to first unread** when unread replies are on that page or a later one. A post's ⋯ menu offers **Mark unread from here**, which moves the member's read position to just before that post and returns to the topic's row on the board or in Discussions, where the confirmation stands (ADR 0075).
+
 ### 4.3 Board organization
 
 The member shapes their own sidebar:
@@ -506,7 +508,9 @@ above the posts when provider credentials are configured:
 
 There is no member preference that sends private content to the provider and no
 per-member generation. The member-specific "Since you last read" context remains
-deterministic and local. Curators, not ordinary members, own edit/retire/restore/
+deterministic and local. Its **Catch me up** strip counts what it lists ("First 6 of 220 new
+replies") and, when those replies are on another page, starts with a link to
+the first of them (ADR 0075). Curators, not ordinary members, own edit/retire/restore/
 refresh and explicit automation-resume controls (COMMUNITY.md §1.1; ADMIN.md
 §3.10).
 
