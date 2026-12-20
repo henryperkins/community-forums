@@ -13,6 +13,11 @@ set -euo pipefail
 #
 # Runbook: docs/runbooks/deployment-cloud-run.md
 
+# Git Bash on Windows rewrites arguments that look like POSIX paths, which
+# would turn the container's mount path /data into a Windows path. File
+# arguments (env.yaml, the job env copy) still need that rewriting.
+export MSYS2_ARG_CONV_EXCL="${MSYS2_ARG_CONV_EXCL:+$MSYS2_ARG_CONV_EXCL;}--add-volume-mount="
+
 PROJECT=gen-lang-client-0728802797
 REGION=us-east4
 SERVICE=retroboards
