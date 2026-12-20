@@ -12118,6 +12118,45 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
 .thread-related-chip::before { content: "#"; color: var(--gold-ink); }
 .thread-related-chip:hover { border-color: var(--border-strong); background: var(--brand-subtle); }
 
+/* ── What to read next (thread-view audit O3) ────────────────────────────
+   A topic's last page ends with the next unread topic and the way back to
+   the Inbox. Rules: the row takes Related's separator, and Related after it
+   shares that one rule rather than drawing a second; both links are at
+   least 44px tall; only the title shortens, so the label and the count of
+   new posts always read whole. */
+.thread-next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-4);
+    margin: 20px 0 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--border-hair);
+}
+.thread-next + .thread-related { margin-top: var(--space-1); padding-top: 0; border-top: 0; }
+.thread-next-unread, .thread-next-inbox {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+}
+.thread-next-unread {
+    gap: .3em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--text-muted);
+    text-decoration: none;
+}
+.thread-next-label, .thread-next-count { flex: none; }
+.thread-next-title {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--weight-semibold);
+    color: var(--text-strong);
+}
+.thread-next-unread:hover .thread-next-title { text-decoration: underline; }
+
 .thread-dock { background: linear-gradient(to top, var(--surface-page) 82%, transparent); padding-top: 14px; }
 .thread-composer-identity { display: flex; align-items: center; gap: 9px; padding-bottom: 8px; border-bottom: 1px solid var(--border-hair); }
 .thread-composer-identity .monogram { width: 24px; height: 24px; font-size: .58rem; }

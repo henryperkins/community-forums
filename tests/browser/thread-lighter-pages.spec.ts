@@ -325,3 +325,43 @@ test.describe('U18 · Topic tools without JavaScript', () => {
     await expect(open).toBeVisible();
   });
 });
+
+test.describe('O3 · what to read next', () => {
+  test('a topic’s last page offers the next unread topic and the Inbox as 44px links', async ({ page }, info) => {
+    await signInReader(page);
+    // The long topic's first page is not its last: no next step there.
+    await page.goto(fixture.long_topic);
+    await expect(page.getByRole('navigation', { name: 'What to read next' })).toHaveCount(0);
+
+    await page.goto(fixture.short_topic);
+    const next = page.getByRole('navigation', { name: 'What to read next' });
+    await expect(next).toBeVisible();
+    // The reader stopped at reply 225 of the long topic, so something is unread;
+    // which topic tops the Unread view depends on what ran before this spec.
+    const unread = next.getByRole('link', { name: /^Next unread: / });
+    await expect(unread).toHaveText(/^Next unread: \S.* \(\d+ new\)$/);
+    const href = (await unread.getAttribute('href')) ?? '';
+    expect(href).toMatch(/^\/t\/\d+-[^?#]+\?unread=1$/);
+    const title = ((await unread.locator('.thread-next-title').textContent()) ?? '').trim();
+    const inbox = next.getByRole('link', { name: 'Back to Inbox' });
+    await expect(inbox).toHaveAttribute('href', '/inbox');
+    for (const link of [unread, inbox]) {
+      expect((await link.boundingBox())!.height, await link.innerText()).toBeGreaterThanOrEqual(44);
+    }
+    // Only the title may shorten: the row never runs past its box.
+    await expect(unread.locator('.thread-next-title')).toHaveCSS('text-overflow', 'ellipsis');
+    expect(await next.evaluate((row) => row.scrollWidth <= row.clientWidth)).toBe(true);
+    // At the bottom of the page the reply box does not cover the row.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const dock = page.locator('.thread-dock');
+    if (await dock.isVisible()) {
+      const rowBox = (await next.boundingBox())!;
+      const dockBox = (await dock.boundingBox())!;
+      expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(dockBox.y + 0.5);
+    }
+    await shot(page, info, 'o3-next-step');
+
+    await unread.click();
+    await expect(page.locator('h1.thread-study-title')).toHaveText(title);
+  });
+});

@@ -92,16 +92,17 @@ Build unless the owner picks "No extras" on the Stage 4 card.
 
 **Files:**
 - Modify: `src/Controller/ThreadController.php`, `templates/thread.php`, `resources/forum/application/shell-and-features.css`
-- Test: `tests/Integration/Core/AppThreadNavigationTest.php`, `tests/browser/thread-navigation.spec.ts`
+- Modify: `src/Repository/PostRepository.php` (`unreadCountForUser(int $userId, int $threadId): int`)
+- Test: `tests/Integration/Core/AppThreadNavigationTest.php`, `tests/browser/thread-lighter-pages.spec.ts`
 
 **Interfaces:**
-- Produces: view variable `next_unread` (`?array{title:string,url:string,new:int}`), set only on a topic's last page for a signed-in member with `engagement` on.
+- Produces: view variable `next_step` (`?array{unread:?array{title:string,url:string,new:int}}`), set only on a topic's last page for a signed-in member with `engagement` on; `unread` is null when nothing else is unread. (Built as `next_step` rather than the planned `next_unread`, because "Back to Inbox" shows without an unread topic.)
 
-- [ ] **Step 1: Failing tests.** On the last page, after the last post and before Related: "Next unread: {title} ({n} new)" linking to that topic's `?unread=1`, and "Back to Inbox"; the next topic is the newest unread one in the member's Inbox other than this one, and never one the member cannot read; with nothing unread elsewhere only "Back to Inbox" shows; guests and earlier pages show neither.
-- [ ] **Step 2: Run;** expect failures.
-- [ ] **Step 3: Implement** with `ThreadUserRepository::inbox($uid, 'unread', 'active', …, 2, 0)` (two rows, so the current topic can be skipped) and a count of live posts after the member's read position for the chosen topic.
-- [ ] **Step 4: Run;** expect PASS.
-- [ ] **Step 5: Commit.**
+- [x] **Step 1: Failing tests.** On the last page, after the last post and before Related: "Next unread: {title} ({n} new)" linking to that topic's `?unread=1`, and "Back to Inbox"; the next topic is the newest unread one in the member's Inbox other than this one, and never one the member cannot read; with nothing unread elsewhere only "Back to Inbox" shows; guests and earlier pages show neither.
+- [x] **Step 2: Run;** expect failures.
+- [x] **Step 3: Implement** with `ThreadUserRepository::inbox($uid, 'unread', 'active', …, 2, 0)` (two rows, so the current topic can be skipped) and a count of live posts after the member's read position for the chosen topic.
+- [x] **Step 4: Run;** expect PASS.
+- [x] **Step 5: Commit.**
 
 ### Task 5: Lighter repeated chrome (O5)
 

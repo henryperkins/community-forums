@@ -436,6 +436,19 @@ $this->start('subheader_leading');
         'base_url' => $threadUrl . '?' . ($readingOrigin ? http_build_query($readingOrigin) . '&' : ''),
     ]) ?>
 
+    <?php /* Where to go after the topic (thread-view audit O3), on its last page
+             only: the top of the reader's Unread view in the Inbox, with how many
+             of its posts are new to them, and the way back to the Inbox. Only the
+             title shortens on a narrow screen; the count stays whole. */ ?>
+    <?php if (!empty($next_step)): ?>
+        <nav class="thread-next" aria-label="What to read next">
+            <?php if (!empty($next_step['unread'])): $nextUnread = $next_step['unread']; ?>
+                <a class="thread-next-unread" href="<?= $e($nextUnread['url']) ?>"><span class="thread-next-label">Next unread:</span> <span class="thread-next-title"><?= $e($nextUnread['title']) ?></span><?php if ((int) $nextUnread['new'] > 0): ?> <span class="thread-next-count">(<?= (int) $nextUnread['new'] ?> new)</span><?php endif; ?></a>
+            <?php endif; ?>
+            <a class="thread-next-inbox" href="/inbox">Back to Inbox</a>
+        </nav>
+    <?php endif; ?>
+
     <?php /* One Related row, after the stream (ThreadView.dc.html:659): where a
              reader who has finished the topic is, rather than in front of one who
              has not started it. It used to be two mutually exclusive blocks — a

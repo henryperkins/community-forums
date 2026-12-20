@@ -12,6 +12,7 @@ use App\Repository\BoardMemberRepository;
 use App\Repository\PostRepository;
 use App\Repository\ReactionRepository;
 use App\Repository\ReportRepository;
+use App\Repository\SettingRepository;
 use App\Repository\SubscriptionRepository;
 use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
@@ -591,6 +592,42 @@ final class ThreadController extends Controller
             $opIsAnonymous = $postRepo->openingPostAnonymity((int) $thread['id']);
         }
 
+        // Where to go after the topic (thread-view audit O3): on its last page,
+        // the topic at the top of the reader's Unread view in the Inbox, other
+        // than this one, and the way back to the Inbox. The Inbox's own query
+        // supplies its read gate, mutes, snoozes and order, so this never offers
+        // a topic the Inbox would not list. It runs after the read position has
+        // moved; two rows, because this topic can still be unread (a POST
+        // re-render does not move the position).
+        $nextStep = null;
+        if ($user !== null && $engagement && $page === $pages) {
+            $nextUnread = null;
+            $candidates = $this->container->get(ThreadUserRepository::class)->inbox(
+                $user->id(),
+                'unread',
+                'active',
+                $user->isAdmin(),
+                $this->container->get(SettingRepository::class)
+                    ->getString('engagement_cutover_at', ThreadUserRepository::NO_CUTOVER),
+                2,
+                0,
+                $featureFlags->enabled('topic_workflow'),
+                $featureFlags->enabled('mentions'),
+            );
+            foreach ($candidates as $candidate) {
+                if ((int) $candidate['id'] === (int) $thread['id']) {
+                    continue;
+                }
+                $nextUnread = [
+                    'title' => (string) $candidate['title'],
+                    'url' => '/t/' . (int) $candidate['id'] . '-' . rawurlencode((string) $candidate['slug']) . '?unread=1',
+                    'new' => $postRepo->unreadCountForUser($user->id(), (int) $candidate['id']),
+                ];
+                break;
+            }
+            $nextStep = ['unread' => $nextUnread];
+        }
+
         return $this->view('thread', array_merge([
             'thread' => $thread,
             'posts' => $posts,
@@ -605,6 +642,7 @@ final class ThreadController extends Controller
             'total' => $total,
             'per_page' => $perPage,
             'jump_to_unread' => $jumpToUnread,
+            'next_step' => $nextStep,
             'can_reply' => $canReply,
             'can_write' => $canWriteUser,
             'locked' => $locked,
