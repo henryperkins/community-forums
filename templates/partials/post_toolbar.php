@@ -11,7 +11,8 @@ $canReport = $canWrite && !empty($features['moderation_queue']) && empty($owner)
 // the form is not offered again: ReportRepository would drop a second one
 // (thread-view audit U13).
 $reported = $canReport && !empty($reported);
-$canReact = $canWrite && !empty($engagement) && ($show_reactions ?? true) && $allowed !== [];
+// can_react is can_write on a board that is not archived (ThreadController).
+$canReact = $canWrite && !empty($can_react) && !empty($engagement) && ($show_reactions ?? true) && $allowed !== [];
 // "Mark unread from here" (thread-view audit U9) moves only the reader's own
 // read position, so a suspended member keeps it, as they keep the board row's
 // read marker. A held or removed post cannot be read from.

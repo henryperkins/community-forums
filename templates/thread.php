@@ -383,6 +383,7 @@ $this->start('subheader_leading');
                     'features' => $features ?? [],
                     'can_write' => $can_write ?? false,
                     'can_reply' => $can_reply ?? false,
+                    'can_react' => $can_react ?? false,
                     'engagement' => $engagement ?? false,
                     'counts' => ($reaction_counts ?? [])[(int) $p['id']] ?? [],
                     'mine' => ($my_reactions ?? [])[(int) $p['id']] ?? [],
@@ -431,7 +432,7 @@ $this->start('subheader_leading');
                  copies it into a post's picker or menu when that opens, sets the
                  post's action and copies the reader's own reactions from the post.
                  Shown where partials/post_toolbar.php shows a picker. */ ?>
-        <?php if ($current_user !== null && !empty($can_write) && ($engagement ?? false) && ($show_reactions ?? true) && !empty($allowed_emoji)): ?>
+        <?php if ($current_user !== null && !empty($can_react) && ($engagement ?? false) && ($show_reactions ?? true) && !empty($allowed_emoji)): ?>
             <template data-reaction-palette>
                 <?php foreach ($allowed_emoji as $emoji): ?>
                     <?= $this->partial('partials/reaction_option', ['emoji' => $emoji, 'mine' => [], 'reaction_images' => $reaction_images ?? []]) ?>

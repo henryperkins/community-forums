@@ -645,6 +645,10 @@ final class ThreadController extends Controller
             'next_step' => $nextStep,
             'can_reply' => $canReply,
             'can_write' => $canWriteUser,
+            // An archived board refuses every reaction (ReactionService::
+            // assertCanReact), so it offers none: no picker, no palette and no
+            // link to the reaction page (thread-view audit U17).
+            'can_react' => $canWriteUser && !$boardArchived,
             'locked' => $locked,
             'lock_notice' => $lockNotice,
             'is_admin' => $user?->isAdmin() ?? false,

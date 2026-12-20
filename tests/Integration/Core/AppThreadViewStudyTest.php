@@ -860,6 +860,13 @@ final class AppThreadViewStudyTest extends TestCase
         $absent($this->get($topic)->body(), 'reactions hidden');
 
         $this->post('/settings/preferences', ['show_signatures' => '1', 'show_avatars' => '1', 'show_reactions' => '1']);
+        // An archived board refuses every reaction ("This board is archived and
+        // is read-only."), so it offers none.
+        $this->boards()->setArchived((int) $board['id'], true);
+        $absent($this->get($topic)->body(), 'an archived board');
+        $this->boards()->setArchived((int) $board['id'], false);
+        self::assertStringContainsString('data-reaction-palette', $this->get($topic)->body());
+
         (new SettingRepository($this->db))->set('features', ['engagement' => false]);
         $absent($this->get($topic)->body(), 'engagement off');
     }

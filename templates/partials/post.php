@@ -241,6 +241,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
             'list_return' => $list_return ?? '',
             'can_write' => $canWrite,
             'can_reply' => $can_reply ?? false,
+            'can_react' => $can_react ?? false,
             'reply_restore_notice' => $reply_restore_notice,
             'owner' => $owner,
             'display_author' => $a,
