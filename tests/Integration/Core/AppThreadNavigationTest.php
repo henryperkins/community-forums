@@ -382,6 +382,15 @@ final class AppThreadNavigationTest extends TestCase
     }
 
     /** GET a redirect's target, as a browser would, without its fragment. */
+    public function test_a_new_members_rank_reads_newcomer_not_new(): void
+    {
+        // Owner decision 7: the rank "New" beside "New since you last read" read as a new post.
+        $topic = $this->topicWithReplies(1);
+        $this->actingAs($this->makeUser());
+        $dom = $this->dom($this->get($topic['url']));
+        self::assertSame('Newcomer', $this->text($dom, '//article[@id="p' . $topic['op'] . '"]//span[contains(@class, "post-title-chip")]'));
+    }
+
     public function test_a_topic_whose_posts_are_all_gone_says_topic(): void
     {
         $topic = $this->topicWithReplies(1);

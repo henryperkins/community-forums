@@ -23,6 +23,7 @@ import { evidenceShots, setWysiwygComposer, signIn } from './thread-member-safet
  *   U10  A locked topic shows one Locked chip and says it is locked under its
  *        head and in place of the reply box. A member may react there but not
  *        edit or delete (owner decision 2, reactions only).
+ *   U15  A new member's rank reads "Newcomer" (owner decision 7).
  *
  * Every control is a plain link or form first, so the cases that do not test
  * a script run with JavaScript on and off, in both projects.
@@ -408,6 +409,20 @@ for (const javaScriptEnabled of [true, false]) {
     });
   });
 }
+
+test('U15 · a new member\'s rank reads Newcomer, and steps aside below 360 px', async ({ page }, info) => {
+  // Owner decision 7: "New" sat beside the "New since you last read" divider.
+  await signInReader(page);
+  await page.goto(fixture.short_topic);
+  const rank = page.locator(`#p${fixture.short_posts[3]} .post-head .post-title-chip`);
+  await expect(rank).toHaveText('Newcomer');
+  expect((await rank.boundingBox())!.width).toBeGreaterThan(20);
+  await shot(page, info, '17-newcomer-rank');
+  // At 320 px it would take the head a third line; it is clipped, not removed.
+  await page.setViewportSize({ width: 320, height: 667 });
+  await expect(rank).toHaveText('Newcomer');
+  expect((await rank.boundingBox())!.width).toBeLessThanOrEqual(1);
+});
 
 test.describe('U4 · the reply box folds away at any width', () => {
   const thirtyLines = Array.from({ length: 30 }, (_, line) => `Line ${line + 1} of a long answer.`).join('\n');

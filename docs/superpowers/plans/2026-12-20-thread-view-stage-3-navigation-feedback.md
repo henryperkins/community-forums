@@ -136,7 +136,9 @@
 - [x] PHPUnit: `UploadLimits::label(5242880) === '5 MB'`; the Watch panel's button reads "Til tomorrow"; a topic whose posts are all gone says "This topic has no visible posts."; move, split and merge say "Topic". Browser: the specs that pinned the old words (thread-control-hierarchy, gate-a, header-marks, topic-tools, upload-http, admin-appearance-followup). header-marks' wrapped-label case gains a 390 px, 400% size, the only one where the shorter label still wraps.
 - [x] Implement, run, commit.
 
-**Decision 7 commit (Newcomer):** `config/config.php` and `TitleService`'s floor say "Newcomer"; COMMUNITY.md §8 follows. A member's own title override is untouched.
+**Decision 7 commit (Newcomer):** `config/config.php` and `TitleService`'s floor say "Newcomer"; COMMUNITY.md §8 follows. A member's own title override is untouched. Below 360px a post's rank chip is clipped (kept for screen readers): at 320 × 667 "Newcomer" no longer fitted beside "Alice Avery", the head took a third line and the opening paragraph ended 1.5px under the collapsed dock (`mobile-board-topic.spec`, mobile boards plan of 6 December); with the clip it ends 7px above, as on Stage 2.
+
+- [x] PHPUnit: `TitleServiceTest` (the floor and the configured ladder start at "Newcomer"; a hand-set "New" stays); a new member's post reads "Newcomer". Browser: U15 rank check (visible at the projects' widths, clipped at 320px); `mobile-board-topic.spec` at 320 and 360 × 667/800.
 
 ### Task 9: U16 — Catch me up says what it holds
 

@@ -180,7 +180,7 @@ This finalises the profile (USER.md §5). The profile now carries the full commu
 - **Reputation** number (§2) and **badges** row (§6).
 - **Followers / Following** counts + a **Follow / Unfollow** button (§4); lists subject to privacy.
 - **Activity tabs** (§5).
-- **Title / rank — resolved, lightweight & cosmetic.** A friendly title derived from simple reputation/post-count thresholds — e.g. **New → Member → Regular → Veteran → Legend** — or **admin-assigned**. It is **purely flavour**: it grants no powers and gates nothing (§12). Admins can override any user's title.
+- **Title / rank — resolved, lightweight & cosmetic.** A friendly title derived from simple reputation/post-count thresholds — e.g. **Newcomer → Member → Regular → Veteran → Legend** (the first rank was "New" until 20 Dec 2026; beside the "New since you last read" divider it read as a new post) — or **admin-assigned**. It is **purely flavour**: it grants no powers and gates nothing (§12). Admins can override any user's title.
 - **Actions:** Follow · Message (DM) · Block · Report.
 
 > This closes the USER.md §5.5 "rank stub": the title exists and is shown, derived from thresholds, admin-overridable, and deliberately **non-functional** (no ability gating).
