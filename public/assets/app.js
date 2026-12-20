@@ -31,12 +31,15 @@
         var syncMemberBarHeight = function () {
             var root = document.documentElement;
             var height = Math.ceil(memberBar.getBoundingClientRect().height) + 'px';
-            if (!compactMemberBar.matches) {
-                root.style.removeProperty('--topbar-h');
-                if (getComputedStyle(root).getPropertyValue('--topbar-h').trim() === height) { height = ''; }
-            }
-            if (height && root.style.getPropertyValue('--topbar-h') !== height) {
-                root.style.setProperty('--topbar-h', height);
+            var inline = root.style.getPropertyValue('--topbar-h');
+            // The token sits on the root, so each write restyles the whole
+            // page: it changes only when the bar's height has.
+            if (inline !== height) {
+                if (!compactMemberBar.matches) {
+                    if (inline) { root.style.removeProperty('--topbar-h'); }
+                    if (getComputedStyle(root).getPropertyValue('--topbar-h').trim() === height) { height = ''; }
+                }
+                if (height) { root.style.setProperty('--topbar-h', height); }
             }
             if (syncBoardObserver) { syncBoardObserver(); }
         };
