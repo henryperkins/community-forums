@@ -18,6 +18,8 @@ declare(strict_types=1);
  *     place every time.
  *   · "Which keyboard layout…": a tagged topic whose title takes two lines on a
  *     phone, with a three-line opening post, rebuilt on every call.
+ *   · "A reply in two parts" (Feedback, a day old): Carol's second reply follows
+ *     her first within ten minutes, so it is grouped; rebuilt on every call.
  *
  * Refuses any database that is not a retroboards_e2e one: it deletes rows.
  * Prints JSON with the paths and ids the spec needs.
@@ -169,6 +171,16 @@ $lockedTopic = $rebuild('a-locked-topic-about-desk-lamps', 'A locked topic about
 ]);
 $db->run('UPDATE threads SET is_locked = 1 WHERE id = ?', [$lockedTopic['id']]);
 
+// ── A same-author run, rebuilt every time (thread-view audit O5) ─────────
+// Carol answers twice within ten minutes, so her second reply is grouped with
+// her first. A day old, on Feedback, so it moves nothing on General's lists.
+$groupedTopic = $rebuild('a-reply-in-two-parts', 'A reply in two parts', 'feedback', [
+    ['alice', '-26 hours', 'How do you keep notes for a long project?'],
+    ['carol', '-25 hours', 'In one plain text file per month, with the date at the top of each entry.'],
+    ['carol', '-25 hours +3 minutes', 'And a second file for the things I will want to find again.'],
+    ['alice', '-24 hours', 'That sounds easy to keep up.'],
+]);
+
 // Live posts in reading order: index 0 is the opening post, index n is reply n.
 $postIds = array_map('intval', array_column($db->fetchAll(
     'SELECT id FROM posts WHERE thread_id = ? AND is_deleted = 0 AND is_pending = 0 ORDER BY created_at, id',
@@ -191,4 +203,6 @@ echo json_encode([
     'tagged_posts' => $firstLines['posts'],
     'locked_topic' => '/t/' . $lockedTopic['id'] . '-' . $lockedTopic['slug'],
     'locked_posts' => $lockedTopic['posts'],
+    'grouped_topic' => '/t/' . $groupedTopic['id'] . '-' . $groupedTopic['slug'],
+    'grouped_posts' => $groupedTopic['posts'],
 ], JSON_THROW_ON_ERROR), "\n";

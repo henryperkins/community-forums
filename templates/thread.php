@@ -322,7 +322,7 @@ $this->start('subheader_leading');
         <p class="muted empty">This topic has no visible posts.</p>
     <?php else: ?>
         <div class="post-stream">
-            <?php $prevAuthorId = null; $prevAnon = true; $prevAt = 0; $previousDay = null; ?>
+            <?php $prevAuthorId = null; $prevAnon = true; $prevAt = 0; $previousDay = null; $signedAuthors = []; ?>
             <?php foreach ($posts as $p): ?>
                 <?php $postDay = substr((string) $p['created_at'], 0, 10); ?>
                 <?php if ($previousDay !== null && $postDay !== $previousDay): ?>
@@ -357,6 +357,16 @@ $this->start('subheader_leading');
                 $prevAuthorId = (int) $p['user_id'];
                 $prevAnon = $thisAnon;
                 $prevAt = $thisAt;
+                // A signature is said once per author on a page, under their first
+                // signed post here (thread-view audit O5). An anonymous post shows
+                // none and does not use it up: a missing signature under the
+                // author's next named post would point back at the anonymous one.
+                $showSignature = ($show_signatures ?? true) && !$thisAnon
+                    && trim((string) ($p['author_signature'] ?? '')) !== ''
+                    && !isset($signedAuthors[(int) $p['user_id']]);
+                if ($showSignature) {
+                    $signedAuthors[(int) $p['user_id']] = true;
+                }
                 ?>
                 <?php // A reply deleted from this page leaves its feedback where it stood:
                       // before the post that took its place (PostController::delete). ?>
@@ -395,6 +405,7 @@ $this->start('subheader_leading');
                     'memory_on' => $memory_on ?? false,
                     'show_avatars' => $show_avatars ?? true,
                     'show_signatures' => $show_signatures ?? true,
+                    'show_signature' => $showSignature,
                     'show_reactions' => $show_reactions ?? true,
                     'edit_post_id' => $edit_post_id ?? 0,
                     'edit_old' => $edit_old ?? '',

@@ -109,14 +109,14 @@ Build unless the owner picks "No extras" on the Stage 4 card.
 Build unless the owner picks "No extras".
 
 **Files:**
-- Modify: `templates/thread.php`, `templates/partials/post.php`, `resources/forum/application/shell-and-features.css`
-- Test: `tests/Integration/Core/AppThreadViewStudyTest.php`, `tests/browser/thread-navigation.spec.ts`
+- Modify: `templates/thread.php`, `templates/partials/post.php`, `templates/partials/post_toolbar.php` (takes `permalink` from the post), `resources/forum/application/shell-and-features.css`, `tests/browser/thread-navigation-fixture.php` (a grouped topic on Feedback)
+- Test: `tests/Integration/Core/AppThreadViewStudyTest.php`, `tests/browser/thread-lighter-pages.spec.ts`
 
-- [ ] **Step 1: Failing tests.** A signature shows under the first post by its author on a page and under none of their later posts on that page; each post's time is a link to the post's own address (`/t/{id}-{slug}?page=n#p{id}`); on phones a grouped reply sits closer to the post above it than an ungrouped one (measured gap).
-- [ ] **Step 2: Run;** expect failures.
-- [ ] **Step 3: Implement** (signature: `thread.php` tracks authors already signed on this page and passes `show_signature`; time: wrap `<time>` in `a.post-time-link`; CSS rule stated before editing).
-- [ ] **Step 4: Run;** expect PASS.
-- [ ] **Step 5: Commit.**
+- [x] **Step 1: Failing tests.** A signature shows under the first post by its author on a page and under none of their later posts on that page; each post's time is a link to the post's own address (`/t/{id}-{slug}?page=n#p{id}`); on phones a grouped reply sits closer to the post above it than an ungrouped one (measured gap).
+- [x] **Step 2: Run;** expect failures.
+- [x] **Step 3: Implement** (signature: `thread.php` tracks authors already signed on this page and passes `show_signature`, and an anonymous post does not use it up; time: wrap `<time>` in `a.post-time-link`, a 24px link to the same address as the menu's Open post link; phones: a grouped reply directly after a post gets a 32px head with the time at its top and its ⋯ rises 12px into the post above's bottom padding; rules stated in the CSS before editing).
+- [ ] **Step 4: Run;** expect PASS. (PHPUnit passed; the phone measurement runs with the browser evidence in Task 6.)
+- [x] **Step 5: Commit.**
 
 ### Task 6: Records and checks
 

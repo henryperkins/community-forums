@@ -11812,6 +11812,18 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
    trailing edge of the head, which on this surface is 456px from the name it
    qualifies — two facts about one post reading as two unrelated columns. */
 .post-head .post-time { margin-left: 0; }
+/* O5 (thread-view audit): the stamp links to the post's own address. It is a
+   secondary link inside the byline, so it meets the 24px minimum without
+   making the byline taller; the 44px goal stays with the post's controls. */
+.post-time-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    color: inherit;
+    text-decoration: none;
+}
+.post-time-link:hover .post-time,
+.post-time-link:focus-visible .post-time { text-decoration: underline; }
 /* Reference value (ThreadView.dc.html:222). The local layer had drifted to
    .53rem, which renders "Commends" wider than the 48px rail it sits in — on
    desktop the page gutter absorbs the spill, on mobile it reached the card edge.
@@ -13063,6 +13075,14 @@ body.thread-restructure-open { overflow: hidden; }
     .post-accepted > .post-avatar,
     .post-accepted > .post-main > :is(.post-head, .post-toolbar) { grid-row: 2; }
     .post-main > .post-body { margin: 0; }
+    /* O5 (thread-view audit): a reply that continues the post right above it
+       (same author, grouped) starts closer to it. Its head row holds only the
+       time and the ⋯ target, so the row shrinks from 44px to 32px with the time
+       at its top, and the ⋯ keeps its 44px by rising 12px into the post above's
+       bottom padding, as D10 lifts the pill on desktop. Only directly after a
+       post: a divider or notice between them has no padding to rise into. */
+    .post + .post-grouped > .post-main > .post-head { min-height: 32px; align-items: flex-start; }
+    .post + .post-grouped > .post-main > .post-toolbar { margin-block-start: -12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

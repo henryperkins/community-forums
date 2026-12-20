@@ -694,6 +694,81 @@ final class AppThreadViewStudyTest extends TestCase
         );
     }
 
+    /**
+     * Thread-view audit O5: a signature is said once per author on a page, under
+     * their first post there, not under every post they wrote on it.
+     */
+    public function test_a_signature_shows_once_per_author_on_each_page(): void
+    {
+        $board = $this->makeBoard($this->makeCategory('Study signatures'), ['allow_anonymous' => 1]);
+        $signer = $this->makeUser(['username' => 'study_signer']);
+        $other = $this->makeUser(['username' => 'study_other']);
+        $this->db->run('UPDATE users SET signature = ? WHERE id = ?', ['Signed, the signer', (int) $signer['id']]);
+        $thread = $this->makeThread($board, $signer, 'Signed more than once', 'Opening record.');
+        $opId = (int) $thread['post_id'];
+        $posting = $this->posting();
+        // Replies 1-24: odd ones by the other member, even ones by the signer.
+        // Page 1 holds the opening post and replies 1-19; page 2, replies 20-24.
+        $replies = [];
+        for ($i = 1; $i <= 24; $i++) {
+            $author = $i % 2 === 0 ? $signer : $other;
+            $replies[$i] = $posting->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => 'Reply number ' . $i]);
+        }
+        $url = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $signed = function (string $html): array {
+            $ids = [];
+            foreach ($this->xpath($html)->query('//article[@data-post][.//*[contains(concat(" ", @class, " "), " post-signature ")]]') as $article) {
+                $ids[] = (int) substr((string) $article->getAttribute('id'), 1);
+            }
+            return $ids;
+        };
+
+        self::assertSame([$opId], $signed($this->get($url)->body()));
+        self::assertSame([$replies[20]], $signed($this->get($url, ['page' => 2])->body()));
+    }
+
+    /**
+     * An anonymous post shows no signature, and it does not use up its author's
+     * one signature on the page: a missing signature under their next named post
+     * would point back at the anonymous one.
+     */
+    public function test_an_anonymous_post_does_not_use_up_its_authors_signature(): void
+    {
+        $board = $this->makeBoard($this->makeCategory('Study anonymous signature'), ['allow_anonymous' => 1]);
+        $signer = $this->makeUser(['username' => 'study_masked_signer']);
+        $this->db->run('UPDATE users SET signature = ? WHERE id = ?', ['Signed, in the open', (int) $signer['id']]);
+        $thread = $this->makeThread($board, $this->makeUser(), 'A question for anyone', 'Opening record.');
+        $masked = $this->posting()->reply($this->userEntity($signer), (int) $thread['thread_id'], ['body' => 'Said without a name.', 'is_anonymous' => true]);
+        $this->posting()->reply($this->userEntity($this->makeUser()), (int) $thread['thread_id'], ['body' => 'Someone in between.']);
+        $named = $this->posting()->reply($this->userEntity($signer), (int) $thread['thread_id'], ['body' => 'Said with my name.']);
+
+        $xpath = $this->xpath($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body());
+        $signature = './/*[contains(concat(" ", @class, " "), " post-signature ")]';
+        self::assertSame(0, $xpath->query($signature, $xpath->query('//article[@id="p' . $masked . '"]')->item(0))->length);
+        self::assertSame('Signed, in the open', trim((string) $xpath->evaluate('string(' . $signature . ')', $xpath->query('//article[@id="p' . $named . '"]')->item(0))));
+    }
+
+    /** Thread-view audit O5: each post's time links to the post's own address. */
+    public function test_each_posts_time_links_to_the_posts_own_address(): void
+    {
+        $board = $this->makeBoard($this->makeCategory('Study time links'));
+        $author = $this->makeUser();
+        $thread = $this->makeThread($board, $author, 'Times that link', 'Opening record.');
+        $replies = [];
+        for ($i = 1; $i <= 21; $i++) {
+            $replies[$i] = $this->posting()->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => 'Reply number ' . $i]);
+        }
+        $url = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $timeLink = static fn (int $postId): string => '//article[@id="p' . $postId . '"]//*[contains(concat(" ", @class, " "), " post-head ")]/a[@class="post-time-link"][time[@class="post-time"]]/@href';
+
+        $first = $this->xpath($this->get($url)->body());
+        self::assertSame($url . '#p' . $thread['post_id'], $first->evaluate('string(' . $timeLink((int) $thread['post_id']) . ')'));
+        self::assertSame($url . '#p' . $replies[19], $first->evaluate('string(' . $timeLink($replies[19]) . ')'));
+
+        $second = $this->xpath($this->get($url, ['page' => 2])->body());
+        self::assertSame($url . '?page=2#p' . $replies[20], $second->evaluate('string(' . $timeLink($replies[20]) . ')'));
+    }
+
     private function xpath(string $html): \DOMXPath
     {
         $dom = new \DOMDocument();

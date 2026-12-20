@@ -15,6 +15,9 @@ import { evidenceShots, signIn } from './thread-member-safety-helpers';
  *        are 44px targets that leave their rows as tall as before; without
  *        JavaScript Topic tools stay closed until asked for at every width;
  *        the byline names the opener on every page; prose wraps "pretty".
+ *   O3   A topic's last page ends with the next unread topic and Back to Inbox.
+ *   O5   Each post's time links to its own address; on a phone a reply that
+ *        continues the post above starts closer to it, its ⋯ still 44px.
  *
  * Runs against tests/browser/thread-navigation-fixture.php (Stage 3's), which
  * rebuilds its short topic and puts its reader's state back before every test.
@@ -39,6 +42,9 @@ type Navigation = {
   short_topic_id: number;
   /** The short topic's posts in order; the last one is the reader's own. */
   short_posts: number[];
+  /** Alice asks, Carol answers twice within ten minutes (her second reply is grouped), Alice replies. */
+  grouped_topic: string;
+  grouped_posts: number[];
 };
 
 let fixture: Navigation;
@@ -363,5 +369,50 @@ test.describe('O3 · what to read next', () => {
 
     await unread.click();
     await expect(page.locator('h1.thread-study-title')).toHaveText(title);
+  });
+});
+
+test.describe('O5 · lighter repeated chrome', () => {
+  test('each post’s time links to the post’s own address', async ({ page }) => {
+    await signInReader(page);
+    await page.goto(fixture.grouped_topic);
+    const second = fixture.grouped_posts[2];
+    const link = page.locator(`#p${second} .post-head a.post-time-link`);
+    await expect(link).toHaveAttribute('href', `${fixture.grouped_topic}#p${second}`);
+    await expect(link.locator('time.post-time')).toHaveCount(1);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`#p${second}$`));
+  });
+
+  test('on a phone a grouped reply starts closer to the post above, its ⋯ a 44px target clear of both', async ({ page, isMobile }, info) => {
+    test.skip(!isMobile, 'The tighter run is a phone layout.');
+    await signInReader(page);
+    await page.goto(fixture.grouped_topic);
+    const [, first, second, last] = fixture.grouped_posts;
+    await expect(page.locator(`#p${second}`)).toHaveClass(/\bpost-grouped\b/);
+    await expect(page.locator(`#p${last}`)).not.toHaveClass(/\bpost-grouped\b/);
+
+    /** From the end of the post above's content to the first line of this post's body. */
+    const gapAbove = (id: number) => page.locator(`#p${id}`).evaluate((post) => {
+      const above = post.previousElementSibling as HTMLElement;
+      const aboveEnd = above.getBoundingClientRect().bottom - parseFloat(getComputedStyle(above).paddingBottom);
+      const body = post.querySelector('.post-body')!.getBoundingClientRect();
+      const menu = post.querySelector('[data-post-menu] > summary')!.getBoundingClientRect();
+      const time = post.querySelector('.post-time-link')!.getBoundingClientRect();
+      return { gap: body.top - aboveEnd, aboveEnd, bodyTop: body.top, menu: { top: menu.top, bottom: menu.bottom, height: menu.height, left: menu.left }, timeRight: time.right };
+    });
+    const grouped = await gapAbove(second);
+    const ungrouped = await gapAbove(last);
+    // 12px left below the post above, a 32px time row and the 8px row gap.
+    expect(grouped.gap, JSON.stringify(grouped)).toBeLessThanOrEqual(53);
+    expect(grouped.gap).toBeLessThan(ungrouped.gap - 20);
+    // The ⋯ keeps its 44px and rises only into the space the post above leaves.
+    expect(grouped.menu.height).toBeGreaterThanOrEqual(44);
+    expect(grouped.menu.top).toBeGreaterThanOrEqual(grouped.aboveEnd - 0.5);
+    expect(grouped.menu.bottom).toBeLessThanOrEqual(grouped.bodyTop + 0.5);
+    expect(grouped.timeRight).toBeLessThanOrEqual(grouped.menu.left);
+    await page.locator(`#p${first}`).scrollIntoViewIfNeeded();
+    await shot(page, info, 'o5-grouped-reply');
   });
 });

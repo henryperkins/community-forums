@@ -39,9 +39,8 @@ $hasEndGroup = $canReport || $canRemove
 // Each reaction picker holds only this link until app.js fills it from the
 // page's one palette; the reaction page offers the same reactions (U17).
 $reactionFallback = '<a class="reaction-menu-fallback" href="/posts/' . (int) $p['id'] . '/react">Choose a reaction</a>';
-$permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
-    . ((int) $page > 1 ? '?page=' . (int) $page : '')
-    . '#p' . (int) $p['id'];
+// The post's own address, built once by partials/post.
+$permalink = (string) $permalink;
 ?>
 <?php if ($current_user !== null): ?>
 <div class="post-toolbar" data-post-toolbar>
