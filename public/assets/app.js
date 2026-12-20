@@ -264,6 +264,9 @@
                 btn.classList.toggle('reaction-on', on);
                 btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
+            // The same words the page says beside the post without JavaScript
+            // (thread-view audit U7).
+            announceReaction(on ? 'Reaction added.' : 'Reaction removed.');
             var postMenu = form.closest('[data-post-menu]');
             if (postMenu) { closePostMenu(postMenu, canRestoreReactionFocus()); }
             // The desktop picker closes after a pick and hands focus to the chip

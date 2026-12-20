@@ -268,7 +268,12 @@ final class PostController extends Controller
                 return $this->redirectWithFlash($location, 'Your reply was submitted and is awaiting moderator approval.');
             }
             $includeDeleted = in_array(true, $this->postModerationPermissions($actor, (int) $board['id']), true);
-            return $this->redirect($this->postLocation($threadId, (string) $thread['slug'], $postId, $origin, $includeDeleted));
+            // Said inside the new reply, which the page opens at (thread-view audit U7).
+            return $this->redirectWithFlash(
+                $this->postLocation($threadId, (string) $thread['slug'], $postId, $origin, $includeDeleted),
+                'Reply posted.',
+                'post-feedback-' . $postId,
+            );
         });
         if (empty($replyResult['duplicate'])) {
             $this->awardBadges($user->id());
@@ -351,9 +356,11 @@ final class PostController extends Controller
             }
             // A replayed submission reuses this location, origin included.
             $location = $this->postLocation((int) $thread['id'], (string) $thread['slug'], $postId, $this->readingOrigin($request, (int) $board['id']));
-            return !empty($post['edit_replayed'])
-                ? $this->redirectWithFlash($location, 'This correction was accepted earlier.', 'post-feedback-' . $postId)
-                : $this->redirect($location);
+            return $this->redirectWithFlash(
+                $location,
+                !empty($post['edit_replayed']) ? 'This correction was accepted earlier.' : 'Changes saved.',
+                'post-feedback-' . $postId,
+            );
         });
     }
 

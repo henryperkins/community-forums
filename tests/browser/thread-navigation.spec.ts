@@ -10,6 +10,10 @@ import { evidenceShots, setWysiwygComposer, signIn } from './thread-member-safet
  *   U5   A long topic's pager shows the pages near the reader's and both ends,
  *        in one row on a phone; the head says which page is open and jumps to
  *        the first unread reply.
+ *   U6   Skip to reply, the second stop from the top of the page, opens the
+ *        reply box and puts the caret in it.
+ *   U7   A reaction, a reply and an edit each say what they did, inside the
+ *        post they changed.
  *
  * Every control is a plain link or form first, so the cases that do not test
  * a script run with JavaScript on and off, in both projects.
@@ -33,6 +37,11 @@ type Navigation = {
   long_topic: string;
   /** Reply 226, the first unread reply, on page 12. */
   first_unread_post: number;
+  /** Rebuilt before every test: alice asks, carol and alice answer, the reader replies last. */
+  short_topic: string;
+  short_topic_id: number;
+  /** The short topic's posts in order; the last one is the reader's own. */
+  short_posts: number[];
 };
 
 let fixture: Navigation;
@@ -49,6 +58,22 @@ test.beforeEach(({ baseURL }) => {
 
 async function signInReader(page: Page): Promise<void> {
   await signIn(page, 'stage3-reader');
+}
+
+/**
+ * Opens the reactions the way the layout offers them: the toolbar's picker
+ * under a mouse, the ⋯ menu's React group on touch. Returns what holds them.
+ */
+async function openReactions(post: Locator, touch: boolean): Promise<Locator> {
+  if (touch) {
+    const menu = post.locator('[data-post-menu]');
+    await menu.locator(':scope > summary').click();
+    return menu.getByRole('group', { name: 'React' });
+  }
+  await post.hover();
+  const picker = post.locator('[data-reaction-picker]');
+  await picker.locator(':scope > summary').click();
+  return picker.locator('.reaction-menu');
 }
 
 /** The pager as a reader sees it: "‹", "›", page numbers and "…", visible items only. */
@@ -149,6 +174,101 @@ for (const javaScriptEnabled of [true, false]) {
       }
       await page.keyboard.type('Straight to the reply box.');
       await expect(editor).toHaveValue('Straight to the reply box.');
+    });
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  const scripting = javaScriptEnabled ? 'on' : 'off';
+
+  test.describe(`U7 · what a reaction, a reply and an edit did, with JavaScript ${scripting}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('a reaction says it was added and removed', async ({ page, isMobile }, info) => {
+      await signInReader(page);
+      await page.goto(fixture.short_topic);
+      const target = fixture.short_posts[1];
+      const post = page.locator(`#p${target}`);
+      const chip = post.locator('.reactions button.reaction[data-label="Heart"]');
+
+      await (await openReactions(post, isMobile)).getByRole('button', { name: 'Heart', exact: true }).click();
+      await expect(chip).toHaveAttribute('aria-pressed', 'true');
+      if (javaScriptEnabled) {
+        // The page stays put; the live region says what the tap did.
+        await expect(page.locator('[data-reaction-announcer]')).toHaveText('Reaction added.');
+        expect(new URL(page.url()).hash).toBe('');
+      } else {
+        // The form post comes back to the post, and the post says what happened.
+        expect(new URL(page.url()).hash).toBe(`#p${target}`);
+        const message = post.locator(`#post-feedback-${target}[role="status"]`);
+        await expect(message).toHaveText('Reaction added.');
+        await expect(message).toBeInViewport();
+        await shot(page, info, '06-reaction-added-native');
+      }
+
+      await chip.click();
+      if (javaScriptEnabled) {
+        await expect(page.locator('[data-reaction-announcer]')).toHaveText('Reaction removed.');
+        await expect(chip).toHaveCount(0);
+      } else {
+        await expect(post.locator(`#post-feedback-${target}[role="status"]`)).toHaveText('Reaction removed.');
+        await expect(chip).toHaveCount(0);
+      }
+    });
+
+    test('a reply says it was posted, inside the new post', async ({ page }, info) => {
+      await signInReader(page);
+      await page.goto(fixture.short_topic);
+      const form = page.locator('form#reply');
+      const editor = form.locator('textarea[name="body"]');
+      await editor.click();
+      await editor.fill('Mine is a hand-me-down with a sticky space bar too.');
+      await form.getByRole('button', { name: 'Reply', exact: true }).click();
+      await page.waitForURL(url => /^#p\d+$/.test(url.hash));
+      const id = Number(new URL(page.url()).hash.slice(2));
+      expect(fixture.short_posts).not.toContain(id);
+
+      const message = page.locator(`#p${id} #post-feedback-${id}[role="status"]`);
+      await expect(message).toHaveText('Reply posted.');
+      await expect(message).toBeInViewport();
+      if (javaScriptEnabled) {
+        // The enhanced page hands focus to the message, so a screen reader says it.
+        await expect(message).toBeFocused();
+        await shot(page, info, '07-reply-posted');
+      }
+      // Only the post it names carries the message.
+      await expect(page.locator('[data-thread-feedback]')).toHaveCount(1);
+    });
+
+    test('an edit says the changes were saved, inside the post', async ({ page, isMobile }, info) => {
+      await signInReader(page);
+      await page.goto(fixture.short_topic);
+      const own = fixture.short_posts[3];
+      const post = page.locator(`#p${own}`);
+      if (javaScriptEnabled) {
+        if (isMobile) {
+          await post.locator('[data-post-menu] > summary').click();
+          await post.locator('[data-post-menu] [data-post-disclosure-open]').filter({ hasText: 'Edit' }).click();
+        } else {
+          await post.hover();
+          await post.locator('.post-toolbar > [data-post-disclosure-open]').click();
+        }
+      } else {
+        await post.locator(`#post-edit-${own} > summary`).click();
+      }
+      const editor = post.locator(`#post-edit-${own} textarea[name="body"]`);
+      await editor.fill('The one that came with my desk. Its space bar sticks less after a clean.');
+      await post.locator(`#post-edit-${own}`).getByRole('button', { name: 'Save changes', exact: true }).click();
+      await page.waitForURL(url => url.hash === `#p${own}`);
+
+      const message = post.locator(`#post-feedback-${own}[role="status"]`);
+      await expect(message).toHaveText('Changes saved.');
+      await expect(message).toBeInViewport();
+      await expect(post.locator('.post-body')).toContainText('sticks less after a clean');
+      if (javaScriptEnabled) {
+        await expect(message).toBeFocused();
+        await shot(page, info, '08-changes-saved');
+      }
     });
   });
 }

@@ -65,7 +65,13 @@ final class EngagementController extends Controller
             ]);
         }
 
-        return $this->redirect($this->postLocation((int) $post['thread_id'], (string) $post['thread_slug'], $postId));
+        // Without JavaScript the page reloads at the post, so the result is
+        // said there (thread-view audit U7); the enhanced tray announces it.
+        return $this->redirectWithFlash(
+            $this->postLocation((int) $post['thread_id'], (string) $post['thread_slug'], $postId),
+            $result['state'] === 'added' ? 'Reaction added.' : 'Reaction removed.',
+            'post-feedback-' . $postId,
+        );
     }
 
     /** @param array<string,string> $params */

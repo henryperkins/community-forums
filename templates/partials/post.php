@@ -85,7 +85,8 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
         <p class="post-copy-status" data-post-copy-status role="status" aria-atomic="true"></p>
         <?php $reportFeedback = 'post-report-feedback-' . (int) $p['id']; ?>
         <?= $this->partial('partials/flash', ['flash_at' => $reportFeedback, 'flash_id' => $reportFeedback]) ?>
-        <?php // A refused write on this post (an unconfirmed delete) answers here, beside it. ?>
+        <?php // What a form post did to this post answers here, beside it: a reaction, a reply
+              // or an edit (thread-view audit U7), or a refused write such as an unconfirmed delete. ?>
         <?php $postFeedback = 'post-feedback-' . (int) $p['id']; ?>
         <?php if (($flash_target ?? null) === $postFeedback): ?><?= $this->partial('partials/flash', ['flash_at' => $postFeedback, 'flash_id' => $postFeedback]) ?><?php endif; ?>
         <?php // An accept, a change or its refusal answers beside the reply it was made on.

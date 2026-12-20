@@ -45,10 +45,10 @@
 
 **Interfaces:** Produces `PageWindow::items(int $page, int $pages): list<array{kind:'page'|'gap', number?:int, current?:bool, wide:bool, phone:bool}>`. The wide set is pages 1, N and current ± 1; the phone set is 1, N and current; in either set a gap of exactly one page shows that page instead of "…". Items are the union in order; a page in the wide set only has `phone: false`; one gap item stands between two consecutive shown pages more than one apart, visible where its set has a gap, and a phone-only gap is inserted after the phone set's left page where the wide set has no gap there. `partials/pagination` gains `variant => 'topic'`: `nav.pagination.pagination-topic[aria-label="Topic pages"]` holding `span.pagination-count` ("Page n of N"), `a.page.page-step[rel=prev]` / `[rel=next]` (chevron marks with visually hidden "Previous page" / "Next page"), number links with a visually hidden "Page " prefix, `span.page.current[aria-current=page]`, `span.page-gap[aria-hidden=true]` ("…"), and `.is-wide-only` / `.is-phone-only` on items one set lacks. View data `jump_to_unread` (`?string`): `#first-unread` when the first unread reply (resolved before this page marks itself read) is on this page, the topic URL with `?unread=1` and the reading origin when it is on a later page, otherwise null. The head's `p.thread-position` shows "Page n of N" and, when set, the jump link (`a.thread-position-jump`), only when the topic has more than one page and either this is not page 1 or a jump applies.
 
-- [ ] `PageWindowTest`: 1 page → one current item; 2 → both; 7 pages at 1, 2, 3, 4, 5, 6, 7; 22 pages at 1, 2, 3, 4, 12, 19, 20, 21, 22 — exact sequences, set flags and gap flags, and no "…" standing for one page.
-- [ ] `AppThreadNavigationTest`: a 3-page topic shows the topic pager with "Page 2 of 3", rel prev/next and no link on the current page; page 1 of a topic read up to reply 25 of 45 (20 posts a page) has `p.thread-position` with "Page 1 of 3" and a jump to `?unread=1` with the reading origin; on the page holding the first unread reply the jump is `#first-unread`; a fully read topic's page 1 has no position line; a one-page topic has no pager.
-- [ ] Browser: at 390 × 844 the pager of a 22-page topic is one row inside the viewport reading "‹ 1 … 12 … 22 ›" (by visible text), at 1280 × 800 "‹ 1 … 11 12 13 … 22 ›"; the jump lands with the divider in view.
-- [ ] Implement, run, commit.
+- [x] `PageWindowTest`: 1 page → one current item; 2 → both; 7 pages at 1, 2, 3, 4, 5, 6, 7; 22 pages at 1, 2, 3, 4, 12, 19, 20, 21, 22 — exact sequences, set flags and gap flags, and no "…" standing for one page.
+- [x] `AppThreadNavigationTest`: a 3-page topic shows the topic pager with "Page 2 of 3", rel prev/next and no link on the current page; page 1 of a topic read up to reply 25 of 45 (20 posts a page) has `p.thread-position` with "Page 1 of 3" and a jump to `?unread=1` with the reading origin; on the page holding the first unread reply the jump is `#first-unread`; a fully read topic's page 1 has no position line; a one-page topic has no pager.
+- [x] Browser: at 390 × 844 the pager of a 22-page topic is one row inside the viewport reading "‹ 1 … 12 … 22 ›" (by visible text), at 1280 × 800 "‹ 1 … 11 12 13 … 22 ›"; the jump lands with the divider in view.
+- [x] Implement, run, commit.
 
 **Style rules (stated before editing; `application` layer, tokens only):**
 - `.pagination-topic` is a centred wrapping row, `gap: var(--space-1)`, `margin-block: var(--space-6)`. Its count takes a line of its own (`flex-basis: 100%`, centred) in `--text-muted`, `--font-meta` at `max(var(--text-floor), var(--text-meta))` like the head's byline, so the links keep one row.
@@ -62,9 +62,9 @@
 
 **Interfaces:** Each live post renders `h2.sr-only.post-heading#post-heading-{id}` ("Opening post by {author}, {time}" or "Reply by {author}, {time}", the masked author and `post_datetime`), and the article takes `aria-labelledby` to it. The board rail's presence label becomes `p.presence-title#presence-title` and its section `aria-labelledby="presence-title"`, so no heading precedes the page's H1. `thread.php` sets the section `skip_to_reply` to `composer-body-reply-thread-{id}` when the reader can reply, and `layout.php` renders `a.skip-link[data-skip-to-reply]` "Skip to reply" right after "Skip to content". `composer.js` handles a click on it: when the reply form is enhanced it prevents the jump, opens the dock and focuses the editor.
 
-- [ ] PHPUnit: each post's heading names its author and kind, an anonymous post's says "Anonymous"; the page's first heading element is the H1; the skip link is present for a member who can reply and absent for a guest and in a locked topic.
-- [ ] Browser: from the top of the page, Tab, Tab and Enter put focus in the reply editor (dock open) in both projects, and with JavaScript off in the textarea.
-- [ ] Implement, run, commit.
+- [x] PHPUnit: each post's heading names its author and kind, an anonymous post's says "Anonymous"; the page's first heading element is the H1; the skip link is present for a member who can reply and absent for a guest and in a locked topic.
+- [x] Browser: from the top of the page, Tab, Tab and Enter put focus in the reply editor (dock open) in both projects, and with JavaScript off in the textarea.
+- [x] Implement, run, commit.
 
 **Style rules:** `.presence-title` keeps the look `h2.presence-title` had. Measured: as a paragraph only its line height changes (the heading's 1.25 became the body's 1.6), so the `h2.presence-title` block, whose `revert-layer` values no longer reached it inside the application layer, becomes `.presence-title { line-height: 1.25 }`. No other visual change.
 
@@ -74,9 +74,9 @@
 
 **Interfaces:** A reaction posted without JavaScript, a saved edit and a posted reply redirect to the post (`#p{id}`, unchanged) with a scoped flash at `post-feedback-{id}`: "Reaction added." / "Reaction removed.", "Changes saved.", "Reply posted." (a replayed edit keeps "This correction was accepted earlier."; a held reply keeps its moderation notice). `app.js` already moves focus to a scoped message on load. A scripted reaction writes "Reaction added." or "Reaction removed." to `[data-reaction-announcer]`.
 
-- [ ] PHPUnit: each of the three redirects, then the page shows the message inside that post as `role="status"`.
-- [ ] Browser: after a no-JavaScript reaction and after a reply the message is focused inside the post; a scripted reaction's announcer reads "Reaction added.".
-- [ ] Implement, run, commit.
+- [x] PHPUnit: each of the three redirects, then the page shows the message inside that post as `role="status"`.
+- [x] Browser: after a reaction, a reply and an edit the message shows inside that post, in view. With JavaScript the reply's and the edit's message takes focus and a scripted reaction's announcer reads "Reaction added." then "Reaction removed."; without it the page returns to the post's own `#p{id}` anchor, where browsers skip `autofocus`, so the message is shown rather than focused (kept: the anchor is what Stage 1's links and the composer already use).
+- [x] Implement, run, commit.
 
 ### Task 4: U4 — put the reply box away at any width
 

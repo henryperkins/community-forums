@@ -154,6 +154,71 @@ final class AppThreadNavigationTest extends TestCase
         self::assertSame(0, $this->dom($this->get($topic['url']))->query($skip)->length);
     }
 
+    public function test_a_reaction_without_javascript_says_it_was_added_and_removed_beside_the_post(): void
+    {
+        $topic = $this->topicWithReplies(2);
+        $post = $topic['replies'][1];
+        $this->actingAs($this->makeUser());
+
+        $added = $this->post('/posts/' . $post . '/react', ['emoji' => '👍']);
+        $this->assertRedirect($added, $topic['url'] . '#p' . $post);
+        self::assertSame('Reaction added.', $this->feedbackIn($this->follow($added), $post));
+
+        $removed = $this->post('/posts/' . $post . '/react', ['emoji' => '👍']);
+        self::assertSame('Reaction removed.', $this->feedbackIn($this->follow($removed), $post));
+        // Said once: the next visit is quiet.
+        self::assertSame(0, $this->dom($this->get($topic['url']))->query('//*[@id="post-feedback-' . $post . '"]')->length);
+    }
+
+    public function test_a_saved_edit_and_a_posted_reply_say_so_beside_the_post(): void
+    {
+        $topic = $this->topicWithReplies(1);
+        $member = $this->makeUser();
+        $this->actingAs($member);
+
+        $sent = $this->post('/t/' . $topic['thread_id'] . '/reply', ['body' => 'My first reply.', 'idempotency_key' => 'nav-reply-1']);
+        $reply = (int) $this->db->fetchValue('SELECT id FROM posts WHERE thread_id = ? AND user_id = ?', [$topic['thread_id'], (int) $member['id']]);
+        $this->assertRedirect($sent, $topic['url'] . '#p' . $reply);
+        self::assertSame('Reply posted.', $this->feedbackIn($this->follow($sent), $reply));
+
+        $saved = $this->post('/posts/' . $reply . '/edit', ['body' => 'My first reply, corrected.', 'edit_base' => $this->editBase($reply), 'idempotency_key' => 'nav-edit-1']);
+        $this->assertRedirect($saved, $topic['url'] . '#p' . $reply);
+        self::assertSame('Changes saved.', $this->feedbackIn($this->follow($saved), $reply));
+    }
+
+    public function test_a_held_reply_keeps_its_moderation_notice(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser();
+        $thread = $this->makeThread($board, $author, 'Held for review');
+        $this->db->run('UPDATE boards SET require_approval = 1 WHERE id = ?', [(int) $board['id']]);
+        $member = $this->makeUser();
+        $this->actingAs($member);
+
+        $sent = $this->post('/t/' . $thread['thread_id'] . '/reply', ['body' => 'Waiting for a moderator.', 'idempotency_key' => 'nav-held-1']);
+        $page = $this->follow($sent);
+        $this->assertSeeText($page, 'Your reply was submitted and is awaiting moderator approval.');
+        $this->assertDontSeeText($page, 'Reply posted.');
+    }
+
+    /** GET a redirect's target, as a browser would, without its fragment. */
+    private function follow(Response $redirect): Response
+    {
+        $this->assertRedirect($redirect);
+        $location = explode('#', (string) $redirect->getHeader('location'), 2)[0];
+        $path = (string) parse_url($location, PHP_URL_PATH);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        return $this->get($path, $query);
+    }
+
+    /** The scoped message shown inside a post, as a status. */
+    private function feedbackIn(Response $page, int $postId): string
+    {
+        $dom = $this->dom($page);
+        $slot = '//article[@id="p' . $postId . '"]//*[@id="post-feedback-' . $postId . '" and @role="status"]';
+        return $this->text($dom, $slot);
+    }
+
     /**
      * A topic opened by its own author with the given number of replies.
      *

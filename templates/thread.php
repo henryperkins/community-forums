@@ -398,8 +398,9 @@ $this->start('subheader_leading');
             <?php endforeach; ?>
             <?php if (($flash_target ?? null) === 'post-gap-end'): ?><?= $this->partial('partials/flash', ['flash_at' => 'post-gap-end', 'flash_id' => 'post-delete-feedback']) ?><?php endif; ?>
         </div>
-        <?php /* Enhanced reaction failures write here: a live region inserted
-                 together with its message is often never announced. */ ?>
+        <?php /* Enhanced reactions say what they did, or why they failed, here:
+                 a live region inserted together with its message is often never
+                 announced. */ ?>
         <?php if ($engagement ?? false): ?><p class="sr-only" role="status" data-reaction-announcer></p><?php endif; ?>
     <?php endif; ?>
 
