@@ -711,6 +711,11 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 }
 .reaction-menu .reaction { justify-content: flex-start; width: 100%; min-width: 44px; min-height: 44px; border-radius: var(--radius-sm); white-space: nowrap; }
 .reaction-form { margin: 0; }
+/* Until app.js copies the page's one palette into a picker or the phone
+   menu's group (and always without JavaScript), each holds only this link to
+   the post's reaction page (thread-view audit U17): a 44px row across every
+   column of the grid it sits in. */
+.reaction-menu-fallback { grid-column: 1 / -1; display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: var(--space-2); white-space: nowrap; }
 /* The reaction page (thread-view audit U17), the reaction control without
    JavaScript: the post's opening words, every reaction as a named button
    (44px, from the theme's button.reaction rule) in one row that wraps, then

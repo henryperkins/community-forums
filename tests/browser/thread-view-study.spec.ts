@@ -1161,11 +1161,17 @@ test('a reaction chip names the gesture and separates the count', async ({ page 
   await openSeedTopic(page);
 
   const post = page.locator('[data-post]').first();
-  const menuForm = post.locator('[data-post-toolbar] .reaction-menu form').first();
+  // The picker is filled from the page's one palette when it opens
+  // (thread-view audit U17), so read its first option there, then close it.
+  const picker = post.locator('[data-post-toolbar] [data-reaction-picker]');
+  await post.hover();
+  await picker.locator(':scope > summary').click();
+  const menuForm = picker.locator('.reaction-menu form').first();
   const emoji = await menuForm.locator('input[name="emoji"]').inputValue();
-  // Closed native disclosures omit their contents from rendered innerText.
   const label = (await menuForm.locator('.reaction-name').textContent())!.trim();
   expect(label).not.toBe('');
+  await page.keyboard.press('Escape');
+  await expect(picker).not.toHaveAttribute('open', '');
   const initiallyOn = (await activeReaction(post, emoji)) !== null;
   await setReactionState(post, emoji, false);
   try {

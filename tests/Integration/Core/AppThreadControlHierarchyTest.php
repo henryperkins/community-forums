@@ -944,7 +944,13 @@ final class AppThreadControlHierarchyTest extends TestCase
         $group = $this->one($dom, './div[@class="post-menu-reactions"][@role="group"]', $react);
         self::assertSame($eyebrow->getAttribute('id'), $group->getAttribute('aria-labelledby'), 'the eyebrow names the group');
 
-        $buttons = $dom->query('./form[contains(@class, "reaction-form")][@action="/posts/' . $this->answerA . '/react"]/button[contains(concat(" ", @class, " "), " reaction ")]', $group);
+        // The group is filled from the page's one palette when the menu opens
+        // (thread-view audit U17); until then, and without script, it links to
+        // the post's reaction page.
+        self::assertSame((string) $this->answerA, $group->getAttribute('data-reaction-post'));
+        $fallback = $this->one($dom, './a[@class="reaction-menu-fallback"]', $group);
+        self::assertSame('/posts/' . $this->answerA . '/react', $fallback->getAttribute('href'));
+        $buttons = $dom->query('//template[@data-reaction-palette]/form[contains(@class, "reaction-form")]/button[contains(concat(" ", @class, " "), " reaction ")]');
         self::assertSame(9, $buttons->length, 'every reaction is one tap away once the menu is open');
         foreach ($buttons as $button) {
             self::assertInstanceOf(DOMElement::class, $button);

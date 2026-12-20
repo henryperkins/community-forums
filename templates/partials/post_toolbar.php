@@ -36,6 +36,9 @@ $pillEdit = $canOwnerWrite && $editBlock === null;
 // them, or Delete's note, follows it.
 $hasEndGroup = $canReport || $canRemove
     || ($canOwnerWrite && ($deleteBlock === null || $deleteBlock !== $editBlock));
+// Each reaction picker holds only this link until app.js fills it from the
+// page's one palette; the reaction page offers the same reactions (U17).
+$reactionFallback = '<a class="reaction-menu-fallback" href="/posts/' . (int) $p['id'] . '/react">Choose a reaction</a>';
 $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     . ((int) $page > 1 ? '?page=' . (int) $page : '')
     . '#p' . (int) $p['id'];
@@ -45,20 +48,10 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     <?php if ($canReact): ?>
         <details class="reaction-add post-toolbar-reactions" data-reaction-picker>
             <summary class="post-toolbar-button" aria-label="Add a reaction"><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?></summary>
-            <div class="reaction-menu">
-                <?php foreach ($allowed as $emoji): ?>
-                    <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
-                        <?= $this->csrfField() ?>
-                        <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                        <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', [
-                            'emoji' => $emoji,
-                            'show_label' => true,
-                            'compact_icon' => true,
-                            'reaction_image' => $reaction_images[$emoji] ?? null,
-                        ]) ?></button>
-                    </form>
-                <?php endforeach; ?>
-            </div>
+            <?php // The reactions are printed once per page, in thread.php's palette
+                  // template, and app.js copies them in when this opens (thread-view
+                  // audit U17). Without script the link is the control. ?>
+            <div class="reaction-menu" data-reaction-post="<?= (int) $p['id'] ?>"><?= $reactionFallback ?></div>
         </details>
     <?php endif; ?>
     <?php if ($pillEdit): ?>
@@ -88,20 +81,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
             <?php if ($canReact): ?>
             <div class="post-menu-touch post-menu-react">
                 <p class="post-menu-eyebrow" id="post-menu-react-label-<?= (int) $p['id'] ?>">React</p>
-                <div class="post-menu-reactions" role="group" aria-labelledby="post-menu-react-label-<?= (int) $p['id'] ?>">
-                    <?php foreach ($allowed as $emoji): ?>
-                        <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
-                            <?= $this->csrfField() ?>
-                            <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                            <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', [
-                                'emoji' => $emoji,
-                                'show_label' => true,
-                                'compact_icon' => true,
-                                'reaction_image' => $reaction_images[$emoji] ?? null,
-                            ]) ?></button>
-                        </form>
-                    <?php endforeach; ?>
-                </div>
+                <div class="post-menu-reactions" role="group" aria-labelledby="post-menu-react-label-<?= (int) $p['id'] ?>" data-reaction-post="<?= (int) $p['id'] ?>"><?= $reactionFallback ?></div>
             </div>
             <?php endif; ?>
             <?php if ($canReply): ?>

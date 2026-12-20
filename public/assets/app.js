@@ -50,6 +50,56 @@
             return input && input.value === emoji;
         });
     }
+    // The page prints its reactions once, in a template (thread-view audit
+    // U17); each post's picker and phone menu hold only a link to the post's
+    // reaction page. Opening one copies the palette in, with the post's action
+    // and the state of the post's own forms for each reaction: pressed when
+    // the reader has it, pending while a toggle for it is on its way.
+    var reactionPalette = document.querySelector('template[data-reaction-palette]');
+    function fillReactionPalette(container) {
+        if (!reactionPalette || !container || container.hasAttribute('data-reaction-filled')) { return; }
+        var post = container.closest('article.post');
+        var postId = container.getAttribute('data-reaction-post');
+        if (!post || !postId) { return; }
+        var palette = reactionPalette.content.cloneNode(true);
+        Array.prototype.forEach.call(palette.querySelectorAll('.reaction-form'), function (form) {
+            form.setAttribute('action', '/posts/' + postId + '/react');
+            var input = form.querySelector('input[name=emoji]');
+            var button = form.querySelector('button');
+            var source = input ? reactionForms(post, input.value)[0] : null;
+            if (!source || !button) { return; }
+            var on = source.querySelector('button').getAttribute('aria-pressed') === 'true';
+            button.classList.toggle('reaction-on', on);
+            button.setAttribute('aria-pressed', on ? 'true' : 'false');
+            if (source.hasAttribute('data-reaction-pending')) {
+                form.setAttribute('data-reaction-pending', '');
+                button.setAttribute('aria-disabled', 'true');
+            }
+        });
+        container.textContent = '';
+        container.appendChild(palette);
+        container.setAttribute('data-reaction-filled', '');
+    }
+    function reactionPaletteFor(disclosure) {
+        if (!disclosure || !disclosure.matches) { return null; }
+        if (disclosure.matches('[data-reaction-picker]')) { return disclosure.querySelector('.reaction-menu[data-reaction-post]'); }
+        if (disclosure.matches('[data-post-menu]')) { return disclosure.querySelector('.post-menu-reactions[data-reaction-post]'); }
+        return null;
+    }
+    if (reactionPalette) {
+        // A click, Enter or Space on the summary fills before the browser
+        // opens the disclosure, so focus and the first paint find the
+        // reactions; a disclosure opened any other way fills on its toggle.
+        document.addEventListener('click', function (event) {
+            var summary = event.target && event.target.closest && event.target.closest('summary');
+            if (summary && summary.parentElement && !summary.parentElement.open) {
+                fillReactionPalette(reactionPaletteFor(summary.parentElement));
+            }
+        }, true);
+        document.addEventListener('toggle', function (event) {
+            if (event.target.open) { fillReactionPalette(reactionPaletteFor(event.target)); }
+        }, true);
+    }
     function reactionNames(reactors, mine, count) {
         var names = (Array.isArray(reactors) ? reactors : []).map(function (name) { return '@' + name; });
         if (mine) { names.unshift('You'); }
@@ -286,7 +336,9 @@
             reactionFailure(tray);
         }).then(function () {
             window.clearTimeout(deadline);
-            related.forEach(function (candidate) {
+            // Asked again, not `related`: a picker filled while this was on its
+            // way copied the pending state and is released here too.
+            reactionForms(post, input.value).forEach(function (candidate) {
                 candidate.removeAttribute('data-reaction-pending');
                 candidate.querySelector('button').removeAttribute('aria-disabled');
             });

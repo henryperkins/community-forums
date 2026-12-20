@@ -418,6 +418,17 @@ $this->start('subheader_leading');
                  a live region inserted together with its message is often never
                  announced. */ ?>
         <?php if ($engagement ?? false): ?><p class="sr-only" role="status" data-reaction-announcer></p><?php endif; ?>
+        <?php /* The reaction palette, once for the page (thread-view audit U17): app.js
+                 copies it into a post's picker or menu when that opens, sets the
+                 post's action and copies the reader's own reactions from the post.
+                 Shown where partials/post_toolbar.php shows a picker. */ ?>
+        <?php if ($current_user !== null && !empty($can_write) && ($engagement ?? false) && ($show_reactions ?? true) && !empty($allowed_emoji)): ?>
+            <template data-reaction-palette>
+                <?php foreach ($allowed_emoji as $emoji): ?>
+                    <?= $this->partial('partials/reaction_option', ['emoji' => $emoji, 'mine' => [], 'reaction_images' => $reaction_images ?? []]) ?>
+                <?php endforeach; ?>
+            </template>
+        <?php endif; ?>
     <?php endif; ?>
 
     <?= $this->partial('partials/pagination', [

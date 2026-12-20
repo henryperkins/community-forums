@@ -384,7 +384,11 @@ test('touch reaction addition enters the tray and removing it updates every menu
   await expect(post.locator('.post-menu > summary')).toBeFocused();
   await post.locator('.post-menu > summary').click();
   await expect(menuButton).toHaveAttribute('aria-pressed', 'false');
-  await expect(post.locator('.reaction-add button[data-label="Heart"]')).toHaveAttribute('aria-pressed', 'false');
+  // Every copy on the page agrees. The toolbar's picker, hidden on touch, is
+  // filled from the page's palette only when it opens (thread-view audit U17).
+  for (const copy of await post.locator('form.reaction-form button[data-label="Heart"]').all()) {
+    await expect(copy).toHaveAttribute('aria-pressed', 'false');
+  }
 });
 
 test('reactor tips remain inside either viewport edge', async ({ page }) => {

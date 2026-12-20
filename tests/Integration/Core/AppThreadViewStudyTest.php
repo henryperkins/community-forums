@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Repository\BoardModeratorRepository;
+use App\Repository\SettingRepository;
+use App\Service\ReactionService;
 use Tests\Support\TestCase;
 
 final class AppThreadViewStudyTest extends TestCase
@@ -690,5 +692,100 @@ final class AppThreadViewStudyTest extends TestCase
             . 'type="submit" name="confirm" value="1">Delete topic</button>~s',
             $html,
         );
+    }
+
+    private function xpath(string $html): \DOMXPath
+    {
+        $dom = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        return new \DOMXPath($dom);
+    }
+
+    /**
+     * Thread-view audit U17: every post printed every reaction twice, in the
+     * desktop picker and in the phone menu (about 360 of a 20-post page's 567
+     * icons, and most of its forms). The page prints them once, in a template
+     * app.js copies into a picker when it opens; each picker holds a link to
+     * the post's reaction page for readers without JavaScript.
+     */
+    public function test_a_twenty_post_page_prints_one_reaction_palette(): void
+    {
+        $author = $this->makeUser(['username' => 'study_palette_author']);
+        $reactor = $this->makeUser(['username' => 'study_palette_reactor']);
+        $reader = $this->makeUser(['username' => 'study_palette_reader']);
+        $board = $this->makeBoard($this->makeCategory('Study Palette'));
+        $thread = $this->makeThread($board, $author, 'Twenty posts and one palette', 'Opening record.');
+        $postIds = [(int) $thread['post_id']];
+        for ($i = 1; $i < 20; $i++) {
+            $postIds[] = $this->posting()->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => 'Reply number ' . $i . '.']);
+        }
+        $this->db->insert(
+            "INSERT INTO custom_emoji (shortcode, name, image_path, mime, is_enabled, allow_reactions, created_by)
+             VALUES ('party', 'Party', '/emoji/party.webp', 'image/webp', 1, 1, ?)",
+            [(int) $this->makeAdmin()['id']],
+        );
+        $this->actingAs($reactor);
+        foreach ($postIds as $postId) {
+            $this->assertRedirect($this->post('/posts/' . $postId . '/react', ['emoji' => '👍']));
+        }
+
+        $this->actingAs($reader);
+        $xpath = $this->xpath($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body());
+
+        $palettes = $xpath->query('//template[@data-reaction-palette]');
+        self::assertSame(1, $palettes->length, 'one palette for the whole page');
+        $offered = [];
+        foreach ($xpath->query('.//form[contains(concat(" ", normalize-space(@class), " "), " reaction-form ")]', $palettes->item(0)) as $form) {
+            self::assertInstanceOf(\DOMElement::class, $form);
+            $offered[] = $xpath->evaluate('string(./input[@name="emoji"]/@value)', $form);
+            self::assertFalse($form->hasAttribute('action'), 'app.js sets the post\'s action when it copies the palette');
+            self::assertSame(1, $xpath->query('./input[@name="_token"]', $form)->length);
+            self::assertSame('false', $xpath->evaluate('string(./button/@aria-pressed)', $form));
+        }
+        self::assertSame([...ReactionService::ALLOWED, ':party:'], $offered, 'the palette offers custom reactions too');
+
+        self::assertSame(0, $xpath->query('//*[contains(@class, "reaction-menu") or contains(@class, "post-menu-reactions")]//form')->length);
+        $posts = $xpath->query('//div[@class="post-stream"]//article[@data-post]');
+        self::assertSame(20, $posts->length);
+        foreach ($postIds as $postId) {
+            foreach (['reaction-menu', 'post-menu-reactions'] as $container) {
+                $links = $xpath->query('//article[@id="p' . $postId . '"]//*[@class="' . $container . '"][@data-reaction-post="' . $postId . '"]/a');
+                self::assertSame(1, $links->length, $container . ' of post ' . $postId . ' holds one link');
+                $link = $links->item(0);
+                self::assertInstanceOf(\DOMElement::class, $link);
+                self::assertSame('/posts/' . $postId . '/react', $link->getAttribute('href'));
+                self::assertSame('Choose a reaction', trim($link->textContent));
+            }
+        }
+        foreach ($posts as $post) {
+            self::assertLessThanOrEqual(3, $xpath->query('.//form', $post)->length, 'no more than three forms per post');
+        }
+    }
+
+    public function test_no_reaction_palette_or_link_where_the_reader_cannot_react(): void
+    {
+        $author = $this->makeUser(['username' => 'study_no_palette_author']);
+        $board = $this->makeBoard($this->makeCategory('Study No Palette'));
+        $thread = $this->makeThread($board, $author, 'Nothing to react with', 'Opening record.');
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $absent = static function (string $html, string $case): void {
+            self::assertStringNotContainsString('data-reaction-palette', $html, $case);
+            self::assertStringNotContainsString('/react"', $html, $case);
+        };
+
+        $this->actingAs($this->makeUser(['status' => 'suspended', 'suspended_until' => '2099-01-01 00:00:00']));
+        $absent($this->get($topic)->body(), 'a suspended reader');
+
+        $this->actingAs($this->makeUser());
+        self::assertStringContainsString('data-reaction-palette', $this->get($topic)->body());
+        $this->post('/settings/preferences', ['show_signatures' => '1', 'show_avatars' => '1']);
+        $absent($this->get($topic)->body(), 'reactions hidden');
+
+        $this->post('/settings/preferences', ['show_signatures' => '1', 'show_avatars' => '1', 'show_reactions' => '1']);
+        (new SettingRepository($this->db))->set('features', ['engagement' => false]);
+        $absent($this->get($topic)->body(), 'engagement off');
     }
 }

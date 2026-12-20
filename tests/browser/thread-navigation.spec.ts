@@ -86,15 +86,25 @@ async function signInReader(page: Page): Promise<void> {
  * under a mouse, the ⋯ menu's React group on touch. Returns what holds them.
  */
 async function openReactions(post: Locator, touch: boolean): Promise<Locator> {
+  let choices: Locator;
   if (touch) {
     const menu = post.locator('[data-post-menu]');
     await menu.locator(':scope > summary').click();
-    return menu.getByRole('group', { name: 'React' });
+    choices = menu.getByRole('group', { name: 'React' });
+  } else {
+    await post.hover();
+    const picker = post.locator('[data-reaction-picker]');
+    await picker.locator(':scope > summary').click();
+    choices = picker.locator('.reaction-menu');
   }
-  await post.hover();
-  const picker = post.locator('[data-reaction-picker]');
-  await picker.locator(':scope > summary').click();
-  return picker.locator('.reaction-menu');
+  // Without JavaScript the picker links to the post's reaction page, which
+  // offers the same reactions (thread-view audit U17).
+  const page = post.page();
+  if (!(await page.evaluate(() => document.documentElement.classList.contains('has-js')).catch(() => false))) {
+    await choices.getByRole('link', { name: 'Choose a reaction' }).click();
+    return page.getByRole('group', { name: 'Reactions' });
+  }
+  return choices;
 }
 
 /** The pager as a reader sees it: "‹", "›", page numbers and "…", visible items only. */

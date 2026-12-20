@@ -320,7 +320,14 @@ for (const javaScriptEnabled of [true, false]) {
           await page.goto(topic());
           await post.locator('[data-post-menu] > summary').click();
         }
-        const button = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions').getByRole('button', { name: 'Agree', exact: true });
+        let choices = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions');
+        if (!javaScriptEnabled) {
+          // Without JavaScript the menu links to the post's reaction page,
+          // which offers the same reactions (thread-view audit U17).
+          await choices.getByRole('link', { name: 'Choose a reaction' }).click();
+          choices = page.getByRole('group', { name: 'Reactions' });
+        }
+        const button = choices.getByRole('button', { name: 'Agree', exact: true });
         const response = page.waitForResponse(r => r.url().endsWith(`/posts/${fixture.post}/react`) && r.request().method() === 'POST');
         await button.click();
         // Enhanced, the desktop picker adds in place like every other picker
