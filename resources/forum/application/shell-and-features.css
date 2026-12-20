@@ -11479,12 +11479,16 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
    the same choice Search.dc.html and the inbox's board reference make. */
 .living-brief-sources a { color: var(--artifact-link); }
 /* The brief's links are 44px targets (thread-view audit U18). The label's link
-   and Where this came from give back the height they add with a negative
-   block margin, as .inbox-preview-open does, so the card keeps its rhythm and
-   the hit area spills into its padding; the source links, shown once that
-   disclosure is open, are 44px rows. */
+   and Where this came from get block padding up to 44px (and half a pixel
+   more, so rounding never leaves a box at 43.98px) and give exactly that back
+   with a negative margin, so the card keeps its height and rhythm and the hit
+   area spills into its padding; the source links, shown once that disclosure
+   is open, are 44px rows. */
 .living-brief-label a { display: inline-flex; align-items: center; }
-.living-brief-label a, .living-brief-provenance > summary { min-block-size: 44px; margin-block: -14px; }
+.living-brief-label a, .living-brief-provenance > summary {
+    padding-block: max(0px, calc((44px - 1lh) / 2 + .5px));
+    margin-block: min(0px, calc((1lh - 44px) / 2 - .5px));
+}
 .living-brief-sources a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .living-brief-meta {
     margin: 9px 0 0;
@@ -18382,14 +18386,20 @@ span.label-mark { display: inline-flex; }
 .forum-subheader-leading { flex: 1 1 auto; min-width: 0; }
 .forum-subheader .breadcrumb { margin: 0; font-size: var(--text-fine); overflow-wrap: anywhere; }
 .forum-subheader .breadcrumb a { color: var(--text-muted); }
-/* Navigation links are 44px tall (thread-view audit U18), like the directory
-   tabs below; the subheader's own minimum already holds a 44px row. The crumbs
-   keep to that one row: a long board name wraps inside its own link, beside
-   Forum index, instead of starting a second 44px row under it. */
-.forum-subheader .breadcrumb { flex-wrap: nowrap; }
-.forum-subheader .breadcrumb > * { flex: none; }
-.forum-subheader .breadcrumb > .breadcrumb-board { flex: 0 1 auto; min-width: 0; }
-.forum-subheader .breadcrumb a { display: inline-flex; align-items: center; min-block-size: 44px; }
+/* A topic's crumbs are 44px targets on a screen wider than 760px (thread-view
+   audit U18) without moving anything: block padding adds what a crumb's line
+   is short of 44px (and half a pixel more, so rounding never leaves a box at
+   43.98px) and an equal negative margin gives it back, so the crumbs
+   wrap as before and the subheader keeps its height, also with Back to
+   Discussions on a row of its own below them, whose own 44px box, drawn
+   later, keeps the part the two share. A phone's board crumb is already a
+   44px row (theme.css). Other pages' crumbs are not part of this. */
+@media (width > 760px) {
+    body[data-route="thread"] .forum-subheader .breadcrumb a {
+        padding-block: max(0px, calc((44px - 1lh) / 2 + .5px));
+        margin-block: min(0px, calc((1lh - 44px) / 2 - .5px));
+    }
+}
 .forum-subheader .breadcrumb .hash { color: var(--gold-ink); }
 .forum-subheader .forum-directory__tabs { margin: 0; gap: var(--space-4); border: 0; }
 .forum-subheader .forum-directory__tabs a { display: inline-flex; align-items: center; min-height: 44px; padding-block: var(--space-2); }

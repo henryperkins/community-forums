@@ -263,6 +263,15 @@ async function heightWithout(page: Page, element: Locator, css: string): Promise
   return { now, without };
 }
 
+/**
+ * Switches off anything that makes a topic's crumbs taller than their text on a
+ * screen wider than 760px, where this stage makes them 44px targets (thread-view
+ * audit U18). On a phone the board's crumb was a 44px row before this stage
+ * (theme.css), so there only padding and margins are switched off.
+ */
+const CRUMB_REACH_OFF = '@media (width > 760px) { .forum-subheader .breadcrumb a { min-block-size: 0 !important; } }'
+  + ' .forum-subheader .breadcrumb a { padding-block: 0 !important; margin-block: 0 !important; }';
+
 test.describe('U18 · 44px links that keep their rows', () => {
   test('the breadcrumb and Back to Discussions are 44px links, and the subheader does not grow', async ({ page }, info) => {
     await signInReader(page);
@@ -275,14 +284,15 @@ test.describe('U18 · 44px links that keep their rows', () => {
       expect((await link.boundingBox())!.height, await link.innerText()).toBeGreaterThanOrEqual(44);
     }
     expect(visible).toBeGreaterThanOrEqual(2);
+    // With Back to Discussions on a row of its own under the crumbs, the
+    // subheader is exactly as tall as with the crumbs' padding switched off.
     const subheader = page.locator('.forum-subheader');
-    const { now, without } = await heightWithout(page, subheader, '.forum-subheader .breadcrumb a { min-block-size: 0 !important; }');
-    expect(now).toBeLessThanOrEqual(without + 0.5);
+    const { now, without } = await heightWithout(page, subheader, CRUMB_REACH_OFF);
+    expect(Math.abs(now - without)).toBeLessThanOrEqual(0.5);
     await shot(page, info, 'u18-breadcrumb');
 
-    // A board name as long as the forum allows (80 characters) wraps inside its
-    // own link where it no longer fits beside Forum index, so the subheader is
-    // no taller than with the breadcrumb as it was before its links were 44px.
+    // A board name as long as the forum allows (80 characters) wraps as it did
+    // before, and the subheader is still exactly as tall.
     if (info.project.name === 'desktop') {
       await page.setViewportSize({ width: 900, height: 800 });
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -295,11 +305,19 @@ test.describe('U18 · 44px links that keep their rows', () => {
       return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
     });
     expect(lines, 'the long name wraps').toBeGreaterThan(1);
-    const long = await heightWithout(page, subheader, '.forum-subheader .breadcrumb { flex-wrap: wrap !important; }'
-      + ' .forum-subheader .breadcrumb > * { flex: 0 1 auto !important; }'
-      + ' .forum-subheader .breadcrumb a { display: inline !important; min-block-size: 0 !important; }');
-    expect(long.now).toBeLessThanOrEqual(long.without + 0.5);
+    const long = await heightWithout(page, subheader, CRUMB_REACH_OFF);
+    expect(Math.abs(long.now - long.without)).toBeLessThanOrEqual(0.5);
+    for (const link of await page.locator('.forum-subheader .breadcrumb a').all()) {
+      if (await link.isVisible()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
     await shot(page, info, 'u18-breadcrumb-long-board-name');
+
+    // The rule stays on the topic page. A tag's page, whose crumb a heading
+    // follows in the subheader, keeps the crumb and the height it had.
+    await page.goto('/tags/keyboards');
+    const tag = await heightWithout(page, page.locator('.forum-subheader'),
+      '.forum-subheader .breadcrumb a { min-block-size: 0 !important; padding-block: 0 !important; margin-block: 0 !important; }');
+    expect(Math.abs(tag.now - tag.without)).toBeLessThanOrEqual(0.5);
   });
 
   test('the Living Brief’s label link, Where this came from and its sources are 44px targets', async ({ page }, info) => {
@@ -316,10 +334,10 @@ test.describe('U18 · 44px links that keep their rows', () => {
     for (const target of [label, summary]) {
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
-    // The card keeps its rhythm: the two targets give back the height they add.
+    // The card keeps its rhythm: the two targets give back exactly the height they add.
     const { now, without } = await heightWithout(page, brief,
-      '.living-brief-label a, .living-brief-provenance > summary { min-block-size: 0 !important; margin-block: 0 !important; }');
-    expect(Math.abs(now - without)).toBeLessThanOrEqual(3);
+      '.living-brief-label a, .living-brief-provenance > summary { min-block-size: 0 !important; padding-block: 0 !important; margin-block: 0 !important; }');
+    expect(Math.abs(now - without)).toBeLessThanOrEqual(0.5);
 
     await summary.click();
     const sources = brief.locator('.living-brief-sources a');
