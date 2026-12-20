@@ -135,6 +135,7 @@
 
 **Style rules for the reputation word (stated before editing; `application` layer, tokens only):**
 - The word sits under the number as `.regard-block .regard-label`, the class the retired Commends caption used: label face, `--text-faint` (6.3:1 on white, about 8:1 on the dark surface), the existing size `max(var(--text-floor), .5rem)`, and `line-height: 1.2`, so the identity column grows by one short line (17px at default text) rather than a body line. No other rule changes: on wide screens the rail (`max(48px, 7ch)`, 71px with the default face) holds the 67px word at default and 200% text; on phones the identity column (`fit-content(35%)`) widens to it. At 200% text the word (134px) is wider than 35% of a phone's post, so the phone grid's first track becomes `fit-content(max(35%, 5rem))`: unchanged at default text (5rem is 80px, under 35% of any phone post), and wide enough to hold the word whole at large text.
+- Below 360px the word is not drawn (`display: none`; it is `aria-hidden`, and the tooltip and hidden text already say "{n} reputation"). At 320 × 667 the extra line put the opening post's first paragraph 11px under the collapsed reply dock, which the mobile boards plan of 6 December keeps it above.
 
 ### Task 6: Evidence and release contract
 

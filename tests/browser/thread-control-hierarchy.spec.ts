@@ -872,4 +872,21 @@ test.describe('U11 · the number under an author says it is reputation', () => {
       await shot(page, info, `u11-reputation${root ? '-large-text' : ''}`);
     });
   }
+
+  // Below 360px every line under the opening post's author counts: at 320 x 667
+  // its first paragraph must end above the collapsed reply dock (mobile boards
+  // plan, 6 December 2026). The word is not drawn there; the number keeps its
+  // name and tooltip.
+  test('below 360px the word is left out and the number keeps its name', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'a phone width');
+    await page.setViewportSize({ width: 320, height: 667 });
+    await signIn(page);
+    await page.goto(topics.question);
+    const block = page.locator(`#p${topics.answers[0]} .regard-block`);
+    await expect(block).toHaveAttribute('title', /^[\d,]+ reputation$/);
+    await expect(block.locator('.regard-label')).toBeHidden();
+    await expect(block.locator('.sr-only')).toHaveText(/^[\d,]+ reputation$/);
+    await page.setViewportSize({ width: 360, height: 667 });
+    await expect(block.locator('.regard-label')).toBeVisible();
+  });
 });

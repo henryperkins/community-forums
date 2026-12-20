@@ -11673,6 +11673,14 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
    max(48px, 7ch), which holds it at default and 200% text, and a short line
    height keeps the column one small line taller. */
 .regard-block .regard-label { font-size: max(var(--text-floor), .5rem); line-height: 1.2; }
+/* Below 360px the word is not drawn. At 320 x 667 it made the opening post's
+   author column one line taller and pushed the first paragraph under the
+   collapsed reply dock, which the phone layout keeps it above (mobile boards
+   plan, 6 December 2026). The word is aria-hidden, and the block's tooltip and
+   hidden text already say "{n} reputation". */
+@media (max-width: 359px) {
+    .regard-block .regard-label { display: none; }
+}
 .post-day-divider { display: flex; align-items: center; gap: 14px; margin: 26px 0 12px; }
 .post-day-divider span { flex: 1; height: 1px; background: var(--border-hair); }
 .post-day-divider time { color: var(--text-faint); font: max(var(--text-floor), .66rem) var(--font-label); }
