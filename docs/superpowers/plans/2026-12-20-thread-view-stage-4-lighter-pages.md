@@ -43,15 +43,15 @@
 - Produces: `ReactionService::assertCanReact(User $user, int $postId): array` (the `findWithContext` row). Throws `NotFoundException('Post not found.')` for a missing, deleted, held or unreadable post (the read gate's refusal is caught and re-thrown with this message), `ForbiddenException('This board is archived and is read-only.')` for an archived board; runs `WriteGate::assertCanWrite` first. `toggle()` calls it.
 - Produces: route `GET /posts/{id}/react` to `EngagementController::reactPage`, registered next to the POST route. Template variables: `post`, `author_label`, `excerpt`, `allowed`, `mine`, `reaction_images`, `back_url`.
 
-- [ ] **Step 1: Write the failing tests** in `AppReactionTest`:
+- [x] **Step 1: Write the failing tests** in `AppReactionTest`:
   - `test_reaction_page_offers_every_allowed_reaction_with_your_own_pressed`: a member who reacted 🔥 gets 200; the page has one form per allowed reaction posting to `/posts/{id}/react`, the 🔥 button has `aria-pressed="true"`, the heading names the author ("React to {name}'s reply"), and a "Back to the post" link points at the post's page and `#p{id}`.
   - `test_reaction_page_masks_an_anonymous_author`: heading is "React to this reply".
   - `test_reaction_page_refuses_like_the_toggle`: guest gets a 302 to `/login?next=`; a post on an unreadable board, a held post and a deleted post each get 404 with "Post not found." and never "Thread not found."; an archived board gets 403; `engagement` off gets 404.
   - `test_reacting_to_a_post_in_an_unreadable_topic_says_post_not_found`: POST `/posts/{id}/react` for an unreadable board's post answers 404 without "Thread not found." (today it leaks the topic).
-- [ ] **Step 2: Run** `vendor/bin/phpunit tests/Integration/Core/AppReactionTest.php`; expect the new tests to fail (route 405, then the message).
-- [ ] **Step 3: Implement** the guard, the controller action (requireEngagement, requireUser, guard, my reactions via `ReactionRepository::userReactionsForPosts`, allowed list and images as `ThreadController` builds them, excerpt via `Str::discussionExcerpt`, back URL via `postLocation`), and the template (plain layout card: heading, excerpt, named reaction buttons in one row that wraps, a line "Choosing a reaction you have added removes it.", Back to the post).
-- [ ] **Step 4: Run** the file; expect PASS.
-- [ ] **Step 5: Commit.**
+- [x] **Step 2: Run** `vendor/bin/phpunit tests/Integration/Core/AppReactionTest.php`; expect the new tests to fail (route 405, then the message).
+- [x] **Step 3: Implement** the guard, the controller action (requireEngagement, requireUser, guard, my reactions via `ReactionRepository::userReactionsForPosts`, allowed list and images as `ThreadController` builds them, excerpt via `Str::discussionExcerpt`, back URL via `postLocation`), and the template (plain layout card: heading, excerpt, named reaction buttons in one row that wraps, a line "Choosing a reaction you have added removes it.", Back to the post).
+- [x] **Step 4: Run** the file; expect PASS.
+- [x] **Step 5: Commit.**
 
 ### Task 2: One reaction palette per page (U17)
 

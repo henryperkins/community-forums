@@ -711,6 +711,17 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 }
 .reaction-menu .reaction { justify-content: flex-start; width: 100%; min-width: 44px; min-height: 44px; border-radius: var(--radius-sm); white-space: nowrap; }
 .reaction-form { margin: 0; }
+/* The reaction page (thread-view audit U17), the reaction control without
+   JavaScript: the post's opening words, every reaction as a named button
+   (44px, from the theme's button.reaction rule) in one row that wraps, then
+   the way back to the post as a 44px link. */
+.reaction-page { display: grid; justify-items: start; gap: var(--space-3); max-inline-size: 720px; }
+.reaction-page-excerpt { margin: 0; padding-inline-start: var(--space-3); border-inline-start: 3px solid var(--border-strong); color: var(--text-muted); }
+.reaction-page-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.reaction-page-options .reaction { padding-inline: var(--space-3); }
+.reaction-page-note { margin: 0; }
+.reaction-page-back { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: 44px; }
+.reaction-page-back .icon { width: 16px; height: 16px; }
 
 .star-btn { font-size: .9rem; }
 .star-on { color: var(--star); }
