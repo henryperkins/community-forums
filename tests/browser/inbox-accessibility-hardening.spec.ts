@@ -245,14 +245,19 @@ test('enlarged Inbox text keeps controls and queue content within their panes', 
           const state = { scope, width, density, rootSize, ...geometry };
           measurements.push(state);
           fs.writeFileSync(output(info, 'text-resizing.json'), JSON.stringify(measurements, null, 2));
-          expect(geometry.pageOverflow, JSON.stringify(state)).toBeLessThanOrEqual(1);
-          expect(geometry.listOverflow, JSON.stringify(state)).toBeLessThanOrEqual(1);
-          expect(geometry.clippedControls, JSON.stringify(state)).toEqual([]);
-          expect(geometry.smallControls, JSON.stringify(state)).toEqual([]);
-          expect(geometry.identityOverlaps, JSON.stringify(state)).toEqual([]);
-          expect(geometry.scopeLines.length, 'The current view must remain visible').toBeGreaterThan(0);
-          expect(geometry.scopeLines.every(lines => lines <= (rootSize > 32 ? 3.1 : 2.1)), `A two-word scope must not become a column of letters: ${JSON.stringify(state)}`).toBe(true);
-          if (density === 'comfortable' && ((width === 320 && rootSize === 32) || (width === 1440 && rootSize === 16))) {
+          // Complete the matrix even when an earlier scope fails. Playwright
+          // still fails the test for every violated constraint.
+          const context = JSON.stringify(state);
+          expect.soft(geometry.pageOverflow, context).toBeLessThanOrEqual(1);
+          expect.soft(geometry.listOverflow, context).toBeLessThanOrEqual(1);
+          expect.soft(geometry.clippedControls, context).toEqual([]);
+          expect.soft(geometry.smallControls, context).toEqual([]);
+          expect.soft(geometry.identityOverlaps, context).toEqual([]);
+          expect.soft(geometry.scopeLines.length, `The current view must remain visible at ${context}`).toBeGreaterThan(0);
+          for (const lines of geometry.scopeLines) {
+            expect.soft(lines, `Keep the current view readable at ${context}`).toBeLessThanOrEqual(rootSize > 32 ? 3.1 : 2.1);
+          }
+          if (density === 'comfortable' && ((width === 320 && rootSize >= 32) || (width === 1440 && rootSize === 16))) {
             await page.screenshot({ path: output(info, `${scope}-${width}-${rootSize}px.png`), animations: 'disabled' });
           }
         }

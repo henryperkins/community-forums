@@ -1,4 +1,4 @@
-import { test, expect, Page, TestInfo } from '@playwright/test';
+import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,8 +52,8 @@ async function signIn(page: Page, email: string) {
   await page.fill('input[name="password"]', 'password123');
   await page.click('form.auth-form button[type="submit"]');
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
-  // A fresh seed has not taken the product tour; its popover would cover what these cases measure.
-  if (await page.locator('body').getAttribute('data-tour') === '1') {
+  // Fresh accounts carry data-tour even when scripting is off and no popover can open.
+  if (await page.locator('html.has-js body[data-tour="1"]').count()) {
     await page.locator('.tour-popover').getByRole('button', { name: 'Skip', exact: true }).click();
     await expect(page.locator('.tour-popover')).toBeHidden();
   }
@@ -154,6 +154,17 @@ test.describe('Status history', () => {
   });
 });
 
+// An element can intersect the viewport but be painted under a sticky control.
+// Check the leading edge too, where Back to topics can cover the start of a line.
+async function expectExposed(target: Locator) {
+  await expect(target).toBeInViewport({ ratio: 0.99 });
+  await expect.poll(() => target.evaluate(el => {
+    const b = el.getBoundingClientRect();
+    return [b.left + 8, b.left + b.width / 2].every(x =>
+      [b.top + 2, b.bottom - 2].every(y => el.contains(document.elementFromPoint(x, y))));
+  }), { message: `Both ends of ${target} should be exposed` }).toBe(true);
+}
+
 // ---- 3. The Messages heading on phones -------------------------------------------
 
 test('the Messages heading keeps its word whole on phones', async ({ page }, info) => {
@@ -236,12 +247,29 @@ for (const javaScriptEnabled of [true, false]) {
         }
         await first.focus();
         await first.scrollIntoViewIfNeeded();
-        await expect(first).toBeInViewport({ ratio: 0.99 });
-        expect(await first.evaluate(el => {
-          const box = el.getBoundingClientRect();
-          return [box.top + 2, box.bottom - 2].every(y => el.contains(document.elementFromPoint(box.left + box.width / 2, y)));
-        }), `both ends of the row are exposed at ${width}`).toBe(true);
+        await expectExposed(first);
       }
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/\/messages\/\d+/);
+
+      // The standalone compose page also carries a list on wide screens.
+      // It shares .reading with a conversation but has no message stream.
+      await page.setViewportSize({ width: 1024, height: 360 });
+      await page.goto('/messages/new');
+      await setText(page, '200%');
+      await expect(first).toBeVisible();
+      await first.focus();
+      await first.scrollIntoViewIfNeeded();
+      await expectExposed(first);
+      if (javaScriptEnabled) {
+        await first.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        await page.screenshot({ path: shot('messages-new-1024-200-percent') });
+      }
+      const to = page.locator('.dm-compose .dm-to-input:visible, .dm-compose [name="to"]:visible').first();
+      await to.focus();
+      await to.scrollIntoViewIfNeeded();
+      await expectExposed(to);
+      await first.focus();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/\/messages\/\d+/);
     } finally {
@@ -270,6 +298,55 @@ async function fab(page: Page) {
     };
   });
 }
+
+test('a long breadcrumb keeps New topic available before and after a scroll jump', async ({ page }, info) => {
+  test.skip(!isPhone(info), 'Touch hit testing uses the phone project.');
+  await signIn(page, 'alice@retro.test');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/c/general');
+  // Use the reported 79-character name without changing the shared seed.
+  await page.locator('.board-identity-breadcrumb [aria-current], .board-identity h1, .board-identity-condensed h2')
+    .evaluateAll(nodes => {
+      for (const node of nodes) node.lastChild!.textContent = 'Small group hikes, trail news, day trips, bike rides, walks and more in Chicago';
+    });
+  await setText(page, '200%');
+  const slab = page.locator('[data-board-identity]');
+  const sticky = page.locator('[data-board-new-topic-sticky]');
+  const button = page.locator('[data-board-new-topic-fab]');
+  const beforeSlab = async () => {
+    await expect.poll(() => slab.evaluate(el => el.getBoundingClientRect().top > innerHeight)).toBe(true);
+    await expect.poll(() => fab(page)).toMatchObject({ condensed: false, hit: true, opacity: 1 });
+    await expect(sticky).toBeHidden();
+  };
+  await beforeSlab();
+  await page.screenshot({ path: shot('board-long-name-320-rest') });
+  // Neither endpoint intersects the slab. An observer watching only the slab
+  // can miss both jumps even when it recognises which side is above the bar.
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => fab(page)).toMatchObject({ condensed: true, hit: false, opacity: 0 });
+  await expectExposed(sticky);
+  const topics = page.locator('.board-topics-heading');
+  // The Inbox fixture can enable unread counts. Only the shorter heading
+  // without that extra row fits above the pager at this height.
+  if (await topics.locator('[data-board-unread]').count()) await expect(topics).not.toBeInViewport();
+  else await expectExposed(topics);
+  await expectExposed(page.locator('.pagination-board .pagination-count'));
+  expect(await sideways(page)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: shot('board-long-name-320-scrolled') });
+  await expect(sticky).toHaveAttribute('href', (await button.getAttribute('href'))!);
+  // With enough room both headings stick, without covering one another.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect(topics).toHaveCSS('position', 'sticky');
+  await expectExposed(sticky);
+  const compact = (await page.locator('.board-identity-condensed').boundingBox())!;
+  expect(compact.y + compact.height, 'New topic must leave the Topics heading clear').toBeLessThanOrEqual((await topics.boundingBox())!.y + 1);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await beforeSlab();
+  await button.tap();
+  await expect(page).toHaveURL(/\/compose\?board=general&origin=board/);
+});
 
 test('the floating New topic button gives way to the condensed bar on a phone', async ({ page }, info) => {
   test.skip(!isPhone(info), 'The floating button is the phone layout.');
@@ -312,6 +389,59 @@ test('the floating New topic button gives way to the condensed bar on a phone', 
 });
 
 // ---- 5. The signed-in desktop bar under enlarged text ---------------------------
+
+test('the stacked header leaves a readable Inbox preview on short screens', async ({ page }, info) => {
+  test.skip(isPhone(info), 'The desktop project covers both sides of the split-pane breakpoint.');
+  await signIn(page, 'admin@retro.test');
+  await page.setViewportSize({ width: 1024, height: 360 });
+  await page.goto('/inbox');
+  await setText(page, '200%');
+  await expect(page.locator('.forum-bar')).toHaveAttribute('data-bar-stacked', '');
+  const link = page.locator('[data-inbox-preview-url]', { hasText: 'Welcome to RetroBoards' });
+  await link.focus();
+  await page.keyboard.press('Enter');
+  const reading = page.locator('[data-inbox-reading]');
+  const back = reading.locator('[data-inbox-back]');
+  const title = reading.locator('.inbox-preview-header h2');
+  const paragraph = reading.locator('.inbox-preview-lede p').first();
+  await expect(title).toBeFocused();
+  await expectExposed(title);
+  for (const [width, height] of [[1024, 360], [896, 414], [1280, 450], [1024, 360]]) {
+    await page.setViewportSize({ width, height });
+    if (width < 1280) await expect(back).toBeVisible();
+    else await expect(back).toBeHidden();
+    for (const block of [title, paragraph]) {
+      await block.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await expectExposed(block);
+      if (width === 1024 && block === title) await page.screenshot({ path: shot('inbox-preview-1024-200-percent') });
+    }
+    expect(await reading.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  }
+  await back.click();
+  await expect(link).toBeVisible();
+  // Returning to ordinary dimensions must not add a document scrollbar.
+  await setText(page, 'standard');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+});
+
+test('without JavaScript the short Inbox queue still opens the full topic', async ({ browser, baseURL }, info) => {
+  test.skip(isPhone(info), 'This case sets its own landscape viewport.');
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: { width: 1024, height: 360 } });
+  try {
+    await signIn(page, 'admin@retro.test');
+    await page.goto('/inbox');
+    await setText(page, '200%');
+    const link = page.locator('[data-inbox-preview-url]', { hasText: 'Welcome to RetroBoards' });
+    await link.focus();
+    await link.scrollIntoViewIfNeeded();
+    await expectExposed(link);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/t\/\d+/);
+  } finally {
+    await page.close();
+  }
+});
 
 async function bar(page: Page) {
   return page.locator('.forum-bar').evaluate((header) => {

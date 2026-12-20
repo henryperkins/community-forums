@@ -6,7 +6,11 @@ Accepted on 2026-12-12 for the [six header changes](../superpowers/plans/2026-12
 
 ## Reading and focus
 
-Document-scrolling pages grow with their content so the sticky header stays with the reader. Panes that own scrolling retain bounded heights. The board observes its full identity against the current sticky inset. A change of inset replaces the observer. Focused topic titles and unread actions need clearance for both the condensed identity and Topics. At heights of 480 CSS px or less the bar and topic headings scroll away together and the condensed copy is hidden.
+Document-scrolling pages grow with their content so the sticky header stays with the reader. Panes that own scrolling retain bounded heights. When enlarged headers leave too little room for Inbox or Messages, the page can scroll to expose the pane's minimum height ([ADR 0073](0073-icons-work-follow-ups.md), items 3 and 5).
+
+The board observes its full identity against the current sticky inset and watches the compact bar's wrapper for scroll jumps. A change of inset replaces the observer. The compact bar takes over only after the full heading passes above the inset. Focused topic titles, unread actions and pagination links need clearance for the headers that remain pinned.
+
+At heights of 480 CSS px or less the bar and topic headings scroll away together and the condensed copy is hidden. Above that height, the compact bar stays available. If pinning Topics below it would leave less than 44px for the list at the bottom of the page, Topics scrolls away with the list ([ADR 0073](0073-icons-work-follow-ups.md), item 4).
 
 Closing the phone drawer restores focus without scrolling to the opener's original document position. A switch to the account menu hands focus to that control. Crossing the drawer breakpoint must leave focus on a visible control or main content.
 

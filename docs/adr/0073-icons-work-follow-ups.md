@@ -16,13 +16,21 @@ The same code can occur in free text and in a real event. Migration `0090` adds 
 
 At 390 px the Messages heading broke inside the word, and at 320 px it took three lines. The unlayered theme heading sizes overrode the smaller size for a narrow row. The heading also shared a line with the filters and search, which do not shrink. The narrow size now sits alongside the theme's other subheader sizes. The row keeps the heading whole and moves the filters and search below it when needed. The row packs from its end and stacks its wrapped line above (`row-reverse`, `wrap-reverse`). The `order` rules keep the visual and reading order aligned. At default text the row stays on one line from 360 px. At 320 px or with larger text, the controls can move below the heading.
 
-At heights up to 480 px the compact heading keeps the privacy label available to assistive technology and leaves more room for conversations. A populated list has the same 8rem minimum height as a conversation, including without JavaScript. When the headers leave less room, readers can scroll the page to the list and scroll through the list independently.
+At heights up to 480 px the compact heading keeps the privacy label available to assistive technology and leaves more room for conversations. A populated list and the standalone New message form have the same 8rem minimum height as a conversation, including without JavaScript. When the headers leave less room, readers can scroll the page to the list and scroll through the list independently.
+
+New message shares the `.reading` class with an open conversation. Only a conversation has a message stream with its own minimum height. The layout uses `data-dm-conversation` to distinguish the two, so the first conversation row and the To field on New message can each scroll fully into view.
 
 ## 4. The phone's floating New topic hands over to the compact bar
 
 On a phone a board's round New topic button floats over the list's bottom-right corner, so wherever the reader scrolls it covers some row's reply count. Moving it cannot fix that. Once the reader scrolls, the condensed board bar shows its own New topic, so the floating button now slides out of sight while that bar shows (`.board-view.is-condensed`) and returns when it goes. It stays focusable and keyboard focus brings it back, so it is still the keyboard path the condensed bar's `aria-hidden` relies on ([ADR 0027](0027-imladris-board-page-adoption.md) table, item 14). At heights of 480 px or less the condensed bar is hidden ([ADR 0071](0071-responsive-forum-header.md)), so there the button stays. Under reduced motion it goes and returns without sliding.
 
-At the top of a board, before the reader scrolls, the button still covers the last row on screen. The option not taken moves New topic into the board's header on phones and drops the floating button: nothing is covered, but the first topic starts 52 px lower at every phone width, and the floating button the product design plans (the Mobile "New thread" FAB in [PRODUCT_DESIGN](../../PRODUCT_DESIGN.md) §6) goes.
+At enlarged text sizes a long breadcrumb can fill the screen before the board heading appears. The floating button stays until the bottom of the board heading passes above the sticky top bar's lower edge. One observer watches both the board heading and the compact bar's zero-height wrapper. The wrapper changes visibility even when a jump skips the entire heading in either direction.
+
+The compact bar reserves a single line for New topic. Its height and the Topics heading's offset grow together with the text. Below 10rem of available width, a bar with New topic uses the thread title size and omits the decorative hash to keep the start of the board name visible.
+
+On a narrow phone, Mark all read can move below the unread count. The script measures the Topics heading when it or the top bar resizes and when the viewport changes. It accounts for the space after pagination, where the heading reaches the end of its section. If pinning Topics would leave less than one 44px control visible there, Topics scrolls with the list. Focus offsets reserve space only for the headings that stay pinned. The compact New topic bar still works in either case.
+
+At the top of a board the button can still cover part of the last row on screen. Moving New topic into the board header would push the first topic down 52 px at every phone width and remove the floating button planned in [PRODUCT_DESIGN](../../PRODUCT_DESIGN.md) §6.
 
 ## 5. A desktop top bar that runs out of room stacks its routes
 
@@ -31,6 +39,10 @@ At 200% text the signed-in top bar ran 254 px past a 1,440 px window, and under 
 The single row draws the lockup and routes first whatever their place in the document (`order`), so the script measures the row it would show even after it has moved the routes last. Restacking waits for the next frame after a resize the observer reports, so a stacked bar never resizes what the observer is measuring.
 
 The stacked bar uses a grid. The lockup, search and account controls stay together on the first row. A long display name truncates within its column. The routes span the second row, so a long name cannot push the account controls onto a third row.
+
+The Inbox queue and preview share an 8rem minimum height. On a short screen the page can scroll far enough to expose the full pane below the headers. This leaves room to read the title and body beneath Back to topics. The queue and preview retain their own scroll positions. At ordinary sizes the shell still fits the viewport. The same minimum keeps the queue reachable when JavaScript is off and the topic link opens the full page.
+
+The phone Inbox keeps its single toolbar row and 44px actions ([ADR 0044](0044-inbox-control-and-snooze-polish.md)). The general theme's 1rem gutters used to consume 72px at a 36px root. The Inbox now owns its gutters, which range from 4px to 8px per side. When the row has at most 10rem for its contents, the unread badge gives up its extra margin and the combined view and sort control uses 2px of horizontal padding per side. This leaves room for For You and Needs Answer at 320px without shrinking the text.
 
 At default text the bar is unchanged from 861 to 1,920 px: one row, 72 px, and no inline height. Without JavaScript nothing measures the bar, so it keeps its single row at the stylesheet's height, as today.
 
@@ -43,6 +55,7 @@ At default text the bar is unchanged from 861 to 1,920 px: one row, 72 px, and n
 
 ## Consequences
 
+- On short screens with enlarged text the document can scroll to reach the Inbox or Messages panes. The [browser checks](../evidence/icons-follow-ups/README.md) cover keyboard and touch access, the native links and form, and jumps across a board heading that starts below the viewport.
 - At the top of a phone board the floating button still covers the last row on screen until the reader scrolls (item 4).
 - Without JavaScript a desktop bar at 200% text still runs past the window, as it does on `main`; the bar's stacking needs the script's measurement.
 - A stacked desktop bar is taller (about 181 to 188 px at 200% text up to 1,440 px), so less of the page shows under it; the alternative was a page that scrolls sideways under its own top bar.

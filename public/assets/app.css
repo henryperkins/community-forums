@@ -9740,9 +9740,9 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
     /* gutter · monogram · copy · status · activity · star */
     --board-row-cols: 10px 32px minmax(0, 1fr) 128px 104px 18px;
     --board-row-gap: 14px;
-    /* The scrolled masthead's height. The topics header sticks below it, so
-       the two never contend for the same offset. */
-    --board-condensed-h: 46px;
+    /* Allow the 1.5rem heading and its border to grow with enlarged text.
+       The Topics heading and focus offsets use this same height. */
+    --board-condensed-h: max(46px, 2rem);
 }
 /* Reading prefs turned avatars off. thread_row.php omits the monogram, and the
    section states the narrower track list for header and rows together — a
@@ -9907,8 +9907,8 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 
 /* Condensed board identity: a zero-height sticky wrapper, so the bar floats over
    the list and never adds flow height whether it is revealed or not — no height
-   constant to keep in sync anywhere. app.js toggles .is-condensed from one
-   IntersectionObserver on the slab. Slab colours stay hex literals here, matching
+   constant to keep in sync anywhere. app.js watches both the slab and this
+   wrapper for scroll jumps. Slab colours stay hex literals here, matching
    the .board-identity block above. */
 .board-view .board-identity-sticky {
     position: sticky;
@@ -10859,7 +10859,7 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 @media (max-width: 680px) {
     /* The condensed bar grows for the touch floor, so the topics header that
        sticks beneath it has to know the new height. */
-    .board-view { --board-condensed-h: 52px; }
+    .board-view { --board-condensed-h: max(52px, 2rem); }
     .board-view.read-pad { max-width: none; }
     .board-view .board-identity { grid-template-columns: minmax(0, 1fr); padding: 18px 18px 16px; }
     .board-view .board-identity h1 { font-size: 2rem; }
@@ -15887,7 +15887,8 @@ body[data-route="inbox"] .main {
     padding: 0;
     overflow-y: auto;
 }
-body[data-route="inbox"] .main { overflow: hidden; }
+/* Let the page reach the Inbox's minimum height under tall headers (ADR 0073). */
+body[data-route="inbox"] .main { overflow: visible; }
 /* `.main > .read-main` carries `margin: -24px` to cancel `.main`'s own 24px
    padding. The rule above zeroes that padding on these routes, which left the
    negative margin uncompensated: it dragged the reading column 24px left and,
@@ -18264,8 +18265,17 @@ html:not(.has-js) .inbox-bulk-menu > .inbox-menu-panel { left: auto; right: 0; m
     .inbox-toolbar .inbox-compact-meta .inbox-scope-count { white-space: normal; }
     .inbox-toolbar .inbox-compact-menu > summary > .icon { flex: none; align-self: flex-end; margin-inline-start: auto; }
 }
+/* At 320px with enlarged text, reserve room for Needs Answer beside
+   the title and the two 44px actions. The toolbar already supplies a gap. */
+@container member-page-row (max-width: 10rem) {
+    .inbox-toolbar .inbox-title-line .badge { margin-inline: 0; }
+    .forum-subheader .inbox-toolbar .inbox-compact-menu > summary { padding-inline: 2px; }
+}
 @media (max-width: 860px) {
-    .forum-subheader:has(.inbox-toolbar) { padding-inline: min(var(--space-2), 8px); gap: min(var(--space-1), 4px); }
+    .forum-subheader:has(.inbox-toolbar) {
+        padding-inline: clamp(4px, 50% - 5rem, min(var(--space-2), 8px));
+        gap: min(var(--space-1), 4px);
+    }
 }
 .snooze-row { display: grid; gap: var(--space-2); width: 100%; }
 .snooze-choice { min-height: 44px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-hair); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-body); font-family: var(--font-label); font-size: var(--text-fine); }

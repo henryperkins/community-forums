@@ -1,11 +1,11 @@
 {
-  "version": "919c7d3b1633781b",
+  "version": "e45e80ded6aa9ab3",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-BsSNlRAU.css",
-    "app.css": "/assets/dist/app-style-BXhPOeVT.css",
-    "forum-theme.css": "/assets/dist/forum-theme-style-KZmWxfK_.css",
+    "app.css": "/assets/dist/app-style-BapcIctf.css",
+    "forum-theme.css": "/assets/dist/forum-theme-style-AY7vMtGL.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
-    "app.js": "/assets/dist/app-a24632167e5c1a72.js",
+    "app.js": "/assets/dist/app-b50c4cd3bedddd48.js",
     "composer.js": "/assets/dist/composer-9fc0ec190bfe0350.js",
     "passkeys.js": "/assets/dist/passkeys-abc14d1e680e3beb.js",
     "tour.js": "/assets/dist/tour-22625e758b3946b3.js",
@@ -14,11 +14,11 @@
   },
   "files": {
     "/assets/app.css": {
-      "sha256": "ecdbc7e1b4437e495378d12044eba5a15bb84cb578c332150e4d242a68b9c6be",
+      "sha256": "36d8fde510c3affef079c0825927291a71986d5472b5ed1eaefe0956f95e30c2",
       "immutable": false
     },
     "/assets/app.js": {
-      "sha256": "dfab8957be5a96160849afe03f3f5b4290a2f009a977f765de96910ecdb98229",
+      "sha256": "8c7d64610bd53150aa8b71a0961ec9f88753f877529d3fb864d56afd9f0ea6dd",
       "immutable": false
     },
     "/assets/composer.js": {
@@ -33,16 +33,16 @@
       "sha256": "2b7490327a4c01b7715c1cd0622440bfaf90e0c7005e31afca90623a7974623b",
       "immutable": true
     },
-    "/assets/dist/app-a24632167e5c1a72.js": {
-      "sha256": "a24632167e5c1a728881cbf2dcc7451b0dd20cc5dba937cde8f76a29ba5a121b",
+    "/assets/dist/app-b50c4cd3bedddd48.js": {
+      "sha256": "b50c4cd3bedddd48839df9f728be746b7e582083205c5a0627016c2d02c6c2af",
       "immutable": true
     },
     "/assets/dist/app-style-8h8ymhAQ.css": {
       "sha256": "ebd74d4a59a693086b66e4a3f6d1b7f9f124327129c390e6947c7531651e3d1f",
       "immutable": true
     },
-    "/assets/dist/app-style-BXhPOeVT.css": {
-      "sha256": "3cd662e828242342ebf3461a4ede5809f4f4e35b42e30fb94c0f3b985e6a4a45",
+    "/assets/dist/app-style-BapcIctf.css": {
+      "sha256": "ee6862fb7cc0b8c2ccf9e3fbbcfc2351ffaeb9d8b84f694b93127ec19423fb79",
       "immutable": true
     },
     "/assets/dist/app-style-CtfJaFJB.css": {
@@ -73,12 +73,12 @@
       "sha256": "99c47b397b88d01f527c5c264e1a6331979f964071645fdd43ecc8383fc45a09",
       "immutable": true
     },
-    "/assets/dist/forum-theme-style-BuD2Fti8.css": {
-      "sha256": "18a12ffb17d8372beec25582bd6951dab7f8d7a25a0e84a8580b1034fdd28beb",
+    "/assets/dist/forum-theme-style-AY7vMtGL.css": {
+      "sha256": "289584c57ac75b40d95ce037239cc23bc6c9590edbfcb3ebe915e08db261f1fb",
       "immutable": true
     },
-    "/assets/dist/forum-theme-style-KZmWxfK_.css": {
-      "sha256": "751304b29f9df9aad7ee3d34ad57e7d514460e0a29e6bf2aa9a79485b86cf687",
+    "/assets/dist/forum-theme-style-BuD2Fti8.css": {
+      "sha256": "18a12ffb17d8372beec25582bd6951dab7f8d7a25a0e84a8580b1034fdd28beb",
       "immutable": true
     },
     "/assets/dist/forum-theme-style-S9voRVYu.css": {
@@ -114,7 +114,7 @@
       "immutable": false
     },
     "/assets/forum-theme.css": {
-      "sha256": "3192415728d5e98c73f14746cb1ab1291a12b7918c9fcbaa45ba25291c906dc6",
+      "sha256": "d1eb9df547e62a21d9fcf325290e7bf15af32d3053817c6aa18e8432b5128537",
       "immutable": false
     },
     "/assets/passkeys.js": {
@@ -128,14 +128,14 @@
   },
   "releases": [
     {
-      "version": "919c7d3b1633781b",
+      "version": "e45e80ded6aa9ab3",
       "files": [
-        "/assets/dist/app-a24632167e5c1a72.js",
-        "/assets/dist/app-style-BXhPOeVT.css",
+        "/assets/dist/app-b50c4cd3bedddd48.js",
+        "/assets/dist/app-style-BapcIctf.css",
         "/assets/dist/composer-9fc0ec190bfe0350.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-BsSNlRAU.css",
-        "/assets/dist/forum-theme-style-KZmWxfK_.css",
+        "/assets/dist/forum-theme-style-AY7vMtGL.css",
         "/assets/dist/milkdown-adapter-BZrfKmtd.js",
         "/assets/dist/passkeys-abc14d1e680e3beb.js",
         "/assets/dist/tour-22625e758b3946b3.js",

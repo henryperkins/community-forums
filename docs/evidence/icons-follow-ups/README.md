@@ -2,6 +2,102 @@
 
 ## PR #124 review fixes
 
+### Short screens and the board heading
+
+On 2026-12-20 the changes to `62df1fc8` produced asset manifest
+`e45e80ded6aa9ab3`. The [regression tests](../../../tests/browser/icons-follow-ups.spec.ts)
+use a 32 px root for 200% text. Four cases failed on `62df1fc8` before the
+fixes, including both scripting modes on New message. The screenshots below
+come from the original review and the revised tests. The seeded accounts,
+unread counts and scroll positions differ.
+
+| Reproduction on `62df1fc8` | Result with the local changes |
+|---|---|
+| At 1024 × 360, [Back to topics covered the start of the title](review-62df1fc8-inbox-view.png) in a 62 px preview. | Enter opens the [readable preview](inbox-preview-1024-200-percent.png) and focuses the title. Hit tests check the title and first paragraph at 1024 × 360, 896 × 414 and 1280 × 450, then repeat after returning to 1024 × 360. Back restores the queue. With JavaScript off, Enter opens the full topic. |
+| At 1024 × 360, the [New message list](review-62df1fc8-dm-new.png) exposed 88% of its first conversation row. Without JavaScript only 73% of the To field scrolled into view. | Both modes expose a [whole conversation row](messages-new-1024-200-percent.png) and the recipient input on focus and scroll. The test checks each at its top and bottom edges and opens a conversation with Enter. |
+| At 320 × 568 a 79-character board name placed the full heading below the screen. [The floating button disappeared](review-62df1fc8-board.png) before the compact bar was visible. | [New topic stays tappable](board-long-name-320-rest.png). A jump past the entire heading exposes the [compact button above Topics](board-long-name-320-scrolled.png). A jump back restores the floating button and tapping it opens the board composer. The test substitutes the long name in the rendered page. |
+
+The first revised screenshot also revealed that a wrapped New topic button
+overlapped the Topics heading by 38 px. The final test checks the lower edge
+of the compact bar against the top of that heading and checks for sideways
+overflow.
+
+**Unread boards.** Running the Inbox fixture first made the board render an
+unread count. On build `676a159625a84eeb`, [Mark all read ran off the
+right edge](board-unread-320-before.png) by 6 px with two unread topics.
+With a two-digit count the excess reached 21 px. Both Chromium and Chrome
+reproduced the overflow.
+
+The [header test](../../../tests/browser/forum-header.spec.ts) now uses its
+own unread board. At 320 × 568 it checks a 32 px root. At 320 × 481 and
+320 × 844 it checks a 36 px root. [Mark all read wraps below the count](board-unread-481.png).
+When the headings would cover the list, Topics scrolls away. The test checks
+the middle and last unread controls, the page count and [focus on Next](board-end-481.png)
+before a trial click. With more height, [Topics stays pinned below New topic](board-unread-844.png).
+
+### Inbox text resizing and Reply
+
+The same 14 browser checks ran against the PR base `595908aa`, the reviewed
+head `62df1fc8` and the first local fixes (`68e3595ceef603c2`) on separate
+seeded databases. Each run had nine passes, one desktop-only check skipped
+on mobile and four failures. Two tests failed in both projects.
+
+**Text resizing.** The phone theme overrode the Inbox gutter limit. At a
+36 px root, the two gutters took 72 px from a 320 px screen. The Inbox
+now limits its own gutters and removes extra spacing around the badge and
+view selector when room is tight ([ADR 0073](../../adr/0073-icons-work-follow-ups.md)).
+The [resizing test](../../../tests/browser/inbox-accessibility-hardening.spec.ts)
+keeps its line limits and reports every failing combination.
+
+The table shows lines of text at 320 px in Chromium, in desktop / emulated
+phone order. Both densities gave the same results. These rows account for
+all 12 previously failing combinations. The links show the phone at 36 px.
+
+| Current view | Root text | Limit | Before | After |
+|---|---:|---:|---:|---:|
+| For You | 36 px | 3 | [4 / 4](inbox-for-you-320-before.png) | [2 / 1](inbox-for-you-320.png) |
+| Needs Answer | 32 px | 2 | 4 / 4 | 2 / 2 |
+| Needs Answer | 36 px | 3 | [7 / 6](inbox-needs-answer-320-before.png) | [2 / 2](inbox-needs-answer-320.png) |
+
+**Reply.** The test still expected a submit button in the collapsed writer.
+The shared composer changed in `14910505` ([COMPOSER §2](../../../COMPOSER.md)).
+The [reading pane test](../../../tests/browser/inbox-reading-hardening.spec.ts)
+now checks the labelled input and [reply mark at rest](inbox-reply-rest.png),
+then focuses or taps the input. It types a draft, checks that the
+[44 px Reply button](inbox-reply-open.png) is reachable without submitting,
+opens Format and checks the Emoji command under Insert. On the emulated
+phone it also [minimizes the writer](inbox-reply-minimized.png), reopens it
+and verifies the draft text.
+
+Reusing the Chrome fixture exposed a timing issue in the test. Closing the
+page immediately after clearing the text could leave the saved sample in
+the account, so the next run correctly opened an expanded writer. The test
+now waits for the account save and the server's discard confirmation when
+account drafts are enabled. Two consecutive runs per project on the same
+Chromium fixture passed, leaving no saved draft for the test member.
+
+### Local checks on the revised build
+
+- Playwright 1.61.1 on Windows with PHP 8.3.37 and MariaDB 11.4.12 used the
+  generated assets. Chromium 149.0.7827.55 passed all 17 applicable cases in
+  `icons-follow-ups.spec.ts`. The other 15 combinations were skipped by project.
+  The original 14 header and Inbox checks and two new unread-board cases
+  finished with 15 passes and the desktop-only rail check skipped on mobile.
+  This includes all four cases that previously failed.
+  Chrome 159.0.8154.112 passed the ten focused Inbox, Messages and board
+  cases, with six project skips. Both new unread-board cases also passed
+  in a separate Chrome run. Mobile checks used touch emulation.
+  In each browser the resizing test covered 160 combinations of two projects,
+  two views, five widths, two densities and four text sizes.
+- On Linux with PHP 8.3.38, PHPUnit 11.5.56 and MariaDB 11.4.12,
+  `COMPOSER_PROCESS_TIMEOUT=0 composer test -- --display-skipped` passed 4,046
+  of 4,047 tests with 43,872 assertions. The skipped migration 0077 rehearsal
+  passed separately with 26 assertions on `retroboards_thread_intelligence_clean`.
+- `composer check:forum` and `npm run check:assets` passed. All 35 Worker
+  tests passed. No hosted, physical-device or assistive technology checks ran.
+
+### Earlier review of `dd68c7f3`
+
 The 2026-12-20 local revision of `dd68c7f3` uses asset manifest
 `919c7d3b1633781b`. See [ADR 0073](../../adr/0073-icons-work-follow-ups.md)
 and the [upgrade instructions](../../runbooks/topic_workflow.md).
