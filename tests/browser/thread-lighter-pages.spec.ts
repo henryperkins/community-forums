@@ -435,5 +435,16 @@ test.describe('O5 · lighter repeated chrome', () => {
     expect(grouped.timeRight).toBeLessThanOrEqual(grouped.menu.left);
     await page.locator(`#p${first}`).scrollIntoViewIfNeeded();
     await shot(page, info, 'o5-grouped-reply');
+
+    // After an accepted answer, a card with its own edge, the reply keeps its
+    // 44px row and its ⋯ stays clear of the card.
+    const afterCard = await page.locator(`#p${second}`).evaluate((post) => {
+      const above = post.previousElementSibling as HTMLElement;
+      above.classList.add('post-accepted');
+      const menu = post.querySelector('[data-post-menu] > summary')!.getBoundingClientRect();
+      return { menuTop: menu.top, cardBottom: above.getBoundingClientRect().bottom, head: post.querySelector('.post-head')!.getBoundingClientRect().height };
+    });
+    expect(afterCard.menuTop, JSON.stringify(afterCard)).toBeGreaterThanOrEqual(afterCard.cardBottom);
+    expect(afterCard.head).toBeGreaterThanOrEqual(44);
   });
 });

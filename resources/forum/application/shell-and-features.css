@@ -13079,9 +13079,11 @@ body.thread-restructure-open { overflow: hidden; }
        time and the ⋯ target, so the row shrinks from 44px to 32px with the time
        at its top, and the ⋯ keeps its 44px by rising 12px into the post above's
        bottom padding, as D10 lifts the pill on desktop. Only directly after a
-       post: a divider or notice between them has no padding to rise into. */
-    .post + .post-grouped > .post-main > .post-head { min-height: 32px; align-items: flex-start; }
-    .post + .post-grouped > .post-main > .post-toolbar { margin-block-start: -12px; }
+       post without a card of its own: a divider or notice between them has no
+       padding to rise into, and an accepted answer's card has an edge the ⋯
+       would cover. */
+    .post:not(.post-accepted) + .post-grouped > .post-main > .post-head { min-height: 32px; align-items: flex-start; }
+    .post:not(.post-accepted) + .post-grouped > .post-main > .post-toolbar { margin-block-start: -12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
