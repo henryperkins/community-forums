@@ -394,7 +394,7 @@ test('the head\'s Watch and Topic tools\' Status lead with their marks, and the 
   const toggle = panel.locator('.inbox-visibility-toggle');
   const snoozeLead = await leadOf(snooze);
   const toggleLead = await leadOf(toggle);
-  expect([snoozeLead.labelMark, snoozeLead.icon, snoozeLead.width], 'Snooze until tomorrow').toEqual([true, 'icon-snooze', 16]);
+  expect([snoozeLead.labelMark, snoozeLead.icon, snoozeLead.width], 'Til tomorrow').toEqual([true, 'icon-snooze', 16]);
   expect([toggleLead.labelMark, toggleLead.icon, toggleLead.width], 'Show in Inbox').toEqual([true, 'icon-eye', 16]);
   // Snooze is a bordered button and the switch is not: its label sits one border width in.
   const [a, b] = [await labelStart(snooze), await labelStart(toggle)];
@@ -613,9 +613,11 @@ test('the Watch panel starts a wrapped Snooze label and the Until note in the la
   // 22rem or what the controls row leaves it.
   await ready(page);
   const phone = isPhone(info);
-  // The last size of each list is one where the label must wrap whatever the font: a phone at
-  // 200% text, and a 769 px window at 400%, where the row leaves the panel ten of its 22rem.
-  const sizes: [number, string][] = phone ? [[390, ''], [390, '28px'], [390, '32px']] : [[1440, ''], [1440, '28px'], [1440, '32px'], [769, '64px']];
+  // The last size of each list is one where the label must wrap whatever the font. Since the
+  // label became the Inbox's "Til tomorrow" (thread-view audit U15) only a phone-wide panel at
+  // 400% text wraps it; a 769 px window at 400% leaves the panel ten of its 22rem, which now
+  // holds the label on one line.
+  const sizes: [number, string][] = phone ? [[390, ''], [390, '28px'], [390, '32px'], [390, '64px']] : [[1440, ''], [1440, '28px'], [1440, '32px'], [769, '64px'], [390, '64px']];
   for (const [index, [w, root]] of sizes.entries()) {
     const percent = root ? (parseFloat(root) / 16) * 100 : 100;
     const label = `${w} px, ${percent}% text`;
@@ -628,7 +630,7 @@ test('the Watch panel starts a wrapped Snooze label and the Until note in the la
     const toggle = panel.locator('.inbox-visibility-toggle');
     // The tally is hidden from erestor's Inbox until a date, so the row ends with its Until note.
     const until = panel.locator('.snooze-row > .inbox-menu-note');
-    await expect(snoozeLabel, label).toHaveText('Snooze until tomorrow');
+    await expect(snoozeLabel, label).toHaveText('Til tomorrow');
     await expect(until, label).toHaveText(/^Until \w+ \d+, \d{4}$/);
     const lines = await lineStarts(snoozeLabel);
     if (index === sizes.length - 1) expect(lines.length, `${label}: Snooze's label wraps`).toBeGreaterThanOrEqual(2);

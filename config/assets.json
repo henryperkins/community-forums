@@ -1,12 +1,12 @@
 {
-  "version": "b10c11aa80d2485c",
+  "version": "fb42bd2f2cd4258c",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-CH7RA7wA.css",
     "app.css": "/assets/dist/app-style-DkYU9n3G.css",
     "forum-theme.css": "/assets/dist/forum-theme-style-BzcIAU8U.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-1a5ed47362e74600.js",
-    "composer.js": "/assets/dist/composer-6197f356045079e3.js",
+    "composer.js": "/assets/dist/composer-e395175fc941c618.js",
     "passkeys.js": "/assets/dist/passkeys-abc14d1e680e3beb.js",
     "tour.js": "/assets/dist/tour-22625e758b3946b3.js",
     "wysiwyg-composer.js": "/assets/dist/wysiwyg-composer-DsWi90ds.js",
@@ -22,7 +22,7 @@
       "immutable": false
     },
     "/assets/composer.js": {
-      "sha256": "540269f37657d341ffa183a6146a00b33d9a81cc6a87a28e7bba0a1020129a56",
+      "sha256": "2654e5bdbe29395768ab8f3d74e97fa06c54d618e1663c847dd44ec1d6669658",
       "immutable": false
     },
     "/assets/conversation-entry.js": {
@@ -53,12 +53,12 @@
       "sha256": "3b0176c60372cd303c379650be682cdaa1d1ae4bfe03ca105cda420061f0c410",
       "immutable": true
     },
-    "/assets/dist/composer-6197f356045079e3.js": {
-      "sha256": "6197f356045079e3f6c28c9c21d82ddd32ba03537d1d7bb5a2801491bb64ec3f",
-      "immutable": true
-    },
     "/assets/dist/composer-9fc0ec190bfe0350.js": {
       "sha256": "9fc0ec190bfe03503454bc8a440e46640a7e2b9dc737efaf2ee579e14d6ad753",
+      "immutable": true
+    },
+    "/assets/dist/composer-e395175fc941c618.js": {
+      "sha256": "e395175fc941c6183885a9a62e3e32d7f0e430b0070c7eed05c3f3519bf078a7",
       "immutable": true
     },
     "/assets/dist/conversation-entry-74964ff3b56c482d.js": {
@@ -128,11 +128,11 @@
   },
   "releases": [
     {
-      "version": "b10c11aa80d2485c",
+      "version": "fb42bd2f2cd4258c",
       "files": [
         "/assets/dist/app-1a5ed47362e74600.js",
         "/assets/dist/app-style-DkYU9n3G.css",
-        "/assets/dist/composer-6197f356045079e3.js",
+        "/assets/dist/composer-e395175fc941c618.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-CH7RA7wA.css",
         "/assets/dist/forum-theme-style-BzcIAU8U.css",

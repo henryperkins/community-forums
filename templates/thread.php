@@ -321,7 +321,7 @@ $this->start('subheader_leading');
     <?php if (!$openingPostOnThisPage): ?><?= $afterOpeningPost ?><?php $afterOpeningPost = ''; endif; ?>
 
     <?php if (empty($posts)): ?>
-        <p class="muted empty">This thread has no visible posts.</p>
+        <p class="muted empty">This topic has no visible posts.</p>
     <?php else: ?>
         <div class="post-stream">
             <?php $prevAuthorId = null; $prevAnon = true; $prevAt = 0; $previousDay = null; ?>

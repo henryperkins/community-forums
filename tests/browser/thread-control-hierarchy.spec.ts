@@ -396,7 +396,7 @@ for (const javaScriptEnabled of [true, false]) {
       const shown = inbox.getByRole('switch', { name: 'Show in Inbox' });
       await h.watchOpen.click();
       await expect(shown).toHaveAttribute('aria-checked', 'true');
-      await inbox.getByRole('button', { name: 'Snooze until tomorrow' }).click();
+      await inbox.getByRole('button', { name: 'Til tomorrow' }).click();
       await expectHeadFeedback(page, h, 'Topic snoozed until tomorrow.');
 
       await h.watchOpen.click();

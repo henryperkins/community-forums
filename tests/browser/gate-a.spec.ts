@@ -439,7 +439,7 @@ test('phase 4 topic workflow: status, snooze, and assignment via the server-rend
     watch = await openThreadWatch(page);
   }
   await expect(watch.getByRole('switch', { name: 'Show in Inbox', exact: true })).toHaveAttribute('aria-checked', 'true');
-  await watch.getByRole('button', { name: 'Snooze until tomorrow', exact: true }).click();
+  await watch.getByRole('button', { name: 'Til tomorrow', exact: true }).click();
   await expect(page.locator('.thread-head').getByText('Topic snoozed until tomorrow.', { exact: true })).toBeFocused();
   const untilDate = /Until [A-Za-z]+ \d{1,2}, \d{4}/;
   const byline = page.locator('.thread-byline');
@@ -1752,16 +1752,16 @@ test('phase 4 split/merge: moderator splits a reply out then merges it back', as
   await expect(panel).toBeVisible();
   await shot(page, info, '50-split-merge-panel');
 
-  // Split the reply out into a brand-new topic (redirects to it, flash "Thread split.").
+  // Split the reply out into a brand-new topic (redirects to it, flash "Topic split.").
   await panel.locator('form[action$="/split"] input[name="post_ids[]"]').first().check();
   await panel.locator('form[action$="/split"] input[name="title"]').fill(`Split out ${suffix}`);
   await panel.locator('form[action$="/split"]').getByRole('button', { name: 'Split replies out' }).click();
-  await expect(page.locator('.flash')).toContainText('Thread split.');
+  await expect(page.locator('.flash')).toContainText('Topic split.');
   const splitId = page.url().match(/\/t\/(\d+)/)![1];
   expect(splitId).not.toEqual(sourceId);
 
   // Merge the split-out topic back into the source (both in #general, which
-  // alice moderates) — redirects to the source, flash "Thread merged.".
+  // alice moderates) — redirects to the source, flash "Topic merged.".
   management = await openTopicTools(page, 'management');
   await management.details.locator('[data-thread-restructure-open]').click();
   const mergePanel = page.locator('.thread-restructure-dialog');
@@ -1782,7 +1782,7 @@ test('phase 4 split/merge: moderator splits a reply out then merges it back', as
   await review();
   await mergePanel.getByRole('button', { name: 'Merge topics' }).click();
   await expect(page).toHaveURL(new RegExp('/t/' + sourceId + '-'));
-  await expect(page.locator('.flash')).toContainText('Thread merged.');
+  await expect(page.locator('.flash')).toContainText('Topic merged.');
   await shot(page, info, '51-thread-merged');
 });
 

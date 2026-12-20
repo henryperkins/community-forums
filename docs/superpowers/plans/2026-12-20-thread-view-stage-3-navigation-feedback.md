@@ -129,12 +129,12 @@
 
 ### Task 8: U15 — the same words for the same things
 
-**Files:** Modify `templates/thread.php`, `templates/partials/thread_watch.php`, `src/Support/UploadLimits.php`, `public/assets/composer.js`, `resources/icons/catalogue.json` (then `composer build:icon-catalogue`); update the tests that pin "MiB".
+**Files:** Modify `templates/thread.php`, `templates/partials/thread_watch.php`, `src/Support/UploadLimits.php`, `public/assets/composer.js`, `src/Controller/ModerationController.php`, `resources/icons/catalogue.json` (then `composer build:icon-catalogue`), `COMPOSER.md` §image policy; update the tests that pin "MiB", "Snooze until tomorrow" and "Thread moved/split/merged".
 
-**Interfaces:** "This topic has no visible posts."; the Watch panel's snooze button reads "Til tomorrow" as ADR 0044 chose for the Inbox and Topic tools; `UploadLimits::label()` and the composer's image message say "MB" (the byte values are unchanged).
+**Interfaces:** "This topic has no visible posts."; the Watch panel's snooze button reads "Til tomorrow" as ADR 0044 chose for the Inbox and Topic tools; `UploadLimits::label()` and the composer's image message say "MB" and "KB" (the byte values are unchanged); Topic tools' messages read "Topic moved.", "Topic already in that board.", "Topic split." and "Topic merged.".
 
-- [ ] PHPUnit: `UploadLimits::label(5242880) === '5 MB'`; the Watch panel's button reads "Til tomorrow".
-- [ ] Implement, run, commit.
+- [x] PHPUnit: `UploadLimits::label(5242880) === '5 MB'`; the Watch panel's button reads "Til tomorrow"; a topic whose posts are all gone says "This topic has no visible posts."; move, split and merge say "Topic". Browser: the specs that pinned the old words (thread-control-hierarchy, gate-a, header-marks, topic-tools, upload-http, admin-appearance-followup). header-marks' wrapped-label case gains a 390 px, 400% size, the only one where the shorter label still wraps.
+- [x] Implement, run, commit.
 
 **Decision 7 commit (Newcomer):** `config/config.php` and `TitleService`'s floor say "Newcomer"; COMMUNITY.md §8 follows. A member's own title override is untouched.
 

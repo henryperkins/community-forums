@@ -3211,7 +3211,7 @@
             // rejects the selected file. File bytes themselves are never saved.
             if (!reference(record.token)) { active().insertMarkdown(record.marker); }
             if (file.size > maximum) {
-                fail(record, 'Choose an image up to ' + (maximum / 1048576).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' MiB.', 'choose'); return;
+                fail(record, 'Choose an image up to ' + (maximum / 1048576).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' MB.', 'choose'); return;
             }
             if (!/^(image\/(png|jpeg|gif|webp))$/i.test(file.type || '') && !/\.(png|jpe?g|gif|webp)$/i.test(file.name || '')) {
                 fail(record, 'Choose a JPEG, PNG, GIF, or WebP image. HEIC and AVIF are not supported.', 'choose'); return;

@@ -382,6 +382,16 @@ final class AppThreadNavigationTest extends TestCase
     }
 
     /** GET a redirect's target, as a browser would, without its fragment. */
+    public function test_a_topic_whose_posts_are_all_gone_says_topic(): void
+    {
+        $topic = $this->topicWithReplies(1);
+        $this->db->run('UPDATE posts SET is_deleted = 1 WHERE thread_id = ?', [$topic['thread_id']]);
+        $this->actingAs($this->makeUser());
+        $page = $this->get($topic['url']);
+        $this->assertSeeText($page, 'This topic has no visible posts.');
+        $this->assertDontSeeText($page, 'This thread has no visible posts.');
+    }
+
     public function test_a_locked_topic_says_so_once_under_its_title_and_in_place_of_the_reply_box(): void
     {
         $topic = $this->topicWithReplies(2);

@@ -213,7 +213,7 @@ All media references live in the Markdown as standard image/link syntax; an `att
 
 ### 7.1 Upload readiness and recovery
 
-The image policy defaults to **5 MiB (5,242,880 bytes)** per JPEG, PNG, GIF, or WebP image. The composer shows the configured limit. Empty browser MIME metadata is permitted for a supported filename; the server always sniffs and re-encodes the contents. Unsupported formats, oversized inputs, and processing failures produce a visible failed attachment.
+The image policy defaults to **5 MB (5,242,880 bytes)** per JPEG, PNG, GIF, or WebP image. The composer shows the configured limit. Empty browser MIME metadata is permitted for a supported filename; the server always sniffs and re-encodes the contents. Unsupported formats, oversized inputs, and processing failures produce a visible failed attachment.
 
 Each selected image progresses through upload, preview verification, and canonical Markdown insertion. The pending marker stays in the draft until verification succeeds, so reloading during a failed or unfinished preview cannot lose the recovery state. Only a committed `/media/{id}` reference with a loaded preview is ready. Send, keyboard shortcuts, and enhanced form submission stay blocked while any selected image is unfinished, failed, or being removed. Completion never sends automatically. Blocking preserves text, wrapper fields, drafts, and the idempotency key.
 

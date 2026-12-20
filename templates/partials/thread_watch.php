@@ -106,7 +106,7 @@ $watchChoices = [
                     <?= $this->csrfField() ?>
                     <input type="hidden" name="return" value="<?= $e($watchReturn) ?>">
                     <input type="hidden" name="until" value="tomorrow">
-                    <button type="submit" class="snooze-choice"><?= $this->partial('partials/icon', ['name' => 'snooze', 'class' => 'label-mark']) ?><span>Snooze until tomorrow</span></button>
+                    <button type="submit" class="snooze-choice"><?= $this->partial('partials/icon', ['name' => 'snooze', 'class' => 'label-mark']) ?><span>Til tomorrow</span></button>
                 </form>
                 <?= $this->partial('partials/inbox_visibility', ['thread_id' => $watchThreadId, 'hidden' => $watchHidden, 'return_to' => $watchReturn, 'mark' => true]) ?>
                 <?php if ($watchHidden): ?><p class="inbox-menu-note"><?= !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . $e(human_date($my_snooze)) ?></p><?php endif; ?>
