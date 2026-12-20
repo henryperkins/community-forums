@@ -93,10 +93,13 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             $undo = is_array($accept_undo ?? null) && (int) $accept_undo['post_id'] === (int) $p['id'] ? $accept_undo : null;
             $undoAction = null;
             if ($undo !== null) {
+                // undo_of names the change; the server undoes it only while it is still the newest.
                 $undoAction = $undo['restore'] === null
-                    ? ['action' => '/t/' . (int) $thread['id'] . '/unaccept', 'label' => 'Undo', 'fields' => ['return_post' => (int) $p['id']]]
+                    ? ['action' => '/t/' . (int) $thread['id'] . '/unaccept', 'label' => 'Undo', 'fields' => [
+                        'return_post' => (int) $p['id'], 'undo_of' => (int) $undo['change'],
+                    ]]
                     : ['action' => '/posts/' . (int) $undo['restore'] . '/accept', 'label' => 'Undo', 'fields' => [
-                        'thread_id' => (int) $thread['id'], 'replace' => 1, 'return_post' => (int) $p['id'],
+                        'thread_id' => (int) $thread['id'], 'replace' => 1, 'return_post' => (int) $p['id'], 'undo_of' => (int) $undo['change'],
                     ]];
             }
             ?>

@@ -131,7 +131,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                     <summary><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Change accepted answer</span></summary>
                     <div class="post-confirm-panel">
                         <p class="post-confirm-question"><strong>Make this the accepted answer?</strong> It replaces the current one.</p>
-                        <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept" class="post-confirm-actions">
+                        <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept" class="post-confirm-actions" data-submit-once>
                             <?= $this->csrfField() ?>
                             <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
                             <button class="btn btn-small" type="submit" name="replace" value="1">Change answer</button>

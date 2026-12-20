@@ -68,15 +68,22 @@ final class SolvedAnswerService
      * double submit or a crafted POST cannot move the answer and its bonus
      * (thread-view audit U3).
      *
+     * $undoOf makes this the Undo of a change: it names the audit row the
+     * change wrote, and the restore happens only while undoFor() would still
+     * offer it (see assertUndoable()).
+     *
      * @return self::ACCEPTED|self::CHANGED|self::UNCHANGED
      */
-    public function mark(User $actor, int $threadId, int $postId, bool $replace = false): string
+    public function mark(User $actor, int $threadId, int $postId, bool $replace = false, ?int $undoOf = null): string
     {
         $outcome = self::UNCHANGED;
-        $result = $this->db->transaction(function () use ($actor, $threadId, $postId, $replace, &$outcome): ?array {
+        $result = $this->db->transaction(function () use ($actor, $threadId, $postId, $replace, $undoOf, &$outcome): ?array {
             // Same lock order as split: never accept a reply that moved while
             // this request was waiting for the source topic.
             $thread = $this->lockTopic($actor, $threadId);
+            if ($undoOf !== null) {
+                $this->assertUndoable($actor, $thread, $undoOf, $postId);
+            }
             if ((int) $thread['is_pending'] === 1) {
                 throw new NotFoundException('That answer could not be found.');
             }
@@ -153,35 +160,28 @@ final class SolvedAnswerService
     /**
      * What Undo would restore, for the member who accepted $acceptedPostId
      * while that is recent: the previous answer's post id, or null when the
-     * topic had none. Returns null when there is nothing of theirs to undo.
+     * topic had none, and the audit row the Undo names. Returns null when there
+     * is nothing of theirs to undo.
      *
      * The answer comes from the audit row written with the accept, never from
      * the redirect: Undo means what the server recorded, and a later change by
-     * anyone (a newer solved or unsolved row) ends the offer.
+     * anyone (a newer solved or unsolved row) ends the offer. The same rule is
+     * checked again when the Undo is sent (assertUndoable()).
      *
-     * @return array{restore: ?int}|null
+     * @return array{restore: ?int, change: int}|null
      */
     public function undoFor(User $actor, int $threadId, ?int $acceptedPostId): ?array
     {
         if ($acceptedPostId === null) {
             return null;
         }
-        $change = $this->log->latestSolvedChange($threadId);
-        if ($change === null || $change['action'] !== 'thread.solved'
-            || (int) ($change['actor_id'] ?? 0) !== $actor->id()
-            || (int) $change['age_seconds'] > self::UNDO_WINDOW_SECONDS) {
+        $change = $this->ownRecentChange($actor, $threadId);
+        if ($change === null || $change['after'] !== $acceptedPostId) {
             return null;
         }
-        $after = json_decode((string) ($change['after_json'] ?? ''), true);
-        $before = json_decode((string) ($change['before_json'] ?? ''), true);
-        if (!is_array($after) || (int) ($after['accepted_answer_post_id'] ?? 0) !== $acceptedPostId) {
-            return null;
-        }
-        $previous = is_array($before) && ($before['accepted_answer_post_id'] ?? null) !== null
-            ? (int) $before['accepted_answer_post_id']
-            : null;
+        $previous = $change['before'];
         if ($previous === null) {
-            return ['restore' => null];
+            return ['restore' => null, 'change' => $change['id']];
         }
         // Restoring is another accept, so the earlier answer must still be one
         // the write path would take.
@@ -190,14 +190,71 @@ final class SolvedAnswerService
             || (int) $post['is_pending'] === 1 || (int) $post['is_op'] === 1) {
             return null;
         }
-        return ['restore' => $previous];
+        return ['restore' => $previous, 'change' => $change['id']];
     }
 
-    /** Clear the accepted answer of $threadId. */
-    public function unmark(User $actor, int $threadId): void
+    /**
+     * The newest solved or unsolved change of $threadId when it is $actor's own
+     * accept and no older than the Undo window.
+     *
+     * @return array{id: int, before: ?int, after: ?int}|null
+     */
+    private function ownRecentChange(User $actor, int $threadId): ?array
     {
-        $this->db->transaction(function () use ($actor, $threadId): void {
+        $change = $this->log->latestSolvedChange($threadId);
+        if ($change === null || $change['action'] !== 'thread.solved'
+            || (int) ($change['actor_id'] ?? 0) !== $actor->id()
+            || (int) $change['age_seconds'] > self::UNDO_WINDOW_SECONDS) {
+            return null;
+        }
+        return [
+            'id' => (int) $change['id'],
+            'before' => self::answerIn($change['before_json'] ?? null),
+            'after' => self::answerIn($change['after_json'] ?? null),
+        ];
+    }
+
+    /** The accepted answer recorded in one side of a solved audit row. */
+    private static function answerIn(mixed $json): ?int
+    {
+        $state = json_decode((string) $json, true);
+        return is_array($state) && ($state['accepted_answer_post_id'] ?? null) !== null
+            ? (int) $state['accepted_answer_post_id']
+            : null;
+    }
+
+    /**
+     * Refuse an Undo that no longer means what it offered: it must name the
+     * topic's newest solved change, that change must be $actor's own and
+     * inside the window, the answer it set must still be the current one
+     * (read under the topic lock), and the Undo must restore what it replaced.
+     * A stale tab, a double click or another member's later change then leaves
+     * the answer as it stands.
+     *
+     * @param array<string,mixed> $thread the locked topic
+     */
+    private function assertUndoable(User $actor, array $thread, int $changeId, ?int $restore): void
+    {
+        $change = $this->ownRecentChange($actor, (int) $thread['id']);
+        $current = $thread['accepted_answer_post_id'] !== null ? (int) $thread['accepted_answer_post_id'] : null;
+        if ($change === null || $change['id'] !== $changeId || $current === null
+            || $change['after'] !== $current || $change['before'] !== $restore) {
+            throw new ValidationException(['undo' => 'Nothing changed. Undo works for ten minutes, and only until the answer changes again.']);
+        }
+    }
+
+    /**
+     * Clear the accepted answer of $threadId. $undoOf makes this the Undo of a
+     * first accept: it names that accept's audit row and is refused unless
+     * undoFor() would still offer it (assertUndoable()).
+     */
+    public function unmark(User $actor, int $threadId, ?int $undoOf = null): void
+    {
+        $this->db->transaction(function () use ($actor, $threadId, $undoOf): void {
             $thread = $this->lockTopic($actor, $threadId);
+            if ($undoOf !== null) {
+                $this->assertUndoable($actor, $thread, $undoOf, null);
+            }
             if ($thread['accepted_answer_post_id'] === null) {
                 return;
             }

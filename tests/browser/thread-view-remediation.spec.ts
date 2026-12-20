@@ -631,7 +631,8 @@ test.describe('desktop', () => {
 
     await watch.getByRole('button', { name: 'Daily digest' }).click();
     const said = page.locator('.thread-head > [data-thread-feedback]');
-    await expect(said).toHaveText('Watching this topic: daily digest.');
+    // Email is off for this subscription, so the confirmation says the digest is an email.
+    await expect(said).toHaveText('Watching this topic: daily digest. The daily digest is sent by email, and Email is off for this topic.');
     await expect(said).toBeFocused();
     await expect(watchOpen).toHaveAccessibleName('Watching daily digest');
     await watchOpen.click();

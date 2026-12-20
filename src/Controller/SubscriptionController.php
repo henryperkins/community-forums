@@ -14,6 +14,9 @@ use App\Service\SubscriptionService;
 
 final class SubscriptionController extends Controller
 {
+    /** The Watch panel's caveat (partials/thread_watch), said again with a digest watch that has Email off. */
+    private const DIGEST_WITHOUT_EMAIL = 'The daily digest is sent by email, and Email is off for this topic.';
+
     public function updateOwned(Request $request, array $params): Response
     {
         $user = $this->requireNotifications();
@@ -65,6 +68,12 @@ final class SubscriptionController extends Controller
         // Everywhere else (a board, a topic reached without a return, the
         // settings page) keeps the page's own message.
         if ($type === 'thread' && $url !== '/settings/notifications' && $request->post('return') !== null) {
+            // The panel's caveat goes with the message too: the panel is closed
+            // after the redirect, and a digest with Email off sends nothing.
+            $row = $this->container->get(SubscriptionRepository::class)->get($user->id(), 'thread', $id);
+            if ($row !== null && $row['frequency'] === 'daily' && (int) $row['email_enabled'] === 0) {
+                $message .= ' ' . self::DIGEST_WITHOUT_EMAIL;
+            }
             $target = 'topic-head-feedback-' . $id;
             return $this->redirectWithFlash($this->threadActionReturn($request, $url, $target), $message, $target);
         }

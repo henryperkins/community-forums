@@ -20,7 +20,9 @@ use App\Service\SolvedAnswerService;
  *
  * The outcome is reported beside the reply acted on (`post-accept-feedback-{id}`),
  * where ThreadController offers Undo to the member who made the change. An Undo
- * form names that reply as `return_post`, so undoing lands the reader back at it.
+ * form names that reply as `return_post`, so undoing lands the reader back at it,
+ * and the change it undoes as `undo_of`, which SolvedAnswerService checks again
+ * under the topic lock.
  */
 final class SolvedController extends Controller
 {
@@ -42,15 +44,16 @@ final class SolvedController extends Controller
         $slug = (string) $post['thread_slug'];
         $boardId = (int) $post['board_id'];
 
+        // Undo of a change re-accepts the previous answer from beside the reply
+        // the member had just accepted; that reply is where they still are, so
+        // its outcome, or its refusal, is reported there.
+        $returnPost = $this->returnPost($request, $threadId);
         try {
             $outcome = $this->container->get(SolvedAnswerService::class)
-                ->mark($user, $threadId, $postId, $request->post('replace') === '1');
+                ->mark($user, $threadId, $postId, $request->post('replace') === '1', $this->undoOf($request));
         } catch (ValidationException $e) {
-            return $this->acceptFeedback($threadId, $slug, $boardId, $postId, $e->first(), true);
+            return $this->acceptFeedback($threadId, $slug, $boardId, $returnPost ?? $postId, $e->first(), true);
         }
-        // Undo of a change re-accepts the previous answer from beside the reply
-        // the member had just accepted; that reply is where they still are.
-        $returnPost = $this->returnPost($request, $threadId);
         if ($returnPost !== null && $returnPost !== $postId && $outcome === SolvedAnswerService::CHANGED) {
             return $this->acceptFeedback($threadId, $slug, $boardId, $returnPost, 'Previous answer restored.');
         }
@@ -73,12 +76,26 @@ final class SolvedController extends Controller
         }
         $url = '/t/' . $threadId . '-' . (string) $thread['slug'];
 
-        $this->container->get(SolvedAnswerService::class)->unmark($user, $threadId);
         $returnPost = $this->returnPost($request, $threadId);
+        try {
+            $this->container->get(SolvedAnswerService::class)->unmark($user, $threadId, $this->undoOf($request));
+        } catch (ValidationException $e) {
+            if ($returnPost !== null) {
+                return $this->acceptFeedback($threadId, (string) $thread['slug'], (int) $thread['board_id'], $returnPost, $e->first(), true);
+            }
+            return $this->redirectWithFlash($this->threadPageReturn($request, $url), $e->first(), null, true);
+        }
         if ($returnPost !== null) {
-            return $this->acceptFeedback($threadId, (string) $thread['slug'], (int) $thread['board_id'], $returnPost, 'Accepted answer cleared.');
+            return $this->acceptFeedback($threadId, (string) $thread['slug'], (int) $thread['board_id'], $returnPost, 'Cleared the accepted answer.');
         }
         return $this->redirectWithFlash($this->threadPageReturn($request, $url), 'Cleared the accepted answer.');
+    }
+
+    /** The audit row an Undo form names (`undo_of`), when the request is an Undo. */
+    private function undoOf(Request $request): ?int
+    {
+        $id = $request->int('undo_of');
+        return $id > 0 ? $id : null;
     }
 
     /**

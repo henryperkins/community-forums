@@ -386,7 +386,7 @@ final class ThreadController extends Controller
             && $this->flash()->target() === 'post-accept-feedback-' . $acceptedPostId) {
             $undo = $this->container->get(SolvedAnswerService::class)->undoFor($user, (int) $thread['id'], $acceptedPostId);
             if ($undo !== null) {
-                $acceptUndo = ['post_id' => $acceptedPostId, 'restore' => $undo['restore']];
+                $acceptUndo = ['post_id' => $acceptedPostId, 'restore' => $undo['restore'], 'change' => $undo['change']];
             }
         }
 

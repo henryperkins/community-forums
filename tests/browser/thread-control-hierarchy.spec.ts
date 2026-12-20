@@ -340,7 +340,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(h.choice('Every reply')).toHaveAttribute('aria-pressed', 'true');
       await expect(h.panel.locator('.thread-watch-caveat')).toHaveCount(0);
       await h.choice('Daily digest').click();
-      await expectHeadFeedback(page, h, 'Watching this topic: daily digest.');
+      // Email is off for this topic, so the confirmation carries the panel's caveat.
+      await expectHeadFeedback(page, h, 'Watching this topic: daily digest. The daily digest is sent by email, and Email is off for this topic.');
       await expect(h.watchOpen).toHaveAccessibleName('Watching daily digest');
 
       // Email is off for this topic, and the daily digest is an email.

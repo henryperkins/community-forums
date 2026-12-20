@@ -11528,7 +11528,6 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
    row, so the control never leaves the row. */
 .thread-watch-open { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); list-style: none; cursor: pointer; }
 .thread-watch-open::-webkit-details-marker { display: none; }
-.thread-watch-open:hover { background: var(--surface-sunken); }
 .thread-watch-open > .icon { flex: none; width: var(--icon-size); height: var(--icon-size); }
 .thread-watch-open > :is(.thread-watch-dot, .thread-watch-detail) { color: var(--text-muted); font-weight: 400; }
 .thread-watch-open > .thread-watch-chevron { color: var(--text-muted); }
@@ -11561,7 +11560,6 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 }
 .thread-watch-panel form { margin: 0; }
 .thread-watch-panel :is(.inbox-menu-note, .field-error, .thread-watch-note) { margin: 0; }
-.thread-watch-panel .field-error { line-height: 1.45; }
 .thread-watch-panel .field-error:focus { border-radius: var(--radius-sm); }
 .thread-watch-panel .watch-segmented > form { display: flex; min-width: 0; }
 .thread-watch-note { color: var(--text-muted); font-size: max(var(--text-floor), var(--text-sm)); line-height: 1.45; }
@@ -12515,7 +12513,8 @@ body.thread-restructure-open { overflow: hidden; }
    menu's touch duplicates stay out of the DOM's accessibility tree entirely. */
 .post-menu-touch { display: none; }
 /* Reacting leads the folded menu, so a reaction is two taps: ⋯, then the
-   reaction (U2). The group is named by its eyebrow. */
+   reaction (U2). The group is named by its eyebrow, which takes the theme's
+   eyebrow type (label font, --text-fine, 600) like every other eyebrow. */
 .post-menu-react {
     padding: var(--space-1) var(--space-1) var(--space-2);
     margin-block-end: var(--space-1);
@@ -12525,9 +12524,6 @@ body.thread-restructure-open { overflow: hidden; }
     margin: 0 0 var(--space-1);
     padding-inline: var(--space-1);
     color: var(--text-muted);
-    font-family: var(--font-label);
-    font-size: max(var(--text-floor), var(--text-sm));
-    font-weight: 600;
     line-height: 1.35;
 }
 /* Each reaction is a tile with its name under its mark (owner decision 3, as

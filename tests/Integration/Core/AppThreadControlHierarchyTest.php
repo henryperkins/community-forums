@@ -18,6 +18,9 @@ use Tests\Support\TestCase;
  */
 final class AppThreadControlHierarchyTest extends TestCase
 {
+    /** The refusal an Undo gets once it no longer means what it said. */
+    private const UNDO_GONE = 'Nothing changed. Undo works for ten minutes, and only until the answer changes again.';
+
     /** @var array<string,mixed> */
     private array $op;
     /** @var array<string,mixed> */
@@ -59,6 +62,16 @@ final class AppThreadControlHierarchyTest extends TestCase
         return (int) $this->users()->find((int) $user['id'])['reputation'];
     }
 
+    /** The id of the topic's newest solved or unsolved audit row: what an Undo names. */
+    private function latestSolvedChange(): int
+    {
+        return (int) $this->db->fetchValue(
+            "SELECT MAX(id) FROM moderation_log WHERE target_type = 'thread' AND target_id = ?
+               AND action IN ('thread.solved', 'thread.unsolved')",
+            [$this->threadId],
+        );
+    }
+
     /** The scoped accept feedback beside one post, or '' when it is not rendered there. */
     private function acceptFeedback(string $html, int $postId): string
     {
@@ -81,9 +94,9 @@ final class AppThreadControlHierarchyTest extends TestCase
         self::assertStringContainsString('role="status"', $feedback);
         self::assertStringContainsString('Marked as the answer.', $feedback);
         self::assertMatchesRegularExpression(
-            '~<form method="post" action="/t/' . $this->threadId . '/unaccept" class="inline flash-action">.*?name="return_post" value="' . $this->answerA . '".*?<button class="linkbtn" type="submit">Undo</button></form>~s',
+            '~<form method="post" action="/t/' . $this->threadId . '/unaccept" class="inline flash-action" data-submit-once>.*?name="return_post" value="' . $this->answerA . '".*?name="undo_of" value="' . $this->latestSolvedChange() . '".*?<button class="linkbtn" type="submit">Undo</button></form>~s',
             $feedback,
-            'Undo for a first accept clears it and comes back to this reply',
+            'Undo for a first accept clears it, names the change it undoes and comes back to this reply',
         );
     }
 
@@ -123,9 +136,9 @@ final class AppThreadControlHierarchyTest extends TestCase
         $feedback = $this->acceptFeedback($this->get($this->topic)->body(), $this->answerB);
         self::assertStringContainsString('Accepted answer changed.', $feedback);
         self::assertMatchesRegularExpression(
-            '~<form method="post" action="/posts/' . $this->answerA . '/accept" class="inline flash-action">.*?name="replace" value="1".*?name="return_post" value="' . $this->answerB . '".*?>Undo</button></form>~s',
+            '~<form method="post" action="/posts/' . $this->answerA . '/accept" class="inline flash-action" data-submit-once>.*?name="replace" value="1".*?name="return_post" value="' . $this->answerB . '".*?name="undo_of" value="' . $this->latestSolvedChange() . '".*?>Undo</button></form>~s',
             $feedback,
-            'Undo for a change restores the previous answer and comes back to this reply',
+            'Undo for a change restores the previous answer, names the change it undoes and comes back to this reply',
         );
     }
 
@@ -136,13 +149,15 @@ final class AppThreadControlHierarchyTest extends TestCase
         $this->post('/posts/' . $this->answerA . '/accept');
         $this->get($this->topic);
 
-        $response = $this->post('/t/' . $this->threadId . '/unaccept', ['return_post' => (string) $this->answerA]);
+        $response = $this->post('/t/' . $this->threadId . '/unaccept', [
+            'return_post' => (string) $this->answerA, 'undo_of' => (string) $this->latestSolvedChange(),
+        ]);
 
         $this->assertRedirect($response, $this->topic . '#post-accept-feedback-' . $this->answerA);
         self::assertNull($this->acceptedAnswer());
         self::assertSame(0, $this->reputation($this->first));
         $feedback = $this->acceptFeedback($this->get($this->topic)->body(), $this->answerA);
-        self::assertStringContainsString('Accepted answer cleared.', $feedback);
+        self::assertStringContainsString('Cleared the accepted answer.', $feedback);
         self::assertStringNotContainsString('flash-action', $feedback, 'one step of Undo, not a chain');
     }
 
@@ -154,7 +169,9 @@ final class AppThreadControlHierarchyTest extends TestCase
         $this->post('/posts/' . $this->answerB . '/accept', ['replace' => '1']);
         $this->get($this->topic);
 
-        $response = $this->post('/posts/' . $this->answerA . '/accept', ['replace' => '1', 'return_post' => (string) $this->answerB]);
+        $response = $this->post('/posts/' . $this->answerA . '/accept', [
+            'replace' => '1', 'return_post' => (string) $this->answerB, 'undo_of' => (string) $this->latestSolvedChange(),
+        ]);
 
         $this->assertRedirect($response, $this->topic . '#post-accept-feedback-' . $this->answerB);
         self::assertSame($this->answerA, $this->acceptedAnswer());
@@ -217,6 +234,120 @@ final class AppThreadControlHierarchyTest extends TestCase
         self::assertStringNotContainsString('flash-action', $feedback);
     }
 
+    public function test_an_undo_after_someone_else_changed_the_answer_changes_nothing(): void
+    {
+        $this->actingAs($this->op);
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerA . '/accept');
+        $undoOf = $this->latestSolvedChange();
+        $admin = $this->users()->findByUsername('hierarchy_admin');
+        $this->actingAs($admin);
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerB . '/accept', ['replace' => '1']);
+
+        // The author's tab still shows the Undo rendered after their accept.
+        $this->actingAs($this->op);
+        $this->get($this->topic);
+        $response = $this->post('/t/' . $this->threadId . '/unaccept', [
+            'return_post' => (string) $this->answerA, 'undo_of' => (string) $undoOf,
+        ]);
+
+        $this->assertRedirect($response, $this->topic . '#post-accept-feedback-' . $this->answerA);
+        self::assertSame($this->answerB, $this->acceptedAnswer(), "the moderator's choice stands");
+        self::assertSame(5, $this->reputation($this->second));
+        $feedback = $this->acceptFeedback($this->get($this->topic)->body(), $this->answerA);
+        self::assertStringContainsString('role="alert"', $feedback);
+        self::assertStringContainsString(self::UNDO_GONE, $feedback);
+    }
+
+    public function test_an_undo_of_a_change_after_someone_else_cleared_the_answer_changes_nothing(): void
+    {
+        $this->actingAs($this->op);
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerA . '/accept');
+        $this->post('/posts/' . $this->answerB . '/accept', ['replace' => '1']);
+        $undoOf = $this->latestSolvedChange();
+        $admin = $this->users()->findByUsername('hierarchy_admin');
+        $this->actingAs($admin);
+        $this->get($this->topic);
+        $this->post('/t/' . $this->threadId . '/unaccept');
+
+        $this->actingAs($this->op);
+        $this->get($this->topic);
+        $response = $this->post('/posts/' . $this->answerA . '/accept', [
+            'thread_id' => (string) $this->threadId, 'replace' => '1',
+            'return_post' => (string) $this->answerB, 'undo_of' => (string) $undoOf,
+        ]);
+
+        $this->assertRedirect($response, $this->topic . '#post-accept-feedback-' . $this->answerB);
+        self::assertNull($this->acceptedAnswer(), 'the cleared answer stays cleared');
+        self::assertSame(0, $this->reputation($this->first));
+        $feedback = $this->acceptFeedback($this->get($this->topic)->body(), $this->answerB);
+        self::assertStringContainsString(self::UNDO_GONE, $feedback);
+    }
+
+    public function test_an_undo_older_than_ten_minutes_changes_nothing(): void
+    {
+        $this->actingAs($this->op);
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerA . '/accept');
+        $undoOf = $this->latestSolvedChange();
+        $this->db->run(
+            'UPDATE moderation_log SET created_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 11 MINUTE) WHERE id = ?',
+            [$undoOf],
+        );
+
+        $this->post('/t/' . $this->threadId . '/unaccept', [
+            'return_post' => (string) $this->answerA, 'undo_of' => (string) $undoOf,
+        ]);
+
+        self::assertSame($this->answerA, $this->acceptedAnswer());
+        self::assertSame(5, $this->reputation($this->first));
+        self::assertStringContainsString(self::UNDO_GONE, $this->acceptFeedback($this->get($this->topic)->body(), $this->answerA));
+    }
+
+    public function test_a_second_undo_changes_nothing(): void
+    {
+        $this->actingAs($this->op);
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerA . '/accept');
+        $this->post('/posts/' . $this->answerB . '/accept', ['replace' => '1']);
+        $undo = [
+            'thread_id' => (string) $this->threadId, 'replace' => '1',
+            'return_post' => (string) $this->answerB, 'undo_of' => (string) $this->latestSolvedChange(),
+        ];
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerA . '/accept', $undo);
+        self::assertSame($this->answerA, $this->acceptedAnswer());
+
+        // A double click sends the same Undo again.
+        $this->post('/posts/' . $this->answerA . '/accept', $undo);
+
+        self::assertSame($this->answerA, $this->acceptedAnswer());
+        self::assertSame(5, $this->reputation($this->first));
+        self::assertSame(0, $this->reputation($this->second));
+        self::assertStringContainsString(self::UNDO_GONE, $this->acceptFeedback($this->get($this->topic)->body(), $this->answerB));
+    }
+
+    public function test_an_undo_that_names_another_reply_changes_nothing(): void
+    {
+        $third = $this->posting()->reply($this->userEntity($this->first), $this->threadId, ['body' => 'Or in the minutes.']);
+        $this->actingAs($this->op);
+        $this->get($this->topic);
+        $this->post('/posts/' . $this->answerA . '/accept');
+        $this->post('/posts/' . $this->answerB . '/accept', ['replace' => '1']);
+        $this->get($this->topic);
+
+        // The change replaced reply A; an Undo cannot be pointed at a third reply.
+        $this->post('/posts/' . $third . '/accept', [
+            'thread_id' => (string) $this->threadId, 'replace' => '1',
+            'return_post' => (string) $this->answerB, 'undo_of' => (string) $this->latestSolvedChange(),
+        ]);
+
+        self::assertSame($this->answerB, $this->acceptedAnswer());
+        self::assertStringContainsString(self::UNDO_GONE, $this->acceptFeedback($this->get($this->topic)->body(), $this->answerB));
+    }
+
     public function test_accept_answer_is_labelled_and_offered_only_while_the_topic_has_no_answer(): void
     {
         $this->actingAs($this->op);
@@ -247,7 +378,7 @@ final class AppThreadControlHierarchyTest extends TestCase
         self::assertMatchesRegularExpression(
             '~<details class="post-menu-confirm post-accept-change" data-post-confirm>\s*<summary><svg.*?</svg>\s*<span>Change accepted answer</span></summary>\s*'
             . '<div class="post-confirm-panel">\s*<p class="post-confirm-question"><strong>Make this the accepted answer\?</strong> It replaces the current one\.</p>\s*'
-            . '<form method="post" action="/posts/' . $this->answerB . '/accept" class="post-confirm-actions">.*?'
+            . '<form method="post" action="/posts/' . $this->answerB . '/accept" class="post-confirm-actions" data-submit-once>.*?'
             . '<button class="btn btn-small" type="submit" name="replace" value="1">Change answer</button>\s*'
             . '<button class="btn btn-small btn-secondary" type="button" data-post-confirm-keep hidden>Keep current answer</button>~s',
             $html,
@@ -519,9 +650,11 @@ final class AppThreadControlHierarchyTest extends TestCase
     public function test_each_frequency_choice_lands_beside_the_head_and_says_what_was_set(): void
     {
         $this->actingAs($this->second);
+        // A first watch starts in-app only, so the digest message carries the
+        // panel's caveat that the digest is sent by email.
         $messages = [
             'instant' => 'Watching this topic: every reply.',
-            'daily' => 'Watching this topic: daily digest.',
+            'daily' => 'Watching this topic: daily digest. The daily digest is sent by email, and Email is off for this topic.',
             'off' => 'Not watching this topic.',
         ];
         foreach ($messages as $frequency => $message) {
@@ -582,7 +715,11 @@ final class AppThreadControlHierarchyTest extends TestCase
         ]);
 
         $this->assertRedirect($saved, $this->headReturn());
-        self::assertSame('Watching this topic: daily digest.', $this->headFeedback($this->get($this->topic)->body()));
+        self::assertSame(
+            'Watching this topic: daily digest. The daily digest is sent by email, and Email is off for this topic.',
+            $this->headFeedback($this->get($this->topic)->body()),
+            'in-app only, so the digest caveat comes with the message',
+        );
         self::assertSame('daily', $this->subscriptions()->get((int) $this->second['id'], 'thread', $this->threadId)['frequency']);
     }
 
@@ -622,6 +759,28 @@ final class AppThreadControlHierarchyTest extends TestCase
             $this->subscriptions()->set($memberId, 'thread', $this->threadId, true, $email, $frequency);
             self::assertStringNotContainsString('The daily digest is sent by email', $this->get($this->topic)->body(), $frequency);
         }
+    }
+
+    public function test_choosing_daily_digest_with_email_off_says_so_in_the_confirmation(): void
+    {
+        $memberId = (int) $this->second['id'];
+        $this->actingAs($this->second);
+        $caveat = 'The daily digest is sent by email, and Email is off for this topic.';
+        $this->subscriptions()->set($memberId, 'thread', $this->threadId, true, false, 'instant');
+        $this->get($this->topic);
+
+        $this->post('/t/' . $this->threadId . '/subscribe', [
+            'intent' => 'frequency', 'frequency' => 'daily', 'return' => $this->headReturn(), 'page' => '1',
+        ]);
+
+        self::assertSame('Watching this topic: daily digest. ' . $caveat, $this->headFeedback($this->get($this->topic)->body()));
+
+        // With Email on the digest is what was asked for, and the message stays short.
+        $this->subscriptions()->set($memberId, 'thread', $this->threadId, true, true, 'instant');
+        $this->post('/t/' . $this->threadId . '/subscribe', [
+            'intent' => 'frequency', 'frequency' => 'daily', 'return' => $this->headReturn(), 'page' => '1',
+        ]);
+        self::assertSame('Watching this topic: daily digest.', $this->headFeedback($this->get($this->topic)->body()));
     }
 
     public function test_a_read_only_account_sees_its_watch_and_can_only_turn_a_topic_watch_off(): void
