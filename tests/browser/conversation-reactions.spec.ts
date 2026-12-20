@@ -60,6 +60,17 @@ async function open(page: Page) {
 function chip(post: Locator, label = 'Commend') {
   return post.locator(`.reactions > .reaction-form button[data-label="${label}"]`);
 }
+/**
+ * A post's desktop picker and phone menu hold the page's reaction palette
+ * only once opened (thread-view audit U17). Opening one by its `open`
+ * property fills it, at any width, without moving focus; it closes again.
+ */
+async function fillPicker(post: Locator, disclosure: '[data-reaction-picker]' | '[data-post-menu]') {
+  const details = post.locator(disclosure);
+  await details.evaluate((element: HTMLDetailsElement) => { element.open = true; });
+  await expect(details.locator('[data-reaction-post]')).toHaveAttribute('data-reaction-filled', '');
+  await details.evaluate((element: HTMLDetailsElement) => { element.open = false; });
+}
 async function toggle(page: Page, button: Locator, survives = true) {
   const response = page.waitForResponse(r => r.url().endsWith(`/posts/${fixture.post}/react`) && r.request().method() === 'POST');
   await button.click();
@@ -159,11 +170,15 @@ test('same post and emoji cannot submit twice while the toggle is outstanding', 
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
   await page.route(`**/posts/${fixture.post}/react`, async route => { requests++; await held; await route.continue(); });
+  // One picker holds the palette before the toggle; the other fills while it
+  // is on its way and must copy the lock with it.
+  await fillPicker(post, '[data-reaction-picker]');
   const button = chip(post);
   await button.focus();
   await button.click();
   await expect(button).toHaveAttribute('aria-disabled', 'true');
   await expect(button).toBeFocused();
+  await fillPicker(post, '[data-post-menu]');
   const related = post.locator('.reaction-form').filter({ has: page.locator('input[name=emoji][value="👍"]') });
   await expect(related).toHaveCount(3);
   await expect(related.locator('button[aria-disabled=true]')).toHaveCount(3);
@@ -230,9 +245,14 @@ test('a stalled reaction response is bounded, unlocks every chip copy and offers
   let requests = 0;
   // Never answer: only the client's bound can release the pending lock.
   await page.route(`**/posts/${fixture.post}/react`, () => { requests++; });
+  // The bound releases a picker filled before the toggle and one filled
+  // while it waits alike.
+  await fillPicker(post, '[data-reaction-picker]');
   const button = chip(post);
   await button.focus();
   await button.click();
+  await fillPicker(post, '[data-post-menu]');
+  await expect(button).toBeFocused();
   const related = post.locator('.reaction-form').filter({ has: page.locator('input[name=emoji][value="👍"]') });
   await expect(related.locator('button[aria-disabled=true]')).toHaveCount(3);
   await page.clock.runFor(14_000);
