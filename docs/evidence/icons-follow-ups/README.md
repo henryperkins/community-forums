@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-20 (UTC) · **Base:** `main` @ `595908a` · **Decision:**
 [ADR 0073](../../adr/0073-icons-work-follow-ups.md) · **Asset candidate:**
-`38c01e9e39402b04`
+`7e3b2392277ffb06`
 
 Local evidence only: PHP 8.3.6, Node 22.23.5, MariaDB 10.11.14, Playwright
 1.61.1 and Chrome for Testing 158.0.8127.88 at 1280 × 800 (desktop) and
@@ -37,12 +37,15 @@ The other pictures in this folder are written by
 
 | Check | Result |
 |---|---|
-| `vendor/bin/phpunit`, the full suite | 4,045 tests and 43,850 assertions pass in 3 min 38 s; 1 skipped by design, as on recent runs |
+| `vendor/bin/phpunit`, the full suite, on the final candidate's code (`295e058`; later commits change only browser specs and documents) | 4,045 tests and 43,850 assertions pass in 2 min 14 s; 1 skipped by design, as on recent runs |
 | `AppPhase4GateATest::testStatusHistoryWordsTheForumsOwnReasons` (new) | Fails on `main`, where the codes print in quotes; passes here |
 | `npm run check:assets` and `php bin/build-forum-css.php --check` | Current |
 | `icons-follow-ups.spec.ts` (new), on a freshly prepared database | 11 passed; 9 skipped by design, as each case runs on one project |
 | The same spec against `main`, served from a worktree on a freshly prepared database | 8 failed, at least one per defect: the moderator's shield is hidden at 880 px; Status history prints the codes (three cases); under Large text at 861 px the page scrolls 5 px sideways; the bar never stacks; the Messages heading takes 3 lines at 320 px; the floating button stays opaque when scrolled. 3 passed: the full tier's rule, the standard single row and the bar without JavaScript, which this change keeps |
-| 25 related specs, on this branch and on `main` | Running when this was written; the result replaces this line |
+| 29 related spec files beside `main`, desktop project ([below](#related-specs-beside-main)) | 298 tests a side. None fails only on this branch. 6 fail only on `main`, each where the page or bar runs past an 861 px window: `forum-header` H3 (mouse and touch), the create menu's 861 px route matrix and three shared-subheader cases. 65 fail on both sides with the same message at the same step, 19 of them in the branding specs, 18 at a fixture that refused the database's name (re-run below) |
+| The same files on the mobile project | 279 tests a side for 26 of them (the other three ran separately: no differences, 7 shared branding failures at the same fixture). None fails only on this branch. 2 fail only on `main` (`forum-header` H3, mouse and touch). Release A's 861 px desktop header failed on both sides for different reasons: `main` scrolled 5 px sideways, and this branch stacked the routes that the test expected in one row. With the test change below it passes here. 37 fail on both sides with the same message at the same step, 11 of them at the branding fixture |
+| The branding specs and Release A again, both projects, on databases every fixture accepts | 120 tests a side. None fails only on this branch. 1 fails only on `main`: Release A's 861 px desktop header on the mobile project, 5 px sideways; the Release A tests after it then do not run on `main`. 19 fail on both sides with the same message at the same step |
+| `gate-a.spec.ts` alone, both projects | 58 tests a side. No differences: 45 pass and the same 10 fail on both sides |
 
 ## What the new spec measures
 
@@ -103,12 +106,82 @@ A throwaway script measured `main` and this change, signed in as Alice, at
 - A guest's bar, which has no routes, fits one row up to 300% text and stacks
   at 400%. A member's bar stacks at 200 to 400% text on Discussions, the board
   index, a board, the Inbox, Messages and a topic.
+- At 150% text the single row fits at 1,358 px, overflows again from 1,365
+  to 1,406 px and fits from 1,407 px. A sweep in 7 px steps from 861 to
+  1,920 px at 150%, 175% and 200% text, sampling every painted frame, found
+  the bar stacked exactly where its single row overflowed, painted no other
+  change between one row and two, and never let a visible control run past
+  the window.
+- Resizing: over 60 resizes between 1,000 and 1,246 px, Chrome's performance
+  counters show the same work as `main` at default text. At 200% text the
+  stacked bar spends 70 to 90 ms recalculating styles and 88 to 113 ms in
+  layout (`main`, whose bar does not stack there, 46 and 67 to 72 ms). Before
+  295e058 the bar rewrote the root's height token on every call and spent
+  about 1.3 s on styles.
 - Scrolled, the rail's sticky top equals the stacked bar's bottom (188 px).
   Opening the New and account menus and resizing at default text never
   restacks the bar, and the open menus stay inside the window. Over a resize
   sweep the bar never flipped between one row and two (a mutation observer
   counted no changes), and no page logged an error. Touch, Larger icons and
   the bar without JavaScript are unchanged at default text.
+
+## Related specs beside `main`
+
+Each side ran from its own checkout and server against its own freshly
+prepared private database (`retroboards_e2e_branch`, `retroboards_e2e_main`),
+with the same file list in the same order, one worker, on the final candidate.
+A script compared the failures by message and failing step, ignoring the port,
+the checkout's path and line numbers that the test changes below moved. The
+theming fixture accepts only `retroboards_e2e` or a name containing `browser`,
+so on those databases the branding specs failed at their fixture on both
+sides. They ran again with Release A on `retroboards_e2e_browser_branch` and
+`retroboards_e2e_browser_main`, names every fixture accepts.
+
+The files: the 25 that pin the top bar, Messages, boards, the operator console
+and topic headers (`forum-header`, `header-hardening`, `header-phone-rows`,
+`header-polish`, `header-regressions`, `unified-chrome`, `account-console`,
+`create-menu-subheader`, `subject-discovery-release-a`, `messages-refinement`,
+`messages-audit-regressions`, `shared-subheader-context`,
+`shared-subheader-long-contexts`, `branding-public-theme`, `mobile-board-topic`,
+`thread-view-remediation`, `fluent-icons`, `imladris-forum-surfaces`,
+`console-marks`, `mod-console`, `admin-dashboard`, `content-console`,
+`header-marks`, `a11y`, `row-marks`); `field-error-a11y`, which the runner's
+`a11y.spec.ts` filter also picks up; and four more that read the same parts:
+`branding-revisions` and `gate-a` (the console tier; gate-a also opens Status
+history), `branding-palettes` and `header-unread-marks` (the route links).
+gate-a ran alone, as its theme-package case leaves a theme active.
+
+Three existing tests now allow the stacked bar (ADR 0073), and each still
+fails on `main`, where the bar runs past the window:
+
+- **`forum-header.spec.ts` H3** measured the bar straight after each resize.
+  The bar stacks or unstacks in its resize handler, before the next frame
+  paints, so the first read could catch the previous, never-painted state and
+  the next read the settled one. It now waits two frames after resizing.
+- **`create-menu-subheader.spec.ts`**, the header-height rule, recognised a
+  wrapped route row by its routes' distinct tops. A stacked bar's routes share
+  one row under the lockup, so a stacked bar is now held to the same rule:
+  taller than the standard bar, with `--topbar-h` covering it.
+- **`subject-discovery-release-a.spec.ts`**, the desktop header at 861 to
+  1,440 px, required every control in the routes' band. It now waits the frame
+  the bar takes to restack after its counts change; requires one row for
+  default text and for guests; and, where the Large text member's bar stacks,
+  requires the controls above the routes and `--topbar-h` covering the bar.
+
+The failures both sides share, by file (desktop, then mobile; the branding
+files from their re-run): `a11y` 4 and 4; `admin-dashboard` 1 and 1;
+`branding-palettes` 2 and 2; `branding-public-theme` 7 and 7;
+`content-console` 2 and 1; `create-menu-subheader` 1 on desktop (its no-JS
+matrix); `field-error-a11y` 2 and 2; `fluent-icons` 1 and 1; `forum-header`
+1 and 2 (H5); `gate-a` 5 and 5; `header-phone-rows` 1 on desktop;
+`header-polish` 2 and 2; `header-unread-marks` 3 on desktop;
+`imladris-forum-surfaces` 3 and 4; `messages-audit-regressions` 4 on
+desktop; `messages-refinement` 3 on desktop; `mobile-board-topic` 5 and 1;
+`shared-subheader-context` 3 and 2; `shared-subheader-long-contexts` 4 and 2;
+`subject-discovery-release-a` 1 on desktop (the 480 px member header);
+`thread-view-remediation` 2 and 1; `unified-chrome` 3 and 3. They fail the
+same way on `main`, so this change does not cause them; this evidence does
+not diagnose them.
 
 ## Limits
 
