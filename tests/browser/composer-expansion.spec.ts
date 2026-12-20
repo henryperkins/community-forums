@@ -523,12 +523,15 @@ test('DM and edit mounts keep working through the shared-shell change', async ({
   const threadPath = seededThreadPath('Share your favourite keyboard shortcuts');
   await page.goto(threadPath);
   await dismissTour(page);
-  // Alice owns the opening post. With JS the native <summary> is replaced by a
-  // promoted opener inside the post menu, so the menu opens first.
+  // Alice owns the opening post. With JS the native <summary> gives way to
+  // promoted openers: Edit in the post's pill under a mouse (thread-view audit
+  // U2), and in the post menu on touch, where the menu opens first.
   const ownPost = page.locator('.post-op').first();
-  await ownPost.hover();   // the post menu reveals on hover at desktop widths
-  await ownPost.locator('[data-post-menu] > summary').click();
-  await ownPost.locator('[data-post-disclosure-open^="post-edit-"]').click();
+  await ownPost.hover();   // the pill and the post menu reveal on hover at desktop widths
+  if (!(await ownPost.locator('.post-toolbar > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
+    await ownPost.locator('[data-post-menu] > summary').click();
+  }
+  await ownPost.locator('[data-post-disclosure-open^="post-edit-"]').filter({ visible: true }).click();
   const edit = page.locator('form.composer-shell[data-composer-context="edit"]').first();
   await expect(edit).toBeVisible();
   await expect(edit).not.toHaveAttribute('data-composer-dock', '1');

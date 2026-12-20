@@ -66,6 +66,21 @@ Files marked "run alone" were rerun by themselves on a fresh database. In the ba
 
 Where a test fails on both sides with different numbers in its message, the numbers are page heights that Stage 2 changes; the assertion that fails is the same.
 
+### Composer and icon specs, run after the pull request opened
+
+Six more spec files open a post's Edit or Quote, or count icons on the topic page, and were missed by the comparison above. Four of them failed only on the branch, because Stage 2 moved two controls: on your own post the pill holds Edit and Quote is a row of the ⋯ menu. `composer-expansion`, `composer-phase3-journeys`, `conversation-mentions` and `wysiwyg-composer` now open Edit from the pill when it shows and from the menu otherwise, and Quote on your own post from the menu. Each side then ran on a freshly seeded database. `main`'s run of the three composer files overlapped another run, so some of its extra failures may be timing.
+
+| Spec | Failing on the branch | Failing on `main` | Only on the branch | Only on `main` |
+| --- | ---: | ---: | ---: | ---: |
+| `composer-expansion` | 6 | 6 | 0 | 0 |
+| `composer-phase3-journeys` | 1 | 11 | 0 | 10 |
+| `composer-shell` | 0 | not run | 0 | 0 |
+| `conversation-mentions` | 6 | 7 | 0 | 1 |
+| `fluent-icons` | 2 | 2 | 0 | 0 |
+| `wysiwyg-composer` | 2 | 9 | 0 | 7 |
+
+The failures on both sides are the reply box's frame on composer pages, the composer's preview colours and caret test, the 320px reply, and `fluent-icons` counting two marks in the accepted answer's flag where both sides draw one. `composer-phase3-journeys`' desktop T02 case was fixed after its batch started and passed in both projects when rerun alone.
+
 ## PHP and asset results
 
 - Full `vendor/bin/phpunit` on the final candidate, `096f5f5` with these documents: 4,084 tests, 44,302 assertions, one skipped by design, in 2 min 54 s (PHP 8.3, MariaDB 10.11). It also passed on `b00675c` before the last style rule.
