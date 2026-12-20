@@ -462,9 +462,10 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
    leading makes a paragraph break read as roughly 2.4x an in-paragraph line
    break — the separation the flat post stream has to carry on its own. */
 .formatted-content p { margin-block: 0 1em; }
-/* No paragraph or list item ends on one short word where the line above it
-   could give one up (thread-view audit U18). */
-.formatted-content :is(p, li) { text-wrap: pretty; }
+/* In a post, no paragraph or list item ends on one short word where the line
+   above it could give one up (thread-view audit U18). Other formatted text
+   (messages, previews, the brief) keeps its own wrapping. */
+.post-body.formatted-content :is(p, li) { text-wrap: pretty; }
 /* A link inside a sentence is underlined at rest (WCAG 1.4.1): evergreen on the
    prose ink measures ~1.2:1 by day and ~1.5:1 by night, so colour alone cannot
    mark it. Longhands only, so the global `a` rule's translucent-gold underline
@@ -18382,7 +18383,12 @@ span.label-mark { display: inline-flex; }
 .forum-subheader .breadcrumb { margin: 0; font-size: var(--text-fine); overflow-wrap: anywhere; }
 .forum-subheader .breadcrumb a { color: var(--text-muted); }
 /* Navigation links are 44px tall (thread-view audit U18), like the directory
-   tabs below; the subheader's own minimum already holds a 44px row. */
+   tabs below; the subheader's own minimum already holds a 44px row. The crumbs
+   keep to that one row: a long board name wraps inside its own link, beside
+   Forum index, instead of starting a second 44px row under it. */
+.forum-subheader .breadcrumb { flex-wrap: nowrap; }
+.forum-subheader .breadcrumb > * { flex: none; }
+.forum-subheader .breadcrumb > .breadcrumb-board { flex: 0 1 auto; min-width: 0; }
 .forum-subheader .breadcrumb a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .forum-subheader .breadcrumb .hash { color: var(--gold-ink); }
 .forum-subheader .forum-directory__tabs { margin: 0; gap: var(--space-4); border: 0; }

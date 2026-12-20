@@ -269,6 +269,27 @@ test.describe('U18 · 44px links that keep their rows', () => {
     const { now, without } = await heightWithout(page, subheader, '.forum-subheader .breadcrumb a { min-block-size: 0 !important; }');
     expect(now).toBeLessThanOrEqual(without + 0.5);
     await shot(page, info, 'u18-breadcrumb');
+
+    // A board name as long as the forum allows (80 characters) wraps inside its
+    // own link where it no longer fits beside Forum index, so the subheader is
+    // no taller than with the breadcrumb as it was before its links were 44px.
+    if (info.project.name === 'desktop') {
+      await page.setViewportSize({ width: 900, height: 800 });
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    }
+    const board = page.locator('.forum-subheader .breadcrumb-board');
+    await board.evaluate((link) => { link.lastChild!.textContent = 'Long board name '.repeat(5); });
+    const lines = await board.evaluate((link) => {
+      const range = document.createRange();
+      range.selectNodeContents(link.lastChild!);
+      return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+    });
+    expect(lines, 'the long name wraps').toBeGreaterThan(1);
+    const long = await heightWithout(page, subheader, '.forum-subheader .breadcrumb { flex-wrap: wrap !important; }'
+      + ' .forum-subheader .breadcrumb > * { flex: 0 1 auto !important; }'
+      + ' .forum-subheader .breadcrumb a { display: inline !important; min-block-size: 0 !important; }');
+    expect(long.now).toBeLessThanOrEqual(long.without + 0.5);
+    await shot(page, info, 'u18-breadcrumb-long-board-name');
   });
 
   test('the Living Brief’s label link, Where this came from and its sources are 44px targets', async ({ page }, info) => {
