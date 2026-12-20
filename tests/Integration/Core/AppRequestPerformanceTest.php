@@ -38,8 +38,10 @@ final class AppRequestPerformanceTest extends TestCase
 
         // Guest home reads settings, categories, boards, directory topic signals,
         // theme state, public presence and the enabled public Primary tags for the rail.
-        // The thread also loads its enabled workflow/intelligence/poll surfaces.
-        foreach (['guest' => [7, 27], 'member' => [19, 51]] as $viewerType => [$homeBudget, $threadBudget]) {
+        // The thread also loads its enabled workflow/intelligence/poll surfaces, and
+        // for a member on a topic's last page the next unread topic (thread-view
+        // audit O3, ADR 0076): one query whatever the Inbox holds.
+        foreach (['guest' => [7, 27], 'member' => [19, 52]] as $viewerType => [$homeBudget, $threadBudget]) {
             if ($viewerType === 'member') {
                 $this->actingAs($viewer);
             }
@@ -109,8 +111,9 @@ final class AppRequestPerformanceTest extends TestCase
             ));
         }
         self::assertSame($counts[0], $counts[1], 'One and six unread items must use the same number of database exchanges.');
-        // Both the Messages badge and Primary rail tags cost one query per page.
-        self::assertLessThanOrEqual(55, $counts[1]);
+        // Both the Messages badge and Primary rail tags cost one query per page, and
+        // so does the next unread topic on a topic's last page (O3, ADR 0076).
+        self::assertLessThanOrEqual(56, $counts[1]);
     }
 
     public function test_cookie_free_guest_reads_and_guest_forms_keep_csrf_protection(): void
