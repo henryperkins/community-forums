@@ -477,7 +477,7 @@ final class AppEnforcementCutoverTest extends TestCase
      * Phase 5 Inc 6 review V3 — the accept-answer display flag used to key on the
      * coarse can_moderate_board (core.post.delete_any) while the write path
      * (SolvedAnswerService::authorize) enforces core.thread.mark_solved, so a
-     * custom deputy holding only core.post.delete_any saw an "Accept as answer"
+     * custom deputy holding only core.post.delete_any saw an "Accept answer"
      * control on every reply that always 403'd. The control must render off its
      * own key, matching the enforced write path.
      */

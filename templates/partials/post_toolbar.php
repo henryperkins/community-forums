@@ -8,8 +8,13 @@ $canReveal = $canWrite && !empty($isAnon) && !empty($can_reveal_anon);
 $canWiki = $canWrite && !empty($memory_on) && !empty($can_curate_wiki);
 $canReport = $canWrite && !empty($features['moderation_queue']) && empty($owner);
 $canReact = $canWrite && !empty($engagement) && ($show_reactions ?? true) && $allowed !== [];
-$canAccept = $canWrite && !empty($can_mark_solved) && empty($accepted)
+$canMarkAnswer = $canWrite && !empty($can_mark_solved) && empty($accepted)
     && empty($thread['is_pending']) && empty($p['is_pending']) && empty($p['is_deleted']) && empty($p['is_op']);
+// One labelled click while the topic has no answer. Once it has one, moving it is
+// asked for by name in the menu and confirmed: SolvedAnswerService refuses a
+// replacement that does not say `replace` (thread-view audit U3).
+$canAccept = $canMarkAnswer && empty($has_accepted_answer);
+$canChangeAnswer = $canMarkAnswer && !empty($has_accepted_answer);
 $editingThis = ($edit_post_id ?? 0) === (int) $p['id'];
 $opRemoval = (int) $p['is_op'] === 1;
 $editBlock = $p['owner_edit_block'] ?? null;
@@ -43,10 +48,10 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         <button type="button" class="post-toolbar-button" data-quote-post hidden aria-label="Quote in your reply"><?= $this->partial('partials/icon', ['name' => 'quote']) ?></button>
     <?php endif; ?>
     <?php if ($canAccept): ?>
-        <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept">
+        <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept" class="post-toolbar-accept">
             <?= $this->csrfField() ?>
             <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
-            <button class="post-toolbar-button" type="submit" aria-label="Accept as answer"><?= $this->partial('partials/icon', ['name' => 'check']) ?></button>
+            <button class="post-toolbar-button post-toolbar-labelled" type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
         </form>
     <?php endif; ?>
     <details class="post-menu" data-post-menu>
@@ -66,12 +71,29 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                     <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept">
                         <?= $this->csrfField() ?>
                         <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
-                        <button type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept as answer</span></button>
+                        <button type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
                     </form>
                 <?php endif; ?>
             </div>
             <?php endif; ?>
             <a href="<?= $e($permalink) ?>" data-copy-post><?= $this->partial('partials/icon', ['name' => 'post-link']) ?><span data-post-copy-label>Open post link</span></a>
+            <?php if ($canChangeAnswer): ?>
+                <?php // The same two-step as Delete: a native disclosure without JavaScript;
+                      // with it, Keep current answer and Escape close the menu and return
+                      // focus to ⋯. Only this submit carries replace=1. ?>
+                <details class="post-menu-confirm post-accept-change" data-post-confirm>
+                    <summary><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Change accepted answer</span></summary>
+                    <div class="post-confirm-panel">
+                        <p class="post-confirm-question"><strong>Make this the accepted answer?</strong> It replaces the current one.</p>
+                        <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept" class="post-confirm-actions">
+                            <?= $this->csrfField() ?>
+                            <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
+                            <button class="btn btn-small" type="submit" name="replace" value="1">Change answer</button>
+                            <button class="btn btn-small btn-secondary" type="button" data-post-confirm-keep hidden>Keep current answer</button>
+                        </form>
+                    </div>
+                </details>
+            <?php endif; ?>
             <?php if ($canOwnerWrite): ?>
                 <?php if ($editBlock === null): ?>
                     <button type="button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?><span>Edit</span></button>

@@ -30,6 +30,7 @@ use App\Service\PollService;
 use App\Service\PostingService;
 use App\Service\ReactionService;
 use App\Service\SinceLastReadContextService;
+use App\Service\SolvedAnswerService;
 use App\Service\ThreadReadService;
 use App\Service\TitleService;
 use App\Service\ThreadWorkflowService;
@@ -366,6 +367,17 @@ final class ThreadController extends Controller
                 (int) $thread['user_id'] === $user->id()
                 || $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::THREAD_MARK_SOLVED)
             );
+        // Undo stands with the confirmation of the viewer's own accept, beside
+        // the answer (thread-view audit U3). What it restores is read from the
+        // audit row the accept wrote; the flash target only says where to show it.
+        $acceptUndo = null;
+        if ($canMarkSolved && $acceptedPostId !== null && !$this->flash()->isError()
+            && $this->flash()->target() === 'post-accept-feedback-' . $acceptedPostId) {
+            $undo = $this->container->get(SolvedAnswerService::class)->undoFor($user, (int) $thread['id'], $acceptedPostId);
+            if ($undo !== null) {
+                $acceptUndo = ['post_id' => $acceptedPostId, 'restore' => $undo['restore']];
+            }
+        }
 
         // Anonymous-author reveal (P2-08): an admin or this board's moderator may
         // unmask an anonymous post; the byline stays masked for everyone — the
@@ -572,6 +584,7 @@ final class ThreadController extends Controller
             'accepted_post_id' => $acceptedPostId,
             'accepted_answer_url' => $acceptedAnswerUrl,
             'can_mark_solved' => $canMarkSolved,
+            'accept_undo' => $acceptUndo,
             'can_reveal_anon' => $canRevealAnon,
             'notifications_on' => $notificationsOn,
             'subscription' => $subscription,

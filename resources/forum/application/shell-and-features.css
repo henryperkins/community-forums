@@ -165,6 +165,20 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     margin-bottom: 16px;
 }
 .flash code { overflow-wrap: anywhere; }
+/* A scoped message with its one answering action (Undo beside an accepted
+   answer, thread-view audit U3). The row wraps the action under a long message
+   on a phone; one line stays as tall as a plain flash because the message
+   carries the block padding and the button its own 44px minimum. */
+.flash:has(> .flash-action) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
+    padding-block: 0;
+}
+.flash-message { padding-block: var(--space-2); }
+.flash-action { display: flex; margin: 0; }
+.flash-action .linkbtn { color: inherit; text-decoration: underline; }
 /* Error flash: a rust-washed plate so a failed action (e.g. a rejected reorder)
    never reads as the green success .flash. Token-derived so it flips for twilight. */
 .flash-error {
@@ -12204,6 +12218,11 @@ body.thread-restructure-open { overflow: hidden; }
     opacity: 1;
     pointer-events: auto;
 }
+/* The labelled action is as wide as its words, not a 44px square. */
+[data-thread-enhanced="1"] .post:hover .post-toolbar > .post-toolbar-accept,
+[data-thread-enhanced="1"] .post:focus-within .post-toolbar > .post-toolbar-accept,
+[data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar > .post-toolbar-accept,
+[data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar > .post-toolbar-accept { width: auto; }
 .post-toolbar-button {
     display: inline-flex;
     align-items: center;
@@ -12216,6 +12235,21 @@ body.thread-restructure-open { overflow: hidden; }
     color: var(--text-muted);
 }
 .post-toolbar-button[hidden] { display: none; }
+/* A pill action that says what it does (Accept answer, U3/U11): a bare check
+   read as "done", not as a thing to do. */
+.post-toolbar-labelled {
+    width: auto;
+    gap: var(--space-1);
+    padding-inline: var(--space-3);
+    color: var(--text-body);
+    font-family: var(--font-label);
+    font-size: max(var(--text-floor), var(--text-sm));
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.post-toolbar-labelled:hover,
+.post-toolbar-labelled:focus-visible { background: var(--surface-sunken); color: var(--text-strong); }
 /* D10 (thread-view audit, 2026-12-09): a grouped follow-on has no name row, so its
    first line of text started where the pill sits and the resting ⋯ covered its
    end. On hover-capable layouts the pill rises into the 18px the post above
@@ -12263,7 +12297,8 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-touch > button,
 .post-menu-touch > form > button,
 .post-menu-reaction-picker > summary,
-.post-delete-confirm > summary {
+.post-delete-confirm > summary,
+.post-menu-confirm > summary {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -12293,7 +12328,9 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-reaction-picker > summary:hover,
 .post-menu-reaction-picker > summary:focus-visible,
 .post-delete-confirm > summary:hover,
-.post-delete-confirm > summary:focus-visible {
+.post-delete-confirm > summary:focus-visible,
+.post-menu-confirm > summary:hover,
+.post-menu-confirm > summary:focus-visible {
     background: var(--surface-sunken);
     color: var(--text-strong);
     text-decoration: none;
@@ -12315,33 +12352,46 @@ body.thread-restructure-open { overflow: hidden; }
     padding-block-start: var(--space-1);
     border-block-start: 1px solid var(--border-hair);
 }
-.post-delete-confirm > summary { list-style: none; }
+.post-delete-confirm > summary,
+.post-menu-confirm > summary { list-style: none; }
 /* The question and both buttons read on one measure rather than in the
-   188px column the menu's own rows need. */
-.post-menu-pop:has(> .post-delete-confirm[open]) { min-inline-size: min(18rem, calc(100vw - 2 * var(--space-3))); }
-.post-delete-confirm > summary::-webkit-details-marker { display: none; }
-.post-delete-panel {
+   188px column the menu's own rows need. A change of the accepted answer asks
+   the same way (U3) and shares every rule here but Delete's separator. */
+.post-menu-pop:has(> :is(.post-delete-confirm, .post-menu-confirm)[open]) { min-inline-size: min(18rem, calc(100vw - 2 * var(--space-3))); }
+.post-delete-confirm > summary::-webkit-details-marker,
+.post-menu-confirm > summary::-webkit-details-marker { display: none; }
+.post-delete-panel,
+.post-confirm-panel {
     display: grid;
     gap: var(--space-2);
     max-inline-size: 16rem;
     padding: var(--space-1) 10px var(--space-2);
 }
-.post-delete-question {
+.post-delete-question,
+.post-confirm-question {
     margin: 0;
     color: var(--text-body);
     font-size: max(var(--text-floor), var(--text-sm));
     line-height: 1.45;
 }
-.post-delete-question strong { color: var(--text-strong); }
-.post-delete-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
-.post-delete-actions .btn { margin: 0; }
-.post-delete-actions [data-post-delete-keep][hidden] { display: none; }
+.post-delete-question strong,
+.post-confirm-question strong { color: var(--text-strong); }
+.post-delete-actions,
+.post-confirm-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.post-delete-actions .btn,
+.post-confirm-actions .btn { margin: 0; }
+.post-delete-actions [data-post-delete-keep][hidden],
+.post-confirm-actions [data-post-confirm-keep][hidden] { display: none; }
 .post-menu-note {
     padding: var(--space-1) var(--space-2);
     margin: 0;
     font-size: max(var(--text-floor), var(--text-sm));
     color: var(--text-muted);
 }
+/* A message scoped to one post (a report received, a refused delete, an accepted
+   answer) is the landing target of its redirect. Leave room above it so the
+   reader also sees whose post it stands in, not only the message. */
+.post-main > [data-thread-feedback] { scroll-margin-block-start: var(--space-12); }
 .post-copy-status { margin: var(--space-2) 0 0; color: var(--text-muted); }
 .post-copy-status:empty {
     position: absolute;
@@ -12537,7 +12587,8 @@ body.thread-restructure-open { overflow: hidden; }
     .post-menu-pop > form > button,
     .post-menu-touch > button,
     .post-menu-touch > form > button,
-    .post-menu-reaction-picker > summary { min-height: 44px; }
+    .post-menu-reaction-picker > summary,
+    .post-menu-confirm > summary { min-height: 44px; }
 }
 
 /* On a narrow reading pane, identity is a compact byline. Prose and attachments

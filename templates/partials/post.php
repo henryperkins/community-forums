@@ -82,6 +82,25 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
         <?php // A refused write on this post (an unconfirmed delete) answers here, beside it. ?>
         <?php $postFeedback = 'post-feedback-' . (int) $p['id']; ?>
         <?php if (($flash_target ?? null) === $postFeedback): ?><?= $this->partial('partials/flash', ['flash_at' => $postFeedback, 'flash_id' => $postFeedback]) ?><?php endif; ?>
+        <?php // An accept, a change or its refusal answers beside the reply it was made on.
+              // Undo rides with the confirmation only when the server found the viewer's
+              // own recent accept of this reply (ThreadController, SolvedAnswerService::undoFor):
+              // a first accept is cleared, a change restores the answer it replaced. ?>
+        <?php $acceptFeedback = 'post-accept-feedback-' . (int) $p['id']; ?>
+        <?php if (($flash_target ?? null) === $acceptFeedback): ?>
+            <?php
+            $undo = is_array($accept_undo ?? null) && (int) $accept_undo['post_id'] === (int) $p['id'] ? $accept_undo : null;
+            $undoAction = null;
+            if ($undo !== null) {
+                $undoAction = $undo['restore'] === null
+                    ? ['action' => '/t/' . (int) $thread['id'] . '/unaccept', 'label' => 'Undo', 'fields' => ['return_post' => (int) $p['id']]]
+                    : ['action' => '/posts/' . (int) $undo['restore'] . '/accept', 'label' => 'Undo', 'fields' => [
+                        'thread_id' => (int) $thread['id'], 'replace' => 1, 'return_post' => (int) $p['id'],
+                    ]];
+            }
+            ?>
+            <?= $this->partial('partials/flash', ['flash_at' => $acceptFeedback, 'flash_id' => $acceptFeedback, 'flash_action' => $undoAction]) ?>
+        <?php endif; ?>
         <div class="post-body formatted-content">
             <?= $p['body_html'] /* pre-sanitised at write time or rendered read fallback */ ?>
         </div>
@@ -209,6 +228,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'canModerate' => $canModerate,
             'isAnon' => $isAnon,
             'accepted' => $accepted,
+            'has_accepted_answer' => $has_accepted_answer ?? false,
             'engagement' => $engagement,
             'show_reactions' => $show_reactions ?? true,
             'allowed' => $allowed,

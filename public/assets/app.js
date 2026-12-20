@@ -999,7 +999,7 @@
                     openers[0].focus();
                 }
             }
-            var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-post-delete-keep], [data-edit-copy-correction], [data-thread-restructure-open], [data-thread-restructure-close]');
+            var enhancedOnly = root.querySelectorAll('[data-post-disclosure-open], [data-post-disclosure-close], [data-post-delete-keep], [data-post-confirm-keep], [data-edit-copy-correction], [data-thread-restructure-open], [data-thread-restructure-close]');
             for (var j = 0; j < enhancedOnly.length; j++) { enhancedOnly[j].hidden = false; }
             if (restructure) {
                 setThreadRestructure(root, true);
@@ -1357,11 +1357,12 @@
         // The desktop reaction picker dismisses like the menu (D4).
         closeReactionPickers(target.closest('[data-reaction-picker]'));
 
-        // Keep it cancels a delete: the confirmation and its menu close, and
-        // focus goes back to the menu's own button (D1).
-        var keep = target.closest('[data-post-delete-keep]');
+        // Keep it cancels a delete, and Keep current answer a change of the
+        // accepted answer: the confirmation and its menu close, and focus goes
+        // back to the menu's own button (D1, U3).
+        var keep = target.closest('[data-post-delete-keep], [data-post-confirm-keep]');
         if (keep) {
-            var keepConfirm = keep.closest('[data-post-delete]');
+            var keepConfirm = keep.closest('[data-post-delete], [data-post-confirm]');
             if (keepConfirm) { keepConfirm.open = false; }
             closePostMenu(clickedMenu, true);
             return;
@@ -1551,13 +1552,20 @@
         if (opened.matches && opened.matches('[data-post-menu]:not([open])')) {
             var reactions = opened.querySelector('.post-menu-reaction-picker');
             if (reactions) { reactions.open = false; }
-            // A menu that closes for any reason forgets a half-made delete.
-            var pendingDelete = opened.querySelector('[data-post-delete]');
-            if (pendingDelete) { pendingDelete.open = false; }
+            // A menu that closes for any reason forgets a half-made delete or
+            // a half-made change of the accepted answer.
+            var pendingConfirms = opened.querySelectorAll('[data-post-delete], [data-post-confirm]');
+            for (var c = 0; c < pendingConfirms.length; c++) { pendingConfirms[c].open = false; }
         }
-        if (opened.matches && opened.matches('[data-post-delete][open]')) {
-            var deletePanel = opened.querySelector('.post-delete-panel');
-            if (deletePanel) { deletePanel.scrollIntoView({ block: 'nearest' }); }
+        if (opened.matches && opened.matches('[data-post-delete][open], [data-post-confirm][open]')) {
+            // One question at a time: opening a confirmation closes the other.
+            var menuOfConfirm = opened.closest('[data-post-menu]');
+            var otherConfirms = menuOfConfirm ? menuOfConfirm.querySelectorAll('[data-post-delete][open], [data-post-confirm][open]') : [];
+            for (var o = 0; o < otherConfirms.length; o++) {
+                if (otherConfirms[o] !== opened) { otherConfirms[o].open = false; }
+            }
+            var confirmPanel = opened.querySelector('.post-delete-panel, .post-confirm-panel');
+            if (confirmPanel) { confirmPanel.scrollIntoView({ block: 'nearest' }); }
         }
         var pendingDisclosure = disclosureFocus.get(opened);
         if (pendingDisclosure) {

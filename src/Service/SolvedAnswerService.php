@@ -30,6 +30,14 @@ use App\Security\WriteGate;
  */
 final class SolvedAnswerService
 {
+    /** mark() outcomes: a first answer, a replaced answer, or the reply was already the answer. */
+    public const ACCEPTED = 'accepted';
+    public const CHANGED = 'changed';
+    public const UNCHANGED = 'unchanged';
+
+    /** How long the member who accepted an answer is offered Undo beside it. */
+    public const UNDO_WINDOW_SECONDS = 600;
+
     public function __construct(
         private Database $db,
         private ThreadRepository $threads,
@@ -53,10 +61,19 @@ final class SolvedAnswerService
         return $this->authority ?? AuthorityGate::legacy();
     }
 
-    /** Mark $postId as the accepted answer of $threadId. */
-    public function mark(User $actor, int $threadId, int $postId): void
+    /**
+     * Mark $postId as the accepted answer of $threadId. Replacing a different
+     * accepted answer has to be asked for: without $replace it is refused
+     * before anything is written, so a page rendered before the first accept, a
+     * double submit or a crafted POST cannot move the answer and its bonus
+     * (thread-view audit U3).
+     *
+     * @return self::ACCEPTED|self::CHANGED|self::UNCHANGED
+     */
+    public function mark(User $actor, int $threadId, int $postId, bool $replace = false): string
     {
-        $result = $this->db->transaction(function () use ($actor, $threadId, $postId): ?array {
+        $outcome = self::UNCHANGED;
+        $result = $this->db->transaction(function () use ($actor, $threadId, $postId, $replace, &$outcome): ?array {
             // Same lock order as split: never accept a reply that moved while
             // this request was waiting for the source topic.
             $thread = $this->lockTopic($actor, $threadId);
@@ -76,8 +93,12 @@ final class SolvedAnswerService
                 return null;
             }
             if ($previous !== null) {
+                if (!$replace) {
+                    throw new ValidationException(['replace' => 'Nothing changed. This topic already has an accepted answer. To replace it, choose Change accepted answer in this reply’s menu.']);
+                }
                 $this->reputation->reverseAcceptedAnswer($threadId, $previous, $actor->id(), 'accepted_answer_changed');
             }
+            $outcome = $previous === null ? self::ACCEPTED : self::CHANGED;
             $this->threads->setAcceptedAnswer($threadId, $postId);
             $this->workflow->syncSolvedStatus($actor, $thread, true);
 
@@ -112,11 +133,11 @@ final class SolvedAnswerService
             return [$auditId, (int) $thread['board_id'], $answerAuthorId, (bool) $post['is_anonymous']];
         });
         if ($result === null || $this->hooks === null) {
-            return;
+            return $outcome;
         }
         [$auditId, $boardId, $answerAuthorId, $anonymous] = $result;
         if (!$this->isPublicAcceptedAnswer($boardId, $threadId, $postId)) {
-            return;
+            return $outcome;
         }
         $this->hooks->emit('thread.solved', WebhookEvents::maskAnonymousAuthor([
             'thread_id' => $threadId,
@@ -126,6 +147,50 @@ final class SolvedAnswerService
             'answer_author_id' => $answerAuthorId,
             'audit_id' => $auditId,
         ], $anonymous, ['answer_author_id'], ['actor_id']), 'thread:' . $threadId . ':solved:' . $postId . ':' . $auditId);
+        return $outcome;
+    }
+
+    /**
+     * What Undo would restore, for the member who accepted $acceptedPostId
+     * while that is recent: the previous answer's post id, or null when the
+     * topic had none. Returns null when there is nothing of theirs to undo.
+     *
+     * The answer comes from the audit row written with the accept, never from
+     * the redirect: Undo means what the server recorded, and a later change by
+     * anyone (a newer solved or unsolved row) ends the offer.
+     *
+     * @return array{restore: ?int}|null
+     */
+    public function undoFor(User $actor, int $threadId, ?int $acceptedPostId): ?array
+    {
+        if ($acceptedPostId === null) {
+            return null;
+        }
+        $change = $this->log->latestSolvedChange($threadId);
+        if ($change === null || $change['action'] !== 'thread.solved'
+            || (int) ($change['actor_id'] ?? 0) !== $actor->id()
+            || (int) $change['age_seconds'] > self::UNDO_WINDOW_SECONDS) {
+            return null;
+        }
+        $after = json_decode((string) ($change['after_json'] ?? ''), true);
+        $before = json_decode((string) ($change['before_json'] ?? ''), true);
+        if (!is_array($after) || (int) ($after['accepted_answer_post_id'] ?? 0) !== $acceptedPostId) {
+            return null;
+        }
+        $previous = is_array($before) && ($before['accepted_answer_post_id'] ?? null) !== null
+            ? (int) $before['accepted_answer_post_id']
+            : null;
+        if ($previous === null) {
+            return ['restore' => null];
+        }
+        // Restoring is another accept, so the earlier answer must still be one
+        // the write path would take.
+        $post = $this->posts->find($previous);
+        if ($post === null || (int) $post['thread_id'] !== $threadId || (int) $post['is_deleted'] === 1
+            || (int) $post['is_pending'] === 1 || (int) $post['is_op'] === 1) {
+            return null;
+        }
+        return ['restore' => $previous];
     }
 
     /** Clear the accepted answer of $threadId. */

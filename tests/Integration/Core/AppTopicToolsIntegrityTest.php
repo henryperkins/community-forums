@@ -93,7 +93,7 @@ final class AppTopicToolsIntegrityTest extends TestCase
                 $this->assertSeeText($page, $personal);
             }
             foreach (['/vote"', '/close"', '/pin"', '/lock"', '/status"', '/assign"', '/move"', '/split"', '/merge"',
-                'Log in to vote', 'poll-results', 'data-thread-restructure-open', 'Accept as answer'] as $hidden) {
+                'Log in to vote', 'poll-results', 'data-thread-restructure-open', 'Accept answer', 'Change accepted answer'] as $hidden) {
                 $this->assertDontSeeText($page, $hidden);
             }
         }
@@ -150,7 +150,7 @@ final class AppTopicToolsIntegrityTest extends TestCase
         $this->actingAs($mod);
         $page = $this->get($this->url);
         $this->assertStatus(200, $page);
-        foreach (['/pin"', '/lock"', '/split"', '/merge"', '/poll"', 'Accept as answer'] as $hidden) {
+        foreach (['/pin"', '/lock"', '/split"', '/merge"', '/poll"', 'Accept answer', 'Change accepted answer'] as $hidden) {
             $this->assertDontSeeText($page, $hidden);
         }
         $this->assertStatus(403, $this->post("/mod/t/{$this->id}/pin", ['pinned' => '1']));

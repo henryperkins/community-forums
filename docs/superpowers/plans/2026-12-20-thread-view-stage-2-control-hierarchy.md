@@ -40,6 +40,13 @@
 - [ ] PHPUnit: first accept succeeds and lands at `#post-accept-feedback-{id}` with "Marked as the answer." and an Undo form posting `/t/{id}/unaccept`; a second reply's accept without `replace` leaves the answer and shows the refusal beside that reply; with `replace=1` it changes, lands beside the new answer and offers Undo posting `/posts/{previous}/accept` with `replace=1`; Undo restores the earlier state and shows no second Undo; another member's or an expired (older than ten minutes) accept shows no Undo; the pill shows "Accept answer" only while no answer is accepted and "Change accepted answer" only on other eligible replies afterwards.
 - [ ] Implement, run the focused tests, commit.
 
+**Style rules (stated before editing; `application` layer, tokens only):**
+- `.post-toolbar-labelled` is the pill's labelled action: content width, `gap: var(--space-1)`, `padding-inline: var(--space-3)`, label type at `max(var(--text-floor), var(--text-sm))`, weight 600, no wrap; its height stays `--control-min-size`.
+- Where the enhanced pill reveals its other controls as 44px squares, `.post-toolbar-accept` takes its content's width instead.
+- `.post-menu-confirm` shares the delete confirmation's summary row, marker removal and widened popover; `.post-confirm-panel`, `.post-confirm-question` and `.post-confirm-actions` share `.post-delete-panel`, `.post-delete-question` and `.post-delete-actions`. The separator above Delete stays Delete's.
+- A scoped message that carries an action is a wrapping flex row with no block padding of its own: `.flash-message` keeps `var(--space-2)` above and below, `.flash-action` holds the link-styled button in the message's colour, underlined, at the theme's 44px minimum height. One line stays as tall as a plain flash.
+- Feedback scoped to a post (`.post-main > [data-thread-feedback]`) keeps `scroll-margin-block-start: var(--space-12)`, so landing on it leaves the post's author row in view above the message.
+
 ### Task 2: U13 — a report form that names its post
 
 **Files:** Modify `src/Repository/ReportRepository.php`, `src/Controller/ThreadController.php`, `templates/partials/post.php`, `templates/partials/post_toolbar.php`, `templates/thread.php`, CSS; Test `AppThreadControlHierarchyTest`.
