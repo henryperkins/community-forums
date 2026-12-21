@@ -11,7 +11,7 @@ $canReport = $canWrite && !empty($features['moderation_queue']) && empty($owner)
 // the form is not offered again: ReportRepository would drop a second one
 // (thread-view audit U13).
 $reported = $canReport && !empty($reported);
-// can_react is can_write on a board that is not archived (ThreadController).
+// ThreadController also checks private membership, archive state and display preferences.
 $canReact = $canWrite && !empty($can_react) && !empty($engagement) && ($show_reactions ?? true) && $allowed !== [];
 // "Mark unread from here" (thread-view audit U9) moves only the reader's own
 // read position, so a suspended member keeps it, as they keep the board row's
@@ -60,7 +60,7 @@ $permalink = (string) $permalink;
         <button type="button" class="post-toolbar-button" data-quote-post hidden aria-label="Quote in your reply"><?= $this->partial('partials/icon', ['name' => 'quote']) ?></button>
     <?php endif; ?>
     <?php if ($canAccept): ?>
-        <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept" class="post-toolbar-accept">
+        <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept" class="post-toolbar-accept" id="post-accept-<?= (int) $p['id'] ?>">
             <?= $this->csrfField() ?>
             <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
             <button class="post-toolbar-button post-toolbar-labelled" type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
@@ -111,11 +111,7 @@ $permalink = (string) $permalink;
             <?php endif; ?>
             <?php if ($canAccept): ?>
                 <div class="post-menu-touch">
-                    <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept">
-                        <?= $this->csrfField() ?>
-                        <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
-                        <button type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
-                    </form>
+                    <button type="submit" form="post-accept-<?= (int) $p['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
                 </div>
             <?php endif; ?>
             <?php if ($canChangeAnswer): ?>

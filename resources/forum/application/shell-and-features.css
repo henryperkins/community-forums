@@ -714,7 +714,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     box-shadow: var(--shadow-lg);
 }
 .reaction-menu .reaction { justify-content: flex-start; width: 100%; min-width: 44px; min-height: 44px; border-radius: var(--radius-sm); white-space: nowrap; }
-.reaction-form { margin: 0; }
 /* Until app.js copies the page's one palette into a picker or the phone
    menu's group (and always without JavaScript), each holds only this link to
    the post's reaction page (thread-view audit U17): a 44px row across every
@@ -724,10 +723,19 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
    JavaScript: the post's opening words, every reaction as a named button
    (44px, from the theme's button.reaction rule) in one row that wraps, then
    the way back to the post as a 44px link. */
-.reaction-page { display: grid; justify-items: start; gap: var(--space-3); max-inline-size: 720px; }
+.reaction-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--space-3);
+    max-inline-size: 720px;
+    overflow-wrap: anywhere;
+}
 .reaction-page-excerpt { margin: 0; padding-inline-start: var(--space-3); border-inline-start: 3px solid var(--border-strong); color: var(--text-muted); }
-.reaction-page-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.reaction-page-options .reaction { padding-inline: var(--space-3); }
+.reaction-page-options { display: flex; flex-wrap: wrap; gap: var(--space-2); max-inline-size: 100%; margin: 0; }
+.reaction-page-options .reaction { max-inline-size: 100%; padding-inline: var(--space-3); white-space: normal; }
+.reaction-page-options .reaction-name { min-inline-size: 0; overflow-wrap: anywhere; }
+.reaction-page-options .reaction-mark-compact { display: inline-flex; }
 .reaction-page-note { margin: 0; }
 .reaction-page-back { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: 44px; }
 .reaction-page-back .icon { width: 16px; height: 16px; }
@@ -12154,8 +12162,10 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
    the Inbox. Rules: the row takes Related's separator, and Related after it
    shares that one rule rather than drawing a second; both links are at
    least 44px tall; only the title shortens, so the label and the count of
-   new posts always read whole. */
+   new posts always read whole. With little room relative to text size,
+   let all three parts reflow instead of squeezing out the title. */
 .thread-next {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -12187,6 +12197,10 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     color: var(--text-strong);
 }
 .thread-next-unread:hover .thread-next-title { text-decoration: underline; }
+@container (max-width: 20rem) {
+    .thread-next-unread { display: block; overflow-wrap: anywhere; }
+    .thread-next-title { white-space: normal; }
+}
 
 .thread-dock { background: linear-gradient(to top, var(--surface-page) 82%, transparent); padding-top: 14px; }
 .thread-composer-identity { display: flex; align-items: center; gap: 9px; padding-bottom: 8px; border-bottom: 1px solid var(--border-hair); }

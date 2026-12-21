@@ -433,9 +433,10 @@ $this->start('subheader_leading');
                  post's action and copies the reader's own reactions from the post.
                  Shown where partials/post_toolbar.php shows a picker. */ ?>
         <?php if ($current_user !== null && !empty($can_react) && ($engagement ?? false) && ($show_reactions ?? true) && !empty($allowed_emoji)): ?>
+            <form id="thread-reactions" method="post" hidden><?= $this->csrfField() ?></form>
             <template data-reaction-palette>
                 <?php foreach ($allowed_emoji as $emoji): ?>
-                    <?= $this->partial('partials/reaction_option', ['emoji' => $emoji, 'mine' => [], 'reaction_images' => $reaction_images ?? []]) ?>
+                    <?= $this->partial('partials/reaction_option', ['emoji' => $emoji, 'thread_palette' => true, 'mine' => [], 'reaction_images' => $reaction_images ?? []]) ?>
                 <?php endforeach; ?>
             </template>
         <?php endif; ?>

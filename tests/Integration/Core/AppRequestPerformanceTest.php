@@ -7,6 +7,7 @@ namespace Tests\Integration\Core;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repository\SettingRepository;
+use App\Repository\ThreadUserRepository;
 use Tests\Support\TestCase;
 
 final class AppRequestPerformanceTest extends TestCase
@@ -51,6 +52,20 @@ final class AppRequestPerformanceTest extends TestCase
                 self::assertLessThanOrEqual($budget, $this->db->metrics()['queries'], $viewerType . ' ' . $route);
             }
         }
+
+        // Repeat the same first visit. Opening the topic above left a cursor,
+        // and loading that existing context has its own cost.
+        $this->db->run('DELETE FROM thread_user WHERE user_id = ? AND thread_id = ?', [$viewer['id'], $thread['thread_id']]);
+        $this->addUnreadTopic($board, $author, $viewer);
+        $response = $this->measured($path);
+        self::assertLessThanOrEqual(52, $this->db->metrics()['queries']);
+        self::assertStringContainsString('class="thread-next-count">(1 new)', $response->body());
+    }
+
+    private function addUnreadTopic(array $board, array $author, array $viewer): void
+    {
+        $other = $this->makeThread($board, $author, 'Another unread topic');
+        (new ThreadUserRepository($this->db))->markUnread((int) $viewer['id'], (int) $other['thread_id']);
     }
 
     public function test_poll_and_preview_queries_do_not_include_the_html_shell(): void
@@ -91,6 +106,7 @@ final class AppRequestPerformanceTest extends TestCase
         for ($i = 1; $i <= 6; $i++) {
             $replies[] = $this->posting()->reply($this->userEntity($author), $threadId, ['body' => 'Unread context item ' . $i]);
         }
+        $this->addUnreadTopic($board, $author, $viewer);
         $this->actingAs($viewer);
         $counts = [];
         foreach ([$replies[4] => [$replies[5]], $opId => $replies] as $cursor => $expectedItems) {
@@ -102,6 +118,7 @@ final class AppRequestPerformanceTest extends TestCase
             $response = $this->measured('/t/' . $threadId . '-' . $thread['slug']);
             $counts[] = $this->db->metrics()['queries'];
             self::assertSame(200, $response->status());
+            self::assertStringContainsString('class="thread-next-count">(1 new)', $response->body());
             foreach ($expectedItems as $postId) {
                 self::assertStringContainsString('href="#p' . $postId . '"', $response->body());
             }

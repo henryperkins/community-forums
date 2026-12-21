@@ -375,37 +375,6 @@ final class PostRepository
     }
 
     /**
-     * How many live posts of a topic are new to this reader: those after their
-     * read position in reading order (created_at, then id), or every live post
-     * when they have no valid position (never opened, marked unread, or a
-     * position on a post that has since gone), the cases in which
-     * {@see ThreadUserRepository::unreadStatePredicateSql()} calls a topic unread.
-     */
-    public function unreadCountForUser(int $userId, int $threadId): int
-    {
-        return (int) $this->db->fetchValue(
-            'SELECT COUNT(*)
-             FROM posts p
-             LEFT JOIN thread_user tu
-               ON tu.user_id = :uid AND tu.thread_id = p.thread_id
-             LEFT JOIN posts cursor_post
-               ON cursor_post.id = tu.last_read_post_id
-              AND cursor_post.thread_id = p.thread_id
-              AND cursor_post.is_deleted = 0
-              AND cursor_post.is_pending = 0
-             WHERE p.thread_id = :tid
-               AND p.is_deleted = 0
-               AND p.is_pending = 0
-               AND (
-                   cursor_post.id IS NULL
-                   OR p.created_at > cursor_post.created_at
-                   OR (p.created_at = cursor_post.created_at AND p.id > cursor_post.id)
-               )',
-            ['uid' => $userId, 'tid' => $threadId],
-        );
-    }
-
-    /**
      * Approval queue (P3-05): pending non-OP replies, oldest first, with author +
      * thread + board context. Optionally scoped to a set of board ids (NULL = all,
      * for admins). OP holds are surfaced via the pending-threads query instead.

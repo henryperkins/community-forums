@@ -6,27 +6,17 @@ Accepted for Stage 4 of the December 9, 2026 thread-view audit of `main` at `03c
 
 The audit measured a 20-post page at about 630 KB of HTML with 391 forms, each carrying a CSRF token, and 567 inline SVG icons, because every post printed its reaction picker twice: nine forms in the desktop picker and nine in the phone menu.
 
-The topic page now prints the reactions once, in a `<template data-reaction-palette>` after the stream: one form per reaction, with no action, each with the reader's CSRF token. A post's desktop picker and its phone menu hold only a link, **Choose a reaction**, to the post's reaction page (below), and carry the post's id in `data-reaction-post`. When the picker or the menu opens, `app.js` copies the palette in, points each form at the post, and marks the reactions the reader already gave, or has on its way, from the chips under the post. The copy stays for later openings. Copying happens before the browser opens the disclosure, so focus and keyboard order are what they were: Enter on the picker opens it with the reactions in place, and Escape closes it and returns focus. A post's chips under its text are unchanged, and so is how a reaction is sent and shown.
+The topic prints one inert `<template data-reaction-palette>` and one hidden POST form with the reader's CSRF token. Each existing chip is a submit button whose `form` points at that shared form, whose `formaction` identifies the post, and whose name and value supply the emoji. Only the chosen button contributes its value. The desktop and touch **Accept answer** controls likewise share their own form per eligible reply.
 
-The template appears only where a picker would: for a signed-in member who can write, on a board that is not archived, with engagement on and reactions shown. A page without it holds no reaction link either.
+Each unopened picker holds a **Choose a reaction** link. When it opens, `app.js` copies the template, sets the post-specific targets, and copies pressed and pending state from that post. The enhanced submit handler takes the action and value from the submitter and sends the shared token. A pending toggle locks only that post and emoji, including copies opened during the request. The native path remains usable with JavaScript off.
 
-Measured on page 2 of the browser fixture's long topic (20 posts), signed in as a member, on the Stage 3 branch and on this one:
+A signed-in reader needs engagement enabled, reactions visible, write access, an unarchived board and the board access required by `ReactionService::assertCanReact`. An assigned moderator can read a private board without qualifying for reactions. A topic lock alone still permits them. Readers who can see counts but cannot react get static counts without reactor names. Retired custom emoji also keep their counts without a submit button. The picker still shows at most 50 custom choices. Its lookup also returns any other enabled custom reactions visible on the page so their existing buttons work even when they fall outside the picker.
 
-| A 20-post topic page | Before (Stage 3) | After |
-|---|---|---|
-| HTML | 648 KB | 269 KB |
-| HTML, gzip | 24.0 KB | 18.4 KB |
-| Forms, each with a CSRF token | 410 | 59, nine of them in the palette |
-| Most forms in one post | 20 | 2 |
-| Inline SVG icons | 587 | 236 |
+On page 2 of the long-topic fixture, the Paging Reader saw 51 forms, including one reaction form, and 236 inline icons across 20 posts. A separate kernel test gives all 20 posts three distinct reactions including a custom emoji. Each ordinary reader's article stays within the three-form budget. Staff, editing and other contextual controls can add unrelated forms. The [measurements](../evidence/thread-view-stage4-2026-12-20/README.md#measurements) separate the original PR from the follow-up.
 
-The repeated forms compressed well, so the saving on the wire is about a quarter; the browser now parses less than half the markup and builds a seventh of the forms.
+**The reaction page.** `GET /posts/{id}/react` offers the same reactions as named 44px submit buttons in a single native form. It masks anonymous authors, shows the reader's choices and quotes the opening words. If cached HTML is blank, Markdown is rendered in memory before extracting the spoiler-safe excerpt. A zero-minimum grid track and wrapping text keep long tokens inside the viewport.
 
-**The reaction page.** `GET /posts/{id}/react` is the no-JavaScript path and the target of every picker's link. Its heading says whose post it is ("React to Arwen’s reply", "React to this reply" where the author is anonymous, "React to your reply" on the reader's own), it quotes the post's first words, and it offers the same reactions as named 44px buttons, with the reader's own pressed, a note that choosing one again removes it, and **Back to the post**. A choice posts to the existing toggle, which returns to the post and says "Reaction added." or "Reaction removed." there (U7, [ADR 0075](0075-thread-view-stage-3-navigation-and-feedback.md#saying-what-an-action-did-u7)).
-
-The page and the toggle share one guard, `ReactionService::assertCanReact`: the account must be able to write, the post must be live (not deleted or held), the reader must be able to read its board, and the board must not be archived. A post the reader cannot read is "Post not found." from both. The toggle used to answer "Thread not found." there, which confirmed the post existed; it now follows the rule Mark unread follows.
-
-**Archived boards.** An archived board refuses every reaction with "This board is archived and is read-only.", yet before this stage it still offered the picker, and every choice in it failed. It now offers no picker, no palette and no link (`can_react` in `ThreadController`, the reader's write gate on a board that is not archived). Reactions already given still show under each post, as before.
+The page and toggle share `ReactionService::assertCanReact` and return "Post not found." for inaccessible posts. **Back to the post** and the native POST redirect use the same location calculation, including the reader's page size. A live target on the first page even with deleted stubs must still be on page one without them. Only later targets need the moderation check to choose the correct stream. Feedback appears beside the target post ([ADR 0075](0075-thread-view-stage-3-navigation-and-feedback.md#saying-what-an-action-did-u7)).
 
 **No icon sprite.** The audit also suggested drawing repeated icons from one SVG sprite. [ADR 0060](0060-fluent-system-icons-and-icon-size.md) chose one inline SVG per icon and no sprite, so a sprite would supersede it. Most of the repeated icons were the pickers' own, which are gone (see the table), so the sprite is left out of this stage.
 
@@ -39,9 +29,11 @@ The page and the toggle share one guard, `ReactionService::assertCanReact`: the 
 
 ## A next step at the end of a topic (O3)
 
-A topic's last page now ends, after its pager and before **Related**, with **Next unread: {title} ({n} new)** and **Back to Inbox**, for a signed-in member while engagement is on. The next topic is the one at the top of the member's Unread view in the Inbox, other than the open topic. `ThreadUserRepository::nextUnread` builds its query from the Inbox's own read gate, unread rule (muted boards and snoozes included) and order (pinned first, then latest activity), so the link never offers a topic the Inbox would not list, and it reads only a title and an address: a one-page topic's only page is its last, so most topic views by a member run it. That is one query, which the request budgets in `AppRequestPerformanceTest` now allow (52 for a member's topic view, from 51). It links to the topic's `?unread=1`, which lands on its first new post. The count is the live posts after the member's read position, or every live post when they have none (never opened, or marked unread from the start); a count of zero is left out.
+The last page offers **Next unread** and **Back to Inbox** before **Related** for a signed-in member with engagement enabled. The next link opens the first new post via `?unread=1`. Only the Inbox link appears when the queue is empty.
 
-With nothing else unread only **Back to Inbox** shows. Guests and earlier pages show neither. Both links are 44px tall, and on a narrow screen only the title shortens, so "Next unread:" and the count always read whole. The row draws the same rule above it as **Related** and shares it when **Related** follows.
+`ThreadUserRepository::nextUnread` uses the Inbox's board visibility, mute, snooze, unread and ordering rules, excluding the open topic. The query limits the candidates to one before counting its live posts. The count follows creation time and then post ID. Missing, invalid and cleared cursors count all live posts. A zero count is omitted. The request budgets remain 52 queries on the first member visit and 56 with unread context, including when the next link appears.
+
+Both links have a minimum height of 44px. With space for the label and count, the title can shorten. When the row is at most 20rem wide, all three parts flow together so enlarged text has room to wrap.
 
 ## Lighter repeated chrome (O5)
 
@@ -57,9 +49,6 @@ With nothing else unread only **Back to Inbox** shows. Guests and earlier pages 
 
 ## Checks
 
-- `thread-lighter-pages.spec.ts`: 21 passed and 1 skipped (the phone-only grouped reply on desktop) in light and in dark, each on a freshly seeded database.
-- 34 related spec files beside Stage 3's final run: nothing fails only on Stage 4. Four older specs read markup this stage changes on purpose (the reaction copies a post printed up front, Topic tools open without JavaScript on a wide screen) and were brought up to date in `f0f9f5b`.
-- Full PHPUnit on the application candidate: 4,147 tests, one skipped by design. Its two failures were request budgets one query short for O3's lookup; `fc5159a` allows that query.
-- Generated CSS, asset manifest and icon catalogue current; all 35 `npm run test:assets` checks pass.
+The review follow-up covers both native and enhanced reactions, the ordinary reader's form budget, private and archived boards, staff pagination, missing render caches and populated unread queues. The focused browser checks include the narrow layouts at 200% text and long unbroken excerpts. The original comparison with Stage 3 is preserved separately.
 
 Details are in the [evidence README](../evidence/thread-view-stage4-2026-12-20/README.md).

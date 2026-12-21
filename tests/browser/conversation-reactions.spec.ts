@@ -58,7 +58,7 @@ async function open(page: Page) {
   return post;
 }
 function chip(post: Locator, label = 'Commend') {
-  return post.locator(`.reactions > .reaction-form button[data-label="${label}"]`);
+  return post.locator(`.reactions > button[data-label="${label}"]`);
 }
 /**
  * A post's desktop picker and phone menu hold the page's reaction palette
@@ -179,10 +179,10 @@ test('same post and emoji cannot submit twice while the toggle is outstanding', 
   await expect(button).toHaveAttribute('aria-disabled', 'true');
   await expect(button).toBeFocused();
   await fillPicker(post, '[data-post-menu]');
-  const related = post.locator('.reaction-form').filter({ has: page.locator('input[name=emoji][value="👍"]') });
+  const related = post.locator('button.reaction[name=emoji][value="👍"]');
   await expect(related).toHaveCount(3);
-  await expect(related.locator('button[aria-disabled=true]')).toHaveCount(3);
-  await related.evaluateAll(forms => forms.forEach(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))));
+  await expect(related.and(page.locator('[aria-disabled=true]'))).toHaveCount(3);
+  await related.evaluateAll(buttons => buttons.forEach(button => (button as HTMLButtonElement).click()));
   expect(requests).toBe(1);
   release();
   await expect(button).not.toHaveAttribute('aria-disabled');
@@ -227,7 +227,7 @@ test('an ambiguous lost response offers Reload and never automatically reposts t
   const reload = status.getByRole('link', { name: 'Reload to check its state.' });
   await expect(reload).toBeVisible();
   await expect(button).not.toHaveAttribute('aria-disabled');
-  await expect(post.locator('.reaction-form[data-reaction-pending]')).toHaveCount(0);
+  await expect(post.locator('button.reaction[data-reaction-pending]')).toHaveCount(0);
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   expect(requests).toBe(1);
   await Promise.all([
@@ -253,13 +253,13 @@ test('a stalled reaction response is bounded, unlocks every chip copy and offers
   await button.click();
   await fillPicker(post, '[data-post-menu]');
   await expect(button).toBeFocused();
-  const related = post.locator('.reaction-form').filter({ has: page.locator('input[name=emoji][value="👍"]') });
-  await expect(related.locator('button[aria-disabled=true]')).toHaveCount(3);
+  const related = post.locator('button.reaction[name=emoji][value="👍"]');
+  await expect(related.and(page.locator('[aria-disabled=true]'))).toHaveCount(3);
   await page.clock.runFor(14_000);
-  await expect(related.locator('button[aria-disabled=true]')).toHaveCount(3);
+  await expect(related.and(page.locator('[aria-disabled=true]'))).toHaveCount(3);
   await page.clock.runFor(1_500);
-  await expect(related.locator('button[aria-disabled=true]')).toHaveCount(0);
-  await expect(post.locator('.reaction-form[data-reaction-pending]')).toHaveCount(0);
+  await expect(related.and(page.locator('[aria-disabled=true]'))).toHaveCount(0);
+  await expect(post.locator('button.reaction[data-reaction-pending]')).toHaveCount(0);
   await expect(post.locator('.reaction-status')).toContainText('Could not confirm the reaction.');
   await expect(post.locator('.reaction-status').getByRole('link', { name: 'Reload to check its state.' })).toBeVisible();
   await page.clock.runFor(100);
@@ -312,13 +312,14 @@ test('reaction refusals show the kernel reason without claiming an uncertain tog
     await expect(page.locator('[data-reaction-announcer]')).toHaveText('This board is archived and is read-only.');
     await expect(button).not.toHaveAttribute('aria-disabled');
   } finally { php(`$db->run('UPDATE boards SET is_archived=0 WHERE id=?',[${board}]);`); }
-  const action = await button.evaluate(el => (el.closest('form') as HTMLFormElement).action);
-  await button.evaluate(el => (el.closest('form') as HTMLFormElement).action = '/posts/99999999/react');
+  const action = await button.evaluate(el => (el as HTMLButtonElement).formAction);
+  await button.evaluate(el => (el as HTMLButtonElement).formAction = '/posts/99999999/react');
   await button.click();
   await expect(post.locator('.reaction-status')).toHaveText('Post not found.');
   await button.evaluate((el, action) => {
-    const form = el.closest('form') as HTMLFormElement;
-    form.action = action;
+    const submitter = el as HTMLButtonElement;
+    submitter.formAction = action;
+    const form = submitter.form!;
     (form.querySelector('[name=_token]') as HTMLInputElement).value = 'invalid';
   }, action);
   await button.click();
@@ -413,7 +414,7 @@ test('touch reaction addition enters the tray and removing it updates every menu
   await expect(menuButton).toHaveAttribute('aria-pressed', 'false');
   // Every copy on the page agrees. The toolbar's picker, hidden on touch, is
   // filled from the page's palette only when it opens (thread-view audit U17).
-  for (const copy of await post.locator('form.reaction-form button[data-label="Heart"]').all()) {
+  for (const copy of await post.locator('button.reaction[data-label="Heart"]').all()) {
     await expect(copy).toHaveAttribute('aria-pressed', 'false');
   }
 });

@@ -92,12 +92,22 @@ final class ReactionService
      * The reactions a reader may add: the fixed set, then the operator's custom
      * emoji that allow reactions, when custom emoji are on.
      *
+     * @param array<int,array<string,int>> $counts Existing counts by post for the thread's chips.
      * @return array{allowed:list<string>, images:array<string,string>}
      */
-    public function palette(): array
+    public function palette(array $counts = []): array
     {
-        $images = $this->customEmoji?->reactionImages() ?? [];
-        return ['allowed' => array_merge(self::ALLOWED, array_keys($images)), 'images' => $images];
+        $existing = [];
+        foreach ($counts as $postCounts) {
+            foreach ($postCounts as $emoji => $_) {
+                if (str_starts_with($emoji, ':')) {
+                    $existing[$emoji] = trim($emoji, ':');
+                }
+            }
+        }
+        $images = $this->customEmoji?->reactionImages(array_values($existing)) ?? [];
+        $picker = array_slice(array_keys($images), 0, CustomEmojiService::REACTION_PICKER_LIMIT);
+        return ['allowed' => array_merge(self::ALLOWED, $picker), 'images' => $images];
     }
 
     /**

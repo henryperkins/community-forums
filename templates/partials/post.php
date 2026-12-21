@@ -206,25 +206,21 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         ?>
         <div class="reactions" data-post="<?= (int) $p['id'] ?>" data-reaction-return="/t/<?= (int) $thread['id'] ?>-<?= $e($thread['slug']) ?>?page=<?= max(1, (int) ($page ?? 1)) ?>">
             <?php $reactionIndex = 0; foreach ($counts as $emoji => $n): ?>
-                <?php $on = in_array($emoji, $mine, true); ?>
-                <?php $reactionLabel = reaction_label((string) $emoji); ?>
-                <?php
-                $reactorNames = $current_user !== null && $canWrite
-                    ? reaction_reactor_names(($reactors ?? [])[$emoji] ?? [], $on, (int) $n)
-                    : '';
-                $reactionTipId = 'reaction-tip-' . (int) $p['id'] . '-' . $reactionIndex++;
-                ?>
-                <?php if ($current_user !== null && $canWrite): ?>
-                    <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
-                        <?= $this->csrfField() ?>
-                        <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                        <button type="submit" class="reaction<?= $on ? ' reaction-on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>" data-label="<?= $e($reactionLabel) ?>"
+                <?php if (!empty($can_react) && (isset($reaction_images[$emoji]) || in_array($emoji, $allowed, true))): ?>
+                    <?php
+                    // A retired custom reaction can still have a count, but the toggle refuses it.
+                    $on = in_array($emoji, $mine, true);
+                    $reactionLabel = reaction_label((string) $emoji);
+                    $reactorNames = reaction_reactor_names(($reactors ?? [])[$emoji] ?? [], $on, (int) $n);
+                    $reactionTipId = 'reaction-tip-' . (int) $p['id'] . '-' . $reactionIndex++;
+                    ?>
+                    <button type="submit" form="thread-reactions" formaction="/posts/<?= (int) $p['id'] ?>/react" name="emoji" value="<?= $e($emoji) ?>"
+                            class="reaction<?= $on ? ' reaction-on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>" data-label="<?= $e($reactionLabel) ?>"
                                 <?php if ($reactorNames !== ''): ?>aria-describedby="<?= $e($reactionTipId) ?>"<?php else: ?>title="<?= $e($on ? 'Remove your ' . $reactionLabel : $reactionLabel) ?>"<?php endif; ?>><?= $this->partial('partials/reaction_face', [
                                     'emoji' => $emoji,
                                     'compact_icon' => true,
                                     'reaction_image' => $reaction_images[$emoji] ?? null,
                                 ]) ?> <span class="reaction-n"><span class="reaction-n-val"><?= (int) $n ?></span></span><?php if ($reactorNames !== ''): ?><span id="<?= $e($reactionTipId) ?>" class="reaction-tip" aria-hidden="true"><span class="reaction-tip-label"><?= $e($reactionLabel) ?></span><span><?= $e($reactorNames) ?></span></span><?php endif; ?></button>
-                    </form>
                 <?php else: ?>
                     <span class="reaction reaction-static"><?= $this->partial('partials/reaction_face', ['emoji' => $emoji, 'show_label' => true]) ?> <span class="reaction-n"><span class="reaction-n-val"><?= (int) $n ?></span></span></span>
                 <?php endif; ?>

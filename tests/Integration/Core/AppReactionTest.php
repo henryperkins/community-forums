@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Core;
 
+use App\Repository\BoardMemberRepository;
+use App\Repository\BoardModeratorRepository;
 use App\Repository\ReactionRepository;
 use App\Repository\SettingRepository;
 use App\Service\ReactionService;
@@ -546,7 +548,7 @@ final class AppReactionTest extends TestCase
     /**
      * Without JavaScript a post's reaction control is a link to this page
      * (thread-view audit U17): every reaction the post's picker offers, as
-     * forms, with the reader's own marked.
+     * submit buttons, with the reader's own marked.
      */
     public function test_reaction_page_offers_every_allowed_reaction_with_your_own_pressed(): void
     {
@@ -566,16 +568,17 @@ final class AppReactionTest extends TestCase
         self::assertSame('React to Glorfindel’s reply', trim($xpath->evaluate('string(//h1)')));
         self::assertStringContainsString('Take the east road, not the west.', $xpath->evaluate('string(//blockquote)'));
         $offered = [];
-        foreach ($xpath->query('//form[@method="post"][@action="/posts/' . $s['reply_id'] . '/react"]') as $form) {
-            $emoji = $xpath->evaluate('string(.//input[@name="emoji"]/@value)', $form);
-            $offered[$emoji] = $xpath->evaluate('string(.//button[@type="submit"]/@aria-pressed)', $form);
-            self::assertSame(1, $xpath->query('.//input[@name="_token"]', $form)->length, $emoji . ' carries the CSRF token');
+        $forms = $xpath->query('//form[@method="post"][@action="/posts/' . $s['reply_id'] . '/react"]');
+        self::assertSame(1, $forms->length);
+        self::assertSame(1, $xpath->query('./input[@name="_token"]', $forms->item(0))->length);
+        foreach ($xpath->query('.//button[@type="submit"][@name="emoji"]', $forms->item(0)) as $button) {
+            $offered[$button->getAttribute('value')] = $button->getAttribute('aria-pressed');
         }
         self::assertSame([...ReactionService::ALLOWED, ':party:'], array_keys($offered));
         self::assertSame('true', $offered['🔥']);
         unset($offered['🔥']);
         self::assertSame(['false'], array_values(array_unique($offered)));
-        self::assertStringContainsString('Fire', $xpath->evaluate('string(//form[.//input[@value="🔥"]]//button)'));
+        self::assertStringContainsString('Fire', $xpath->evaluate('string(//form//button[@value="🔥"])'));
         $back = $xpath->query('//a[normalize-space()="Back to the post"]')->item(0);
         self::assertInstanceOf(\DOMElement::class, $back);
         self::assertSame('/t/' . $s['thread']['thread_id'] . '-' . $s['thread']['slug'] . '#p' . $s['reply_id'], $back->getAttribute('href'));
@@ -585,6 +588,72 @@ final class AppReactionTest extends TestCase
             $this->post('/posts/' . $s['reply_id'] . '/react', ['emoji' => '👀']),
             '/t/' . $s['thread']['thread_id'] . '-' . $s['thread']['slug'] . '#p' . $s['reply_id'],
         );
+    }
+
+    public function test_reaction_returns_follow_the_viewers_stream_across_a_deleted_reply(): void
+    {
+        $author = $this->makeUser();
+        $s = $this->replyBy($author, 'A reply removed later.');
+        $thread = $s['thread'];
+        for ($i = 2; $i <= 20; $i++) {
+            $target = $this->posting()->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => 'Reply ' . $i]);
+        }
+        $this->db->run('UPDATE posts SET is_deleted = 1 WHERE id = ?', [$s['reply_id']]);
+        $path = '/posts/' . $target . '/react';
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        foreach ([[$this->makeAdmin(), '?page=2'], [$this->makeUser(), '']] as [$viewer, $page]) {
+            $this->actingAs($viewer);
+            $expected = $topic . $page . '#p' . $target;
+            $back = $this->xpath($this->get($path)->body())->evaluate('string(//a[normalize-space()="Back to the post"]/@href)');
+            self::assertSame($expected, $back);
+            $redirect = $this->post($path, ['emoji' => '🔥']);
+            $this->assertRedirect($redirect, $expected);
+            $landed = $this->get($topic, $page === '' ? [] : ['page' => '2']);
+            $this->assertStatus(200, $landed);
+            self::assertSame(1, $this->xpath($landed->body())->query('//article[@id="p' . $target . '"]//*[@id="post-feedback-' . $target . '"]')->length);
+        }
+    }
+
+    public function test_private_board_moderation_alone_does_not_offer_reactions(): void
+    {
+        $author = $this->makeAdmin();
+        $s = $this->replyBy($author, 'Private board reply.', ['visibility' => 'private']);
+        $board = (int) $s['board']['id'];
+        $mod = $this->makeUser();
+        (new BoardModeratorRepository($this->db))->assign($board, (int) $mod['id']);
+        (new ReactionRepository($this->db))->toggle($s['reply_id'], (int) $author['id'], '🔥');
+        $this->actingAs($mod);
+        $path = '/posts/' . $s['reply_id'] . '/react';
+        $topic = '/t/' . $s['thread']['thread_id'] . '-' . $s['thread']['slug'];
+        $response = $this->get($topic);
+        $this->assertStatus(200, $response);
+        self::assertStringContainsString('reaction reaction-static', $response->body());
+        self::assertStringNotContainsString('thread-reactions', $response->body());
+        self::assertStringNotContainsString($path, $response->body());
+        $this->assertStatus(404, $this->get($path));
+        $this->assertStatus(404, $this->post($path, ['emoji' => '🔥']));
+
+        (new BoardMemberRepository($this->db))->add($board, (int) $mod['id'], null);
+        $html = $this->get($topic)->body();
+        self::assertStringContainsString('formaction="' . $path . '"', $html);
+        self::assertStringContainsString('href="' . $path . '"', $html);
+        $this->assertStatus(200, $this->get($path));
+        $this->assertRedirect($this->post($path, ['emoji' => '🔥']));
+    }
+
+    public function test_reaction_excerpt_renders_missing_cache_in_memory_and_masks_spoilers(): void
+    {
+        $s = $this->replyBy($this->makeUser(), 'Cache fallback **please** ||sensitive||');
+        $this->actingAs($this->makeUser());
+        $path = '/posts/' . $s['reply_id'] . '/react';
+        $cached = $this->xpath($this->get($path)->body())->evaluate('string(//blockquote)');
+        self::assertSame('Cache fallback please [Spoiler]', $cached);
+        $this->db->run("UPDATE posts SET body_html = '' WHERE id = ?", [$s['reply_id']]);
+        $response = $this->get($path);
+        $this->assertStatus(200, $response);
+        self::assertSame($cached, $this->xpath($response->body())->evaluate('string(//blockquote)'));
+        self::assertStringNotContainsString('sensitive', $response->body());
+        self::assertSame('', $this->db->fetchValue('SELECT body_html FROM posts WHERE id = ?', [$s['reply_id']]));
     }
 
     public function test_reaction_page_never_names_an_anonymous_author(): void

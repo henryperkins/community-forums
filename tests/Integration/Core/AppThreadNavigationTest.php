@@ -689,6 +689,33 @@ final class AppThreadNavigationTest extends TestCase
         self::assertSame(['Back to Inbox'], $this->texts($last, $next . '/a'));
     }
 
+    public function test_next_unread_counts_only_live_posts_after_a_valid_chronological_cursor(): void
+    {
+        $reader = (int) $this->makeUser()['id'];
+        $author = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $thread = $this->makeThread($board, $author);
+        $id = (int) $thread['thread_id'];
+        $replies = [];
+        for ($i = 0; $i < 5; $i++) {
+            $replies[] = $this->posting()->reply($this->userEntity($author), $id, ['body' => 'Chronological reply ' . $i]);
+        }
+        // The first two replies tie. A higher id imported earlier precedes both.
+        $this->db->run("UPDATE posts SET created_at = '2025-02-01' WHERE thread_id = ?", [$id]);
+        $this->db->run("UPDATE posts SET created_at = '2025-01-01' WHERE id = ?", [$replies[2]]);
+        $this->db->run('UPDATE posts SET is_pending = 1 WHERE id = ?', [$replies[3]]);
+        $this->db->run('UPDATE posts SET is_deleted = 1 WHERE id = ?', [$replies[4]]);
+        $this->db->run("UPDATE threads SET last_post_at = '2025-02-01', last_post_id = ? WHERE id = ?", [$replies[1], $id]);
+        $repo = new ThreadUserRepository($this->db);
+        $next = static fn () => $repo->nextUnread($reader, false, ThreadUserRepository::NO_CUTOVER, 0);
+        $repo->markUnread($reader, $id);
+        self::assertSame(4, $next()['unread_count']);
+        $repo->markRead($reader, $id, $replies[0]);
+        self::assertSame(1, $next()['unread_count']);
+        $this->db->run('UPDATE posts SET is_deleted = 1 WHERE id = ?', [$replies[0]]);
+        self::assertSame(3, $next()['unread_count'], 'a deleted cursor starts over');
+    }
+
     public function test_next_unread_skips_muted_boards_and_snoozed_topics_as_the_inbox_does(): void
     {
         $reader = $this->makeUser();

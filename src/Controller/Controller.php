@@ -180,20 +180,30 @@ abstract class Controller
      * page 1 where the anchor doesn't exist). Uses the viewer's own
      * posts-per-page preference — the same pagination the thread render uses —
      * falling back to the site default for guests.
+     *
+     * @param bool|\Closure():bool $includeDeleted For live targets a caller can defer
+     *     resolving moderation rights until deleted stubs could affect the page.
      */
     protected function postLocation(
         int $threadId,
         string $slug,
         int $postId,
         array $query = [],
-        bool $includeDeleted = false,
+        bool|\Closure $includeDeleted = false,
         ?string $anchor = null,
     ): string {
         $user = $this->currentUser();
         $perPage = $user !== null
             ? $this->container->get(PreferenceService::class)->postsPerPage($user->id())
             : (int) $this->config()->get('pagination.posts_per_page', 20);
-        $page = $this->container->get(PostRepository::class)->pageOfPost($threadId, $postId, $perPage, $includeDeleted);
+        $posts = $this->container->get(PostRepository::class);
+        // For a live post the staff stream gives an upper bound. If even that
+        // fits on page one, the public stream resolves to the same anchor.
+        $deferred = $includeDeleted instanceof \Closure;
+        $page = $posts->pageOfPost($threadId, $postId, $perPage, $deferred || $includeDeleted);
+        if ($deferred && $page > 1 && !$includeDeleted()) {
+            $page = $posts->pageOfPost($threadId, $postId, $perPage);
+        }
         if ($page > 1) {
             $query = ['page' => $page] + $query;
         }

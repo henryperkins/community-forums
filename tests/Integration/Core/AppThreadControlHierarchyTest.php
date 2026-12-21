@@ -355,7 +355,7 @@ final class AppThreadControlHierarchyTest extends TestCase
 
         foreach ([$this->answerA, $this->answerB] as $reply) {
             self::assertMatchesRegularExpression(
-                '~<form method="post" action="/posts/' . $reply . '/accept" class="post-toolbar-accept">.*?<button class="post-toolbar-button post-toolbar-labelled" type="submit"><svg.*?</svg>\s*<span>Accept answer</span></button>~s',
+                '~<form method="post" action="/posts/' . $reply . '/accept" class="post-toolbar-accept" id="post-accept-' . $reply . '">.*?<button class="post-toolbar-button post-toolbar-labelled" type="submit"><svg.*?</svg>\s*<span>Accept answer</span></button>~s',
                 $html,
                 'the pill names the action instead of showing a bare check',
             );
@@ -901,6 +901,7 @@ final class AppThreadControlHierarchyTest extends TestCase
             str_contains($classes, ' post-menu-note ') => 'note',
             str_contains($classes, ' post-accept-change ') => 'change answer',
             str_contains($classes, ' post-delete-confirm ') => 'delete',
+            str_starts_with($row->getAttribute('form'), 'post-accept-') => 'accept',
             str_ends_with($action, '/accept') => 'accept',
             str_ends_with($action, '/unread') => 'unread',
             str_ends_with($action, '/reveal') => 'reveal',
@@ -950,7 +951,7 @@ final class AppThreadControlHierarchyTest extends TestCase
         self::assertSame((string) $this->answerA, $group->getAttribute('data-reaction-post'));
         $fallback = $this->one($dom, './a[@class="reaction-menu-fallback"]', $group);
         self::assertSame('/posts/' . $this->answerA . '/react', $fallback->getAttribute('href'));
-        $buttons = $dom->query('//template[@data-reaction-palette]/form[contains(@class, "reaction-form")]/button[contains(concat(" ", @class, " "), " reaction ")]');
+        $buttons = $dom->query('//template[@data-reaction-palette]/button[@form="thread-reactions"][contains(concat(" ", @class, " "), " reaction ")]');
         self::assertSame(9, $buttons->length, 'every reaction is one tap away once the menu is open');
         foreach ($buttons as $button) {
             self::assertInstanceOf(DOMElement::class, $button);

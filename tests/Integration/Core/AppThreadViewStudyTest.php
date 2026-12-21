@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Repository\BoardModeratorRepository;
+use App\Repository\ReactionRepository;
 use App\Repository\SettingRepository;
 use App\Service\ReactionService;
 use Tests\Support\TestCase;
@@ -491,8 +492,8 @@ final class AppThreadViewStudyTest extends TestCase
             self::assertStringContainsString('data-copy-post', $html);
             self::assertStringContainsString('reaction reaction-static', $html);
             self::assertStringNotContainsString('data-quote-post', $html);
-            self::assertStringNotContainsString('class="reaction-form', $html);
-            self::assertStringNotContainsString('action="/posts/' . $opId . '/react"', $html);
+            self::assertStringNotContainsString('thread-reactions', $html);
+            self::assertStringNotContainsString('/posts/' . $opId . '/react"', $html);
             self::assertStringNotContainsString('action="/posts/' . $opId . '/accept"', $html);
             self::assertStringNotContainsString('action="/posts/' . $opId . '/edit"', $html);
             self::assertStringNotContainsString('action="/posts/' . $opId . '/delete"', $html);
@@ -802,9 +803,12 @@ final class AppThreadViewStudyTest extends TestCase
              VALUES ('party', 'Party', '/emoji/party.webp', 'image/webp', 1, 1, ?)",
             [(int) $this->makeAdmin()['id']],
         );
-        $this->actingAs($reactor);
+        $reactions = new ReactionRepository($this->db);
+        $types = ['👍', '🔥', ':party:'];
         foreach ($postIds as $postId) {
-            $this->assertRedirect($this->post('/posts/' . $postId . '/react', ['emoji' => '👍']));
+            foreach ($types as $emoji) {
+                $reactions->toggle($postId, (int) $reactor['id'], $emoji);
+            }
         }
 
         $this->actingAs($reader);
@@ -813,12 +817,12 @@ final class AppThreadViewStudyTest extends TestCase
         $palettes = $xpath->query('//template[@data-reaction-palette]');
         self::assertSame(1, $palettes->length, 'one palette for the whole page');
         $offered = [];
-        foreach ($xpath->query('.//form[contains(concat(" ", normalize-space(@class), " "), " reaction-form ")]', $palettes->item(0)) as $form) {
-            self::assertInstanceOf(\DOMElement::class, $form);
-            $offered[] = $xpath->evaluate('string(./input[@name="emoji"]/@value)', $form);
-            self::assertFalse($form->hasAttribute('action'), 'app.js sets the post\'s action when it copies the palette');
-            self::assertSame(1, $xpath->query('./input[@name="_token"]', $form)->length);
-            self::assertSame('false', $xpath->evaluate('string(./button/@aria-pressed)', $form));
+        self::assertSame(1, $xpath->query('//form[@id="thread-reactions"][@method="post"]')->length);
+        self::assertSame(1, $xpath->query('//form[@id="thread-reactions"]/input[@name="_token"][@value!=""]')->length);
+        foreach ($xpath->query('./button[@name="emoji"][@form="thread-reactions"]', $palettes->item(0)) as $button) {
+            $offered[] = $button->getAttribute('value');
+            self::assertFalse($button->hasAttribute('formaction'), 'app.js sets the target when copying the palette');
+            self::assertSame('false', $button->getAttribute('aria-pressed'));
         }
         self::assertSame([...ReactionService::ALLOWED, ':party:'], $offered, 'the palette offers custom reactions too');
 
@@ -826,6 +830,10 @@ final class AppThreadViewStudyTest extends TestCase
         $posts = $xpath->query('//div[@class="post-stream"]//article[@data-post]');
         self::assertSame(20, $posts->length);
         foreach ($postIds as $postId) {
+            $tray = '//article[@id="p' . $postId . '"]//div[@class="reactions"]';
+            self::assertSame(0, $xpath->query($tray . '//form')->length);
+            $chips = $xpath->query($tray . '/button[@form="thread-reactions"][@formaction="/posts/' . $postId . '/react"][@name="emoji"]');
+            self::assertEqualsCanonicalizing($types, array_map(static fn ($chip) => $chip->getAttribute('value'), iterator_to_array($chips)));
             foreach (['reaction-menu', 'post-menu-reactions'] as $container) {
                 $links = $xpath->query('//article[@id="p' . $postId . '"]//*[@class="' . $container . '"][@data-reaction-post="' . $postId . '"]/a');
                 self::assertSame(1, $links->length, $container . ' of post ' . $postId . ' holds one link');
@@ -840,13 +848,57 @@ final class AppThreadViewStudyTest extends TestCase
         }
     }
 
+    public function test_unavailable_custom_reactions_stay_visible_as_counts_only(): void
+    {
+        $author = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $thread = $this->makeThread($board, $author);
+        $postId = (int) $thread['post_id'];
+        $repo = new ReactionRepository($this->db);
+        $repo->toggle($postId, (int) $author['id'], ':retired:');
+        $repo->toggle($postId, (int) $author['id'], '👍');
+        $this->actingAs($this->makeUser());
+        $xpath = $this->xpath($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body());
+        $tray = '//article[@id="p' . $postId . '"]//div[@class="reactions"]';
+        self::assertSame(1, $xpath->query($tray . '/span[@class="reaction reaction-static"]')->length);
+        self::assertSame(1, $xpath->query($tray . '/button[@value="👍"]')->length);
+        self::assertSame(0, $xpath->query('//button[@value=":retired:"]')->length);
+    }
+
+    public function test_active_chips_beyond_the_picker_limit_can_still_be_toggled(): void
+    {
+        $author = $this->makeAdmin();
+        $thread = $this->makeThread($this->makeBoard($this->makeCategory()), $author);
+        $postId = (int) $thread['post_id'];
+        for ($i = 0; $i <= 50; $i++) {
+            $this->db->insert(
+                "INSERT INTO custom_emoji (shortcode, name, image_path, mime, is_enabled, allow_reactions, created_by)
+                 VALUES (?, 'Party', '/emoji/party.webp', 'image/webp', 1, 1, ?)",
+                [sprintf('party%02d', $i), (int) $author['id']],
+            );
+        }
+        $this->actingAs($this->makeUser());
+        $path = '/posts/' . $postId . '/react';
+        $this->assertRedirect($this->post($path, ['emoji' => ':party50:']));
+        $xpath = $this->xpath($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body());
+        $picker = '//template[@data-reaction-palette]';
+        self::assertSame(count(ReactionService::ALLOWED) + 50, $xpath->query($picker . '/button')->length);
+        self::assertSame(0, $xpath->query($picker . '/button[@value=":party50:"]')->length);
+        self::assertSame(1, $xpath->query('//button[@formaction="' . $path . '"][@value=":party50:"][@aria-pressed="true"]')->length);
+        $this->assertRedirect($this->post($path, ['emoji' => ':party50:']));
+    }
+
     public function test_no_reaction_palette_or_link_where_the_reader_cannot_react(): void
     {
         $author = $this->makeUser(['username' => 'study_no_palette_author']);
         $board = $this->makeBoard($this->makeCategory('Study No Palette'));
         $thread = $this->makeThread($board, $author, 'Nothing to react with', 'Opening record.');
         $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        foreach (['👍', '🔥', '👀'] as $emoji) {
+            (new ReactionRepository($this->db))->toggle((int) $thread['post_id'], (int) $author['id'], $emoji);
+        }
         $absent = static function (string $html, string $case): void {
+            self::assertStringNotContainsString('thread-reactions', $html, $case);
             self::assertStringNotContainsString('data-reaction-palette', $html, $case);
             self::assertStringNotContainsString('/react"', $html, $case);
         };
@@ -863,7 +915,11 @@ final class AppThreadViewStudyTest extends TestCase
         // An archived board refuses every reaction ("This board is archived and
         // is read-only."), so it offers none.
         $this->boards()->setArchived((int) $board['id'], true);
-        $absent($this->get($topic)->body(), 'an archived board');
+        $archived = $this->get($topic)->body();
+        $absent($archived, 'an archived board');
+        self::assertSame(3, substr_count($archived, 'class="reaction reaction-static"'));
+        self::assertStringNotContainsString('reaction-tip-', $archived);
+        $this->assertStatus(403, $this->post('/posts/' . $thread['post_id'] . '/react', ['emoji' => '🔥']));
         $this->boards()->setArchived((int) $board['id'], false);
         self::assertStringContainsString('data-reaction-palette', $this->get($topic)->body());
 

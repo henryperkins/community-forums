@@ -182,17 +182,8 @@ async function tabTo(page: Page, target: Locator, limit = 160): Promise<number> 
 }
 
 async function activeReaction(post: Locator, emoji: string): Promise<Locator | null> {
-  const forms = post.locator('.reactions form');
-  for (let index = 0; index < await forms.count(); index += 1) {
-    const form = forms.nth(index);
-    if (await form.locator('input[name="emoji"]').inputValue() !== emoji) continue;
-    const button = form.locator('button.reaction');
-    if (await button.evaluate((element) => element.classList.contains('reaction-on'))) {
-      return button;
-    }
-    return null;
-  }
-  return null;
+  const active = post.locator(`.reactions button.reaction-on[value="${emoji}"]`);
+  return (await active.count()) ? active : null;
 }
 
 async function setReactionState(post: Locator, emoji: string, enabled: boolean): Promise<void> {
@@ -209,15 +200,7 @@ async function setReactionState(post: Locator, emoji: string, enabled: boolean):
   if (!(await picker.evaluate((element) => (element as HTMLDetailsElement).open))) {
     await picker.locator(':scope > summary').click();
   }
-  const forms = picker.locator('form');
-  for (let index = 0; index < await forms.count(); index += 1) {
-    const form = forms.nth(index);
-    if (await form.locator('input[name="emoji"]').inputValue() === emoji) {
-      await form.locator('button.reaction').click();
-      return;
-    }
-  }
-  throw new Error(`Reaction picker did not offer ${JSON.stringify(emoji)}`);
+  await picker.locator(`button.reaction[value="${emoji}"]`).click();
 }
 
 async function deleteOwnedRepliesWithText(page: Page, text: string): Promise<void> {
@@ -1166,9 +1149,9 @@ test('a reaction chip names the gesture and separates the count', async ({ page 
   const picker = post.locator('[data-post-toolbar] [data-reaction-picker]');
   await post.hover();
   await picker.locator(':scope > summary').click();
-  const menuForm = picker.locator('.reaction-menu form').first();
-  const emoji = await menuForm.locator('input[name="emoji"]').inputValue();
-  const label = (await menuForm.locator('.reaction-name').textContent())!.trim();
+  const menuButton = picker.locator('.reaction-menu button.reaction').first();
+  const emoji = (await menuButton.getAttribute('value'))!;
+  const label = (await menuButton.locator('.reaction-name').textContent())!.trim();
   expect(label).not.toBe('');
   await page.keyboard.press('Escape');
   await expect(picker).not.toHaveAttribute('open', '');
@@ -1253,9 +1236,9 @@ test('the desktop reaction picker shows all nine, dismisses like a menu and adds
   await expect(picker).not.toHaveAttribute('open', '');
 
   // A pick lands in place: no navigation, the picker closes, focus is on the chip.
-  const form = menu.locator('form').nth(8);
-  const emoji = await form.locator('input[name="emoji"]').inputValue();
-  const label = (await form.locator('.reaction-name').textContent())!.trim();
+  const option = menu.locator('button.reaction').nth(8);
+  const emoji = (await option.getAttribute('value'))!;
+  const label = (await option.locator('.reaction-name').textContent())!.trim();
   const initiallyOn = (await activeReaction(post, emoji)) !== null;
   await setReactionState(post, emoji, false);
   await expect.poll(async () => (await activeReaction(post, emoji)) === null).toBe(true);
@@ -1267,7 +1250,7 @@ test('the desktop reaction picker shows all nine, dismisses like a menu and adds
   try {
     await post.hover();
     await summary.click();
-    await form.locator('button.reaction').click();
+    await option.click();
     const chip = post.locator('.reactions button.reaction-on').filter({ has: page.locator('.reaction-name', { hasText: label }) });
     await expect(chip).toBeFocused();
     await expect(picker).not.toHaveAttribute('open', '');

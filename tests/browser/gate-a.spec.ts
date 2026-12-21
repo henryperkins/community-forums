@@ -966,7 +966,7 @@ test('phase 4 custom emoji: admin catalogue, Markdown render, and reaction', asy
     await expect(choice.locator('.reaction-name')).toBeVisible();
   }
   await choice.click();
-  const customReaction = emojiPost.locator(`.reactions form:has(input[name="emoji"][value="${token}"]) button.reaction-on`);
+  const customReaction = emojiPost.locator(`.reactions button.reaction-on[name="emoji"][value="${token}"]`);
   await expect(customReaction).toBeVisible();
   await expect(customReaction).toHaveAttribute('aria-pressed', 'true');
   if (compact) {

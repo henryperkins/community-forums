@@ -79,20 +79,18 @@
         });
     }
 
-    // Existing chips and the touch picker share one toggle path. The desktop
-    // add disclosure remains a native POST; cloned touch chips retain the
-    // server's emoji face, action and CSRF field.
+    // Chips and picker buttons share one CSRF-protected form. The clicked
+    // submitter carries the post's action and the only emoji to send.
     var reactionTipSequence = 0;
-    function reactionForms(post, emoji) {
-        return Array.prototype.filter.call(post.querySelectorAll('.reaction-form'), function (form) {
-            var input = form.querySelector('input[name=emoji]');
-            return input && input.value === emoji;
+    function reactionButtons(post, emoji) {
+        return Array.prototype.filter.call(post.querySelectorAll('button.reaction[name=emoji]'), function (button) {
+            return button.value === emoji;
         });
     }
     // The page prints its reactions once, in a template (thread-view audit
     // U17); each post's picker and phone menu hold only a link to the post's
     // reaction page. Opening one copies the palette in, with the post's action
-    // and the state of the post's own forms for each reaction: pressed when
+    // and the state of the post's own buttons for each reaction: pressed when
     // the reader has it, pending while a toggle for it is on its way.
     var reactionPalette = document.querySelector('template[data-reaction-palette]');
     function fillReactionPalette(container) {
@@ -101,17 +99,15 @@
         var postId = container.getAttribute('data-reaction-post');
         if (!post || !postId) { return; }
         var palette = reactionPalette.content.cloneNode(true);
-        Array.prototype.forEach.call(palette.querySelectorAll('.reaction-form'), function (form) {
-            form.setAttribute('action', '/posts/' + postId + '/react');
-            var input = form.querySelector('input[name=emoji]');
-            var button = form.querySelector('button');
-            var source = input ? reactionForms(post, input.value)[0] : null;
-            if (!source || !button) { return; }
-            var on = source.querySelector('button').getAttribute('aria-pressed') === 'true';
+        Array.prototype.forEach.call(palette.querySelectorAll('button.reaction'), function (button) {
+            button.setAttribute('formaction', '/posts/' + postId + '/react');
+            var source = reactionButtons(post, button.value)[0];
+            if (!source) { return; }
+            var on = source.getAttribute('aria-pressed') === 'true';
             button.classList.toggle('reaction-on', on);
             button.setAttribute('aria-pressed', on ? 'true' : 'false');
             if (source.hasAttribute('data-reaction-pending')) {
-                form.setAttribute('data-reaction-pending', '');
+                button.setAttribute('data-reaction-pending', '');
                 button.setAttribute('aria-disabled', 'true');
             }
         });
@@ -250,20 +246,19 @@
     }
     document.addEventListener('submit', function (e) {
         var form = e.target;
-        if (!form.classList || !form.classList.contains('reaction-form')) { return; }
-        if (!window.fetch || !window.FormData) { return; }
-        var post = form.closest('article.post');
+        var initiatingButton = e.submitter;
+        if (form.id !== 'thread-reactions' || !initiatingButton || !window.fetch || !window.FormData) { return; }
+        var post = initiatingButton.closest('article.post');
         var tray = post && post.querySelector('.reactions');
-        var input = form.querySelector('input[name=emoji]');
-        if (!post || !tray || !input) { return; }
-        var related = reactionForms(post, input.value);
+        if (!post || !tray) { return; }
+        var emoji = initiatingButton.value;
+        var related = reactionButtons(post, emoji);
         var pending = related.some(function (candidate) { return candidate.hasAttribute('data-reaction-pending'); });
         if (pending) { e.preventDefault(); return; }
         e.preventDefault();
         var status = tray.querySelector('.reaction-status');
         if (status) { status.remove(); }
         announceReaction('');
-        var initiatingButton = form.querySelector('button');
         var restoreReactionFocus = document.activeElement === initiatingButton;
         function reactionFocusMoved(event) {
             if (event.target !== initiatingButton) { restoreReactionFocus = false; }
@@ -278,9 +273,10 @@
         // submits in every picker copy. Native disabled drops focus to body.
         related.forEach(function (candidate) {
             candidate.setAttribute('data-reaction-pending', '');
-            candidate.querySelector('button').setAttribute('aria-disabled', 'true');
+            candidate.setAttribute('aria-disabled', 'true');
         });
         var body = new FormData(form);
+        body.append('emoji', emoji);
         body.append('format', 'json');
         var request = window.AbortController ? new window.AbortController() : null;
         var deadline = null;
@@ -298,17 +294,16 @@
             credentials: 'same-origin'
         };
         if (request) { options.signal = request.signal; }
-        Promise.race([fetch(form.action, options).then(reactionResponse), stalled]).then(function (data) {
+        Promise.race([fetch(initiatingButton.formAction, options).then(reactionResponse), stalled]).then(function (data) {
             if (!data || !data.ok) { reactionFailure(tray, data && data.error); return; }
-            var emoji = input.value;
             var n = Number((data.counts && data.counts[emoji]) || 0);
             var on = data.state === 'added';
-            var chipForm = related.filter(function (candidate) { return candidate.parentNode === tray; })[0];
-            var existing = !!chipForm;
+            var chip = related.filter(function (candidate) { return candidate.parentNode === tray; })[0];
+            var existing = !!chip;
             if (n === 0) {
-                if (chipForm) {
-                    var focused = canRestoreReactionFocus() && chipForm.querySelector('button') === initiatingButton;
-                    chipForm.remove();
+                if (chip) {
+                    var focused = canRestoreReactionFocus() && chip === initiatingButton;
+                    chip.remove();
                     if (focused) {
                         var add = post.querySelector('.reaction-add');
                         var menu = post.querySelector(add && window.getComputedStyle(add).display !== 'none'
@@ -317,13 +312,13 @@
                     }
                 }
             } else {
-                if (!chipForm) {
-                    chipForm = form.cloneNode(true);
-                    chipForm.removeAttribute('data-reaction-pending');
+                if (!chip) {
+                    chip = initiatingButton.cloneNode(true);
+                    chip.removeAttribute('data-reaction-pending');
                     // A picker labels every option; a chip the server draws
                     // speaks the name of a built-in reaction without showing it.
-                    var cloneName = chipForm.querySelector('.reaction-name');
-                    if (cloneName && chipForm.querySelector('.reaction-mark:not(.reaction-mark-compact)')) {
+                    var cloneName = chip.querySelector('.reaction-name');
+                    if (cloneName && chip.querySelector('.reaction-mark:not(.reaction-mark-compact)')) {
                         cloneName.classList.add('sr-only');
                     }
                     var countCell = document.createElement('span');
@@ -331,10 +326,10 @@
                     var countValue = document.createElement('span');
                     countValue.className = 'reaction-n-val';
                     countCell.appendChild(countValue);
-                    chipForm.querySelector('button').appendChild(countCell);
-                    tray.appendChild(chipForm);
+                    chip.appendChild(countCell);
+                    tray.appendChild(chip);
                 }
-                var btn = chipForm.querySelector('button');
+                var btn = chip;
                 btn.removeAttribute('aria-disabled');
                 btn.classList.toggle('reaction-on', on);
                 btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -348,24 +343,23 @@
                 }
                 updateReactionTip(btn, data.reactors, on, n, tray.getAttribute('data-post'));
             }
-            reactionForms(post, emoji).forEach(function (candidate) {
-                var btn = candidate.querySelector('button');
+            reactionButtons(post, emoji).forEach(function (btn) {
                 btn.classList.toggle('reaction-on', on);
                 btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
             // The same words the page says beside the post without JavaScript
             // (thread-view audit U7).
             announceReaction(on ? 'Reaction added.' : 'Reaction removed.');
-            var postMenu = form.closest('[data-post-menu]');
+            var postMenu = initiatingButton.closest('[data-post-menu]');
             if (postMenu) { closePostMenu(postMenu, canRestoreReactionFocus()); }
             // The desktop picker closes after a pick and hands focus to the chip
             // it changed, or to Add a reaction when that chip is gone (D4).
-            var picker = form.closest('[data-reaction-picker]');
+            var picker = initiatingButton.closest('[data-reaction-picker]');
             if (picker) {
                 var focusFollows = picker.contains(document.activeElement) || document.activeElement === document.body;
                 picker.open = false;
                 if (focusFollows) {
-                    var chipButton = chipForm && chipForm.isConnected ? chipForm.querySelector('button') : null;
+                    var chipButton = chip && chip.isConnected ? chip : null;
                     pickerFocus = chipButton || picker.querySelector(':scope > summary');
                 }
             }
@@ -377,9 +371,9 @@
             window.clearTimeout(deadline);
             // Asked again, not `related`: a picker filled while this was on its
             // way copied the pending state and is released here too.
-            reactionForms(post, input.value).forEach(function (candidate) {
+            reactionButtons(post, emoji).forEach(function (candidate) {
                 candidate.removeAttribute('data-reaction-pending');
-                candidate.querySelector('button').removeAttribute('aria-disabled');
+                candidate.removeAttribute('aria-disabled');
             });
             document.removeEventListener('focusin', reactionFocusMoved);
             if (pickerFocus) {

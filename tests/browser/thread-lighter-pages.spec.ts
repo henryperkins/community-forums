@@ -53,7 +53,7 @@ test.beforeEach(({ baseURL }) => {
   if (!baseURL || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname)) {
     throw new Error('Thread view Stage 4 evidence requires the local browser fixture.');
   }
-  fixture = JSON.parse(execFileSync('php', ['tests/browser/thread-navigation-fixture.php'], {
+  fixture = JSON.parse(execFileSync('php', ['tests/browser/thread-navigation-fixture.php', 'long-excerpt'], {
     cwd: repoRoot,
     env: { ...process.env, DB_DATABASE: database },
   }).toString().trim()) as Navigation;
@@ -100,7 +100,7 @@ test.describe('U17 · one reaction palette per page', () => {
     const post = page.locator(`#p${id}`);
     // Both sit in closed disclosures, which a role query skips unless told not to.
     for (const container of [post.locator('.reaction-menu'), post.locator('.post-menu-reactions')]) {
-      await expect(container.locator('form')).toHaveCount(0);
+      await expect(container.locator('form, button.reaction')).toHaveCount(0);
       await expect(container.getByRole('link', { name: 'Choose a reaction', includeHidden: true }))
         .toHaveAttribute('href', `/posts/${id}/react`);
     }
@@ -116,8 +116,9 @@ test.describe('U17 · one reaction palette per page', () => {
     const buttons = container.locator('button.reaction');
     await expect(buttons).toHaveCount(names.length);
     expect(await buttons.evaluateAll((all) => all.map((button) => button.getAttribute('data-label')))).toEqual(names);
-    expect(await container.locator('form').evaluateAll((forms) => forms.map((form) => form.getAttribute('action'))))
-      .toEqual(names.map(() => `/posts/${id}/react`));
+    expect(await buttons.evaluateAll((all) => all.map((button) => [
+      (button as HTMLButtonElement).form?.id, button.getAttribute('formaction'),
+    ]))).toEqual(names.map(() => ['thread-reactions', `/posts/${id}/react`]));
     await expect(container.locator('a.reaction-menu-fallback')).toHaveCount(0);
     for (const name of REACTIONS) {
       await expect(container.getByRole('button', { name, exact: true })).toBeVisible();
@@ -143,7 +144,7 @@ test.describe('U17 · one reaction palette per page', () => {
 
     // After a reload the chip is the only copy; the palette takes its state from it.
     await page.reload();
-    await expect(post.locator('.reaction-menu form, .post-menu-reactions form')).toHaveCount(0);
+    await expect(post.locator('.reaction-menu button.reaction, .post-menu-reactions button.reaction')).toHaveCount(0);
     let container = await openReactions(post, isMobile);
     await expect(container.getByRole('button', { name: 'Fire', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(container.getByRole('button', { name: 'Heart', exact: true })).toHaveAttribute('aria-pressed', 'false');
@@ -165,7 +166,7 @@ test.describe('U17 · one reaction palette per page', () => {
       container = await openReactions(post, isMobile);
       const fire = container.getByRole('button', { name: 'Fire', exact: true });
       await expect(fire).toHaveAttribute('aria-disabled', 'true');
-      await expect(fire.locator('xpath=..')).toHaveAttribute('data-reaction-pending', '');
+      await expect(fire).toHaveAttribute('data-reaction-pending', '');
       await fire.click({ force: true });
       expect(sent).toHaveLength(1);
 
@@ -173,7 +174,7 @@ test.describe('U17 · one reaction palette per page', () => {
       release();
       await expect(chip).toHaveCount(0);
       await expect(fire).not.toHaveAttribute('aria-disabled', 'true');
-      await expect(fire.locator('xpath=..')).not.toHaveAttribute('data-reaction-pending', '');
+      await expect(fire).not.toHaveAttribute('data-reaction-pending', '');
       await expect(fire).toHaveAttribute('aria-pressed', 'false');
     } finally {
       release();
@@ -184,6 +185,34 @@ test.describe('U17 · one reaction palette per page', () => {
 
 test.describe('U17 · the reaction page without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
+
+  test('a long unbroken excerpt leaves every reaction within the phone viewport', async ({ page, isMobile }, info) => {
+    test.skip(!isMobile, 'Phone widths');
+    await signInReader(page);
+    await page.goto(`/posts/${fixture.short_posts[2]}/react`);
+    await expect(page.locator('.reaction-page-excerpt')).toContainText('a1b2c3d4'.repeat(8));
+    const options = page.locator('.reaction-page-options button');
+    expect(await options.count()).toBeGreaterThanOrEqual(REACTIONS.length);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 667 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      for (const option of await options.all()) {
+        const box = (await option.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        // Emulated mobile bounding boxes can be fractional. Verify layout pixels directly.
+        expect(await option.evaluate((button) => button.offsetHeight)).toBeGreaterThanOrEqual(44);
+      }
+      await shot(page, info, `u17-long-excerpt-${width}`);
+    }
+    await options.first().click();
+    const post = page.locator(`#p${fixture.short_posts[2]}`);
+    const chip = post.locator('.reactions button.reaction');
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await chip.click();
+    await expect(post.locator(`#post-feedback-${fixture.short_posts[2]}[role="status"]`)).toHaveText('Reaction removed.');
+    await expect(chip).toHaveCount(0);
+  });
 
   test('a picker links to the post’s reaction page, which reacts and comes back to the post', async ({ page, isMobile }, info) => {
     await signInReader(page);
@@ -199,12 +228,15 @@ test.describe('U17 · the reaction page without JavaScript', () => {
     await link.click();
 
     await expect(page).toHaveURL(new RegExp(`/posts/${id}/react$`));
+    // The native link changes the URL before the new page's styles and
+    // custom images finish loading. Measure the rendered controls.
+    await page.waitForLoadState('load');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^React to .+’s reply$/);
     const group = page.getByRole('group', { name: 'Reactions' });
     for (const name of REACTIONS) {
       const button = group.getByRole('button', { name, exact: true });
       await expect(button).toHaveAttribute('aria-pressed', 'false');
-      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await button.evaluate((el) => el.offsetHeight), name).toBeGreaterThanOrEqual(44);
     }
     await expect(page.getByText('Choosing a reaction you have added removes it.')).toBeVisible();
     await shot(page, info, 'u17-reaction-page');
@@ -298,7 +330,11 @@ test.describe('U18 · 44px links that keep their rows', () => {
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     }
     const board = page.locator('.forum-subheader .breadcrumb-board');
-    await board.evaluate((link) => { link.lastChild!.textContent = 'Long board name '.repeat(5); });
+    await board.evaluate((link) => {
+      // Give both measurements the same wrapping constraint across system fonts.
+      link.style.maxInlineSize = '24ch';
+      link.lastChild!.textContent = 'Long board name '.repeat(5);
+    });
     const lines = await board.evaluate((link) => {
       const range = document.createRange();
       range.selectNodeContents(link.lastChild!);
@@ -382,6 +418,28 @@ test.describe('U18 · Topic tools without JavaScript', () => {
 });
 
 test.describe('O3 · what to read next', () => {
+  test('Next unread keeps its title and count at 200% text on narrow phones', async ({ page, isMobile }, info) => {
+    test.skip(!isMobile, 'Phone widths');
+    await signInReader(page);
+    await page.goto(fixture.short_topic);
+    const next = page.locator('.thread-next');
+    const title = next.locator('.thread-next-title');
+    await expect(title).toHaveText(/\S/);
+    await expect(next.locator('.thread-next-count')).toHaveText(/^\(\d+ new\)$/);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 667 });
+      await next.scrollIntoViewIfNeeded();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await next.evaluate((row) => row.scrollWidth <= row.clientWidth)).toBe(true);
+      expect((await title.boundingBox())!.width).toBeGreaterThan(40);
+      for (const link of await next.getByRole('link').all()) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await shot(page, info, `o3-next-200-${width}`);
+    }
+  });
+
   test('a topic’s last page offers the next unread topic and the Inbox as 44px links', async ({ page }, info) => {
     await signInReader(page);
     // The long topic's first page is not its last: no next step there.

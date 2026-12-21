@@ -14,16 +14,18 @@ $this->section('title', $heading);
     <?php if ($excerpt !== ''): ?>
         <blockquote class="reaction-page-excerpt"><?= $e($excerpt) ?></blockquote>
     <?php endif; ?>
-    <div class="reaction-page-options" role="group" aria-label="Reactions">
-        <?php foreach ($allowed as $emoji): ?>
-            <?= $this->partial('partials/reaction_option', [
-                'emoji' => $emoji,
-                'action' => '/posts/' . (int) $post['id'] . '/react',
-                'mine' => $mine,
-                'reaction_images' => $reaction_images,
-            ]) ?>
-        <?php endforeach; ?>
-    </div>
+    <form method="post" action="/posts/<?= (int) $post['id'] ?>/react">
+        <?= $this->csrfField() ?>
+        <div class="reaction-page-options" role="group" aria-label="Reactions">
+            <?php foreach ($allowed as $emoji): ?>
+                <?= $this->partial('partials/reaction_option', [
+                    'emoji' => $emoji,
+                    'mine' => $mine,
+                    'reaction_images' => $reaction_images,
+                ]) ?>
+            <?php endforeach; ?>
+        </div>
+    </form>
     <p class="muted reaction-page-note">Choosing a reaction you have added removes it.</p>
     <?= $this->partial('partials/back_link', ['href' => $back_url, 'label' => 'Back to the post', 'class' => 'reaction-page-back']) ?>
 </div>

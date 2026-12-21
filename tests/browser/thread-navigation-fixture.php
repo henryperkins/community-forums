@@ -144,7 +144,9 @@ $rebuild = static function (string $slug, string $title, string $boardSlug, arra
 $short = $rebuild('a-short-topic-to-answer', 'A short topic to answer', 'general', [
     ['alice', '-5 hours', 'Which keyboard do you write on, and would you buy it again?'],
     ['carol', '-4 hours', 'A small mechanical one with quiet switches. Yes, without a second thought.'],
-    ['alice', '-3 hours', 'Mine is a laptop keyboard, and I would not.'],
+    ['alice', '-3 hours', ($argv[1] ?? '') === 'long-excerpt'
+        ? 'Here is the revision ' . str_repeat('a1b2c3d4', 8)
+        : 'Mine is a laptop keyboard, and I would not.'],
     ['stage3-reader', '-2 hours', 'The one that came with my desk. It has a sticky space bar.'],
 ]);
 

@@ -10,6 +10,7 @@ use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\ValidationException;
+use App\Domain\User;
 use App\Repository\BoardRepository;
 use App\Repository\PostRepository;
 use App\Repository\ReactionRepository;
@@ -20,6 +21,7 @@ use App\Security\WriteGate;
 use App\Service\BadgeService;
 use App\Service\ReactionService;
 use App\Service\ThreadReadService;
+use App\Support\Markdown;
 use App\Support\Str;
 
 /**
@@ -72,7 +74,7 @@ final class EngagementController extends Controller
         // Without JavaScript the page reloads at the post, so the result is
         // said there (thread-view audit U7); the enhanced tray announces it.
         return $this->redirectWithFlash(
-            $this->postLocation((int) $post['thread_id'], (string) $post['thread_slug'], $postId),
+            $this->reactionLocation($post, $user),
             $result['state'] === 'added' ? 'Reaction added.' : 'Reaction removed.',
             'post-feedback-' . $postId,
         );
@@ -113,16 +115,32 @@ final class EngagementController extends Controller
             default => 'React to this ' . $kind,
         };
 
+        // Match the thread's in-memory fallback before stripping markup and spoilers.
+        $html = (string) ($post['body_html'] ?? '');
+        if (trim($html) === '') {
+            $html = $this->container->get(Markdown::class)->render((string) $post['body'], ['link_mentions' => true]);
+        }
+
         return $this->view('post_react', [
             'heading' => $heading,
             'post' => $post,
-            'excerpt' => Str::discussionExcerpt((string) $post['body_html']),
+            'excerpt' => Str::discussionExcerpt($html),
             'allowed' => $palette['allowed'],
             'reaction_images' => $palette['images'],
             'mine' => $this->container->get(ReactionRepository::class)
                 ->userReactionsForPosts($user->id(), [$postId])[$postId] ?? [],
-            'back_url' => $this->postLocation((int) $post['thread_id'], (string) $post['thread_slug'], $postId),
+            'back_url' => $this->reactionLocation($post, $user),
         ]);
+    }
+
+    /** @param array<string,mixed> $post */
+    private function reactionLocation(array $post, User $viewer): string
+    {
+        // Staff see deleted rows in the same sequence as the post permalink.
+        return $this->postLocation(
+            (int) $post['thread_id'], (string) $post['thread_slug'], (int) $post['id'],
+            includeDeleted: fn (): bool => in_array(true, $this->postModerationPermissions($viewer, (int) $post['board_id']), true),
+        );
     }
 
     /** @param array<string,string> $params */
