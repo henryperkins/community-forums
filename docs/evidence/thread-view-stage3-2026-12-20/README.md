@@ -35,6 +35,14 @@ Every capture exists in each project and theme folder where the spec takes it; t
 
 The four skips in each run are cases that belong to the other project: the wide-window draft and the hovered toolbar on desktop, and the phone's first screen in each editor.
 
+### Merge-review reproduction of the rich editor's first click
+
+The U4 Escape test initially failed at its first focus assertion on Windows Chromium, on both projects, even with a private, freshly seeded database. An instrumented desktop probe delayed the lazy Milkdown module by 1.6 seconds. The first click hit the empty composer box while the rich editor and dock controller were absent. Focus stayed outside the composer after the module mounted. With the rich surface visible and the dock wired, the identical click focused the editor, the first Escape closed the suggestion menu, the second folded the dock, and reopening restored focus and the exact typed draft. The test now waits for its selected editor and the dock controller before its first click.
+
+A separate desktop probe delayed the module by four seconds and typed into the native textarea before enhancement. Its value, focus and visible source mode were preserved after the module mounted. This checks the native fallback independently of the enhanced Escape test. The readiness adjustment changes only the browser test.
+
+After integrating Stage 2's revised reputation layout, focused Windows Chromium runs of U4, U8, U11 and U15 on fresh fixtures passed 16 cases in light and 15 in dark, with four project-specific skips in each. The remaining dark case was U8's rich editor phone first screen. Frame measurements at 390 × 664 showed that the dock briefly occupied 170–190px while the editor loaded; once the rich editor and dock controller were ready, it was 77px high and three opening-post lines were above it, with no scroll. Delaying the editor module by 1.4 seconds reproduced both states. U8 now waits for the selected editor and the wired, collapsed dock, then samples the dock and paragraph in the same frame. Its existing two-line requirement is unchanged. Both mobile U8 variants passed again in both light and dark on the final asset release, with the fixture reset before each case. All applicable focused cases therefore passed.
+
 ### Related specs beside Stage 2
 
 Stage 3 changes markup, styles and wording that 33 other spec files measure or click: the 29 that Stage 2 compared with `main`, Stage 2's own `thread-control-hierarchy`, and three that page a board's topics or name an upload's size (`board-index-hardening`, `subject-discovery-release-a`, `upload-http`). They ran in one batch on `3dd8b56` and, in the same order, on Stage 2's head `b5cb69a` in its own worktree, server and database, each batch on a freshly seeded database. `main` at `595908a` ran its own copies of the same files the same way. Failures were compared by test title. **Nothing fails only on Stage 3**, beside Stage 2 or beside `main`.
@@ -76,5 +84,9 @@ The batch found two things, fixed before the final candidate: under the wide-scr
 
 ## PHP and asset results
 
-- Full `vendor/bin/phpunit` on the application candidate (`e3f44ff`, 16:53 UTC): 4,132 tests, one failure. `AppBoardIdentityDesignTest`'s board pagination test asserted the default pager's exact class, which a topic's windowed pager does not carry; `d90587f` asserts the windowed pager, and the test passes alone. Nothing else changed after the run.
+- Full `vendor/bin/phpunit` on the application candidate (`e3f44ff`, 16:53 UTC): 4,132 tests, one failure. `AppBoardIdentityDesignTest`'s board pagination test asserted the default pager's exact class, which a topic's windowed pager does not carry; `d90587f` asserts the windowed pager, and the test passes alone. Nothing else changed between that run and `d90587f`.
 - `php bin/build-forum-css.php --check`, `npm run check:assets` and `php bin/build-icon-catalogue.php --check` report the generated files current on `d90587f`, and all 35 `npm run test:assets` checks pass.
+
+### Merge-review PHP checks
+
+Review identified interleavings in whole-topic owner retraction and Mark unread from here. Four deterministic regression cases cover a topic being locked, joined by another member or archived before the owner retracts it, and a reply being removed before the reader marks it unread. All four fail on `a58fe012` and pass with the correction in `cc2e30b`. Focused native PHPUnit passed 32 tests with 326 assertions. The fresh Linux full suite on `cc2e30b` completed with 4,139 tests, 74,661 assertions and one intentional migration rehearsal skip. Subsequent application changes were limited to the integrated Stage 2 CSS and asset retention; the remaining changes were browser-test readiness and evidence documentation. Final asset release: `b17246e3376c1b32`.

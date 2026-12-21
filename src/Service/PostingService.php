@@ -787,7 +787,7 @@ final class PostingService
             ]);
         }
         if ((int) $post['is_op'] === 1) {
-            $this->purgeThread((int) $post['thread_id'], (int) $post['board_id'], (int) $post['user_id']);
+            $this->purgeTopic((int) $post['thread_id'], $user->id(), ['user' => $user, 'post_id' => $postId]);
             return $post + ['topic_retracted' => true];
         }
 
@@ -815,10 +815,19 @@ final class PostingService
                 if ($thread === null || $board === null) {
                     return false;
                 }
+                if (!$user->owns((int) $locked['user_id'])) {
+                    throw new ForbiddenException('You can only delete your own posts.');
+                }
+                if ($this->policy->isArchived($board)) {
+                    throw new ForbiddenException('This board is archived and is read-only.');
+                }
                 // A lock that landed after the first check still holds.
                 $lockError = $this->lockedTopicError($user, (int) $board['id'], !empty($thread['is_locked']));
                 if ($lockError !== null) {
                     throw new ValidationException(['post' => $lockError]);
+                }
+                if ((int) $locked['is_op'] === 1) {
+                    throw new ValidationException(['post' => 'This post now opens a topic. Reload the topic before deleting it.']);
                 }
                 // Only adjust counters if this call actually performed the delete
                 // (guards against a concurrent/duplicate delete double-decrementing).
@@ -871,19 +880,60 @@ final class PostingService
      */
     public function purgeThread(int $threadId, int $boardId, int $actorId): void
     {
-        $this->db->transaction(function () use ($threadId, $boardId, $actorId): void {
+        $this->purgeTopic($threadId, $actorId);
+    }
+
+    /** @param array{user:User,post_id:int}|null $retraction The opener's request, when this is a self-delete. */
+    private function purgeTopic(int $threadId, int $actorId, ?array $retraction = null): void
+    {
+        $this->db->transaction(function () use ($threadId, $actorId, $retraction): void {
             // Canonical mutation lock order: thread → board → posts → users.
             $thread = $this->threads->findForUpdate($threadId);
             if ($thread === null) {
+                if ($retraction !== null) {
+                    throw new NotFoundException('Post not found.');
+                }
                 return;
             }
             $currentBoardId = (int) $thread['board_id'];
-            $this->boards->findForUpdate($currentBoardId);
+            $board = $this->boards->findForUpdate($currentBoardId);
 
             $rows = $this->db->fetchAll(
                 'SELECT id, user_id, is_op, is_pending FROM posts WHERE thread_id = ? AND is_deleted = 0 ORDER BY id ASC FOR UPDATE',
                 [$threadId],
             );
+            if ($retraction !== null) {
+                // All of these decisions must use the current rows. A lock, move
+                // or new reply committed after the form's pre-check still holds.
+                $owner = $retraction['user'];
+                $openingPost = null;
+                foreach ($rows as $row) {
+                    if ((int) $row['id'] === $retraction['post_id'] && (int) $row['is_op'] === 1) {
+                        $openingPost = $row;
+                        break;
+                    }
+                }
+                if ($board === null || (int) $thread['is_deleted'] === 1 || $openingPost === null) {
+                    throw new NotFoundException('Post not found.');
+                }
+                if (!$owner->owns((int) $openingPost['user_id']) || !$owner->owns((int) $thread['user_id'])) {
+                    throw new ForbiddenException('You can only delete your own posts.');
+                }
+                if ($this->policy->isArchived($board)) {
+                    throw new ForbiddenException('This board is archived and is read-only.');
+                }
+                $lockError = $this->lockedTopicError($owner, $currentBoardId, !empty($thread['is_locked']));
+                if ($lockError !== null) {
+                    throw new ValidationException(['post' => $lockError]);
+                }
+                foreach ($rows as $row) {
+                    if (!$owner->owns((int) $row['user_id'])) {
+                        throw new ValidationException([
+                            'post' => 'You can’t delete the opening post once others have replied. Ask a moderator to remove the topic.',
+                        ]);
+                    }
+                }
+            }
             foreach ($rows as $row) {
                 if ($this->posts->softDelete((int) $row['id'], $actorId) === 0) {
                     continue; // deleted concurrently — don't double-count

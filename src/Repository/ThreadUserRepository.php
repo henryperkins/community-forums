@@ -124,11 +124,11 @@ final class ThreadUserRepository
      * (created_at, then id, as markRead() compares them), wherever the reader
      * had got to, or is cleared when $postId is the topic's first live post,
      * which leaves the whole topic unread as markUnread() does. A post that is
-     * not live in this topic changes nothing.
+     * not live in this topic changes nothing and returns false.
      */
-    public function markUnreadFrom(int $userId, int $threadId, int $postId): void
+    public function markUnreadFrom(int $userId, int $threadId, int $postId): bool
     {
-        $this->db->transaction(function () use ($userId, $threadId, $postId): void {
+        return $this->db->transaction(function () use ($userId, $threadId, $postId): bool {
             $target = $this->db->fetch(
                 'SELECT id, created_at
                  FROM posts
@@ -136,7 +136,7 @@ final class ThreadUserRepository
                 [$postId, $threadId],
             );
             if ($target === null) {
-                return;
+                return false;
             }
             $before = $this->db->fetchValue(
                 'SELECT id
@@ -154,6 +154,7 @@ final class ThreadUserRepository
                 [$userId, $threadId, $before === false ? null : (int) $before],
                 ['thread_user'],
             );
+            return true;
         }, ['thread_user']);
     }
 
