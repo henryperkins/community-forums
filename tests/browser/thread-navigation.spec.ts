@@ -565,6 +565,10 @@ test.describe('U4 · the reply box folds away at any width', () => {
         await page.goto(fixture.short_topic);
         const form = page.locator('form#reply');
         const surface = rich ? form.locator('[contenteditable="true"]') : form.locator('textarea[name="body"]');
+        // Test the selected editor once the dock is wired. Before the lazy rich
+        // editor mounts, clicking blank composer chrome does not focus it.
+        await expect(surface).toBeVisible();
+        await expect(form).toHaveAttribute('data-composer-dock', '1');
         await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
         await expect(surface).toBeFocused();
         await page.keyboard.type('Escape should only put this away. Ask @ali');
@@ -631,13 +635,23 @@ test.describe('U8 · the opening post\'s first lines on a phone', () => {
         const opening = page.locator(`#p${fixture.tagged_posts[0]}`);
         await expect(page.locator('.thread-head .thread-study-tags')).toHaveCount(0);
         await expect(page.locator(`#p${fixture.tagged_posts[0]} + .thread-study-tags`).getByRole('link')).toHaveText(['Keyboards', 'Ergonomics']);
+        const form = page.locator('form#reply');
+        // The lazy editor briefly changes the dock's height while it mounts.
+        // Measure the selected editor's resting geometry after enhancement.
+        const surface = rich ? form.locator('[contenteditable="true"]') : form.locator('textarea[name="body"]');
+        await expect(surface).toBeVisible();
+        await expect(form).toHaveAttribute('data-composer-dock', '1');
+        await expect(form).not.toHaveClass(/\bis-expanded\b/);
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         const dock = page.locator('.thread-dock');
         await expect(dock).toBeVisible();
-        const dockTop = await dock.evaluate((node) => node.getBoundingClientRect().top);
-        const lineBottoms = await opening.locator('.post-body p').first().evaluate((paragraph) => {
+        const { dockTop, lineBottoms } = await opening.locator('.post-body p').first().evaluate((paragraph) => {
           const range = document.createRange();
           range.selectNodeContents(paragraph);
-          return [...new Set([...range.getClientRects()].map((line) => Math.round(line.bottom)))];
+          return {
+            dockTop: document.querySelector('.thread-dock')!.getBoundingClientRect().top,
+            lineBottoms: [...new Set([...range.getClientRects()].map((line) => Math.round(line.bottom)))],
+          };
         });
         expect(lineBottoms.length).toBeGreaterThanOrEqual(3);
         expect(lineBottoms.filter((bottom) => bottom <= dockTop).length).toBeGreaterThanOrEqual(2);
