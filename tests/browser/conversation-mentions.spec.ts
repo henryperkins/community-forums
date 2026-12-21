@@ -231,8 +231,13 @@ test('rich line-final mentions serialize canonical handles and handoff whitespac
   expect(stored).toContain('@linefinal__w');
   expect(stored).not.toContain('&#x20;');
   const post = page.locator(`#p${id}`);
-  await post.locator('.post-menu > summary').click();
-  await post.locator('[data-post-disclosure-open]').filter({ hasText: 'Edit' }).click();
+  // Edit is in the post's pill under a mouse (thread-view audit U2) and in the
+  // post menu on touch, where the menu opens first.
+  await post.hover();
+  if (!(await post.locator('.post-toolbar > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
+    await post.locator('.post-menu > summary').click();
+  }
+  await post.locator('[data-post-disclosure-open^="post-edit-"]').filter({ visible: true }).click();
   const edit = post.locator('form.composer[data-composer-context=edit]');
   await expect(edit.locator('.ProseMirror')).toBeVisible();
   await edit.getByRole('button', { name: 'Source', exact: true }).click();

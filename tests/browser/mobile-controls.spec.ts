@@ -198,14 +198,15 @@ $settings->set('features', $features);`);
     await page.goto(topic());
     const post = page.locator('.post').first();
     const menu = post.locator('.post-menu');
-    const picker = menu.locator('.post-menu-reaction-picker > summary');
+    // The reactions lead the menu, one group named by its eyebrow, with no
+    // second disclosure to open (thread-view audit U2).
+    const group = menu.getByRole('group', { name: 'React' });
     const openChoices = async () => {
       await menu.locator(':scope > summary').click();
-      await picker.click();
     };
     await openChoices();
-    await expect(picker).toHaveAccessibleName('Add a reaction');
-    expect((await picker.textContent())!.trim()).toBe('');
+    await expect(group).toBeVisible();
+    await expect(menu.locator('.post-menu-eyebrow')).toHaveText('React');
     const tray = post.locator('.post-menu-reactions');
     const heartButton = tray.getByRole('button', { name: 'Heart', exact: true });
     const wasOn = await heartButton.getAttribute('aria-pressed') === 'true';
@@ -224,18 +225,20 @@ $settings->set('features', $features);`);
     for (const button of await buttons.all()) {
       const label = await button.getAttribute('data-label');
       await expect(button).toHaveAccessibleName(label!);
+      // Each choice shows its name under its mark (owner decision 3, ADR 0050).
       const name = button.locator('.reaction-name');
       await expect(name).toHaveText(label!);
-      await expect(name).toHaveCSS('clip-path', 'inset(50%)');
+      await expect(name).toHaveCSS('clip-path', 'none');
       const box = (await button.boundingBox())!;
       const nameBox = (await name.boundingBox())!;
-      expect.soft(box.width).toBeCloseTo(44);
+      expect.soft(box.width).toBeGreaterThanOrEqual(44);
       expect.soft(box.height).toBeGreaterThanOrEqual(44);
-      expect.soft(nameBox.width).toBeLessThanOrEqual(1);
+      expect.soft(nameBox.width).toBeGreaterThan(1);
+      expect.soft(nameBox.x + nameBox.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
       rows.add(Math.round(box.y));
       shapes.add(await button.locator('svg').innerHTML());
     }
-    expect.soft(rows.size).toBe(2);
+    expect.soft(rows.size).toBe(3);
     expect.soft(shapes.size).toBe(9);
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       await page.evaluate(() => document.documentElement.clientWidth),
@@ -289,7 +292,6 @@ for (const javaScriptEnabled of [true, false]) {
             if (width <= 860) {
               await expect(post.locator('.reaction-add > summary')).toBeHidden();
               await post.locator('[data-post-menu] > summary').click();
-              await post.locator('.post-menu-reaction-picker > summary').click();
             } else {
               await post.hover({ position: { x: 80, y: 80 } });
               await post.locator('.reaction-add > summary').click();
@@ -317,15 +319,14 @@ for (const javaScriptEnabled of [true, false]) {
           await page.setViewportSize({ width: 820, height: 844 });
           await page.goto(topic());
           await post.locator('[data-post-menu] > summary').click();
-          await post.locator('.post-menu-reaction-picker > summary').click();
         }
-        const button = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions').getByRole('button', { name: 'Seconded', exact: true });
+        const button = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions').getByRole('button', { name: 'Agree', exact: true });
         const response = page.waitForResponse(r => r.url().endsWith(`/posts/${fixture.post}/react`) && r.request().method() === 'POST');
         await button.click();
         // Enhanced, the desktop picker adds in place like every other picker
         // (thread-view audit D4); without JavaScript the form still posts.
         expect((await response).status()).toBe(javaScriptEnabled ? 200 : 303);
-        await expect(page.locator(`#p${fixture.post} .reactions button[data-label="Seconded"]`)).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator(`#p${fixture.post} .reactions button[data-label="Agree"]`)).toHaveAttribute('aria-pressed', 'true');
       } finally {
         restoreReactionFixture(fixture);
       }
@@ -349,7 +350,7 @@ for (const javaScriptEnabled of [true, false]) {
             await expect(tray.locator('.reaction-static')).toHaveCount(3);
             await expect(tray.locator('button, form, .reaction-tip')).toHaveCount(0);
             expect(await tray.innerHTML()).not.toContain('@bob');
-            for (const [name, icon] of [['Commend', 'commend-star'], ['Seconded', 'check'], ['Illuminating', 'lightbulb']]) {
+            for (const [name, icon] of [['Commend', 'commend-star'], ['Agree', 'seconded'], ['Insightful', 'lightbulb']]) {
               const chip = tray.locator('.reaction-static').filter({ has: page.locator('.reaction-name').filter({ hasText: new RegExp(`^${name}$`) }) });
               const label = chip.locator('.reaction-name');
               await expect(label).toBeVisible();

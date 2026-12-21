@@ -41,6 +41,16 @@ async function openDrawer(page: Page, url: string, native = false) {
   return tools;
 }
 
+/** The topic head's Watch control: opens its panel when it is closed. */
+async function openThreadWatch(page: Page) {
+  const watch = page.locator('.thread-facts-actions [data-thread-watch]');
+  if (!await watch.evaluate(element => (element as HTMLDetailsElement).open)) {
+    await watch.locator(':scope > summary').click();
+  }
+  await expect(watch).toHaveAttribute('open', '');
+  return watch;
+}
+
 async function management(tools: Locator) {
   const section = tools.locator('[data-topic-tools-section="management"]');
   await section.locator(':scope > summary').click();
@@ -76,7 +86,7 @@ async function expectValidation(page: Page, button: Locator) {
   await expect(page.locator('.flash-success')).toHaveCount(0);
 }
 
-test('member tools have a static status, a working star and reachable watch controls', async ({ page }, info) => {
+test('member tools have a static status, and the topic head holds a working star and reachable watch controls', async ({ page }, info) => {
   const { source } = fixture<Fixture>('topics');
   await login(page, 'carol');
   const tools = await openDrawer(page, source.url);
@@ -84,17 +94,29 @@ test('member tools have a static status, a working star and reachable watch cont
   await expect(status).toContainText('Open');
   await expect(status.locator('summary')).toHaveCount(0);
   await expect(tools.locator('[data-topic-tools-section="management"]')).toHaveCount(0);
-  await expect(tools.locator('.topic-tools-star .is-outline')).toHaveCount(1);
-  await expect(tools.getByText('Inbox visibility', { exact: true })).toBeVisible();
+  // The reader's own Star and Watch stand in the topic head (thread-view audit
+  // U1); the drawer repeats neither.
+  await expect(tools.locator('form[action$="/star"]')).toHaveCount(0);
+  await expect(tools.locator('[data-topic-tools-section="watch"]')).toHaveCount(0);
   await checkWidth(page);
-  await capture(page, info, 'member-watch');
+  await capture(page, info, 'member-tools');
   await checkAccessibility(page, '[data-topic-tools]');
-  await tools.getByRole('button', { name: 'Star', exact: true }).click();
-  await page.locator('[data-topic-tools-open]').click();
-  await expect(tools.getByRole('button', { name: 'Starred', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(tools.locator('.topic-tools-star .is-outline')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-topic-tools-open]')).toBeFocused();
+
+  const head = page.locator('.thread-facts-actions');
+  const star = head.locator('.star-btn');
+  const watch = await openThreadWatch(page);
+  await expect(watch.getByRole('group', { name: 'Inbox visibility' })).toBeVisible();
+  await checkWidth(page);
+  await capture(page, info, 'member-watch');
+  await checkAccessibility(page, '.thread-facts-actions');
+  await page.keyboard.press('Escape');
+  await expect(watch.locator(':scope > summary')).toBeFocused();
+  await expect(star.locator('.is-outline')).toHaveCount(1);
+  await head.getByRole('button', { name: 'Star', exact: true }).click();
+  await expect(head.getByRole('button', { name: 'Starred', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(star.locator('.is-outline')).toHaveCount(0);
 });
 
 test('a rejected poll on a later page keeps its draft, reading context and first error', async ({ page }, info) => {
@@ -123,7 +145,7 @@ test('a rejected poll on a later page keeps its draft, reading context and first
   await expect(editor.getByLabel('Question')).toHaveValue('When should the next workshop start?');
   await expect(editor.getByLabel('Mode')).toHaveValue('multiple');
   await expect(editor.getByLabel('Closes')).toHaveValue('3d');
-  await expect(tools.locator('[data-topic-tools-section="watch"]')).not.toHaveAttribute('open', '');
+  await expect(page.locator('[data-thread-watch]')).not.toHaveAttribute('open', '');
   await expect(page.getByText('Workshop suggestion 22', { exact: true }).first()).toBeAttached();
   await expect(page.locator('.post-body').getByText('Workshop suggestion 1', { exact: true })).toHaveCount(0);
   await checkWidth(page);
@@ -371,9 +393,14 @@ test('archiving removes shared tools and preserves personal actions and the unre
     await page.locator('[data-topic-tools-open]').click();
     await expect(group).toHaveCount(0);
     await expect(tools.locator('[data-topic-tools-section="standing"] > summary')).toHaveCount(0);
-    await expect(tools.getByRole('switch', { name: 'Show in Inbox' })).toBeVisible();
-    await expect(tools.locator('.topic-tools-star')).toBeVisible();
     await capture(page, info, 'archive-reader');
+    await page.keyboard.press('Escape');
+    // The reader's own Star and Inbox switch stay, in the topic head.
+    await expect(page.locator('.thread-facts-actions .star-btn')).toBeVisible();
+    const watch = await openThreadWatch(page);
+    await expect(watch.getByRole('switch', { name: 'Show in Inbox' })).toBeVisible();
+    await capture(page, info, 'archive-reader-watch');
+    await page.keyboard.press('Escape');
   } finally {
     fixture('unarchive');
   }
@@ -387,17 +414,22 @@ test.describe('native forms', () => {
   test('Watch and Poll recover without scripts and the reader can close the tools', async ({ page }, info) => {
     const { source } = fixture<Fixture>('topics');
     await login(page, 'bob');
-    const tools = await openDrawer(page, source.url + '?page=2', true);
-    const watch = tools.locator('[data-topic-tools-section="watch"]');
-    await expectValidation(page, watch.getByRole('button', { name: 'Instant', exact: true }));
+    // Watch is the reader's own control in the topic head: a native disclosure
+    // whose refused choice comes back open, with the reason and the choice kept.
+    await page.goto(source.url + '?page=2');
+    const watch = await openThreadWatch(page);
+    await expectValidation(page, watch.getByRole('button', { name: 'Every reply', exact: true }));
+    await expect(watch).toHaveAttribute('open', '');
     await expect(watch.getByRole('alert')).toBeFocused();
     await expect(watch.getByRole('alert')).toBeInViewport();
-    await expect(watch.getByRole('combobox', { name: 'Frequency' })).toHaveValue('instant');
+    await expect(watch.locator('.thread-watch-channel-form input[name="frequency"]')).toHaveValue('instant');
     await expect(watch.getByRole('button', { name: 'Off', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await capture(page, info, 'native-watch');
     await watch.getByRole('switch', { name: 'In-app notifications' }).check();
-    await watch.getByRole('button', { name: 'Save subscription' }).click();
-    await expect(watch.getByRole('button', { name: 'Instant', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await watch.getByRole('button', { name: 'Save channels' }).click();
+    await expect(page.locator('.thread-head > [data-thread-feedback]')).toHaveText('Watching this topic: every reply.');
+    await expect((await openThreadWatch(page)).getByRole('button', { name: 'Every reply', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const tools = await openDrawer(page, source.url + '?page=2', true);
     const group = await management(tools);
     await group.getByText('Add poll', { exact: true }).click();
     const editor = group.locator('.poll-builder');
@@ -407,7 +439,7 @@ test.describe('native forms', () => {
     await expect(editor.getByRole('alert')).toBeFocused();
     await expect(editor.getByRole('alert')).toBeInViewport();
     await expect(editor.locator('textarea')).toHaveValue('One\nTwo\nTwo');
-    await expect(watch).not.toHaveAttribute('open', '');
+    await expect(page.locator('[data-thread-watch]')).not.toHaveAttribute('open', '');
     await checkWidth(page);
     await capture(page, info, 'native-poll');
     if (info.project.name === 'mobile') {

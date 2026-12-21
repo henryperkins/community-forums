@@ -11,6 +11,7 @@ use App\Domain\User;
 use App\Repository\BoardMemberRepository;
 use App\Repository\PostRepository;
 use App\Repository\ReactionRepository;
+use App\Repository\ReportRepository;
 use App\Repository\SubscriptionRepository;
 use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
@@ -30,6 +31,7 @@ use App\Service\PollService;
 use App\Service\PostingService;
 use App\Service\ReactionService;
 use App\Service\SinceLastReadContextService;
+use App\Service\SolvedAnswerService;
 use App\Service\ThreadReadService;
 use App\Service\TitleService;
 use App\Service\ThreadWorkflowService;
@@ -314,6 +316,16 @@ final class ThreadController extends Controller
             }
             unset($post);
         }
+        // A post the reader has already reported says so in its menu and offers no
+        // second form (thread-view audit U13). Only a writer is offered Report, so
+        // only a writer is looked up.
+        $reportedPostIds = [];
+        if ($canWriteUser && $featureFlags->enabled('moderation_queue')) {
+            $reportedPostIds = array_fill_keys(
+                $this->container->get(ReportRepository::class)->openPostIdsFor($user->id(), $postIds),
+                true,
+            );
+        }
         // The moderation TOOLBAR must never gate an individual button on a coarse
         // "is a moderator" flag (Phase 5 Inc 6 Task 4b): a custom role holding only
         // one capability key must still see only its own control. Each button below
@@ -366,6 +378,17 @@ final class ThreadController extends Controller
                 (int) $thread['user_id'] === $user->id()
                 || $this->container->get(ModerationService::class)->canModerate($user, (int) $thread['board_id'], Cap::THREAD_MARK_SOLVED)
             );
+        // Undo stands with the confirmation of the viewer's own accept, beside
+        // the answer (thread-view audit U3). What it restores is read from the
+        // audit row the accept wrote; the flash target only says where to show it.
+        $acceptUndo = null;
+        if ($canMarkSolved && $acceptedPostId !== null && !$this->flash()->isError()
+            && $this->flash()->target() === 'post-accept-feedback-' . $acceptedPostId) {
+            $undo = $this->container->get(SolvedAnswerService::class)->undoFor($user, (int) $thread['id'], $acceptedPostId);
+            if ($undo !== null) {
+                $acceptUndo = ['post_id' => $acceptedPostId, 'restore' => $undo['restore'], 'change' => $undo['change']];
+            }
+        }
 
         // Anonymous-author reveal (P2-08): an admin or this board's moderator may
         // unmask an anonymous post; the byline stays masked for everyone — the
@@ -573,6 +596,8 @@ final class ThreadController extends Controller
             'accepted_post_id' => $acceptedPostId,
             'accepted_answer_url' => $acceptedAnswerUrl,
             'can_mark_solved' => $canMarkSolved,
+            'accept_undo' => $acceptUndo,
+            'reported_post_ids' => $reportedPostIds,
             'can_reveal_anon' => $canRevealAnon,
             'notifications_on' => $notificationsOn,
             'subscription' => $subscription,

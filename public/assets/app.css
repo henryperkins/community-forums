@@ -167,6 +167,20 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     margin-bottom: 16px;
 }
 .flash code { overflow-wrap: anywhere; }
+/* A scoped message with its one answering action (Undo beside an accepted
+   answer, thread-view audit U3). The row wraps the action under a long message
+   on a phone; one line stays as tall as a plain flash because the message
+   carries the block padding and the button its own 44px minimum. */
+.flash:has(> .flash-action) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
+    padding-block: 0;
+}
+.flash-message { padding-block: var(--space-2); }
+.flash-action { display: flex; margin: 0; }
+.flash-action .linkbtn { color: inherit; text-decoration: underline; }
 /* Error flash: a rust-washed plate so a failed action (e.g. a rejected reorder)
    never reads as the green success .flash. Token-derived so it flips for twilight. */
 .flash-error {
@@ -661,11 +675,18 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .reaction {
     display: inline-flex; align-items: center; gap: 4px;
     font: inherit; font-size: max(var(--text-floor), .85rem); line-height: 1;
-    padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-pill);
+    padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
     background: var(--surface); color: var(--text); cursor: pointer;
 }
 .reaction:hover { background: var(--surface-3); }
-.reaction-on { border-color: var(--accent-2); background: var(--gold-soft); color: revert-layer; }
+/* A chip's edge is a control's boundary, so it rests at 3:1 or more (U14), and
+   your own reaction is told by more than its tint: a 2px edge drawn inside the
+   border, so the chip keeps its size, and semibold text. */
+.reaction-on {
+    border-color: var(--accent-2); background: var(--gold-soft); color: revert-layer;
+    box-shadow: inset 0 0 0 1px var(--accent-2);
+    font-weight: var(--weight-semibold);
+}
 .reaction-static { cursor: default; }
 .reaction-n { font-family: var(--font-meta); font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .reaction-on .reaction-n { color: revert-layer; }
@@ -11472,7 +11493,7 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .thread-facts-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; flex: 1 1 100%; min-width: 0; }
 .thread-facts-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); flex: 1 1 100%; min-width: 0; max-width: 100%; }
 .thread-facts-actions > * { min-width: 0; max-width: 100%; }
-.thread-facts-actions :is(.topic-tools-open, .star-btn) { white-space: normal; overflow-wrap: anywhere; }
+.thread-facts-actions :is(.topic-tools-open, .star-btn, .thread-watch-open) { white-space: normal; overflow-wrap: anywhere; }
 /* display: block, against imladris.css's `.thread-byline { display: flex }`, so a
    long byline wraps as text rather than breaking at its first flex item. */
 .thread-facts .thread-byline { display: block; margin: 0; min-width: 0; }
@@ -11491,12 +11512,9 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 .thread-facts .thread-participants { margin: 0; }
 /* Tags keep the head, one line below the facts row — see templates/thread.php. */
 .thread-study-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-/* The watch tail is one unit. Its text runs are flex items, and the button's
-   overflow-wrap: anywhere, inherited, would let them break mid-word once the
-   button wraps under very large text (release 3 review). */
-.topic-tools-watch { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-meta); font-size: var(--text-chip); color: var(--text-faint); overflow-wrap: normal; }
 .topic-tools-open,
-.star-btn {
+.star-btn,
+.thread-watch-open {
     min-height: 32px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-pill);
@@ -11512,6 +11530,83 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
    carries the state — outline until starred, filled once it is (D9) — alongside
    the pill's own .star-on colour. */
 .star-btn .icon-commend-star { flex: 0 0 auto; width: 13px; height: 13px; color: var(--star); }
+/* While its own request is in flight the star keeps focus and shows it is busy. */
+.star-btn[aria-disabled="true"] { cursor: progress; }
+/* The third control is "Topic tools" where there is room and "Tools" on a
+   phone, so Star, Watch and it share one row. The long label is clipped there,
+   not removed: it stays the control's name. */
+.topic-tools-label-short { display: none; }
+/* The reader's watch (thread-view audit U1): the head's second control, with
+   the star's and the tools button's pill. Its words state what is set; the
+   frequency is quieter than the state, and the chevron turns over while the
+   panel is open. The dot and the frequency are their own flex items, so the
+   pill's gap spaces them. The pill wraps: where the text is so large that the
+   control alone is wider than the row, its parts take further lines before
+   any word breaks, and a word breaks only when it alone is wider than the
+   row, so the control never leaves the row. */
+.thread-watch-open { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); list-style: none; cursor: pointer; }
+.thread-watch-open::-webkit-details-marker { display: none; }
+.thread-watch-open > .icon { flex: none; width: var(--icon-size); height: var(--icon-size); }
+.thread-watch-open > :is(.thread-watch-dot, .thread-watch-detail) { color: var(--text-muted); font-weight: 400; }
+.thread-watch-open > .thread-watch-chevron { color: var(--text-muted); }
+.thread-watch[open] > .thread-watch-open > .thread-watch-chevron { transform: rotate(180deg); }
+/* The panel is a popover with scripting on or off. It paints over the reply
+   dock, as the post menu does (popovers that must cover the chrome start at
+   42, see --z-*). The controls row is its containing block at every width, and
+   it never passes the row's end, so it cannot leave the viewport or push the
+   page sideways however large the text. Wider than a phone it keeps its static
+   position, which is under the control from the control's inline start, and
+   its width is fit-content: the one track's ceiling makes 22rem what it
+   prefers whatever it holds, and it narrows only when the row leaves it less
+   (text-only zoom in a narrow window). On a phone it starts at the row's start
+   (below). */
+.thread-facts-actions { position: relative; }
+.thread-watch-panel {
+    position: absolute;
+    z-index: calc(var(--z-chrome, 40) + 2);
+    display: grid;
+    grid-template-columns: minmax(0, calc(22rem - 2 * var(--space-3) - 2px));
+    gap: var(--space-3);
+    max-inline-size: 22rem;
+    margin-block-start: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-lg);
+    overflow-wrap: anywhere;
+}
+.thread-watch-panel form { margin: 0; }
+.thread-watch-panel :is(.inbox-menu-note, .field-error, .thread-watch-note) { margin: 0; }
+.thread-watch-panel .field-error:focus { border-radius: var(--radius-sm); }
+.thread-watch-panel .watch-segmented > form { display: flex; min-width: 0; }
+.thread-watch-note { color: var(--text-muted); font-size: max(var(--text-floor), var(--text-sm)); line-height: 1.45; }
+.thread-watch-caveat { display: block; }
+/* The channel editor opens in place. Its summary is a full row ending in the
+   set's chevron (the theme turns it when open). */
+.thread-watch-channels > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--control-min-size);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+    color: var(--text-body);
+    font: 600 max(var(--text-floor), .9375rem)/1.4 var(--font-label);
+    list-style: none;
+    cursor: pointer;
+}
+.thread-watch-channels > summary::-webkit-details-marker { display: none; }
+.thread-watch-channels > summary:hover { background: var(--surface-sunken); }
+.thread-watch-channel-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-1) var(--space-2) 0; }
+.thread-watch-channel-form .btn { justify-self: start; }
+/* Whether the topic shows in the Inbox is a second question, ruled off from
+   what the reader is told about it. */
+.thread-watch-panel > :not(.thread-watch-inbox) ~ .thread-watch-inbox { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-hair); }
+/* What Star, Watch and Inbox visibility did is said under the controls. Landing
+   on it leaves the title's last line and the controls in view below the top bar. */
+.thread-head > [data-thread-feedback] { margin-block-start: var(--space-2); scroll-margin-block-start: calc(var(--topbar-h, 0px) + var(--control-min-size) + var(--space-12)); }
 .post-stream { gap: 0; }
 .first-unread-divider {
     display: flex;
@@ -11565,7 +11660,7 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
     background: var(--surface-sunken);
 }
 .post-avatar,
-.post-avatar-spacer { width: max(48px, 7ch); flex-basis: max(48px, 7ch); }
+.post-avatar-spacer { width: max(48px, 8ch); flex-basis: max(48px, 8ch); }
 .post-avatar .regard-block { max-width: 100%; }
 .post-avatar > .monogram,
 .post-avatar > .avatar-wrap > .monogram { width: 44px; height: 44px; font-size: .95rem; }
@@ -11591,8 +11686,19 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 .post-head .post-time { margin-left: 0; }
 /* Reference value (ThreadView.dc.html:222). The local layer had drifted to
    .53rem, which renders "Commends" wider than the 48px rail it sits in — on
-   desktop the page gutter absorbs the spill, on mobile it reached the card edge. */
-.regard-block .regard-label { font-size: max(var(--text-floor), .5rem); }
+   desktop the page gutter absorbs the spill, on mobile it reached the card edge.
+   The caption returned as "reputation" (U11, ADR 0074): the rail is now
+   max(48px, 8ch), which allows for different system-ui faces and keeps grouped
+   replies aligned. A short line height keeps the column one small line taller. */
+.regard-block .regard-label { font-size: max(var(--text-floor), .5rem); line-height: 1.2; }
+/* Below 360px the word is not drawn. At 320 x 667 it made the opening post's
+   author column one line taller and pushed the first paragraph under the
+   collapsed reply dock, which the phone layout keeps it above (mobile boards
+   plan, 6 December 2026). The word is aria-hidden, and the block's tooltip and
+   hidden text already say "{n} reputation". */
+@media (max-width: 359px) {
+    .regard-block .regard-label { display: none; }
+}
 .post-day-divider { display: flex; align-items: center; gap: 14px; margin: 26px 0 12px; }
 .post-day-divider span { flex: 1; height: 1px; background: var(--border-hair); }
 .post-day-divider time { color: var(--text-faint); font: max(var(--text-floor), .66rem) var(--font-label); }
@@ -11965,8 +12071,6 @@ body.thread-restructure-open { overflow: hidden; }
     inset-inline-end: var(--space-1);
     inset-block-start: calc(var(--value-row-pad) + (var(--value-row-line) - var(--icon-size)) / 2);
 }
-.topic-tools-star { width: 100%; margin-bottom: var(--space-2); }
-.topic-tools-star .icon { width: var(--icon-size); height: var(--icon-size); }
 /* Topic tools — the drawer's own controls (ThreadView.dc.html:760-922). The
    section body is a grid, so a <form> holding one link-button stretched to the
    full 364px and centred its label: five management actions rendered as five
@@ -12107,8 +12211,7 @@ body.thread-restructure-open { overflow: hidden; }
     gap: var(--space-2);
 }
 .topic-tools-section-body { padding: var(--space-1) var(--space-1) var(--space-4); }
-.topic-tools-group + .topic-tools-group,
-.topic-tools-section-body .tool-confirm + .topic-tools-eyebrow {
+.topic-tools-group + .topic-tools-group {
     padding-block-start: var(--space-3);
     margin-block-start: var(--space-1);
     border-block-start: 1px solid var(--border-hair);
@@ -12133,23 +12236,25 @@ body.thread-restructure-open { overflow: hidden; }
 .topic-tools-section-body details > summary .topic-tools-chevron { margin-inline-start: auto; }
 .topic-tools-section-body details > summary:hover { background: var(--surface-sunken); }
 .topic-tools-section-body details[open] > :not(summary) { margin-block-start: var(--space-2); }
-.topic-tools-section-body .watch-segmented > form { display: flex; min-width: 0; }
-.topic-tools-section-body :is(.snooze-choice, .watch-choice, .tool-switch, .inbox-visibility-toggle, [data-thread-restructure-open]) {
+/* The watch's choices, Snooze and the Inbox switch now live in the head's Watch
+   panel (thread-view audit U1); they keep the sizes they had in the drawer. */
+.topic-tools-section-body :is(.tool-switch, [data-thread-restructure-open]),
+.thread-watch-panel :is(.snooze-choice, .watch-choice, .inbox-visibility-toggle) {
     min-height: 44px;
     font-size: max(var(--text-floor), .9375rem);
     white-space: normal;
 }
 /* Snooze's label wraps from its start, in the switch label's column. */
-.topic-tools-section-body .snooze-choice { text-align: start; }
-.topic-tools-section-body .inbox-visibility { width: 100%; }
-.topic-tools-section-body label:is(.switchline, .checkline) {
+.thread-watch-panel .snooze-choice { text-align: start; }
+.thread-watch-panel .inbox-visibility { width: 100%; }
+:is(.topic-tools-section-body, .thread-watch-panel) label:is(.switchline, .checkline) {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     min-height: 44px;
     margin: 0;
 }
-.topic-tools-section-body .switchline .switch { margin: 0; }
+:is(.topic-tools-section-body, .thread-watch-panel) .switchline .switch { margin: 0; }
 .topic-tools-section-body a.tag { display: inline-flex; min-height: 44px; align-items: center; justify-self: start; }
 .topic-tools-body, .thread-restructure-dialog { overflow-wrap: anywhere; }
 .topic-tools-section-body .stacked :is(.field, .field > label) { margin: 0; }
@@ -12222,6 +12327,11 @@ body.thread-restructure-open { overflow: hidden; }
     opacity: 1;
     pointer-events: auto;
 }
+/* The labelled action is as wide as its words, not a 44px square. */
+[data-thread-enhanced="1"] .post:hover .post-toolbar > .post-toolbar-accept,
+[data-thread-enhanced="1"] .post:focus-within .post-toolbar > .post-toolbar-accept,
+[data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar > .post-toolbar-accept,
+[data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar > .post-toolbar-accept { width: auto; }
 .post-toolbar-button {
     display: inline-flex;
     align-items: center;
@@ -12234,6 +12344,21 @@ body.thread-restructure-open { overflow: hidden; }
     color: var(--text-muted);
 }
 .post-toolbar-button[hidden] { display: none; }
+/* A pill action that says what it does (Accept answer, U3/U11): a bare check
+   read as "done", not as a thing to do. */
+.post-toolbar-labelled {
+    width: auto;
+    gap: var(--space-1);
+    padding-inline: var(--space-3);
+    color: var(--text-body);
+    font-family: var(--font-label);
+    font-size: max(var(--text-floor), var(--text-sm));
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.post-toolbar-labelled:hover,
+.post-toolbar-labelled:focus-visible { background: var(--surface-sunken); color: var(--text-strong); }
 /* D10 (thread-view audit, 2026-12-09): a grouped follow-on has no name row, so its
    first line of text started where the pill sits and the resting ⋯ covered its
    end. On hover-capable layouts the pill rises into the 18px the post above
@@ -12243,6 +12368,18 @@ body.thread-restructure-open { overflow: hidden; }
 @media (min-width: 861px) and (hover: hover) and (pointer: fine) {
     .post-grouped .post-toolbar { top: -18px; }
     .post-grouped .post-head { min-height: calc(var(--control-min-size) + 8px - 18px); }
+}
+/* U12: with a mouse the resting pill holds only ⋯, so it rests as a muted
+   glyph, with no border, fill or shadow, instead of a bordered circle on every
+   post. The pill comes back with its other buttons when the post is hovered or
+   holds focus, or its menu or picker is open. Touch and the pill without
+   JavaScript keep their look. */
+@media (min-width: 861px) and (hover: hover) and (pointer: fine) {
+    [data-thread-enhanced="1"] .post-toolbar { border-color: transparent; background: transparent; }
+    [data-thread-enhanced="1"] :is(.post:hover, .post:focus-within, .post:has([data-post-menu][open]), .post:has(.reaction-add[open])) .post-toolbar {
+        border-color: var(--border-soft);
+        background: var(--surface-raised);
+    }
 }
 /* An open menu or reaction picker is a popover. It belongs above the next
    post's resting toolbar, which comes later in the stream, and above the sticky
@@ -12280,8 +12417,8 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-pop > form > button,
 .post-menu-touch > button,
 .post-menu-touch > form > button,
-.post-menu-reaction-picker > summary,
-.post-delete-confirm > summary {
+.post-delete-confirm > summary,
+.post-menu-confirm > summary {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -12308,10 +12445,10 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-touch > button:focus-visible,
 .post-menu-touch > form > button:hover,
 .post-menu-touch > form > button:focus-visible,
-.post-menu-reaction-picker > summary:hover,
-.post-menu-reaction-picker > summary:focus-visible,
 .post-delete-confirm > summary:hover,
-.post-delete-confirm > summary:focus-visible {
+.post-delete-confirm > summary:focus-visible,
+.post-menu-confirm > summary:hover,
+.post-menu-confirm > summary:focus-visible {
     background: var(--surface-sunken);
     color: var(--text-strong);
     text-decoration: none;
@@ -12326,40 +12463,69 @@ body.thread-restructure-open { overflow: hidden; }
 .post-menu-pop .icon { flex: 0 0 auto; color: var(--text-muted); }
 .post-menu-pop .danger:not(.btn),
 .post-menu-pop .danger:not(.btn) .icon { color: var(--danger); }
-/* Delete asks first (D1): a separator, then a native disclosure whose panel
-   states the consequence and carries the only delete form. */
-.post-delete-confirm {
-    margin-block-start: var(--space-1);
-    padding-block-start: var(--space-1);
+/* Report, Remove and Delete close the menu after one rule (U2), so a slip on
+   the rows above cannot land on them. Delete drew its own rule before (D1);
+   it now asks first under the shared one. Without JavaScript the openers
+   above stay hidden, and a rule with nothing under it goes too. */
+.post-menu-separator {
+    margin-block: var(--space-1);
+    margin-inline: 0;
+    border: 0;
     border-block-start: 1px solid var(--border-hair);
 }
-.post-delete-confirm > summary { list-style: none; }
+.post-menu-separator:not(:has(~ :not([hidden]))) { display: none; }
+.post-delete-confirm > summary,
+.post-menu-confirm > summary { list-style: none; }
 /* The question and both buttons read on one measure rather than in the
-   188px column the menu's own rows need. */
-.post-menu-pop:has(> .post-delete-confirm[open]) { min-inline-size: min(18rem, calc(100vw - 2 * var(--space-3))); }
-.post-delete-confirm > summary::-webkit-details-marker { display: none; }
-.post-delete-panel {
+   188px column the menu's own rows need. A change of the accepted answer asks
+   the same way (U3) and shares every rule here but Delete's separator. */
+.post-menu-pop:has(> :is(.post-delete-confirm, .post-menu-confirm)[open]) { min-inline-size: min(18rem, calc(100vw - 2 * var(--space-3))); }
+.post-delete-confirm > summary::-webkit-details-marker,
+.post-menu-confirm > summary::-webkit-details-marker { display: none; }
+.post-delete-panel,
+.post-confirm-panel {
     display: grid;
     gap: var(--space-2);
     max-inline-size: 16rem;
     padding: var(--space-1) 10px var(--space-2);
 }
-.post-delete-question {
+.post-delete-question,
+.post-confirm-question {
     margin: 0;
     color: var(--text-body);
     font-size: max(var(--text-floor), var(--text-sm));
     line-height: 1.45;
 }
-.post-delete-question strong { color: var(--text-strong); }
-.post-delete-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
-.post-delete-actions .btn { margin: 0; }
-.post-delete-actions [data-post-delete-keep][hidden] { display: none; }
+.post-delete-question strong,
+.post-confirm-question strong { color: var(--text-strong); }
+.post-delete-actions,
+.post-confirm-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.post-delete-actions .btn,
+.post-confirm-actions .btn { margin: 0; }
+.post-delete-actions [data-post-delete-keep][hidden],
+.post-confirm-actions [data-post-confirm-keep][hidden] { display: none; }
 .post-menu-note {
     padding: var(--space-1) var(--space-2);
     margin: 0;
     font-size: max(var(--text-floor), var(--text-sm));
     color: var(--text-muted);
 }
+/* A post the reader has reported says so where Report stood (U13). It is a row
+   that does nothing: the rows' measure, so its flag and word line up with them,
+   and none of their hover. */
+.post-menu-reported {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    font-family: var(--font-label);
+    font-size: var(--text-size-body);
+    line-height: 1.35;
+}
+/* A message scoped to one post (a report received, a refused delete, an accepted
+   answer) is the landing target of its redirect. Leave room above it so the
+   reader also sees whose post it stands in, not only the message. */
+.post-main > [data-thread-feedback] { scroll-margin-block-start: var(--space-12); }
 .post-copy-status { margin: var(--space-2) 0 0; color: var(--text-muted); }
 .post-copy-status:empty {
     position: absolute;
@@ -12372,15 +12538,74 @@ body.thread-restructure-open { overflow: hidden; }
 /* Fine-pointer default: the toolbar itself carries react/quote/accept, so the
    menu's touch duplicates stay out of the DOM's accessibility tree entirely. */
 .post-menu-touch { display: none; }
-.post-menu-reaction-picker > summary { list-style: none; padding: 0 var(--space-2); }
-.post-menu-reaction-picker > summary::-webkit-details-marker { display: none; }
-.post-menu-reactions { display: grid; grid-template-columns: repeat(auto-fit, var(--control-min-size)); gap: var(--space-1); padding-block-end: var(--space-1); }
-.post-menu-reactions .reaction { justify-content: center; width: 100%; min-height: var(--control-min-size); padding: 0; border-radius: var(--radius-sm); }
+/* Reacting leads the folded menu, so a reaction is two taps: ⋯, then the
+   reaction (U2). The group is named by its eyebrow, which takes the theme's
+   eyebrow type (label font, --text-fine, 600) like every other eyebrow. */
+.post-menu-react {
+    padding: var(--space-1) var(--space-1) var(--space-2);
+    margin-block-end: var(--space-1);
+    border-block-end: 1px solid var(--border-hair);
+}
+.post-menu-eyebrow {
+    margin: 0 0 var(--space-1);
+    padding-inline: var(--space-1);
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+/* Each reaction is a tile with its name under its mark (owner decision 3, as
+   ADR 0050 says a picker shows names): three to a row in the phone menu at
+   default text, fewer as text grows, never a sideways scroll. */
+.post-menu-reactions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr)); gap: var(--space-1); padding-block-end: var(--space-1); }
+.post-menu-reactions .reaction {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: var(--control-min-size);
+    padding: var(--space-1) 2px;
+    border-radius: var(--radius-sm);
+    text-align: center;
+}
+.post-menu-reactions .reaction-name { line-height: 1.2; letter-spacing: 0; overflow-wrap: break-word; hyphens: auto; }
 /* Deleted stubs have no separate enhanced opener, so their native disclosure
    remains available in both scripting modes. */
 [data-thread-enhanced="1"] .post-native-disclosure:not(.post-deleted-disclosure) > summary { display: none; }
 [data-thread-enhanced="1"] .post-native-disclosure:not(.post-deleted-disclosure):not([open]) { display: none; }
 .post-disclosure-close { min-width: 44px; margin: 0 0 8px auto; }
+/* The report form opens at the foot of its post, where a long post's byline is
+   out of sight. It says whose post this is, quotes its first words and says who
+   the report goes to (U13). */
+.post-report-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+.post-report-head > .post-disclosure-close { flex: none; margin: 0; }
+.post-report-title {
+    min-inline-size: 0;
+    color: var(--text-strong);
+    font-family: var(--font-label);
+    font-size: var(--text-size-body);
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.post-report-excerpt {
+    margin: var(--space-1) 0 0;
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--border-strong);
+    color: var(--text-body);
+    font-size: max(var(--text-floor), var(--text-sm));
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.post-report-audience {
+    margin: var(--space-2) 0 var(--space-3);
+    color: var(--text-muted);
+    font-size: max(var(--text-floor), var(--text-sm));
+    line-height: 1.45;
+}
 .thread-restructure-scrim:not([hidden]) {
     position: fixed;
     inset: 0;
@@ -12431,12 +12656,31 @@ body.thread-restructure-open { overflow: hidden; }
 
 @media (max-width: 768px) {
     .thread-study-title { font-size: 1.75rem; max-width: none; }
-    /* The identity group and the controls already take a row each; on a phone the
-       byline takes its own line inside the identity group, and the controls clear
-       the 44px touch target. */
-    .thread-facts-actions :is(.topic-tools-open, .star-btn) { min-height: 44px; }
-    .thread-facts .thread-byline { flex-basis: 100%; }
+    /* On a phone the byline and the participants disclosure share a line, and
+       Star, Watch and Tools share the next (thread-view audit U1, M5). The
+       controls clear the 44px touch target and sit closer, with less inner
+       padding, so "Starred", "Not watching" and "Tools" still share the row
+       at 360px. The Watch panel starts at the row's start there, under the
+       control's line, at the row's width or 22rem; the frequency and the
+       chevron leave the pill, and the frequency stays in the control's
+       name. */
+    .thread-facts-actions :is(.topic-tools-open, .star-btn, .thread-watch-open) { min-height: 44px; padding-inline: var(--space-2); }
     .thread-facts .thread-participants-rule { padding-left: 0; border-left: 0; }
+    .thread-facts-actions { column-gap: var(--space-1); }
+    .thread-watch-panel { inset-inline-start: 0; inline-size: min(22rem, 100%); }
+    .thread-watch-open > :is(.thread-watch-dot, .thread-watch-chevron) { display: none; }
+    .thread-watch-open > .thread-watch-detail,
+    .topic-tools-open > .topic-tools-label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .topic-tools-open > .topic-tools-label-short { display: inline; }
     @media (scripting: enabled) {
         [data-thread-enhanced] .topic-tools:not([hidden]),
         .topic-tools:target:not([hidden]) {
@@ -12479,6 +12723,33 @@ body.thread-restructure-open { overflow: hidden; }
         padding: var(--space-4) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
     }
 }
+/* Below 360px "Starred", "Not watching" and "Tools" no longer fit one line, and
+   at 320 × 667 the labelled row took two lines of its own and pushed the opening
+   paragraph under the collapsed reply dock, which the phone layout keeps it
+   above (mobile boards plan, 6 December 2026). There the row stops owning a
+   line: it sits beside the participants disclosure when it fits and takes its
+   own line otherwise, and it never shrinks the byline. Star and Watch show
+   their marks without their words, each a 44px square, the star at the icon
+   size like the bell and the Tools mark beside it; the marks carry the
+   state in their shape (outline or filled star, bell or bell-off), and the
+   words are clipped, not removed, so they stay the controls' names. "Tools"
+   keeps its word. */
+@media (max-width: 359px) {
+    .thread-facts-actions { flex: 0 0 auto; }
+    .thread-facts-actions :is(.star-btn, .thread-watch-open) { min-inline-size: 44px; justify-content: center; padding-inline: 0; }
+    .thread-facts-actions .star-btn .icon-commend-star { inline-size: var(--icon-size); block-size: var(--icon-size); }
+    .thread-facts-actions .star-btn > span,
+    .thread-watch-open > .thread-watch-state {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
 @keyframes study-sheet-in { from { transform: translateY(104%); } to { transform: translateY(0); } }
 
 /* — Narrow-or-coarse post actions.
@@ -12513,14 +12784,15 @@ body.thread-restructure-open { overflow: hidden; }
         background: transparent;
     }
     .post-grouped .post-toolbar { top: 0; }
-    .post-toolbar > .post-toolbar-reactions,
-    .post-toolbar > [data-quote-post],
-    .post-toolbar > form { display: none; }
+    /* Everything the pill holds but ⋯ (react, quote or edit, accept) is a
+       row of the menu here. */
+    .post-toolbar > :not(.post-menu) { display: none; }
     .post-menu-touch { display: block; }
-    .post-menu-reaction-picker { border-block-start: 1px solid var(--border-hair); }
     .reactions button.reaction { justify-content: center; padding: 0 var(--space-1); }
-    /* Keep the names in the accessible button text, including chips cloned from the picker. */
-    :is(.post-menu-reactions, .reactions) button.reaction > .reaction-name {
+    /* A chip under a post shows its mark and count; its name stays in the
+       accessible button text, including chips cloned from the menu. The menu's
+       tiles show their names. */
+    .reactions button.reaction > .reaction-name {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
@@ -12555,13 +12827,17 @@ body.thread-restructure-open { overflow: hidden; }
     .post-menu-pop > form > button,
     .post-menu-touch > button,
     .post-menu-touch > form > button,
-    .post-menu-reaction-picker > summary { min-height: 44px; }
+    .post-menu-confirm > summary,
+    .post-menu-reported { min-height: 44px; }
 }
 
 /* On a narrow reading pane, identity is a compact byline. Prose and attachments
-   use the full measure below it rather than paying for an empty avatar rail. */
+   use the full measure below it rather than paying for an empty avatar rail.
+   The identity column may pass 35% only to hold the word "reputation" whole
+   at large text (5rem is one line of it; U11, ADR 0074); at default text the
+   cap is unchanged. */
 @media (max-width: 860px) {
-    .post:not(.post-deleted) { display: grid; grid-template-columns: fit-content(35%) minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-2); }
+    .post:not(.post-deleted) { display: grid; grid-template-columns: fit-content(max(35%, 5rem)) minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-2); }
     .post:not(.post-deleted) > .post-main { display: contents; }
     .post-main > * { grid-column: 1 / -1; min-width: 0; }
     .post-avatar { grid-column: 1; grid-row: 1; width: auto; min-width: 0; }
@@ -18148,17 +18424,17 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
    toggle carries both states' marks and shows one. */
 .label-mark[hidden] { display: none; }
 /* A hidden control (Help's dialog button without scripts) stays hidden. */
-:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body) :is(button, summary):not([hidden]):has(> .label-mark) {
+:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary):not([hidden]):has(> .label-mark) {
     display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: var(--space-2);
 }
-:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
+:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
 /* The switch's track and Help's chevron keep the end of their row; the
    switch's note starts under its label. Help's disclosure, without scripts,
    turns its chevron as the other menus' triggers do. */
 :is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) { grid-template-columns: auto minmax(0, 1fr) auto; }
 :is(.inbox-visibility-toggle, .inbox-help-open, .inbox-help > summary):has(> .label-mark) > :is(.inbox-switch-track, .icon:not(.label-mark)) { grid-column: 3; grid-row: 1; }
 .inbox-visibility:has(> .inbox-visibility-toggle > .label-mark) > .inbox-menu-note { padding-inline-start: calc(var(--space-3) + var(--icon-size) + var(--space-2)); }
-/* In Topic tools a hidden topic's "Until …" note follows the switch's own note. */
+/* In the topic's Watch panel a hidden topic's "Until …" note follows the switch's own note. */
 .snooze-row:has(> .inbox-visibility > .inbox-visibility-toggle > .label-mark) > .inbox-menu-note { padding-inline-start: calc(var(--space-3) + var(--icon-size) + var(--space-2)); }
 .inbox-help > summary:has(> .label-mark) { list-style: none; }
 .inbox-help > summary:has(> .label-mark)::-webkit-details-marker { display: none; }

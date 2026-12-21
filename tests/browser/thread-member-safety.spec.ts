@@ -194,7 +194,9 @@ for (const javaScriptEnabled of [true, false]) {
 
       await restore.click();
       await expect(page).toHaveURL(`${safety.ledger}?page=3#p${target}`);
-      await expect(post.getByText('Ledger note 46 from Elladan', { exact: false })).toBeVisible();
+      // The post's own body: since Stage 2 (U13) the post's report form quotes
+      // the same opening words, so a bare text match finds two.
+      await expect(post.locator('.post-body').getByText('Ledger note 46 from Elladan', { exact: false })).toBeVisible();
       await expect(post.getByText('Removed by a moderator')).toHaveCount(0);
     });
   });

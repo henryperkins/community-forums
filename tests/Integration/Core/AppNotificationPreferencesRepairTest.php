@@ -88,8 +88,10 @@ final class AppNotificationPreferencesRepairTest extends TestCase
             $response = $this->post($path, ['intent' => 'frequency', 'frequency' => $frequency, 'email' => '1']);
             $this->assertStatus(422, $response);
             self::assertStringContainsString('Choose at least one delivery channel to turn on this watch.', $response->body());
-            self::assertStringContainsString('<details class="tool-confirm" open>', $response->body());
-            self::assertStringContainsString('value="' . $frequency . '" selected', $response->body());
+            // The head's Watch panel reopens on its channel editor, which
+            // carries the attempted frequency unseen (thread-view audit U1).
+            self::assertStringContainsString('<details class="thread-watch-channels" open>', $response->body());
+            self::assertStringContainsString('<input type="hidden" name="frequency" value="' . $frequency . '">', $response->body());
             self::assertStringNotContainsString('name="email" value="1" checked', $response->body());
             self::assertSame($before, $subscriptions->get($memberId, 'thread', $threadId));
 
@@ -150,7 +152,11 @@ final class AppNotificationPreferencesRepairTest extends TestCase
             $path = '/settings/notifications/subscriptions/' . $id;
             $invalid = $this->post('/t/' . $thread['thread_id'] . '/subscribe', ['frequency' => 'weekly', 'email' => '1']);
             $this->assertStatus(422, $invalid);
-            self::assertStringContainsString('value="weekly" selected', $invalid->body());
+            // The topic page has no frequency field to correct, so the refusal
+            // is stated and the saved frequency goes back with the kept channels.
+            self::assertStringContainsString('id="watch-error-frequency"', $invalid->body());
+            self::assertStringContainsString('<input type="hidden" name="frequency" value="daily">', $invalid->body());
+            self::assertStringContainsString('name="email" value="1" checked', $invalid->body());
             $this->assertStatus(403, $this->post('/settings/notifications', ['timezone' => 'America/New_York', 'digest_hour' => '10', 'pause_all_email' => '1']));
             self::assertFalse((new UserPreferenceRepository($this->db))->get($uid)['pause_all_email'] ?? false);
             self::assertSame(9, (int) $this->users()->find($uid)['digest_hour']);
@@ -233,8 +239,13 @@ final class AppNotificationPreferencesRepairTest extends TestCase
         $this->actingAs($member);
         $threadPage = $this->post('/t/' . $thread['thread_id'] . '/subscribe', ['frequency' => 'weekly', 'email' => '1']);
         $this->assertStatus(422, $threadPage);
-        self::assertStringContainsString('value="weekly" selected', $threadPage->body());
+        // On the topic the channel draft is kept; the frequency nobody can see
+        // or correct there falls back to the saved one beside its error.
+        self::assertStringContainsString('Choose Instant, Daily, or Off.', $threadPage->body());
+        self::assertStringContainsString('<input type="hidden" name="frequency" value="daily">', $threadPage->body());
+        self::assertStringNotContainsString('value="weekly"', $threadPage->body());
         self::assertStringContainsString('name="email" value="1" checked', $threadPage->body());
+        self::assertStringNotContainsString('name="in_app" value="1" checked', $threadPage->body());
         $this->db->run("UPDATE boards SET visibility = 'private' WHERE id = ?", [$board['id']]);
         foreach (['/t/' . $thread['thread_id'] . '/subscribe', '/b/' . $board['id'] . '/subscribe'] as $path) {
             $page = $this->post($path, ['frequency' => 'weekly', 'in_app' => '1']);

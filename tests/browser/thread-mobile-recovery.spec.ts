@@ -208,19 +208,16 @@ test('reaction choices keep their names available in both layouts', async ({ pag
   const menu = post.locator(compact ? '.post-menu-reactions' : '.reaction-menu');
   if (compact) {
     await post.locator('[data-post-menu] > summary').click();
-    await post.locator('.post-menu-reaction-picker > summary').click();
   } else {
     await post.locator('.post-toolbar-reactions > summary').click();
   }
   for (const name of ['Commend', 'Heart', 'Laugh']) {
     const button = menu.getByRole('button', { name, exact: true });
     await expect(button).toBeVisible();
+    // Both pickers show each name beside or under its mark (ADR 0050, owner decision 3).
     const label = button.locator('.reaction-name');
-    if (compact) {
-      await expect(label).toHaveCSS('clip-path', 'inset(50%)');
-    } else {
-      expect((await label.boundingBox())!.width).toBeGreaterThan(1);
-    }
+    await expect(label).toHaveCSS('clip-path', 'none');
+    expect((await label.boundingBox())!.width).toBeGreaterThan(1);
   }
   await capture(page, 'reaction-names-' + info.project.name);
 });

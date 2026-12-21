@@ -12,6 +12,9 @@
  *                       carries topic_title, because a list holds many of them
  *   topic_title  string  required by the icon variant
  *   inbox_action bool    exposes the form to the inbox's `s` shortcut
+ *   in_place     bool    lets app.js send the same post and flip the control
+ *                        where it stands (the topic head); the plain post stays
+ *                        the fallback
  *   form_class   string  extra classes for the form, when it is itself a layout cell
  *
  * One glyph in both: the five-point star, drawn in outline until the topic is
@@ -24,7 +27,7 @@ $starIcon = ($variant ?? 'pill') === 'icon';
 $starPressed = $starOn ? 'true' : 'false';
 $starFormClass = trim(($starIcon ? 'star-form' : 'inline star-form') . ' ' . (string) ($form_class ?? ''));
 ?>
-<form class="<?= $e($starFormClass) ?>"<?= !empty($form_id) ? ' id="' . $e($form_id) . '"' : '' ?> method="post" action="/t/<?= $starThreadId ?>/star"<?= !empty($inbox_action) ? ' data-inbox-action="star"' : '' ?>>
+<form class="<?= $e($starFormClass) ?>"<?= !empty($form_id) ? ' id="' . $e($form_id) . '"' : '' ?> method="post" action="/t/<?= $starThreadId ?>/star"<?= !empty($inbox_action) ? ' data-inbox-action="star"' : '' ?><?= !empty($in_place) ? ' data-star-in-place' : '' ?>>
     <?= $this->csrfField() ?>
     <input type="hidden" name="return" value="<?= $e((string) ($return_to ?? '')) ?>">
     <input type="hidden" name="starred" value="<?= $starOn ? '0' : '1' ?>">
@@ -34,5 +37,9 @@ $starFormClass = trim(($starIcon ? 'star-form' : 'inline star-form') . ' ' . (st
         <?php /* The label keeps its own <span> so the button's accessible name is
                  exactly "Star" / "Starred". */ ?>
         <button class="linkbtn star-btn<?= $starOn ? ' star-on' : '' ?>" type="submit" aria-pressed="<?= $starPressed ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => $starOn ? '' : 'is-outline']) ?><span><?= $starOn ? 'Starred' : 'Star' ?></span></button>
+        <?php /* The outline and the filled star are different artwork (ADR 0060),
+                 so a control that flips in place carries the other state's
+                 drawing, inert, for app.js to swap in. */ ?>
+        <?php if (!empty($in_place)): ?><template data-star-alt><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => $starOn ? 'is-outline' : '']) ?></template><?php endif; ?>
     <?php endif; ?>
 </form>

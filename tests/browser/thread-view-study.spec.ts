@@ -66,6 +66,30 @@ echo (string) count($rows);
   return count;
 }
 
+/**
+ * Close this member's unhandled reports the way a moderator's dismissal does.
+ * A post reads "Reported" and offers no form while its report is open, and the
+ * desktop and mobile projects report the same seeded post from one database.
+ */
+function dismissOpenReportsBy(email: string): void {
+  const php = `
+require 'vendor/autoload.php';
+\\App\\Core\\Env::load(getcwd() . '/.env');
+$config = \\App\\Core\\Config::fromFile(getcwd() . '/config/config.php');
+$db = new \\App\\Core\\Database($config->get('db'));
+$db->run(
+    "UPDATE reports r JOIN users u ON u.id = r.reporter_id
+     SET r.status = 'dismissed', r.resolved_at = UTC_TIMESTAMP()
+     WHERE u.email = ? AND r.status IN ('open','triaged')",
+    [(string) ($argv[1] ?? '')],
+);
+`;
+  execFileSync('php', ['-r', php, email], {
+    cwd: repoRoot,
+    env: { ...process.env, DB_DATABASE: process.env.DB_DATABASE ?? 'retroboards_e2e' },
+  });
+}
+
 type ShotName =
   | '80-thread-study'
   | '81-thread-tools'
@@ -134,7 +158,9 @@ async function quotePost(post: Locator): Promise<void> {
     return;
   }
   await post.locator('[data-post-menu] > summary').click();
-  await post.locator('.post-menu-touch [data-quote-post]').click();
+  // On your own post Quote is a row of the menu at every width (Edit took its
+  // place in the pill, U2); elsewhere it is the menu's touch copy.
+  await post.locator('[data-post-menu] [data-quote-post]').click();
 }
 
 async function openManagement(page: Page): Promise<void> {
@@ -241,7 +267,7 @@ test('desktop Topic tools accords, traps focus, and restores each opener', async
 
   await tools.locator('[data-topic-tools-section="standing"] > summary').click();
   await expect(tools.locator('[data-topic-tools-section="standing"]')).toHaveAttribute('open', '');
-  await expect(tools.locator('[data-topic-tools-section="watch"]')).not.toHaveAttribute('open', '');
+  await expect(management).not.toHaveAttribute('open', '');
   await closeTools.click();
   await expect(tools).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -249,7 +275,7 @@ test('desktop Topic tools accords, traps focus, and restores each opener', async
   await trigger.evaluate((element) => element.setAttribute('data-topic-tools-open', 'standing'));
   await trigger.click();
   await expect(tools.locator('[data-topic-tools-section="standing"]')).toHaveAttribute('open', '');
-  await expect(tools.locator('[data-topic-tools-section="watch"]')).not.toHaveAttribute('open', '');
+  await expect(management).not.toHaveAttribute('open', '');
   await page.locator('[data-topic-tools-scrim]').click({ position: { x: 5, y: 5 } });
   await expect(tools).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -300,6 +326,7 @@ test('split or merge closes by every dismissal path and restores focus', async (
 });
 
 test('post menus are exclusive, dismiss outside, and open real disclosures safely', async ({ page }, info) => {
+  dismissOpenReportsBy('alice@retro.test');
   await login(page);
   await openSeedTopic(page);
 
@@ -326,16 +353,23 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   await page.locator('.thread-study-title').click();
   await expect(secondMenu).not.toHaveAttribute('open', '');
 
+  // Your own post's Edit stands in the pill where a mouse reaches it, and is a
+  // row of the folded menu on touch (thread-view audit U2). Closing the form
+  // gives focus back to whichever opened it.
+  const touch = info.project.name === 'mobile';
+  const editOpener = touch
+    ? firstMenu.getByRole('button', { name: 'Edit', exact: true })
+    : posts.nth(0).locator('[data-post-toolbar] > button[data-post-disclosure-open^="post-edit-"]');
   await posts.nth(0).hover();
-  await firstMenu.locator(':scope > summary').click();
-  await firstMenu.getByRole('button', { name: 'Edit' }).click();
+  if (touch) await firstMenu.locator(':scope > summary').click();
+  await editOpener.click();
   const editDisclosure = posts.nth(0).locator('.post-native-disclosure.post-edit');
   await expect(firstMenu).not.toHaveAttribute('open', '');
   await expect(editDisclosure).toHaveAttribute('open', '');
   expect(await editDisclosure.evaluate((element) => element.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(editDisclosure).not.toHaveAttribute('open', '');
-  await expect(firstMenu.locator(':scope > summary')).toBeFocused();
+  await expect(touch ? firstMenu.locator(':scope > summary') : editOpener).toBeFocused();
 
   await posts.nth(1).hover();
   await secondMenu.locator(':scope > summary').click();
@@ -345,6 +379,12 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   const reportReason = reportDisclosure.getByRole('combobox', { name: 'Report reason' });
   await expect(reportReason).toBeFocused();
   await expect(reportReason).toBeInViewport();
+  // The form says whose post it is about, quotes it, and says who receives the report.
+  const reportedAuthor = await posts.nth(1).getAttribute('data-quote-author');
+  await expect(posts.nth(1).getByRole('form', { name: `Report ${reportedAuthor}’s reply` })).toBeVisible();
+  await expect(reportDisclosure.locator('.post-report-excerpt')).not.toBeEmpty();
+  await expect(reportDisclosure.getByRole('button', { name: 'Submit report', exact: true }))
+    .toHaveAccessibleDescription('Your report goes to the people who moderate this board. It is never shown on the topic.');
   const reportClose = reportDisclosure.getByRole('button', { name: 'Close report form' });
   if (info.project.name === 'mobile') {
     const closeBox = await reportClose.boundingBox();
@@ -364,6 +404,17 @@ test('post menus are exclusive, dismiss outside, and open real disclosures safel
   await expect(reportStatus).toHaveText('Thanks — our moderators will review this.');
   await expect(reportStatus).toBeFocused();
   await expect(reportStatus).toBeInViewport();
+
+  // While that report waits on a moderator the menu says so where Report stood,
+  // and the post offers no second form.
+  await posts.nth(1).hover();
+  await secondMenu.locator(':scope > summary').click();
+  await expect(secondMenu.locator('.post-menu-reported')).toBeVisible();
+  await expect(secondMenu.locator('.post-menu-reported')).toHaveText('Reported');
+  await expect(secondMenu.getByRole('button', { name: 'Report', exact: true })).toHaveCount(0);
+  await expect(reportDisclosure).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(secondMenu).not.toHaveAttribute('open', '');
 
   await page.context().clearCookies();
   await login(page, 'admin@retro.test');
@@ -462,31 +513,41 @@ test('activating a watch with both channels off opens the channel editor', async
   test.skip(info.project.name !== 'mobile', 'the channel recovery flow is exercised on the phone viewport');
   await login(page);
   await openLongFeedbackTopic(page, 'watch channels');
-  await page.locator('[data-topic-tools-open]').click();
-  const watch = page.locator('[data-topic-tools-section="watch"]');
+  // Watch is the reader's own control in the topic head (thread-view audit U1).
+  // A saved choice returns with its panel closed; a refused one comes back open.
+  const watch = page.locator('.thread-facts-actions [data-thread-watch]');
+  const openWatch = async (): Promise<void> => {
+    if (!(await watch.evaluate((element) => (element as HTMLDetailsElement).open))) await watch.locator(':scope > summary').click();
+    await expect(watch).toHaveAttribute('open', '');
+  };
   const inApp = watch.getByRole('switch', { name: 'In-app notifications' });
   const email = watch.getByRole('switch', { name: 'Email notifications' });
-  const save = watch.getByRole('button', { name: 'Save subscription' });
+  const save = watch.getByRole('button', { name: 'Save channels' });
 
+  await openWatch();
   await watch.getByText('Edit delivery channels', { exact: true }).click();
   await inApp.uncheck();
   await email.uncheck();
   await save.click();
+  await openWatch();
   await expect(watch.getByText('In-app off · Email off')).toBeVisible();
 
-  await watch.getByRole('button', { name: 'Instant', exact: true }).click();
+  await watch.getByRole('button', { name: 'Every reply', exact: true }).click();
   const error = watch.getByRole('alert');
   await expect(error).toHaveText('Choose at least one delivery channel to turn on this watch.');
   await expect(error).toBeFocused();
+  await expect(watch).toHaveAttribute('open', '');
   await expect(watch.getByRole('button', { name: 'Off', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(watch.getByRole('combobox', { name: 'Frequency' })).toHaveValue('instant');
+  // The refused choice travels with the channel form, so turning a channel on finishes it.
+  await expect(watch.locator('.thread-watch-channel-form input[name="frequency"]')).toHaveValue('instant');
   await expect(inApp).not.toBeChecked();
   await expect(email).not.toBeChecked();
   await page.screenshot({ path: path.join(EVIDENCE_DIR, info.project.name, 'watch-choose-delivery-channel.jpg') });
 
   await inApp.check();
   await save.click();
-  await expect(watch.getByRole('button', { name: 'Instant', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await openWatch();
+  await expect(watch.getByRole('button', { name: 'Every reply', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(watch.getByText('In-app on · Email off')).toBeVisible();
 });
 
@@ -743,12 +804,12 @@ test('coarse pointers keep post actions in the byline across the mobile shell br
       await expect(trigger).toBeInViewport();
       const box = (await trigger.boundingBox())!;
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      await expect(post.locator('.post-menu-touch [data-quote-post]')).toBeInViewport();
+      await expect(post.locator('[data-post-menu] [data-quote-post]')).toBeInViewport();
       await expect(post.locator('[data-copy-post]')).toBeInViewport();
-      const reactionPicker = post.locator('.post-menu-reaction-picker');
-      await expect(reactionPicker).not.toHaveAttribute('open', '');
-      await reactionPicker.locator('summary').tap();
-      await expect(reactionPicker.locator('.reaction').first()).toBeVisible();
+      // The reactions lead the menu with no second disclosure to open (U2).
+      const reactions = post.locator('.post-menu-react');
+      await expect(reactions).toBeVisible();
+      await expect(reactions.locator('.reaction').first()).toBeVisible();
     });
   }
 });
@@ -790,7 +851,7 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
     // parent still reports its own cascaded `display`, so filter on real boxes.
     const rows = [...element.querySelectorAll<HTMLElement>(
       ':scope > a, :scope > button, :scope > form > button,'
-      + ' :scope > .post-menu-touch > button, :scope > .post-menu-touch > form > button, :scope > .post-menu-reaction-picker > summary',
+      + ' :scope > .post-menu-touch > button, :scope > .post-menu-touch > form > button',
     )].filter((row) => row.getClientRects().length > 0);
     return {
       inner,
@@ -818,7 +879,7 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
   expect(new Set(menu.rows.map((row) => row.top)).size).toBe(menu.rows.length);
   for (const row of menu.rows) {
     expect(row.width, `${row.label} fills the menu`).toBe(Math.round(menu.inner));
-    // The touch block's leading separator is the only sanctioned border in here.
+    // The rule above Report or Delete is an <hr> of its own, not a row's border.
     expect(row.borderTop, `${row.label} carries no user-agent button border`).toBeLessThanOrEqual(1);
     expect(row.fontFamily, `${row.label} uses the label face`).toBe(menu.interfaceFont);
     expect(row.fontSize, `${row.label} uses the interface text size`).toBe(menu.bodySize);
@@ -836,7 +897,6 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
     }
     const pill = pop.locator('.post-menu-reactions .reaction').first();
     if (await pill.count()) {
-      await pop.locator('.post-menu-reaction-picker > summary').click();
       const box = (await pill.boundingBox())!;
       expect(box.height, 'reaction pills clear the 44px touch target').toBeGreaterThanOrEqual(44);
     }
@@ -1083,7 +1143,11 @@ test('the star pill draws the outline star until starred and keeps the facts row
     await shot(page, info, '90-thread-star-pill');
   } finally {
     const current = await page.locator('.star-btn').getAttribute('aria-pressed') === 'true';
-    if (current !== initiallyStarred) await page.locator('.star-btn').click();
+    if (current !== initiallyStarred) {
+      // The star flips in place: wait for the answer, or the test ends with the request still out.
+      await page.locator('.star-btn').click();
+      await expect(page.locator('.star-btn')).toHaveAttribute('aria-pressed', String(initiallyStarred));
+    }
   }
 });
 
@@ -1317,24 +1381,31 @@ test('post actions are reachable by keyboard alone', async ({ page }, info) => {
   // was a claim this test never actually established.
   await page.mouse.move(0, 0);
   await expect(toolbar).toHaveCount(1);
-  const quote = toolbar.locator(':scope > [data-quote-post]');
+  // The first post is the member's own, so its pill offers Edit where another
+  // member's post offers Quote (thread-view audit U2).
+  const edit = toolbar.locator(':scope > button[data-post-disclosure-open^="post-edit-"]');
   const menu = post.locator('[data-post-menu] > summary');
   await expect(toolbar).toHaveCSS('opacity', '1');
   await expect(menu).toBeVisible();
-  await expect(quote).toHaveCSS('opacity', '0');
+  await expect(edit).toHaveCSS('opacity', '0');
 
   // The resting More control is tabbable, and focus reveals its sibling actions.
+  expect(await tabTo(page, edit)).toBeGreaterThan(0);
+  await expect(edit).toHaveCSS('opacity', '1');
+  await expect(edit).toBeVisible();
   expect(await tabTo(page, menu)).toBeGreaterThan(0);
-  await expect(quote).toHaveCSS('opacity', '1');
-  await expect(quote).toBeVisible();
   await expect(menu).toBeFocused();
 
   await page.keyboard.press('Enter');
   await expect(post.locator('[data-post-menu]')).toHaveAttribute('open', '');
   await expect(post.locator('.post-menu-pop')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(post.locator('[data-post-menu]')).not.toHaveAttribute('open', '');
+  await expect(menu).toBeFocused();
 
-  const edit = post.locator('[data-post-menu]').getByRole('button', { name: 'Edit' });
-  expect(await tabTo(page, edit)).toBeGreaterThan(0);
+  // Edit sits just before ⋯ in the pill.
+  await page.keyboard.press('Shift+Tab');
+  await expect(edit).toBeFocused();
   await page.keyboard.press('Enter');
   const editDisclosure = post.locator('.post-native-disclosure.post-edit');
   await expect(editDisclosure).toHaveAttribute('open', '');
@@ -1352,5 +1423,5 @@ test('post actions are reachable by keyboard alone', async ({ page }, info) => {
   await expect(editDisclosure).toHaveAttribute('open', '');
   await page.keyboard.press('Escape');
   await expect(editDisclosure).not.toHaveAttribute('open', '');
-  await expect(menu).toBeFocused();
+  await expect(edit).toBeFocused();
 });

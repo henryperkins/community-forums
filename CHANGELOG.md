@@ -2,6 +2,15 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - One home for each control on the topic page
+
+- A topic's head holds **Star**, **Watch** and **Topic tools** at every width, phones included. **Watch** says your setting in words ("Watching · every reply", "Watching · daily digest" or "Not watching") and opens a panel with **Every reply**, **Daily digest** and **Off**, your delivery channels, **Snooze until tomorrow** and **Show in Inbox**. Topic tools no longer repeats any of it and loses its second **Star**. **Star** changes in place, and every choice in the head is confirmed beside it. When Email is off for a topic, choosing **Daily digest** says the digest is sent by email. Below 360px wide, Star and Watch show their marks only. [Decision](docs/adr/0074-thread-view-stage-2-control-hierarchy.md#star-and-watch-in-the-topic-head-u1) · [Evidence](docs/evidence/thread-view-stage2-2026-12-20/README.md)
+- **Accept answer** is labelled and offered only until a topic has an answer. Replacing it takes **Change accepted answer** in a reply's ⋯ menu and a confirmation, and the server refuses a change that was not confirmed. The confirmation beside the answer offers **Undo** for ten minutes to the member who made the change, and an Undo that no longer matches the topic's answer changes nothing. [Decision](docs/adr/0074-thread-view-stage-2-control-hierarchy.md#accepting-an-answer-once-changing-it-on-purpose-u3)
+- The report form says whose reply or opening post it reports, quotes its first words and says the report goes to the board's moderators and is never shown on the topic. While your report waits, the post's menu says **Reported**.
+- On phones a post's ⋯ menu leads with its reactions, each named under its mark, then **Quote**, **Copy link** and **Edit**, with **Report** and **Delete** last after a separator. With a mouse, the resting ⋯ is a quiet glyph until you point at or focus the post. Your own reaction shows a 2px edge and bold text, and every chip's edge is easier to see.
+- Three reactions have plain names: **Kindled** is now **Fire**, **Seconded** is **Agree** and **Illuminating** is **Insightful**. Past reactions keep counting.
+- The number under each author's picture is labelled **reputation** on screens 360px wide and wider; on narrower phones the label is left out so the opening post stays above the reply box, and screen readers still hear it.
+
 ## [Unreleased] - Follow-ups to the icons work
 
 - A board moderator's operator console keeps the shield beside **Moderation** at every width. It used to drop below about 1,294 px, the width the full row of eleven areas needs, though a lone area always has room for its mark. [Decision](docs/adr/0073-icons-work-follow-ups.md#1-a-lone-console-area-keeps-its-mark) · [Evidence](docs/evidence/icons-follow-ups/README.md)

@@ -168,7 +168,10 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-test('topic tools contain the star and restore focus alongside the responsive roster', async ({ page }, info) => {
+// The star is the head's own control at every width since the thread-view
+// audit's U1 (ADR 0074): Topic tools no longer carries a second one, and still
+// returns focus to its button when Escape closes it.
+test('the head keeps the star, and topic tools restore focus alongside the responsive roster', async ({ page }, info) => {
   await login(page);
   await page.goto('/c/general');
   const href = await (await listedFixtureTopic(page)).getAttribute('href');
@@ -187,13 +190,16 @@ test('topic tools contain the star and restore focus alongside the responsive ro
     await expect(summary).toBeHidden();
     await expect(roster).toBeVisible();
   }
+  const headStar = page.locator('.thread-facts-actions').getByRole('button', { name: /^Star(red)?$/ });
+  await expect(headStar).toBeVisible();
   const tools = page.locator('[data-topic-tools-open]').first();
   await tools.click();
-  await expect(page.locator('[data-topic-tools]').getByRole('button', { name: /^Star(red)?$/ })).toBeVisible();
+  await expect(page.locator('[data-topic-tools]')).toBeVisible();
+  await expect(page.locator('[data-topic-tools]').getByRole('button', { name: /^Star(red)?$/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(tools).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator('.thread-facts-actions').getByRole('button', { name: /^Star(red)?$/ })).toBeVisible();
+  await expect(headStar).toBeVisible();
   await expect(page.getByRole('list', { name: 'Participants' })).toBeVisible();
 });
 
@@ -307,11 +313,16 @@ test.describe('native posting on a phone', () => {
     await label.click();
     await expect(anonymous).toBeChecked();
     await expect(form.getByText('Posting anonymously', { exact: true })).toBeVisible();
+    // Without scripts Topic tools opens as the link's target and closes by its own link.
+    // (Star is in the topic head now, so the drawer's Status row is what shows it opened.)
     const tools = page.locator('a[data-topic-tools-fallback]');
+    const status = page.locator('[data-topic-tools] [data-topic-tools-section="standing"]');
+    await expect(status).toBeHidden();
     await tools.click();
-    await expect(page.locator('.topic-tools-star')).toBeVisible();
+    await expect(status).toBeVisible();
     await page.locator('a[data-topic-tools-fallback-close]').click();
-    await expect(page.locator('.topic-tools-star')).toBeHidden();
+    await expect(status).toBeHidden();
+    await expect(page.locator('.thread-facts-actions .star-btn')).toBeVisible();
   });
 });
 

@@ -120,7 +120,7 @@ async function visit(page: Page, url: string): Promise<void> {
   expect(response!.status(), `GET ${url} should not be an error`).toBeLessThan(400);
 }
 
-async function openTopicTools(page: Page, section: 'watch' | 'standing' | 'tags' | 'memory' | 'management') {
+async function openTopicTools(page: Page, section: 'standing' | 'tags' | 'memory' | 'management') {
   const trigger = page.getByRole('button', { name: /^Topic tools/ });
   await trigger.click();
   const tools = page.locator('[data-topic-tools]');

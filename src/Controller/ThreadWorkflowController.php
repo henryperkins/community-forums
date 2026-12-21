@@ -55,10 +55,11 @@ final class ThreadWorkflowController extends Controller
         $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId);
         $topicUrl = '/t/' . $threadId . '-' . (string) $thread['slug'];
         $return = $this->localReturn($request, $topicUrl);
-        $toolsId = 'topic-tools-' . $threadId;
-        $target = str_ends_with($return, '#' . $toolsId) ? $toolsId : null;
+        // From the topic head the confirmation stands beside the control; from
+        // the Inbox it is the list's own message.
+        $target = $this->topicHeadFeedback($request, $threadId);
         if ($target !== null) {
-            $return = $this->threadActionReturn($request, $topicUrl, $toolsId);
+            $return = $this->threadActionReturn($request, $topicUrl, $target);
         }
 
         try {
@@ -79,7 +80,7 @@ final class ThreadWorkflowController extends Controller
 
         $message = match ($intent) {
             'manual' => 'Topic hidden from Inbox until you restore it.',
-            'tomorrow' => 'Topic snoozed til tomorrow.',
+            'tomorrow' => 'Topic snoozed until tomorrow.',
             default => 'Topic restored to Inbox.',
         };
         return $this->redirectWithFlash($return, $message, $target);

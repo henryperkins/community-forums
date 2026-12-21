@@ -211,11 +211,14 @@ final class AppReactionTest extends TestCase
         self::assertStringContainsString('icon-commend-star', $html);
         self::assertStringNotContainsString('reaction-bare', $html);
         // Picker choices expose their names before activation on touch as well.
-        self::assertStringContainsString('class="reaction-name">Kindled</span>', $html);
-        self::assertStringContainsString('class="reaction-name">Seconded</span>', $html);
-        self::assertStringContainsString('class="reaction-name">Illuminating</span>', $html);
+        self::assertStringContainsString('class="reaction-name">Fire</span>', $html);
+        self::assertStringContainsString('class="reaction-name">Agree</span>', $html);
+        self::assertStringContainsString('class="reaction-name">Insightful</span>', $html);
+        foreach (['Kindled', 'Seconded', 'Illuminating'] as $retired) {
+            self::assertStringNotContainsString('>' . $retired . '</span>', $html);
+        }
         self::assertStringContainsString('icon-flame', $html);
-        // Seconded draws its own 20px Checkmark, like its neighbours, not the
+        // Agree draws its own 20px Checkmark, like its neighbours, not the
         // 16px one other controls share.
         self::assertMatchesRegularExpression('~value="💯">.{0,400}?<svg class="icon icon-seconded"~su', $html);
         self::assertDoesNotMatchRegularExpression('~value="💯">.{0,400}?icon-check\b~su', $html);

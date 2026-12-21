@@ -736,7 +736,10 @@ final class AppImladrisFidelityTest extends TestCase
         self::assertStringNotContainsString('class="thread-operational-facts"', $res->body());
         self::assertStringContainsString('@thread_tender', $res->body());
         $this->assertSeeText($res, 'star-btn');
-        $this->assertSeeText($res, 'data-topic-tools-section="watch"');
+        // The watch has one home, the head's Watch control (thread-view audit
+        // U1); the drawer no longer repeats it.
+        self::assertSame(1, substr_count($res->body(), ' data-thread-watch'));
+        self::assertStringNotContainsString('data-topic-tools-section="watch"', $res->body());
         // Three one-click frequency forms and one explicit channel editor.
         self::assertSame(3, substr_count($res->body(), 'name="intent" value="frequency"'));
         self::assertSame(4, substr_count($res->body(), 'action="/t/' . (int) $thread['thread_id'] . '/subscribe"'));

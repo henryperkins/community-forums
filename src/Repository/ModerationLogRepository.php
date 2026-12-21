@@ -173,6 +173,27 @@ final class ModerationLogRepository
         );
     }
 
+    /**
+     * The newest accepted-answer change on a topic (`thread.solved` or
+     * `thread.unsolved`, both written in the same transaction as the change),
+     * with its age in seconds by the database clock. Undo reads this rather
+     * than anything the browser sends back.
+     *
+     * @return array<string,mixed>|null
+     */
+    public function latestSolvedChange(int $threadId): ?array
+    {
+        return $this->db->fetch(
+            "SELECT m.id, m.actor_id, m.action, m.before_json, m.after_json,
+                    TIMESTAMPDIFF(SECOND, m.created_at, UTC_TIMESTAMP()) AS age_seconds
+             FROM moderation_log m
+             WHERE m.target_type = 'thread' AND m.target_id = ?
+               AND m.action IN ('thread.solved', 'thread.unsolved')
+             ORDER BY m.id DESC LIMIT 1",
+            [$threadId],
+        );
+    }
+
     public function countForTarget(string $targetType, int $targetId): int
     {
         return (int) $this->db->fetchValue(

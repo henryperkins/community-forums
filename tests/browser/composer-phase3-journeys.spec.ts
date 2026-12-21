@@ -201,8 +201,13 @@ async function readPage(page: Page, destination: string) {
 async function openEdit(article: Locator, enhanced: boolean) {
   const details = article.locator('[data-post-edit-disclosure]');
   if (enhanced) {
-    await article.locator('[data-post-menu] > summary').click();
-    await article.locator('[data-post-disclosure-open^="post-edit-"]').click();
+    // With JS, Edit is in the post's pill under a mouse (thread-view audit U2)
+    // and in the post menu on touch, where the menu opens first.
+    await article.hover();
+    if (!(await article.locator('.post-toolbar > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
+      await article.locator('[data-post-menu] > summary').click();
+    }
+    await article.locator('[data-post-disclosure-open^="post-edit-"]').filter({ visible: true }).click();
   } else {
     await details.locator(':scope > summary').click();
   }
@@ -613,7 +618,7 @@ test('T11 keyboard entry through publish at 200 percent and in forced colors', a
   record(info, 'keyboard-visual-zoom', media);
 });
 
-test('T02 a masked quote and pending upload stay in the reply while an ordinary edit is open', async ({ page, isMobile }, info) => {
+test('T02 a masked quote and pending upload stay in the reply while an ordinary edit is open', async ({ page }, info) => {
   const topic = fixture(false);
   await login(page);
   await readPage(page, topic);
@@ -630,8 +635,9 @@ test('T02 a masked quote and pending upload stay in the reply while an ordinary 
   const edit = await openEdit(own, true);
   await edit.locator('textarea').fill('Unpublished correction in this tab');
   const quote = own.getByRole('button', { name: 'Quote in your reply' });
-  if (isMobile) await own.locator('[data-post-menu] > summary').click();
-  else await own.locator('.post-head').hover();
+  // The pill of your own post holds Edit, so Quote is a row of its post menu
+  // at every width (thread-view audit U2).
+  await own.locator('[data-post-menu] > summary').click();
   await quote.click();
   await expect(reply).toBeVisible();
   const source = reply.locator('textarea');

@@ -68,7 +68,9 @@ final class AppTopicRowConsolidationTest extends TestCase
         $topicResponse = $this->get('/t/' . (int) $starred['thread_id'] . '-a-starred-topic');
         $this->assertStatus(200, $topicResponse);
         $topic = $topicResponse->body();
-        self::assertStringContainsString('id="topic-star-' . (int) $starred['thread_id'] . '" method="post" action="/t/' . (int) $starred['thread_id'] . '/star">', $topic);
+        // The head's star may flip where it stands (thread-view audit U1); the
+        // form is the same plain post without scripts.
+        self::assertStringContainsString('id="topic-star-' . (int) $starred['thread_id'] . '" method="post" action="/t/' . (int) $starred['thread_id'] . '/star" data-star-in-place>', $topic);
         self::assertMatchesRegularExpression('~<button class="linkbtn star-btn star-on" type="submit" aria-pressed="true"><svg class="icon icon-commend-star" [^>]*>.*?</svg>\s*<span>Starred</span></button>~s', $topic);
 
         // The index: a quiet marker, with a name a screen reader announces.

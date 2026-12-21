@@ -504,11 +504,14 @@ final class AppAutomatedContextTest extends TestCase
             $matches,
         ));
         $return = html_entity_decode((string) $matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        self::assertSame($url . '?page=1', $return);
+        // The head's star returns to the same page, at the slot beside the
+        // head's controls where its confirmation shows (thread-view audit U1).
+        $landing = $url . '?page=1#topic-head-feedback-' . $thread['thread_id'];
+        self::assertSame($landing, $return);
 
         $starred = $this->post('/t/' . $thread['thread_id'] . '/star', ['return' => $return]);
 
-        $this->assertRedirect($starred, $url . '?page=1');
+        $this->assertRedirect($starred, $landing);
     }
 
     public function test_a_caught_up_reader_opens_a_thread_on_page_one(): void

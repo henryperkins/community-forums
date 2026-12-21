@@ -35,6 +35,30 @@ final class ReportRepository
         );
     }
 
+    /**
+     * Which of these posts the member has a report on that nobody has finished
+     * handling yet: the same open/triaged window createPostReport() dedupes on,
+     * so a post reads as "Reported" exactly while reporting it again would add
+     * nothing.
+     *
+     * @param list<int> $postIds
+     * @return list<int>
+     */
+    public function openPostIdsFor(int $reporterId, array $postIds): array
+    {
+        $postIds = array_values(array_unique(array_map('intval', $postIds)));
+        if ($postIds === []) {
+            return [];
+        }
+        $place = implode(',', array_fill(0, count($postIds), '?'));
+        $rows = $this->db->fetchAll(
+            "SELECT DISTINCT post_id FROM reports
+             WHERE reporter_id = ? AND post_id IN ($place) AND status IN ('open','triaged')",
+            array_merge([$reporterId], $postIds),
+        );
+        return array_map(static fn (array $row): int => (int) $row['post_id'], $rows);
+    }
+
     /** @return array<string,mixed>|null */
     public function find(int $id): ?array
     {

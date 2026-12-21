@@ -8,7 +8,7 @@ import path from 'node:path';
  *
  * Three controls draw artwork made for their size again: the single New topic
  * trigger (Comment Add), the search page's two state marks (Search, 28px
- * artwork) and the Seconded reaction (Checkmark, 20px artwork). The typed
+ * artwork) and the Agree reaction (Checkmark, 20px artwork). The typed
  * characters that did an icon's job are icons from the set: Dismiss on the
  * search page's and the composer's remove chips, Add on a related tag, and Add
  * and Subtract on the Members console's two disclosures, which keep ADR 0024's
@@ -230,7 +230,6 @@ async function openReactions(page: Page): Promise<Locator> {
     return toolbar.locator('.reaction-menu');
   }
   await toolbar.locator('[data-post-menu] > summary').click();
-  await toolbar.locator('.post-menu-reaction-picker > summary').click();
   return toolbar.locator('.post-menu-reactions');
 }
 
@@ -287,7 +286,7 @@ test('the search page draws its state marks at 30px from 28px artwork', async ({
   }
 });
 
-test('Seconded draws 20px artwork at 18px, like the reactions beside it', async ({ page }, info) => {
+test('Agree draws 20px artwork at 18px, like the reactions beside it', async ({ page }, info) => {
   await signIn(page, data.member);
   for (const size of SIZES) {
     iconSize(data.member, size);
@@ -299,7 +298,8 @@ test('Seconded draws 20px artwork at 18px, like the reactions beside it', async 
     for (let index = 0; index < 9; index++) {
       await expectDrawn(marks.nth(index), 18, 20);
     }
-    const seconded = menu.getByRole('button', { name: 'Seconded', exact: true });
+    // Owner decision 6 renamed Seconded to Agree; its artwork is still `seconded`.
+    const seconded = menu.getByRole('button', { name: 'Agree', exact: true });
     await expect(seconded.locator('svg.icon-seconded')).toHaveCount(1);
     await expect(seconded.locator('svg.icon-check')).toHaveCount(0);
     await expectInkInBothRegisters(page, seconded.locator('svg.icon-seconded'), async (scheme) => {

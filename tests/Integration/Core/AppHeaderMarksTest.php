@@ -168,7 +168,9 @@ final class AppHeaderMarksTest extends TestCase
         $path = '/t/' . (int) $topic['thread_id'] . '-' . $topic['slug'];
         $this->actingAs($reader);
 
-        foreach ([['instant', 'icon-bell', 'Instant'], ['daily', 'icon-bell', 'Daily'], ['off', 'icon-bell-off', 'Off']] as [$frequency, $icon, $word]) {
+        // The bell stands in the head's Watch control (thread-view audit U1),
+        // which took it over from the Topic tools button's tail and the drawer.
+        foreach ([['instant', 'icon-bell', 'Watching · every reply'], ['daily', 'icon-bell', 'Watching · daily digest'], ['off', 'icon-bell-off', 'Not watching']] as [$frequency, $icon, $words]) {
             $this->assertRedirect($this->post('/t/' . (int) $topic['thread_id'] . '/subscribe', [
                 'intent' => 'frequency',
                 'frequency' => $frequency,
@@ -177,31 +179,31 @@ final class AppHeaderMarksTest extends TestCase
             $page = $this->get($path);
             $this->assertStatus(200, $page);
             $dom = $this->dom($page->body());
+            $summary = '//div[contains(@class, "thread-facts-actions")]/details[@data-thread-watch]/summary';
+            self::assertSame(1, $dom->query($summary)->length, $frequency);
+            $bell = $this->firstChild($dom, $summary);
+            self::assertSame('svg', $bell->localName, $frequency);
+            self::assertTrue(self::hasClass($bell, $icon), $frequency . ' leads with ' . $icon);
+            self::assertSame('true', $bell->getAttribute('aria-hidden'), $frequency);
+            self::assertSame(1, $dom->query($summary . '/*[local-name()="svg"][contains(@class, "icon-bell")]')->length, $frequency . ': one bell');
+            $control = $dom->query($summary)->item(0);
+            self::assertInstanceOf(DOMElement::class, $control, $frequency);
+            self::assertSame($words, self::text($control), 'The words state what the bell shows.');
+
             $controls = $dom->query('//*[contains(@class, "topic-tools-open")]');
             self::assertSame(2, $controls->length, 'The link without scripts and the button with them.');
-            foreach ($controls as $control) {
-                self::assertInstanceOf(DOMElement::class, $control);
-                $tail = $dom->query('./span[contains(@class, "topic-tools-watch")]', $control)->item(0);
-                self::assertInstanceOf(DOMElement::class, $tail, $word);
-                $marks = $dom->query('./*[local-name()="svg"]', $tail);
-                self::assertSame(1, $marks->length, $word . ': one mark in the tail');
-                $bell = $marks->item(0);
-                self::assertInstanceOf(DOMElement::class, $bell, $word);
-                self::assertTrue(self::hasClass($bell, $icon), $word . ' carries ' . $icon);
-                self::assertSame('· ' . $word, self::text($tail));
-                self::assertSame('Topic tools· ' . $word, self::text($control), 'The control reads as it did.');
+            foreach ($controls as $tools) {
+                self::assertInstanceOf(DOMElement::class, $tools);
+                $marks = $dom->query('.//*[local-name()="svg"]', $tools);
+                self::assertSame(1, $marks->length, 'Topic tools keeps its gear and carries no bell.');
+                $gear = $marks->item(0);
+                self::assertInstanceOf(DOMElement::class, $gear);
+                self::assertTrue(self::hasClass($gear, 'icon-settings'));
             }
-            $value = $dom->query('//details[@data-topic-tools-section="watch"]/summary/span[contains(@class, "topic-tools-value")]')->item(0);
-            self::assertInstanceOf(DOMElement::class, $value, $word);
-            $mark = $value->firstElementChild;
-            self::assertInstanceOf(DOMElement::class, $mark, $word);
-            self::assertTrue(self::hasClass($mark, 'label-mark'), $word);
-            self::assertTrue(self::hasClass($mark, $icon), $word . ' leads Your watch with ' . $icon);
-            self::assertSame($word, self::text($value));
         }
     }
 
-    public function test_topic_tools_marks_its_inbox_controls(): void
+    public function test_the_watch_panel_marks_its_inbox_controls(): void
     {
         $author = $this->makeUser(['username' => 'headmarks_inbox_author']);
         $reader = $this->makeUser(['username' => 'headmarks_inbox_reader']);
@@ -212,15 +214,16 @@ final class AppHeaderMarksTest extends TestCase
         $page = $this->get('/t/' . (int) $topic['thread_id'] . '-' . $topic['slug']);
         $this->assertStatus(200, $page);
         $dom = $this->dom($page->body());
-        $tools = '//details[@data-topic-tools-section="watch"]';
-        $snooze = $dom->query($tools . '//form[@action="/t/' . (int) $topic['thread_id'] . '/snooze"]/button[contains(@class, "snooze-choice")]')->item(0);
+        // Snooze and the Inbox switch moved with the watch into its panel (U1).
+        $panel = '//details[@data-thread-watch]/div[contains(@class, "thread-watch-panel")]';
+        $snooze = $dom->query($panel . '//form[@action="/t/' . (int) $topic['thread_id'] . '/snooze"]/button[contains(@class, "snooze-choice")]')->item(0);
         self::assertInstanceOf(DOMElement::class, $snooze);
         $mark = $snooze->firstElementChild;
         self::assertInstanceOf(DOMElement::class, $mark);
         self::assertTrue(self::hasClass($mark, 'label-mark'));
         self::assertTrue(self::hasClass($mark, 'icon-snooze'));
         self::assertSame('Snooze until tomorrow', self::text($snooze));
-        $switch = $this->firstChild($dom, $tools . '//form[@data-inbox-visibility]/button[@role="switch"]');
+        $switch = $this->firstChild($dom, $panel . '//form[@data-inbox-visibility]/button[@role="switch"]');
         self::assertTrue(self::hasClass($switch, 'label-mark'));
         self::assertTrue(self::hasClass($switch, 'icon-eye'));
     }

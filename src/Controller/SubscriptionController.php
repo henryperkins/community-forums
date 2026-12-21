@@ -14,6 +14,9 @@ use App\Service\SubscriptionService;
 
 final class SubscriptionController extends Controller
 {
+    /** The Watch panel's caveat (partials/thread_watch), said again with a digest watch that has Email off. */
+    private const DIGEST_WITHOUT_EMAIL = 'The daily digest is sent by email, and Email is off for this topic.';
+
     public function updateOwned(Request $request, array $params): Response
     {
         $user = $this->requireNotifications();
@@ -43,8 +46,10 @@ final class SubscriptionController extends Controller
         try {
             if ($type === 'thread' && $request->post('intent') === 'frequency') {
                 $service->updateThreadFrequency($user, $id, $request->post('frequency'));
+                $message = self::watchMessage((string) $request->post('frequency'));
             } else {
-                $service->updateTarget($user, $type, $id, $request->allInput());
+                $saved = $service->updateTarget($user, $type, $id, $request->allInput());
+                $message = self::channelsMessage($saved);
             }
         } catch (ValidationException $e) {
             if ($type === 'thread') {
@@ -59,11 +64,47 @@ final class SubscriptionController extends Controller
         }
         try { $url = $service->targetUrl($user, $type, $id); }
         catch (NotFoundException) { $url = '/settings/notifications'; }
+        // The topic page's Watch reports beside itself and says what was set.
+        // Everywhere else (a board, a topic reached without a return, the
+        // settings page) keeps the page's own message.
         if ($type === 'thread' && $url !== '/settings/notifications' && $request->post('return') !== null) {
-            $target = 'topic-tools-' . $id;
-            return $this->redirectWithFlash($this->threadActionReturn($request, $url, $target), 'Subscription updated.', $target);
+            // The panel's caveat goes with the message too: the panel is closed
+            // after the redirect, and a digest with Email off sends nothing.
+            $row = $this->container->get(SubscriptionRepository::class)->get($user->id(), 'thread', $id);
+            if ($row !== null && $row['frequency'] === 'daily' && (int) $row['email_enabled'] === 0) {
+                $message .= ' ' . self::DIGEST_WITHOUT_EMAIL;
+            }
+            $target = 'topic-head-feedback-' . $id;
+            return $this->redirectWithFlash($this->threadActionReturn($request, $url, $target), $message, $target);
         }
         return $this->redirectWithFlash($url, 'Subscription updated.');
+    }
+
+    /**
+     * What a topic watch was set to. It names the setting and promises no
+     * delivery: which notices arrive also depends on the channels, and Daily
+     * digest only batches email.
+     */
+    private static function watchMessage(string $frequency): string
+    {
+        return match ($frequency) {
+            'instant' => 'Watching this topic: every reply.',
+            'daily' => 'Watching this topic: daily digest.',
+            default => 'Not watching this topic.',
+        };
+    }
+
+    /** @param array{frequency: string, previous: ?string, requested: string} $saved */
+    private static function channelsMessage(array $saved): string
+    {
+        if ($saved['frequency'] === 'off' && $saved['requested'] !== 'off') {
+            return 'Both channels are off, so you’re not watching this topic.';
+        }
+        if ($saved['frequency'] !== 'off' && $saved['frequency'] !== $saved['previous']) {
+            return self::watchMessage($saved['frequency']);
+        }
+
+        return 'Delivery channels saved.';
     }
 
     private function settingsError(User $user, ValidationException $e, int $id, ?array $target = null): Response

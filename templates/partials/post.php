@@ -38,16 +38,17 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
                 <?php // Regard plinth (§5.1): the author's commends earned, read from the
                       // real users.reputation. Suppressed for an anonymous post so a masked
                       // byline never leaks the real author's reputation. ?>
-                <?php // The number and the mark, and the word "commends" only as the
-                      // accessible name (ThreadView.dc.html:246). A printed COMMENDS
-                      // caption under every avatar is the same word repeated once per
-                      // post down the whole stream, in a 48px rail that cannot hold
-                      // it — the mark already says which unit this is. ?>
+                <?php // The mark, the number and the word "reputation" under them. The
+                      // same star marks a starred topic and the Commend reaction, and a
+                      // phone has no tooltip, so the unit is printed (thread-view audit
+                      // U11; ADR 0074 revises ADR 0030 #10, which kept it to the
+                      // accessible name). Assistive technology reads one phrase. ?>
                 <?php if (!$isAnon && ($p['author_reputation'] ?? null) !== null): ?>
                     <?php $regard = number_format((int) $p['author_reputation']); ?>
-                    <span class="regard-block" title="<?= $e($regard) ?> commends">
+                    <span class="regard-block" title="<?= $e($regard) ?> reputation">
                         <span class="regard-n" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= $e($regard) ?></span>
-                        <span class="sr-only"><?= $e($regard) ?> commends</span>
+                        <span class="regard-label" aria-hidden="true">reputation</span>
+                        <span class="sr-only"><?= $e($regard) ?> reputation</span>
                     </span>
                 <?php endif; ?>
             </div>
@@ -82,6 +83,28 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
         <?php // A refused write on this post (an unconfirmed delete) answers here, beside it. ?>
         <?php $postFeedback = 'post-feedback-' . (int) $p['id']; ?>
         <?php if (($flash_target ?? null) === $postFeedback): ?><?= $this->partial('partials/flash', ['flash_at' => $postFeedback, 'flash_id' => $postFeedback]) ?><?php endif; ?>
+        <?php // An accept, a change or its refusal answers beside the reply it was made on.
+              // Undo rides with the confirmation only when the server found the viewer's
+              // own recent accept of this reply (ThreadController, SolvedAnswerService::undoFor):
+              // a first accept is cleared, a change restores the answer it replaced. ?>
+        <?php $acceptFeedback = 'post-accept-feedback-' . (int) $p['id']; ?>
+        <?php if (($flash_target ?? null) === $acceptFeedback): ?>
+            <?php
+            $undo = is_array($accept_undo ?? null) && (int) $accept_undo['post_id'] === (int) $p['id'] ? $accept_undo : null;
+            $undoAction = null;
+            if ($undo !== null) {
+                // undo_of names the change; the server undoes it only while it is still the newest.
+                $undoAction = $undo['restore'] === null
+                    ? ['action' => '/t/' . (int) $thread['id'] . '/unaccept', 'label' => 'Undo', 'fields' => [
+                        'return_post' => (int) $p['id'], 'undo_of' => (int) $undo['change'],
+                    ]]
+                    : ['action' => '/posts/' . (int) $undo['restore'] . '/accept', 'label' => 'Undo', 'fields' => [
+                        'thread_id' => (int) $thread['id'], 'replace' => 1, 'return_post' => (int) $p['id'], 'undo_of' => (int) $undo['change'],
+                    ]];
+            }
+            ?>
+            <?= $this->partial('partials/flash', ['flash_at' => $acceptFeedback, 'flash_id' => $acceptFeedback, 'flash_action' => $undoAction]) ?>
+        <?php endif; ?>
         <div class="post-body formatted-content">
             <?= $p['body_html'] /* pre-sanitised at write time or rendered read fallback */ ?>
         </div>
@@ -209,6 +232,8 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'canModerate' => $canModerate,
             'isAnon' => $isAnon,
             'accepted' => $accepted,
+            'has_accepted_answer' => $has_accepted_answer ?? false,
+            'reported' => $reported ?? false,
             'engagement' => $engagement,
             'show_reactions' => $show_reactions ?? true,
             'allowed' => $allowed,

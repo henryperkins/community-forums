@@ -28,7 +28,9 @@ Routes (all POST, CSRF-protected; gated **in-controller** via
 **Status** in Topic tools shows the current value. It expands when the member
 can edit the status or there is history to read. **Topic management** shows
 assignment when the member has an action or a current assignee to see.
-**Your watch → Inbox visibility** contains personal snooze controls.
+The personal snooze controls are in the topic head's **Watch** control, under
+its Inbox visibility group; with notifications off the control reads
+**Shown in Inbox** or **Hidden from Inbox** and holds only that group.
 
 The separate `community` flag controls accepted answers. When workflow is
 off, accepting or clearing an answer leaves the status unchanged.
