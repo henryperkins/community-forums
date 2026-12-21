@@ -34,7 +34,7 @@ The six skips in each run are cases that belong to the other project: five phone
 
 ### Related specs beside `main`
 
-The branch changes markup and styles that 23 other spec files measure or click. Each ran on the final candidate in the same batches and order as on `main` at `595908a` (a separate worktree, server and database, each batch on a freshly seeded database), and failures were compared by test title. Nothing fails only on the branch. `header-marks` and `topic-tools` pass in full on the branch, so they needed no comparison.
+The branch changes markup and styles that 23 other spec files measure or click. Each ran on the final candidate in the same batches and order as on `main` at `595908a` (a separate worktree, server and database, each batch on a freshly seeded database), and failures were compared by test title. Nothing fails only on the branch, and a [rerun beside a clean `main`](#rerun-beside-a-clean-main) agrees. `header-marks` and `topic-tools` passed in full on the branch, so they needed no comparison.
 
 | Spec | Failing on the branch | Failing on `main` | Only on the branch | Only on `main` |
 | --- | ---: | ---: | ---: | ---: |
@@ -80,6 +80,44 @@ Six more spec files open a post's Edit or Quote, or count icons on the topic pag
 | `wysiwyg-composer` | 2 | 9 | 0 | 7 |
 
 The failures on both sides are the reply box's frame on composer pages, the composer's preview colours and caret test, the 320px reply, and `fluent-icons` counting two marks in the accepted answer's flag where both sides draw one. `composer-phase3-journeys`' desktop T02 case was fixed after its batch started and passed in both projects when rerun alone.
+
+### Rerun beside a clean `main`
+
+The `main` side of both tables above ran in a worktree whose `vendor` directory linked to this checkout's. Composer's autoloader follows that link, so that server drew `main`'s templates, styles and scripts with the branch's PHP classes. On December 20 all 29 files ran again on this branch's head `b5cb69a`, in a worktree with its own server and database, and on `main` at `595908a` with its own `vendor`: the same files in the same order on each side, each side on a freshly seeded database, and `wysiwyg-composer` alone. Failures were compared by test title. **Nothing fails only on the branch.**
+
+| Spec | Failing on the branch | Failing on `main` |
+| --- | ---: | ---: |
+| `a11y` | 12 | 12 |
+| `admin-remediation` | 1 | 1 |
+| `avatar-display` | 2 | 2 |
+| `community-inbox-theme` | 2 | 2 |
+| `composer-expansion` | 6 | 9 |
+| `composer-phase3-journeys` | 1 | 3 |
+| `composer-shell` | 0 | 2 |
+| `composer-taxonomy-release-b` | 2 | 2 |
+| `conversation-mentions` | 6 | 7 |
+| `conversation-reactions` | 0 | 5 |
+| `fluent-icon-gaps` | 0 | 0 |
+| `fluent-icons` | 2 | 2 |
+| `gate-a` | 10 | 15 |
+| `header-marks` | 2 | 2 |
+| `header-phone-rows` | 3 | 3 |
+| `imladris-forum-surfaces` | 7 | 7 |
+| `mobile-board-topic` | 7 | 7 |
+| `mobile-controls` | 4 | 16 |
+| `role-assignments` | 4 | 4 |
+| `startup-geometry` | 3 | 3 |
+| `thread-intelligence` | 1 | 1 |
+| `thread-member-safety` | 3 | 3 |
+| `thread-mobile-recovery` | 1 | 2 |
+| `thread-unread-landing` | 0 | 0 |
+| `thread-view-remediation` | 3 | 3 |
+| `thread-view-study` | 2 | 2 |
+| `topic-row-consolidation` | 2 | 2 |
+| `topic-tools` | 0 | 0 |
+| `wysiwyg-composer` (run alone) | 2 | 2 |
+
+Some counts are higher on both sides than in the first run (`admin-remediation`, `imladris-forum-surfaces`, `mobile-board-topic`, `thread-member-safety`); each of those tests fails on both sides. `header-marks`' Topic tools wrapping test, which passed on the branch in the first run, fails here on both sides at the same check, the decision topic's Status row; the branch renamed it, so the two titles differ. `main`'s extra composer failures from the overlapped run mostly did not come back: `composer-phase3-journeys` fails 3 on `main` rather than 11, and `wysiwyg-composer` 2 rather than 9.
 
 ## PHP and asset results
 

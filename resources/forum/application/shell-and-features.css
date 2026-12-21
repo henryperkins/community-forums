@@ -9787,9 +9787,9 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
     /* gutter · monogram · copy · status · activity · star */
     --board-row-cols: 10px 32px minmax(0, 1fr) 128px 104px 18px;
     --board-row-gap: 14px;
-    /* The scrolled masthead's height. The topics header sticks below it, so
-       the two never contend for the same offset. */
-    --board-condensed-h: 46px;
+    /* Allow the 1.5rem heading and its border to grow with enlarged text.
+       The Topics heading and focus offsets use this same height. */
+    --board-condensed-h: max(46px, 2rem);
 }
 /* Reading prefs turned avatars off. thread_row.php omits the monogram, and the
    section states the narrower track list for header and rows together — a
@@ -9954,8 +9954,8 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 
 /* Condensed board identity: a zero-height sticky wrapper, so the bar floats over
    the list and never adds flow height whether it is revealed or not — no height
-   constant to keep in sync anywhere. app.js toggles .is-condensed from one
-   IntersectionObserver on the slab. Slab colours stay hex literals here, matching
+   constant to keep in sync anywhere. app.js watches both the slab and this
+   wrapper for scroll jumps. Slab colours stay hex literals here, matching
    the .board-identity block above. */
 .board-view .board-identity-sticky {
     position: sticky;
@@ -10017,6 +10017,22 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 }
 /* No JS: nothing toggles .is-condensed, so the slab stays the only masthead. */
 html:not(.has-js) .board-view .board-identity-sticky { display: none; }
+/* The phone's floating New topic hands over to the condensed bar's: while the bar
+   shows its own New topic, the floating button slides away instead of covering
+   the rows' counts and titles. It stays the phone's keyboard path (the bar's
+   copy is pointer-only), so keyboard focus brings it back. A short screen hides
+   the bar, so there the button stays. */
+.board-view .fab { transition: opacity var(--dur-base) var(--ease-calm), transform var(--dur-base) var(--ease-calm); }
+@media (height > 480px) {
+    .board-view.is-condensed .fab:not(:focus-visible) {
+        opacity: 0;
+        transform: translateY(calc(100% + 22px));
+        pointer-events: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .board-view .fab { transition: none; }
+}
 
 /* The two banners share the archived chassis: a quiet well with a gold rule
    stating that the sentence is about this board, not about your topic. */
@@ -10924,7 +10940,7 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 @media (max-width: 680px) {
     /* The condensed bar grows for the touch floor, so the topics header that
        sticks beneath it has to know the new height. */
-    .board-view { --board-condensed-h: 52px; }
+    .board-view { --board-condensed-h: max(52px, 2rem); }
     .board-view.read-pad { max-width: none; }
     .board-view .board-identity { grid-template-columns: minmax(0, 1fr); padding: 18px 18px 16px; }
     .board-view .board-identity h1 { font-size: 2rem; }
@@ -16309,7 +16325,8 @@ body[data-route="inbox"] .main {
     padding: 0;
     overflow-y: auto;
 }
-body[data-route="inbox"] .main { overflow: hidden; }
+/* Let the page reach the Inbox's minimum height under tall headers (ADR 0073). */
+body[data-route="inbox"] .main { overflow: visible; }
 /* `.main > .read-main` carries `margin: -24px` to cancel `.main`'s own 24px
    padding. The rule above zeroes that padding on these routes, which left the
    negative margin uncompensated: it dragged the reading column 24px left and,
@@ -18244,6 +18261,40 @@ span.label-mark { display: inline-flex; }
        lockup already leads. It keeps one row at the shared 62px height. */
     .forum-bar-surfaces:not(:has(.forum-bar-surface + .forum-bar-surface)) { display: none; }
 }
+/* From 861px the bar keeps one row while it fits and takes its content's
+   height, so enlarged text grows the row instead of spilling out of it; the
+   theme's 72px minimum is the standard bar's height. Where the row would still
+   run past the window once the name and search have yielded (at 200% text it
+   ran 254px past a 1440px window), app.js marks the bar stacked and the
+   primary routes take a row of their own under the lockup, search and account
+   controls, as the phone bar's do (ADR 0071). On a desktop the row starts at
+   the lockup's edge, where the routes began, rather than centring as on a
+   phone. app.js moves the routes last in the reading order too and measures
+   the taller bar for the sticky offsets. Without JavaScript nothing measures
+   it, so the bar keeps its single row at the stylesheet's height. That row
+   draws the routes beside the lockup wherever they sit in the document, so
+   app.js measures the row it would show. */
+@media (min-width: 861px) {
+    .has-js .forum-bar { height: auto; flex-basis: auto; }
+    .forum-bar > .forum-bar-lockup { order: -2; }
+    .forum-bar > .forum-bar-surfaces { order: -1; }
+    /* Flex wrapping decides the line before a long name can shrink. Keep
+       the controls together and let the existing name ellipsis take over. */
+    .forum-bar[data-bar-stacked] {
+        display: grid;
+        grid-template-columns: minmax(var(--control-min-size), 1fr) auto minmax(0, max-content);
+        row-gap: 0;
+        padding-block: 5px;
+    }
+    .forum-bar[data-bar-stacked] > .forum-bar-right { grid-area: 1 / 3; margin-left: 0; justify-content: flex-end; }
+    .forum-bar[data-bar-stacked] > .forum-bar-surfaces {
+        grid-area: 2 / 1 / auto / -1;
+        min-width: 0;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        padding-block: 4px;
+    }
+}
 /* Without scripting there is no drawer, so on a phone the rail stacks above
    the content. It stayed sticky: once the page scrolled it held its place
    under the bar, covering the content and taking its taps. It scrolls away
@@ -18427,6 +18478,16 @@ html:not(.has-js) .forum-subheader .inbox-menu-panel { top: calc(100% + var(--sp
 html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notification-action-menu) > .inbox-menu-panel { left: auto; right: var(--space-2); }
 .forum-subheader .dm-listpane-head { padding: 0; border: 0; position: static; }
 .forum-subheader .dm-listpane-top { flex: 1; min-width: 0; }
+/* The heading is one word and keeps it whole. Where the row cannot hold it
+   beside the filters and search, those drop to a line of their own under it.
+   The row packs from its end (row-reverse) and stacks a wrapped line above
+   (wrap-reverse), so the heading, packed last, is the one that moves up; the
+   orders keep the drawn order the reading order: heading, filters, search. */
+.forum-subheader .dm-listpane-title { overflow-wrap: break-word; }
+.forum-subheader .dm-listpane-head { flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-end; }
+.forum-subheader .dm-listpane-head > .dm-search-menu { order: 1; }
+.forum-subheader .dm-listpane-head > .dm-listpane-filters { order: 2; }
+.forum-subheader .dm-listpane-head > .dm-listpane-top { order: 3; min-width: auto; }
 .forum-subheader .dm-listpane-filters { flex: none; flex-wrap: nowrap; margin: 0; gap: var(--space-1); }
 .forum-subheader .dm-listpane-filters .pill { min-width: 44px; justify-content: center; padding-inline: var(--space-2); color: var(--text-body); }
 .forum-subheader .dm-listpane-filters .pill.is-active { color: var(--dm-on-brand); }
@@ -18642,8 +18703,34 @@ html:not(.has-js) .inbox-bulk-menu > .inbox-menu-panel { left: auto; right: 0; m
     .inbox-toolbar .inbox-compact-meta .inbox-scope-count { white-space: normal; }
     .inbox-toolbar .inbox-compact-menu > summary > .icon { flex: none; align-self: flex-end; margin-inline-start: auto; }
 }
+/* From about 150% text on a phone, a view or sort word can be wider than the
+   room beside the title, and wider system fonts reach that sooner. The words
+   stay whole: the row packs from its end and stacks a wrapped line above
+   (row-reverse, wrap-reverse), so the title, packed last, moves up and the
+   controls keep the full width below it, as the Messages heading does. The
+   orders keep the drawn order the reading order: title, view, actions. Each
+   item breaks lines at its narrowest whole-word width; the view then takes
+   most of the spare room and the title the rest, up to its natural width. */
+@container member-page-row (max-width: 16rem) {
+    .inbox-toolbar { flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-end; }
+    .inbox-toolbar > .inbox-actions { order: 1; }
+    .inbox-toolbar > .inbox-view-bar { order: 2; flex: 4 1 0; min-width: auto; }
+    .inbox-toolbar > .inbox-title-line { order: 3; flex: 1 1 0; min-width: min-content; max-width: max-content; }
+    .inbox-toolbar .inbox-compact-menu .inbox-selected-scope,
+    .inbox-toolbar .inbox-compact-meta > span { overflow-wrap: break-word; }
+}
+/* At 320px with enlarged text, reserve room for Needs Answer beside
+   the title and the two 44px actions, in fonts narrow enough for its
+   words to fit there. The toolbar already supplies a gap. */
+@container member-page-row (max-width: 10rem) {
+    .inbox-toolbar .inbox-title-line .badge { margin-inline: 0; }
+    .forum-subheader .inbox-toolbar .inbox-compact-menu > summary { padding-inline: 2px; }
+}
 @media (max-width: 860px) {
-    .forum-subheader:has(.inbox-toolbar) { padding-inline: min(var(--space-2), 8px); gap: min(var(--space-1), 4px); }
+    .forum-subheader:has(.inbox-toolbar) {
+        padding-inline: clamp(4px, 50% - 5rem, min(var(--space-2), 8px));
+        gap: min(var(--space-1), 4px);
+    }
 }
 .snooze-row { display: grid; gap: var(--space-2); width: 100%; }
 .snooze-choice { min-height: 44px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-hair); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-body); font-family: var(--font-label); font-size: var(--text-fine); }

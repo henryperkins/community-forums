@@ -87,6 +87,48 @@ test('H1 long scroll and topic focus', async ({ page }) => {
   }
 });
 
+test('H1 enlarged unread boards leave room for Mark all read and the topics', async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(board);
+  const heading = page.locator('.board-topics-heading');
+  const mark = heading.getByRole('button', { name: 'Mark all read' });
+  const toggle = page.locator('.thread-row-board .unread-toggle').nth(10);
+  await expect(heading.locator('[data-board-unread]')).toBeVisible();
+  for (const [height, size, sticky] of [[568, 32, false], [481, 36, false], [844, 36, true]] as const) {
+    await page.setViewportSize({ width: 320, height });
+    await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, size);
+    await expect(heading).toHaveCSS('position', sticky ? 'sticky' : 'static');
+    const context = `320×${height}, ${size}px root`;
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), context).toBeLessThanOrEqual(1);
+    await mark.evaluate(el => el.scrollIntoView({ block: 'end' }));
+    await expect(mark).toBeInViewport({ ratio: 0.99 });
+    await expect.poll(async () => (await center(mark)).exposed).toBe(true);
+    await capture(page, 'board-unread-' + height);
+    await toggle.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await expect.poll(async () => (await center(toggle)).exposed).toBe(true);
+    const topics = (await heading.boundingBox())!;
+    if (sticky) expect(topics.y + topics.height, context).toBeLessThanOrEqual(height - 44);
+    else expect(topics.y + topics.height, context).toBeLessThanOrEqual(0);
+    const last = page.locator('.thread-row-board .unread-toggle').last();
+    await last.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    // Move focus off Next between resizes. Focusing the same link again
+    // leaves the page where it was after inspecting the count.
+    await last.focus();
+    await expect.poll(async () => (await center(last)).exposed).toBe(true);
+    // At 481px the count and links together are taller than the reading area.
+    const count = page.locator('.pagination-board .pagination-count');
+    await count.evaluate(el => el.scrollIntoView({ block: 'end' }));
+    await expect.poll(async () => (await center(count)).exposed).toBe(true);
+    const next = page.locator('.pagination-board a[rel="next"]');
+    await next.focus();
+    await expect(next).toBeFocused();
+    await expect.poll(async () => (await center(next)).exposed).toBe(true);
+    await next.click({ trial: true });
+    await capture(page, 'board-end-' + height);
+  }
+});
+
 test('H1 short screens let the header and board headings scroll away together', async ({ page }) => {
   await page.goto(board);
   for (const [width, height] of [[667, 375], [844, 390], [320, 256], [390, 480], [390, 481]]) {
@@ -196,6 +238,9 @@ for (const touch of [false, true]) {
         const opener = page.locator('.identity-menu > summary');
         for (const width of [1081, 861, 1023, 1024, 1080, 1100, 1120, 1180, 1280, 1440]) {
           await page.setViewportSize({ width, height: 810 });
+          // From 861px the bar stacks its routes in its resize handler, before
+          // the next frame paints (ADR 0073): measure the frame people see.
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const label = size + ' at ' + width;
           await checkInboxCountWidth(page);
           const box = (await opener.boundingBox())!;

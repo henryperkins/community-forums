@@ -175,6 +175,101 @@ final class AppPhase4GateATest extends TestCase
         $this->assertSeeText($page, 'please advise');
     }
 
+    public function testStatusHistoryWordsTheForumsOwnReasons(): void
+    {
+        $op = $this->makeUser(['username' => 'historywordsop']);
+        $answerer = $this->makeUser(['username' => 'historywordsanswerer']);
+        $board = $this->makeBoard($this->makeCategory(), ['name' => 'History Words']);
+        $thread = $this->makeThread($board, $op, 'Which answer works', 'Opening body');
+        $threadId = $thread['thread_id'];
+        $replyId = $this->posting()->reply($this->userEntity($answerer), $threadId, ['body' => 'Try this.']);
+        // Migration 0048 started every existing topic's history with a system row.
+        $this->db->run(
+            "INSERT INTO thread_status_history (thread_id, new_status, reason) VALUES (?, 'open', 'phase4_backfill')",
+            [$threadId],
+        );
+
+        $this->actingAs($op);
+        $this->assertRedirectContains($this->post('/posts/' . $replyId . '/accept'), '/t/' . $threadId);
+        $this->assertRedirectContains($this->post('/t/' . $threadId . '/unaccept'), '/t/' . $threadId);
+        $this->assertRedirect($this->post('/t/' . $threadId . '/status', ['status' => 'needs_answer', 'reason' => 'Still checking']));
+        $this->logoutClient();
+
+        $page = $this->get('/t/' . $threadId . '-' . $thread['slug']);
+        $this->assertStatus(200, $page);
+        self::assertSame(1, preg_match('/<details class="thread-status-history".*?<\/details>/s', $page->body(), $history));
+
+        // The forum's own reasons read as words, not the codes it stores.
+        self::assertStringContainsString('Accepted an answer', $history[0]);
+        self::assertStringContainsString('Cleared the accepted answer', $history[0]);
+        self::assertStringContainsString('Recorded when status history began', $history[0]);
+        self::assertStringNotContainsString('accepted_answer', $history[0]);
+        self::assertStringNotContainsString('phase4_backfill', $history[0]);
+        self::assertStringNotContainsString('“Accepted an answer”', $history[0]);
+        // A member's typed reason is still quoted as their own words.
+        self::assertStringContainsString('“Still checking”', $history[0]);
+        // The codes stay stored as they were; only the page words them.
+        $stored = $this->db->fetchAll('SELECT reason, reason_source FROM thread_status_history WHERE thread_id = ? ORDER BY id', [$threadId]);
+        self::assertSame([null, 'system', 'system', 'member'], array_column($stored, 'reason_source'));
+        self::assertSame(
+            ['phase4_backfill', 'accepted_answer', 'accepted_answer_cleared', 'Still checking'],
+            array_column($stored, 'reason'),
+        );
+    }
+
+    public function testMemberStatusReasonsCannotClaimAnAnswerOrMigration(): void
+    {
+        $op = $this->makeUser(['username' => 'manualhistory']);
+        $thread = $this->makeThread($this->makeBoard($this->makeCategory()), $op);
+        $id = $thread['thread_id'];
+        $this->actingAs($op);
+        $reasons = ['accepted_answer', 'accepted_answer_cleared', 'phase4_backfill', '0'];
+        foreach (['solved', 'open', 'needs_answer', 'open'] as $index => $status) {
+            $this->assertRedirect($this->post('/t/' . $id . '/status', [
+                'status' => $status, 'reason' => $reasons[$index], 'reason_source' => 'system',
+            ]));
+        }
+        self::assertNull($this->db->fetchValue('SELECT accepted_answer_post_id FROM threads WHERE id = ?', [$id]));
+        $this->logoutClient();
+        $page = $this->get('/t/' . $id . '-' . $thread['slug']);
+        $this->assertStatus(200, $page);
+        self::assertSame(1, preg_match('/<details class="thread-status-history".*?<\/details>/s', $page->body(), $history));
+        foreach ($reasons as $reason) {
+            self::assertStringContainsString('<em>“' . $reason . '”</em>', $history[0]);
+        }
+        foreach (['Accepted an answer', 'Cleared the accepted answer', 'Recorded when status history began'] as $label) {
+            self::assertStringNotContainsString($label, $history[0]);
+        }
+        $audit = $this->db->fetchAll(
+            "SELECT reason FROM moderation_log WHERE action = 'thread.status' AND target_id = ? ORDER BY id",
+            [$id],
+        );
+        self::assertSame($reasons, array_column($audit, 'reason'));
+    }
+
+    public function testLegacyReasonsRemainQuotedWhenTheirOriginIsUnknown(): void
+    {
+        $op = $this->makeUser(['username' => 'legacyhistory']);
+        $thread = $this->makeThread($this->makeBoard($this->makeCategory()), $op);
+        $id = $thread['thread_id'];
+        // A manual change can have the exact same actor, transition and text as an answer.
+        // The actor can also be NULL after account deletion.
+        $this->db->run(
+            "INSERT INTO thread_status_history (thread_id, actor_id, previous_status, new_status, reason)
+             VALUES (?, ?, 'open', 'solved', 'accepted_answer'),
+                    (?, NULL, 'solved', 'open', 'accepted_answer_cleared'),
+                    (?, NULL, 'open', 'needs_answer', 'phase4_backfill')",
+            [$id, $op['id'], $id, $id],
+        );
+        (require dirname(__DIR__, 3) . '/database/migrations/0090_status_reason_source.php')->up($this->pdo);
+        self::assertTrue($this->pdo->inTransaction(), 'Replaying the migration must skip the ALTER.');
+        $page = $this->get('/t/' . $id . '-' . $thread['slug']);
+        $this->assertStatus(200, $page);
+        foreach (['accepted_answer', 'accepted_answer_cleared', 'phase4_backfill'] as $reason) {
+            self::assertStringContainsString('<em>“' . $reason . '”</em>', $page->body());
+        }
+    }
+
     public function testAcceptingAnswerSkipsStatusWhenWorkflowDarkAndRepairReconciles(): void
     {
         // Fix 3 (Option A): the community accept-answer path syncs threads.status

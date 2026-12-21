@@ -31,6 +31,34 @@ final class ThreadWorkflowService
         'archived' => 'Archived',
     ];
 
+    /**
+     * Reasons the forum records on its own status changes. History and the
+     * moderation log store these codes; Status history shows the words, while a
+     * member's typed reason is shown as typed.
+     *
+     * @var array<string,string>
+     */
+    private const SYSTEM_REASONS = [
+        'accepted_answer' => 'Accepted an answer',
+        'accepted_answer_cleared' => 'Cleared the accepted answer',
+        'phase4_backfill' => 'Recorded when status history began',
+    ];
+
+    /** @param array<string,mixed> $event */
+    public static function systemReasonLabel(array $event): ?string
+    {
+        $reason = (string) ($event['reason'] ?? '');
+        $source = $event['reason_source'] ?? null;
+        // Only migration 0048 wrote an initial event with no previous status.
+        // A missing actor alone can also mean an account was deleted.
+        $backfill = $source === null && $reason === 'phase4_backfill'
+            && $event['actor_id'] === null && $event['previous_status'] === null;
+        if ($source !== 'system' && !$backfill) {
+            return null;
+        }
+        return self::SYSTEM_REASONS[$reason] ?? null;
+    }
+
     public function __construct(
         private Database $db,
         private ThreadRepository $threads,
@@ -59,12 +87,15 @@ final class ThreadWorkflowService
             if (!isset(self::STATUSES[$status])) {
                 throw new ValidationException(['status' => 'Choose a valid topic status.']);
             }
-            $this->writeStatus($actor, $thread, $status, $reason);
+            $this->writeStatus($actor, $thread, $status, $reason, 'member');
         });
     }
 
-    /** @param array<string,mixed> $thread Current row locked by the caller. */
-    private function writeStatus(User $actor, array $thread, string $status, ?string $reason): void
+    /**
+     * @param array<string,mixed> $thread Current row locked by the caller.
+     * @param 'member'|'system' $reasonSource
+     */
+    private function writeStatus(User $actor, array $thread, string $status, ?string $reason, string $reasonSource): void
     {
         $threadId = (int) $thread['id'];
         $this->authorizeStatus($actor, $thread, $status);
@@ -75,7 +106,7 @@ final class ThreadWorkflowService
         }
         $reason = $this->cleanReason($reason);
         $this->threads->setStatus($threadId, $status, $actor->id());
-        $this->threads->addStatusHistory($threadId, $actor->id(), $previous, $status, $reason);
+        $this->threads->addStatusHistory($threadId, $actor->id(), $previous, $status, $reason, $reasonSource);
         $this->log->log([
             'actor_id' => $actor->id(),
             'action' => 'thread.status',
@@ -104,9 +135,9 @@ final class ThreadWorkflowService
         }
         $current = (string) ($thread['status'] ?? 'open');
         if ($solved && in_array($current, ['open', 'needs_answer'], true)) {
-            $this->writeStatus($actor, $thread, 'solved', 'accepted_answer');
+            $this->writeStatus($actor, $thread, 'solved', 'accepted_answer', 'system');
         } elseif (!$solved && $current === 'solved') {
-            $this->writeStatus($actor, $thread, 'open', 'accepted_answer_cleared');
+            $this->writeStatus($actor, $thread, 'open', 'accepted_answer_cleared', 'system');
         }
     }
 

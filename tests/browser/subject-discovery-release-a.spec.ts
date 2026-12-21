@@ -269,6 +269,8 @@ for (const js of [true, false]) {
 }
 // 861 px is the narrowest desktop bar and 901 px the one header-hardening treats as
 // the narrowest desktop; the Large text member checks the route sizing there.
+// Where Large text would run that row past the window, the routes take a second
+// row under the controls instead (ADR 0073); default text and guests keep one row.
 for (const [width, height] of [[861, 800], [901, 800], [1024, 800], [1280, 800], [1440, 900]] as const) {
   test(`desktop header ${width} px keeps complete routes and every control on one row`, async ({ browser, baseURL }) => {
     for (const who of ['default', 'large', 'guest'] as const) {
@@ -279,18 +281,28 @@ for (const [width, height] of [[861, 800], [901, 800], [1024, 800], [1280, 800],
         if (who !== 'guest') { await signInAs(page, data.members[who]); await widestCounts(page); }
         await page.goto('/discussions');
         if (member) await widestInbox(page, true);
+        // The bar restacks on the frame after its counts change.
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         const m = await headerFacts(page);
         expect(m.overflow).toBeLessThanOrEqual(0);
         expect(m.routes.map((r) => r.label)).toEqual(member ? ['Discussions', 'Boards', 'Inbox', 'Messages'] : ['Discussions', 'Boards']);
         expect(new Set(m.routes.map((r) => Math.round(r.top))).size).toBe(1);
         const clipped = await page.locator('.forum-bar-surface').evaluateAll((links) => links.map((link) => link.scrollWidth - link.clientWidth));
         for (const overflow of clipped) expect(overflow).toBeLessThanOrEqual(0);
+        const stacked = await page.locator('header.forum-bar').evaluate((el) => el.hasAttribute('data-bar-stacked'));
+        if (who !== 'large') expect(stacked).toBe(false);
+        if (stacked) expect(m.token).toBeGreaterThanOrEqual(m.header.height);
         const band = { top: Math.min(...m.routes.map((r) => r.top)), bottom: Math.max(...m.routes.map((r) => r.bottom)) };
         for (const control of await page.locator('.forum-bar-search, .forum-bar [data-create-trigger], [data-panel-form="rail"] button, .forum-bar [data-bell], .identity-menu > summary').all()) {
           if (!(await control.isVisible())) continue;
           const box = (await control.boundingBox())!;
           expect(box.x).toBeGreaterThanOrEqual(0);
           expect(box.x + box.width).toBeLessThanOrEqual(width);
+          if (stacked) {
+            // Stacked, the controls keep the first row and the routes sit under it.
+            expect(box.y + box.height / 2).toBeLessThan(band.top);
+            continue;
+          }
           // The bar keeps a single row: every control shares the routes' band.
           expect(box.y + box.height / 2).toBeGreaterThan(band.top);
           expect(box.y + box.height / 2).toBeLessThan(band.bottom);

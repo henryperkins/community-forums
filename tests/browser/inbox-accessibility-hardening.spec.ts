@@ -212,7 +212,8 @@ test('enlarged Inbox text keeps controls and queue content within their panes', 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await login(page);
   const measurements = [];
-  for (const scope of ['for_you', 'needs_answer']) {
+  // Decisions and Commended are the longest view and sort words.
+  for (const scope of ['for_you', 'needs_answer', 'decisions']) {
     await page.goto(`/inbox?scope=${scope}&order=commended`);
     for (const width of [320, 390, 861, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -227,32 +228,59 @@ test('enlarged Inbox text keeps controls and queue content within their panes', 
             const visible = (el: Element) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden';
             const list = document.querySelector('[data-inbox-list]')!;
             const controls = [...document.querySelectorAll('[data-subheader] summary, .thread-row-select, .star-toggle, [data-inbox-row-menu] > summary')].filter(visible);
-            const viewLeft = document.querySelector('.inbox-view-bar')!.getBoundingClientRect().left;
+            // The title can take a line of its own above the view (ADR 0073),
+            // so it collides with the view only where the two share a line.
+            const view = document.querySelector('.inbox-view-bar')!.getBoundingClientRect();
             const identityOverlaps = [...document.querySelectorAll('.inbox-title-line > *')].filter(el => {
               const range = document.createRange();
               range.selectNodeContents(el);
-              return range.getBoundingClientRect().right > viewLeft + 1;
+              const text = range.getBoundingClientRect();
+              return text.right > view.left + 1 && text.bottom > view.top + 1 && text.top < view.bottom - 1;
             }).map(el => el.textContent?.trim());
+            // Wider system fonts than Segoe UI must not split a word across lines.
+            const shown = (el: Element) => { const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 && getComputedStyle(el).visibility !== 'hidden'; };
+            const splitWords = [...document.querySelectorAll('.inbox-title-line, [data-subheader] .inbox-view-bar summary')].filter(shown).flatMap(el => {
+              const split: string[] = [];
+              const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+              for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+                if (!node.parentElement || !shown(node.parentElement)) continue;
+                for (const match of node.data.matchAll(/\S+/g)) {
+                  const range = document.createRange();
+                  range.setStart(node, match.index!);
+                  range.setEnd(node, match.index! + match[0].length);
+                  const lines = new Set([...range.getClientRects()].filter(rect => rect.width > 0).map(rect => Math.round(rect.top)));
+                  if (lines.size > 1) split.push(match[0]);
+                }
+              }
+              return split;
+            });
             return {
               pageOverflow: document.documentElement.scrollWidth - innerWidth,
               listOverflow: list.scrollWidth - list.clientWidth,
               clippedControls: controls.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent?.trim()),
               smallControls: controls.filter(el => { const b = el.getBoundingClientRect(); return b.width < 43.5 || b.height < 43.5; }).map(el => el.getAttribute('aria-label')),
               identityOverlaps,
+              splitWords,
               scopeLines: [...document.querySelectorAll('.inbox-selected-scope')].filter(visible).map(el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
             };
           });
           const state = { scope, width, density, rootSize, ...geometry };
           measurements.push(state);
           fs.writeFileSync(output(info, 'text-resizing.json'), JSON.stringify(measurements, null, 2));
-          expect(geometry.pageOverflow, JSON.stringify(state)).toBeLessThanOrEqual(1);
-          expect(geometry.listOverflow, JSON.stringify(state)).toBeLessThanOrEqual(1);
-          expect(geometry.clippedControls, JSON.stringify(state)).toEqual([]);
-          expect(geometry.smallControls, JSON.stringify(state)).toEqual([]);
-          expect(geometry.identityOverlaps, JSON.stringify(state)).toEqual([]);
-          expect(geometry.scopeLines.length, 'The current view must remain visible').toBeGreaterThan(0);
-          expect(geometry.scopeLines.every(lines => lines <= (rootSize > 32 ? 3.1 : 2.1)), `A two-word scope must not become a column of letters: ${JSON.stringify(state)}`).toBe(true);
-          if (density === 'comfortable' && ((width === 320 && rootSize === 32) || (width === 1440 && rootSize === 16))) {
+          // Complete the matrix even when an earlier scope fails. Playwright
+          // still fails the test for every violated constraint.
+          const context = JSON.stringify(state);
+          expect.soft(geometry.pageOverflow, context).toBeLessThanOrEqual(1);
+          expect.soft(geometry.listOverflow, context).toBeLessThanOrEqual(1);
+          expect.soft(geometry.clippedControls, context).toEqual([]);
+          expect.soft(geometry.smallControls, context).toEqual([]);
+          expect.soft(geometry.identityOverlaps, context).toEqual([]);
+          expect.soft(geometry.splitWords, `Keep every title, view and sort word whole at ${context}`).toEqual([]);
+          expect.soft(geometry.scopeLines.length, `The current view must remain visible at ${context}`).toBeGreaterThan(0);
+          for (const lines of geometry.scopeLines) {
+            expect.soft(lines, `Keep the current view readable at ${context}`).toBeLessThanOrEqual(rootSize > 32 ? 3.1 : 2.1);
+          }
+          if (density === 'comfortable' && ((width === 320 && rootSize >= 32) || (width === 1440 && rootSize === 16))) {
             await page.screenshot({ path: output(info, `${scope}-${width}-${rootSize}px.png`), animations: 'disabled' });
           }
         }
