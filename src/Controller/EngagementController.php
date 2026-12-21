@@ -192,33 +192,40 @@ final class EngagementController extends Controller
     {
         $this->requireEngagement();
         $user = $this->requireUser();
-        $post = $this->container->get(PostRepository::class)->find((int) ($params['id'] ?? 0));
-        if (
-            $post === null || (int) $post['is_deleted'] === 1 || (int) $post['is_pending'] === 1
-            || (int) $post['thread_id'] !== (int) $request->post('thread_id', '0')
-        ) {
-            throw new NotFoundException('Post not found.');
-        }
-        $threadId = (int) $post['thread_id'];
-        try {
-            $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId);
-        } catch (NotFoundException) {
-            // The read gate says "Thread not found." A post in a topic the
-            // reader cannot see must read like any other refused post, or the
-            // two answers would tell them which topic it belongs to.
-            throw new NotFoundException('Post not found.');
-        }
-        $this->container->get(ThreadUserRepository::class)->markUnreadFrom($user->id(), $threadId, (int) $post['id']);
+        $postId = (int) ($params['id'] ?? 0);
+        $threadId = (int) $request->post('thread_id', '0');
+        [$thread, $message] = $this->container->get(Database::class)->transaction(function () use ($user, $threadId, $postId): array {
+            // Lock the submitted topic and its current board before checking
+            // the post. Moves, deletions and approval changes cannot invalidate
+            // the decision between the read gate and the cursor update.
+            try {
+                $thread = $this->container->get(ThreadReadService::class)->loadForUser($user, $threadId, true);
+            } catch (NotFoundException) {
+                // Do not tell the reader which topic an unreadable post is in.
+                throw new NotFoundException('Post not found.');
+            }
+            $post = $this->container->get(PostRepository::class)->findForUpdate($postId);
+            if (
+                $post === null || (int) $post['is_deleted'] === 1 || (int) $post['is_pending'] === 1
+                || (int) $post['thread_id'] !== $threadId
+            ) {
+                throw new NotFoundException('Post not found.');
+            }
+            if (!$this->container->get(ThreadUserRepository::class)->markUnreadFrom($user->id(), $threadId, $postId)) {
+                throw new NotFoundException('Post not found.');
+            }
 
-        if ((int) $post['is_op'] === 1) {
-            $message = 'Topic marked unread.';
-        } elseif ((int) $post['is_anonymous'] === 1) {
-            $message = 'Topic marked unread from that reply.';
-        } else {
-            $author = $this->container->get(UserRepository::class)->find((int) $post['user_id']);
-            $label = mask_author($author['display_name'] ?? null, $author['username'] ?? null)['label'];
-            $message = 'Topic marked unread from ' . $label . '’s reply.';
-        }
+            if ((int) $post['is_op'] === 1) {
+                $message = 'Topic marked unread.';
+            } elseif ((int) $post['is_anonymous'] === 1) {
+                $message = 'Topic marked unread from that reply.';
+            } else {
+                $author = $this->container->get(UserRepository::class)->find((int) $post['user_id']);
+                $label = mask_author($author['display_name'] ?? null, $author['username'] ?? null)['label'];
+                $message = 'Topic marked unread from ' . $label . '’s reply.';
+            }
+            return [$thread, $message];
+        }, ['thread_user']);
         // The return lands on the topic's row, so the message stands in that row
         // (a board's or a Discussions list's), and at the top of any other page.
         $board = '/c/' . rawurlencode((string) $thread['board_slug']) . '#board-topic-' . $threadId;
