@@ -11658,7 +11658,7 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
     background: var(--surface-sunken);
 }
 .post-avatar,
-.post-avatar-spacer { width: max(48px, 7ch); flex-basis: max(48px, 7ch); }
+.post-avatar-spacer { width: max(48px, 8ch); flex-basis: max(48px, 8ch); }
 .post-avatar .regard-block { max-width: 100%; }
 .post-avatar > .monogram,
 .post-avatar > .avatar-wrap > .monogram { width: 44px; height: 44px; font-size: .95rem; }
@@ -11686,8 +11686,8 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
    .53rem, which renders "Commends" wider than the 48px rail it sits in — on
    desktop the page gutter absorbs the spill, on mobile it reached the card edge.
    The caption returned as "reputation" (U11, ADR 0074): the rail is now
-   max(48px, 7ch), which holds it at default and 200% text, and a short line
-   height keeps the column one small line taller. */
+   max(48px, 8ch), which allows for different system-ui faces and keeps grouped
+   replies aligned. A short line height keeps the column one small line taller. */
 .regard-block .regard-label { font-size: max(var(--text-floor), .5rem); line-height: 1.2; }
 /* Below 360px the word is not drawn. At 320 x 667 it made the opening post's
    author column one line taller and pushed the first paragraph under the

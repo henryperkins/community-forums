@@ -21,6 +21,10 @@ Every capture exists in all four project and theme folders where the spec takes 
 - **The word reputation.** Desktop post heights are unchanged at default and 200% text: the 71px avatar rail holds the 67px word, and at 200% its 141px holds the 134px word. On a 390px phone each post with a number grows 17.7px. The word's colour, `--text-faint`, measures at least 4.5:1 against the post in both themes (the spec asserts it).
 - **Reaction chips.** The resting edge is `--border-strong`: 4.76:1 on white and about 5.9:1 on the dark surface, up from 1.49:1. The chosen chip's 2px edge does not change its size.
 
+### Review correction for the reputation label
+
+Reviewing `383dddbd` with Windows Chromium exposed a narrower 7ch author rail: the label extended 2.05px outside its left edge at default text and 4.09px at 200% text. The shared desktop avatar and grouped-reply spacer now use `max(48px, 8ch)`, with the phone grid and the caption hidden below 360px preserved. With asset release `d9a6abf1dd6c7954`, Playwright 1.61.1 and Chromium 149.0.7827.55 passed the U11 cases and the 320 × 667 opening-paragraph and reply check on freshly seeded private databases in both light and dark schemes. Seven tests passed per scheme and the mobile-only caption case was skipped on desktop. The tests checked label containment, whole words, contrast, post overflow, accessible name at narrow widths, and the opening paragraph clearing the reply dock. The original captures and measurements above record the earlier layout.
+
 ## Browser results
 
 `thread-control-hierarchy.spec.ts` on the final candidate, each run on a freshly seeded database:
