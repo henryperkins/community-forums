@@ -1,6 +1,6 @@
 # RetroBoards — Consolidated Database Schema
 
-**Status:** v1.52 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-09
+**Status:** v1.53 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-20
 **This file is the single authoritative reference for the full database schema.** It consolidates the DDL that is otherwise scattered across [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md) §8, [USER.md](USER.md) §7, [ADMIN.md](ADMIN.md) §10, [COMPOSER.md](COMPOSER.md) §16, and [COMMUNITY.md](COMMUNITY.md) §11 into one place, with each doc's *"additions to existing tables"* folded directly into the table definition.
 
 Those source docs remain the narrative source of truth for *why* each field exists; this file is the source of truth for the *final shape* of each table. When the two disagree, the reconciliations in §7 below are authoritative (they were applied to fix genuine drift between the docs).
@@ -944,7 +944,7 @@ Additive columns folded into existing tables:
 
 New tables:
 
-- `thread_status_history(id, thread_id, actor_id, previous_status, new_status, reason, created_at)` with thread/actor indexes and FKs; initial rows are backfilled during migration.
+- `thread_status_history(id, thread_id, actor_id, previous_status, new_status, reason, reason_source, created_at)` has thread and actor indexes and foreign keys. Migration 0048 recorded the initial rows. Migration 0090 adds `reason_source ENUM('member','system') NULL DEFAULT NULL`. A status form writes `member` and answer synchronization writes `system`. Older rows and inserts that omit the source keep `NULL`.
 - `thread_assignments(thread_id, assigned_user_id, assigned_by, assigned_at)` with primary key `thread_id`, assignee index, and FKs to `threads`/`users`.
 - `thread_assignment_history(id, thread_id, previous_user_id, assigned_user_id, actor_id, action, reason, created_at)` with thread/actor indexes and FKs to `threads`/`users`.
 - `conversation_events(id, conversation_id, actor_id, event_type, subject_user_id, body, created_at)` with conversation index and FKs to `conversations`/`users`.
@@ -1391,6 +1391,7 @@ The following candidates remain unspecced/uncommitted as of 2026-09-23. A mentio
 
 | Version | Date | Notes |
 |---|---|---|
+| v1.53 | 2026-12-20 | Migration `0090_status_reason_source` adds a nullable source to `thread_status_history` after `reason`. The migration checks `information_schema.COLUMNS` before altering the table and leaves existing history intact. |
 | v1.52 | 2026-12-09 | Migration `0089_submission_idempotency_fingerprint`: added nullable `request_fingerprint CHAR(64) NULL DEFAULT NULL` to `submission_idempotency` (after `result_id`) with an `information_schema.COLUMNS` guard. Binds discussion writes (`thread`, `reply`, `post_edit`) to a versioned hash of operation, destination and normalized semantic payload so exact retries replay cleanly while mismatched or unprovable legacy claims enter review instead of issuing false confirmation. Additive and rollback-safe. |
 | v1.51 | 2026-12-07 | Migration `0088_tag_taxonomy` (ADR 0065): added `kind ENUM('primary','secondary') NOT NULL DEFAULT 'secondary'`, `tone VARCHAR(24) NOT NULL DEFAULT 'neutral'`, and `position INT NOT NULL DEFAULT 0` to `tags` with separate `information_schema.COLUMNS` guards. Existing rows and Release 3 inserts retain Secondary/neutral/0 defaults; demoted tags keep their stored `tone` and `position` while sorting alphabetically among Secondary tags. Additive and rollback-safe. |
 | v1.50 | 2026-11-08 | Migration `0087_app_key_attribution` (ADR 0059, §5D): nullable `CHAR(16)` key ids on `user_totp_credentials.secret_key_id`, `service_secret_versions.key_id`, `user_recovery_codes.hmac_key_id`, `verifications.hmac_key_id` and `email_deliveries.unsubscribe_key_id`, plus `email_deliveries` index `idx_deliv_unsub_key (unsubscribe_key_id, sent_at)`. `NULL` = written before `0087`; legacy recovery codes stay unattributed until a verified code proves their key. `service_secret_versions.key_version` is unchanged and still unread. Guarded `ALTER`s; additive. |
