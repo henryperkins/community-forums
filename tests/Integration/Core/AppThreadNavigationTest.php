@@ -604,6 +604,167 @@ final class AppThreadNavigationTest extends TestCase
         self::assertLessThanOrEqual(180, mb_strlen($long));
     }
 
+    /**
+     * Thread-view audit U18: the byline named the opener only on the page that
+     * held the opening post, so every later page said when the topic began but
+     * not who began it.
+     */
+    public function test_every_page_says_who_opened_the_topic(): void
+    {
+        $topic = $this->topicWithReplies(25);
+        $this->actingAs($this->makeUser());
+
+        foreach ([1, 2] as $page) {
+            $byline = $this->text($this->dom($this->get($topic['url'], ['page' => $page])), '//p[@class="thread-byline"]');
+            self::assertStringStartsWith('Opened by ' . $topic['author_label'] . ' · ', $byline, 'page ' . $page);
+        }
+    }
+
+    public function test_a_later_page_never_names_an_anonymous_opener(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['allow_anonymous' => 1]);
+        $opener = $this->makeUser(['username' => 'hidden_opener', 'display_name' => 'Hidden Opener']);
+        $thread = $this->posting()->createThread($this->userEntity($opener), [
+            'board_id' => $board['id'], 'title' => 'Asked without a name', 'body' => 'An anonymous question.', 'is_anonymous' => true,
+        ]);
+        $replier = $this->userEntity($this->makeUser());
+        for ($i = 1; $i <= 25; $i++) {
+            $this->posting()->reply($replier, (int) $thread['thread_id'], ['body' => 'Answer number ' . $i]);
+        }
+        $this->actingAs($this->makeUser());
+
+        $response = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'], ['page' => 2]);
+        self::assertStringStartsWith('Opened by Anonymous · ', $this->text($this->dom($response), '//p[@class="thread-byline"]'));
+        self::assertStringNotContainsString('Hidden Opener', $response->body());
+        self::assertStringNotContainsString('hidden_opener', $response->body());
+    }
+
+    /**
+     * Thread-view audit O3: a topic's last page says where to go next, the top
+     * of the reader's Unread view in the Inbox and the Inbox itself, so a reader
+     * working through unread topics need not return to the list after each one.
+     */
+    public function test_the_last_page_offers_the_next_unread_topic_and_then_only_the_inbox(): void
+    {
+        $reader = $this->makeUser();
+        $readerId = (int) $reader['id'];
+        $current = $this->topicWithReplies(25);
+        // Latest activity ahead of the last post read keeps the open topic unread
+        // in the Inbox; it is never its own next step.
+        $this->db->run(
+            'UPDATE threads SET last_post_at = ? WHERE id = ?',
+            [gmdate('Y-m-d H:i:s', time() + 3600), $current['thread_id']],
+        );
+        $board = $this->makeBoard($this->makeCategory());
+        $writer = $this->makeUser();
+        $older = $this->unreadTopicFor($readerId, $board, $writer, 'An older unread question', 2);
+        $newer = $this->unreadTopicFor($readerId, $board, $writer, 'The newest unread question', 3);
+        // Newer still, on a private board the reader cannot read.
+        $private = $this->makeBoard($this->makeCategory(), ['visibility' => 'private']);
+        $this->unreadTopicFor($readerId, $private, $this->makeAdmin(), 'A private unread question', 1);
+        $this->actingAs($reader);
+        $next = '//nav[@aria-label="What to read next"]';
+
+        $response = $this->get($current['url'], ['page' => 2]);
+        $last = $this->dom($response);
+        self::assertSame(1, $last->query($next)->length);
+        self::assertSame(
+            ['Next unread: The newest unread question (3 new)', 'Back to Inbox'],
+            $this->texts($last, $next . '/a'),
+        );
+        self::assertSame($newer['url'] . '?unread=1', $last->evaluate('string(' . $next . '/a[1]/@href)'));
+        self::assertSame('/inbox', $last->evaluate('string(' . $next . '/a[2]/@href)'));
+        self::assertStringNotContainsString('A private unread question', $response->body());
+        // After the topic's last post and its pager, before Related.
+        self::assertSame(1, $last->query('//nav[@aria-label="Topic pages"]/following-sibling::nav[@aria-label="What to read next"]')->length);
+
+        // Reading that topic moves the offer on to the next one.
+        $this->get($newer['url']);
+        $last = $this->dom($this->get($current['url'], ['page' => 2]));
+        self::assertSame('Next unread: An older unread question (2 new)', $this->text($last, $next . '/a[1]'));
+
+        // With nothing else unread, only the way back to the Inbox is left.
+        $this->get($older['url']);
+        $last = $this->dom($this->get($current['url'], ['page' => 2]));
+        self::assertSame(['Back to Inbox'], $this->texts($last, $next . '/a'));
+    }
+
+    public function test_next_unread_counts_only_live_posts_after_a_valid_chronological_cursor(): void
+    {
+        $reader = (int) $this->makeUser()['id'];
+        $author = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $thread = $this->makeThread($board, $author);
+        $id = (int) $thread['thread_id'];
+        $replies = [];
+        for ($i = 0; $i < 5; $i++) {
+            $replies[] = $this->posting()->reply($this->userEntity($author), $id, ['body' => 'Chronological reply ' . $i]);
+        }
+        // The first two replies tie. A higher id imported earlier precedes both.
+        $this->db->run("UPDATE posts SET created_at = '2025-02-01' WHERE thread_id = ?", [$id]);
+        $this->db->run("UPDATE posts SET created_at = '2025-01-01' WHERE id = ?", [$replies[2]]);
+        $this->db->run('UPDATE posts SET is_pending = 1 WHERE id = ?', [$replies[3]]);
+        $this->db->run('UPDATE posts SET is_deleted = 1 WHERE id = ?', [$replies[4]]);
+        $this->db->run("UPDATE threads SET last_post_at = '2025-02-01', last_post_id = ? WHERE id = ?", [$replies[1], $id]);
+        $repo = new ThreadUserRepository($this->db);
+        $next = static fn () => $repo->nextUnread($reader, false, ThreadUserRepository::NO_CUTOVER, 0);
+        $repo->markUnread($reader, $id);
+        self::assertSame(4, $next()['unread_count']);
+        $repo->markRead($reader, $id, $replies[0]);
+        self::assertSame(1, $next()['unread_count']);
+        $this->db->run('UPDATE posts SET is_deleted = 1 WHERE id = ?', [$replies[0]]);
+        self::assertSame(3, $next()['unread_count'], 'a deleted cursor starts over');
+    }
+
+    public function test_next_unread_skips_muted_boards_and_snoozed_topics_as_the_inbox_does(): void
+    {
+        $reader = $this->makeUser();
+        $readerId = (int) $reader['id'];
+        $current = $this->topicWithReplies(25);
+        $board = $this->makeBoard($this->makeCategory());
+        $muted = $this->makeBoard($this->makeCategory());
+        $writer = $this->makeUser();
+        $this->unreadTopicFor($readerId, $board, $writer, 'The one to read next', 1);
+        // Newer, but the Inbox's Unread view leaves out a muted board's topics
+        // and, while the snooze lasts, a snoozed topic.
+        $this->unreadTopicFor($readerId, $muted, $writer, 'On a muted board', 1);
+        (new \App\Repository\UserBoardPrefRepository($this->db))->setMuted($readerId, (int) $muted['id'], true);
+        $snoozed = $this->unreadTopicFor($readerId, $board, $writer, 'Snoozed until next week', 1);
+        (new ThreadUserRepository($this->db))->setSnooze($readerId, $snoozed['thread_id'], gmdate('Y-m-d H:i:s', time() + 7 * 86400));
+        $this->actingAs($reader);
+        $next = '//nav[@aria-label="What to read next"]';
+
+        $inbox = $this->get('/inbox', ['scope' => 'unread', 'order' => 'active']);
+        $this->assertStatus(200, $inbox);
+        $inbox = $inbox->body();
+        self::assertStringContainsString('The one to read next', $inbox);
+        self::assertStringNotContainsString('On a muted board', $inbox);
+        self::assertStringNotContainsString('Snoozed until next week', $inbox);
+        self::assertSame(
+            'Next unread: The one to read next (1 new)',
+            $this->text($this->dom($this->get($current['url'], ['page' => 2])), $next . '/a[1]'),
+        );
+    }
+
+    public function test_no_next_step_before_the_last_page_for_a_guest_or_without_the_inbox(): void
+    {
+        $current = $this->topicWithReplies(25);
+        $reader = $this->makeUser();
+        $this->unreadTopicFor((int) $reader['id'], $this->makeBoard($this->makeCategory()), $this->makeUser(), 'Waiting to be read', 1);
+        $next = '//nav[@aria-label="What to read next"]';
+
+        self::assertSame(0, $this->dom($this->get($current['url'], ['page' => 2]))->query($next)->length, 'guest');
+
+        $this->actingAs($reader);
+        self::assertSame(0, $this->dom($this->get($current['url'], ['page' => 1]))->query($next)->length, 'earlier page');
+        self::assertSame(1, $this->dom($this->get($current['url'], ['page' => 2]))->query($next)->length, 'last page');
+
+        // The Inbox and read positions belong to engagement; without it there is
+        // nowhere to send the reader back to.
+        (new \App\Repository\SettingRepository($this->db))->set('features', ['engagement' => false]);
+        self::assertSame(0, $this->dom($this->get($current['url'], ['page' => 2]))->query($next)->length, 'engagement off');
+    }
+
     private function follow(Response $redirect): Response
     {
         $this->assertRedirect($redirect);
@@ -644,6 +805,24 @@ final class AppThreadNavigationTest extends TestCase
             'replies' => $replies,
             'author_label' => (string) $author['display_name'],
         ];
+    }
+
+    /**
+     * A topic the reader has read up to its opening post, with $newReplies
+     * replies since.
+     *
+     * @param array<string,mixed> $board
+     * @param array<string,mixed> $author
+     * @return array{thread_id:int, url:string}
+     */
+    private function unreadTopicFor(int $readerId, array $board, array $author, string $title, int $newReplies): array
+    {
+        $thread = $this->makeThread($board, $author, $title);
+        (new ThreadUserRepository($this->db))->markRead($readerId, (int) $thread['thread_id'], (int) $thread['post_id']);
+        for ($i = 1; $i <= $newReplies; $i++) {
+            $this->posting()->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => $title . ', reply ' . $i]);
+        }
+        return ['thread_id' => (int) $thread['thread_id'], 'url' => '/t/' . $thread['thread_id'] . '-' . $thread['slug']];
     }
 
     /** The page of a response of any status, for a refusal re-rendered as 422. */

@@ -2,6 +2,15 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Lighter topic pages
+
+- The reaction picker opens with your choices marked. Each topic page shares one set of reaction buttons and one protected form. The measured 20-post page uses 267 KB of HTML, 51 forms and 236 icons. [Decision](docs/adr/0076-thread-view-stage-4-lighter-pages.md#one-reaction-palette-per-page-u17) · [Evidence](docs/evidence/thread-view-stage4-2026-12-20/README.md)
+- Without JavaScript, **Choose a reaction** opens a page with a short excerpt, named buttons and a **Back to the post** link. Long words wrap on phones. The link and the confirmation after reacting follow your page size and the deleted posts visible to you.
+- Unavailable reactions show counts only. This includes archived boards, private boards where a moderator can read without membership, and retired custom emoji. Both the page and the toggle answer "Post not found." for inaccessible posts.
+- A topic's breadcrumb on wider screens and the Living Brief's links are 44px targets, and nothing on the page moves for it; only the brief's list of sources, when opened, grows. Without JavaScript, Topic tools stay closed until you open them at every width. Every page of a topic says who opened it, and post paragraphs avoid ending on a single word.
+- A topic's last page ends with **Next unread: {title} ({n} new)**, the first topic in your Inbox's Unread view, and **Back to Inbox**. The title and count wrap together at large text sizes. [Decision](docs/adr/0076-thread-view-stage-4-lighter-pages.md#a-next-step-at-the-end-of-a-topic-o3)
+- A signature shows once per author on each page, each post's time links to the post itself, and on phones a reply that continues the post above it starts closer to it. [Decision](docs/adr/0076-thread-view-stage-4-lighter-pages.md#lighter-repeated-chrome-o5)
+
 ## [Unreleased] - Finding your place on the topic page
 
 - A long topic's pager shows the pages near yours and both ends, in one row on a phone, and the topic's head says where you are ("Page 12 of 22") with **Jump to first unread** when unread replies are on this page or a later one. [Decision](docs/adr/0075-thread-view-stage-3-navigation-and-feedback.md#where-the-reader-is-in-a-long-topic-u5) · [Evidence](docs/evidence/thread-view-stage3-2026-12-20/README.md)

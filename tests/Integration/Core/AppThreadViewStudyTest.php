@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Repository\BoardModeratorRepository;
+use App\Repository\ReactionRepository;
+use App\Repository\SettingRepository;
+use App\Service\ReactionService;
 use Tests\Support\TestCase;
 
 final class AppThreadViewStudyTest extends TestCase
@@ -489,8 +492,8 @@ final class AppThreadViewStudyTest extends TestCase
             self::assertStringContainsString('data-copy-post', $html);
             self::assertStringContainsString('reaction reaction-static', $html);
             self::assertStringNotContainsString('data-quote-post', $html);
-            self::assertStringNotContainsString('class="reaction-form', $html);
-            self::assertStringNotContainsString('action="/posts/' . $opId . '/react"', $html);
+            self::assertStringNotContainsString('thread-reactions', $html);
+            self::assertStringNotContainsString('/posts/' . $opId . '/react"', $html);
             self::assertStringNotContainsString('action="/posts/' . $opId . '/accept"', $html);
             self::assertStringNotContainsString('action="/posts/' . $opId . '/edit"', $html);
             self::assertStringNotContainsString('action="/posts/' . $opId . '/delete"', $html);
@@ -690,5 +693,237 @@ final class AppThreadViewStudyTest extends TestCase
             . 'type="submit" name="confirm" value="1">Delete topic</button>~s',
             $html,
         );
+    }
+
+    /**
+     * Thread-view audit O5: a signature is said once per author on a page, under
+     * their first post there, not under every post they wrote on it.
+     */
+    public function test_a_signature_shows_once_per_author_on_each_page(): void
+    {
+        $board = $this->makeBoard($this->makeCategory('Study signatures'), ['allow_anonymous' => 1]);
+        $signer = $this->makeUser(['username' => 'study_signer']);
+        $other = $this->makeUser(['username' => 'study_other']);
+        $this->db->run('UPDATE users SET signature = ? WHERE id = ?', ['Signed, the signer', (int) $signer['id']]);
+        $thread = $this->makeThread($board, $signer, 'Signed more than once', 'Opening record.');
+        $opId = (int) $thread['post_id'];
+        $posting = $this->posting();
+        // Replies 1-24: odd ones by the other member, even ones by the signer.
+        // Page 1 holds the opening post and replies 1-19; page 2, replies 20-24.
+        $replies = [];
+        for ($i = 1; $i <= 24; $i++) {
+            $author = $i % 2 === 0 ? $signer : $other;
+            $replies[$i] = $posting->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => 'Reply number ' . $i]);
+        }
+        $url = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $signed = function (string $html): array {
+            $ids = [];
+            foreach ($this->xpath($html)->query('//article[@data-post][.//*[contains(concat(" ", @class, " "), " post-signature ")]]') as $article) {
+                $ids[] = (int) substr((string) $article->getAttribute('id'), 1);
+            }
+            return $ids;
+        };
+
+        self::assertSame([$opId], $signed($this->get($url)->body()));
+        self::assertSame([$replies[20]], $signed($this->get($url, ['page' => 2])->body()));
+    }
+
+    /**
+     * An anonymous post shows no signature, and it does not use up its author's
+     * one signature on the page: a missing signature under their next named post
+     * would point back at the anonymous one.
+     */
+    public function test_an_anonymous_post_does_not_use_up_its_authors_signature(): void
+    {
+        $board = $this->makeBoard($this->makeCategory('Study anonymous signature'), ['allow_anonymous' => 1]);
+        $signer = $this->makeUser(['username' => 'study_masked_signer']);
+        $this->db->run('UPDATE users SET signature = ? WHERE id = ?', ['Signed, in the open', (int) $signer['id']]);
+        $thread = $this->makeThread($board, $this->makeUser(), 'A question for anyone', 'Opening record.');
+        $masked = $this->posting()->reply($this->userEntity($signer), (int) $thread['thread_id'], ['body' => 'Said without a name.', 'is_anonymous' => true]);
+        $this->posting()->reply($this->userEntity($this->makeUser()), (int) $thread['thread_id'], ['body' => 'Someone in between.']);
+        $named = $this->posting()->reply($this->userEntity($signer), (int) $thread['thread_id'], ['body' => 'Said with my name.']);
+
+        $xpath = $this->xpath($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body());
+        $signature = './/*[contains(concat(" ", @class, " "), " post-signature ")]';
+        self::assertSame(0, $xpath->query($signature, $xpath->query('//article[@id="p' . $masked . '"]')->item(0))->length);
+        self::assertSame('Signed, in the open', trim((string) $xpath->evaluate('string(' . $signature . ')', $xpath->query('//article[@id="p' . $named . '"]')->item(0))));
+    }
+
+    /** Thread-view audit O5: each post's time links to the post's own address. */
+    public function test_each_posts_time_links_to_the_posts_own_address(): void
+    {
+        $board = $this->makeBoard($this->makeCategory('Study time links'));
+        $author = $this->makeUser();
+        $thread = $this->makeThread($board, $author, 'Times that link', 'Opening record.');
+        $replies = [];
+        for ($i = 1; $i <= 21; $i++) {
+            $replies[$i] = $this->posting()->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => 'Reply number ' . $i]);
+        }
+        $url = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        $timeLink = static fn (int $postId): string => '//article[@id="p' . $postId . '"]//*[contains(concat(" ", @class, " "), " post-head ")]/a[@class="post-time-link"][time[@class="post-time"]]/@href';
+
+        $first = $this->xpath($this->get($url)->body());
+        self::assertSame($url . '#p' . $thread['post_id'], $first->evaluate('string(' . $timeLink((int) $thread['post_id']) . ')'));
+        self::assertSame($url . '#p' . $replies[19], $first->evaluate('string(' . $timeLink($replies[19]) . ')'));
+
+        $second = $this->xpath($this->get($url, ['page' => 2])->body());
+        self::assertSame($url . '?page=2#p' . $replies[20], $second->evaluate('string(' . $timeLink($replies[20]) . ')'));
+    }
+
+    private function xpath(string $html): \DOMXPath
+    {
+        $dom = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        return new \DOMXPath($dom);
+    }
+
+    /**
+     * Thread-view audit U17: every post printed every reaction twice, in the
+     * desktop picker and in the phone menu (about 360 of a 20-post page's 567
+     * icons, and most of its forms). The page prints them once, in a template
+     * app.js copies into a picker when it opens; each picker holds a link to
+     * the post's reaction page for readers without JavaScript.
+     */
+    public function test_a_twenty_post_page_prints_one_reaction_palette(): void
+    {
+        $author = $this->makeUser(['username' => 'study_palette_author']);
+        $reactor = $this->makeUser(['username' => 'study_palette_reactor']);
+        $reader = $this->makeUser(['username' => 'study_palette_reader']);
+        $board = $this->makeBoard($this->makeCategory('Study Palette'));
+        $thread = $this->makeThread($board, $author, 'Twenty posts and one palette', 'Opening record.');
+        $postIds = [(int) $thread['post_id']];
+        for ($i = 1; $i < 20; $i++) {
+            $postIds[] = $this->posting()->reply($this->userEntity($author), (int) $thread['thread_id'], ['body' => 'Reply number ' . $i . '.']);
+        }
+        $this->db->insert(
+            "INSERT INTO custom_emoji (shortcode, name, image_path, mime, is_enabled, allow_reactions, created_by)
+             VALUES ('party', 'Party', '/emoji/party.webp', 'image/webp', 1, 1, ?)",
+            [(int) $this->makeAdmin()['id']],
+        );
+        $reactions = new ReactionRepository($this->db);
+        $types = ['👍', '🔥', ':party:'];
+        foreach ($postIds as $postId) {
+            foreach ($types as $emoji) {
+                $reactions->toggle($postId, (int) $reactor['id'], $emoji);
+            }
+        }
+
+        $this->actingAs($reader);
+        $xpath = $this->xpath($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body());
+
+        $palettes = $xpath->query('//template[@data-reaction-palette]');
+        self::assertSame(1, $palettes->length, 'one palette for the whole page');
+        $offered = [];
+        self::assertSame(1, $xpath->query('//form[@id="thread-reactions"][@method="post"]')->length);
+        self::assertSame(1, $xpath->query('//form[@id="thread-reactions"]/input[@name="_token"][@value!=""]')->length);
+        foreach ($xpath->query('./button[@name="emoji"][@form="thread-reactions"]', $palettes->item(0)) as $button) {
+            $offered[] = $button->getAttribute('value');
+            self::assertFalse($button->hasAttribute('formaction'), 'app.js sets the target when copying the palette');
+            self::assertSame('false', $button->getAttribute('aria-pressed'));
+        }
+        self::assertSame([...ReactionService::ALLOWED, ':party:'], $offered, 'the palette offers custom reactions too');
+
+        self::assertSame(0, $xpath->query('//*[contains(@class, "reaction-menu") or contains(@class, "post-menu-reactions")]//form')->length);
+        $posts = $xpath->query('//div[@class="post-stream"]//article[@data-post]');
+        self::assertSame(20, $posts->length);
+        foreach ($postIds as $postId) {
+            $tray = '//article[@id="p' . $postId . '"]//div[@class="reactions"]';
+            self::assertSame(0, $xpath->query($tray . '//form')->length);
+            $chips = $xpath->query($tray . '/button[@form="thread-reactions"][@formaction="/posts/' . $postId . '/react"][@name="emoji"]');
+            self::assertEqualsCanonicalizing($types, array_map(static fn ($chip) => $chip->getAttribute('value'), iterator_to_array($chips)));
+            foreach (['reaction-menu', 'post-menu-reactions'] as $container) {
+                $links = $xpath->query('//article[@id="p' . $postId . '"]//*[@class="' . $container . '"][@data-reaction-post="' . $postId . '"]/a');
+                self::assertSame(1, $links->length, $container . ' of post ' . $postId . ' holds one link');
+                $link = $links->item(0);
+                self::assertInstanceOf(\DOMElement::class, $link);
+                self::assertSame('/posts/' . $postId . '/react', $link->getAttribute('href'));
+                self::assertSame('Choose a reaction', trim($link->textContent));
+            }
+        }
+        foreach ($posts as $post) {
+            self::assertLessThanOrEqual(3, $xpath->query('.//form', $post)->length, 'no more than three forms per post');
+        }
+    }
+
+    public function test_unavailable_custom_reactions_stay_visible_as_counts_only(): void
+    {
+        $author = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $thread = $this->makeThread($board, $author);
+        $postId = (int) $thread['post_id'];
+        $repo = new ReactionRepository($this->db);
+        $repo->toggle($postId, (int) $author['id'], ':retired:');
+        $repo->toggle($postId, (int) $author['id'], '👍');
+        $this->actingAs($this->makeUser());
+        $xpath = $this->xpath($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body());
+        $tray = '//article[@id="p' . $postId . '"]//div[@class="reactions"]';
+        self::assertSame(1, $xpath->query($tray . '/span[@class="reaction reaction-static"]')->length);
+        self::assertSame(1, $xpath->query($tray . '/button[@value="👍"]')->length);
+        self::assertSame(0, $xpath->query('//button[@value=":retired:"]')->length);
+    }
+
+    public function test_active_chips_beyond_the_picker_limit_can_still_be_toggled(): void
+    {
+        $author = $this->makeAdmin();
+        $thread = $this->makeThread($this->makeBoard($this->makeCategory()), $author);
+        $postId = (int) $thread['post_id'];
+        for ($i = 0; $i <= 50; $i++) {
+            $this->db->insert(
+                "INSERT INTO custom_emoji (shortcode, name, image_path, mime, is_enabled, allow_reactions, created_by)
+                 VALUES (?, 'Party', '/emoji/party.webp', 'image/webp', 1, 1, ?)",
+                [sprintf('party%02d', $i), (int) $author['id']],
+            );
+        }
+        $this->actingAs($this->makeUser());
+        $path = '/posts/' . $postId . '/react';
+        $this->assertRedirect($this->post($path, ['emoji' => ':party50:']));
+        $xpath = $this->xpath($this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug'])->body());
+        $picker = '//template[@data-reaction-palette]';
+        self::assertSame(count(ReactionService::ALLOWED) + 50, $xpath->query($picker . '/button')->length);
+        self::assertSame(0, $xpath->query($picker . '/button[@value=":party50:"]')->length);
+        self::assertSame(1, $xpath->query('//button[@formaction="' . $path . '"][@value=":party50:"][@aria-pressed="true"]')->length);
+        $this->assertRedirect($this->post($path, ['emoji' => ':party50:']));
+    }
+
+    public function test_no_reaction_palette_or_link_where_the_reader_cannot_react(): void
+    {
+        $author = $this->makeUser(['username' => 'study_no_palette_author']);
+        $board = $this->makeBoard($this->makeCategory('Study No Palette'));
+        $thread = $this->makeThread($board, $author, 'Nothing to react with', 'Opening record.');
+        $topic = '/t/' . $thread['thread_id'] . '-' . $thread['slug'];
+        foreach (['👍', '🔥', '👀'] as $emoji) {
+            (new ReactionRepository($this->db))->toggle((int) $thread['post_id'], (int) $author['id'], $emoji);
+        }
+        $absent = static function (string $html, string $case): void {
+            self::assertStringNotContainsString('thread-reactions', $html, $case);
+            self::assertStringNotContainsString('data-reaction-palette', $html, $case);
+            self::assertStringNotContainsString('/react"', $html, $case);
+        };
+
+        $this->actingAs($this->makeUser(['status' => 'suspended', 'suspended_until' => '2099-01-01 00:00:00']));
+        $absent($this->get($topic)->body(), 'a suspended reader');
+
+        $this->actingAs($this->makeUser());
+        self::assertStringContainsString('data-reaction-palette', $this->get($topic)->body());
+        $this->post('/settings/preferences', ['show_signatures' => '1', 'show_avatars' => '1']);
+        $absent($this->get($topic)->body(), 'reactions hidden');
+
+        $this->post('/settings/preferences', ['show_signatures' => '1', 'show_avatars' => '1', 'show_reactions' => '1']);
+        // An archived board refuses every reaction ("This board is archived and
+        // is read-only."), so it offers none.
+        $this->boards()->setArchived((int) $board['id'], true);
+        $archived = $this->get($topic)->body();
+        $absent($archived, 'an archived board');
+        self::assertSame(3, substr_count($archived, 'class="reaction reaction-static"'));
+        self::assertStringNotContainsString('reaction-tip-', $archived);
+        $this->assertStatus(403, $this->post('/posts/' . $thread['post_id'] . '/react', ['emoji' => '🔥']));
+        $this->boards()->setArchived((int) $board['id'], false);
+        self::assertStringContainsString('data-reaction-palette', $this->get($topic)->body());
+
+        (new SettingRepository($this->db))->set('features', ['engagement' => false]);
+        $absent($this->get($topic)->body(), 'engagement off');
     }
 }

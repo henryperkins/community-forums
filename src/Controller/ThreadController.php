@@ -12,6 +12,7 @@ use App\Repository\BoardMemberRepository;
 use App\Repository\PostRepository;
 use App\Repository\ReactionRepository;
 use App\Repository\ReportRepository;
+use App\Repository\SettingRepository;
 use App\Repository\SubscriptionRepository;
 use App\Repository\TagRepository;
 use App\Repository\ThreadRepository;
@@ -24,7 +25,6 @@ use App\Service\PreferenceService;
 use App\Service\TagService;
 use App\Service\CommunityMemoryService;
 use App\Service\ContentReferenceService;
-use App\Service\CustomEmojiService;
 use App\Service\LinkPreviewService;
 use App\Service\ModerationService;
 use App\Service\PollService;
@@ -194,9 +194,10 @@ final class ThreadController extends Controller
         // under enforce (Phase 5 Inc 6 Task 5) without re-fetching from the container.
         $policy = $this->container->get(BoardPolicy::class);
         $gate = $this->container->get(AuthorityGate::class);
-        $canReply = $user !== null
-            && empty($thread['board_is_archived'])
-            && $this->container->get(WriteGate::class)->canWrite($user)
+        $canWriteUser = $user !== null && $this->container->get(WriteGate::class)->canWrite($user);
+        $boardArchived = !empty($thread['board_is_archived']);
+        $canChangeTopic = $canWriteUser && !$boardArchived;
+        $canReply = $canChangeTopic
             && $gate->allows(
                 fn (): bool => $policy->canPost(
                     ['visibility' => $thread['board_visibility'], 'post_min_role' => $thread['board_post_min_role'] ?? 'user', 'is_archived' => $thread['board_is_archived'] ?? 0],
@@ -222,17 +223,19 @@ final class ThreadController extends Controller
         $automatedContext = (bool) $featureFlags->enabled('automated_context');
         $postIds = array_map(static fn (array $p): int => (int) $p['id'], $posts);
         $reactionRepo = $this->container->get(ReactionRepository::class);
-        $reactionCounts = $engagement ? $reactionRepo->countsForPosts($postIds) : [];
+        // A moderation assignment can grant a view of a private topic without
+        // the membership required by ReactionService. A lock still permits reactions.
+        $showReactions = $engagement && $reading['show_reactions'];
+        $canReact = $showReactions && $canChangeTopic
+            && $policy->canRead(['visibility' => $thread['board_visibility']], $user, $isMember);
+        $reactionCounts = $showReactions ? $reactionRepo->countsForPosts($postIds) : [];
         $myReactions = [];
         $reactionReactors = [];
         $isStarred = false;
         $referenceCards = [];
         $linkPreviewCards = [];
         $sinceLastReadContext = null;
-        $reactionImages = $featureFlags->enabled('custom_emoji')
-            ? $this->container->get(CustomEmojiService::class)->reactionImages()
-            : [];
-        $allowedEmoji = array_merge(ReactionService::ALLOWED, array_keys($reactionImages));
+        $palette = $canReact ? $this->container->get(ReactionService::class)->palette($reactionCounts) : ['allowed' => [], 'images' => []];
 
         if ($featureFlags->enabled('content_references')) {
             $referenceCards = $this->container->get(ContentReferenceService::class)->cardsForSources('post', $postIds, $user);
@@ -262,11 +265,10 @@ final class ThreadController extends Controller
         if ($user !== null) {
             $tuRepo = $this->container->get(ThreadUserRepository::class);
             if ($engagement) {
-                $myReactions = $reactionRepo->userReactionsForPosts($user->id(), $postIds);
-                // Names appear only in a writer's tips; others skip the read.
-                $reactionReactors = $this->container->get(WriteGate::class)->canWrite($user)
-                    ? $reactionRepo->reactorsForPosts($user->id(), array_keys($reactionCounts))
-                    : [];
+                if ($canReact) {
+                    $myReactions = $reactionRepo->userReactionsForPosts($user->id(), $postIds);
+                    $reactionReactors = $reactionRepo->reactorsForPosts($user->id(), array_keys($reactionCounts));
+                }
                 $isStarred = $tuRepo->isStarred($user->id(), (int) $thread['id']);
             }
             if (($engagement || $automatedContext) && $request->method() === 'GET' && $posts !== []) {
@@ -301,10 +303,6 @@ final class ThreadController extends Controller
             unset($item);
         }
 
-        $canWriteUser = $user !== null
-            && $this->container->get(WriteGate::class)->canWrite($user);
-        $boardArchived = !empty($thread['board_is_archived']);
-        $canChangeTopic = $canWriteUser && !$boardArchived;
         $canRestoreAfterUnarchive = $canRestorePosts && $canWriteUser;
         $canRestoreReplies = $canRestoreAfterUnarchive && !$boardArchived;
         // What a locked topic still lets this reader do (thread-view audit U10,
@@ -318,7 +316,7 @@ final class ThreadController extends Controller
             $lockMessage = $archiveMessage === null ? $posting->lockedTopicError($user, $boardId, $locked) : null;
             $closedMessage = $archiveMessage ?? $lockMessage;
             if ($lockMessage !== null) {
-                $lockNotice = $engagement && $reading['show_reactions']
+                $lockNotice = $canReact
                     ? 'This topic is locked. You can still react, but replies, edits and deletions are closed.'
                     : 'This topic is locked. Replies, edits and deletions are closed.';
             }
@@ -578,9 +576,51 @@ final class ThreadController extends Controller
                 && $pollService->canManageThread($user, $thread);
         }
 
+        // The byline names the opener on every page (thread-view audit U18): the
+        // opening post's own row says whether it was anonymous where it is on
+        // this page, and one read answers elsewhere.
+        $opIsAnonymous = null;
+        foreach ($posts as $listed) {
+            if ((int) ($listed['is_op'] ?? 0) === 1) {
+                $opIsAnonymous = (int) ($listed['is_anonymous'] ?? 0) === 1;
+                break;
+            }
+        }
+        if ($opIsAnonymous === null) {
+            $opIsAnonymous = $postRepo->openingPostAnonymity((int) $thread['id']);
+        }
+
+        // Where to go after the topic (thread-view audit O3): on its last page,
+        // the topic at the top of the reader's Unread view in the Inbox, other
+        // than this one, and the way back to the Inbox. The query shares the
+        // Inbox's read gate, unread rule (mutes and snoozes included) and order,
+        // and counts new posts only for the selected topic. Run it after
+        // advancing the read position, including on single-page topics.
+        $nextStep = null;
+        if ($user !== null && $engagement && $page === $pages) {
+            $nextUnread = null;
+            $candidate = $this->container->get(ThreadUserRepository::class)->nextUnread(
+                $user->id(),
+                $user->isAdmin(),
+                $this->container->get(SettingRepository::class)
+                    ->getString('engagement_cutover_at', ThreadUserRepository::NO_CUTOVER),
+                (int) $thread['id'],
+                $featureFlags->enabled('topic_workflow'),
+            );
+            if ($candidate !== null) {
+                $nextUnread = [
+                    'title' => $candidate['title'],
+                    'url' => '/t/' . $candidate['id'] . '-' . rawurlencode($candidate['slug']) . '?unread=1',
+                    'new' => $candidate['unread_count'],
+                ];
+            }
+            $nextStep = ['unread' => $nextUnread];
+        }
+
         return $this->view('thread', array_merge([
             'thread' => $thread,
             'posts' => $posts,
+            'op_is_anonymous' => $opIsAnonymous,
             'participants' => $participants,
             'participant_count' => $participantCount,
             'markdown' => $markdown,
@@ -591,8 +631,10 @@ final class ThreadController extends Controller
             'total' => $total,
             'per_page' => $perPage,
             'jump_to_unread' => $jumpToUnread,
+            'next_step' => $nextStep,
             'can_reply' => $canReply,
             'can_write' => $canWriteUser,
+            'can_react' => $canReact,
             'locked' => $locked,
             'lock_notice' => $lockNotice,
             'is_admin' => $user?->isAdmin() ?? false,
@@ -610,8 +652,8 @@ final class ThreadController extends Controller
             'reaction_counts' => $reactionCounts,
             'my_reactions' => $myReactions,
             'reaction_reactors' => $reactionReactors,
-            'allowed_emoji' => $allowedEmoji,
-            'reaction_images' => $reactionImages,
+            'allowed_emoji' => $palette['allowed'],
+            'reaction_images' => $palette['images'],
             'reference_cards' => $referenceCards,
             'link_preview_cards' => $linkPreviewCards,
             'since_last_read_context' => $sinceLastReadContext,

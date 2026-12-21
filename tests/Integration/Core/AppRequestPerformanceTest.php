@@ -7,6 +7,7 @@ namespace Tests\Integration\Core;
 use App\Core\Request;
 use App\Core\Response;
 use App\Repository\SettingRepository;
+use App\Repository\ThreadUserRepository;
 use Tests\Support\TestCase;
 
 final class AppRequestPerformanceTest extends TestCase
@@ -38,8 +39,10 @@ final class AppRequestPerformanceTest extends TestCase
 
         // Guest home reads settings, categories, boards, directory topic signals,
         // theme state, public presence and the enabled public Primary tags for the rail.
-        // The thread also loads its enabled workflow/intelligence/poll surfaces.
-        foreach (['guest' => [7, 27], 'member' => [19, 51]] as $viewerType => [$homeBudget, $threadBudget]) {
+        // The thread also loads its enabled workflow/intelligence/poll surfaces, and
+        // for a member on a topic's last page the next unread topic (thread-view
+        // audit O3, ADR 0076): one query whatever the Inbox holds.
+        foreach (['guest' => [7, 27], 'member' => [19, 52]] as $viewerType => [$homeBudget, $threadBudget]) {
             if ($viewerType === 'member') {
                 $this->actingAs($viewer);
             }
@@ -49,6 +52,20 @@ final class AppRequestPerformanceTest extends TestCase
                 self::assertLessThanOrEqual($budget, $this->db->metrics()['queries'], $viewerType . ' ' . $route);
             }
         }
+
+        // Repeat the same first visit. Opening the topic above left a cursor,
+        // and loading that existing context has its own cost.
+        $this->db->run('DELETE FROM thread_user WHERE user_id = ? AND thread_id = ?', [$viewer['id'], $thread['thread_id']]);
+        $this->addUnreadTopic($board, $author, $viewer);
+        $response = $this->measured($path);
+        self::assertLessThanOrEqual(52, $this->db->metrics()['queries']);
+        self::assertStringContainsString('class="thread-next-count">(1 new)', $response->body());
+    }
+
+    private function addUnreadTopic(array $board, array $author, array $viewer): void
+    {
+        $other = $this->makeThread($board, $author, 'Another unread topic');
+        (new ThreadUserRepository($this->db))->markUnread((int) $viewer['id'], (int) $other['thread_id']);
     }
 
     public function test_poll_and_preview_queries_do_not_include_the_html_shell(): void
@@ -89,6 +106,7 @@ final class AppRequestPerformanceTest extends TestCase
         for ($i = 1; $i <= 6; $i++) {
             $replies[] = $this->posting()->reply($this->userEntity($author), $threadId, ['body' => 'Unread context item ' . $i]);
         }
+        $this->addUnreadTopic($board, $author, $viewer);
         $this->actingAs($viewer);
         $counts = [];
         foreach ([$replies[4] => [$replies[5]], $opId => $replies] as $cursor => $expectedItems) {
@@ -100,6 +118,7 @@ final class AppRequestPerformanceTest extends TestCase
             $response = $this->measured('/t/' . $threadId . '-' . $thread['slug']);
             $counts[] = $this->db->metrics()['queries'];
             self::assertSame(200, $response->status());
+            self::assertStringContainsString('class="thread-next-count">(1 new)', $response->body());
             foreach ($expectedItems as $postId) {
                 self::assertStringContainsString('href="#p' . $postId . '"', $response->body());
             }
@@ -109,8 +128,9 @@ final class AppRequestPerformanceTest extends TestCase
             ));
         }
         self::assertSame($counts[0], $counts[1], 'One and six unread items must use the same number of database exchanges.');
-        // Both the Messages badge and Primary rail tags cost one query per page.
-        self::assertLessThanOrEqual(55, $counts[1]);
+        // Both the Messages badge and Primary rail tags cost one query per page, and
+        // so does the next unread topic on a topic's last page (O3, ADR 0076).
+        self::assertLessThanOrEqual(56, $counts[1]);
     }
 
     public function test_cookie_free_guest_reads_and_guest_forms_keep_csrf_protection(): void

@@ -10,8 +10,10 @@ use App\Core\NotFoundException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\ValidationException;
+use App\Domain\User;
 use App\Repository\BoardRepository;
 use App\Repository\PostRepository;
+use App\Repository\ReactionRepository;
 use App\Repository\ThreadUserRepository;
 use App\Repository\UserRepository;
 use App\Security\BoardPolicy;
@@ -19,6 +21,8 @@ use App\Security\WriteGate;
 use App\Service\BadgeService;
 use App\Service\ReactionService;
 use App\Service\ThreadReadService;
+use App\Support\Markdown;
+use App\Support\Str;
 
 /**
  * Personal engagement actions: react to a post, star a thread (P2-01/P2-02),
@@ -70,9 +74,72 @@ final class EngagementController extends Controller
         // Without JavaScript the page reloads at the post, so the result is
         // said there (thread-view audit U7); the enhanced tray announces it.
         return $this->redirectWithFlash(
-            $this->postLocation((int) $post['thread_id'], (string) $post['thread_slug'], $postId),
+            $this->reactionLocation($post, $user),
             $result['state'] === 'added' ? 'Reaction added.' : 'Reaction removed.',
             'post-feedback-' . $postId,
+        );
+    }
+
+    /**
+     * The reaction control without JavaScript (thread-view audit U17). A topic
+     * page prints its reaction palette once, for app.js to copy into a post's
+     * picker when it opens, so without script each picker is a link here. The
+     * page offers every reaction the picker does, with the reader's own
+     * pressed, and refuses whatever the toggle refuses: both go through
+     * ReactionService::assertCanReact.
+     *
+     * @param array<string,string> $params
+     */
+    public function reactPage(Request $request, array $params): Response
+    {
+        $this->requireEngagement();
+        $user = $this->requireUser();
+        $postId = (int) ($params['id'] ?? 0);
+        $reactions = $this->container->get(ReactionService::class);
+        $post = $reactions->assertCanReact($user, $postId);
+        $palette = $reactions->palette();
+
+        // Anonymity is applied here, as the post itself applies it at render
+        // time: an anonymous author is never named, not even in the heading.
+        $author = $this->container->get(UserRepository::class)->find((int) $post['user_id']);
+        $masked = mask_author(
+            isset($author['display_name']) ? (string) $author['display_name'] : null,
+            isset($author['username']) ? (string) $author['username'] : null,
+            (string) ($author['role'] ?? 'user'),
+            (int) ($post['is_anonymous'] ?? 0) === 1,
+        );
+        $kind = (int) $post['is_op'] === 1 ? 'opening post' : 'reply';
+        $heading = match (true) {
+            (int) $post['user_id'] === $user->id() => 'React to your ' . $kind,
+            $masked['profile_url'] !== null => 'React to ' . $masked['label'] . '’s ' . $kind,
+            default => 'React to this ' . $kind,
+        };
+
+        // Match the thread's in-memory fallback before stripping markup and spoilers.
+        $html = (string) ($post['body_html'] ?? '');
+        if (trim($html) === '') {
+            $html = $this->container->get(Markdown::class)->render((string) $post['body'], ['link_mentions' => true]);
+        }
+
+        return $this->view('post_react', [
+            'heading' => $heading,
+            'post' => $post,
+            'excerpt' => Str::discussionExcerpt($html),
+            'allowed' => $palette['allowed'],
+            'reaction_images' => $palette['images'],
+            'mine' => $this->container->get(ReactionRepository::class)
+                ->userReactionsForPosts($user->id(), [$postId])[$postId] ?? [],
+            'back_url' => $this->reactionLocation($post, $user),
+        ]);
+    }
+
+    /** @param array<string,mixed> $post */
+    private function reactionLocation(array $post, User $viewer): string
+    {
+        // Staff see deleted rows in the same sequence as the post permalink.
+        return $this->postLocation(
+            (int) $post['thread_id'], (string) $post['thread_slug'], (int) $post['id'],
+            includeDeleted: fn (): bool => in_array(true, $this->postModerationPermissions($viewer, (int) $post['board_id']), true),
         );
     }
 

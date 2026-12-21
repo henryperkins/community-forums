@@ -393,9 +393,11 @@ async function rejectSixTopicTags(page: Page, width: number, mode: 'js' | 'nojs'
   const tools = page.locator('.topic-tools');
   if (mode !== 'nojs') {
     await page.getByRole('button', { name: /^Topic tools/ }).click();
-  } else if (width === 390) {
+  } else {
+    // Without JavaScript Topic Tools stay closed at every width until the
+    // head's link targets them (thread-view audit U18).
     await page.locator('[data-topic-tools-fallback]').click();
-  } // Without JavaScript at 1280 px, Topic Tools is shown inline and its fallback link is hidden.
+  }
   const tags = tools.locator('details[data-topic-tools-section="tags"]');
   if (!await tags.evaluate((node) => (node as HTMLDetailsElement).open)) await tags.locator(':scope > summary').click();
   // The topic carries two facets; four more make six.

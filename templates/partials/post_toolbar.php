@@ -11,7 +11,8 @@ $canReport = $canWrite && !empty($features['moderation_queue']) && empty($owner)
 // the form is not offered again: ReportRepository would drop a second one
 // (thread-view audit U13).
 $reported = $canReport && !empty($reported);
-$canReact = $canWrite && !empty($engagement) && ($show_reactions ?? true) && $allowed !== [];
+// ThreadController also checks private membership, archive state and display preferences.
+$canReact = $canWrite && !empty($can_react) && !empty($engagement) && ($show_reactions ?? true) && $allowed !== [];
 // "Mark unread from here" (thread-view audit U9) moves only the reader's own
 // read position, so a suspended member keeps it, as they keep the board row's
 // read marker. A held or removed post cannot be read from.
@@ -36,29 +37,21 @@ $pillEdit = $canOwnerWrite && $editBlock === null;
 // them, or Delete's note, follows it.
 $hasEndGroup = $canReport || $canRemove
     || ($canOwnerWrite && ($deleteBlock === null || $deleteBlock !== $editBlock));
-$permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
-    . ((int) $page > 1 ? '?page=' . (int) $page : '')
-    . '#p' . (int) $p['id'];
+// Each reaction picker holds only this link until app.js fills it from the
+// page's one palette; the reaction page offers the same reactions (U17).
+$reactionFallback = '<a class="reaction-menu-fallback" href="/posts/' . (int) $p['id'] . '/react">Choose a reaction</a>';
+// The post's own address, built once by partials/post.
+$permalink = (string) $permalink;
 ?>
 <?php if ($current_user !== null): ?>
 <div class="post-toolbar" data-post-toolbar>
     <?php if ($canReact): ?>
         <details class="reaction-add post-toolbar-reactions" data-reaction-picker>
             <summary class="post-toolbar-button" aria-label="Add a reaction"><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?></summary>
-            <div class="reaction-menu">
-                <?php foreach ($allowed as $emoji): ?>
-                    <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
-                        <?= $this->csrfField() ?>
-                        <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                        <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', [
-                            'emoji' => $emoji,
-                            'show_label' => true,
-                            'compact_icon' => true,
-                            'reaction_image' => $reaction_images[$emoji] ?? null,
-                        ]) ?></button>
-                    </form>
-                <?php endforeach; ?>
-            </div>
+            <?php // The reactions are printed once per page, in thread.php's palette
+                  // template, and app.js copies them in when this opens (thread-view
+                  // audit U17). Without script the link is the control. ?>
+            <div class="reaction-menu" data-reaction-post="<?= (int) $p['id'] ?>"><?= $reactionFallback ?></div>
         </details>
     <?php endif; ?>
     <?php if ($pillEdit): ?>
@@ -67,7 +60,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         <button type="button" class="post-toolbar-button" data-quote-post hidden aria-label="Quote in your reply"><?= $this->partial('partials/icon', ['name' => 'quote']) ?></button>
     <?php endif; ?>
     <?php if ($canAccept): ?>
-        <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept" class="post-toolbar-accept">
+        <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept" class="post-toolbar-accept" id="post-accept-<?= (int) $p['id'] ?>">
             <?= $this->csrfField() ?>
             <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
             <button class="post-toolbar-button post-toolbar-labelled" type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
@@ -88,20 +81,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
             <?php if ($canReact): ?>
             <div class="post-menu-touch post-menu-react">
                 <p class="post-menu-eyebrow" id="post-menu-react-label-<?= (int) $p['id'] ?>">React</p>
-                <div class="post-menu-reactions" role="group" aria-labelledby="post-menu-react-label-<?= (int) $p['id'] ?>">
-                    <?php foreach ($allowed as $emoji): ?>
-                        <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
-                            <?= $this->csrfField() ?>
-                            <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                            <button type="submit" class="reaction<?= in_array($emoji, $mine ?? [], true) ? ' reaction-on' : '' ?>" aria-pressed="<?= in_array($emoji, $mine ?? [], true) ? 'true' : 'false' ?>" data-label="<?= $e(reaction_label((string) $emoji)) ?>" title="<?= $e(reaction_label((string) $emoji)) ?>"><?= $this->partial('partials/reaction_face', [
-                                'emoji' => $emoji,
-                                'show_label' => true,
-                                'compact_icon' => true,
-                                'reaction_image' => $reaction_images[$emoji] ?? null,
-                            ]) ?></button>
-                        </form>
-                    <?php endforeach; ?>
-                </div>
+                <div class="post-menu-reactions" role="group" aria-labelledby="post-menu-react-label-<?= (int) $p['id'] ?>" data-reaction-post="<?= (int) $p['id'] ?>"><?= $reactionFallback ?></div>
             </div>
             <?php endif; ?>
             <?php if ($canReply): ?>
@@ -131,11 +111,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
             <?php endif; ?>
             <?php if ($canAccept): ?>
                 <div class="post-menu-touch">
-                    <form method="post" action="/posts/<?= (int) $p['id'] ?>/accept">
-                        <?= $this->csrfField() ?>
-                        <input type="hidden" name="thread_id" value="<?= (int) $p['thread_id'] ?>">
-                        <button type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
-                    </form>
+                    <button type="submit" form="post-accept-<?= (int) $p['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
                 </div>
             <?php endif; ?>
             <?php if ($canChangeAnswer): ?>

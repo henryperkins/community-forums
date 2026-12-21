@@ -2739,6 +2739,7 @@ final class App
         $r->post('/posts/{id}/wiki/revert', [CommunityMemoryController::class, 'revertWiki']);
 
         // Engagement (P2-01/P2-02): reactions + stars.
+        $r->get('/posts/{id}/react', [EngagementController::class, 'reactPage']);
         $r->post('/posts/{id}/react', [EngagementController::class, 'react']);
         $r->post('/posts/{id}/previews/{preview}/remove', [LinkPreviewController::class, 'remove']);
         $r->post('/posts/{id}/previews/{preview}/restore', [LinkPreviewController::class, 'restore']);

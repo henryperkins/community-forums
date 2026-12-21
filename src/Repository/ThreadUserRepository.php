@@ -307,6 +307,58 @@ final class ThreadUserRepository
     }
 
     /**
+     * The topic the Inbox's Unread view lists first, leaving out $exceptThreadId,
+     * for the "Next unread" link at the end of a topic (thread-view audit O3).
+     * The same board-visibility gate, unread predicate (mutes and snoozes
+     * included) and order as inbox() with the 'unread' scope and the 'active'
+     * order. Limit before counting so only the winning topic's live posts
+     * are scanned. A missing or invalid cursor starts at the beginning.
+     *
+     * @return array{id:int,title:string,slug:string,unread_count:int}|null
+     */
+    public function nextUnread(int $userId, bool $isAdmin, string $cutover, int $exceptThreadId, bool $workflowEnabled = true): ?array
+    {
+        [$visSql, $visParams] = $this->visibility($isAdmin, $userId);
+        $row = $this->db->fetch(
+            "SELECT candidate.id, candidate.title, candidate.slug,
+                    (SELECT COUNT(*) FROM posts p
+                     WHERE p.thread_id = candidate.id
+                       AND p.is_deleted = 0
+                       AND p.is_pending = 0
+                       AND (candidate.read_id IS NULL
+                            OR p.created_at > candidate.read_at
+                            OR (p.created_at = candidate.read_at AND p.id > candidate.read_id))
+                    ) AS unread_count
+             FROM (
+                 SELECT t.id, t.title, t.slug, read_post.id AS read_id, read_post.created_at AS read_at
+                 FROM threads t
+                 JOIN boards b ON b.id = t.board_id
+                 LEFT JOIN thread_user tu ON tu.thread_id = t.id AND tu.user_id = ?
+                 LEFT JOIN posts read_post
+                   ON read_post.id = tu.last_read_post_id
+                  AND read_post.thread_id = t.id
+                  AND read_post.is_deleted = 0
+                  AND read_post.is_pending = 0
+                 LEFT JOIN user_board_prefs ubp ON ubp.user_id = ? AND ubp.board_id = t.board_id
+                 WHERE t.is_deleted = 0
+                   AND t.is_pending = 0
+                   AND t.id <> ?
+                   AND ($visSql)
+                   " . $this->unreadQueueFragment($workflowEnabled) . "
+                 ORDER BY " . $this->orderFragment('active') . "
+                 LIMIT 1
+             ) candidate",
+            array_merge([$userId, $userId, $exceptThreadId], $visParams, [$cutover]),
+        );
+        return $row === null ? null : [
+            'id' => (int) $row['id'],
+            'title' => (string) $row['title'],
+            'slug' => (string) $row['slug'],
+            'unread_count' => (int) $row['unread_count'],
+        ];
+    }
+
+    /**
      * One bulk unread aggregate for the shared board rail. It deliberately uses
      * the exact Inbox-unread predicate, including active snoozes and board mute,
      * so the topbar total equals the aggregate across unique boards. Personal

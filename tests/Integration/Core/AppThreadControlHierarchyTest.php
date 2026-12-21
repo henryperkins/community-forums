@@ -355,7 +355,7 @@ final class AppThreadControlHierarchyTest extends TestCase
 
         foreach ([$this->answerA, $this->answerB] as $reply) {
             self::assertMatchesRegularExpression(
-                '~<form method="post" action="/posts/' . $reply . '/accept" class="post-toolbar-accept">.*?<button class="post-toolbar-button post-toolbar-labelled" type="submit"><svg.*?</svg>\s*<span>Accept answer</span></button>~s',
+                '~<form method="post" action="/posts/' . $reply . '/accept" class="post-toolbar-accept" id="post-accept-' . $reply . '">.*?<button class="post-toolbar-button post-toolbar-labelled" type="submit"><svg.*?</svg>\s*<span>Accept answer</span></button>~s',
                 $html,
                 'the pill names the action instead of showing a bare check',
             );
@@ -901,6 +901,7 @@ final class AppThreadControlHierarchyTest extends TestCase
             str_contains($classes, ' post-menu-note ') => 'note',
             str_contains($classes, ' post-accept-change ') => 'change answer',
             str_contains($classes, ' post-delete-confirm ') => 'delete',
+            str_starts_with($row->getAttribute('form'), 'post-accept-') => 'accept',
             str_ends_with($action, '/accept') => 'accept',
             str_ends_with($action, '/unread') => 'unread',
             str_ends_with($action, '/reveal') => 'reveal',
@@ -944,7 +945,13 @@ final class AppThreadControlHierarchyTest extends TestCase
         $group = $this->one($dom, './div[@class="post-menu-reactions"][@role="group"]', $react);
         self::assertSame($eyebrow->getAttribute('id'), $group->getAttribute('aria-labelledby'), 'the eyebrow names the group');
 
-        $buttons = $dom->query('./form[contains(@class, "reaction-form")][@action="/posts/' . $this->answerA . '/react"]/button[contains(concat(" ", @class, " "), " reaction ")]', $group);
+        // The group is filled from the page's one palette when the menu opens
+        // (thread-view audit U17); until then, and without script, it links to
+        // the post's reaction page.
+        self::assertSame((string) $this->answerA, $group->getAttribute('data-reaction-post'));
+        $fallback = $this->one($dom, './a[@class="reaction-menu-fallback"]', $group);
+        self::assertSame('/posts/' . $this->answerA . '/react', $fallback->getAttribute('href'));
+        $buttons = $dom->query('//template[@data-reaction-palette]/button[@form="thread-reactions"][contains(concat(" ", @class, " "), " reaction ")]');
         self::assertSame(9, $buttons->length, 'every reaction is one tap away once the menu is open');
         foreach ($buttons as $button) {
             self::assertInstanceOf(DOMElement::class, $button);

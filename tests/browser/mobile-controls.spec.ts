@@ -303,7 +303,14 @@ for (const javaScriptEnabled of [true, false]) {
             expect.soft(box.x, `${theme}/${width}px left edge`).toBeGreaterThanOrEqual(0);
             expect.soft(box.x + box.width, `${theme}/${width}px right edge`).toBeLessThanOrEqual(viewport);
             expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${theme}/${width}px document width`).toBeLessThanOrEqual(viewport);
-            for (const button of await menu.locator('button.reaction').all()) {
+            // Enhanced, the picker holds the page's reaction palette; without
+            // JavaScript it holds the link to the post's reaction page (U17).
+            const targets = javaScriptEnabled
+              ? await menu.locator('button.reaction').all()
+              : [menu.getByRole('link', { name: 'Choose a reaction' })];
+            if (javaScriptEnabled) expect(targets.length, `${theme}/${width}px palette`).toBeGreaterThan(1);
+            for (const button of targets) {
+              await expect(button).toBeVisible();
               const target = (await button.boundingBox())!;
               expect.soft(target.x, `${theme}/${width}px option left edge`).toBeGreaterThanOrEqual(0);
               expect.soft(target.x + target.width, `${theme}/${width}px option right edge`).toBeLessThanOrEqual(viewport);
@@ -320,7 +327,14 @@ for (const javaScriptEnabled of [true, false]) {
           await page.goto(topic());
           await post.locator('[data-post-menu] > summary').click();
         }
-        const button = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions').getByRole('button', { name: 'Agree', exact: true });
+        let choices = post.locator(javaScriptEnabled ? '.reaction-menu' : '.post-menu-reactions');
+        if (!javaScriptEnabled) {
+          // Without JavaScript the menu links to the post's reaction page,
+          // which offers the same reactions (thread-view audit U17).
+          await choices.getByRole('link', { name: 'Choose a reaction' }).click();
+          choices = page.getByRole('group', { name: 'Reactions' });
+        }
+        const button = choices.getByRole('button', { name: 'Agree', exact: true });
         const response = page.waitForResponse(r => r.url().endsWith(`/posts/${fixture.post}/react`) && r.request().method() === 'POST');
         await button.click();
         // Enhanced, the desktop picker adds in place like every other picker

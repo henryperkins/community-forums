@@ -462,6 +462,10 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
    leading makes a paragraph break read as roughly 2.4x an in-paragraph line
    break — the separation the flat post stream has to carry on its own. */
 .formatted-content p { margin-block: 0 1em; }
+/* In a post, no paragraph or list item ends on one short word where the line
+   above it could give one up (thread-view audit U18). Other formatted text
+   (messages, previews, the brief) keeps its own wrapping. */
+.post-body.formatted-content :is(p, li) { text-wrap: pretty; }
 /* A link inside a sentence is underlined at rest (WCAG 1.4.1): evergreen on the
    prose ink measures ~1.2:1 by day and ~1.5:1 by night, so colour alone cannot
    mark it. Longhands only, so the global `a` rule's translucent-gold underline
@@ -712,7 +716,31 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     box-shadow: var(--shadow-lg);
 }
 .reaction-menu .reaction { justify-content: flex-start; width: 100%; min-width: 44px; min-height: 44px; border-radius: var(--radius-sm); white-space: nowrap; }
-.reaction-form { margin: 0; }
+/* Until app.js copies the page's one palette into a picker or the phone
+   menu's group (and always without JavaScript), each holds only this link to
+   the post's reaction page (thread-view audit U17): a 44px row across every
+   column of the grid it sits in. */
+.reaction-menu-fallback { grid-column: 1 / -1; display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: var(--space-2); white-space: nowrap; }
+/* The reaction page (thread-view audit U17), the reaction control without
+   JavaScript: the post's opening words, every reaction as a named button
+   (44px, from the theme's button.reaction rule) in one row that wraps, then
+   the way back to the post as a 44px link. */
+.reaction-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--space-3);
+    max-inline-size: 720px;
+    overflow-wrap: anywhere;
+}
+.reaction-page-excerpt { margin: 0; padding-inline-start: var(--space-3); border-inline-start: 3px solid var(--border-strong); color: var(--text-muted); }
+.reaction-page-options { display: flex; flex-wrap: wrap; gap: var(--space-2); max-inline-size: 100%; margin: 0; }
+.reaction-page-options .reaction { max-inline-size: 100%; padding-inline: var(--space-3); white-space: normal; }
+.reaction-page-options .reaction-name { min-inline-size: 0; overflow-wrap: anywhere; }
+.reaction-page-options .reaction-mark-compact { display: inline-flex; }
+.reaction-page-note { margin: 0; }
+.reaction-page-back { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: 44px; }
+.reaction-page-back .icon { width: 16px; height: 16px; }
 
 .star-btn { font-size: .9rem; }
 .star-on { color: var(--star); }
@@ -11476,6 +11504,18 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 /* --artifact-link, the token this system spends on a pointer INTO the record —
    the same choice Search.dc.html and the inbox's board reference make. */
 .living-brief-sources a { color: var(--artifact-link); }
+/* The brief's links are 44px targets (thread-view audit U18). The label's link
+   and Where this came from get block padding up to 44px (and half a pixel
+   more, so rounding never leaves a box at 43.98px) and give exactly that back
+   with a negative margin, so the card keeps its height and rhythm and the hit
+   area spills into its padding; the source links, shown once that disclosure
+   is open, are 44px rows. */
+.living-brief-label a { display: inline-flex; align-items: center; }
+.living-brief-label a, .living-brief-provenance > summary {
+    padding-block: max(0px, calc((44px - 1lh) / 2 + .5px));
+    margin-block: min(0px, calc((1lh - 44px) / 2 - .5px));
+}
+.living-brief-sources a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .living-brief-meta {
     margin: 9px 0 0;
     font-family: var(--font-meta);
@@ -11801,6 +11841,18 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
    trailing edge of the head, which on this surface is 456px from the name it
    qualifies — two facts about one post reading as two unrelated columns. */
 .post-head .post-time { margin-left: 0; }
+/* O5 (thread-view audit): the stamp links to the post's own address. It is a
+   secondary link inside the byline, so it meets the 24px minimum without
+   making the byline taller; the 44px goal stays with the post's controls. */
+.post-time-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    color: inherit;
+    text-decoration: none;
+}
+.post-time-link:hover .post-time,
+.post-time-link:focus-visible .post-time { text-decoration: underline; }
 /* Reference value (ThreadView.dc.html:222). The local layer had drifted to
    .53rem, which renders "Commends" wider than the 48px rail it sits in — on
    desktop the page gutter absorbs the spill, on mobile it reached the card edge.
@@ -12106,6 +12158,51 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
 }
 .thread-related-chip::before { content: "#"; color: var(--gold-ink); }
 .thread-related-chip:hover { border-color: var(--border-strong); background: var(--brand-subtle); }
+
+/* ── What to read next (thread-view audit O3) ────────────────────────────
+   A topic's last page ends with the next unread topic and the way back to
+   the Inbox. Rules: the row takes Related's separator, and Related after it
+   shares that one rule rather than drawing a second; both links are at
+   least 44px tall; only the title shortens, so the label and the count of
+   new posts always read whole. With little room relative to text size,
+   let all three parts reflow instead of squeezing out the title. */
+.thread-next {
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-4);
+    margin: 20px 0 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--border-hair);
+}
+.thread-next + .thread-related { margin-top: var(--space-1); padding-top: 0; border-top: 0; }
+.thread-next-unread, .thread-next-inbox {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+}
+.thread-next-unread {
+    gap: .3em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--text-muted);
+    text-decoration: none;
+}
+.thread-next-label, .thread-next-count { flex: none; }
+.thread-next-title {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--weight-semibold);
+    color: var(--text-strong);
+}
+.thread-next-unread:hover .thread-next-title { text-decoration: underline; }
+@container (max-width: 20rem) {
+    .thread-next-unread { display: block; overflow-wrap: anywhere; }
+    .thread-next-title { white-space: normal; }
+}
 
 .thread-dock { background: linear-gradient(to top, var(--surface-page) 82%, transparent); padding-top: 14px; }
 .thread-composer-identity { display: flex; align-items: center; gap: 9px; padding-bottom: 8px; border-bottom: 1px solid var(--border-hair); }
@@ -13013,6 +13110,16 @@ body.thread-restructure-open { overflow: hidden; }
     .post-accepted > .post-avatar,
     .post-accepted > .post-main > :is(.post-head, .post-toolbar) { grid-row: 2; }
     .post-main > .post-body { margin: 0; }
+    /* O5 (thread-view audit): a reply that continues the post right above it
+       (same author, grouped) starts closer to it. Its head row holds only the
+       time and the ⋯ target, so the row shrinks from 44px to 32px with the time
+       at its top, and the ⋯ keeps its 44px by rising 12px into the post above's
+       bottom padding, as D10 lifts the pill on desktop. Only directly after a
+       post without a card of its own: a divider or notice between them has no
+       padding to rise into, and an accepted answer's card has an edge the ⋯
+       would cover. */
+    .post:not(.post-accepted) + .post-grouped > .post-main > .post-head { min-height: 32px; align-items: flex-start; }
+    .post:not(.post-accepted) + .post-grouped > .post-main > .post-toolbar { margin-block-start: -12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -18346,6 +18453,20 @@ span.label-mark { display: inline-flex; }
 .forum-subheader-leading { flex: 1 1 auto; min-width: 0; }
 .forum-subheader .breadcrumb { margin: 0; font-size: var(--text-fine); overflow-wrap: anywhere; }
 .forum-subheader .breadcrumb a { color: var(--text-muted); }
+/* A topic's crumbs are 44px targets on a screen wider than 760px (thread-view
+   audit U18) without moving anything: block padding adds what a crumb's line
+   is short of 44px (and half a pixel more, so rounding never leaves a box at
+   43.98px) and an equal negative margin gives it back, so the crumbs
+   wrap as before and the subheader keeps its height, also with Back to
+   Discussions on a row of its own below them, whose own 44px box, drawn
+   later, keeps the part the two share. A phone's board crumb is already a
+   44px row (theme.css). Other pages' crumbs are not part of this. */
+@media (width > 760px) {
+    body[data-route="thread"] .forum-subheader .breadcrumb a {
+        padding-block: max(0px, calc((44px - 1lh) / 2 + .5px));
+        margin-block: min(0px, calc((1lh - 44px) / 2 - .5px));
+    }
+}
 .forum-subheader .breadcrumb .hash { color: var(--gold-ink); }
 .forum-subheader .forum-directory__tabs { margin: 0; gap: var(--space-4); border: 0; }
 .forum-subheader .forum-directory__tabs a { display: inline-flex; align-items: center; min-height: 44px; padding-block: var(--space-2); }

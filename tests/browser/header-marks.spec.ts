@@ -592,7 +592,8 @@ test('Topic tools moves Status\'s value under its label before it breaks a word,
   await measure(staff, { ...decision, statusRow: 'summary' }, 'elrond');
   await staffContext.close();
 
-  // Without JavaScript a wide screen draws Topic tools inline, and no button opens it.
+  // Without JavaScript Topic tools stay closed at every width until the head's
+  // link opens them (thread-view audit U18); on a wide screen they open in the page.
   if (isPhone(info)) return;
   const context = await contextFor(browser, info, false);
   const plain = await context.newPage();
@@ -601,6 +602,8 @@ test('Topic tools moves Status\'s value under its label before it breaks a word,
     await plain.goto(tally.url);
     if (root) await setRoot(plain, root);
     const drawer = plain.locator('[data-topic-tools]');
+    await expect(drawer, 'without JavaScript Topic tools start closed').toBeHidden();
+    await plain.locator('[data-topic-tools-fallback]').click();
     await expect(drawer, 'without JavaScript Topic tools is drawn').toBeVisible();
     await expect(drawer, 'without JavaScript Topic tools stays inline').toHaveCSS('position', 'static');
     await expectStatusRow(drawer, tally, percentOf(root), `erestor without JavaScript, the tally at 1440 px, ${percentOf(root)}% text`);

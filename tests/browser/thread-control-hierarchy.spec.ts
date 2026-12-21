@@ -815,7 +815,11 @@ test.describe('U2 · the folded menu without JavaScript', () => {
     await expect(post.locator('details#post-report-' + topics.answers[1] + ' > summary')).toBeVisible();
     await shot(page, info, 'u2-menu-react-first-native');
 
-    await menu.getByRole('group', { name: 'React' }).getByRole('button', { name: 'Heart', exact: true }).click();
+    // The reactions are printed once per page for script to copy into the menu
+    // (thread-view audit U17); without it the group links to the post's
+    // reaction page, which posts the same form and comes back to the post.
+    await menu.getByRole('group', { name: 'React' }).getByRole('link', { name: 'Choose a reaction' }).click();
+    await page.getByRole('group', { name: 'Reactions' }).getByRole('button', { name: 'Heart', exact: true }).click();
     const chip = page.locator(`#p${topics.answers[1]} .reactions button.reaction[data-label="Heart"]`);
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
   });

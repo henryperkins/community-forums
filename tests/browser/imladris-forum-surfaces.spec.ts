@@ -614,8 +614,8 @@ test('no-JavaScript board composer and canonical thread remain usable', async ({
     await expect(page.locator('[data-board-identity]')).toHaveCount(0);
 
     // FT-01. Without JS the thread is ONE naturally-flowing document: no
-    // viewport-capped column, no nested scroll port, and Topic tools reachable by
-    // ordinary page scrolling. Visibility alone is not enough — the reported
+    // viewport-capped column, no nested scroll port, and Topic tools in that
+    // flow once its link asks for them. Visibility alone is not enough — the reported
     // defect was a .thread-scroll collapsed to 12px of an 854px viewport, which
     // still satisfies toBeVisible() and produces no horizontal overflow.
     const geometry = await page.evaluate(() => {
@@ -647,7 +647,11 @@ test('no-JavaScript board composer and canonical thread remain usable', async ({
     expect(geometry.scrollHeight!, why).toBeLessThanOrEqual(geometry.clientHeight! + 1);
     expect(geometry.toolsInsideScroll, why).toBe(true);
     expect(geometry.toolsBeforeStream, why).toBe(true);
-    expect(geometry.toolsRendered, why).toBe(true);
+    // Topic tools stay closed until the head's link asks for them, at every
+    // width (thread-view audit U18); following it shows them in the flow.
+    expect(geometry.toolsRendered, why).toBe(false);
+    await page.locator('a[data-topic-tools-fallback]').click();
+    await expect(page.locator('[data-topic-tools]')).toBeVisible();
 
     // The reader's watch is the head's native disclosure, and operates without script.
     const watch = page.locator('.thread-facts-actions [data-thread-watch]');

@@ -111,12 +111,10 @@ $this->start('subheader_leading');
         <h1 class="thread-study-title" id="thread-title-<?= (int) $thread['id'] ?>" tabindex="-1"><?= $e($thread['title']) ?></h1>
         <div class="thread-facts">
         <?php
-        // "Opened by" byline — derive OP anonymity from the OP post on this page so an
-        // anonymous opener is never deanonymised; omit the opener name if the OP isn't loaded here.
-        $opAnon = null;
-        foreach (($posts ?? []) as $opPost) {
-            if ((int) ($opPost['is_op'] ?? 0) === 1) { $opAnon = (int) ($opPost['is_anonymous'] ?? 0) === 1; break; }
-        }
+        // "Opened by" byline on every page (thread-view audit U18). ThreadController
+        // reads the opening post's anonymity, so an anonymous opener is never named;
+        // null (no live opening post) leaves the name out.
+        $opAnon = $op_is_anonymous ?? null;
         $byReplies = (int) ($thread['reply_count'] ?? 0);
         ?>
         <div class="thread-facts-identity">
@@ -324,7 +322,7 @@ $this->start('subheader_leading');
         <p class="muted empty">This topic has no visible posts.</p>
     <?php else: ?>
         <div class="post-stream">
-            <?php $prevAuthorId = null; $prevAnon = true; $prevAt = 0; $previousDay = null; ?>
+            <?php $prevAuthorId = null; $prevAnon = true; $prevAt = 0; $previousDay = null; $signedAuthors = []; ?>
             <?php foreach ($posts as $p): ?>
                 <?php $postDay = substr((string) $p['created_at'], 0, 10); ?>
                 <?php if ($previousDay !== null && $postDay !== $previousDay): ?>
@@ -359,6 +357,16 @@ $this->start('subheader_leading');
                 $prevAuthorId = (int) $p['user_id'];
                 $prevAnon = $thisAnon;
                 $prevAt = $thisAt;
+                // A signature is said once per author on a page, under their first
+                // signed post here (thread-view audit O5). An anonymous post shows
+                // none and does not use it up: a missing signature under the
+                // author's next named post would point back at the anonymous one.
+                $showSignature = ($show_signatures ?? true) && !$thisAnon
+                    && trim((string) ($p['author_signature'] ?? '')) !== ''
+                    && !isset($signedAuthors[(int) $p['user_id']]);
+                if ($showSignature) {
+                    $signedAuthors[(int) $p['user_id']] = true;
+                }
                 ?>
                 <?php // A reply deleted from this page leaves its feedback where it stood:
                       // before the post that took its place (PostController::delete). ?>
@@ -375,6 +383,7 @@ $this->start('subheader_leading');
                     'features' => $features ?? [],
                     'can_write' => $can_write ?? false,
                     'can_reply' => $can_reply ?? false,
+                    'can_react' => $can_react ?? false,
                     'engagement' => $engagement ?? false,
                     'counts' => ($reaction_counts ?? [])[(int) $p['id']] ?? [],
                     'mine' => ($my_reactions ?? [])[(int) $p['id']] ?? [],
@@ -397,6 +406,7 @@ $this->start('subheader_leading');
                     'memory_on' => $memory_on ?? false,
                     'show_avatars' => $show_avatars ?? true,
                     'show_signatures' => $show_signatures ?? true,
+                    'show_signature' => $showSignature,
                     'show_reactions' => $show_reactions ?? true,
                     'edit_post_id' => $edit_post_id ?? 0,
                     'edit_old' => $edit_old ?? '',
@@ -418,6 +428,18 @@ $this->start('subheader_leading');
                  a live region inserted together with its message is often never
                  announced. */ ?>
         <?php if ($engagement ?? false): ?><p class="sr-only" role="status" data-reaction-announcer></p><?php endif; ?>
+        <?php /* The reaction palette, once for the page (thread-view audit U17): app.js
+                 copies it into a post's picker or menu when that opens, sets the
+                 post's action and copies the reader's own reactions from the post.
+                 Shown where partials/post_toolbar.php shows a picker. */ ?>
+        <?php if ($current_user !== null && !empty($can_react) && ($engagement ?? false) && ($show_reactions ?? true) && !empty($allowed_emoji)): ?>
+            <form id="thread-reactions" method="post" hidden><?= $this->csrfField() ?></form>
+            <template data-reaction-palette>
+                <?php foreach ($allowed_emoji as $emoji): ?>
+                    <?= $this->partial('partials/reaction_option', ['emoji' => $emoji, 'thread_palette' => true, 'mine' => [], 'reaction_images' => $reaction_images ?? []]) ?>
+                <?php endforeach; ?>
+            </template>
+        <?php endif; ?>
     <?php endif; ?>
 
     <?= $this->partial('partials/pagination', [
@@ -426,6 +448,19 @@ $this->start('subheader_leading');
         'pages' => $pages,
         'base_url' => $threadUrl . '?' . ($readingOrigin ? http_build_query($readingOrigin) . '&' : ''),
     ]) ?>
+
+    <?php /* Where to go after the topic (thread-view audit O3), on its last page
+             only: the top of the reader's Unread view in the Inbox, with how many
+             of its posts are new to them, and the way back to the Inbox. Only the
+             title shortens on a narrow screen; the count stays whole. */ ?>
+    <?php if (!empty($next_step)): ?>
+        <nav class="thread-next" aria-label="What to read next">
+            <?php if (!empty($next_step['unread'])): $nextUnread = $next_step['unread']; ?>
+                <a class="thread-next-unread" href="<?= $e($nextUnread['url']) ?>"><span class="thread-next-label">Next unread:</span> <span class="thread-next-title"><?= $e($nextUnread['title']) ?></span><?php if ((int) $nextUnread['new'] > 0): ?> <span class="thread-next-count">(<?= (int) $nextUnread['new'] ?> new)</span><?php endif; ?></a>
+            <?php endif; ?>
+            <a class="thread-next-inbox" href="/inbox">Back to Inbox</a>
+        </nav>
+    <?php endif; ?>
 
     <?php /* One Related row, after the stream (ThreadView.dc.html:659): where a
              reader who has finished the topic is, rather than in front of one who

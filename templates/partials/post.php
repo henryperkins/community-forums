@@ -10,6 +10,10 @@ $isAnon = (int) ($p['is_anonymous'] ?? 0) === 1;
 // Public byline is ALWAYS masked when anonymous; a mod "reveal" is a separate
 // audited action (flash), never an un-mask of this render.
 $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? null, $p['author_role'] ?? 'user', $isAnon, $p['author_avatar_path'] ?? null);
+// The post's own address: its page of the topic (page 1 has no ?page) and its anchor.
+$permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
+    . ((int) ($page ?? 1) > 1 ? '?page=' . (int) $page : '')
+    . '#p' . (int) $p['id'];
 ?>
 <?php $accepted = $accepted ?? false; ?>
 <?php // A grouped post is a consecutive reply by the same (non-anonymous) author —
@@ -78,8 +82,10 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
                 <?php if ($a['is_staff']): ?><span class="badge badge-staff">Staff</span><?php endif; ?>
             <?php endif; ?>
             <?php // Abbreviated inline stamp per the thread-view reference; the full
-                  // UTC value stays machine-readable and on hover/long-press. ?>
-            <time class="post-time" datetime="<?= $e(iso_datetime($p['created_at'])) ?>" title="<?= $e(human_datetime($p['created_at'])) ?>"><?= $e(post_datetime($p['created_at'])) ?></time>
+                  // UTC value stays machine-readable and on hover/long-press. The
+                  // stamp links to the post's own address, the one the menu's
+                  // "Open post link" copies (thread-view audit O5). ?>
+            <a class="post-time-link" href="<?= $e($permalink) ?>"><time class="post-time" datetime="<?= $e(iso_datetime($p['created_at'])) ?>" title="<?= $e(human_datetime($p['created_at'])) ?>"><?= $e(post_datetime($p['created_at'])) ?></time></a>
             <?php if (!empty($p['edited_at'])): ?><time class="muted post-edited" datetime="<?= $e(iso_datetime($p['edited_at'])) ?>" title="<?= $e(human_datetime($p['edited_at'])) ?>">(edited)</time><?php endif; ?>
         </div>
         <p class="post-copy-status" data-post-copy-status role="status" aria-atomic="true"></p>
@@ -183,9 +189,11 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
         // Author signature (P3-01): shown only when the reader keeps signatures on
         // and the author has one. Never shown for an anonymous post — the byline is
         // masked, so a signature would deanonymise. Plain text: escaped + nl2br.
+        // The topic page says it once per author on a page (show_signature,
+        // thread-view audit O5).
         $authorSig = $isAnon ? '' : trim((string) ($p['author_signature'] ?? ''));
         ?>
-        <?php if (($show_signatures ?? true) && $authorSig !== ''): ?>
+        <?php if (($show_signatures ?? true) && ($show_signature ?? true) && $authorSig !== ''): ?>
             <div class="post-signature muted"><?= nl2br($e($authorSig)) ?></div>
         <?php endif; ?>
         <?php
@@ -198,25 +206,21 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
         ?>
         <div class="reactions" data-post="<?= (int) $p['id'] ?>" data-reaction-return="/t/<?= (int) $thread['id'] ?>-<?= $e($thread['slug']) ?>?page=<?= max(1, (int) ($page ?? 1)) ?>">
             <?php $reactionIndex = 0; foreach ($counts as $emoji => $n): ?>
-                <?php $on = in_array($emoji, $mine, true); ?>
-                <?php $reactionLabel = reaction_label((string) $emoji); ?>
-                <?php
-                $reactorNames = $current_user !== null && $canWrite
-                    ? reaction_reactor_names(($reactors ?? [])[$emoji] ?? [], $on, (int) $n)
-                    : '';
-                $reactionTipId = 'reaction-tip-' . (int) $p['id'] . '-' . $reactionIndex++;
-                ?>
-                <?php if ($current_user !== null && $canWrite): ?>
-                    <form class="reaction-form inline" method="post" action="/posts/<?= (int) $p['id'] ?>/react">
-                        <?= $this->csrfField() ?>
-                        <input type="hidden" name="emoji" value="<?= $e($emoji) ?>">
-                        <button type="submit" class="reaction<?= $on ? ' reaction-on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>" data-label="<?= $e($reactionLabel) ?>"
+                <?php if (!empty($can_react) && (isset($reaction_images[$emoji]) || in_array($emoji, $allowed, true))): ?>
+                    <?php
+                    // A retired custom reaction can still have a count, but the toggle refuses it.
+                    $on = in_array($emoji, $mine, true);
+                    $reactionLabel = reaction_label((string) $emoji);
+                    $reactorNames = reaction_reactor_names(($reactors ?? [])[$emoji] ?? [], $on, (int) $n);
+                    $reactionTipId = 'reaction-tip-' . (int) $p['id'] . '-' . $reactionIndex++;
+                    ?>
+                    <button type="submit" form="thread-reactions" formaction="/posts/<?= (int) $p['id'] ?>/react" name="emoji" value="<?= $e($emoji) ?>"
+                            class="reaction<?= $on ? ' reaction-on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>" data-label="<?= $e($reactionLabel) ?>"
                                 <?php if ($reactorNames !== ''): ?>aria-describedby="<?= $e($reactionTipId) ?>"<?php else: ?>title="<?= $e($on ? 'Remove your ' . $reactionLabel : $reactionLabel) ?>"<?php endif; ?>><?= $this->partial('partials/reaction_face', [
                                     'emoji' => $emoji,
                                     'compact_icon' => true,
                                     'reaction_image' => $reaction_images[$emoji] ?? null,
                                 ]) ?> <span class="reaction-n"><span class="reaction-n-val"><?= (int) $n ?></span></span><?php if ($reactorNames !== ''): ?><span id="<?= $e($reactionTipId) ?>" class="reaction-tip" aria-hidden="true"><span class="reaction-tip-label"><?= $e($reactionLabel) ?></span><span><?= $e($reactorNames) ?></span></span><?php endif; ?></button>
-                    </form>
                 <?php else: ?>
                     <span class="reaction reaction-static"><?= $this->partial('partials/reaction_face', ['emoji' => $emoji, 'show_label' => true]) ?> <span class="reaction-n"><span class="reaction-n-val"><?= (int) $n ?></span></span></span>
                 <?php endif; ?>
@@ -227,11 +231,13 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'p' => $p,
             'thread' => $thread,
             'page' => $page,
+            'permalink' => $permalink,
             'board_origin' => $board_origin ?? [],
             'reading_origin' => $reading_origin ?? [],
             'list_return' => $list_return ?? '',
             'can_write' => $canWrite,
             'can_reply' => $can_reply ?? false,
+            'can_react' => $can_react ?? false,
             'reply_restore_notice' => $reply_restore_notice,
             'owner' => $owner,
             'display_author' => $a,
@@ -244,8 +250,6 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'engagement' => $engagement,
             'show_reactions' => $show_reactions ?? true,
             'allowed' => $allowed,
-            'reaction_images' => $reaction_images ?? [],
-            'mine' => $mine,
             'can_mark_solved' => $can_mark_solved ?? false,
             'can_reveal_anon' => $can_reveal_anon ?? false,
             'memory_on' => $memory_on ?? false,

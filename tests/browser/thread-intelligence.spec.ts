@@ -688,11 +688,14 @@ test('no-JS: Living Brief navigation, every disclosure, and all five curator for
     await expect(page).toHaveURL(new RegExp(state.brief.related_path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
     await page.goBack();
 
-    // The topic-tools drawer is a plain <details> stack without JS, and its
-    // Living Brief section is now one ordinary in-page anchor.
+    // Without JS Topic tools stay closed at every width until the head's link
+    // opens them (thread-view audit U18). The drawer is then a plain <details>
+    // stack, and its Living Brief section is one ordinary in-page anchor.
     const tools = page.locator('[data-topic-tools]');
     const drawer = tools.locator('[data-topic-tools-section="memory"]');
     const summary = drawer.locator(':scope > summary');
+    await expect(tools).toBeHidden();
+    await page.locator('[data-topic-tools-fallback]').click();
     await expect(tools).toBeVisible();
     await expect(drawer).toBeVisible();
     await expect(summary).toBeVisible();

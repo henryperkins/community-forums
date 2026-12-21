@@ -13,6 +13,8 @@ use App\Security\WriteGate;
 
 final class CustomEmojiService
 {
+    public const REACTION_PICKER_LIMIT = 50;
+
     // Markdown expands these tokens before custom emoji rendering runs.
     private const RESERVED_SHORTCODES = ['smile', 'heart', 'thumbsup', 'thumbs_up', 'tada'];
 
@@ -176,12 +178,25 @@ final class CustomEmojiService
         ) !== false;
     }
 
-    /** @return array<string,string> Reaction token to image path. */
-    public function reactionImages(): array
+    /**
+     * Keep the picker bounded without dropping active chips already on the page.
+     * The extra shortcodes can only extend the ordered prefix, never reorder it.
+     *
+     * @param list<string> $existing Shortcodes used by visible posts.
+     * @return array<string,string> Reaction token to image path, in picker order.
+     */
+    public function reactionImages(array $existing = []): array
     {
-        $rows = $this->db->fetchAll(
-            'SELECT shortcode, image_path FROM custom_emoji WHERE is_enabled = 1 AND allow_reactions = 1 ORDER BY shortcode ASC LIMIT 50',
-        );
+        $enabled = 'SELECT shortcode, image_path FROM custom_emoji WHERE is_enabled = 1 AND allow_reactions = 1';
+        $sql = $enabled . ' ORDER BY shortcode ASC LIMIT ' . self::REACTION_PICKER_LIMIT;
+        if ($existing !== []) {
+            $in = implode(',', array_fill(0, count($existing), '?'));
+            $sql = "SELECT shortcode, image_path FROM ($sql) picker
+                    UNION
+                    $enabled AND shortcode IN ($in)
+                    ORDER BY shortcode ASC";
+        }
+        $rows = $this->db->fetchAll($sql, $existing);
         $images = [];
         foreach ($rows as $row) {
             $images[':' . $row['shortcode'] . ':'] = (string) $row['image_path'];

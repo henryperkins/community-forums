@@ -58,7 +58,18 @@ async function open(page: Page) {
   return post;
 }
 function chip(post: Locator, label = 'Commend') {
-  return post.locator(`.reactions > .reaction-form button[data-label="${label}"]`);
+  return post.locator(`.reactions > button[data-label="${label}"]`);
+}
+/**
+ * A post's desktop picker and phone menu hold the page's reaction palette
+ * only once opened (thread-view audit U17). Opening one by its `open`
+ * property fills it, at any width, without moving focus; it closes again.
+ */
+async function fillPicker(post: Locator, disclosure: '[data-reaction-picker]' | '[data-post-menu]') {
+  const details = post.locator(disclosure);
+  await details.evaluate((element: HTMLDetailsElement) => { element.open = true; });
+  await expect(details.locator('[data-reaction-post]')).toHaveAttribute('data-reaction-filled', '');
+  await details.evaluate((element: HTMLDetailsElement) => { element.open = false; });
 }
 async function toggle(page: Page, button: Locator, survives = true) {
   const response = page.waitForResponse(r => r.url().endsWith(`/posts/${fixture.post}/react`) && r.request().method() === 'POST');
@@ -122,10 +133,17 @@ for (const javaScriptEnabled of [true, false]) {
       await submit(chip(post));
       const picker = post.locator(info.project.name === 'mobile' ? '.post-menu' : '.reaction-add');
       await picker.locator(':scope > summary').click();
-      // Every picker adds in place when enhanced; the desktop one used to post
-      // natively and reload the page (thread-view audit D4).
-      await submit(picker.locator('button[data-label="Celebrate"]'));
-      if (await picker.getAttribute('open') !== null) await picker.locator(':scope > summary').click();
+      if (javaScriptEnabled) {
+        // Every picker adds in place when enhanced; the desktop one used to post
+        // natively and reload the page (thread-view audit D4).
+        await submit(picker.locator('button[data-label="Celebrate"]'));
+        if (await picker.getAttribute('open') !== null) await picker.locator(':scope > summary').click();
+      } else {
+        // Without JavaScript a picker links to the post's reaction page, whose
+        // forms post to the same toggle and return to the post (U17).
+        await picker.getByRole('link', { name: 'Choose a reaction' }).click();
+        await submit(page.getByRole('group', { name: 'Reactions' }).locator('button[data-label="Celebrate"]'));
+      }
 
       await expect(chip(post)).toHaveAttribute('aria-pressed', 'true');
       await expect(chip(post).locator('.reaction-n-val')).toHaveText('2');
@@ -152,15 +170,19 @@ test('same post and emoji cannot submit twice while the toggle is outstanding', 
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
   await page.route(`**/posts/${fixture.post}/react`, async route => { requests++; await held; await route.continue(); });
+  // One picker holds the palette before the toggle; the other fills while it
+  // is on its way and must copy the lock with it.
+  await fillPicker(post, '[data-reaction-picker]');
   const button = chip(post);
   await button.focus();
   await button.click();
   await expect(button).toHaveAttribute('aria-disabled', 'true');
   await expect(button).toBeFocused();
-  const related = post.locator('.reaction-form').filter({ has: page.locator('input[name=emoji][value="👍"]') });
+  await fillPicker(post, '[data-post-menu]');
+  const related = post.locator('button.reaction[name=emoji][value="👍"]');
   await expect(related).toHaveCount(3);
-  await expect(related.locator('button[aria-disabled=true]')).toHaveCount(3);
-  await related.evaluateAll(forms => forms.forEach(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))));
+  await expect(related.and(page.locator('[aria-disabled=true]'))).toHaveCount(3);
+  await related.evaluateAll(buttons => buttons.forEach(button => (button as HTMLButtonElement).click()));
   expect(requests).toBe(1);
   release();
   await expect(button).not.toHaveAttribute('aria-disabled');
@@ -205,7 +227,7 @@ test('an ambiguous lost response offers Reload and never automatically reposts t
   const reload = status.getByRole('link', { name: 'Reload to check its state.' });
   await expect(reload).toBeVisible();
   await expect(button).not.toHaveAttribute('aria-disabled');
-  await expect(post.locator('.reaction-form[data-reaction-pending]')).toHaveCount(0);
+  await expect(post.locator('button.reaction[data-reaction-pending]')).toHaveCount(0);
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   expect(requests).toBe(1);
   await Promise.all([
@@ -223,16 +245,21 @@ test('a stalled reaction response is bounded, unlocks every chip copy and offers
   let requests = 0;
   // Never answer: only the client's bound can release the pending lock.
   await page.route(`**/posts/${fixture.post}/react`, () => { requests++; });
+  // The bound releases a picker filled before the toggle and one filled
+  // while it waits alike.
+  await fillPicker(post, '[data-reaction-picker]');
   const button = chip(post);
   await button.focus();
   await button.click();
-  const related = post.locator('.reaction-form').filter({ has: page.locator('input[name=emoji][value="👍"]') });
-  await expect(related.locator('button[aria-disabled=true]')).toHaveCount(3);
+  await fillPicker(post, '[data-post-menu]');
+  await expect(button).toBeFocused();
+  const related = post.locator('button.reaction[name=emoji][value="👍"]');
+  await expect(related.and(page.locator('[aria-disabled=true]'))).toHaveCount(3);
   await page.clock.runFor(14_000);
-  await expect(related.locator('button[aria-disabled=true]')).toHaveCount(3);
+  await expect(related.and(page.locator('[aria-disabled=true]'))).toHaveCount(3);
   await page.clock.runFor(1_500);
-  await expect(related.locator('button[aria-disabled=true]')).toHaveCount(0);
-  await expect(post.locator('.reaction-form[data-reaction-pending]')).toHaveCount(0);
+  await expect(related.and(page.locator('[aria-disabled=true]'))).toHaveCount(0);
+  await expect(post.locator('button.reaction[data-reaction-pending]')).toHaveCount(0);
   await expect(post.locator('.reaction-status')).toContainText('Could not confirm the reaction.');
   await expect(post.locator('.reaction-status').getByRole('link', { name: 'Reload to check its state.' })).toBeVisible();
   await page.clock.runFor(100);
@@ -285,13 +312,14 @@ test('reaction refusals show the kernel reason without claiming an uncertain tog
     await expect(page.locator('[data-reaction-announcer]')).toHaveText('This board is archived and is read-only.');
     await expect(button).not.toHaveAttribute('aria-disabled');
   } finally { php(`$db->run('UPDATE boards SET is_archived=0 WHERE id=?',[${board}]);`); }
-  const action = await button.evaluate(el => (el.closest('form') as HTMLFormElement).action);
-  await button.evaluate(el => (el.closest('form') as HTMLFormElement).action = '/posts/99999999/react');
+  const action = await button.evaluate(el => (el as HTMLButtonElement).formAction);
+  await button.evaluate(el => (el as HTMLButtonElement).formAction = '/posts/99999999/react');
   await button.click();
   await expect(post.locator('.reaction-status')).toHaveText('Post not found.');
   await button.evaluate((el, action) => {
-    const form = el.closest('form') as HTMLFormElement;
-    form.action = action;
+    const submitter = el as HTMLButtonElement;
+    submitter.formAction = action;
+    const form = submitter.form!;
     (form.querySelector('[name=_token]') as HTMLInputElement).value = 'invalid';
   }, action);
   await button.click();
@@ -384,7 +412,11 @@ test('touch reaction addition enters the tray and removing it updates every menu
   await expect(post.locator('.post-menu > summary')).toBeFocused();
   await post.locator('.post-menu > summary').click();
   await expect(menuButton).toHaveAttribute('aria-pressed', 'false');
-  await expect(post.locator('.reaction-add button[data-label="Heart"]')).toHaveAttribute('aria-pressed', 'false');
+  // Every copy on the page agrees. The toolbar's picker, hidden on touch, is
+  // filled from the page's palette only when it opens (thread-view audit U17).
+  for (const copy of await post.locator('button.reaction[data-label="Heart"]').all()) {
+    await expect(copy).toHaveAttribute('aria-pressed', 'false');
+  }
 });
 
 test('reactor tips remain inside either viewport edge', async ({ page }) => {

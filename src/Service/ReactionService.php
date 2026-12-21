@@ -89,6 +89,65 @@ final class ReactionService
     }
 
     /**
+     * The reactions a reader may add: the fixed set, then the operator's custom
+     * emoji that allow reactions, when custom emoji are on.
+     *
+     * @param array<int,array<string,int>> $counts Existing counts by post for the thread's chips.
+     * @return array{allowed:list<string>, images:array<string,string>}
+     */
+    public function palette(array $counts = []): array
+    {
+        $existing = [];
+        foreach ($counts as $postCounts) {
+            foreach ($postCounts as $emoji => $_) {
+                if (str_starts_with($emoji, ':')) {
+                    $existing[$emoji] = trim($emoji, ':');
+                }
+            }
+        }
+        $images = $this->customEmoji?->reactionImages(array_values($existing)) ?? [];
+        $picker = array_slice(array_keys($images), 0, CustomEmojiService::REACTION_PICKER_LIMIT);
+        return ['allowed' => array_merge(self::ALLOWED, $picker), 'images' => $images];
+    }
+
+    /**
+     * Whether $user may react to $postId, without reacting: the write gate, a
+     * live post, the read gate and an open board. The toggle and the reaction
+     * page (thread-view audit U17) share it. A post the reader cannot see is
+     * refused as "Post not found." like a missing one: the read gate's own
+     * "Thread not found." would say the post exists and in which topic (the
+     * rule Mark unread follows, ADR 0075).
+     *
+     * @return array<string,mixed> the post, with its topic and board context
+     */
+    public function assertCanReact(User $user, int $postId): array
+    {
+        $this->writeGate->assertCanWrite($user);
+
+        $post = $this->posts->findWithContext($postId);
+        if ($post === null || (int) $post['is_deleted'] === 1 || (int) ($post['is_pending'] ?? 0) === 1) {
+            throw new NotFoundException('Post not found.');
+        }
+        try {
+            $this->threadRead->loadForUser($user, (int) $post['thread_id']);
+        } catch (NotFoundException) {
+            throw new NotFoundException('Post not found.');
+        }
+        // Reactions stay member-only on private boards (the read gate also
+        // admits assigned moderators); the gate's memoized lookup answers it.
+        $isMember = $this->members->isMember((int) $post['board_id'], $user->id());
+        if (!$this->policy->canRead(['visibility' => $post['board_visibility']], $user, $isMember)) {
+            throw new NotFoundException('Post not found.');
+        }
+        // Archived boards are frozen for everyone: reacting mutates reactions +
+        // reputation, so it is closed until the board is unarchived.
+        if ($this->policy->isArchived(['is_archived' => $post['board_is_archived'] ?? 0])) {
+            throw new ForbiddenException('This board is archived and is read-only.');
+        }
+        return $post;
+    }
+
+    /**
      * Toggle the user's $emoji reaction on $postId.
      *
      * The enhanced response's counts and reactor names are a separate
@@ -104,22 +163,7 @@ final class ReactionService
             throw new ValidationException(['emoji' => 'That reaction is not available.']);
         }
 
-        $post = $this->posts->findWithContext($postId);
-        if ($post === null || (int) $post['is_deleted'] === 1 || (int) ($post['is_pending'] ?? 0) === 1) {
-            throw new NotFoundException('Post not found.');
-        }
-        $this->threadRead->loadForUser($user, (int) $post['thread_id']);
-        // Reactions stay member-only on private boards (the read gate also
-        // admits assigned moderators); the gate's memoized lookup answers it.
-        $isMember = $this->members->isMember((int) $post['board_id'], $user->id());
-        if (!$this->policy->canRead(['visibility' => $post['board_visibility']], $user, $isMember)) {
-            throw new NotFoundException('Post not found.');
-        }
-        // Archived boards are frozen for everyone: reacting mutates reactions +
-        // reputation, so it is closed until the board is unarchived.
-        if ($this->policy->isArchived(['is_archived' => $post['board_is_archived'] ?? 0])) {
-            throw new ForbiddenException('This board is archived and is read-only.');
-        }
+        $post = $this->assertCanReact($user, $postId);
 
         $authorId = (int) $post['user_id'];
         $isSelf = $user->id() === $authorId;

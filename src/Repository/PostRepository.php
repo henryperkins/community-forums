@@ -142,6 +142,20 @@ final class PostRepository
         );
     }
 
+    /**
+     * Whether a topic's opening post was posted anonymously, for a page of the
+     * topic that does not hold it (thread-view audit U18); null when the topic
+     * has no live opening post, as a page that lists only live posts finds none.
+     */
+    public function openingPostAnonymity(int $threadId): ?bool
+    {
+        $value = $this->db->fetchValue(
+            'SELECT is_anonymous FROM posts WHERE thread_id = ? AND is_op = 1 AND is_deleted = 0 AND is_pending = 0 LIMIT 1',
+            [$threadId],
+        );
+        return $value === false || $value === null ? null : (int) $value === 1;
+    }
+
     /** Pagination companion to {@see listByThread} — same visibility rules. */
     public function countByThread(int $threadId, bool $includeDeleted = false): int
     {
