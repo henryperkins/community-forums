@@ -180,16 +180,16 @@ test("the pane's reply box rests on one line, opens to answer and folds away", a
   await reply.scrollIntoViewIfNeeded();
   await expect(reply).toHaveAttribute('data-composer-dock', '1');
   await expect(reply).not.toHaveClass(/\bis-expanded\b/);
-  await expect(reply.locator('.composer-toolbar')).toBeHidden();
-  const rest = await reply.evaluate((el) => ({
-    height: el.getBoundingClientRect().height,
-    buttons: Array.from(el.querySelectorAll('button')).filter((b) => b.getClientRects().length > 0).map((b) => (b.textContent ?? '').trim()),
-    send: el.querySelector('.composer-send')!.getBoundingClientRect().height,
-  }));
-  expect(rest.height).toBeLessThanOrEqual(60);
-  expect(rest.buttons).toEqual(['Reply']);
-  expect(rest.send).toBeGreaterThanOrEqual(44);
+  // The shared dock shows a decorative reply mark until the writer opens.
+  const mark = reply.locator('.writing-rest-mark');
+  const send = reply.locator('.composer-send');
+  await expect(mark).toBeVisible();
+  await expect(mark).toHaveAttribute('aria-hidden', 'true');
+  await expect(reply.locator('.composer-actions-bar')).toBeHidden();
+  await expect(send).toBeHidden();
+  expect((await reply.boundingBox())!.height).toBeLessThanOrEqual(60);
   const input = reply.locator('.composer-input:visible, .ProseMirror:visible').first();
+  await expect(input).toHaveAccessibleName(/^Reply to .+/);
   const line = await input.evaluate((el) => {
     const css = getComputedStyle(el);
     return { available: el.clientHeight, required: parseFloat(css.lineHeight) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) };
@@ -207,28 +207,67 @@ test("the pane's reply box rests on one line, opens to answer and folds away", a
     else document.documentElement.dataset.fontSize = value;
   }, previousSize);
   await expect(page.locator('.inbox-preview-open')).toHaveCSS('min-height', '44px');
-  const eyebrow = await page.locator('.inbox-preview-reply > .eyebrow').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(eyebrow).toBeGreaterThanOrEqual(11.5);
   await capture(page, info, 'reply-at-rest');
 
-  await reply.locator('.composer-input:visible, .ProseMirror:visible').first().click();
+  if (desktop) await input.focus();
+  else await input.tap();
   await expect(reply).toHaveClass(/\bis-expanded\b/);
-  await expect(reply.locator('.composer-toolbar')).toBeVisible();
+  await expect(mark).toBeHidden();
+  await expect(send).toBeVisible();
+  await expect(send).toHaveAccessibleName('Reply');
+  expect((await send.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const draft = 'Keep this reply while I reread the topic.';
+  const textarea = reply.locator('textarea.composer-input');
+  await expect(textarea).toHaveValue('');
+  const accountDrafts = await page.locator('body[data-server-drafts="1"]:not([data-drafts="0"])').count();
+  await input.fill(draft);
+  try {
+    await expect(send).toBeEnabled();
+    // Opening the dock can put Reply below the phone viewport. Check that
+    // the pane can scroll it into reach without actually posting anything.
+    if (desktop) await send.click({ trial: true });
+    else await send.tap({ trial: true });
+    await capture(page, info, 'reply-open');
 
-  // The composer's own Emoji control is chrome, so it is drawn rather than printed.
-  const emoji = reply.locator('.composer-emoji-toggle');
-  await expect(emoji).toHaveAttribute('aria-label', 'Emoji');
-  await expect(emoji.locator('svg')).toHaveCount(1);
-  expect(await emoji.textContent()).not.toMatch(/\p{Extended_Pictographic}/u);
-  await capture(page, info, 'reply-open');
+    const format = reply.getByRole('button', { name: 'Format', exact: true });
+    await format.click();
+    await expect(reply.getByRole('group', { name: 'Format', exact: true })).toBeVisible();
+    await format.click();
+    const insert = reply.getByRole('button', { name: 'Insert', exact: true });
+    await insert.click();
+    const emoji = reply.getByRole('button', { name: 'Emoji', exact: true });
+    await expect(emoji).toBeVisible();
+    await expect(emoji.locator('svg')).toHaveCount(1);
+    expect(await emoji.textContent()).not.toMatch(/\p{Extended_Pictographic}/u);
+    await insert.click();
 
-  if (!desktop) {
-    const minimize = reply.locator('[data-composer-minimize]');
-    await expect(minimize).toBeVisible();
-    await minimize.click();
-    await expect(reply).not.toHaveClass(/\bis-expanded\b/);
-    expect((await reply.boundingBox())!.height).toBeLessThanOrEqual(60);
-    await capture(page, info, 'reply-minimized');
+    if (!desktop) {
+      await reply.getByRole('button', { name: 'Minimize reply' }).tap();
+      await expect(reply).not.toHaveClass(/\bis-expanded\b/);
+      await expect(mark).toBeVisible();
+      await expect(send).toBeHidden();
+      expect((await reply.boundingBox())!.height).toBeLessThanOrEqual(60);
+      await capture(page, info, 'reply-minimized');
+      await input.tap();
+      await expect(send).toBeVisible();
+      await expect(textarea).toHaveValue(draft);
+    }
+  } finally {
+    // Closing the context before the debounced clear reaches the server
+    // makes the next run restore this draft into an already expanded dock.
+    if (await textarea.inputValue() === draft) {
+      if (accountDrafts) {
+        await expect(reply.locator('[data-composer-draft-slot]')).toHaveText('Saved to your account', { useInnerText: true });
+        const [discard] = await Promise.all([
+          page.waitForResponse('**/api/drafts/*/discard'),
+          input.fill(''),
+        ]);
+        expect(discard.ok()).toBe(true);
+        expect(await discard.json()).toMatchObject({ discarded: true });
+      } else {
+        await input.fill('');
+      }
+    }
   }
 });
 

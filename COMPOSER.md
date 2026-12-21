@@ -61,7 +61,9 @@ Each form mounts the shared composer with a context, a target, a submission acti
 
 Board actions, including the mobile action and the legacy `#new-topic` target, link to the dedicated topic page. The board entry fixes its destination and carries the return path through sign-in and validation. The global page supports board selection and slug preselection. With no board chosen, it starts on the administrator's **Default topic board** when the member can post there, then on the first open board that takes tags, the first open board, a private board the member belongs to (one that takes tags first), and finally any board the member can post in. An open board is public and lets every member post. A tag prefill first tries the Default topic board and then the first open board, each only where the member can use tags (ADR 0070). Changing the board keeps the address's tag prefill. Its rail and **Update board** submit the existing fields on a native board change. A cross-board draft offers resume, return and revision-matched discard. A draft without a destination needs a board choice.
 
-A topic and its Inbox preview each mount a reply with the thread action. **Expand** and **Back to topic** change the presentation of the same editor. Quote inserts the selected passage or bounded excerpt using the post’s displayed author and permalink. **Minimize reply** folds the inline writer. Ordinary owner edits remain at their post.
+A topic and its Inbox preview each mount a reply with the thread action. With JavaScript, the resting writer shows a labelled input and a decorative reply mark. Focusing the input reveals **Format**, **Insert** and a **Reply** button at least 44px high. **Insert** includes **Emoji**. On phones, **Minimize reply** folds the writer and preserves the draft for reopening.
+
+**Expand** and **Back to topic** change the presentation of the same editor. Quote inserts the selected passage or bounded excerpt using the post’s displayed author and permalink. Ordinary owner edits remain at their post.
 
 ## 3. Editing Model — WYSIWYG over Canonical Markdown
 

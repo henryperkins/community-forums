@@ -224,9 +224,11 @@ Left as they are, and why:
   page-wide key would need one. Inbox help lists them.
 - **No undo for "Mark this page read".** An undo needs each topic's previous read
   position kept on the server.
-- **The open reply box's 36px Send and 28px desktop tools.** These are the shared
-  composer's sizes on the topic page too, above WCAG 2.5.8's 24px; the resting
-  dock's Send is 44px. A change belongs to the composer, not to this surface.
+- **Reply controls.** The November review measured the shared composer's
+  36px Send and 28px desktop tools, with a 44px Send at rest. The December
+  composer update (`14910505`) superseded those measurements. The resting
+  input now shows a reply mark. Focus reveals the 44px Reply action on
+  both the topic and its Inbox preview ([COMPOSER §2](../../COMPOSER.md)).
 - **Permanent selection boxes and the repeated unread count** remain design
   questions for the owner.
 
