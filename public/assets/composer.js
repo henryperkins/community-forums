@@ -3211,7 +3211,7 @@
             // rejects the selected file. File bytes themselves are never saved.
             if (!reference(record.token)) { active().insertMarkdown(record.marker); }
             if (file.size > maximum) {
-                fail(record, 'Choose an image up to ' + (maximum / 1048576).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' MiB.', 'choose'); return;
+                fail(record, 'Choose an image up to ' + (maximum / 1048576).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' MB.', 'choose'); return;
             }
             if (!/^(image\/(png|jpeg|gif|webp))$/i.test(file.type || '') && !/\.(png|jpe?g|gif|webp)$/i.test(file.name || '')) {
                 fail(record, 'Choose a JPEG, PNG, GIF, or WebP image. HEIC and AVIF are not supported.', 'choose'); return;
@@ -4771,6 +4771,10 @@
                 if (form.closest('.post-native-disclosure[open]') || form.closest('[data-reply-stage]')?.querySelector('[data-reply-expand-disclosure][open]')) { return; }
                 e.preventDefault();
                 e.stopPropagation();
+                // Where the dock offers Minimize (the reply box), Escape also puts
+                // the box away, draft and all, as Minimize does (thread-view audit
+                // U4). Elsewhere, Messages included, it only leaves the editor.
+                if (form._rbExpansion && shellPart(form, '[data-composer-minimize]')) { form._rbExpansion.minimize(); }
                 var focused = document.activeElement;
                 if (focused && typeof focused.blur === 'function') { focused.blur(); }
                 else if (target && typeof target.blur === 'function') { target.blur(); }
@@ -5235,18 +5239,13 @@
     function wireExpansion(form) {
         if (!form.matches || !form.matches(DOCK_SELECTOR)) { return; }
         var minimize = shellPart(form, '[data-composer-minimize]');
-        var dockMedia = typeof window.matchMedia === 'function'
-            ? window.matchMedia('(max-width: 860px)')
-            : null;
         // CSS already supplies the compact geometry and native focus fallback.
         // This stamp hands expansion to the controller, so explicit minimize
         // can fold even a non-empty draft without the fallback reopening it.
         form.setAttribute('data-composer-dock', '1');
-        if (minimize) {
-            var syncMinimize = function () { minimize.hidden = !dockMedia || !dockMedia.matches; };
-            syncMinimize();
-            if (dockMedia) { listenWithCleanup(form, dockMedia, 'change', syncMinimize); }
-        }
+        // Minimize shows wherever the dock does: a long draft covers a wide
+        // window's topic as surely as a phone's (thread-view audit U4).
+        if (minimize) { minimize.hidden = false; }
         watchDockPointer();
 
         function isExpanded() { return form.classList.contains('is-expanded'); }
@@ -5685,6 +5684,20 @@
         // Lazy rich-editor imports can finish after the initial pageshow event.
         if (form._rbSubmitController) { form._rbSubmitController.restore(); }
     }
+
+    // "Skip to reply" (thread-view audit U6) is a fragment link to the reply
+    // box's textarea, which a browser focuses without help. Once the dock is
+    // enhanced it opens the dock and focuses whichever editor is in use, as a
+    // click on the resting dock does.
+    document.addEventListener('click', function (event) {
+        var link = event.target && event.target.closest ? event.target.closest('a[data-skip-to-reply]') : null;
+        if (!link) { return; }
+        var target = document.getElementById((link.getAttribute('href') || '').replace(/^#/, ''));
+        var form = target && target.closest ? target.closest('form') : null;
+        if (!form || !form._rbExpansion) { return; }
+        event.preventDefault();
+        form._rbExpansion.expand(true);
+    });
 
     document.addEventListener('DOMContentLoaded', function () {
         clearCompletedDraftSubmits();

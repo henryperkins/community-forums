@@ -70,9 +70,9 @@ final class ModerationController extends Controller
             ]);
         }
 
-        $message = $result['moved'] ? 'Thread moved.' : 'Thread already in that board.';
+        $message = $result['moved'] ? 'Topic moved.' : 'Topic already in that board.';
         if ($result['moved'] && $result['tags_hidden'] && $this->container->get(FeatureFlags::class)->enabled('tags')) {
-            $message = 'Thread moved. Tags are hidden on #' . $result['dest_board_name'] . ' because tagging is disabled there.';
+            $message = 'Topic moved. Tags are hidden on #' . $result['dest_board_name'] . ' because tagging is disabled there.';
         }
         return $this->redirectWithFlash($this->threadPageReturn($request, $this->threadUrl($result['thread'])), $message);
     }
@@ -103,7 +103,7 @@ final class ModerationController extends Controller
             ]);
         }
 
-        return $this->redirectWithFlash($this->threadUrl($thread), 'Thread split.');
+        return $this->redirectWithFlash($this->threadUrl($thread), 'Topic split.');
     }
 
     /** @param array<string,string> $params */
@@ -136,7 +136,7 @@ final class ModerationController extends Controller
             ]);
         }
 
-        return $this->redirectWithFlash($this->threadUrl($thread), 'Thread merged.');
+        return $this->redirectWithFlash($this->threadUrl($thread), 'Topic merged.');
     }
 
     /** @param array<string,string> $params post id */

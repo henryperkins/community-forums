@@ -31,7 +31,7 @@ async function expectDividerLanding(page: Page): Promise<void> {
   // Divider, then the strip, then the first unread reply.
   const strip = page.locator('#first-unread + .catch-up');
   await expect(strip).toBeVisible();
-  await expect(strip.locator('.catch-up-line')).toContainText('35 replies');
+  await expect(strip.locator('.catch-up-line')).toContainText('First 6 of 35 new replies');
   await expect(page.locator('.catch-up')).toHaveCount(1);
   await expect(page.locator('#first-unread + .catch-up + article[data-post]')).toHaveAttribute('id', `p${safety.unread_post}`);
 

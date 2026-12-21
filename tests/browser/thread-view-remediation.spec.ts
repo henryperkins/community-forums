@@ -534,7 +534,7 @@ test.describe('desktop', () => {
 
     const strip = page.locator('.catch-up');
     await expect(strip).toBeVisible();
-    await expect(strip.locator('.catch-up-line')).toHaveText('1 reply — Arwen');
+    await expect(strip.locator('.catch-up-line')).toHaveText('1 new reply — Arwen');
     const closed = await strip.evaluate((el) => Math.round(el.getBoundingClientRect().height));
     expect(closed, 'closed, the strip is one row').toBeLessThan(48);
     await expect(strip.locator('.catch-up-points')).toBeHidden();

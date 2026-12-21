@@ -648,7 +648,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
    for the board's own two headings when returning to a row or tabbing. */
 @media (min-height: 481px) {
     .board-view .board-topics-markread { scroll-margin-block-start: var(--board-condensed-h); }
-    .board-view :is(.thread-title, .unread-toggle, .pagination-board a) {
+    .board-view :is(.thread-title, .unread-toggle, [data-thread-feedback], .pagination-board a) {
         scroll-margin-block-start: calc(var(--board-condensed-h) + var(--board-topics-h, 6.5rem));
     }
 }

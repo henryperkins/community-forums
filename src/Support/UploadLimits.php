@@ -27,10 +27,14 @@ final class UploadLimits
         return (int) $digits * $multiplier;
     }
 
+    /**
+     * A limit as members read it: binary multiples written "MB" and "KB", the
+     * units people know from their own files (thread-view audit U15).
+     */
     public static function label(int $bytes): string
     {
         $unit = $bytes >= 1048576 ? 1048576 : 1024;
         return rtrim(rtrim(number_format($bytes / $unit, 2, '.', ''), '0'), '.')
-            . ($unit === 1048576 ? ' MiB' : ' KiB');
+            . ($unit === 1048576 ? ' MB' : ' KB');
     }
 }

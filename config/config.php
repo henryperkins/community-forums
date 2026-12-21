@@ -138,10 +138,10 @@ return [
     'community' => [
         // Accepted/"solved" answer reputation bonus (COMMUNITY §2.1: e.g. +5).
         'solved_bonus' => (int) Env::get('COMMUNITY_SOLVED_BONUS', '5'),
-        // Cosmetic title ladder (New → … → Legend), by lifetime reputation. The
+        // Cosmetic title ladder (Newcomer → … → Legend), by lifetime reputation. The
         // highest threshold a user's reputation meets wins; users.title overrides.
         'title_thresholds' => [
-            0 => 'New',
+            0 => 'Newcomer',
             10 => 'Member',
             50 => 'Regular',
             200 => 'Veteran',

@@ -1,6 +1,6 @@
 # RetroBoards — Composer (Unified Input) Design
 
-**Status:** v0.19 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-12
+**Status:** v0.20 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-20
 **Companion to [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md), [ADMIN.md](ADMIN.md), [USER.md](USER.md).** This doc owns **the composer** — the single text-input component used to write content. Same conventions (P0/P1/P2; PHP/MySQL, server-rendered + progressive enhancement).
 
 ## Scope
@@ -134,7 +134,7 @@ These shortcuts operate on the active editor. Use `Cmd` on macOS and `Ctrl` on W
 |---|---|
 | **Send** | With desktop Enter-to-send enabled, `Enter` sends outside lists, blockquotes and code. `Cmd/Ctrl+Enter` requests submission under either preference. The active suggestion or dialog owns its keystroke, and every send checks validation and pending images. |
 | New line | `Shift+Enter`; touch soft-`Enter` remains a newline. |
-| Blur / cancel focus | `Esc` (with unsaved text, `Esc` blurs but the draft is kept; an explicit **Discard** is required to delete) |
+| Blur / cancel focus | `Esc` (in a topic's reply box, the Inbox preview's included, `Esc` folds the box away as **Minimize** does; elsewhere it blurs. Either way the draft is kept; an explicit **Discard** is required to delete) |
 | Bold / Italic / Strikethrough | `Cmd/Ctrl+B` · `Cmd/Ctrl+I` · `Cmd/Ctrl+Shift+X` |
 | Inline code / Code block | `Cmd/Ctrl+Shift+C` · `Cmd/Ctrl+Alt+C` |
 | Link (insert/edit) | `Cmd/Ctrl+K` |
@@ -215,7 +215,7 @@ All media references live in the Markdown as standard image/link syntax; an `att
 
 ### 7.1 Upload readiness and recovery
 
-The image policy defaults to **5 MiB (5,242,880 bytes)** per JPEG, PNG, GIF, or WebP image. The composer shows the configured limit. Empty browser MIME metadata is permitted for a supported filename; the server always sniffs and re-encodes the contents. Unsupported formats, oversized inputs, and processing failures produce a visible failed attachment.
+The image policy defaults to **5 MB (5,242,880 bytes)** per JPEG, PNG, GIF, or WebP image. The composer shows the configured limit. Empty browser MIME metadata is permitted for a supported filename; the server always sniffs and re-encodes the contents. Unsupported formats, oversized inputs, and processing failures produce a visible failed attachment.
 
 Each selected image progresses through upload, preview verification, and canonical Markdown insertion. The pending marker stays in the draft until verification succeeds, so reloading during a failed or unfinished preview cannot lose the recovery state. Only a committed `/media/{id}` reference with a loaded preview is ready. Send, keyboard shortcuts, and enhanced form submission stay blocked while any selected image is unfinished, failed, or being removed. Completion never sends automatically. Blocking preserves text, wrapper fields, drafts, and the idempotency key.
 
@@ -427,6 +427,7 @@ This surface specification has no separate decision backlog.
 
 | Version | Date | Notes |
 |---|---|---|
+| v0.20 | 2026-12-20 | Thread view Stage 3 (ADR 0075): **Minimize** folds a topic's reply box at every width, the Inbox preview's included, and `Esc` in its editor folds it too, keeping the draft; Messages keeps `Esc` as leaving the editor. From 861px an expanded dock is capped at `max(40dvh, 23rem)` with the draft scrolling inside it. §7.1's image limit reads **5 MB**. |
 | v0.19 | 2026-12-12 | §2: a tag prefill skips a Default topic board where the member cannot use tags, for the first open board where they can. The automatic choice counts only public boards as open, so it prefers them to private boards and still prefers a private board to a staff-only room (ADR 0070). |
 | v0.18 | 2026-12-11 | Release B (ADR 0070): the four-tier default board and the admin **Default topic board** setting, the board hint, the tag prefill kept across a board change, Primary-first tags with **More tags** without JavaScript, the enhanced picker (quick-picks, live five-tag count, alias matching, a truthful no-match line), the placement notice, and when the phone destination disclosure opens. [Evidence](docs/evidence/composer-taxonomy-release-b/README.md). |
 | v0.17 | 2026-12-09 | Dedicated topic entry, inline reply and Expand, confirmed draft status, ordinary edit comparison and discussion submission receipts. |

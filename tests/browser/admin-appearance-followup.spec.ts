@@ -284,7 +284,7 @@ test.describe('without JavaScript', () => {
   test('native file choices and upload errors remain usable', async ({ page }, info) => {
     await login(page);
     await page.goto('/admin/branding');
-    await expect(page.locator('#branding-upload-help')).toContainText('5 MiB');
+    await expect(page.locator('#branding-upload-help')).toContainText('5 MB');
     const input = page.locator('[name="favicon"]');
     await expect(input).toHaveAttribute('accept', 'image/jpeg,image/png,image/gif,image/webp');
     expect(await input.evaluate(element => getComputedStyle(element).opacity)).toBe('1');

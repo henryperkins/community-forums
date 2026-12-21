@@ -18,9 +18,11 @@ final class UploadLimitsTest extends TestCase
         }
     }
 
-    public function test_member_limit_labels_use_clear_binary_units(): void
+    public function test_member_limit_labels_use_the_familiar_units(): void
     {
-        self::assertSame('5 MiB', UploadLimits::label(5242880));
-        self::assertSame('512 KiB', UploadLimits::label(524288));
+        // The byte values stay binary; members read "MB" and "KB" (thread-view audit U15).
+        self::assertSame('5 MB', UploadLimits::label(5242880));
+        self::assertSame('512 KB', UploadLimits::label(524288));
+        self::assertSame('1.5 MB', UploadLimits::label(1572864));
     }
 }

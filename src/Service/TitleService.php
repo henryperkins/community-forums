@@ -6,7 +6,7 @@ namespace App\Service;
 
 /**
  * Cosmetic title/rank resolution (COMMUNITY §8). A title is derived from a
- * member's reputation against tunable thresholds (New → … → Legend), or taken
+ * member's reputation against tunable thresholds (Newcomer → … → Legend), or taken
  * from the admin-set `users.title` override. It is PURELY flavour — it grants no
  * powers and gates nothing (COMMUNITY §12).
  */
@@ -23,9 +23,10 @@ final class TitleService
             $normalised[(int) $min] = (string) $label;
         }
         ksort($normalised);
-        // Always have a floor entry so derive() is total.
+        // Always have a floor entry so derive() is total. Not "New", which read
+        // as a new post beside the unread divider (thread-view audit, decision 7).
         if (!isset($normalised[0])) {
-            $normalised[0] = 'New';
+            $normalised[0] = 'Newcomer';
         }
         $this->thresholds = $normalised;
     }

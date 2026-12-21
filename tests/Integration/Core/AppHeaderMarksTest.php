@@ -222,7 +222,8 @@ final class AppHeaderMarksTest extends TestCase
         self::assertInstanceOf(DOMElement::class, $mark);
         self::assertTrue(self::hasClass($mark, 'label-mark'));
         self::assertTrue(self::hasClass($mark, 'icon-snooze'));
-        self::assertSame('Snooze until tomorrow', self::text($snooze));
+        // One snooze label everywhere, as ADR 0044 chose (thread-view audit U15).
+        self::assertSame('Til tomorrow', self::text($snooze));
         $switch = $this->firstChild($dom, $panel . '//form[@data-inbox-visibility]/button[@role="switch"]');
         self::assertTrue(self::hasClass($switch, 'label-mark'));
         self::assertTrue(self::hasClass($switch, 'icon-eye'));

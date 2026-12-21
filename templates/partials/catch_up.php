@@ -16,7 +16,13 @@
  * read position, so opening the page clears the strip for the next visit; the
  * design's ✕ exists because its prototype has no read state to advance.
  *
+ * The summary counts what it lists (thread-view audit U16): "First 6 of 220
+ * new replies — …" when the list stops short, so the names read as the first
+ * six and not the latest. Where the strip leads the stream, because the first
+ * new reply is on another page, its panel opens with the way there.
+ *
  * @var array<string,mixed> $since_last_read_context
+ * @var bool $leads_stream
  */
 $items = is_array($since_last_read_context['items'] ?? null) ? $since_last_read_context['items'] : [];
 $count = (int) ($since_last_read_context['post_count'] ?? 0);
@@ -40,7 +46,12 @@ $namePhrase = match (count($names)) {
     2 => $names[0] . ' and ' . $names[1],
     default => implode(', ', array_slice($names, 0, -1)) . ', then ' . $names[count($names) - 1],
 };
-$summary = $count . ($count === 1 ? ' reply' : ' replies') . ($namePhrase !== '' ? ' — ' . $namePhrase : '');
+$shown = count($items);
+$summary = ($shown < $count
+        ? 'First ' . $shown . ' of ' . $count . ' new replies'
+        : $count . ($count === 1 ? ' new reply' : ' new replies'))
+    . ($namePhrase !== '' ? ' — ' . $namePhrase : '');
+$startUrl = !empty($leads_stream) ? (string) ($items[0]['url'] ?? ('#p' . (int) ($items[0]['post_id'] ?? 0))) : '';
 ?>
 <details class="catch-up" data-catch-up>
     <summary class="catch-up-summary">
@@ -49,6 +60,9 @@ $summary = $count . ($count === 1 ? ' reply' : ' replies') . ($namePhrase !== ''
         <span class="catch-up-line"><?= $e($summary) ?></span>
         <span class="catch-up-toggle" aria-hidden="true"><span class="catch-up-toggle-open">Read</span><span class="catch-up-toggle-close">Hide</span></span>
     </summary>
+    <?php if ($startUrl !== ''): ?>
+        <p class="catch-up-start"><a href="<?= $e($startUrl) ?>">Start at the first new reply</a></p>
+    <?php endif; ?>
     <ul class="catch-up-points">
         <?php foreach ($items as $item): ?>
             <li>

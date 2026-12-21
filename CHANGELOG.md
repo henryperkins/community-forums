@@ -2,6 +2,19 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - Finding your place on the topic page
+
+- A long topic's pager shows the pages near yours and both ends, in one row on a phone, and the topic's head says where you are ("Page 12 of 22") with **Jump to first unread** when unread replies are on this page or a later one. [Decision](docs/adr/0075-thread-view-stage-3-navigation-and-feedback.md#where-the-reader-is-in-a-long-topic-u5) · [Evidence](docs/evidence/thread-view-stage3-2026-12-20/README.md)
+- Each post has a heading for screen readers ("Reply by Arwen, Dec 20 at 14:47"), the topic's title is the page's first heading, and **Skip to reply**, the second stop from the top of the page, opens the reply box with the cursor in it.
+- A reaction sent without JavaScript, a saved edit and a posted reply say what they did inside the post: "Reaction added.", "Changes saved." or "Reply posted.".
+- **Minimize** folds the reply box away at every width, and so does Escape; the draft is kept. On a wide screen a long draft scrolls inside a box about 40% of the window tall.
+- A topic's tags follow its opening post, so a phone's first screen reaches the post's first lines.
+- A post's ⋯ menu offers **Mark unread from here**, which takes you back to the board or Discussions with the topic unread from that post and says so in its row.
+- A locked topic shows one **Locked** chip, no longer beside **Open** or **Needs answer**, and says it is locked under its title and where the reply box would be. Members can still react in a locked topic but can no longer edit or delete their posts there; moderators can. [Decision](docs/adr/0075-thread-view-stage-3-navigation-and-feedback.md#owner-decision-2-reactions-only-in-a-locked-topic)
+- The page says topic where it said thread, the Watch panel's snooze reads **Til tomorrow** as the Inbox's does, and upload limits read **5 MB**.
+- The first member rank is **Newcomer** instead of **New**, which read like the "New since you last read" divider. [Decision](docs/adr/0075-thread-view-stage-3-navigation-and-feedback.md#owner-decision-7-the-first-rank-is-newcomer)
+- **Catch me up** says how many of the new replies it lists ("First 6 of 220 new replies — …"), lets its summary run to a second line instead of cutting it after one, and starts with **Start at the first new reply** when those replies are on another page. Its excerpts keep paragraphs apart and show "&" as typed. [Decision](docs/adr/0075-thread-view-stage-3-navigation-and-feedback.md#catch-me-up-says-what-it-holds-u16)
+
 ## [Unreleased] - One home for each control on the topic page
 
 - A topic's head holds **Star**, **Watch** and **Topic tools** at every width, phones included. **Watch** says your setting in words ("Watching · every reply", "Watching · daily digest" or "Not watching") and opens a panel with **Every reply**, **Daily digest** and **Off**, your delivery channels, **Snooze until tomorrow** and **Show in Inbox**. Topic tools no longer repeats any of it and loses its second **Star**. **Star** changes in place, and every choice in the head is confirmed beside it. When Email is off for a topic, choosing **Daily digest** says the digest is sent by email. Below 360px wide, Star and Watch show their marks only. [Decision](docs/adr/0074-thread-view-stage-2-control-hierarchy.md#star-and-watch-in-the-topic-head-u1) · [Evidence](docs/evidence/thread-view-stage2-2026-12-20/README.md)

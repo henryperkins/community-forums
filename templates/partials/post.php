@@ -29,7 +29,12 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
     <div class="first-unread-divider" id="first-unread" data-first-unread-boundary role="separator"><span class="first-unread-dot" aria-hidden="true"></span><span>New since you last read<?= $unreadCount > 0 ? ' · ' . $unreadCount . ($unreadCount === 1 ? ' reply' : ' replies') : '' ?></span></div>
     <?php if (!empty($since_last_read_context)): ?><?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context]) ?><?php endif; ?>
 <?php endif; ?>
-<article class="post<?= $accepted ? ' post-accepted' : '' ?><?= (int) $p['is_op'] === 1 ? ' post-op' : '' ?><?= $grouped ? ' post-grouped' : '' ?>" id="p<?= (int) $p['id'] ?>" data-post data-quote-url="/posts/<?= (int) $p['id'] ?>" data-quote-author="<?= $e($a['label']) ?>"<?= !empty($p['is_first_unread']) ? ' data-first-unread="1"' : '' ?>>
+<article class="post<?= $accepted ? ' post-accepted' : '' ?><?= (int) $p['is_op'] === 1 ? ' post-op' : '' ?><?= $grouped ? ' post-grouped' : '' ?>" id="p<?= (int) $p['id'] ?>" aria-labelledby="post-heading-<?= (int) $p['id'] ?>" data-post data-quote-url="/posts/<?= (int) $p['id'] ?>" data-quote-author="<?= $e($a['label']) ?>"<?= !empty($p['is_first_unread']) ? ' data-first-unread="1"' : '' ?>>
+    <?php // One heading per post, for moving through a topic by headings
+          // (thread-view audit U6). Grouped replies keep theirs: the visible
+          // name is dropped, not the post. The masked label keeps an anonymous
+          // author anonymous. ?>
+    <h2 class="sr-only post-heading" id="post-heading-<?= (int) $p['id'] ?>"><?= (int) $p['is_op'] === 1 ? 'Opening post' : 'Reply' ?> by <?= $e($a['label']) ?>, <?= $e(post_datetime($p['created_at'])) ?></h2>
     <?php if ($show_avatars ?? true): ?>
         <?php if ($grouped): ?><span class="post-avatar-spacer" aria-hidden="true"></span>
         <?php else: ?>
@@ -80,7 +85,8 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
         <p class="post-copy-status" data-post-copy-status role="status" aria-atomic="true"></p>
         <?php $reportFeedback = 'post-report-feedback-' . (int) $p['id']; ?>
         <?= $this->partial('partials/flash', ['flash_at' => $reportFeedback, 'flash_id' => $reportFeedback]) ?>
-        <?php // A refused write on this post (an unconfirmed delete) answers here, beside it. ?>
+        <?php // What a form post did to this post answers here, beside it: a reaction, a reply
+              // or an edit (thread-view audit U7), or a refused write such as an unconfirmed delete. ?>
         <?php $postFeedback = 'post-feedback-' . (int) $p['id']; ?>
         <?php if (($flash_target ?? null) === $postFeedback): ?><?= $this->partial('partials/flash', ['flash_at' => $postFeedback, 'flash_id' => $postFeedback]) ?><?php endif; ?>
         <?php // An accept, a change or its refusal answers beside the reply it was made on.
@@ -223,6 +229,7 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
             'page' => $page,
             'board_origin' => $board_origin ?? [],
             'reading_origin' => $reading_origin ?? [],
+            'list_return' => $list_return ?? '',
             'can_write' => $canWrite,
             'can_reply' => $can_reply ?? false,
             'reply_restore_notice' => $reply_restore_notice,

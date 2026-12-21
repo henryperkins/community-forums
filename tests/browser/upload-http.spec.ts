@@ -38,7 +38,7 @@ test('multipart size boundaries are enforced by the actual Apache parser and app
     expect(json.code).toBe(code);
     if (status !== 200) {
       expect(json.max_bytes).toBe(5242880);
-      expect(json.error).toMatch(/5 MiB/);
+      expect(json.error).toMatch(/5 MB/);
     }
     outcomes.push({ kind: 'padded PNG', bytes: size, status, code: json.code });
   }

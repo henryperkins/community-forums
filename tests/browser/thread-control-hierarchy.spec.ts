@@ -396,7 +396,7 @@ for (const javaScriptEnabled of [true, false]) {
       const shown = inbox.getByRole('switch', { name: 'Show in Inbox' });
       await h.watchOpen.click();
       await expect(shown).toHaveAttribute('aria-checked', 'true');
-      await inbox.getByRole('button', { name: 'Snooze until tomorrow' }).click();
+      await inbox.getByRole('button', { name: 'Til tomorrow' }).click();
       await expectHeadFeedback(page, h, 'Topic snoozed until tomorrow.');
 
       await h.watchOpen.click();
@@ -652,8 +652,8 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
 
     // The topic's author sees Accept answer on a reply; the pill holds it with a mouse.
     expect(await visibleMenuRows(menu)).toEqual(touch
-      ? ['React', 'Quote in your reply', 'Copy link', 'Accept answer', '—', 'Report']
-      : ['Copy link', '—', 'Report']);
+      ? ['React', 'Quote in your reply', 'Copy link', 'Mark unread from here', 'Accept answer', '—', 'Report']
+      : ['Copy link', 'Mark unread from here', '—', 'Report']);
     if (!touch) {
       await shot(page, info, 'u2-menu');
       return;
@@ -811,7 +811,7 @@ test.describe('U2 · the folded menu without JavaScript', () => {
     await menu.locator(':scope > summary').click();
     await expect(menu).toHaveAttribute('open', '');
     // Quote and the Report opener need JavaScript; Report is the form under the post.
-    expect(await visibleMenuRows(menu)).toEqual(['React', 'Open post link', 'Accept answer']);
+    expect(await visibleMenuRows(menu)).toEqual(['React', 'Open post link', 'Mark unread from here', 'Accept answer']);
     await expect(post.locator('details#post-report-' + topics.answers[1] + ' > summary')).toBeVisible();
     await shot(page, info, 'u2-menu-react-first-native');
 

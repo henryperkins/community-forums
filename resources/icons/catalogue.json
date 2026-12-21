@@ -8,8 +8,8 @@
         "panel-left": "The Board rail toggle. Filled while the rail is shown.",
         "panel-right": "The Reading pane toggle, filled while the pane is shown. Also Expand on the reply and edit composers, and Details in a conversation.",
         "chevron-down": "Opens a menu or a disclosure. Also Minimize reply, and New messages in a conversation.",
-        "chevron-left": "Goes back: back links, the topic breadcrumb, and the way out of a composer or the admin console.",
-        "chevron-right": "Separates breadcrumb steps and marks a row that opens, as in Topic tools, Inbox help, a topic's participants and a board's details.",
+        "chevron-left": "Goes back: back links, the topic breadcrumb, a topic's previous page, and the way out of a composer or the admin console.",
+        "chevron-right": "Separates breadcrumb steps, leads to a topic's next page, and marks a row that opens, as in Topic tools, Inbox help, a topic's participants and a board's details.",
         "more-horizontal": "Opens an overflow menu of actions.",
         "x": "Closes a panel or dialog, clears a selection and removes a chosen tag or recipient.",
         "plus": "Opens the New menu, adds a related tag, opens Insert and More formatting in the composer, submits a new topic and marks a closed Members console disclosure.",
@@ -94,9 +94,9 @@
       "title": "Inbox",
       "icons": {
         "for-you": "For You in the Inbox's view menu.",
-        "unread": "Unread in the Inbox's view menu, and Mark unread in an Inbox row's menu and the selection's Actions menu.",
+        "unread": "Unread in the Inbox's view menu, Mark unread in an Inbox row's menu and the selection's Actions menu, and Mark unread from here in a post's menu.",
         "mark-read": "Mark read in an Inbox row's menu, and Mark this page read in the Inbox's More menu.",
-        "snooze": "Snoozed in the Inbox's view menu, Til tomorrow in an Inbox row's menu and the selection's Actions menu, and Snooze until tomorrow in Topic tools."
+        "snooze": "Snoozed in the Inbox's view menu, and Til tomorrow in an Inbox row's menu, the selection's Actions menu and a topic's Watch panel."
       }
     },
     {

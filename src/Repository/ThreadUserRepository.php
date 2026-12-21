@@ -118,6 +118,47 @@ final class ThreadUserRepository
     }
 
     /**
+     * Make $postId the first unread post of the topic for this reader — the
+     * post menu's "Mark unread from here" (thread-view audit U9). The read
+     * position goes to the live post just before it in reading order
+     * (created_at, then id, as markRead() compares them), wherever the reader
+     * had got to, or is cleared when $postId is the topic's first live post,
+     * which leaves the whole topic unread as markUnread() does. A post that is
+     * not live in this topic changes nothing and returns false.
+     */
+    public function markUnreadFrom(int $userId, int $threadId, int $postId): bool
+    {
+        return $this->db->transaction(function () use ($userId, $threadId, $postId): bool {
+            $target = $this->db->fetch(
+                'SELECT id, created_at
+                 FROM posts
+                 WHERE id = ? AND thread_id = ? AND is_deleted = 0 AND is_pending = 0',
+                [$postId, $threadId],
+            );
+            if ($target === null) {
+                return false;
+            }
+            $before = $this->db->fetchValue(
+                'SELECT id
+                 FROM posts
+                 WHERE thread_id = ? AND is_deleted = 0 AND is_pending = 0
+                   AND (created_at < ? OR (created_at = ? AND id < ?))
+                 ORDER BY created_at DESC, id DESC
+                 LIMIT 1',
+                [$threadId, $target['created_at'], $target['created_at'], (int) $target['id']],
+            );
+            $this->db->run(
+                'INSERT INTO thread_user (user_id, thread_id, last_read_post_id, is_starred)
+                 VALUES (?, ?, ?, 0)
+                 ON DUPLICATE KEY UPDATE last_read_post_id = VALUES(last_read_post_id)',
+                [$userId, $threadId, $before === false ? null : (int) $before],
+                ['thread_user'],
+            );
+            return true;
+        }, ['thread_user']);
+    }
+
+    /**
      * Clear every unread topic on one board in a single statement. Still
      * Threads with no posts at all carry no watermark to advance to. The
      * denormalised `threads.last_post_id` is already the canonical tuple endpoint,

@@ -38,16 +38,16 @@ final class AppThreadMoveTagNoticeTest extends TestCase
         $repo->update($retired, 'retired', 'Retired', null, false);
         $this->actingAs($admin);
 
-        $this->assertSeeText($this->move($tagged, $quiet), 'Thread moved. Tags are hidden on #Quiet Room because tagging is disabled there.');
+        $this->assertSeeText($this->move($tagged, $quiet), 'Topic moved. Tags are hidden on #Quiet Room because tagging is disabled there.');
         foreach ([[$tagged, $other], [$plain, $quiet], [$stale, $quiet]] as [$topic, $to]) {
             $page = $this->move($topic, $to);
-            $this->assertSeeText($page, 'Thread moved.');
+            $this->assertSeeText($page, 'Topic moved.');
             $this->assertDontSeeText($page, 'Tags are hidden');
         }
-        $this->assertSeeText($this->move($plain, $quiet), 'Thread already in that board.');
+        $this->assertSeeText($this->move($plain, $quiet), 'Topic already in that board.');
         (new SettingRepository($this->db))->set('features', ['tags' => false]);
         $page = $this->move($tagged, $quiet);
-        $this->assertSeeText($page, 'Thread moved.');
+        $this->assertSeeText($page, 'Topic moved.');
         $this->assertDontSeeText($page, 'Tags are hidden');
     }
 }

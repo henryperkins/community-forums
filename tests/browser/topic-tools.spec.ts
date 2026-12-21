@@ -305,7 +305,7 @@ test('a new accepted answer blocks a stale split and keeps the other selections'
   await panel.locator('input[value="' + answer + '"][type="checkbox"]').check();
   await panel.getByLabel('New topic title').fill(title);
   await panel.getByRole('button', { name: 'Split replies out' }).click();
-  await expect(page.locator('.flash')).toContainText('Thread split.');
+  await expect(page.locator('.flash')).toContainText('Topic split.');
   await expect(page.locator('.thread-study-title')).toContainText(title);
 });
 

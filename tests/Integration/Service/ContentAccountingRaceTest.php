@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Service;
 
+use App\Core\App;
 use App\Core\Database;
+use App\Core\ForbiddenException;
+use App\Core\ValidationException;
 use App\Repository\BoardMemberRepository;
 use App\Repository\BoardModeratorRepository;
 use App\Repository\BoardRepository;
 use App\Repository\ModerationLogRepository;
 use App\Repository\PostRepository;
 use App\Repository\ThreadRepository;
+use App\Repository\ThreadUserRepository;
 use App\Repository\UserRepository;
 use App\Security\BoardAuthority;
 use App\Security\BoardPolicy;
@@ -198,6 +202,106 @@ final class ContentAccountingRaceTest extends TestCase
             self::assertTrue($this->interleaved, 'The retraction must commit between the removal\'s reads and its writes.');
             self::assertSame(['topic replies' => 0, 'board topics' => 1, 'board posts' => 1, 'opener posts' => 1], $this->tallies($board, $threadId, $people));
             self::assertSame(['is_deleted' => 1, 'is_pending' => 0], $this->flags('threads', $threadId));
+        });
+    }
+
+    public function test_an_owner_cannot_retract_a_topic_locked_after_the_initial_check(): void
+    {
+        $this->committedBoard(function (array $board, array $opener): void {
+            $topic = $this->makeThread($board, $opener, 'A topic locked during retraction');
+            $threadId = (int) $topic['thread_id'];
+            $postId = (int) $topic['post_id'];
+            $before = $this->tallies($board, $threadId, ['opener' => $opener]);
+            $owner = $this->connection(
+                self::deletesAPost(...),
+                fn () => $this->threads()->setLocked($threadId, true),
+            );
+            try {
+                $this->postingOn($owner)->deleteOwnPost($this->userEntity($opener), $postId, true);
+                self::fail('A topic locked before the deletion writes must stay intact.');
+            } catch (ValidationException $e) {
+                self::assertSame('This topic is locked. Ask a moderator to change or remove a post.', $e->first());
+            }
+            self::assertTrue($this->interleaved);
+            self::assertSame($before, $this->tallies($board, $threadId, ['opener' => $opener]));
+            self::assertSame(['is_deleted' => 0, 'is_pending' => 0], $this->flags('threads', $threadId));
+            self::assertSame(['is_deleted' => 0, 'is_pending' => 0], $this->flags('posts', $postId));
+        });
+    }
+
+    public function test_an_owner_cannot_retract_a_topic_another_member_replied_to_after_the_initial_check(): void
+    {
+        $this->committedBoard(function (array $board, array $opener, array $replier): void {
+            $topic = $this->makeThread($board, $opener, 'A topic joined during retraction');
+            $threadId = (int) $topic['thread_id'];
+            $postId = (int) $topic['post_id'];
+            $replyId = null;
+            $owner = $this->connection(self::deletesAPost(...), function () use (&$replyId, $replier, $threadId): void {
+                $replyId = $this->posting()->reply($this->userEntity($replier), $threadId, ['body' => 'A new contribution.']);
+            });
+            try {
+                $this->postingOn($owner)->deleteOwnPost($this->userEntity($opener), $postId, true);
+                self::fail('A newly joined member’s reply must not be removed.');
+            } catch (ValidationException $e) {
+                self::assertStringContainsString('once others have replied', $e->first());
+            }
+            self::assertTrue($this->interleaved);
+            self::assertNotNull($replyId);
+            self::assertSame(['topic replies' => 1, 'board topics' => 1, 'board posts' => 2, 'opener posts' => 1, 'replier posts' => 1], $this->tallies($board, $threadId, ['opener' => $opener, 'replier' => $replier]));
+            self::assertSame(['is_deleted' => 0, 'is_pending' => 0], $this->flags('threads', $threadId));
+            self::assertSame(['is_deleted' => 0, 'is_pending' => 0], $this->flags('posts', $postId));
+            self::assertSame(['is_deleted' => 0, 'is_pending' => 0], $this->flags('posts', $replyId));
+        });
+    }
+
+    public function test_an_owner_cannot_retract_a_topic_archived_after_the_initial_check(): void
+    {
+        $this->committedBoard(function (array $board, array $opener): void {
+            $topic = $this->makeThread($board, $opener, 'A topic archived during retraction');
+            $threadId = (int) $topic['thread_id'];
+            $postId = (int) $topic['post_id'];
+            $before = $this->tallies($board, $threadId, ['opener' => $opener]);
+            $owner = $this->connection(
+                self::deletesAPost(...),
+                fn () => $this->boards()->setArchived((int) $board['id'], true),
+            );
+            try {
+                $this->postingOn($owner)->deleteOwnPost($this->userEntity($opener), $postId, true);
+                self::fail('A topic archived before the deletion writes must stay intact.');
+            } catch (ForbiddenException $e) {
+                self::assertSame('This board is archived and is read-only.', $e->getMessage());
+            }
+            self::assertTrue($this->interleaved);
+            self::assertSame($before, $this->tallies($board, $threadId, ['opener' => $opener]));
+            self::assertSame(['is_deleted' => 0, 'is_pending' => 0], $this->flags('threads', $threadId));
+            self::assertSame(['is_deleted' => 0, 'is_pending' => 0], $this->flags('posts', $postId));
+        });
+    }
+
+    public function test_mark_unread_refuses_a_reply_deleted_before_the_cursor_update(): void
+    {
+        $this->committedBoard(function (array $board, array $opener, array $replier, array $moderator): void {
+            $topic = $this->makeThread($board, $opener, 'A topic with a disappearing reply');
+            $threadId = (int) $topic['thread_id'];
+            $target = $this->posting()->reply($this->userEntity($replier), $threadId, ['body' => 'A reply soon to be removed.']);
+            $last = $this->posting()->reply($this->userEntity($opener), $threadId, ['body' => 'A later reply.']);
+            $threadUsers = new ThreadUserRepository($this->db);
+            $threadUsers->markRead((int) $opener['id'], $threadId, $last);
+            $this->actingAs($opener);
+            $reader = $this->connection(
+                // Before the locked read gate, or (on the old implementation)
+                // between its unlocked checks and the cursor repository's read.
+                static fn (string $sql): bool => self::deletesAPost($sql)
+                    || (str_starts_with($sql, 'SELECT id, created_at') && str_contains($sql, 'WHERE id = ? AND thread_id = ? AND is_deleted = 0 AND is_pending = 0')),
+                fn () => $this->moderationOn($this->db)->deletePost($this->userEntity($moderator), $target, 'Removed before the cursor update.'),
+            );
+            $this->app = new App($this->config, $reader, $this->rateLimiter);
+            $response = $this->post('/posts/' . $target . '/unread', ['thread_id' => $threadId]);
+            self::assertTrue($this->interleaved);
+            $this->assertStatus(404, $response);
+            self::assertStringContainsString('Post not found.', $response->body());
+            self::assertStringNotContainsString('Topic marked unread', $response->body());
+            self::assertSame($last, (int) $threadUsers->find((int) $opener['id'], $threadId)['last_read_post_id']);
         });
     }
 

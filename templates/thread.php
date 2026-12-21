@@ -3,6 +3,11 @@
 $this->layout('layout');
 $this->section('title', $thread['title']);
 $this->section('route', 'thread');
+// "Skip to reply" (thread-view audit U6) leads to the reply box, which
+// partials/composer names composer-body-reply-thread-{id}, when there is one.
+if (!empty($can_reply)) {
+    $this->section('skip_to_reply', 'composer-body-reply-thread-' . (int) $thread['id']);
+}
 // SEO (P3-10): canonical URL + description for public threads; threads in a
 // private/hidden board are excluded from indexing (defence in depth — the read
 // gate already blocks crawlers).
@@ -16,6 +21,12 @@ if ($boardOrigin) {
     $boardUrl .= '?page=' . $boardOrigin['board_page'] . '#board-topic-' . (int) $thread['id'];
 }
 $this->section('page_url', $page > 1 || $readingOrigin ? $threadPageUrl : $threadUrl);
+// Where a post menu's "Mark unread from here" (thread-view audit U9) sends the
+// reader: back to the list they came from, as the head's back links do, since
+// staying on the topic would read it again.
+$listReturn = !empty($discussion_return)
+    ? $discussion_return . '#discussion-' . (int) $thread['id']
+    : $boardUrl . ($boardOrigin ? '' : '#board-topic-' . (int) $thread['id']);
 $hiddenFromInbox = ($workflow_on ?? false) && \App\Support\InboxSnooze::hidden($my_snooze ?? null, !empty($my_snooze_indefinitely));
 $inboxVisibilityLabel = !empty($my_snooze_indefinitely) ? 'Until you turn it back on' : 'Until ' . human_date($my_snooze ?? null);
 $this->section('og_type', 'article');
@@ -50,6 +61,15 @@ $status = ($workflow_on ?? false)
     ? (string) ($thread['status'] ?? 'open')
     : (($accepted_post_id ?? null) !== null ? 'solved' : null);
 $statusLabel = $status !== null ? ($status_labels[$status] ?? label_text($status)) : null;
+// A locked topic says so once (thread-view audit U10): one sentence follows
+// the head's facts and takes the reply box's place, and a status that asks for
+// replies ("Open", "Needs answer") is not shown beside the Locked chip. A
+// settled status still says how the topic ended.
+$topicLocked = (int) $thread['is_locked'] === 1;
+// A member who cannot moderate the board is told what still works there
+// (ThreadController's lock_notice, owner decision 2).
+$lockSentence = $lock_notice ?? 'This topic is locked. It is not accepting replies.';
+$showStatusChip = $status !== null && !($topicLocked && in_array($status, ['open', 'needs_answer'], true));
 // The standing chips are a row of their own, above the title. Precomputed here
 // rather than tested with :empty, because the row's markup carries whitespace
 // even when every chip is conditional-false and :empty would never match.
@@ -83,8 +103,8 @@ $this->start('subheader_leading');
         <?php if ($hasStandingChips): ?>
         <div class="thread-study-chips">
             <?php if ((int) $thread['is_pinned'] === 1): ?><span class="thread-state-chip is-pinned"><?= $this->partial('partials/icon', ['name' => 'pin']) ?>Pinned</span><?php endif; ?>
-            <?php if ((int) $thread['is_locked'] === 1): ?><span class="thread-state-chip is-locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
-            <?php if ($status !== null): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $this->partial('partials/topic_status_mark', ['status' => $status]) ?><?= $e($statusLabel) ?></span><?php endif; ?>
+            <?php if ($topicLocked): ?><span class="thread-state-chip is-locked"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Locked</span><?php endif; ?>
+            <?php if ($showStatusChip): ?><span class="thread-status-chip is-<?= $e($status) ?>" data-thread-status="<?= $e($status) ?>"><?= $this->partial('partials/topic_status_mark', ['status' => $status]) ?><?= $e($statusLabel) ?></span><?php endif; ?>
             <?php if (!empty($accepted_answer_url)): ?><a class="thread-answer-link" href="<?= $e($accepted_answer_url) ?>">View answer</a><?php endif; ?>
         </div>
         <?php endif; ?>
@@ -158,6 +178,9 @@ $this->start('subheader_leading');
         </div>
         <?php endif; ?>
         </div>
+        <?php if ($topicLocked): ?>
+            <p class="thread-lock-notice"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span><?= $e($lockSentence) ?></span></p>
+        <?php endif; ?>
         <?php /* What Star, Watch and Inbox visibility did is said here, beside
                  them. The empty status region is in the page from the start so
                  a star toggled in place is announced. */ ?>
@@ -165,17 +188,12 @@ $this->start('subheader_leading');
             <?= $this->partial('partials/flash', ['flash_at' => $headFeedbackId, 'flash_id' => $headFeedbackId]) ?>
             <span class="sr-only" role="status" data-thread-head-status></span>
         <?php endif; ?>
-        <?php /* Tags are a row of their own, not passengers on the facts line. The
-                 design keeps them out of the header entirely and reads them in the
-                 drawer, but the drawer is signed-in only — a guest would lose every
-                 route from a topic into /tags/{slug}, and those links are how a
-                 forum's cross-board taxonomy is crawled at all. They keep the head,
-                 one line lower, where nothing has to give up width for them. */ ?>
-        <?php if (!empty($thread_tags)): ?>
-        <div class="thread-study-tags"><?php foreach ($thread_tags as $tag): ?><?php
-            $tagKind = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null);
-            $tagTone = \App\Support\TagTaxonomy::normalizeTone($tag['tone'] ?? null);
-        ?><a class="tag" href="/tags/<?= $e(rawurlencode((string) $tag['slug'])) ?>" data-tag-kind="<?= $e($tagKind) ?>" data-tag-tone="<?= $e($tagTone) ?>"><?php if ($tagKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php endif; ?><?= $e($tag['name']) ?></a><?php endforeach; ?></div>
+        <?php /* Where the reader is in a long topic, and the way to the first reply
+                 they have not read (thread-view audit U5). Page 1 of a topic with
+                 nothing new to jump to needs neither. */ ?>
+        <?php $jumpToUnread = $jump_to_unread ?? null; ?>
+        <?php if ((int) $pages > 1 && ((int) $page > 1 || $jumpToUnread !== null)): ?>
+            <p class="thread-position"><span>Page <?= (int) $page ?> of <?= (int) $pages ?></span><?php if ($jumpToUnread !== null): ?><a class="thread-position-jump" href="<?= $e($jumpToUnread) ?>">Jump to first unread</a><?php endif; ?></p>
         <?php endif; ?>
         <?php if ($current_user === null): ?><?= $this->partial('partials/thread_status_history', compact('status_history', 'status_labels')) ?><?php endif; ?>
     </header>
@@ -259,6 +277,15 @@ $this->start('subheader_leading');
        artifact written to spare a reader the backlog, from exactly the reader who
        is deepest in it. */
     $afterOpeningPost = '';
+    /* Tags are a row of their own, not passengers on the facts line. The design
+       reads them in the drawer, but the drawer is signed-in only: a guest would
+       lose every route from a topic into /tags/{slug}, and those links are how a
+       forum's cross-board taxonomy is crawled at all. So they stay on the page,
+       right after the opening post they describe (thread-view audit U8): in the
+       head they cost a phone a line of the topic's first words. */
+    if (!empty($thread_tags)) {
+        $afterOpeningPost .= $this->partial('partials/thread_tags', ['thread_tags' => $thread_tags]);
+    }
     if (!empty($polls_on) && !empty($poll)) {
         $afterOpeningPost .= $this->partial('partials/poll', ['poll' => $poll]);
     }
@@ -288,13 +315,13 @@ $this->start('subheader_leading');
     <?php $catchUpAtDivider = false; ?>
     <?php foreach ($posts as $candidate) { if (!empty($candidate['is_first_unread']) && (int) ($candidate['is_deleted'] ?? 0) === 0) { $catchUpAtDivider = true; break; } } ?>
     <?php if (!empty($since_last_read_context) && !$catchUpAtDivider): ?>
-        <?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context]) ?>
+        <?= $this->partial('partials/catch_up', ['since_last_read_context' => $since_last_read_context, 'leads_stream' => true]) ?>
     <?php endif; ?>
 
     <?php if (!$openingPostOnThisPage): ?><?= $afterOpeningPost ?><?php $afterOpeningPost = ''; endif; ?>
 
     <?php if (empty($posts)): ?>
-        <p class="muted empty">This thread has no visible posts.</p>
+        <p class="muted empty">This topic has no visible posts.</p>
     <?php else: ?>
         <div class="post-stream">
             <?php $prevAuthorId = null; $prevAnon = true; $prevAt = 0; $previousDay = null; ?>
@@ -344,6 +371,7 @@ $this->start('subheader_leading');
                     // The report form keeps board_origin; edits and deletes carry the whole reading origin.
                     'board_origin' => $boardOrigin,
                     'reading_origin' => $readingOrigin,
+                    'list_return' => $listReturn,
                     'features' => $features ?? [],
                     'can_write' => $can_write ?? false,
                     'can_reply' => $can_reply ?? false,
@@ -386,12 +414,14 @@ $this->start('subheader_leading');
             <?php endforeach; ?>
             <?php if (($flash_target ?? null) === 'post-gap-end'): ?><?= $this->partial('partials/flash', ['flash_at' => 'post-gap-end', 'flash_id' => 'post-delete-feedback']) ?><?php endif; ?>
         </div>
-        <?php /* Enhanced reaction failures write here: a live region inserted
-                 together with its message is often never announced. */ ?>
+        <?php /* Enhanced reactions say what they did, or why they failed, here:
+                 a live region inserted together with its message is often never
+                 announced. */ ?>
         <?php if ($engagement ?? false): ?><p class="sr-only" role="status" data-reaction-announcer></p><?php endif; ?>
     <?php endif; ?>
 
     <?= $this->partial('partials/pagination', [
+        'variant' => 'topic',
         'page' => $page,
         'pages' => $pages,
         'base_url' => $threadUrl . '?' . ($readingOrigin ? http_build_query($readingOrigin) . '&' : ''),
@@ -415,7 +445,7 @@ $this->start('subheader_leading');
     <?php endif; ?>
     <?php if (!$can_reply && empty($thread['board_is_archived'])): ?>
         <?php if ($locked): ?>
-            <p class="joinbar">This thread is locked and is not accepting replies.</p>
+            <p class="joinbar thread-lock-notice"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span><?= $e($lockSentence) ?></span></p>
         <?php elseif ($current_user === null && ($thread['board_post_min_role'] ?? 'user') === 'user'): ?>
             <p class="thread-guest-reply"><a class="btn btn-secondary" href="/login?next=<?= $e(rawurlencode($this->block('page_url'))) ?>">Log in to reply</a></p>
         <?php elseif ($current_user !== null && !$current_user->isActive()): ?>

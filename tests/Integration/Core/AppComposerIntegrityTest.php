@@ -221,12 +221,19 @@ final class AppComposerIntegrityTest extends TestCase
         self::assertSame($changed['body'], $this->xpath($conflict)->evaluate('string(//*[@data-edit-proposed-text])'));
     }
 
-    public function test_a_moved_and_then_deleted_target_uses_its_current_access_and_locked_topics_allow_owner_edits(): void
+    public function test_a_moved_and_then_deleted_target_uses_its_current_access_and_locked_topics_refuse_owner_edits(): void
     {
         $form = $this->editFields($this->get($this->threadPath));
         $this->db->run('UPDATE threads SET is_locked = 1 WHERE id = ?', [$this->topic['thread_id']]);
         $this->assertStatus(403, $this->post('/t/' . $this->topic['thread_id'] . '/reply', ['body' => 'New reply']));
         $payload = ['body' => 'Owner correction on locked topic'] + $form;
+        // A lock keeps the post as the moderators left it (thread-view audit,
+        // owner decision 2); the refusal keeps the correction in the form.
+        $refused = $this->post($this->editPath, $payload);
+        $this->assertStatus(422, $refused);
+        $this->assertSeeText($refused, 'This topic is locked. Ask a moderator to change or remove a post.');
+        $this->assertSeeText($refused, 'Owner correction on locked topic');
+        $this->db->run('UPDATE threads SET is_locked = 0 WHERE id = ?', [$this->topic['thread_id']]);
         $this->assertRedirect($this->post($this->editPath, $payload));
 
         $destination = $this->makeBoard($this->makeCategory(), ['visibility' => 'private', 'name' => 'Moved private destination']);

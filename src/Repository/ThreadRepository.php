@@ -225,7 +225,7 @@ final class ThreadRepository
             return null;
         }
         $board = $this->db->fetch(
-            'SELECT visibility AS board_visibility, is_archived AS board_is_archived,
+            'SELECT slug AS board_slug, visibility AS board_visibility, is_archived AS board_is_archived,
                     assignment_mode AS board_assignment_mode, tags_enabled AS board_tags_enabled,
                     post_min_role AS board_post_min_role
              FROM boards WHERE id = ? FOR UPDATE',

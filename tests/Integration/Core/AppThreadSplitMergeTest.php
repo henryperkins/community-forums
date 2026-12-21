@@ -56,6 +56,8 @@ final class AppThreadSplitMergeTest extends TestCase
         $newThreadId = (int) $this->db->fetchValue("SELECT id FROM threads WHERE title = 'Split topic'");
         self::assertGreaterThan(0, $newThreadId);
         $this->assertRedirect($response, '/t/' . $newThreadId . '-split-topic');
+        // The new topic says what happened in the word every other page uses (thread-view audit U15).
+        $this->assertSeeText($this->get('/t/' . $newThreadId . '-split-topic'), 'Topic split.');
         self::assertSame($newThreadId, (int) $this->posts()->find($firstReply)['thread_id']);
         self::assertSame(1, (int) $this->posts()->find($firstReply)['is_op']);
         self::assertSame((int) $thread['thread_id'], (int) $this->posts()->find($secondReply)['thread_id']);
@@ -298,6 +300,7 @@ final class AppThreadSplitMergeTest extends TestCase
         self::assertSame(0, (int) $this->db->fetchValue("SELECT COUNT(*) FROM moderation_log WHERE action = 'merge_thread'"));
         $confirm = $input + ['intent' => 'confirm', 'merge_token' => $token];
         $this->assertRedirect($this->post($path, $confirm), '/t/' . $targetId . '-' . $target['slug']);
+        $this->assertSeeText($this->get('/t/' . $targetId . '-' . $target['slug']), 'Topic merged.');
         $this->assertStatus(404, $this->post($path, $confirm));
         self::assertSame($reply, (int) $this->threads()->find($targetId)['accepted_answer_post_id']);
         self::assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM thread_operations WHERE source_thread_id = ?', [$sourceId]));

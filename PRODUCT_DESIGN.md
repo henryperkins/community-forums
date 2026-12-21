@@ -332,7 +332,7 @@ Completing this repair does not mark those larger requirements complete.
 | Feature | Priority | Status | Notes |
 |---|---|---|---|
 | Pin / unpin thread | P1 | Planned | Indicator exists in inbox. |
-| Lock / unlock thread | P1 | Planned | Locked threads reject new posts. |
+| Lock / unlock thread | P1 | Planned | Locked threads reject new posts. Members may still react there but not edit or delete their posts; moderators can (ADR 0075). |
 | Move thread between boards | P1 | Planned | Updates board counters. |
 | Delete / restore post (soft) | P0 | Planned | Soft delete keeps an audit trail. |
 | Reports queue | P1 | Planned | Members report posts; mods triage. |
