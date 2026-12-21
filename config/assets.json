@@ -1,8 +1,8 @@
 {
-  "version": "958199365cb5399c",
+  "version": "b17246e3376c1b32",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-BsSNlRAU.css",
-    "app.css": "/assets/dist/app-style-BTXz_8TG.css",
+    "app.css": "/assets/dist/app-style-BSPFYpcv.css",
     "forum-theme.css": "/assets/dist/forum-theme-style-D6Z_u9vv.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
     "app.js": "/assets/dist/app-9045b6f6aca4f01b.js",
@@ -14,7 +14,7 @@
   },
   "files": {
     "/assets/app.css": {
-      "sha256": "ba24bcec2717f5cbdcd06f62b3d33f6c225c92f58feaf192386a895eb6d27a18",
+      "sha256": "c08880fac2ec73345e52d728d6782978ef11f6334f2a092cb92275abcb242465",
       "immutable": false
     },
     "/assets/app.js": {
@@ -49,8 +49,8 @@
       "sha256": "8518248b6d18f563afb4cc02fa06265d9a89b019d5041316744faf19feae56ed",
       "immutable": true
     },
-    "/assets/dist/app-style-BTXz_8TG.css": {
-      "sha256": "681dbb76e1244188168cc7e12e35943350b069cb90fdb6e267beb6423a33f0f7",
+    "/assets/dist/app-style-BSPFYpcv.css": {
+      "sha256": "ffc0d87e5c8e37a983f11e252cbd99178d6b929ea40dbf1273b000f916115dd0",
       "immutable": true
     },
     "/assets/dist/app-style-CtfJaFJB.css": {
@@ -132,10 +132,10 @@
   },
   "releases": [
     {
-      "version": "958199365cb5399c",
+      "version": "b17246e3376c1b32",
       "files": [
         "/assets/dist/app-9045b6f6aca4f01b.js",
-        "/assets/dist/app-style-BTXz_8TG.css",
+        "/assets/dist/app-style-BSPFYpcv.css",
         "/assets/dist/composer-e395175fc941c618.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-BsSNlRAU.css",
