@@ -422,8 +422,10 @@ test('under large text a board row keeps its count and time in their column, cle
       expect(part.x + part.width, `${size.label}: the ${name} ends inside the activity column`).toBeLessThanOrEqual(cell.x + cell.width + 0.5);
       expect(part.x, `${size.label}: the ${name} clears the status pill`).toBeGreaterThanOrEqual(pill.x + pill.width);
     }
-    // At 200% text the top bar runs past a 1440 px window, on main as well; the rows are what this measures.
-    if (size.attr === 'large') await noSidewaysScroll(page, `board, ${size.label}`);
+    // At 200% text the top bar gives its routes a row of their own once it has measured the larger text.
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), {
+      message: `board, ${size.label} scrolls sideways`,
+    }).toBeLessThanOrEqual(0);
     await page.mouse.move(0, 0);
     await row.screenshot({ path: shot(`1440-board-${size.attr === 'large' ? 'large' : '200-percent'}-text`) });
   }

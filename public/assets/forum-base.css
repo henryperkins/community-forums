@@ -485,12 +485,14 @@
    labels and mark gaps. The labels take 47rem in DejaVu Sans, the widest
    interface font measured (44.8rem in Inter), and grow with the forum's text
    size and the browser's own, so larger text hides the marks before it would
-   make the row scroll. The phone menu always draws them. */
+   make the row scroll. The budget is for the full tier: a lone area (a board
+   moderator sees only Moderation) always has room for its mark, so it keeps
+   it at every width. The phone menu always draws them. */
 @container admin-tier (width < calc(436px + 49.75rem)) {
-    .admin-tier-item > .label-mark { display: none; }
+    .admin-tier-item:not(:only-child) > .label-mark { display: none; }
 }
 @container admin-tier (width < calc(480px + 49.75rem)) {
-    html[data-icon-size="large"] .admin-tier-item > .label-mark { display: none; }
+    html[data-icon-size="large"] .admin-tier-item:not(:only-child) > .label-mark { display: none; }
 }
 
 @media (max-width: 900px) {

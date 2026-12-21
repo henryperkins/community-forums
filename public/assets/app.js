@@ -10,24 +10,63 @@
     // Enlarged phone text can add a primary-route line. Measure the content
     // height for the drawer and pane offsets; CSS owns an independent minimum
     // so a later reduction in text size can shrink the bar again.
+    // On desktop the bar keeps one row while it fits. Where the row would run
+    // past the window even after the name and search have yielded, as at 200%
+    // text, the bar is marked stacked and CSS gives the primary routes their
+    // own row, as on a phone (ADR 0071). Each check lays the single row out
+    // first, so the bar returns to one row when the text shrinks or the window
+    // widens. A desktop bar taller than the stylesheet's height sets the token
+    // for the sticky offsets; the standard bar leaves the stylesheet's value.
     var memberBar = document.querySelector('.forum-bar');
-    var syncBoardObserver;
+    var syncBoardObserver, syncTopicsHeight, placeMemberRoutes;
     if (memberBar) {
         var compactMemberBar = window.matchMedia('(max-width: 860px)');
+        var stackMemberBar = function () {
+            var wasStacked = memberBar.hasAttribute('data-bar-stacked');
+            if (wasStacked) { memberBar.removeAttribute('data-bar-stacked'); }
+            var stacked = !compactMemberBar.matches && memberBar.scrollWidth > memberBar.clientWidth + 1;
+            if (stacked) { memberBar.setAttribute('data-bar-stacked', ''); }
+            if (stacked !== wasStacked && placeMemberRoutes) { placeMemberRoutes(); }
+        };
         var syncMemberBarHeight = function () {
-            if (!compactMemberBar.matches) {
-                document.documentElement.style.removeProperty('--topbar-h');
-            } else {
-                var height = Math.ceil(memberBar.getBoundingClientRect().height) + 'px';
-                if (document.documentElement.style.getPropertyValue('--topbar-h') !== height) {
-                    document.documentElement.style.setProperty('--topbar-h', height);
+            var root = document.documentElement;
+            var height = Math.ceil(memberBar.getBoundingClientRect().height) + 'px';
+            var inline = root.style.getPropertyValue('--topbar-h');
+            // The token sits on the root, so each write restyles the whole
+            // page: it changes only when the bar's height has.
+            if (inline !== height) {
+                if (!compactMemberBar.matches) {
+                    if (inline) { root.style.removeProperty('--topbar-h'); }
+                    if (getComputedStyle(root).getPropertyValue('--topbar-h').trim() === height) { height = ''; }
                 }
+                if (height) { root.style.setProperty('--topbar-h', height); }
             }
+            if (syncTopicsHeight) { syncTopicsHeight(); }
             if (syncBoardObserver) { syncBoardObserver(); }
         };
-        syncMemberBarHeight();
-        window.addEventListener('resize', syncMemberBarHeight);
-        if (window.ResizeObserver) { new ResizeObserver(syncMemberBarHeight).observe(memberBar); }
+        var syncMemberBar = function () {
+            stackMemberBar();
+            syncMemberBarHeight();
+        };
+        syncMemberBar();
+        window.addEventListener('resize', syncMemberBar);
+        if (window.ResizeObserver) {
+            // The bar and its parts resize when text, a count or a name
+            // changes. Restacking resizes them again, so it waits for the next
+            // frame instead of resizing what the observer is reporting.
+            var restackFrame = 0;
+            var memberBarObserver = new ResizeObserver(function () {
+                syncMemberBarHeight();
+                if (!restackFrame && !compactMemberBar.matches) {
+                    restackFrame = window.requestAnimationFrame(function () {
+                        restackFrame = 0;
+                        syncMemberBar();
+                    });
+                }
+            });
+            memberBarObserver.observe(memberBar);
+            Array.prototype.forEach.call(memberBar.children, function (part) { memberBarObserver.observe(part); });
+        }
     }
 
     // Older browsers still need an input handler to grow composer textareas.
@@ -2920,9 +2959,11 @@
     // the account controls (ADR 0042), and CSS draws that row last. The reading
     // and focus order follow it here, so Tab and a screen reader's swipe move
     // row by row instead of dropping from the lockup to the routes and climbing
-    // back to search. Above the drawer breakpoint the routes return beside the
-    // lockup, where the desktop bar draws them. Without JavaScript the order
-    // stays the desktop one, which is still complete.
+    // back to search. A desktop bar stacked for enlarged text draws the same
+    // second row and takes the same order. Otherwise, above the drawer
+    // breakpoint, the routes return beside the lockup, where the desktop bar
+    // draws them. Without JavaScript the order stays the desktop one, which is
+    // still complete.
     var forumBar = document.querySelector('.forum-bar');
     var barRoutes = forumBar && forumBar.querySelector(':scope > .forum-bar-surfaces');
     var barLockup = forumBar && forumBar.querySelector(':scope > .forum-bar-lockup');
@@ -2930,13 +2971,15 @@
         var phoneBar = window.matchMedia('(max-width: 860px)');
         var placeRoutes = function () {
             var focused = barRoutes.contains(document.activeElement) ? document.activeElement : null;
-            if (phoneBar.matches && forumBar.lastElementChild !== barRoutes) {
+            var routesLast = phoneBar.matches || forumBar.hasAttribute('data-bar-stacked');
+            if (routesLast && forumBar.lastElementChild !== barRoutes) {
                 forumBar.appendChild(barRoutes);
-            } else if (!phoneBar.matches && barLockup.nextElementSibling !== barRoutes) {
+            } else if (!routesLast && barLockup.nextElementSibling !== barRoutes) {
                 barLockup.after(barRoutes);
             }
             if (focused && document.activeElement !== focused) { focused.focus(); }
         };
+        placeMemberRoutes = placeRoutes;
         placeRoutes();
         phoneBar.addEventListener('change', placeRoutes);
     }
@@ -2969,14 +3012,24 @@
     var boardSlab = document.querySelector('[data-board-identity]');
     var boardTopicsHeading = boardView && boardView.querySelector('.board-topics-heading');
     if (boardTopicsHeading && window.ResizeObserver) {
-        var syncTopicsHeight = function () {
-            boardView.style.setProperty('--board-topics-h', Math.ceil(boardTopicsHeading.getBoundingClientRect().height) + 'px');
+        syncTopicsHeight = function () {
+            // At the bottom, Topics sticks only as far as its section ends.
+            // Leave a 44px control clear above the space below pagination,
+            // or let Topics scroll away under the compact board bar.
+            var height = Math.ceil(boardTopicsHeading.getBoundingClientRect().height);
+            var inset = parseFloat(getComputedStyle(boardTopicsHeading).top);
+            var end = boardTopicsHeading.parentElement.getBoundingClientRect().bottom + window.scrollY;
+            var afterList = Math.max(0, document.documentElement.scrollHeight - end);
+            var scrolls = inset + height + 44 + afterList > window.innerHeight;
+            boardTopicsHeading.toggleAttribute('data-scrolls-with-list', scrolls);
+            boardView.style.setProperty('--board-topics-h', (scrolls ? 0 : height) + 'px');
         };
         syncTopicsHeight();
         new ResizeObserver(syncTopicsHeight).observe(boardTopicsHeading);
     }
     if (boardView && boardSlab && typeof window.IntersectionObserver === 'function') {
         var condensedTrigger = boardView.querySelector('[data-board-new-topic-sticky]');
+        var boardSticky = boardView.querySelector('.board-identity-sticky');
         var boardObserver, boardOffset;
         var showCondensedBoard = function (condensed) {
             boardView.classList.toggle('is-condensed', condensed);
@@ -2994,12 +3047,18 @@
             boardOffset = offset;
             if (boardObserver) { boardObserver.disconnect(); }
             if (!offset) { showCondensedBoard(false); return; }
-            boardObserver = new window.IntersectionObserver(function (entries, observer) {
+            var inset = parseFloat(offset);
+            boardObserver = new window.IntersectionObserver(function (_entries, observer) {
                 if (observer === boardObserver && boardOffset) {
-                    showCondensedBoard(!entries[entries.length - 1].isIntersecting);
+                    // A long breadcrumb can put the slab entirely below the
+                    // viewport. Hand off only after it passes above the bar.
+                    showCondensedBoard(boardSlab.getBoundingClientRect().bottom < inset);
                 }
             }, { rootMargin: '-' + offset + ' 0px 0px 0px' });
             boardObserver.observe(boardSlab);
+            // A jump can skip the entire slab without changing whether it
+            // intersects. Its sticky wrapper enters/leaves the viewport then.
+            if (boardSticky) { boardObserver.observe(boardSticky); }
         };
         syncBoardObserver();
     }

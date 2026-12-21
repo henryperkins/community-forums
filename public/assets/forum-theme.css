@@ -501,6 +501,11 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     :is(.main, .container):has(> .forum-subheader[data-create-only]) { --subheader-h: 0px; }
 }
 .forum-page-title { font-size: 1rem; font-weight: 600; }
+/* The Messages heading is an h1 or h2, and the heading sizes above outrank the
+   application layer's narrow-row size for it, so that size is set here. */
+@container member-page-row (max-width: 460px) {
+    .forum-subheader .dm-listpane-title { font-size: var(--text-thread); }
+}
 
 /* Native rooms share the viewport with the actual heading, including wrapped
    Messages text. The conversation keeps its readable message-history floor. */
@@ -524,6 +529,11 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     }
     .main:has(> .dm-shell[data-dm-conversation]) { min-height: min-content; }
 }
+/* Keep room below Back to topics in the Inbox and for a conversation row
+   and the New message recipient field. New message also uses .reading.
+   Only an open conversation has its own minimum for the message stream. */
+.main > .inbox-shell,
+.main > .dm-shell:not([data-dm-conversation]):has(.dm-list, .dm-compose) { min-height: 8rem; }
 
 /* Board directory: labels above descriptions, with quiet topic previews. */
 .board-index[data-directory-pane="boards"] { width: 100%; max-width: none; padding: 1.5rem 2rem 3rem; }
@@ -569,6 +579,18 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 
 /* Board headers use the same neutral surfaces as the directory. */
 .board-identity-condensed [data-board-new-topic-sticky][hidden] { display: none; }
+/* Let the board name ellipsize before New topic wraps over the sticky
+   Topics heading. The # needs its full width when text is enlarged. */
+.board-identity-condensed [data-board-new-topic-sticky] { flex-shrink: 0; }
+:is(.board-identity-breadcrumb, .board-identity-condensed) .hash { width: auto; }
+/* At 200% text on small phones, preserve the start of the board name
+   where only the # and an ellipsis would fit beside New topic. */
+.board-identity-sticky { container: board-bar / inline-size; }
+@container board-bar (width < 10rem) {
+    .board-identity-condensed:has([data-board-new-topic-sticky]) { padding-inline: var(--space-1); gap: var(--space-1); }
+    .board-identity-condensed:has([data-board-new-topic-sticky]) h2 { font-size: var(--text-thread); }
+    .board-identity-condensed:has([data-board-new-topic-sticky]) .hash { display: none; }
+}
 .board-view .board-identity, .board-view .board-identity-condensed {
     background: var(--surface-raised); color: var(--text); border-color: var(--border-hair); box-shadow: none;
 }
@@ -799,7 +821,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     .forum-directory__board-facts { grid-column: 1; grid-row: 3; justify-self: start; padding-block: 0; }
     .forum-directory__peek li { flex-wrap: wrap; gap: .25rem; }
     .forum-directory__peek li > span:last-child { flex-basis: 100%; }
-    .forum-subheader { padding-inline: 1rem; }
+    /* The Inbox caps its gutters to keep the current view readable. */
+    .forum-subheader:not(:has(.inbox-toolbar)) { padding-inline: 1rem; }
     .auth-card { padding: 1.25rem; }
 }
 /* Retain the conservative Release A allowances for system font differences
@@ -824,6 +847,10 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     .forum-directory .directory-viewbar { display: none; }
 }
 @media (max-height: 480px) {
+    /* Use the narrow heading here too so the first conversation can come
+       into view before the reader scrolls. Keep its privacy text accessible. */
+    .forum-subheader .dm-lock-eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .forum-subheader .dm-listpane-title { font-size: var(--text-thread); }
     /* A short viewport (including high browser zoom) must retain reading room.
        The reply or guest dock joins the end of the topic instead of covering
        up to half the screen and the posts that keyboard focus moves to. */
@@ -875,9 +902,11 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .board-details summary { cursor: pointer; align-content: center; min-block-size: 44px; font-weight: 600; }
 .board-details p { margin: 0 0 var(--space-2); }
 #board-topics-heading [data-board-fact] { color: var(--text-muted); font: inherit; }
+.board-view .board-topics-heading[data-scrolls-with-list] { position: static; }
 @media (max-width: 680px) {
     .board-view .board-topics { margin-block-start: var(--space-2); }
     .board-view .board-topics-heading .eyebrow { display: none; }
+    .board-view .board-topics-heading-aside { flex-wrap: wrap; row-gap: 0; }
     .board-view .board-identity { gap: var(--space-2); padding-block: var(--space-3); }
     .board-view .board-identity-aside { flex-flow: row wrap; align-items: center; gap: var(--space-2) var(--space-3); }
     .board-view .board-identity-actions { flex-flow: row wrap; inline-size: auto; }
@@ -900,7 +929,8 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 /* The root scroll padding already clears the global header. Leave room
    for the board's own two headings when returning to a row or tabbing. */
 @media (min-height: 481px) {
-    .board-view :is(.thread-title, .unread-toggle) {
+    .board-view .board-topics-markread { scroll-margin-block-start: var(--board-condensed-h); }
+    .board-view :is(.thread-title, .unread-toggle, .pagination-board a) {
         scroll-margin-block-start: calc(var(--board-condensed-h) + var(--board-topics-h, 6.5rem));
     }
 }
