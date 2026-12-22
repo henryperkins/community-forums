@@ -286,6 +286,9 @@
         color: var(--text-body); font-size: .9375rem; line-height: 1.3; text-decoration: none;
     }
     .phone-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
+    /* The header stays as long as the body it stands in, so no list is cut to one
+       screen: Search and the Inbox are as long as what they hold. */
+    body:is([data-route="search"], [data-route="inbox"]) .app-shell { block-size: auto; min-block-size: calc(100dvh - var(--topbar-h)); }
     /* A page's name has a line of its own, with what the page can do at its end. */
     .main:has(> .forum-subheader), .container:has(> .forum-subheader) { --subheader-h: 48px; }
     .forum-subheader { min-block-size: 48px; padding: 0 var(--gutter); border-block-end: 0; }
@@ -862,6 +865,35 @@
 @media (min-width: 861px) {
     /* A wide row keeps its own column for the star, and its button. */
     .thread-star-mark, .thread-row-menu-star { display: none; }
+}
+
+/* ── The Inbox ──────────────────────────────────────────────────────────────
+   On a computer the list and the topic beside it each fill the screen and
+   scroll by themselves. A phone shows one of them, as long as it is, and the
+   page scrolls it, so only the sections stay. What sticks to the top of the
+   list sticks right under them. A topic opened here takes the place of the list
+   and of its tools, and starts with its way back, like a topic's own page. */
+.inbox-preview-header h2 { overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+    .main > .inbox-shell, .inbox-reading.is-open { block-size: auto; }
+    .inbox-list, .inbox-reading { overflow: visible; background: var(--surface-page); scrollbar-gutter: auto; }
+    .inbox-reading.is-open { padding: 0; }
+    :is(.inbox-feedback.is-active, .inbox-sweep) { inset-block-start: var(--topbar-pinned-h); }
+    .main:has(.inbox-reading.is-open) > .forum-subheader { display: none; }
+    .has-js .inbox-reading.is-open .inbox-mobile-back {
+        position: static; gap: 2px; min-inline-size: 44px; margin: 0; margin-inline-start: calc(var(--gutter) - min(14px, var(--gutter))); padding: 0;
+        background: none; color: var(--text-body); font-size: .9375rem; line-height: 1.3; letter-spacing: normal;
+    }
+    .inbox-mobile-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
+    .inbox-reading > [data-inbox-reading-content] { min-block-size: 0; margin: 0; padding: 0 var(--gutter) var(--space-6); }
+    .inbox-preview-author { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; }
+    .inbox-sweep > button { font-size: var(--text-floor); }
+    /* A topic on its way is said in a note over the list, which stays where it is. */
+    .inbox-feedback.is-active:has(> .inbox-recovery[hidden]) { display: flow-root; block-size: 0; margin: 0; padding: 0; border: 0; background: none; }
+    .inbox-feedback.is-active:has(> .inbox-recovery[hidden]) > p {
+        inline-size: fit-content; max-inline-size: 100%; margin: var(--space-2) auto 0; padding: var(--space-2) 14px;
+        border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-md);
+    }
 }
 
 /* ── A topic ────────────────────────────────────────────────────────────────

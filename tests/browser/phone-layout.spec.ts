@@ -1053,6 +1053,112 @@ test.describe('topic rows', () => {
   });
 });
 
+test.describe('the Inbox', () => {
+  const ALL = '/inbox?scope=all&order=active';
+  const LIST = '[data-inbox-list]';
+  /** How far a part of the page scrolls by itself. */
+  const inside = (page: Page, selector: string) => page.locator(selector).evaluate((el) => el.scrollHeight - el.clientHeight);
+  test.beforeAll(() => { fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+  test.beforeEach(async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto(ALL);
+  });
+
+  // It was one screen tall and its list scrolled inside it, so the whole header and the tools stood for good: 137 of 664px.
+  test('scrolls with the page, and only the sections stay', async ({ page }, info) => {
+    if (info.project.name !== 'mobile') {
+      for (const width of [861, 1280]) {
+        await page.setViewportSize({ width, height: 600 });
+        expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight), `${width}px: one screen tall`).toBeLessThanOrEqual(0);
+        expect(await inside(page, LIST), `${width}px: the list scrolls by itself`).toBeGreaterThan(0);
+      }
+      return;
+    }
+    expect(await inside(page, LIST)).toBeLessThanOrEqual(0);
+    expect(await pinnedInPage(page)).toEqual([]);
+    await scrollTo(page, 300);
+    expect((await header(page)).bottom).toBeCloseTo(SECTIONS_ROW, 0);
+    expect((await drawn(page, { tools: '.forum-subheader' })).tools!.bottom, 'the tools scroll away').toBeLessThanOrEqual(SECTIONS_ROW);
+    await shot(page, 'inbox-scrolled');
+  });
+
+  test('opens a topic at its start and comes back to the same place', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    for (const [from, back] of [[0, 'the way back'], [260, 'the way back'], [260, 'the browser']] as const) {
+      const where = `from ${from}px, with ${back}`;
+      await page.goto(ALL);
+      await scrollTo(page, from);
+      const id = await page.evaluate(() => {
+        const row = Array.from(document.querySelectorAll('[data-inbox-row]')).find((el) => el.getBoundingClientRect().top > 200)!;
+        const { left, top } = row.querySelector('.thread-title')!.getBoundingClientRect();
+        (window as unknown as { at: number[] }).at = [left + 40, top + 10];
+        return row.getAttribute('data-thread-id')!;
+      });
+      const [x, y] = await page.evaluate(() => (window as unknown as { at: number[] }).at);
+      await page.touchscreen.tap(x, y);
+      await expect(page.locator(`[data-inbox-preview="${id}"]`), where).toBeVisible();
+      const { way, tools, title } = await drawn(page, { way: '[data-inbox-back]', tools: '.forum-subheader', title: '.inbox-preview-header h2' });
+      expect(tools, `${where}: the list's tools leave with the list`).toBeUndefined();
+      expect(way!.top, `${where}: the way back stands right under the header`).toBeCloseTo((await header(page)).bottom, 0);
+      expect(way!.height, where).toBeGreaterThanOrEqual(43.9);
+      expect(title!.top - way!.bottom, `${where}: then the topic`).toBeGreaterThanOrEqual(0);
+      expect(title!.top - way!.bottom, where).toBeLessThanOrEqual(40);
+      expect(await inside(page, '[data-inbox-reading]'), `${where}: the page scrolls it`).toBeLessThanOrEqual(0);
+      expect(await sideways(page), `${where}: nothing past the screen`).toBeLessThanOrEqual(0);
+      expect(await pinnedInPage(page), where).toEqual([]);
+      if (from > 0 && back === 'the way back') { await shot(page, 'inbox-topic'); }
+      if (back === 'the browser') { await page.goBack(); } else { await page.getByRole('button', { name: 'Back to topics' }).tap(); }
+      await expect(page.locator(LIST), where).toBeVisible();
+      await expect(page.locator('.forum-subheader'), where).toBeVisible();
+      await expect(page.locator(`[data-inbox-row][data-thread-id="${id}"] .thread-title`), where).toBeFocused();
+      await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), `${where}: where the reader left the list`).toBe(from);
+    }
+  });
+
+  test('gives a long name in a topic room without cutting it or widening the page', async ({ page }, info) => {
+    for (const width of info.project.name === 'mobile' ? [390, 320] : [861, 1280]) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(ALL);
+      await page.locator('[data-inbox-row] .thread-title').filter({ hasText: 'wrappingwrapping' }).click();
+      const name = page.locator('.inbox-preview-header h2');
+      await expect(name).toBeVisible();
+      expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth), `${width}px: the topic's name wraps`).toBeLessThanOrEqual(0);
+      expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
+      if (info.project.name !== 'mobile') { continue; }
+      const { face, author } = await drawn(page, { face: '.inbox-preview-attribution .monogram', author: '.inbox-preview-author' });
+      expect(author!.left, `${width}px: the author stands beside their picture`).toBeGreaterThan(face!.right);
+      expect(author!.top, `${width}px`).toBeLessThan(face!.bottom);
+    }
+  });
+
+  test('keeps what is selected and what went wrong in sight', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await page.getByRole('checkbox', { name: 'Select', exact: true }).check();
+    await scrollTo(page, 300);
+    const box = page.locator('[data-inbox-row]').filter({ visible: true }).nth(3).locator('.thread-row-select');
+    await box.tap();
+    const bar = page.locator('[data-inbox-sweep]');
+    await expect(bar).toContainText('1 selected');
+    await scrollTo(page, 420);
+    const { sweep } = await drawn(page, { sweep: '[data-inbox-sweep]' });
+    expect(sweep!.top, 'the bar of actions stands under the sections').toBeCloseTo(SECTIONS_ROW, 0);
+    await shot(page, 'inbox-selected');
+    await page.getByRole('button', { name: 'Clear selection' }).tap();
+
+    await page.route('**/inbox/preview/**', (route) => route.abort());
+    await page.goto(ALL);
+    await scrollTo(page, 260);
+    await page.locator('[data-inbox-row]').nth(4).locator('.thread-title').tap();
+    await expect(page.getByText("Couldn't load this topic.")).toBeVisible();
+    const { message } = await drawn(page, { message: '[data-inbox-feedback]' });
+    expect(message!.top, 'the message stands under the sections').toBeCloseTo(SECTIONS_ROW, 0);
+    await tapAt(page, '[data-inbox-retry]');
+    await expect(page.getByText("Couldn't load this topic.")).toBeVisible();
+  });
+});
+
 /** Each board of the directory as it is drawn, with the words that are in sight. */
 const directory = (page: Page) => page.evaluate(() => {
   const box = (el: Element) => { const { left, right, top, bottom, width, height } = el.getBoundingClientRect(); return { left, right, top, bottom, width, height }; };

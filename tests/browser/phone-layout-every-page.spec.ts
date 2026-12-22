@@ -3,10 +3,10 @@ import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, sideways
 
 /**
  * What holds on every page of the forum in the phone layout (ADR 0077), whatever
- * the page is for: it starts right under the sections, its name stands at the
- * margin, no text is smaller than 14px, nothing is wider than the screen, a
- * reader who doubles the size of the text still gets whole words, and no field
- * is small enough for an iPhone to zoom in on it.
+ * the page is for: it starts right under the sections, which stay in sight to
+ * its end, its name stands at the margin, no text is smaller than 14px, nothing
+ * is wider than the screen, a reader who doubles the size of the text still gets
+ * whole words, and no field is small enough for an iPhone to zoom in on it.
  */
 
 test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
@@ -80,6 +80,29 @@ test('starts under the sections, at the margin, in readable text', async ({ page
       expect(name.left, where).toBeGreaterThanOrEqual(MARGIN - 1);
     }
   }
+});
+
+// The header stays as long as the body it stands in, and some pages kept the body one screen tall.
+test('keeps the sections in sight to the end of every page', async ({ page }) => {
+  await signInAs(page, 'perry@retro.test');
+  await page.setViewportSize({ width: 390, height: 500 });
+  const lost: string[] = [];
+  let scrolled = 0;
+  for (const route of [...everyone(), ...members(), ...settings()]) {
+    expect((await page.goto(route))!.status(), route).toBe(200);
+    if (route.startsWith('/compose')) { await expect(page.locator('[data-writing-layout="page"]')).toBeVisible(); continue; }
+    const at = await page.evaluate(() => {
+      const root = document.documentElement;
+      window.scrollTo(0, root.scrollHeight);
+      return { y: window.scrollY, below: root.scrollHeight - document.body.getBoundingClientRect().height, bar: document.querySelector('body > .forum-bar')!.getBoundingClientRect().bottom };
+    });
+    if (at.below > 1) { lost.push(`${route}: ${Math.round(at.below)}px of the page hang out of the body`); }
+    if (at.y <= NAME_ROW) { continue; }
+    scrolled++;
+    if (Math.abs(at.bar - SECTIONS_ROW) > 1) { lost.push(`${route}: the header ends at ${at.bar}px`); }
+  }
+  expect(lost).toEqual([]);
+  expect(scrolled, 'most pages are longer than the screen').toBeGreaterThan(30);
 });
 
 test('draws the line above a closing note from margin to margin on a tablet', async ({ page }) => {

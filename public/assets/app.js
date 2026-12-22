@@ -2466,10 +2466,27 @@
             if (link) { selectedLink = link; }
             row.scrollIntoView({ block: 'nearest' });
         };
-        var setMobileReading = function (open) {
+        // On a phone the page scrolls the queue, or the topic in its place. Each
+        // keeps its own place on the page, and a new topic opens at its start.
+        var phoneInbox = window.matchMedia('(max-width: 860px)');
+        var places = { queue: 0, topic: 0 };
+        var setMobileReading = function (open, isNew) {
+            var wasOpen = reading.classList.contains('is-open');
+            var place = window.scrollY;
             inboxList.classList.toggle('is-hidden', open);
             reading.classList.toggle('is-open', open);
             if (open && !panelIsOpen('reading')) { renderPanelState('reading', true); }
+            if (!phoneInbox.matches) { return; }
+            if (open !== wasOpen) {
+                places[open ? 'queue' : 'topic'] = place;
+                if (!isNew) { window.scrollTo(0, places[open ? 'topic' : 'queue']); }
+            }
+            if (isNew) {
+                // Its start stands under whatever part of the header stays.
+                var header = document.querySelector('body > .forum-bar');
+                var covered = Math.max(0, header ? header.getBoundingClientRect().bottom : 0) - reading.getBoundingClientRect().top;
+                if (covered > 0) { window.scrollBy(0, -covered); }
+            }
         };
         function canReplaceReply() {
             var form = readingContent.querySelector('[data-reply-stage] form');
@@ -2664,12 +2681,7 @@
                 if (window.RetroBoardsComposer && typeof window.RetroBoardsComposer.enhanceWithin === 'function') {
                     window.RetroBoardsComposer.enhanceWithin(readingContent);
                 }
-                selectedLink = link || null;
-                reconcileReadRow(link);
-                markActive(link);
-                setMobileReading(true);
-                reading.removeAttribute('aria-busy');
-                reading.scrollTop = 0;
+                // The queue's entry in the history keeps the page where it is now.
                 if (push) {
                     var id = idOf(canonical);
                     var url = new URL(window.location.href);
@@ -2677,6 +2689,12 @@
                     try { history.pushState({ rbInboxTopic: true, href: canonical, endpoint: endpoint }, '', url.toString()); }
                     catch (error) { /* The preview remains usable when history is unavailable. */ }
                 }
+                selectedLink = link || null;
+                reconcileReadRow(link);
+                markActive(link);
+                setMobileReading(true, true);
+                reading.removeAttribute('aria-busy');
+                reading.scrollTop = 0;
                 if (restoreFocus) {
                     var heading = readingContent.querySelector('h2, h1');
                     if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus(); }
