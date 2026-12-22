@@ -199,6 +199,138 @@ test.describe('while its scripts load', () => {
   });
 });
 
+// Every menu is a native fold or a plain link, so it has to work before any script does.
+test.describe('without scripts', () => {
+  test.use({ javaScriptEnabled: false });
+
+  /** Opens each menu and fold in turn, those inside another too, and names what a thumb can't reach. */
+  const unreached = (page: Page) => page.evaluate(() => {
+    const lost = new Set<string>();
+    let folds = 0;
+    const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && el.getClientRects().length > 0;
+    const name = (el: Element) => (el.getAttribute('aria-label') || el.textContent || el.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 40) || el.className.toString();
+    const under = (el: Element) => {
+      const box = Array.from(el.getClientRects()).find((r) => r.width > 0 && r.height > 0);
+      if (!box) { return 'has no box'; }
+      // Read out only.
+      if (box.width <= 1.5 || box.height <= 1.5) { return ''; }
+      if (box.left < -0.5 || box.right > window.innerWidth + 0.5) { return `goes from ${Math.round(box.left)} to ${Math.round(box.right)}px`; }
+      const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      if (!at) { return 'is off the screen'; }
+      if (el.contains(at) || at.contains(el) || Array.from((el as HTMLInputElement).labels ?? []).some((label) => label.contains(at))) { return ''; }
+      return `is under ${at.tagName.toLowerCase()}.${at.className.toString().split(' ')[0]}`;
+    };
+    const reach = (el: Element) => { if (under(el) === '') { return ''; } el.scrollIntoView({ block: 'center', inline: 'nearest' }); return under(el); };
+    const open = (summary: HTMLElement, path: string[]) => {
+      const fold = summary.parentElement as HTMLDetailsElement, was = fold.open, here = [...path, name(summary)];
+      const say = (what: string) => { if (what) { lost.add(`${here.join(' > ')} ${what}`); } };
+      folds++;
+      say(reach(summary));
+      if (!was) { summary.click(); if (!fold.open) { say('does not open'); return; } }
+      const wider = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      if (wider > 0) { say(`makes the page ${wider}px wider`); }
+      for (const el of Array.from(fold.querySelectorAll<HTMLElement>('a[href], button, input:not([type="hidden"]), select, textarea, summary'))) {
+        const owner = el.tagName === 'SUMMARY' ? el.parentElement!.parentElement!.closest('details') : el.closest('details');
+        if (el === summary || owner !== fold || !shown(el)) { continue; }
+        const how = reach(el);
+        if (how) { say(`> ${name(el)} ${how}`); }
+        if (el.tagName === 'SUMMARY') { open(el, here); }
+      }
+      fold.open = was;
+    };
+    for (const summary of Array.from(document.querySelectorAll('summary'))) {
+      if (shown(summary) && !summary.parentElement!.parentElement!.closest('details')) { open(summary, []); }
+    }
+    return { lost: Array.from(lost), folds };
+  });
+
+  const readers: Array<[string, string, () => string[]]> = [
+    ['the pages anyone can open', 'perry@retro.test', everyone],
+    ['a member\'s own pages', 'perry@retro.test', () => [...members(), ...settings()]],
+    ['what a moderator adds', 'admin@retro.test', () => [made.board, made.locked, made.solved, made.wiki, '/u/wren']],
+  ];
+  for (const [what, reader, routes] of readers) {
+    test(`opens every menu inside the screen: ${what}`, async ({ page }) => {
+      test.setTimeout(60_000);
+      await signInAs(page, reader);
+      await page.setViewportSize({ width: 320, height: 664 });
+      const lost: string[] = [];
+      let folds = 0;
+      for (const route of routes()) {
+        expect((await page.goto(route))!.status(), route).toBe(200);
+        const at = await unreached(page);
+        folds += at.folds;
+        lost.push(...at.lost.map((what) => `${route}: ${what}`));
+      }
+      expect(lost).toEqual([]);
+      expect(folds, 'there is something to open').toBeGreaterThan(routes().length * 2);
+    });
+  }
+
+  test('selects topics in the Inbox', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/inbox');
+    const boxes = page.locator('.thread-row-inbox input[type="checkbox"]'), done = page.locator('.inbox-sweep').getByRole('button', { name: 'Mark read' });
+    await expect(boxes.first()).toBeHidden();
+    await page.locator('.inbox-select-mode').click();
+    await expect(boxes.first()).toBeVisible();
+    await expect(done).toBeHidden();
+    await boxes.first().check();
+    await expect(done).toBeVisible();
+    await done.click();
+    await expect(page).toHaveURL(/\/inbox/);
+    await expect(page.locator('.thread-row-inbox').first()).toBeVisible();
+  });
+});
+
+// Rows and heads are put in another order for the eye, and that must not cost a keyboard reader a control:
+// Chromium leaves a menu's summary out of the walk when its <details> is itself an item of a reordered box.
+test.describe('with a keyboard', () => {
+  /** Walks the page with Tab and names what never gets the focus. */
+  async function walk(page: Page) {
+    const stops = await page.evaluate(() => {
+      const left = new Set(Array.from(document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]'))
+        // A group of radio buttons is one stop, at the chosen one.
+        .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && el.getClientRects().length > 0
+          && el.tabIndex >= 0 && !el.matches(':disabled, [type="radio"]:not(:checked)') && !el.closest('[inert]')));
+      (window as unknown as { left: typeof left }).left = left;
+      document.addEventListener('focusin', (event) => left.delete(event.target as HTMLElement));
+      return left.size;
+    });
+    // A page may start at its search box, so the walk goes past the end and on from the top.
+    await Promise.all(Array.from({ length: stops + 6 }, () => page.keyboard.down('Tab')));
+    await page.keyboard.up('Tab');
+    const missed = await page.evaluate(() => Array.from((window as unknown as { left: Set<HTMLElement> }).left,
+      (el) => `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || el.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`));
+    return { stops, missed };
+  }
+
+  const readers: Array<[string, string, () => string[]]> = [
+    ['the pages anyone can open', 'perry@retro.test', everyone],
+    ['a member\'s own pages', 'perry@retro.test', () => [...members(), ...settings()]],
+    ['what a moderator adds', 'admin@retro.test', () => [made.board, made.locked, made.solved, made.wiki, '/u/wren']],
+  ];
+  for (const [what, reader, routes] of readers) {
+    test(`reaches every control: ${what}`, async ({ page }) => {
+      test.setTimeout(60_000);
+      await signInAs(page, reader);
+      await page.setViewportSize({ width: 390, height: 664 });
+      const missed: string[] = [];
+      let stops = 0;
+      for (const route of routes()) {
+        expect((await page.goto(route))!.status(), route).toBe(200);
+        await expect(page.locator('html')).toHaveClass(/has-js/);
+        const at = await walk(page);
+        stops += at.stops;
+        missed.push(...at.missed.map((control) => `${route}: ${control}`));
+      }
+      expect(missed).toEqual([]);
+      expect(stops, 'there is something to reach').toBeGreaterThan(routes().length * 12);
+    });
+  }
+});
+
 test('draws the line above a closing note from margin to margin on a tablet', async ({ page }) => {
   await signInAs(page, 'perry@retro.test');
   await page.setViewportSize({ width: 768, height: 1024 });

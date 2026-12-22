@@ -653,9 +653,6 @@
     }
     .board-details-panel > :last-child { margin: 0; }
     .board-view :is(.board-topics-markread, .thread-title, .unread-toggle, [data-thread-feedback], .pagination-board a) { scroll-margin-block-start: var(--space-3); }
-    @supports (reading-flow: flex-visual) {
-        .board-view { reading-flow: flex-visual; }
-    }
 }
 @media (min-width: 861px) {
     /* The register beside the name says it there. */
@@ -872,8 +869,11 @@
     html:not(.has-js) .main .thread-row-inbox .thread-row-menu[open] { position: static; order: 11; flex: 0 0 100%; inline-size: auto; }
     html:not(.has-js) .main .thread-row-inbox .thread-row-menu[open] > summary { position: absolute; z-index: 2; inset-inline-end: 2px; inset-block-start: 0; }
 
+    /* A subject is drawn before the board it is printed after. The other rows are
+       printed in the order they are drawn, and must not take this rule: Chromium
+       leaves a menu that is itself an item of such a box out of the Tab order. */
     @supports (reading-flow: flex-visual) {
-        .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) { reading-flow: flex-visual; }
+        .main .discussion-row { reading-flow: flex-visual; }
     }
 }
 @media (max-width: 860px) and (forced-colors: active) {
@@ -918,6 +918,8 @@
     .inbox-mobile-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
     .inbox-reading > [data-inbox-reading-content] { min-block-size: 0; margin: 0; padding: 0 var(--gutter) var(--space-6); }
     .inbox-preview-author { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; }
+    /* What is selected stands on the selected rows' own blue; its edge was green. */
+    .inbox-sweep { border-color: transparent; }
     .inbox-sweep > button { font-size: var(--text-floor); }
     /* A topic on its way is said in a note over the list, which stays where it is. */
     .inbox-feedback.is-active:has(> .inbox-recovery[hidden]) { display: flow-root; block-size: 0; margin: 0; padding: 0; border: 0; background: none; }
