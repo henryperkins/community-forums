@@ -358,6 +358,13 @@ const smallestText = (page: Page, selector: string) => page.locator(selector).ev
   return box.width > 1 && box.height > 1 && !el.matches('.monogram') && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
 }).map((el) => parseFloat(getComputedStyle(el).fontSize))));
 
+/** Text whose lines are closer together than the text is high, as a line height in pixels leaves them when text is enlarged. */
+const crushedLines = (page: Page, selector: string) => page.locator(selector).evaluate((root) => Array.from(root.querySelectorAll('*')).filter((el) => {
+  const box = el.getBoundingClientRect(), style = getComputedStyle(el);
+  return box.width > 1 && box.height > 1 && parseFloat(style.lineHeight) < parseFloat(style.fontSize)
+    && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
+}).map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${el.textContent!.trim().slice(0, 40)}`));
+
 /** What stays on screen while the page scrolls, besides the header. */
 const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('.main *'))
   .filter((el) => /^(sticky|fixed)$/.test(getComputedStyle(el).position) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
@@ -1067,6 +1074,267 @@ test.describe('topic rows', () => {
       await expect(page.getByText('Filter by tag')).toBeVisible();
       await expect(page.locator('.subject-shortcuts')).toBeHidden();
     }
+  });
+});
+
+/** Each board of the directory as it is drawn, with the words that are in sight. */
+const directory = (page: Page) => page.evaluate(() => {
+  const box = (el: Element) => { const { left, right, top, bottom, width, height } = el.getBoundingClientRect(); return { left, right, top, bottom, width, height }; };
+  const clipped = (el: Element | null): boolean => !!el && el !== document.body && ((el.getBoundingClientRect().width <= 1 && el.getBoundingClientRect().height <= 1) || clipped(el.parentElement));
+  /** The text in sight, and the box around it. */
+  const seen = (el: Element | null) => {
+    if (!el) { return null; }
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const rects: DOMRect[] = []; let text = '';
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.textContent!.trim() === '' || clipped(node.parentElement)) { continue; }
+      const range = document.createRange(); range.selectNodeContents(node);
+      const drawn = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+      if (drawn.length) { rects.push(...drawn); text += node.textContent; }
+    }
+    if (!rects.length) { return null; }
+    const left = Math.min(...rects.map((r) => r.left)), right = Math.max(...rects.map((r) => r.right));
+    const top = Math.min(...rects.map((r) => r.top)), bottom = Math.max(...rects.map((r) => r.bottom));
+    return { text: text.replace(/\s+/g, ' ').trim(), left, right, top, bottom, width: right - left, height: bottom - top };
+  };
+  /** What is read out: a short form drawn in place of the words is not. */
+  const said = (el: Element) => {
+    const copy = el.cloneNode(true) as Element;
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((drawnOnly) => drawnOnly.remove());
+    return copy.textContent!.replace(/\s+/g, ' ').trim();
+  };
+  return Array.from(document.querySelectorAll('[data-directory-board]')).map((board) => {
+    const link = board.querySelector('[data-brow] > a')!;
+    return {
+      name: board.getAttribute('data-directory-board')!, link: box(link), says: said(link),
+      title: seen(link.querySelector('.forum-directory__board-name'))!, about: seen(link.querySelector('.forum-directory__board-description')), facts: seen(link.querySelector('.forum-directory__board-facts'))!,
+      topics: Array.from(board.querySelectorAll('[data-directory-topic]')).map((topic) => {
+        const to = topic.querySelector('a')!, shown = seen(to)!, frame = box(to);
+        return { row: box(topic), link: frame, title: { ...shown, right: Math.min(shown.right, frame.right) }, aside: seen(topic.querySelector(':scope > span:last-child')), says: said(topic.querySelector(':scope > span:last-child')!) };
+      }),
+    };
+  });
+});
+
+test.describe('the Boards page', () => {
+  test.beforeAll(() => { fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+  const HOME = '/?pane=boards&sort=category&peek=3';
+  const control = '[data-directory-view-sheet] > summary';
+
+  // Before this layout a member's first topic stood 541px down the page, under a title bar, an introduction and a box.
+  test('starts with its name and its order on one line, then each board and its topics', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(HOME);
+    for (const width of [860, 768, ...PHONES]) {
+      await page.setViewportSize({ width, height: 844 });
+      const where = `${width}px`;
+      const at = await drawn(page, { name: 'h1', control, category: '.forum-directory__group > h2', welcome: '.forum-directory__hero', bar: '.directory-viewbar', about: '.forum-directory__about' });
+      expect([at.welcome, at.bar], `${where}: neither the introduction nor the computer's controls come first`).toEqual([undefined, undefined]);
+      expect(at.name!.left, where).toBeCloseTo(16, 0);
+      expect(at.name!.top, `${where}: right under the header`).toBeLessThanOrEqual(NAME_ROW + SECTIONS_ROW + 12);
+      await expect(page.locator('h1')).toHaveCSS('font-size', '22px');
+      expect(at.control!.height, `${where}: the control`).toBeGreaterThanOrEqual(44);
+      expect(at.control!.width, `${where}: the control`).toBeGreaterThanOrEqual(44);
+      expect(at.control!.left, `${where}: beside the name`).toBeGreaterThanOrEqual(at.name!.right);
+      expect(at.control!.top, `${where}: on its line`).toBeLessThan(at.name!.bottom);
+      expect(at.category!.top - Math.max(at.name!.bottom, at.control!.bottom), `${where}: the first category is right under`).toBeLessThanOrEqual(12);
+
+      const boards = await directory(page);
+      expect(boards.map((board) => board.name), where).toEqual(['announcements', 'general', 'feedback', 'ti-briefs', 'phone-rows', 'phone-attic']);
+      for (const board of boards) {
+        const which = `${where}: ${board.name}`;
+        expect(board.title.left, which).toBeCloseTo(16, 0);
+        expect(board.facts.text, `${which}: how many topics`).toMatch(/^\d+ topics?$/);
+        expect(board.says, `${which}: the rest is still read out`).toMatch(/\d+ topics? · \d+ posts?$/);
+        expect(board.facts.right, `${which}: at the end of the line`).toBeCloseTo(width - 16, 0);
+        expect(Math.abs(middle(board.facts) - middle(board.title)), `${which}: on the name's line`).toBeLessThanOrEqual(3);
+        if (board.about) { expect(board.about.top, `${which}: what it is for goes under both`).toBeGreaterThanOrEqual(board.title.bottom - 4); }
+        expect(board.link.height, `${which}: the target`).toBeGreaterThanOrEqual(44);
+        expect([board.link.left, board.link.right], `${which}: the target runs across`).toEqual([16, width - 16]);
+        for (const topic of board.topics) {
+          const line = `${which}: ${topic.title.text.slice(0, 30)}`;
+          expect(topic.row.height, `${line}: one line`).toBeCloseTo(44, 0);
+          expect(topic.title.left, line).toBeCloseTo(16, 0);
+          expect(topic.aside!.text, `${line}: a short time`).toMatch(/^(now|yest\.?|\d+(m|h|d|w|mo|y)|[A-Z][a-z]{2} \d+.*)$/);
+          expect(topic.aside!.right, line).toBeCloseTo(width - 16, 0);
+          expect(topic.title.right, `${line}: the title stops before the time`).toBeLessThanOrEqual(topic.aside!.left);
+          expect(topic.says, `${line}: who opened it is read out`).toMatch(/^\S.* · .*(ago|now|yesterday)/i);
+        }
+      }
+      expect(boards.at(-1)!.topics, 'a board without topics').toEqual([]);
+
+      // What a member has read before comes after the boards.
+      expect(at.about!.top, where).toBeGreaterThanOrEqual(boards.at(-1)!.link.bottom);
+      expect(await smallestText(page, '.main'), `${where}: no text under 14px`).toBeGreaterThanOrEqual(14);
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
+    }
+    const about = page.locator('.forum-directory__about');
+    await expect(about.getByRole('link', { name: 'inbox' })).toHaveAttribute('href', '/inbox');
+    await expect(about).toContainText('6 boards');
+    const subjects = (await about.getByRole('link', { name: 'Browse by subject' }).boundingBox())!;
+    expect(subjects.height).toBeGreaterThanOrEqual(44);
+
+    await page.setViewportSize({ width: 390, height: 664 });
+    const boards = await directory(page);
+    expect(boards[0].topics[0].title.top, 'the first topic').toBeLessThanOrEqual(240);
+    expect(boards.flatMap((board) => board.topics).filter((topic) => topic.row.bottom <= 664).length, 'whole topics on the first screen').toBeGreaterThanOrEqual(4);
+    await shot(page, 'boards');
+    await shot(page, 'boards-whole', true);
+  });
+
+  test('opens a topic from anywhere on its line and a board from anywhere on its name', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [part, address] of [['topics', /\/t\/\d+/], ['facts', /\/c\/general$/]] as const) {
+      await page.goto(HOME);
+      const general = (await directory(page)).find((board) => board.name === 'general')!;
+      const aside = part === 'topics' ? general.topics[0].aside! : general.facts;
+      await page.touchscreen.tap((aside.left + aside.right) / 2, middle(aside));
+      await expect(page).toHaveURL(address);
+    }
+  });
+
+  // Before this layout, choosing here left the page unable to scroll and the header unable to answer.
+  test('opens its choices from the bottom of the screen, saves one, and gives the page back', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [390, 820]) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(HOME);
+      const summary = page.locator(control);
+      await expect(summary).toHaveAccessibleName('Viewing By category · 3 previews');
+      for (const [order, name, note] of [['active', 'Active', 'Ranked by last reply'], ['unanswered', 'Unanswered', 'Boards with the most unanswered topics first']]) {
+        await summary.tap();
+        const dialog = page.getByRole('dialog', { name: 'Board view' });
+        await expect(dialog).toBeVisible();
+        const open = await drawn(page, { control, panel: '.directory-viewbar-mobile-panel' });
+        expect(open.panel!.bottom, `${width}px: at the bottom of the screen`).toBeCloseTo(664, 0);
+        expect([open.panel!.left, open.panel!.right]).toEqual([0, width]);
+        expect(open.control!.bottom, 'what is open is named above it').toBeCloseTo(open.panel!.top, 0);
+        if (order === 'active' && width === 390) { await shot(page, 'boards-order'); }
+        await dialog.getByRole('button', { name, exact: true }).tap();
+
+        await expect(page.locator('[data-directory-sort]')).toHaveAttribute('data-directory-sort', order);
+        await expect(dialog).toHaveCount(0);
+        await expect(page.locator('[inert]')).toHaveCount(0);
+        await expect(page.locator('body')).not.toHaveClass(/directory-view-open/);
+        await expect(summary).toHaveAccessibleName(`Viewing ${name} · 3 previews`);
+        await expect(summary).toBeFocused();
+        await expect(page.getByText(note)).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(`sort=${order}`));
+        await scrollTo(page, 200);
+        await scrollTo(page, 0);
+      }
+      // Each choice starts from what is chosen now.
+      await summary.tap();
+      await page.getByRole('button', { name: 'Off', exact: true }).tap();
+      await expect(page.locator('[data-directory-sort="unanswered"][data-directory-peek="0"]')).toBeVisible();
+      await expect(summary).toHaveAccessibleName('Viewing Unanswered · no previews');
+      expect((await directory(page)).flatMap((board) => board.topics)).toEqual([]);
+      await page.locator('.forum-bar').getByRole('link', { name: 'Search' }).tap();
+      await expect(page).toHaveURL(/\/search/);
+    }
+    await page.goto('/?pane=boards&sort=category&peek=3');
+  });
+
+  test('says at the end of each line what the boards are ranked by', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const time = '(now|yest\\.?|\\d+(m|h|d|w|mo|y)|[A-Z][a-z]{2} \\d+.*)';
+    for (const [order, board, topic, topicSays] of [
+      ['active', new RegExp(`^${time}$`), new RegExp(`^${time}$`), / · /],
+      ['newest', new RegExp(`^${time}$`), new RegExp(`^${time}$`), / · opened /],
+      ['unanswered', /^\d+ unanswered$/, new RegExp(`^${time}$`), / · opened .* · no answer$/],
+      ['top', /^\d+ commends?$/, /^\d+$/, / · \d+ commends?$/],
+      ['solved', /^\d+ settled$/, new RegExp(`^${time}$`), / · (solved|decision) · /],
+    ] as const) {
+      await page.goto(`/?pane=boards&sort=${order}&peek=3`);
+      const boards = await directory(page);
+      expect(boards.some((one) => one.topics.length > 0), order).toBe(true);
+      for (const one of boards) {
+        // A board with nothing to rank says how many topics it has.
+        expect(one.facts.text, `${order}: ${one.name}`).toMatch(one.topics.length > 0 ? board : /^\d+ (topic|commend)s?$/);
+        expect(one.says, `${order}: ${one.name}: read out whole`).toMatch(/\d+ topics? · \d+ posts?$/);
+        for (const line of one.topics) {
+          expect(line.aside!.text, `${order}: ${line.title.text}`).toMatch(topic);
+          expect(line.says, `${order}: ${line.title.text}`).toMatch(topicSays);
+          expect(line.row.height).toBeCloseTo(44, 0);
+        }
+      }
+      expect(await sideways(page), order).toBeLessThanOrEqual(0);
+      await shot(page, `boards-${order}`);
+    }
+  });
+
+  test('gives a visitor the introduction first', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await page.goto(HOME);
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 844 });
+      const where = `${width}px`;
+      const at = await drawn(page, { name: 'h1', control, words: '.forum-directory__hero > p:not(.forum-directory__stats)', subjects: '.subject-entry', totals: '.forum-directory__stats', category: '.forum-directory__group > h2', about: '.forum-directory__about', note: '.forum-directory > .directory-guest-note' });
+      expect([at.about, at.note], `${where}: said once`).toEqual([undefined, undefined]);
+      expect(at.name!.left).toBeCloseTo(16, 0);
+      expect(at.control!.top, `${where}: the order is on the name's line`).toBeLessThan(at.name!.bottom);
+      expect(at.words!.top, where).toBeGreaterThanOrEqual(at.name!.bottom - 12);
+      expect(at.totals!.top, where).toBeGreaterThanOrEqual(at.words!.bottom);
+      expect(at.subjects!.height, `${where}: Browse by subject`).toBeGreaterThanOrEqual(44);
+      if (at.subjects!.left >= at.totals!.right) {
+        expect(Math.abs(middle(at.subjects!) - middle(at.totals!)), `${where}: beside the totals`).toBeLessThanOrEqual(3);
+      } else {
+        expect([at.subjects!.left, at.subjects!.top >= at.totals!.bottom], `${where}: or under them`).toEqual([16, true]);
+      }
+      expect(at.category!.top, `${where}: then the boards`).toBeGreaterThanOrEqual(at.subjects!.bottom);
+      expect(at.category!.top, `${where}: on the first screen`).toBeLessThanOrEqual(330);
+      expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 390, height: 664 });
+    await shot(page, 'boards-guest');
+    await page.locator(control).tap();
+    await expect(page.getByRole('dialog', { name: 'Board view' }).getByText('to save this view')).toBeVisible();
+  });
+
+  test('lets long names and enlarged text wrap instead of cutting them', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(HOME);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+      document.querySelector('.forum-directory__board-name')!.textContent = 'Community projects, events, and introductions from around the valley';
+    });
+    const [first, ...rest] = await directory(page);
+    expect(first.facts.top, 'a long name keeps its line').toBeGreaterThanOrEqual(first.title.top);
+    for (const topic of rest.flatMap((board) => board.topics)) {
+      expect(topic.title.width, `${topic.title.text.slice(0, 30)}: whole`).toBeLessThanOrEqual(topic.link.width + 1);
+      expect(topic.row.height, topic.title.text.slice(0, 30)).toBeGreaterThanOrEqual(topic.title.height);
+    }
+    expect(await page.locator('.forum-directory__peek a').evaluateAll((links) => links.filter((link) => link.scrollWidth > link.clientWidth + 1).map((link) => link.textContent))).toEqual([]);
+    expect(await crushedLines(page, '.main'), 'lines that touch').toEqual([]);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  });
+
+  test('keeps its own layout on a computer', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the computer layout');
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [861, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(HOME);
+      const at = await drawn(page, { control, welcome: '.forum-directory__hero', bar: '.directory-viewbar', about: '.forum-directory__about', subjects: '.subject-entry' });
+      expect(Object.keys(at).sort(), `${width}px`).toEqual(['bar', 'welcome']);
+      const general = (await directory(page)).find((board) => board.name === 'general')!;
+      expect(general.facts.text).toMatch(/^\d+ topics · \d+ posts$/);
+      expect(general.topics[0].aside!.text).toMatch(/^\S.* · .*(ago|now|yesterday)$/i);
+      await page.locator('.directory-viewbar').getByRole('button', { name: 'Active', exact: true }).click();
+      await expect(page.locator('[data-directory-sort]')).toHaveAttribute('data-directory-sort', 'active');
+      await expect(page.locator('.directory-viewbar').getByRole('button', { name: 'Active', exact: true }), 'the choice keeps the focus').toBeFocused();
+    }
+    await page.goto(HOME);
   });
 });
 

@@ -2150,15 +2150,17 @@
     });
 
     // The directory controls remain native POST forms. With JavaScript they save
-    // through the same endpoint, follow its canonical redirect, then replace only
-    // the board pane so changing the view does not add a document navigation to
-    // the member's history.
+    // through the same endpoint, follow its canonical redirect, then print again
+    // only the boards and the phone's sheet, so changing the view does not add a
+    // document navigation to the member's history. The pane and the sheet keep
+    // their own elements: the sheet carries its behavior, and an open sheet has
+    // made the pane inert and has to be able to give it back.
     var directoryPane = document.querySelector('[data-directory-pane]');
     if (directoryPane && window.fetch && window.FormData && window.history) {
         var directoryRequest = null;
         document.addEventListener('submit', function (event) {
             var form = event.target && event.target.closest
-                ? event.target.closest('[data-directory-pane] form[action="/settings/member-surfaces"]')
+                ? event.target.closest('[data-directory-pane] form[action="/settings/member-surfaces"], [data-directory-view-sheet] form[action="/settings/member-surfaces"]')
                 : null;
             if (!form || (!form.querySelector('input[name="directory_sort"]') && !form.querySelector('input[name="directory_peek"]'))) { return; }
             event.preventDefault();
@@ -2173,6 +2175,9 @@
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             };
             if (request) { options.signal = request.signal; }
+            // A choice made in the sheet closes it, which gives the page back.
+            var choiceSheet = form.closest('[data-directory-view-sheet]');
+            if (choiceSheet) { choiceSheet.open = false; }
             fetch(form.action, options).then(function (response) {
                 if (!response.ok) { throw new Error('Directory preference save failed.'); }
                 return response.text().then(function (html) { return { html: html, url: response.url }; });
@@ -2180,10 +2185,20 @@
                 if (directoryRequest !== request) { return; }
                 var probe = document.createElement('template');
                 probe.innerHTML = result.html;
-                var nextPane = probe.content.querySelector('[data-directory-pane]');
-                if (!nextPane) { throw new Error('Directory response did not contain the board pane.'); }
-                directoryPane.replaceWith(nextPane);
-                directoryPane = nextPane;
+                if (!probe.content.querySelector('[data-directory-pane]')) { throw new Error('Directory response did not contain the board pane.'); }
+                // Focus stays on the choice it was on, which is about to be printed again.
+                var focused = document.activeElement;
+                var focusedBar = focused && focused.closest ? focused.closest('[data-viewbar]') : null;
+                var focusedAxis = focusedBar && ['sort', 'peek'].filter(function (axis) { return focused.hasAttribute('data-directory-' + axis + '-option'); })[0];
+                var focusedChoice = focusedAxis ? '[data-viewbar="' + focusedBar.getAttribute('data-viewbar') + '"] [data-directory-' + focusedAxis + '-option="' + focused.getAttribute('data-directory-' + focusedAxis + '-option') + '"]' : null;
+                ['[data-directory-pane]', '[data-directory-view-sheet] > summary', '.directory-viewbar-mobile-panel'].forEach(function (selector) {
+                    var part = document.querySelector(selector);
+                    var nextPart = probe.content.querySelector(selector);
+                    if (part && nextPart) { part.innerHTML = nextPart.innerHTML; }
+                });
+                directoryPane.removeAttribute('aria-busy');
+                var sameChoice = focusedChoice ? document.querySelector(focusedChoice) : null;
+                if (sameChoice) { sameChoice.focus({ preventScroll: true }); }
                 var nextUrl = new URL(result.url, window.location.href);
                 history.replaceState(history.state, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
                 directoryRequest = null;
@@ -3070,8 +3085,7 @@
         var directoryShell = directorySheet.closest('[data-directory-view-shell]');
         var directorySummary = directorySheet.querySelector(':scope > summary');
         var directoryPanel = directorySheet.querySelector('.directory-viewbar-mobile-panel');
-        var directoryWideBar = document.querySelector('.directory-viewbar');
-        var directoryViewport = window.matchMedia('(max-width: 760px)');
+        var directoryViewport = window.matchMedia('(max-width: 860px)');
         var directorySheetOpen = false;
         var directoryInert = [];
         var directoryLastFocus = document.activeElement;
@@ -3140,6 +3154,8 @@
             // A browser may blur the newly hidden controls before this event.
             var active = document.activeElement === document.body ? directoryLastFocus : document.activeElement;
             var fromSheet = directoryShell.contains(active);
+            // Printed again with every choice, so it is looked up when needed.
+            var directoryWideBar = document.querySelector('.directory-viewbar');
             var fromWideBar = directoryWideBar && directoryWideBar.contains(active);
             var sort = active && active.getAttribute('data-directory-sort-option');
             var peek = active && active.getAttribute('data-directory-peek-option');

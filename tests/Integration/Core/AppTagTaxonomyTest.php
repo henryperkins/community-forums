@@ -349,7 +349,8 @@ final class AppTagTaxonomyTest extends TestCase
         self::assertCount(0, $this->dom($this->get('/tags/secondary'))->query('//h1//span[@data-tag-kind]'));
 
         $one = $repo->create('only', 'Only', 'A public subject.', $ownerId, 'primary', 'teal', 9);
-        self::assertCount(1, $this->dom($this->get('/'))->query('//h1/following-sibling::*[1][@href="/tags#first-primary-tag"]'));
+        // A visitor's stands under the introduction, a member's under the boards (ADR 0077).
+        self::assertCount(1, $this->dom($this->get('/'))->query('//header[@class="forum-directory__hero"]/*[last()][@href="/tags#first-primary-tag"]'));
         self::assertCount(1, $this->dom($this->get('/discussions'))->query($navigation . '//li/a[@href="/tags/only"]'));
         $detail = $this->dom($this->get('/tags/only'));
         self::assertCount(1, $detail->query('//h1[normalize-space(.)="Only"]//span[@data-tag-tone="teal" and @aria-hidden="true"]'));
@@ -375,6 +376,7 @@ final class AppTagTaxonomyTest extends TestCase
         self::assertCount(1, $this->dom($this->get('/tags'))->query($anchor . '[@href="/tags/only"]'));
         $this->actingAs($this->makeUser());
         self::assertCount(1, $this->dom($this->get('/'))->query($boardsLink));
+        self::assertCount(1, $this->dom($this->get('/'))->query('//section[@class="forum-directory__about"]' . $boardsLink));
         self::assertCount(1, $this->dom($this->get('/tags/only'))->query('//h1//span[@data-tag-tone="teal"]'));
         (new SettingRepository($this->db))->set('features', ['tags' => false]);
         self::assertCount(0, $this->dom($this->get('/'))->query($boardsLink));

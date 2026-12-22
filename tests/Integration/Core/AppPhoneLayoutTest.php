@@ -278,6 +278,71 @@ final class AppPhoneLayoutTest extends TestCase
         $this->one($dom, './/*[@id="living-brief-curator-' . $topic['thread_id'] . '"]', $brief);
     }
 
+    /**
+     * A phone's Boards page starts with its name and what the list is ordered
+     * by. A member has read the introduction, so it comes after the boards; a
+     * visitor has not.
+     */
+    public function test_the_boards_page_offers_its_order_beside_its_name_and_says_the_introduction_where_it_helps(): void
+    {
+        $this->makeBoard($this->makeCategory('Harbour'), ['slug' => 'tide-tables', 'name' => 'Tide tables']);
+        $control = '//*[@data-directory-view-shell]//summary';
+
+        $guest = $this->dom($this->get('/', ['sort' => 'active', 'peek' => '0']));
+        $hero = $this->one($guest, '//header[@class="forum-directory__hero"]');
+        self::assertSame('Viewing Active · no previews', self::words($this->one($guest, $control)));
+        $this->one($guest, './h1/following-sibling::*[1][@data-directory-view-shell]', $hero);
+        self::assertSame(0, $guest->query('//*[' . self::class('forum-directory__about') . ']')->length);
+
+        $this->actingAs($this->makeUser());
+        $member = $this->dom($this->get('/', ['sort' => 'category', 'peek' => '3']));
+        self::assertSame('Viewing By category · 3 previews', self::words($this->one($member, $control)));
+        $this->one($member, '//*[@data-subheader]//h1/parent::*/following-sibling::*[1][@data-directory-view-shell]');
+        $about = $this->one($member, '//*[' . self::class('forum-directory__groups') . ']/following-sibling::*[' . self::class('forum-directory__about') . ']');
+        self::assertSame(
+            self::words($this->one($member, '//header[@class="forum-directory__hero"]')),
+            self::words($about),
+            'the same words, so whichever one is in sight says everything',
+        );
+        self::assertStringContainsString('Follow your topics in the inbox.', self::words($about));
+        self::assertStringContainsString('1 board', self::words($about));
+    }
+
+    public function test_a_board_and_its_topics_say_in_a_few_characters_what_they_are_ranked_by(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'short-facts']);
+        $author = $this->makeUser(['display_name' => 'Ada']);
+        $topic = $this->makeThread($board, $author, 'Ranked in every way');
+        $hour = gmdate('Y-m-d H:i:s', time() - 2 * 3600 - 60);
+        $this->db->run('UPDATE threads SET created_at = ?, last_post_at = ? WHERE id = ?', [$hour, $hour, (int) $topic['thread_id']]);
+        $this->db->run('UPDATE boards SET last_post_at = ? WHERE id = ?', [$hour, (int) $board['id']]);
+
+        // [the order, the board's fact in short, the topic's in short, the topic's whole]
+        foreach ([
+            ['category', null, '2h', 'Ada · 2 hours ago'],
+            ['active', '2h', '2h', 'Ada · 2 hours ago'],
+            ['newest', '2h', '2h', 'Ada · opened 2 hours ago'],
+            ['unanswered', null, '2h', 'Ada · opened 2 hours ago · no answer'],
+            ['top', null, '0', 'Ada · 0 commends'],
+        ] as [$order, $boardShort, $topicShort, $whole]) {
+            $dom = $this->dom($this->get('/', ['sort' => $order, 'peek' => '3']));
+            $facts = $this->one($dom, '//*[@data-directory-board="short-facts"]//span[@class="forum-directory__board-facts"]');
+            $short = $dom->query('.//span[' . self::class('phone-label') . '][@aria-hidden="true"]', $facts);
+            self::assertSame($boardShort === null ? [] : [$boardShort], array_map(self::words(...), iterator_to_array($short, false)), $order);
+            self::assertStringEndsWith('1 topic · 1 post', self::words($facts), $order);
+
+            $meta = $this->one($dom, '//*[@data-directory-topic]/span[last()]');
+            self::assertSame($whole, self::words($this->one($dom, './span[@class="wide-word"]', $meta)), $order);
+            self::assertSame($topicShort, self::words($this->one($dom, './span[' . self::class('phone-label') . '][@aria-hidden="true"]', $meta)), $order);
+        }
+
+        $this->db->run("UPDATE threads SET status = 'solved', status_changed_at = ? WHERE id = ?", [$hour, (int) $topic['thread_id']]);
+        $dom = $this->dom($this->get('/', ['sort' => 'solved', 'peek' => '3']));
+        $meta = $this->one($dom, '//*[@data-directory-topic]/span[last()]');
+        self::assertSame('Ada · solved · 2 hours ago', self::words($this->one($dom, './span[@class="wide-word"]', $meta)));
+        self::assertSame('2h', self::words($this->one($dom, './span[' . self::class('phone-label') . ']', $meta)));
+    }
+
     public function test_a_board_row_marks_a_starred_title(): void
     {
         $board = $this->makeBoard($this->makeCategory());

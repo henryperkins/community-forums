@@ -45,45 +45,6 @@
 }
 body.directory-view-open { overflow: hidden; }
 body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
-@media (max-width: 760px) {
-    .forum-directory .forum-directory__peek li {
-        grid-template-columns: var(--space-1) minmax(44px, 1fr);
-    }
-    .forum-directory .directory-viewbar-mobile > summary {
-        flex-wrap: wrap;
-        gap: var(--space-1) var(--space-2);
-    }
-    .forum-directory .directory-viewbar-mobile > summary strong {
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-    .forum-directory .directory-viewbar-mobile-panel .directory-viewbar__choices {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    /* The close header occupies its own band above the scrolling choices,
-       including in landscape and after text enlargement. */
-    .forum-directory .directory-viewbar-mobile[data-directory-view-ready][open] > summary {
-        position: fixed;
-        inset-inline: 0;
-        bottom: var(--directory-view-panel-height, min(78dvh, 620px));
-        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    }
-    .forum-directory .directory-viewbar-mobile[data-directory-view-ready] .directory-viewbar-mobile-panel {
-        max-height: min(78vh, 620px, calc(100vh - var(--directory-view-summary-height, 44px) - var(--space-4)));
-        max-height: min(78dvh, 620px, calc(100dvh - var(--directory-view-summary-height, 44px) - var(--space-4)));
-        border-radius: 0;
-    }
-    /* Native HTML is an inline disclosure. The ready enhancement alone owns
-       the overlay, focus containment, Escape and backdrop dismissal. */
-    .forum-directory .directory-viewbar-mobile:not([data-directory-view-ready])[open]::before { content: none; }
-    .forum-directory .directory-viewbar-mobile:not([data-directory-view-ready]) .directory-viewbar-mobile-panel {
-        position: static;
-        max-height: none;
-        margin-block-start: var(--space-2);
-        border-radius: var(--radius-md);
-        box-shadow: none;
-    }
-}
 
 /* Board directory: a quiet introduction, one viewing row, then the boards.
    Preserve the authored transfer above; this refinement uses its type and
@@ -243,34 +204,7 @@ body.directory-view-open[data-route="boards"] .main { overflow: hidden; }
 [data-density="compact"] .forum-directory .forum-directory__board-row {
     padding-block: var(--space-1);
 }
-.forum-directory .directory-viewbar-mobile > summary strong {
-    color: var(--text-strong);
-    font-weight: var(--weight-regular);
-}
 .forum-directory [data-directory-peek-option]:not([data-directory-peek-option="0"]) {
     font-family: var(--font-meta);
     font-variant-numeric: tabular-nums;
 }
-@media (max-width: 760px) {
-    .board-index[data-directory-pane="boards"] {
-        padding-inline: var(--space-4);
-        padding-block-start: var(--space-4);
-    }
-    .board-index .forum-directory__hero h1 {
-        font-size: var(--text-display-md);
-    }
-    .forum-directory .directory-viewbar {
-        display: none;
-    }
-    .forum-directory .directory-viewbar-mobile {
-        margin-block-start: var(--space-4);
-    }
-    .forum-directory .directory-viewbar__meta {
-        margin-block-start: var(--space-2);
-    }
-    .forum-directory .directory-viewbar__density,
-    .forum-directory[data-directory-sort="category"] .directory-viewbar__meta {
-        display: none;
-    }
-}
-
