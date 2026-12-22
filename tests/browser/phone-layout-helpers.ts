@@ -115,17 +115,17 @@ export const crushedLines = (page: Page, selector: string) => page.locator(selec
     && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
 }).map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${el.textContent!.trim().slice(0, 40)}`));
 
-/** Words broken in the middle, as a narrow column leaves them when text is enlarged. A line may end after a hyphen, an address may break anywhere, and a word of more than 13 letters may be wider than the page. */
+/** Words broken in the middle, as a narrow column leaves them when text is enlarged. A line may end after a hyphen, an address may break anywhere, and a word of more than 13 letters, or a name joined to one, may be wider than the page. */
 export const splitWords = (page: Page, selector: string) => page.locator(selector).evaluateAll((roots) => {
   const split = new Set<string>();
-  const address = /[\p{L}\p{N}][.:/@_][\p{L}\p{N}]/u, words = /(?<![\p{L}\p{N}'’])[\p{L}\p{N}'’]{2,13}(?![\p{L}\p{N}'’])/gu;
+  const address = /[\p{L}\p{N}][.:/@_][\p{L}\p{N}]/u, long = /[\p{L}\p{N}'’]{14}/u, words = /(?<![\p{L}\p{N}'’])[\p{L}\p{N}'’]{2,13}(?![\p{L}\p{N}'’])/gu;
   for (const root of roots) {
     for (const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); walk.nextNode();) {
       const node = walk.currentNode as Text, el = node.parentElement!, box = el.getBoundingClientRect();
       if (box.width <= 1 || box.height <= 1 || !el.checkVisibility({ visibilityProperty: true }) || el.closest('pre, code, textarea, select, script, style')) { continue; }
       const at = (from: number) => { const range = document.createRange(); range.setStart(node, from); range.setEnd(node, from + 1); return range.getClientRects()[0]; };
       for (const run of node.data.matchAll(/\S+/g)) {
-        if (address.test(run[0])) { continue; }
+        if (address.test(run[0]) || long.test(run[0])) { continue; }
         for (const word of run[0].matchAll(words)) {
           const start = run.index + word.index, first = at(start), last = at(start + word[0].length - 1);
           if (first && last && last.top > first.top + first.height / 2) { split.add(`${word[0]} in ${el.tagName.toLowerCase()}.${el.className}`); }

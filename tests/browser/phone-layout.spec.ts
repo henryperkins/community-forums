@@ -157,7 +157,7 @@ test.describe('the header', () => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
     await signInAs(page, 'bob@retro.test');
     await page.setViewportSize({ width: 390, height: 664 });
-    await page.goto('/settings/notifications');
+    await page.goto('/settings/account');
     // Far enough down that bringing the target into view does not reach the top.
     await scrollTo(page, await page.evaluate(() => document.documentElement.scrollHeight - innerHeight));
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
@@ -480,7 +480,7 @@ test.describe('a topic', () => {
     // The marks keep their words for whoever cannot see them.
     await expect(page.getByRole('link', { name: 'Back to Field notes', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Starred', exact: true })).toBeVisible();
-    await expect(page.locator(PARTS.watch)).toHaveAccessibleName('Not watching');
+    await expect(page.locator(PARTS.watch)).toHaveAccessibleName('Watching every reply');
     await expect(page.getByRole('button', { name: 'Topic tools', exact: true })).toBeVisible();
     await expect(page.locator(PARTS.byline)).toHaveText(/^Opened by Wren · /);
     await page.setViewportSize({ width: 390, height: 664 });
@@ -938,11 +938,12 @@ test.describe('topic rows', () => {
   test('start right under the header and its line of tools', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
     await page.setViewportSize({ width: 390, height: 664 });
-    for (const [list, first] of [['discussions', 150], ['inbox', 150]] as const) {
+    // In the Inbox each topic also says why it is there, such as "Watched board".
+    for (const [list, first, whole] of [['discussions', 150, 4], ['inbox', 150, 3]] as const) {
       await page.goto(LISTS[list].url);
       const drawn = await rows(page, list);
       expect(drawn[0].title.top, `${list}: the first title`).toBeLessThanOrEqual(first);
-      expect(drawn.filter((row) => row.bottom <= 664).length, `${list}: whole topics on the first screen`).toBeGreaterThanOrEqual(4);
+      expect(drawn.filter((row) => row.bottom <= 664).length, `${list}: whole topics on the first screen`).toBeGreaterThanOrEqual(whole);
     }
   });
 

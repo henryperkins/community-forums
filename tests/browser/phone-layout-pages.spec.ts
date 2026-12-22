@@ -567,7 +567,9 @@ test.describe('top contributors', () => {
       expect(await crushedLines(page, '.main'), where).toEqual([]);
       expect(await sideways(page), where).toBe(0);
       for (const { row, rank, face, name, points } of await rowsOf(page, '.leaderboard-row', PARTS)) {
-        const parts = Object.entries({ rank, face, name, points }).map(([part, box]) => ({ name: part, ...box! }) as Box);
+        // On the narrowest phones the picture gives its room to the name.
+        expect(Boolean(face), `${where}: a picture`).toBe(width === 390);
+        const parts = Object.entries({ rank, face, name, points }).filter(([, box]) => box).map(([part, box]) => ({ name: part, ...box! }) as Box);
         expect(overlaps(parts), `${where}: ${name!.text}`).toEqual([]);
         for (const box of parts) { expect([box.left >= MARGIN - 1, box.right <= row!.right + 1], `${where}: ${box.name}`).toEqual([true, true]); }
       }
