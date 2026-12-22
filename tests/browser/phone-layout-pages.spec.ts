@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  NAME_ROW, PHONES, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, tapAt, wordsStart,
+  NAME_ROW, PHONES, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, splitWords, tapAt, wordsStart,
   type Box, type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -628,6 +628,15 @@ test.describe('tags', () => {
       expect(await sideways(page), where).toBe(0);
       if (width === 390) { await shot(page, 'tags'); }
     }
+    // A mark follows the member's icon size (ADR 0060), and the names stay in one column.
+    const marks = () => page.locator('.tag-catalogue-list li').evaluateAll((all) => all.map((row) => {
+      const [icon, name] = [row.querySelector('.icon'), row.querySelector('strong')!].map((el) => el?.getBoundingClientRect());
+      return [icon ? icon.width : null, name!.left];
+    }));
+    await page.evaluate(() => { document.documentElement.dataset.iconSize = 'large'; });
+    const larger = await marks();
+    expect(larger.map(([icon]) => icon).filter((icon) => icon !== null).every((icon) => icon === 20)).toBe(true);
+    expect(new Set(larger.map(([, name]) => name))).toEqual(new Set([MARGIN + 30]));
   });
 
   test('finds a tag, says when there is none, and is the same for a visitor', async ({ page }) => {
@@ -745,6 +754,20 @@ test.describe('a tag', () => {
       expect(links.map(({ words }) => words), where).toEqual(expect.arrayContaining(['All tags', 'Add Ideas · 1 topic']));
       for (const link of links) { expect([link.seen, link.height >= 44], `${where}: ${link.words}`).toEqual([true, true]); }
       if (width === 390) { await shot(page, 'tag-subjects'); }
+      // A mark is level with the first line of its name, however many the name has.
+      const level = () => panel.locator('.subject-shortcuts a').evaluateAll((all) => all.flatMap((link) => {
+        const mark = link.querySelector('.icon, .primary-tag-dot')?.getBoundingClientRect();
+        const words = [...link.childNodes].find((node) => (node.textContent ?? '').trim() !== '' && !(node instanceof Element && node.matches('.icon, .sr-only')))!;
+        const range = document.createRange(); range.selectNodeContents(words);
+        const line = range.getClientRects()[0];
+        return mark ? [Math.abs((mark.top + mark.bottom - line.top - line.bottom) / 2)] : [];
+      }));
+      for (const text of ['normal', 'enlarged']) {
+        if (text === 'enlarged') { await enlarge(page); }
+        const marks = await level();
+        expect([marks.length > 3, Math.max(...marks) <= 1], `${where}, ${text} text: marks beside names`).toEqual([true, true]);
+        expect(await splitWords(page, '.discussion-filter-panel'), `${where}, ${text} text: whole words`).toEqual([]);
+      }
     }
     await menu(page).getByRole('link', { name: 'Search within Questions', exact: true }).tap();
     await expect(page).toHaveURL(/\/search\?tag=phone-questions$/);
@@ -849,7 +872,6 @@ test.describe('members online', () => {
       expect(line.box.top - line.everyone.bottom, where).toBeLessThanOrEqual(4);
 
       const rows = await rowsOf(page, ROWS, PARTS);
-      const of = (person: string) => rows.find((row) => row.name!.text === person)!;
       expect(rows[0].row!.top - line.box.bottom, `${where}: the first person follows the box`).toBeLessThanOrEqual(12);
       for (const { row, link, face, dot, name, state } of rows) {
         const what = `${where}: ${name!.text}`;
@@ -859,13 +881,23 @@ test.describe('members online', () => {
         expect([dot!.right > face!.right - 9, dot!.bottom > face!.bottom - 9], `${what}: the dot is on the picture's edge`).toEqual([true, true]);
         expect([name!.left, name!.size, state!.left, state!.size], what).toEqual([MARGIN + 44, 16, MARGIN + 44, 14]);
       }
-      expect([of('Perry').you?.text, of('Wren').you, of('Wren').state!.text], where).toEqual(['You', null, '@wren · Here now']);
-      expect(of('Bartholomew Featherstonehaugh-Cholmondeley').state!.text, where).toBe('@bartholomew · Away');
-      expect(of('Tam Abara'), `${where}: who keeps it to themselves is not here`).toBeUndefined();
       expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
       expect(await pinnedInPage(page), where).toEqual([]);
       expect(await sideways(page), where).toBe(0);
       if (width === 390) { await shot(page, 'members-online'); }
+
+      // Names go from A to Z, and people the forum was seeded with may be here too.
+      const next = page.locator('.users-online-pager a[rel="next"]');
+      while (await next.count() > 0) {
+        const address = await next.getAttribute('href');
+        await next.click();
+        await page.waitForURL((url) => url.pathname + url.search === address);
+        rows.push(...await rowsOf(page, ROWS, PARTS));
+      }
+      const of = (person: string) => rows.find((row) => row.name!.text === person)!;
+      expect([of('Perry').you?.text, of('Wren').you, of('Wren').state!.text], where).toEqual(['You', null, '@wren · Here now']);
+      expect(of('Bartholomew Featherstonehaugh-Cholmondeley').state!.text, where).toBe('@bartholomew · Away');
+      expect(of('Tam Abara'), `${where}: who keeps it to themselves is not here`).toBeUndefined();
     }
   });
 
@@ -901,6 +933,17 @@ test.describe('members online', () => {
       expect(await note.evaluate((el) => getComputedStyle(el).borderTopWidth), 'a note has no box').toBe('0px');
     }
     await expect(page.getByRole('link', { name: 'privacy settings' })).toHaveAttribute('href', '/settings/privacy');
+  });
+
+  test('does not come in a second time when a tablet is turned', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto('/users-online');
+    const column = page.locator('.users-online-column');
+    await page.waitForTimeout(300);
+    await column.evaluate((el) => { el.addEventListener('animationstart', () => el.setAttribute('data-came-in', 'again')); });
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForTimeout(150);
+    await expect(column).not.toHaveAttribute('data-came-in');
   });
 
   test('is the same for a visitor, and lets enlarged text wrap', async ({ page }) => {

@@ -90,7 +90,7 @@ async function expectLongContext(page: Page, action: Locator) {
   await expect(heading).toBeVisible();
   await expectTarget(action);
   const phone = page.viewportSize()!.width <= 860;
-  const trigger = page.locator(phone ? '[data-subheader] [data-create-trigger]' : '.forum-bar [data-create-trigger]');
+  const trigger = page.locator('.forum-bar [data-create-trigger]');
   await expectTarget(trigger);
   const bounds = await row.evaluate(element => {
     const row = element.getBoundingClientRect();
@@ -116,15 +116,14 @@ async function expectLongContext(page: Page, action: Locator) {
   }
   const actionBox = (await action.boundingBox())!;
   const createBox = (await trigger.boundingBox())!;
-  for (const box of phone ? [actionBox, createBox] : [actionBox]) {
-    expect(box.x).toBeGreaterThanOrEqual(bounds.row.x - 1);
-    expect(box.y).toBeGreaterThanOrEqual(bounds.row.y - 1);
-    expect(box.y + box.height).toBeLessThanOrEqual(bounds.row.bottom + 1);
-  }
-  expect(bounds.heading.right).toBeLessThanOrEqual(actionBox.x + 1);
-  expect(actionBox.x + actionBox.width).toBeLessThanOrEqual(phone ? createBox.x + 1 : bounds.row.right + 1);
-  if (phone) expect(createBox.x + createBox.width).toBeLessThanOrEqual(bounds.row.right + 1);
-  else expect(createBox.y + createBox.height).toBeLessThanOrEqual(bounds.row.y + 1);
+  expect(actionBox.x).toBeGreaterThanOrEqual(bounds.row.x - 1);
+  expect(actionBox.x + actionBox.width).toBeLessThanOrEqual(bounds.row.right + 1);
+  expect(actionBox.y).toBeGreaterThanOrEqual(bounds.row.y - 1);
+  expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(bounds.row.bottom + 1);
+  // Beside the name, or under it where a phone's line has no room for both (ADR 0077).
+  const beside = bounds.heading.right <= actionBox.x + 1;
+  expect(beside || (phone && bounds.heading.bottom <= actionBox.y + 1), JSON.stringify({ bounds, actionBox })).toBe(true);
+  expect(createBox.y + createBox.height).toBeLessThanOrEqual(bounds.row.y + 1);
 }
 
 async function capture(page: Page, project: string, name: string) {
@@ -152,8 +151,10 @@ for (const javaScriptEnabled of [true, false]) {
           const form = page.locator(`[data-subheader] form[action="${TAG_PATH}/follow"]`);
           await expect(form.locator('input[name="_token"]')).toHaveCount(1);
           expect(await form.locator('input[name="_token"]').inputValue()).not.toBe('');
-          for (const [current, next] of [['Follow tag', 'Unfollow tag'], ['Unfollow tag', 'Follow tag']]) {
-            const button = form.getByRole('button', { name: current, exact: true });
+          // A phone's button says how things stand and reads out what a tap does (ADR 0077).
+          const follow = /^Follow tag$/, unfollow = width <= 860 ? /^Following ?\. Unfollow tag$/ : /^Unfollow tag$/;
+          for (const [current, next] of [[follow, unfollow], [unfollow, follow]]) {
+            const button = form.getByRole('button', { name: current });
             await expectLongContext(page, button);
             const token = await form.locator('input[name="_token"]').inputValue();
             const submitted = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === `${TAG_PATH}/follow`);
@@ -161,13 +162,13 @@ for (const javaScriptEnabled of [true, false]) {
             const response = await submitted;
             expect(new URLSearchParams(response.request().postData()!).get('_token')).toBe(token);
             expect([302, 303]).toContain(response.status());
-            await expect(form.getByRole('button', { name: next, exact: true })).toBeVisible();
+            await expect(form.getByRole('button', { name: next })).toBeVisible();
             expect(new URL(page.url()).pathname).toBe(TAG_PATH);
           }
           await expectLongContext(page, form.getByRole('button', { name: 'Follow tag', exact: true }));
           const pageCreate = page.locator('.tag-view').getByRole('link', { name: 'New topic', exact: true });
           if (width <= 860) {
-            // A signed-in phone creates from the context row's menu (ADR 0063); the in-page button gives way.
+            // A signed-in phone creates from the header's menu (ADR 0077); the in-page button gives way.
             await expect(pageCreate).toBeHidden();
           } else {
             await expectTarget(pageCreate);
@@ -208,7 +209,7 @@ for (const javaScriptEnabled of [true, false]) {
           await capture(page, info.project.name, `saved-feed-${width}-${theme}-large-${javaScriptEnabled ? 'js' : 'native'}`);
           await manage.click();
           await expect(page).toHaveURL(/\/settings\/boards$/);
-          await expect(page.locator('main h1')).toHaveText('Account settings');
+          await expect(page.locator('main h1')).toHaveAccessibleName(width <= 860 ? 'Boards' : 'Account settings');
         }
       }
     } finally {
@@ -232,7 +233,7 @@ for (const javaScriptEnabled of [true, false]) {
         php(`(new \\App\\Repository\\SettingRepository($db))->set('features',json_decode(base64_decode('${settings}'),true));`);
         for (const origin of [TAG_PATH, '/discussions?tag=shared-subheader-long-context&sort=newest']) {
           await page.goto(origin);
-          const owner = page.locator(width <= 860 ? '[data-subheader]' : '.forum-bar-right');
+          const owner = page.locator('.forum-bar-right');
           const trigger = owner.locator('[data-create-trigger]');
           await expect(page.locator('[data-create-trigger]:visible')).toHaveCount(1);
           const action = page.locator('.discussion-create');
@@ -257,7 +258,7 @@ for (const javaScriptEnabled of [true, false]) {
           const form = page.locator('form[data-composer-context="new_thread"]');
           await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(1);
           await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveValue(String(fixture.tag));
-          await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+          await page.locator('[data-compose-cancel]').click();
           await expect(page).toHaveURL(origin);
         }
       }

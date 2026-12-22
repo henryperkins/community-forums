@@ -13,6 +13,9 @@ import path from 'node:path';
  * figures. The bell's count sits beside the glyph. The current surface carries
  * a rule that survives forced colours, and the pane toggles read filled when
  * shown and outlined when hidden.
+ *
+ * On a phone (ADR 0077) the counts of the sections are plain accent figures
+ * beside their labels, and the bell's rides its corner on an accent ground.
  */
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -88,7 +91,8 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.forum-bar [data-dm-unread-count]')).toHaveText('3');
     await page.waitForTimeout(450);
 
-    // The Inbox: the thread row's dot and halo, no chip, numerals a step heavier.
+    const phone = page.viewportSize()!.width <= 860;
+    // The Inbox: the thread row's dot and halo, no chip, numerals a step heavier. A phone draws the figures alone.
     const inbox = page.locator('.forum-bar .forum-bar-count[data-inbox-unread-count]');
     await expect(inbox).toHaveText('1');
     const lead = await inbox.evaluate((el) => {
@@ -99,22 +103,25 @@ for (const theme of ['light', 'dark'] as const) {
     });
     expect(lead.background).toBe('rgba(0, 0, 0, 0)');
     expect(lead.font).toContain('system-ui');
-    expect(lead.weight).toBe('500');
+    expect(lead.weight).toBe(phone ? '700' : '500');
     expect(lead.size).toBe('14px');
     expect(lead.numerals).toBe('tabular-nums');
-    expect(lead.dot.content).toBe('""');
-    expect([lead.dot.width, lead.dot.height]).toEqual(['8px', '8px']);
-    expect(lead.dot.background).toBe(theme === 'light' ? 'rgb(29, 78, 216)' : 'rgb(147, 197, 253)');
-    expect(lead.dot.halo).toContain('2px');
+    expect(lead.dot.content).toBe(phone ? 'none' : '""');
+    if (!phone) {
+      expect([lead.dot.width, lead.dot.height]).toEqual(['8px', '8px']);
+      expect(lead.dot.background).toBe(theme === 'light' ? 'rgb(29, 78, 216)' : 'rgb(147, 197, 253)');
+      expect(lead.dot.halo).toContain('2px');
+    }
     expect(await contrast(page, '.forum-bar .forum-bar-count[data-inbox-unread-count]', 'color')).toBeGreaterThanOrEqual(4.5);
 
-    // One quiet chip for Messages, the bell and the account menu's row.
+    // One quiet chip for Messages, the bell and the account menu's row. On a phone Messages matches the Inbox instead.
     const chips = ['.forum-bar [data-dm-unread-count]', '.forum-bar [data-bell] .bell-count', '.identity-menu-panel .notification-count'];
-    const styles = await Promise.all(chips.map((selector) => page.locator(selector).evaluate((el) => {
+    const styles = await Promise.all([...chips, '.forum-bar [data-inbox-unread-count]'].map((selector) => page.locator(selector).last().evaluate((el) => {
       const c = getComputedStyle(el);
       return [c.fontFamily.split(',')[0], c.fontWeight, c.fontSize, c.fontVariantNumeric, c.backgroundColor, c.color].join(' | ');
     })));
-    expect(new Set(styles).size, `one chip: ${styles.join(' / ')}`).toBe(1);
+    if (phone) expect(styles[0], 'the sections count alike').toBe(styles[3]);
+    else expect(new Set(styles.slice(0, 3)).size, `one chip: ${styles.join(' / ')}`).toBe(1);
     expect(styles[0]).toContain('system-ui');
     expect(styles[0]).toContain('tabular-nums');
     expect(styles[0]).not.toContain('rgb(194, 154, 68) |'); // never the solid gold disc
@@ -122,29 +129,35 @@ for (const theme of ['light', 'dark'] as const) {
       expect(await contrast(page, selector, 'color'), selector).toBeGreaterThanOrEqual(4.5);
     }
 
-    // The bell's count sits beside the glyph, inside the bell's own target.
+    // The bell's count sits beside the glyph, inside the bell's own target. On a phone it covers a corner of the glyph.
     const bell = await page.locator('.forum-bar [data-bell]').evaluate((el) => {
       const box = el.getBoundingClientRect();
       const glyph = el.querySelector('.icon')!.getBoundingClientRect();
       const chip = el.querySelector('.bell-count')!.getBoundingClientRect();
-      return { box: { left: box.left, right: box.right, height: box.height }, glyphRight: glyph.right, chip: { left: chip.left, right: chip.right } };
+      return { box: { left: box.left, right: box.right, height: box.height }, glyph: { left: glyph.left, right: glyph.right, bottom: glyph.bottom }, chip: { left: chip.left, right: chip.right, bottom: chip.bottom } };
     });
-    expect(bell.chip.left, 'the count never covers the glyph').toBeGreaterThanOrEqual(bell.glyphRight);
-    expect(bell.chip.right).toBeLessThanOrEqual(bell.box.right + 0.5);
-    expect(bell.box.height).toBe(44);
+    if (phone) {
+      expect(bell.chip.left, 'the count leaves the start of the bell in sight').toBeGreaterThanOrEqual(bell.glyph.left + 5);
+      expect(bell.chip.bottom, 'and its lower half').toBeLessThanOrEqual(bell.glyph.bottom - 8);
+      expect(bell.chip.right).toBeLessThanOrEqual(bell.box.right + 1.5);
+    } else {
+      expect(bell.chip.left, 'the count never covers the glyph').toBeGreaterThanOrEqual(bell.glyph.right);
+      expect(bell.chip.right).toBeLessThanOrEqual(bell.box.right + 0.5);
+    }
+    expect(bell.box.height).toBe(phone ? 48 : 44);
 
-    // The current surface: a rule in the pill's own ink, on the current pill only.
-    const rules = await page.locator('.forum-bar-surface').evaluateAll((pills) => pills.map((pill) => ({
-      current: pill.getAttribute('aria-current') === 'page',
-      rule: getComputedStyle(pill, '::after').content !== 'none' ? getComputedStyle(pill, '::after').borderBottom : null,
-    })));
+    // The current surface: a rule in the pill's own ink, on the current pill only. A phone draws it as a 2px bar on the header's edge.
+    const rules = await page.locator('.forum-bar-surface').evaluateAll((pills, bar) => pills.map((pill) => {
+      const after = getComputedStyle(pill, '::after');
+      return { current: pill.getAttribute('aria-current') === 'page', rule: after.content === 'none' ? null : bar ? after.height + ' solid' : after.borderBottom };
+    }), phone);
     expect(rules.filter((r) => r.rule !== null).map((r) => r.current)).toEqual([true]);
     expect(rules.find((r) => r.current)!.rule).toMatch(/^2px solid/);
-    expect(await contrast(page, '.forum-bar-surface.is-active', 'borderBottomColor', '::after')).toBeGreaterThanOrEqual(3);
+    expect(await contrast(page, '.forum-bar-surface.is-active', phone ? 'backgroundColor' : 'borderBottomColor', '::after')).toBeGreaterThanOrEqual(3);
 
     const project = info.project.name;
     const width = page.viewportSize()!.width;
-    await page.screenshot({ path: shot(`counts-${theme}.png`, project), clip: { x: 0, y: 0, width, height: width <= 860 ? 116 : 72 } });
+    await page.screenshot({ path: shot(`counts-${theme}.png`, project), clip: { x: 0, y: 0, width, height: width <= 860 ? 93 : 72 } });
     await page.locator('.identity-menu > summary').click();
     const panel = (await page.locator('.identity-menu-panel').boundingBox())!;
     await page.screenshot({ path: shot(`menu-${theme}.png`, project), clip: { x: panel.x - 8, y: panel.y - 8, width: panel.width + 16, height: Math.min(panel.height + 16, 200) } });
@@ -157,7 +170,7 @@ test('the bell keeps its target when it has nothing to count', async ({ page }, 
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.forum-bar [data-notification-count]').forEach((n) => { n.hidden = true; }));
   const box = (await page.locator('.forum-bar [data-bell]').boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBe(44);
+  expect(box.height).toBe(info.project.name === 'mobile' ? 48 : 44);
   if (info.project.name === 'mobile') {
     await page.locator('[data-bell] .bell-count').evaluate(el => { el.textContent = '99+'; el.removeAttribute('hidden'); });
     expect((await page.locator('.forum-bar [data-bell]').boundingBox())!.width).toBe(box.width);
@@ -188,14 +201,17 @@ test('the current surface stays distinguishable in forced colours', async ({ bro
   await signInAs(page, 'chrome-reader@retro.test');
   await page.goto('/');
   const pills = await page.locator('.forum-bar-surface').evaluateAll((all) => all.map((pill) => {
+    // A wide bar rules the current pill; a phone outlines it, as every current route is outlined here.
+    const own = getComputedStyle(pill);
+    if (matchMedia('(max-width: 860px)').matches) return { current: pill.getAttribute('aria-current') === 'page', rule: own.outlineStyle !== 'none' ? `${own.outlineWidth} ${own.outlineStyle} ${own.outlineColor}` : null };
     const after = getComputedStyle(pill, '::after');
-    return { current: pill.getAttribute('aria-current') === 'page', rule: after.content !== 'none' ? `${after.borderBottomWidth} ${after.borderBottomStyle} ${after.borderBottomColor}` : null, color: getComputedStyle(pill).color };
+    return { current: pill.getAttribute('aria-current') === 'page', rule: after.content !== 'none' ? `${after.borderBottomWidth} ${after.borderBottomStyle} ${after.borderBottomColor}` : null };
   }));
   const current = pills.find((p) => p.current)!;
   expect(current.rule, 'the current pill keeps its rule when backgrounds are forced away').toMatch(/^2px solid rgb/);
   expect(current.rule).not.toContain('rgba(0, 0, 0, 0)');
   for (const other of pills.filter((p) => !p.current)) { expect(other.rule).toBeNull(); }
-  await page.screenshot({ path: shot('forced-colours.png', info.project.name), clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: info.project.name === 'mobile' ? 116 : 72 } });
+  await page.screenshot({ path: shot('forced-colours.png', info.project.name), clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: info.project.name === 'mobile' ? 93 : 72 } });
   await context.close();
 });
 

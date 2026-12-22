@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { openSubjects } from './phone-layout-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const engine = process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium';
@@ -91,62 +92,70 @@ for (const [width, javaScriptEnabled, colorScheme] of [[320, false, 'dark'], [39
       const row = page.locator('.discussion-title', { hasText: knownTopic });
       const origin = subject + '#' + await row.getAttribute('id');
       await row.press('Enter');
-      const back = page.getByRole('link', { name: 'Back to tag', exact: true });
+      // A phone's way back names the subject (ADR 0077).
+      const back = page.getByRole('link', { name: 'Back to Accessibility', exact: true });
       await expect(back).toHaveAttribute('href', origin);
       await back.press('Enter');
       await expect(page).toHaveURL(origin);
       await expect(row).toBeFocused();
       await expect(row).toBeInViewport({ ratio: 1 });
-      if (javaScriptEnabled) await page.getByLabel('Open board rail', { exact: true }).filter({ visible: true }).click();
-      await page.locator('[data-directory-link="boards"]').click();
+      await page.locator('.forum-bar').getByRole('link', { name: 'Boards', exact: true }).click();
       await expect(page).toHaveURL(boards);
       await expect(entry).toBeVisible();
 
       await page.goto('/discussions');
+      await openSubjects(page);
       const nav = page.locator(shortcuts);
-      await expect(nav.getByRole('list').getByRole('link')).toHaveText(['Accessibility', 'Keyboards', label]);
+      await expect(nav.getByRole('list').getByRole('link')).toHaveText(['Accessibility', 'Keyboards', label, 'All tags']);
       await targets(nav.getByRole('link'));
       await expect(nav.getByRole('link', { name: 'All tags' })).toHaveAttribute('href', '/tags');
-      // On a phone a row's tag link is its own pill, with the 24 px floor, so the row stays short (ADR 0072).
-      await targets(page.locator('.discussion-tag'), 24);
-      const rowPill = page.locator('.discussion-tag').filter({ hasText: 'Accessibility' }).first();
-      expect((await rowPill.boundingBox())!.height - (await rowPill.locator('.subject-pill').boundingBox())!.height).toBeLessThanOrEqual(1);
       await capture(page, 'discussions-' + width);
+      // A phone's row names one subject beside its square, a link with the 24 px floor, so the row stays short (ADR 0077).
+      const rowTags = page.locator('.discussion-tag:visible');
+      await targets(rowTags, 24);
+      const rowTag = rowTags.filter({ hasText: 'Accessibility' }).first();
+      expect((await rowTag.boundingBox())!.height).toBeLessThan(44);
+      await expect(rowTag.locator('.primary-tag-dot')).toBeVisible();
       await nav.getByRole('link', { name: 'Accessibility' }).click();
       await expect(page).toHaveURL(subject);
       await capture(page, 'subject-' + width);
       await expect(page.locator('.discussion-create')).toHaveAttribute('href', /tag=accessibility/);
-      await expect(page.locator(shortcuts)).toHaveCount(0);
+      // The menu holds the same subjects on every list and marks the page's own (ADR 0077).
+      await openSubjects(page);
+      await expect(page.locator(shortcuts).getByRole('link', { name: 'Accessibility' })).toHaveAttribute('aria-current', 'page');
     });
   });
 }
 
-test('hands the list to columns at 768 px and subject navigation to the rail above 860 px', async ({ page }) => {
+test('hands the list to columns and subject navigation to the rail above 860 px', async ({ page }) => {
   for (const width of [767, 768, 860, 861, 1440]) {
+    const phone = width <= 860;
     await page.setViewportSize({ width, height: 900 });
     await page.goto(boards);
-    await expect(page.locator('.subject-entry')).toBeVisible({ visible: width <= 860 });
+    await expect(page.locator('.subject-entry')).toBeVisible({ visible: phone });
     await page.goto('/discussions');
     await fits(page);
-    await expect(page.locator(shortcuts)).toBeVisible({ visible: width <= 860 });
-    await expect(page.locator('.discussion-columns')).toBeVisible({ visible: width >= 768 });
+    await expect(page.locator('.discussion-columns')).toBeVisible({ visible: !phone });
     const row = page.locator('.discussion-row').first();
-    const replies = (await row.locator('.discussion-replies').boundingBox())!;
-    const activity = (await row.locator('.discussion-activity').boundingBox())!;
-    // Count and time share a line: their middles, since the count carries a
-    // 16px mark and the time does not (ADR 0072).
+    const place = async (selector: string) => (await row.locator(selector).boundingBox())!;
+    const time = await place('.row-time [aria-hidden]');
+    const count = await place('.row-count');
+    // Middles, since the count carries a mark and the time does not (ADR 0072).
     const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
-    expect(Math.abs(middle(replies) - middle(activity))).toBeLessThan(2);
-    if (width >= 768) {
-      const subjectBox = (await row.locator('.discussion-subject').boundingBox())!;
-      expect(replies.x).toBeGreaterThanOrEqual(subjectBox.x + subjectBox.width - 1);
+    if (phone) {
+      // The time ends the title's line, and the count closes the row below it (ADR 0077).
+      const title = await place('.discussion-title');
+      expect(time.x).toBeGreaterThanOrEqual(title.x + title.width - 1);
+      expect(time.y).toBeLessThan(title.y + title.height);
+      expect(count.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+      await openSubjects(page);
     } else {
-      // On a phone the subject's lines are the row's own and the count closes
-      // the row, below the headline.
-      const headline = (await row.locator('.discussion-headline').boundingBox())!;
-      expect(replies.y).toBeGreaterThanOrEqual(headline.y + headline.height - 1);
+      expect(Math.abs(middle(count) - middle(time))).toBeLessThan(2);
+      const subjectBox = await place('.discussion-subject');
+      expect(count.x).toBeGreaterThanOrEqual(subjectBox.x + subjectBox.width - 1);
+      await expect(page.locator('[data-primary-tags] a').first()).toBeInViewport();
     }
-    if (width > 860) await expect(page.locator('[data-primary-tags] a').first()).toBeInViewport();
+    await expect(page.locator(shortcuts)).toBeVisible({ visible: phone });
     if (width === 1440) await capture(page, 'discussions-desktop');
   }
 });
@@ -167,6 +176,7 @@ test('serves the same curated links with Discussions selected as guest home and 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     await expect(page).toHaveURL('/discussions');
+    await openSubjects(page);
     await expect(page.locator(shortcuts).getByRole('link', { name: 'Accessibility' })).toHaveAttribute('href', subject);
     await page.goto(boards);
     await expect(page.getByRole('link', { name: 'Browse by subject' })).toHaveAttribute('href', catalogue);
@@ -191,10 +201,10 @@ test('keeps the long label, focus and independent board links usable in compact,
   await page.locator('[name=theme][value=dark]').check({ force: true });
   await page.getByRole('button', { name: 'Save appearance' }).click();
   await expect(page.getByRole('status')).toContainText('Your appearance settings were saved.');
-  await page.goto('/tags/long-navigation-subject');
+  await page.goto('/discussions');
   await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
-  const long = page.locator('.discussion-tag').getByText(label, { exact: true }).first();
+  const long = page.locator('.discussion-tag:visible').getByText(label, { exact: true }).first();
   await long.scrollIntoViewIfNeeded();
   const wrapped = await long.evaluate(el => {
     const range = document.createRange();
@@ -207,7 +217,7 @@ test('keeps the long label, focus and independent board links usable in compact,
   await capture(page, 'row-large-compact-320');
   await page.goto('/c/general');
   const boardTag = page.locator('.board-topic-tags a[href="/tags/long-navigation-subject"]');
-  await targets(boardTag);
+  await targets(boardTag, 24);
   await boardTag.click();
   await expect(page).toHaveURL('/tags/long-navigation-subject');
   await expect(page.locator('h1')).toHaveText(label);
@@ -218,13 +228,12 @@ test('keeps the long label, focus and independent board links usable in compact,
   await page.keyboard.press('Tab');
   await link.focus();
   await expect(link).toBeFocused();
+  // A phone prints the subject as a word beside its square, so the square is what keeps an edge (ADR 0077).
   expect(await link.evaluate(el => {
     const focus = getComputedStyle(el);
-    const pill = getComputedStyle(el.querySelector('.subject-pill')!);
     const dot = getComputedStyle(el.querySelector('.primary-tag-dot')!);
     return matchMedia('(forced-colors: active)').matches && el.matches(':focus-visible')
       && focus.outlineStyle !== 'none' && parseFloat(focus.outlineWidth) >= 2
-      && pill.borderTopStyle === 'solid' && parseFloat(pill.borderTopWidth) >= 1
       && dot.borderTopStyle === 'solid' && parseFloat(dot.borderTopWidth) >= 1;
   })).toBe(true);
   await capture(page, 'forced-colors-row-320');
@@ -266,15 +275,19 @@ async function paint(locator: Locator) {
   });
 }
 
+// A computer's row prints the subject as a pill in its own colours. A phone's row
+// prints it as a word in the page's text beside a square in that colour (ADR 0077).
+const COMPUTER = { width: 1024, height: 844 };
+const PHONE = { width: 390, height: 844 };
+
 test('keeps private subject colours and text contrast in an operator’s session-only package preview', async ({ page, browser, baseURL }) => {
-  const viewport = { width: 390, height: 844 };
-  await page.setViewportSize(viewport);
+  await page.setViewportSize(PHONE);
   await login(page, 'admin');
   await page.goto('/admin/themes');
   const row = page.locator('tr').filter({ has: page.locator('code', { hasText: /^acme\/theme-evidence$/ }) });
   await row.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(page.getByRole('button', { name: 'End preview' })).toBeVisible();
-  const guest = await browser.newPage({ viewport, baseURL });
+  const guest = await browser.newPage({ viewport: PHONE, baseURL });
   try {
     for (const os of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: os });
@@ -283,13 +296,29 @@ test('keeps private subject colours and text contrast in an operator’s session
       await guest.goto(subject);
       await expect(page.locator('link[href^="/theme/preview.css"]')).toHaveCount(1);
       await expect(guest.locator('link[href^="/theme/"]')).toHaveCount(0);
+      for (const viewport of [PHONE, COMPUTER]) {
+        await page.setViewportSize(viewport);
+        await guest.setViewportSize(viewport);
+        const heading = await paint(page.locator('h1 .primary-tag-dot'));
+        expect(heading.fill).toBe((await paint(guest.locator('h1 .primary-tag-dot'))).fill);
+        expect(heading.center).toBeGreaterThanOrEqual(3);
+      }
       const selector = '.discussion-tag[href="/tags/accessibility"] .subject-pill';
       const preview = await paint(page.locator(selector).first());
       const publicPill = await paint(guest.locator(selector).first());
       expect([preview.ink, preview.fill]).toEqual([publicPill.ink, publicPill.fill]);
       expect(preview.text).toBeGreaterThanOrEqual(4.5);
       expect(preview.edge).toBeGreaterThanOrEqual(3);
-      expect((await paint(page.locator('h1 .primary-tag-dot'))).center).toBeGreaterThanOrEqual(3);
+
+      await page.setViewportSize(PHONE);
+      await guest.setViewportSize(PHONE);
+      await page.goto('/discussions');
+      await guest.goto('/discussions');
+      const word = '.discussion-tag[href="/tags/accessibility"]:visible';
+      expect((await paint(page.locator(word).first())).text).toBeGreaterThanOrEqual(4.5);
+      const square = await paint(page.locator(word + ' .primary-tag-dot').first());
+      expect(square.fill).toBe((await paint(guest.locator(word + ' .primary-tag-dot').first())).fill);
+      expect(square.center).toBeGreaterThanOrEqual(3);
     }
   } finally {
     await guest.close();
@@ -297,7 +326,7 @@ test('keeps private subject colours and text contrast in an operator’s session
 });
 
 test('measures the new text, pills and heading dots across native themes and operator branding over a package', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(PHONE);
   await login(page, 'tagreader');
   const results = [];
   for (const [mode, os, branded] of [
@@ -317,22 +346,33 @@ test('measures the new text, pills and heading dots across native themes and ope
     await expect(page.getByRole('status')).toContainText('Your appearance settings were saved.');
     await page.goto('/discussions');
     await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
+    await openSubjects(page);
     const shortcut = page.locator(shortcuts).getByRole('link', { name: 'Accessibility' });
     if (branded) {
       await expect(page.locator('link[href^="/theme/"]')).toHaveCount(1);
-      await expect(shortcut).toHaveCSS('color', mode === 'light' ? 'rgb(21, 76, 121)' : 'rgb(157, 220, 255)');
+      // The menu's subjects read like its other lines; the page's own section carries the operator's colour.
+      await expect(page.locator('.forum-bar-surface[aria-current="page"]')).toHaveCSS('color', mode === 'light' ? 'rgb(21, 76, 121)' : 'rgb(157, 220, 255)');
     }
     const shortcutPaint = await paint(shortcut);
     const shortcutDot = await paint(shortcut.locator('.primary-tag-dot'));
+    // The phone's row: the subject's word and square, the title, the count and the time.
+    const word = page.locator('.discussion-tag[href="/tags/accessibility"]:visible').first();
+    const wordPaint = await paint(word);
+    const square = await paint(word.locator('.primary-tag-dot'));
+    const phoneRow = await Promise.all(['.discussion-title', '.row-count', '.row-time'].map((part) => paint(page.locator('.discussion-row ' + part).first())));
+    for (const value of [shortcutPaint, wordPaint, ...phoneRow]) expect(value.text).toBeGreaterThanOrEqual(4.5);
+    expect(shortcutDot.center).toBeGreaterThanOrEqual(3);
+    expect(square.center).toBeGreaterThanOrEqual(3);
+
+    await page.setViewportSize(COMPUTER);
     const pill = page.locator('.discussion-tag[href="/tags/accessibility"] .subject-pill').first();
     const row = await paint(pill);
     const rowDot = await paint(pill.locator('.primary-tag-dot'));
     const title = await paint(page.locator('.discussion-title').first());
     const replies = await paint(page.locator('.discussion-replies').first());
     const activity = await paint(page.locator('.discussion-activity').first());
-    for (const value of [shortcutPaint, row, title, replies, activity]) expect(value.text).toBeGreaterThanOrEqual(4.5);
+    for (const value of [row, title, replies, activity]) expect(value.text).toBeGreaterThanOrEqual(4.5);
     expect(row.edge).toBeGreaterThanOrEqual(3);
-    expect(shortcutDot.center).toBeGreaterThanOrEqual(3);
     expect(rowDot.center).toBeGreaterThanOrEqual(3);
 
     const trial = await pill.evaluate(el => {
@@ -352,6 +392,8 @@ test('measures the new text, pills and heading dots across native themes and ope
     expect(trial.pair).toEqual(trial.fallback);
     await pill.hover();
     expect((await paint(pill)).text).toBeGreaterThanOrEqual(4.5);
+    await page.setViewportSize(PHONE);
+    await openSubjects(page);
     await shortcut.click();
     const dot = await paint(page.locator('h1 .primary-tag-dot'));
     expect(dot.center).toBeGreaterThanOrEqual(3);
@@ -365,7 +407,7 @@ test('measures the new text, pills and heading dots across native themes and ope
     expect(secondary.text).toBeGreaterThanOrEqual(4.5);
     results.push({ mode, os, branded, row, title: title.text, replies: replies.text, activity: activity.text,
       secondary: secondary.text, shortcut: shortcutPaint.text, shortcutDot: shortcutDot.center, rowDot: rowDot.center,
-      headingDot: dot.center, trial });
+      headingDot: dot.center, phone: { subject: wordPaint.text, square: square.center, row: phoneRow.map((part) => part.text) }, trial });
   }
   fs.writeFileSync(path.join(evidence, 'contrast.json'), JSON.stringify(results, null, 2) + '\n');
 });

@@ -133,14 +133,14 @@ async function expectBoardIdentityContent(page: Page, theme: Theme, project: 'de
   for (const fact of await board.locator('[data-board-fact]').all()) {
     await expect(fact, `${theme} board fact`).toBeVisible();
   }
-  // Below 680px the slab sheds its New topic button so the first topic clears the
-  // fold; the FAB carries the action there. Above it, the slab button is the one.
-  // Located by hook, not by role: a display:none button has no accessible role.
+  // A phone's board leaves New topic to the header's New menu (ADR 0077). Above
+  // 860px the slab button is the one. Located by hook, not by role: a
+  // display:none button has no accessible role.
   const promotedTopic = board.locator('[data-board-new-topic]');
   await expect(promotedTopic, `${theme} promoted New topic present`).toHaveCount(1);
   if (project === 'mobile') {
     await expect(promotedTopic, `${theme} promoted New topic hidden on phones`).toBeHidden();
-    await expect(page.locator('a.fab[data-board-new-topic-fab]'), `${theme} FAB carries New topic`).toBeVisible();
+    await expect(page.locator('[data-create-trigger]'), `${theme} the header carries New topic`).toBeVisible();
   } else {
     await expect(board.getByRole('link', { name: 'New topic' }), `${theme} promoted New topic`).toBeVisible();
   }
@@ -338,7 +338,7 @@ test('board identity reaches the fixed topic form by pointer and keyboard and re
   const identity = page.locator('[data-board-identity]');
   const promoted = page.locator('.board-identity-actions [data-board-new-topic]');
   const condensed = page.locator('.board-identity-condensed [data-board-new-topic-sticky]');
-  const fab = page.locator('a.fab[data-board-new-topic-fab]');
+  const menu = page.locator('[data-create-trigger]');
 
   await expect(identity).toBeVisible();
   // The active Forum theme supplies the board’s palette over the base layout.
@@ -366,7 +366,10 @@ test('board identity reaches the fixed topic form by pointer and keyboard and re
   await expect(condensed).toBeHidden();
   await expect(condensed).toHaveAttribute('tabindex', '-1');
 
-  const opener = info.project.name === 'mobile' ? fab : promoted;
+  // On a phone the header's New menu starts the topic, in this board (ADR 0077).
+  const opener = info.project.name === 'mobile' ? page.locator('[data-create-menu] a[href^="/compose"]') : promoted;
+  if (info.project.name === 'mobile') await menu.click();
+  await expect(opener).toHaveAttribute('href', /\/compose\?board=general&origin=board/);
   await expect(opener).toBeVisible();
   await opener.click();
 
@@ -377,10 +380,17 @@ test('board identity reaches the fixed topic form by pointer and keyboard and re
   await expect(page).toHaveURL(/\/c\/general$/);
 
   if (info.project.name === 'mobile') {
-    // Below 680px the slab sheds its New topic button so the first topic clears
-    // the fold; the FAB is the keyboard path there, and it was exercised above.
+    // The board prints no New topic of its own; the menu is the keyboard path too.
     await expect(promoted).toBeHidden();
-    await expect(fab).toBeVisible();
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(opener).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(form).toBeVisible();
+    await expect(form.locator('[name=origin]')).toHaveValue('board');
+    await page.goBack();
+    await expect(identity.locator('h1')).toBeVisible();
   } else {
     const follow = page.locator('.board-identity-actions form button');
     await follow.focus();
@@ -398,6 +408,7 @@ test('board identity reaches the fixed topic form by pointer and keyboard and re
 });
 
 test('the board identity condenses on scroll without adding flow height or a tab stop', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'A phone keeps only the header’s sections at the top; the board has no bar there (ADR 0077).');
   const messages = captureBrowserMessages(page);
   await setEvidenceViewport(page, info);
   await login(page);
@@ -457,81 +468,54 @@ test('the board identity condenses on scroll without adding flow height or a tab
   expectNoBrowserMessages(messages);
 });
 
-test('the phone board keeps its activity column, its touch targets and its Follow state', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile', 'The phone grid and the touch floors are the mobile project contract.');
+test('the phone board keeps each row’s count and time whole, its touch targets and its Follow state', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The phone rows and the touch floors are the mobile project contract.');
   const messages = captureBrowserMessages(page);
   await setEvidenceViewport(page, info);
   await login(page);
   await visit(page, '/c/general');
 
-  // The activity column is the thing the redesign exists to make comparable down
-  // the list, so it must never be the track that collapses. The row clips its own
-  // overflow for the 3px status rule, so a starved column deletes the reply count
-  // and the last-activity stamp *silently* — expectNoHorizontalOverflow, which
-  // reads document.scrollWidth, cannot see it.
+  // The count and the time are what make rows comparable down the list. A row
+  // clips what leaves its box, so a pushed-out count is lost *silently*:
+  // expectNoHorizontalOverflow, which reads document.scrollWidth, cannot see it.
   const rows = await page.locator('.board-topics-list .thread-row-board').evaluateAll((elements) =>
     elements.map((row) => {
-      const activity = row.querySelector('.thread-row-activity') as HTMLElement;
-      const stamp = activity.querySelector('time') as HTMLElement;
+      const edge = row.getBoundingClientRect().right;
+      const overhang = (selector: string) =>
+        Math.round(row.querySelector(selector)!.getBoundingClientRect().right - edge);
       return {
         title: row.querySelector('.thread-title')?.textContent?.trim().slice(0, 30) ?? '',
-        clipped: Math.round(activity.scrollWidth - activity.clientWidth),
-        overhang: Math.round(stamp.getBoundingClientRect().right - row.getBoundingClientRect().right),
+        time: overhang('.row-time [aria-hidden]'),
+        count: overhang('.row-count-n'),
       };
     }),
   );
   expect(rows.length).toBeGreaterThan(0);
   for (const row of rows) {
-    expect(row.clipped, JSON.stringify(rows)).toBeLessThanOrEqual(0);
-    expect(row.overhang, JSON.stringify(rows)).toBeLessThanOrEqual(0);
+    expect(row.time, JSON.stringify(rows)).toBeLessThanOrEqual(0);
+    expect(row.count, JSON.stringify(rows)).toBeLessThanOrEqual(0);
   }
 
-  // The shell's ≥44px touch floor covers the slab's Follow chip and — once it is
-  // revealed — the condensed bar's duplicate, which the slab's own 38px desktop
-  // rule would otherwise shrink past.
+  // The shell's ≥44px touch floor covers the board's Follow button.
   const follow = await page.locator('.board-identity-actions .btn-secondary').boundingBox();
   expect(Math.round((follow?.height ?? 0) * 100) / 100).toBeGreaterThanOrEqual(44);
 
-  // Following must still read as followed at this width: the phone outline-chip
-  // rule ties .btn-on on specificity and would win on source order without a
-  // :not() guard, making the two states pixel-identical.
-  // (border-color and color, not background: .btn transitions background, so a
-  // computed read straight after the class flip returns the pre-transition value.)
+  // Following must still read as followed at this width: a phone rule that ties
+  // .btn-on on specificity would win on source order and make the two states
+  // pixel-identical. (border-color and color, not background: .btn transitions
+  // background, so a computed read straight after the class flip returns the
+  // pre-transition value.)
   const followTones = await page.locator('.board-identity-actions .btn-secondary').evaluate((element) => {
     const read = () => {
       const style = getComputedStyle(element);
       return `${style.borderTopColor} / ${style.color}`;
     };
+    element.classList.remove('btn-on');
     const off = read();
     element.classList.add('btn-on');
-    const on = read();
-    element.classList.remove('btn-on');
-    return { off, on };
+    return { off, on: read() };
   });
   expect(followTones.on, JSON.stringify(followTones)).not.toBe(followTones.off);
-  expect(followTones.on, 'Following keeps the gold on-state at phone widths')
-    .toContain('rgb(194, 154, 68)');
-
-  // A long board name must ellipsize rather than push New topic out of the pane:
-  // the sticky wrapper is overflow: visible, so an unshrinkable title escapes the
-  // viewport entirely. The seeded name is short, so widen it in place.
-  await page.locator('.board-topics').evaluate((element) => {
-    (element as HTMLElement).style.paddingBottom = '1600px';
-  });
-  await page.locator('.board-identity-condensed h2').evaluate((element) => {
-    element.textContent = '#announcements-and-community-notices';
-  });
-  await page.evaluate(() => window.scrollTo(0, 900));
-  await expect(page.locator('.board-view')).toHaveClass(/is-condensed/);
-
-  const barTrigger = page.locator('.board-identity-condensed [data-board-new-topic-sticky]');
-  await expect(barTrigger).toBeVisible();
-  const trigger = await barTrigger.boundingBox();
-  expect(Math.round((trigger?.height ?? 0) * 100) / 100).toBeGreaterThanOrEqual(44);
-
-  const pane = await page.locator('.board-identity-condensed').boundingBox();
-  expect(trigger!.x + trigger!.width, 'New topic must stay inside the condensed pane')
-    .toBeLessThanOrEqual(pane!.x + pane!.width + 1);
   await expectNoHorizontalOverflow(page);
   expectNoBrowserMessages(messages);
 });

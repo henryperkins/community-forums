@@ -408,13 +408,15 @@
     .subject-shortcuts h2 { margin: 0; padding: var(--space-1) var(--space-3); color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); }
     .subject-shortcuts ul { margin: 0; padding: 0; list-style: none; }
     .subject-shortcuts a {
-        display: flex; align-items: center; gap: var(--space-2); min-block-size: 44px; padding-inline: var(--space-3);
+        display: flex; align-items: flex-start; gap: var(--space-2); min-block-size: 44px; padding: max(var(--space-1), (44px - 1lh) / 2) var(--space-3);
         border-radius: var(--radius-sm); color: var(--text-body); font-size: var(--text-fine); overflow-wrap: anywhere; text-decoration: none;
     }
     .subject-shortcuts a:hover { background: var(--surface-sunken); }
     .subject-shortcuts a[aria-current="page"] { background: var(--brand-subtle); color: var(--on-brand-subtle); }
-    .subject-shortcuts .primary-tag-dot { inline-size: 10px; block-size: 10px; border: 0; background: var(--tag-border); }
-    .subject-shortcuts a > .icon { flex: none; inline-size: 14px; block-size: 14px; margin: 0 -2px; }
+    .subject-shortcuts .primary-tag-dot { inline-size: 10px; block-size: 10px; margin-block-start: calc((1lh - 10px) / 2); border: 0; background: var(--tag-border); }
+    /* A related tag's mark stands in the subjects' column, and its words wrap as words. */
+    .subject-shortcuts .discussion-related-tag { display: block; position: relative; padding-inline-start: calc(var(--space-3) + 10px + var(--space-2)); }
+    .subject-shortcuts a > .icon { position: absolute; inset-inline-start: calc(var(--space-3) + (10px - var(--icon-size)) / 2); }
     .discussion-filter-panel .discussion-filter-form { padding: 0 var(--space-3) var(--space-1); }
 
     /* A visitor has no read filter, so New topic starts the line, and has one of
@@ -1593,7 +1595,6 @@
         padding: 10px 0 11px; border-radius: 0; background: none;
     }
     .notification-icon { inline-size: 20px; block-size: 1.3125rem; border: 0; background: none; }
-    .notification-icon > .icon { inline-size: 18px; block-size: 18px; }
     .notification-row.is-unread .notification-icon { background: none; color: var(--accent); }
     .notification-body { display: contents; }
     .notification-message { grid-area: 1 / 2; min-inline-size: 0; font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
@@ -1688,10 +1689,10 @@
     .tag-catalogue-filter ~ .tag-catalogue-list { margin-block-start: 10px; }
     .tag-catalogue-list { container: tag-rows / inline-size; border: 0; }
     .tag-catalogue-list li { border: 0; border-block-start: 1px solid var(--border-soft); }
-    .tag-catalogue-list a { grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 0 10px; min-block-size: 48px; padding: 6px 0; }
+    .tag-catalogue-list a { grid-template-columns: var(--icon-size) minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 0 10px; min-block-size: 48px; padding: 6px 0; }
     .tag-catalogue-list a[data-tag-kind] > :is(.primary-tag-dot, .icon) { margin: 0; }
     .tag-catalogue-list a[data-tag-kind] > .primary-tag-dot { inline-size: 12px; block-size: 12px; border: 0; background: var(--tag-border); }
-    .tag-catalogue-list a > .icon { inline-size: 16px; block-size: 16px; color: var(--text-muted); }
+    .tag-catalogue-list a > .icon { color: var(--text-muted); }
     .tag-card-copy { display: contents; }
     .tag-catalogue-list a[data-tag-kind] .tag-card-copy > strong { justify-self: auto; padding: 0; border: 0; background: none; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-medium); line-height: 1.35; overflow-wrap: anywhere; }
     .tag-card-copy > .tag-desc { grid-area: 2 / 2 / auto / -1; font-size: var(--text-floor); line-height: 1.45; overflow-wrap: anywhere; }
@@ -1746,9 +1747,16 @@
    their profile. What the dots mean goes after the list. */
 @media (max-width: 860px) {
     .users-online { padding: 0 var(--gutter) var(--space-6); }
-    .users-online-column { animation: none; }
+    /* Over at once rather than none, or it would start when the window grows wider. */
+    .users-online-column { animation-duration: 0s; }
     .users-online-controls { display: block; margin: 0; }
-    .users-online-filters { flex-wrap: wrap; padding: 0; border-radius: 0; }
+    /* The last choice's empty end may hang into the margin, as the first one's
+       does, so that the three share a line at 320px. */
+    .users-online-filters { flex-wrap: wrap; margin-inline-end: calc(-1 * min(10px, var(--gutter))); padding: 0; border-radius: 0; }
+    @media (max-width: 352px) {
+        .users-online-filters { margin-inline: calc(-1 * min(6px, var(--gutter))); }
+        .users-online-filters > .users-online-filter { padding-inline: 6px; }
+    }
     .users-online-filter-count { color: inherit; font-variant-numeric: tabular-nums; }
     .users-online-field-icon { display: none; }
     .users-online-clear { display: grid; place-items: center; min-inline-size: 44px; padding-inline: 8px; color: var(--accent); }

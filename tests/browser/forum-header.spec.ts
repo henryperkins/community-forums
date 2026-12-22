@@ -8,6 +8,9 @@ const root = path.resolve(__dirname, '../..');
 const board = '/c/ti-briefs';
 const bar = '.forum-bar';
 const routes = '.forum-bar-surface';
+/** On a phone this row scrolls away with the page and the sections under it stay (ADR 0077). */
+const nameRow = 48;
+const sectionsRow = 45;
 const cookies = new Map<string, Awaited<ReturnType<BrowserContext['cookies']>>>();
 let members: { default: string; large: string };
 
@@ -63,11 +66,11 @@ test('H1 long scroll and topic focus', async ({ page }) => {
     for (const url of ['/discussions', board]) {
       await page.goto(url);
       const titles = page.locator(url === board ? '.thread-row-board .thread-title' : '.discussion-title');
-      for (const y of [550, 780, 1080]) {
+      for (const y of [550, 780, 900]) {
         await scroll(page, y);
-        if (y === 1080) await capture(page, (url === board ? 'board' : 'discussions') + '-' + width);
+        if (y === 900) await capture(page, (url === board ? 'board' : 'discussions') + '-' + width);
         const box = (await page.locator(bar).boundingBox())!;
-        expect.soft(Math.abs(box.y), url + ' ' + width + 'px at ' + y).toBeLessThanOrEqual(1);
+        expect.soft(Math.abs(box.y + nameRow), url + ' ' + width + 'px at ' + y).toBeLessThanOrEqual(1);
       }
       const title = titles.nth(12);
       await title.evaluate(el => { location.hash = el.id; });
@@ -78,10 +81,11 @@ test('H1 long scroll and topic focus', async ({ page }) => {
       await expect(focused).toHaveCount(1);
       expect((await center(focused)).exposed).toBe(true);
       if (url === board) {
-        const top = (await page.locator(bar).boundingBox())!;
-        const heading = (await page.locator('.board-topics-heading').boundingBox())!;
-        expect(Math.abs((await page.locator('.board-identity-sticky').boundingBox())!.y - top.height)).toBeLessThanOrEqual(1);
-        expect((await focused.boundingBox())!.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
+        const header = (await page.locator(bar).boundingBox())!;
+        // The sections are all that stays: the board's name and its topics' heading leave with the page.
+        await expect(page.locator('.board-identity-sticky')).toBeHidden();
+        expect((await page.locator('.board-topics-heading').boundingBox())!.y).toBeLessThan(0);
+        expect((await focused.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
       }
     }
   }
@@ -95,10 +99,10 @@ test('H1 enlarged unread boards leave room for Mark all read and the topics', as
   const mark = heading.getByRole('button', { name: 'Mark all read' });
   const toggle = page.locator('.thread-row-board .unread-toggle').nth(10);
   await expect(heading.locator('[data-board-unread]')).toBeVisible();
-  for (const [height, size, sticky] of [[568, 32, false], [481, 36, false], [844, 36, true]] as const) {
+  for (const [height, size] of [[568, 32], [481, 36], [844, 36]] as const) {
     await page.setViewportSize({ width: 320, height });
     await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, size);
-    await expect(heading).toHaveCSS('position', sticky ? 'sticky' : 'static');
+    await expect(heading).toHaveCSS('position', 'static');
     const context = `320×${height}, ${size}px root`;
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), context).toBeLessThanOrEqual(1);
     await mark.evaluate(el => el.scrollIntoView({ block: 'end' }));
@@ -108,8 +112,7 @@ test('H1 enlarged unread boards leave room for Mark all read and the topics', as
     await toggle.evaluate(el => el.scrollIntoView({ block: 'start' }));
     await expect.poll(async () => (await center(toggle)).exposed).toBe(true);
     const topics = (await heading.boundingBox())!;
-    if (sticky) expect(topics.y + topics.height, context).toBeLessThanOrEqual(height - 44);
-    else expect(topics.y + topics.height, context).toBeLessThanOrEqual(0);
+    expect(topics.y + topics.height, context).toBeLessThanOrEqual(0);
     const last = page.locator('.thread-row-board .unread-toggle').last();
     await last.evaluate(el => el.scrollIntoView({ block: 'start' }));
     // Move focus off Next between resizes. Focusing the same link again
@@ -129,20 +132,28 @@ test('H1 enlarged unread boards leave room for Mark all read and the topics', as
   }
 });
 
-test('H1 short screens let the header and board headings scroll away together', async ({ page }) => {
+test('H1 board headings scroll away, and on short screens the header with them', async ({ page }) => {
   await page.goto(board);
   for (const [width, height] of [[667, 375], [844, 390], [320, 256], [390, 480], [390, 481]]) {
     await page.setViewportSize({ width, height });
     await scroll(page, 1080);
     const heading = (await page.locator('.board-topics-heading').boundingBox())!;
-    if (height <= 480) {
-      expect(heading.y + heading.height).toBeLessThanOrEqual(0);
-      await expect(page.locator('.board-identity-condensed')).toBeHidden();
-    } else {
-      expect(heading.y).toBeGreaterThanOrEqual((await page.locator(bar).boundingBox())!.height);
-    }
+    const header = (await page.locator(bar).boundingBox())!;
+    expect(heading.y + heading.height).toBeLessThanOrEqual(0);
+    await expect(page.locator('.board-identity-condensed')).toBeHidden();
+    if (height <= 480) expect(header.y + header.height).toBeLessThanOrEqual(0);
+    else expect(Math.abs(header.y + header.height - sectionsRow)).toBeLessThanOrEqual(1);
   }
 });
+
+/** The opener leaves with the header's first row, which comes back for a keyboard reader anywhere on the page. */
+async function openByKeyboard(page: Page) {
+  const opener = page.locator('[data-nav-toggle]');
+  await page.locator(routes).first().focus();
+  for (let i = 0; i < 12 && !(await opener.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Shift+Tab');
+  await expect(opener).toBeFocused();
+  await page.keyboard.press('Enter');
+}
 
 test('H2 drawer dismissal preserves position', async ({ page }) => {
   await signIn(page);
@@ -150,9 +161,10 @@ test('H2 drawer dismissal preserves position', async ({ page }) => {
   const opener = page.locator('[data-nav-toggle]');
   for (const url of ['/discussions', board, '/t/13-ti-source-safety-desktop']) {
     await page.goto(url);
-    for (const close of ['button', 'escape', 'scrim']) {
-      await scroll(page, 550);
-      await tap(opener);
+    for (const [close, y] of [['button', 20], ['escape', 20], ['scrim', 20], ['escape', 400]] as const) {
+      await scroll(page, y);
+      if (y === 20) await tap(opener);
+      else await openByKeyboard(page);
       await expect(opener).toHaveAttribute('aria-expanded', 'true');
       await expect(page.locator('#main')).toHaveJSProperty('inert', true);
       await page.locator('[data-sidebar]').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
@@ -162,9 +174,10 @@ test('H2 drawer dismissal preserves position', async ({ page }) => {
       await expect(opener).toHaveAttribute('aria-expanded', 'false');
       await expect(opener).toBeFocused();
       await expect(page.locator('#main')).toHaveJSProperty('inert', false);
-      expect.soft(Math.abs(await page.evaluate(() => scrollY) - 550), url + ' ' + close).toBeLessThanOrEqual(1);
+      expect.soft(Math.abs(await page.evaluate(() => scrollY) - y), url + ' ' + close + ' at ' + y).toBeLessThanOrEqual(1);
     }
   }
+  await scroll(page, 0);
   await tap(opener);
   await page.locator('[data-sidebar]').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
   await tap(page.locator('.identity-menu > summary'));
@@ -176,8 +189,8 @@ test('H2 drawer dismissal preserves position', async ({ page }) => {
   await page.setViewportSize({ width: 860, height: 844 });
   await expect(opener).toBeFocused();
   await tap(opener);
-  await page.locator('[data-directory-link=boards]').click();
-  await expect(page.locator('[data-directory-pane=boards]')).toBeVisible();
+  await page.locator('[data-sidebar]').getByRole('link', { name: 'All tags', exact: true }).click();
+  await expect(page).toHaveURL('/tags');
 });
 
 test('H2 rotation while open returns focus to visible content', async ({ page }) => {
@@ -186,7 +199,7 @@ test('H2 rotation while open returns focus to visible content', async ({ page })
   await page.goto('/discussions');
   await scroll(page, 550);
   const opener = page.locator('[data-nav-toggle]');
-  await tap(opener);
+  await openByKeyboard(page);
   await expect(opener).toHaveAttribute('aria-expanded', 'true');
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(opener).not.toBeInViewport();
@@ -310,7 +323,7 @@ test('H4 live counts hold position', async ({ page }) => {
     expect(Math.abs(after.title! - before.title!)).toBeLessThanOrEqual(1);
     expect(after.links).toEqual(before.links);
   }
-  expect(before.height).toBe(116);
+  expect(before.height).toBe(nameRow + sectionsRow);
 });
 
 test('H4 doubled text fits both pairs and capped counts', async ({ page }) => {
@@ -365,7 +378,9 @@ for (const viewer of ['guest', 'default', 'large'] as const) {
     }
     await page.setViewportSize({ width: 320, height: 568 });
     await tap(page.locator('[data-nav-toggle]'));
-    await expect(page.locator('[data-sidebar]').getByText('RetroBoards', { exact: true })).toBeVisible();
+    // The drawer says the community's name where the header has to cut it.
+    const cut = await wordmark.evaluate(el => !el.getClientRects().length || el.scrollWidth > el.clientWidth);
+    await expect(page.locator('[data-sidebar]').getByText('RetroBoards', { exact: true })).toBeVisible({ visible: cut });
     await capture(page, viewer + '-drawer');
   });
 }
@@ -379,13 +394,13 @@ test('H6 directory heading and creation', async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const visible = page.locator('[data-create-trigger]:visible');
     await expect(visible).toHaveCount(1);
-    await expect(page.locator((width <= 860 ? '[data-subheader]' : bar) + ' [data-create-trigger]')).toBeVisible();
+    await expect(page.locator(bar + ' [data-create-trigger]')).toBeVisible();
     expect((await center(visible)).exposed).toBe(true);
     if (width === 390 || width === 1280) await capture(page, 'directory-' + width);
   }
 });
 
-test('H6 long operator copy stays beside creation across view changes', async ({ page, browser, baseURL }) => {
+test('H6 long operator copy stays under creation across view changes', async ({ page, browser, baseURL }) => {
   await signIn(page);
   const identity = (...args: string[]) => JSON.parse(execFileSync(process.env.PHP_BINARY || 'php',
     ['tests/browser/branding-identity-fixture.php', ...args], { cwd: root, encoding: 'utf8' }));
@@ -405,7 +420,7 @@ test('H6 long operator copy stays beside creation across view changes', async ({
         await expect(p.locator('main h1')).toHaveCount(1);
         await expect(row.locator('h1')).toHaveText(heading);
         await expect(row.locator('.forum-directory__tagline')).toHaveText(copy.brand_tagline);
-        await expect(row.locator('[data-create-trigger]')).toBeVisible();
+        await expect(p.locator(bar + ' [data-create-trigger]')).toBeVisible();
         expect(await row.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       };
       await verify();

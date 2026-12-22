@@ -110,6 +110,8 @@ async function typeFindings(page: Page): Promise<TypeFinding[]> {
 
     for (const element of document.body.querySelectorAll(labels)) {
       if (element.closest('.sr-only, .visually-hidden') || !visible(element)) continue;
+      // A phone reads a profile's numbers as a line, so what follows each one is its unit: "8 posts", "3 followers".
+      if (window.innerWidth <= 860 && element.closest('.profile-stats')) continue;
       const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim();
       const start = text.replace(/^[^\p{L}\p{N}@#]+/u, '');
       if (/^\p{Ll}/u.test(start)) findings.push({ kind: 'lower-case label', text, where: describe(element), value: start.slice(0, 1) });
@@ -212,7 +214,17 @@ test('link-style controls centre their labels', async ({ page }, info) => {
     previews: '.directory-viewbar__peek a',
   });
   await visit(page, '/search?q=welcome');
-  await expectCentred(page, { scope: '.search-scope-options a', 'search order': '.search-order-options a' });
+  if (info.project.name === 'mobile') {
+    // Phones choose both in menus on the line above the answers.
+    for (const [group, name] of [['scope', 'Scope'], ['search order', 'Order']]) {
+      const menu = `.search-tools details:has([aria-label="${name}"])`;
+      await expectCentred(page, { [`${group} menu`]: `${menu} > summary` });
+      await page.locator(`${menu} > summary`).click();
+      await expectCentred(page, { [group]: `${menu} button` });
+    }
+  } else {
+    await expectCentred(page, { scope: '.search-scope-options a', 'search order': '.search-order-options a' });
+  }
   await login(page, 'admin@retro.test');
   await visit(page, '/admin/users');
   await expectCentred(page, { operator: 'a.btn, .admin-console a.btn-small' });

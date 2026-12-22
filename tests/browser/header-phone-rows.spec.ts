@@ -72,7 +72,7 @@ async function bar(page: Page) {
     });
     const row = [
       ...boxes('opener', ':scope > .nav-toggle'), ...boxes('lockup', '.forum-bar-brand'), ...boxes('search', '.forum-bar-search'),
-      ...boxes('bell', '[data-bell]'), ...boxes('seat', '.forum-bar-user'),
+      ...boxes('create', '.create-trigger'), ...boxes('bell', '[data-bell]'), ...boxes('seat', '.forum-bar-user'),
       ...boxes('signup', '.forum-bar-signup'), ...boxes('signin', '.forum-bar-signin'),
     ].sort((a, b) => a.left - b.left);
     const routes = Array.from(header.querySelectorAll('.forum-bar-surface')).filter(shown).map((el) => {
@@ -117,17 +117,19 @@ test('the phone rows give every control a 44px target and preserve readable rout
     await widestInbox(page);
     const m = await bar(page);
     const where = `${width}px`;
-    expect(m.height, `${where}: two default-size rows`).toBe(116);
+    // 48px for the name's row, 44px for the sections and the rule under them (ADR 0077).
+    expect(m.height, `${where}: two default-size rows`).toBe(93);
     expect(parseFloat(m.token)).toBe(Math.ceil(m.height));
     expect(new Set(m.routes.map(route => route.top)).size).toBe(1);
     expect(m.overflow, `${where}: no sideways scroll, even with "99+" counts`).toBeLessThanOrEqual(0);
-    expect(m.row.map((box) => box.name)).toEqual(['opener', 'lockup', 'search', 'bell', 'seat']);
+    expect(m.row.map((box) => box.name)).toEqual(['opener', 'lockup', 'search', 'create', 'bell', 'seat']);
     expect(new Set(m.row.map((box) => Math.round(box.top))).size, `${where}: one first row`).toBe(1);
     for (const box of m.row) {
       expect(box.height, `${where}: ${box.name} height`).toBeGreaterThanOrEqual(44);
       expect(box.width, `${where}: ${box.name} width`).toBeGreaterThanOrEqual(44);
     }
-    expect(Math.min(...m.gaps), `${where}: space between targets`).toBeGreaterThanOrEqual(width >= 340 ? 7.5 : 3.5);
+    // The targets meet, 44px each, which leaves 24px between their marks.
+    expect(Math.min(...m.gaps), `${where}: no target covers its neighbour`).toBeGreaterThanOrEqual(-0.1);
     expect(m.routes).toHaveLength(4);
     for (const route of m.routes) {
       expect(route.top, `${where}: the routes take the second row`).toBeGreaterThanOrEqual(m.row[0].bottom);
@@ -170,7 +172,7 @@ test('the reading and focus order follow the rows', async ({ page }, info) => {
   // Tab walks the first row left to right, then the routes' row.
   await page.locator('body').focus();
   const visited: { name: string; top: number; left: number }[] = [];
-  for (let step = 0; step < 16 && visited.length < 9; step++) {
+  for (let step = 0; step < 16 && visited.length < 10; step++) {
     await page.keyboard.press('Tab');
     const stop = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
@@ -181,7 +183,7 @@ test('the reading and focus order follow the rows', async ({ page }, info) => {
     if (stop) visited.push(stop);
   }
   expect(visited.map((stop) => stop.name)).toEqual([
-    'Open board rail', 'RetroBoards', 'Search forums',
+    'Open board rail', 'RetroBoards', 'Search forums', 'New topic or message',
     expect.stringMatching(/^Notifications/), 'Account menu for Alice Avery', 'Discussions', 'Boards', expect.stringMatching(/^Inbox/), expect.stringMatching(/^Messages/),
   ]);
   // Row by row: the top never climbs back, and within a row the stops run left to right.
@@ -273,7 +275,7 @@ test('the divider stands only beside a pane toggle', async ({ page }, info) => {
     await page.goto('/inbox');
     await expect(page.locator('.forum-bar-divider')).toBeHidden();
     await expect(page.locator('[data-create-trigger]:visible .create-label')).toBeHidden();
-    await page.screenshot({ path: shot('divider-800.png', info.project.name), clip: { x: 0, y: 0, width: 800, height: 116 } });
+    await page.screenshot({ path: shot('divider-800.png', info.project.name), clip: { x: 0, y: 0, width: 800, height: 93 } });
     return;
   }
   await page.setViewportSize({ width: 1024, height: 800 });
@@ -329,6 +331,8 @@ test.describe('without JavaScript', () => {
   test('the phone rail scrolls away instead of covering the page', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the stacked rail is the phone layout without a drawer');
     await signInAs(page, 'alice@retro.test');
+    // Shorter than the board's few rows, so that there is something to scroll.
+    await page.setViewportSize({ width: 390, height: 500 });
     await page.goto('/c/general');
     const rail = page.locator('nav.board-rail');
     await expect(rail).toBeVisible();
@@ -338,7 +342,7 @@ test.describe('without JavaScript', () => {
     const before = (await rail.boundingBox())!.y;
     const scrolled = await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); return window.scrollY; });
     await page.waitForTimeout(150);
-    expect(scrolled, 'the board page scrolls').toBeGreaterThan(150);
+    expect(scrolled, 'the board page scrolls').toBeGreaterThan(60);
     // It moves with the page: a sticky rail would have stayed under the bar.
     expect((await rail.boundingBox())!.y).toBeCloseTo(before - scrolled, 0);
     const hit = await page.evaluate(() => {
@@ -349,11 +353,9 @@ test.describe('without JavaScript', () => {
     await page.screenshot({ path: shot('nojs-board-scrolled.png', info.project.name) });
     // The filter that the stuck rail intercepted (notifications-unified:139).
     await page.goto('/notifications');
-    const unread = page.getByRole('link', { name: 'Unread', exact: true, includeHidden: true });
-    await unread.locator('xpath=ancestor::details[1]').locator(':scope > summary').tap();
+    const unread = page.locator('.phone-pair').getByRole('link', { name: /^Unread/ });
     await unread.tap();
     await expect(page).toHaveURL(/filter=unread/);
-    await unread.locator('xpath=ancestor::details[1]').locator(':scope > summary').tap();
     await expect(unread).toBeVisible();
     await expect(unread).toHaveAttribute('aria-current', 'page');
   });

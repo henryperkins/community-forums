@@ -69,13 +69,19 @@ for (const [width, js, scheme] of [[320, false, 'dark'], [390, true, 'light']] a
         expect(response.headers()['cache-control']).toBe('private, no-store');
         await guest.goto('/');
         await expect(guest).toHaveURL('/discussions');
+        // A phone's header names the section, so its page reads the heading out and starts with the topics (ADR 0077).
         const heading = guest.getByRole('heading', { name: 'Discussions', exact: true });
-        await capture(guest, heading, `guest-${width}-discussions.png`);
+        await expect(heading).toHaveCount(1);
+        await capture(guest, guest.locator('.discussion-title').first(), `guest-${width}-discussions.png`);
         await expect(guest.locator('[data-primary-route="boards"]')).toHaveAttribute('href', boards);
         await guest.locator('.discussion-title').first().click();
         await expect(guest.locator('.breadcrumb-back')).toHaveAttribute('href', boards);
-        await guest.locator('.breadcrumb-board').click();
-        const index = guest.getByRole('link', { name: 'Forum index', exact: true });
+        // A topic leads back to where its reader came from, and a board back to the boards.
+        const board = (await guest.locator('.breadcrumb-board').getAttribute('href'))!;
+        await guest.getByRole('link', { name: 'Back to Discussions', exact: true }).click();
+        await expect(guest).toHaveURL(/\/discussions#discussion-\d+$/);
+        await guest.goto(board);
+        const index = guest.getByRole('link', { name: 'Back to Boards', exact: true });
         await expect(index).toHaveAttribute('href', boards);
         await index.click();
         await expect(guest).toHaveURL(boards);
@@ -95,7 +101,8 @@ for (const [width, js, scheme] of [[320, false, 'dark'], [390, true, 'light']] a
         fixture('tags-off');
         await guest.locator('.forum-bar-brand').click();
         await expect(guest).toHaveURL('/discussions');
-        await expect(heading).toBeVisible();
+        await expect(heading).toHaveCount(1);
+        await expect(guest.locator('.discussion-title').first()).toBeVisible();
         await saveHome(admin, 'boards');
         await guest.goto('/');
         await expect(guest).toHaveURL('/');

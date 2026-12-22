@@ -54,7 +54,7 @@ async function headerGeometry(page: Page) {
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
     };
     const controls = Array.from(header.querySelectorAll(
-      '[data-nav-toggle], .forum-bar-brand, .forum-bar-search, [data-bell], .forum-bar-user',
+      '[data-nav-toggle], .forum-bar-brand, .forum-bar-search, .create-trigger, [data-bell], .forum-bar-user',
     )).filter((element) => element.getClientRects().length > 0).map((element) => ({
       name: element.getAttribute('aria-label')!, ...rect(element),
     }));
@@ -68,12 +68,13 @@ async function headerGeometry(page: Page) {
 }
 
 function contained(m: Awaited<ReturnType<typeof headerGeometry>>, where: string) {
-  expect(m.header.height, where).toBeGreaterThanOrEqual(116);
+  // 48px for the name's row, 44px for the sections and the rule under them (ADR 0077).
+  expect(m.header.height, where).toBeGreaterThanOrEqual(93);
   expect(m.token, where).toBe(Math.ceil(m.header.height));
   expect(m.routes[0].top, where).toBe(m.routes[1].top);
   expect(m.routes[2].top, where).toBe(m.routes[3].top);
   if (m.floor === 14) expect(m.routes[0].top, where).toBe(m.routes[2].top);
-  expect(m.controls).toHaveLength(5);
+  expect(m.controls).toHaveLength(6);
   expect(new Set(m.controls.map((control) => Math.round(control.top))).size, `${where}: one controls row`).toBe(1);
   for (const control of m.controls) {
     expect(control.top, `${where}: ${control.name} is below the viewport top`).toBeGreaterThanOrEqual(m.header.top);

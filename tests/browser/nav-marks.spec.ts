@@ -13,7 +13,8 @@ import path from 'node:path';
  * sizes, the rows' 44 px floor, a long board name beside its mark, the named
  * marks' contrast in both registers, where each menu's labels start, the
  * Inbox menus with and without JavaScript, the read toggle after a preview,
- * the profile strip on a phone and the settings rail's Boards.
+ * the profile strip, whose tabs are words alone on one row on a phone (ADR
+ * 0077), and the settings rail's Boards.
  * Runs against the design's dataset (tests/browser/forum-inbox-fixture.php)
  * and tests/browser/nav-marks-fixture.php, which it takes away afterwards.
  *
@@ -228,19 +229,20 @@ test('every rail row leads with its mark at either icon size and keeps its 44 px
     await setAppearance(page, 'icon_size', setting);
     await page.goto('/inbox');
     const rail = await openRail(page, info);
-    const rows = await rail.locator('.board-rail-item').evaluateAll((els) => els.map((el) => {
+    const rows = await rail.locator('.board-rail-item').evaluateAll((els) => els.filter((el) => el.getClientRects().length > 0).map((el) => {
       const first = el.firstElementChild;
       const svg = first ? (first.matches('svg') ? first : first.querySelector(':scope > svg')) : null;
       return {
         text: (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
         lead: !!first && (first.classList.contains('label-mark') || first.classList.contains('primary-tag-dot')),
-        dot: !!first && first.classList.contains('primary-tag-dot'),
+        dot: !!first && (first.classList.contains('primary-tag-dot') || first.classList.contains('presence-dot')),
         height: el.getBoundingClientRect().height,
         mark: svg ? svg.getBoundingClientRect().width : 0,
       };
     }));
-    // Explore, a primary tag or two, the followed tag, the folder, the feed and the categories.
-    expect(rows.length).toBeGreaterThan(15);
+    // Explore, a primary tag or two, the followed tag, the folder, the feed and the categories. A phone's
+    // drawer leaves Discussions and Boards to the header and ends with who is online (ADR 0077).
+    expect(rows.length).toBeGreaterThan(isPhone(info) ? 13 : 15);
     for (const row of rows) {
       expect(row.lead, `"${row.text}" leads with its mark`).toBe(true);
       expect(row.height, `"${row.text}" keeps its row at ${setting} icons`).toBeGreaterThanOrEqual(43.5);
@@ -250,10 +252,14 @@ test('every rail row leads with its mark at either icon size and keeps its 44 px
     await expect(rail.getByRole('img', { name: 'Private', exact: true })).toHaveCount(2);
     await expect(rail.getByRole('img', { name: 'Hidden', exact: true })).toHaveCount(1);
     await expect(rail.getByText(/^(private|hidden)$/i)).toHaveCount(0);
-    for (const [link, icon] of [['discussions', 'discussions'], ['boards', 'boards'], ['tags', 'tag'], ['connections', 'users']]) {
-      const lead = await leadOf(rail.locator(`[data-directory-link="${link}"]`));
+    const links = [['discussions', 'discussions'], ['boards', 'boards'], ['tags', 'tag'], ['connections', 'users']];
+    for (const [link, icon] of isPhone(info) ? links.slice(2) : links) {
+      const row = rail.locator(isPhone(info) ? `[data-menu-link="${link}"]` : `[data-directory-link="${link}"]`);
+      await expect(row, link).toBeVisible();
+      const lead = await leadOf(row);
       expect([lead.lead, lead.icon], link).toEqual([true, `icon-${icon}`]);
     }
+    for (const link of isPhone(info) ? ['discussions', 'boards'] : []) await expect(rail.locator(`[data-directory-link="${link}"]`)).toBeHidden();
     const feed = await leadOf(rail.locator('.board-rail-item', { hasText: contract.feed }));
     expect([feed.lead, feed.icon]).toEqual([true, 'icon-saved-feed']);
     await noSidewaysScroll(page, `the rail at ${px} px with ${setting} icons`);
@@ -391,7 +397,8 @@ test('the row menu leads every action with its mark and starts every label toget
   await expect(panel).toBeVisible();
   const items = panel.locator('button:visible');
   const leads = await expectMarkedItems(items, `the row menu at ${px} px`);
-  expect(leads.map((lead) => lead.icon)).toEqual(['icon-mark-read', 'icon-snooze', 'icon-eye']);
+  // A phone's row has no star button, so its menu holds the star (ADR 0077).
+  expect(leads.map((lead) => lead.icon)).toEqual(['icon-mark-read', ...(isPhone(info) ? ['icon-commend-star'] : []), 'icon-snooze', 'icon-eye']);
   for (let i = 0; i < await items.count(); i++) expect((await box(items.nth(i))).height).toBeGreaterThanOrEqual(43.5);
   const p = await box(panel);
   expect(p.x).toBeGreaterThanOrEqual(0);
@@ -464,17 +471,23 @@ test('after a preview marks a topic read, its row menu offers Mark unread with t
   expect(await state(), 'the server renders the same toggle').toEqual(['Mark unread', 'read:hidden', 'unread:shown']);
 });
 
-test('profile tabs lead with their marks; on a phone the strip wraps and nothing scrolls sideways', async ({ page }, info) => {
+test('profile tabs lead with their marks; on a phone they are words on one row and nothing scrolls sideways', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
   await page.goto('/u/galadriel');
   const tabs = page.locator('.profile-tabs .profile-tab');
   await expect(tabs).toHaveCount(5);
-  const leads = await expectMarkedItems(tabs, `the profile tabs at ${px} px`, false);
-  expect(leads.map((lead) => [lead.text, lead.icon])).toEqual([
+  const marked = [
     ['Overview', 'icon-user'], ['Topics', 'icon-discussions'], ['Posts', 'icon-comment'],
     ['Commends', 'icon-commend-star'], ['Connections', 'icon-users'],
-  ]);
+  ];
+  if (isPhone(info)) {
+    await expect(tabs).toHaveText(marked.map(([text]) => new RegExp(`^\\s*${text}\\s*$`)));
+    for (const mark of await tabs.locator('.label-mark').all()) await expect(mark).toBeHidden();
+  } else {
+    const leads = await expectMarkedItems(tabs, `the profile tabs at ${px} px`, false);
+    expect(leads.map((lead) => [lead.text, lead.icon])).toEqual(marked);
+  }
   const strip = page.locator('.profile-tabs');
   expect(await strip.evaluate((el) => el.scrollWidth - el.clientWidth), 'the strip holds its tabs').toBeLessThanOrEqual(0);
   const tops = new Set<number>();
@@ -484,8 +497,7 @@ test('profile tabs lead with their marks; on a phone the strip wraps and nothing
     expect(tab.x + tab.width).toBeLessThanOrEqual(px);
     tops.add(Math.round(tab.y));
   }
-  // One row on a wide screen; on a phone two, as on main before the marks.
-  expect(tops.size).toBeLessThanOrEqual(isPhone(info) ? 2 : 1);
+  expect(tops.size, 'one row').toBe(1);
   await noSidewaysScroll(page, `the profile at ${px} px`);
 });
 

@@ -111,7 +111,9 @@ test('Appearance offers standard and larger icons, each previewed at its own siz
   if (railVisible) {
     expect(await iconBox(rail)).toMatchObject({ width: 16, viewBox: '0 0 16 16' });
   }
-  await page.locator('.settings').screenshot({ path: shot(info.project.name, 'appearance-standard') });
+  // On a phone the settings lie straight on the page (ADR 0077).
+  const settings = page.locator(info.project.name === 'mobile' ? '#main' : '.settings');
+  await settings.screenshot({ path: shot(info.project.name, 'appearance-standard') });
 
   await setIconSize(page, 'large');
   // The previews keep their own sizes whatever the member chose.
@@ -127,10 +129,10 @@ test('Appearance offers standard and larger icons, each previewed at its own siz
     expect(inactive.d).not.toBe(active.d);
     await page.goto('/settings/appearance');
   }
-  await page.locator('.settings').screenshot({ path: shot(info.project.name, 'appearance-larger') });
+  await settings.screenshot({ path: shot(info.project.name, 'appearance-larger') });
 
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.locator('.settings').screenshot({ path: shot(info.project.name, 'appearance-larger-dark') });
+  await settings.screenshot({ path: shot(info.project.name, 'appearance-larger-dark') });
   await page.emulateMedia({ colorScheme: 'light' });
 });
 
@@ -177,7 +179,7 @@ test('larger icons grow menus, toolbars and buttons but not row marks', async ({
 });
 
 test('icons stay filled inside containers that once stroked an svg', async ({ page }) => {
-  // `.fab svg`, `.chip svg`, `.accepted-flag svg` and `.nav-toggle-ic` were
+  // `.chip svg`, `.accepted-flag svg` and `.nav-toggle-ic` were
   // written for the retired stroked glyphs. They no longer stroke, and the
   // Forum theme's guard keeps any rule from outlining the filled artwork.
   await signIn(page);
@@ -188,7 +190,6 @@ test('icons stay filled inside containers that once stroked an svg', async ({ pa
     .map((svg) => `${svg.getAttribute('class')} in .${String(svg.parentElement?.className ?? '').trim()}`));
 
   await page.goto('/c/general');
-  await expect(page.locator('.fab .icon')).toHaveCount(1);
   await expect(page.locator('.nav-toggle .icon').first()).toBeAttached();
   expect(await outlined(), '/c/general').toEqual([]);
 
@@ -198,8 +199,7 @@ test('icons stay filled inside containers that once stroked an svg', async ({ pa
   const solved = await page.getByRole('link', { name: 'Interpretability findings from the Bruinen run' }).first().getAttribute('href');
   expect(solved).toMatch(/^\/t\//);
   await page.goto(solved!);
-  // The flag's check and its star.
-  await expect(page.locator('.accepted-flag .icon')).toHaveCount(2);
+  await expect(page.locator('.accepted-flag .icon')).toHaveCount(1);
   expect(await outlined(), solved!).toEqual([]);
 
   for (const route of ['/inbox', '/leaderboard', '/u/galadriel', '/settings/appearance']) {
