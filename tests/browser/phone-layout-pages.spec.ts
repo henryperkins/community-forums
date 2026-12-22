@@ -606,3 +606,196 @@ test.describe('top contributors', () => {
     }
   });
 });
+
+test.describe('tags', () => {
+  test.beforeAll(() => { fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+  test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });
+
+  const PARTS = { row: '', mark: ':is(.primary-tag-dot, .icon)', name: 'strong', followed: '.tag-followed', count: '.tag-count', unit: '.tag-count-unit', about: '.tag-desc' };
+  const field = (page: Page) => page.getByRole('searchbox', { name: 'Filter tags', exact: true });
+
+  test('starts with its name and one search box, then gives each tag one line', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/tags');
+      const where = `${width}px`;
+      const { name, box, input, button, mark, group } = await drawn(page, { name: 'h1', box: '.tag-catalogue-filter', input: '#tag-query', button: '.tag-catalogue-filter > button', mark: '.tag-catalogue-filter > button .icon', group: '#tag-catalogue-primary' }) as Record<string, Rect>;
+      expect([name.left, box.left, box.right], where).toEqual([MARGIN, MARGIN, width - MARGIN]);
+      expect(await page.locator('h1').evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]), where).toEqual(['22px', '700']);
+      expect(box.top, `${where}: the box follows the name's line`).toBeLessThanOrEqual(WHOLE_HEADER + NAME_LINE + 2);
+      expect([box.height, input.height, button.width >= 44, button.height], where).toEqual([46, 44, true, 44]);
+      expect(Math.abs(button.right - (box.right - 1)), `${where}: its mark is at its end`).toBeLessThanOrEqual(1);
+      expect(Math.abs(middle(mark) - middle(box)), `${where}: and in the middle of its height`).toBeLessThanOrEqual(1);
+      await expect(field(page)).toHaveAttribute('placeholder', 'Find a tag');
+      expect([group.left, group.top - box.bottom <= 16], where).toEqual([MARGIN, true]);
+      expect(await page.locator('.tag-catalogue-group > h2').evaluateAll((all) => all.map((el) => [el.textContent, getComputedStyle(el).fontSize])), where).toEqual([['Primary tags', '14px'], ['Secondary tags', '14px']]);
+
+      const rows = await rowsOf(page, '.tag-catalogue-list > li', PARTS);
+      const of = (tag: string) => rows.find((row) => row.name!.text === tag)!;
+      expect(rows[0].row!.top - group.bottom, `${where}: the first tag follows its group's name`).toBeLessThanOrEqual(8);
+      for (const { row, mark, name: tag, count, unit } of rows) {
+        const what = `${where}: ${tag!.text}`;
+        expect([row!.left, row!.right, row!.height >= 44], what).toEqual([MARGIN, width - MARGIN, true]);
+        expect([mark!.left >= MARGIN, tag!.left, tag!.size], what).toEqual([true, MARGIN + 26, 16]);
+        expect([/^\d+$/.test(count!.text), count!.right, unit], `${what}: a count is a figure at the end`).toEqual([true, width - MARGIN, null]);
+        expect(tag!.right, what).toBeLessThanOrEqual(count!.left - 8);
+      }
+      expect([of('Questions').followed?.text, of('Ideas').followed], where).toEqual(['Following', null]);
+      expect(of('Questions').followed!.right, where).toBeLessThanOrEqual(of('Questions').count!.left - 8);
+      expect(of('Accessibility and assistive technology').about!.text, where).toBe('Screen readers, magnifiers, switches, and whatever else gets a person to the words.');
+      expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
+      expect(await pinnedInPage(page), where).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      if (width === 390) { await shot(page, 'tags'); }
+    }
+  });
+
+  test('finds a tag, says when there is none, and is the same for a visitor', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    for (const who of ['a visitor', 'a member']) {
+      if (who === 'a member') { await signInAs(page, 'perry@retro.test'); }
+      await page.goto('/tags');
+      const { name, box } = await drawn(page, { name: 'h1', box: '.tag-catalogue-filter' }) as Record<string, Rect>;
+      expect([name.left, name.top < WHOLE_HEADER + 14, box.top <= WHOLE_HEADER + NAME_LINE + 2], who).toEqual([MARGIN, true, true]);
+      await field(page).fill('keyb');
+      await page.getByRole('button', { name: 'Filter', exact: true }).tap();
+      await expect(page).toHaveURL(/\/tags\?q=keyb$/);
+      await expect(field(page)).toHaveValue('keyb');
+      const [found, ...others] = await rowsOf(page, '.tag-catalogue-list > li', PARTS);
+      expect([found.name!.text, others], who).toEqual(['Keyboard', []]);
+      await page.goto('/tags?q=zzzz');
+      const none = page.getByText('No tags match your search.');
+      await expect(none).toBeVisible();
+      expect((await none.boundingBox())!.x, who).toBe(MARGIN);
+    }
+    await page.goto('/tags');
+    await page.locator('.tag-catalogue-list a', { hasText: 'Questions' }).tap();
+    await expect(page).toHaveURL(/\/tags\/phone-questions$/);
+  });
+
+  test('lets enlarged text wrap instead of cutting it', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/tags');
+      await enlarge(page);
+      const where = `${width}px with 32px text`;
+      expect(await crushedLines(page, '.main'), where).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      for (const { row, mark, name, followed, count, unit, about } of await rowsOf(page, '.tag-catalogue-list > li', PARTS)) {
+        if (count!.top >= name!.bottom) { expect(unit!.text, `${where}: a figure on a line of its own says what it counts`).toMatch(/^topics?$/); }
+        const parts = Object.entries({ mark, name, followed, count, about }).filter(([, box]) => box !== null).map(([part, box]) => ({ name: part, ...box! }) as Box);
+        expect(overlaps(parts), `${where}: ${name!.text}`).toEqual([]);
+        for (const box of parts) { expect([box.left >= MARGIN - 1, box.right <= row!.right + 1], `${where}: ${name!.text}: ${box.name}`).toEqual([true, true]); }
+      }
+    }
+  });
+});
+
+test.describe('members online', () => {
+  test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+
+  const PARTS = { row: '', link: 'a', face: '.monogram', dot: '.presence-dot', name: '.presence-name-text', you: '.presence-you', state: '.presence-sub' };
+  const ROWS = '.presence-grid > li';
+  const choice = (which: number) => `.users-online-filters > a:nth-child(${which})`;
+
+  test('starts with its name, its choices and one search box, then gives each person one row', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/users-online');
+      const where = `${width}px`;
+      const line = await drawn(page, { name: 'h1', everyone: choice(1), here: choice(2), away: choice(3), box: '.users-online-search', button: '.users-online-search > button', introduction: '.users-online-lede', tally: '[data-users-online-count]' }) as Record<string, Rect>;
+      expect(Object.keys(line), `${where}: the lit choice says how many there are`).toEqual(['name', 'everyone', 'here', 'away', 'box', 'button']);
+      expect(await page.locator('h1').evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]), where).toEqual(['22px', '700']);
+      expect(line.name.left, where).toBe(MARGIN);
+      expect(Math.abs(await wordsStart(page, choice(1)) - MARGIN), `${where}: the choices start where the name does`).toBeLessThanOrEqual(1);
+      for (const [what, box] of Object.entries({ everyone: line.everyone, here: line.here, away: line.away })) {
+        expect([box.top, box.height, box.width >= 44], `${where}: ${what}`).toEqual([line.everyone.top, 44, true]);
+      }
+      expect(line.everyone.top, where).toBeLessThanOrEqual(WHOLE_HEADER + NAME_LINE + 1);
+      expect([line.box.left, line.box.right, line.box.height, line.button.width, line.button.height], where).toEqual([MARGIN, width - MARGIN, 46, 44, 44]);
+      expect(line.box.top - line.everyone.bottom, where).toBeLessThanOrEqual(4);
+
+      const rows = await rowsOf(page, ROWS, PARTS);
+      const of = (person: string) => rows.find((row) => row.name!.text === person)!;
+      expect(rows[0].row!.top - line.box.bottom, `${where}: the first person follows the box`).toBeLessThanOrEqual(12);
+      for (const { row, link, face, dot, name, state } of rows) {
+        const what = `${where}: ${name!.text}`;
+        expect([row!.left, row!.right], what).toEqual([MARGIN, width - MARGIN]);
+        expect([link!.left, link!.right, link!.height >= 52], `${what}: anywhere on the row is the way to the profile`).toEqual([MARGIN, width - MARGIN, true]);
+        expect([face!.left, face!.width, face!.height], what).toEqual([MARGIN, 32, 32]);
+        expect([dot!.right > face!.right - 9, dot!.bottom > face!.bottom - 9], `${what}: the dot is on the picture's edge`).toEqual([true, true]);
+        expect([name!.left, name!.size, state!.left, state!.size], what).toEqual([MARGIN + 44, 16, MARGIN + 44, 14]);
+      }
+      expect([of('Perry').you?.text, of('Wren').you, of('Wren').state!.text], where).toEqual(['You', null, '@wren · Here now']);
+      expect(of('Bartholomew Featherstonehaugh-Cholmondeley').state!.text, where).toBe('@bartholomew · Away');
+      expect(of('Tam Abara'), `${where}: who keeps it to themselves is not here`).toBeUndefined();
+      expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
+      expect(await pinnedInPage(page), where).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      if (width === 390) { await shot(page, 'members-online'); }
+    }
+  });
+
+  test('keeps its choices, its search and what each dot means', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/users-online');
+    await page.locator(choice(3)).tap();
+    await expect(page).toHaveURL(/filter=away$/);
+    await expect(page.locator(choice(3))).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator(`${ROWS} .presence-name-text`, { hasText: 'Bartholomew' })).toBeVisible();
+    await expect(page.locator(`${ROWS} .presence-name-text`, { hasText: 'Wren' })).toHaveCount(0);
+
+    await page.goto('/users-online');
+    await page.getByLabel('Find a member').fill('wren');
+    await page.getByRole('button', { name: 'Search', exact: true }).last().tap();
+    await expect(page).toHaveURL(/q=wren$/);
+    await expect(page.locator(`${ROWS} .presence-name-text`)).toHaveText(['Wren']);
+    await expect(page.locator('[data-users-online-count]')).toHaveText('1 member');
+    await expect(page.locator(choice(1)), 'the lit choice counts what was found').toHaveText('Everyone here1');
+    const { input, clear, button } = await drawn(page, { input: '#presence-q', clear: '.users-online-clear', button: '.users-online-search > button' }) as Record<string, Rect>;
+    expect([clear.width >= 44, clear.height >= 44, clear.left >= input.right - 1, clear.right <= button.left + 1], 'Clear is in the box').toEqual([true, true, true, true]);
+    await shot(page, 'members-online-search');
+    await tapAt(page, '.users-online-clear');
+    await expect(page).toHaveURL(/\/users-online$/);
+
+    const notes = page.locator('.presence-guidance-card');
+    await expect(notes).toHaveCount(3);
+    const last = (await page.locator(ROWS).last().boundingBox())!;
+    for (const note of await notes.all()) {
+      const at = (await note.boundingBox())!;
+      expect([at.x, at.y >= last.y + last.height - 1]).toEqual([MARGIN, true]);
+      expect(await note.evaluate((el) => getComputedStyle(el).borderTopWidth), 'a note has no box').toBe('0px');
+    }
+    await expect(page.getByRole('link', { name: 'privacy settings' })).toHaveAttribute('href', '/settings/privacy');
+  });
+
+  test('is the same for a visitor, and lets enlarged text wrap', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/users-online');
+    const line = await drawn(page, { name: 'h1', everyone: choice(1), eyebrow: '.users-online .eyebrow', box: '.users-online-search' }) as Record<string, Rect>;
+    expect(Object.keys(line)).toEqual(['name', 'everyone', 'box']);
+    expect([line.name.left, line.everyone.top <= WHOLE_HEADER + NAME_LINE + 2]).toEqual([MARGIN, true]);
+    expect(await page.locator('h1').evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight])).toEqual(['22px', '700']);
+
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/users-online');
+      await enlarge(page);
+      const where = `${width}px with 32px text`;
+      expect(await crushedLines(page, '.main'), where).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      for (const { row, face, name, you, state } of await rowsOf(page, ROWS, PARTS)) {
+        const parts = Object.entries({ face, name, you, state }).filter(([, box]) => box !== null).map(([part, box]) => ({ name: part, ...box! }) as Box);
+        expect(overlaps(parts), `${where}: ${name!.text}`).toEqual([]);
+        for (const box of parts) { expect([box.left >= MARGIN - 1, box.right <= row!.right + 1], `${where}: ${name!.text}: ${box.name}`).toEqual([true, true]); }
+      }
+    }
+  });
+});

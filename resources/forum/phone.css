@@ -251,10 +251,10 @@
     .page-toolbar > .forum-page-title { padding-block: 8px; }
     /* A visitor's page prints its name itself, on a line of the same height. */
     :is(.leaderboard, .read-main) > .board-header:has(> h1) { margin: 0; padding: 0; border: 0; }
-    :is(.leaderboard, .read-main) > .board-header > h1 { margin: 0; padding-block: 10px; font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+    :is(.leaderboard, .read-main) > .board-header > h1, :is(.users-online-hero, .directory-light-pane) > h1 { margin: 0; padding-block: 10px; font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
     .page-tools { display: flex; align-items: center; flex: none; max-inline-size: 100%; }
     /* A list starts right under the header, with its tools or its board's name. */
-    .main > .read-pad:is(.board-view, .discussion-view:not(.tag-view)) { padding-block-start: 0; }
+    .main > .read-pad:is(.board-view, .discussion-view:not(.tag-view), .tag-view:not(.discussion-view), :has(> .directory-light-pane)) { padding-block-start: 0; }
 }
 
 /* ── Tools ──────────────────────────────────────────────────────────────────
@@ -288,12 +288,13 @@
     /* A search field is one box from margin to margin. The mark at its end is
        its button, and the box, not its words, shows the focus. */
     .phone-field { display: flex; flex-flow: row nowrap; align-items: stretch; gap: 0; margin: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-raised); }
-    .phone-field > input { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; min-block-size: 44px; padding: 0 var(--space-1) 0 14px; border: 0; background: none; box-shadow: none; font-size: 1.0625rem; }
+    .phone-field > label:has(> input) { display: contents; }
+    .phone-field input { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; min-block-size: 44px; padding: 0 var(--space-1) 0 14px; border: 0; background: none; box-shadow: none; font-size: 1.0625rem; }
     .phone-field > button { display: grid; place-items: center; flex: none; inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); }
-    .phone-field > button .icon { inline-size: 20px; block-size: 20px; }
-    .phone-field:has(> input:is([aria-invalid="true"], :user-invalid)) { border-color: var(--danger); }
-    .phone-field:has(> input:focus-visible) { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); }
-    .phone-field > input:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
+    .phone-field > button .icon { display: block; inline-size: 20px; block-size: 20px; }
+    .phone-field:has(input:is([aria-invalid="true"], :user-invalid)) { border-color: var(--danger); }
+    .phone-field:has(input:focus-visible) { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); }
+    .phone-field input:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
     .phone-field > button:focus-visible { outline-offset: -3px; }
     @media (max-width: 352px) {
         :is(.discussion-lens a, .dm-listpane-filters .pill, .phone-pair a, .inbox-select-mode) { padding-inline: 6px; }
@@ -363,7 +364,7 @@
     :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked))::before { background: Highlight; }
     .discussion-chip { border: 0; }
     :is(.discussion-chip, .search-form .chip-row a)::before { border: 1px solid ButtonText; }
-    .phone-field:has(> input:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+    .phone-field:has(input:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 /* Without scripts a menu opens in its line and moves what follows down. */
 @media (max-width: 860px) and (scripting: none) {
@@ -1279,8 +1280,12 @@
 
 /* ── Tags ───────────────────────────────────────────────────────────────────
    One line each: its color, its name, whether you follow it and how many topics
-   it has. What it is for goes under them. */
+   it has. What it is for goes under them. In the list of all tags a figure is
+   enough, and its unit is only read out. */
 @media (max-width: 860px) {
+    .tag-catalogue-group { margin: 0; }
+    .tag-catalogue-group > h2 { margin: 0; padding: 14px 0 6px; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.4; }
+    .tag-catalogue-filter ~ .tag-catalogue-list { margin-block-start: 10px; }
     .tag-catalogue-list { container: tag-rows / inline-size; border: 0; }
     .tag-catalogue-list li { border: 0; border-block-start: 1px solid var(--border-soft); }
     .tag-catalogue-list a { grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 0 10px; min-block-size: 48px; padding: 6px 0; }
@@ -1293,9 +1298,13 @@
     .tag-card-facts { grid-area: 1 / 3; display: flex; flex-flow: row-reverse wrap; gap: 0 12px; font-size: var(--text-floor); line-height: 1.5; }
     .tag-card-facts > .tag-count { min-inline-size: 1.25rem; text-align: end; }
     .tag-card-facts > .tag-followed { padding: 0; border: 0; background: none; color: inherit; }
+    @container tag-rows (width >= 14rem) {
+        .tag-catalogue-filter ~ * .tag-count-unit { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    }
     /* Enlarged text leaves the facts no room beside the name. */
     @container tag-rows (width < 14rem) {
         .tag-card-facts { grid-area: 3 / 2 / auto / -1; justify-content: flex-end; }
+        .tag-card-facts > .tag-count { min-inline-size: 0; }
     }
 }
 @media (max-width: 860px) and (forced-colors: active) {
@@ -1320,4 +1329,39 @@
     .leaderboard-row > :is(.lb-rep, .lb-row-rep) { gap: 5px; margin: 0; color: var(--text-body); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-medium); }
     .lb-note { margin: 0; padding: 14px 0; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-size: var(--text-floor); font-style: normal; line-height: 1.5; }
     .leaderboard > .empty { margin: 0; padding-block: var(--space-6); }
+}
+
+/* ── Members online ─────────────────────────────────────────────────────────
+   Their face, their name and whether they are here; anywhere on a row opens
+   their profile. What the dots mean goes after the list. */
+@media (max-width: 860px) {
+    .users-online { padding: 0 var(--gutter) var(--space-6); }
+    .users-online-column { animation: none; }
+    .users-online-controls { display: block; margin: 0; }
+    .users-online-filters { flex-wrap: wrap; padding: 0; border-radius: 0; }
+    .users-online-filter-count { color: inherit; font-variant-numeric: tabular-nums; }
+    .users-online-field-icon { display: none; }
+    .users-online-clear { display: grid; place-items: center; min-inline-size: 44px; padding-inline: 8px; color: var(--accent); }
+    .users-online-roll { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .presence-grid { display: block; margin-block-start: 6px; }
+    .presence-grid > .presence-row + .presence-row { border-block-start: 1px solid var(--border-soft); }
+    .presence-grid .presence-person { gap: 12px; min-block-size: 56px; padding: 6px 0; border-radius: 0; }
+    .presence-grid .avatar-wrap { flex: none; inline-size: min(2rem, 44px); }
+    .presence-grid .presence-person .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
+    .presence-grid .presence-person-id { gap: 0; }
+    .presence-grid .presence-name { flex-wrap: wrap; gap: 0 6px; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-medium); line-height: 1.35; white-space: normal; }
+    .presence-grid .presence-name-text { overflow-wrap: anywhere; }
+    .presence-grid .presence-sub { color: var(--text-muted); line-height: 1.5; overflow-wrap: anywhere; white-space: normal; }
+    .users-online-empty { margin: 0; padding: var(--space-6) 0; border: 0; border-radius: 0; background: none; text-align: start; }
+    .users-online-pager { margin: 0; border-block-start: 1px solid var(--border-soft); }
+    .users-online-page { display: inline-flex; flex: none; align-items: center; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; color: var(--accent); }
+    .users-online-page:last-child { justify-content: flex-end; }
+    .users-online-page.is-disabled { color: var(--text-muted); opacity: 1; }
+    .users-online-page-label { color: var(--text-muted); }
+    .presence-guidance { display: block; margin: 0; padding-block-start: 14px; border-block-start: 1px solid var(--border-soft); font-size: var(--text-floor); line-height: 1.5; }
+    .presence-guidance-card { padding: 0 0 8px; border: 0; border-radius: 0; background: none; }
+    .presence-guidance-card > p { display: inline; font-size: inherit; line-height: inherit; }
+    .presence-guidance-label { display: inline; margin-inline-end: 4px; font-size: inherit; font-weight: var(--weight-semibold); }
+    .presence-guidance-dot { display: inline-block; margin-inline-end: 7px; vertical-align: .06em; }
+    .users-online-privacy { margin: 0; color: var(--text-muted); font-size: var(--text-floor); }
 }

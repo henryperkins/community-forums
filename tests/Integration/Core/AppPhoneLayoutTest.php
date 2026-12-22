@@ -52,6 +52,15 @@ final class AppPhoneLayoutTest extends TestCase
         return $node;
     }
 
+    /** A search box ends in its button: its word at a computer, a mark on a phone. */
+    private function assertSearchMark(DOMXPath $dom, DOMElement $form, string $word): void
+    {
+        $button = $this->one($dom, './button[@type="submit"]', $form);
+        self::assertSame($word, self::words($this->one($dom, './span[@class="wide-word"]', $button)));
+        $this->one($dom, './span[@class="phone-mark"]/*[' . self::class('icon-search') . ']', $button);
+        self::assertSame($word, self::words($button), 'the mark adds no words of its own');
+    }
+
     private static function words(DOMElement $element): string
     {
         return trim((string) preg_replace('/\s+/', ' ', $element->textContent));
@@ -509,6 +518,35 @@ final class AppPhoneLayoutTest extends TestCase
             $after = iterator_to_array($dom->query('./ol/following-sibling::p', $page), false);
             self::assertSame(['lb-note wide-only', 'lb-note phone-only'], array_map(static fn (DOMElement $note): string => $note->getAttribute('class'), $after), $who);
             self::assertSame($meaning, self::words($after[1]), $who);
+        }
+    }
+
+    public function test_a_phone_finds_a_tag_or_a_member_in_one_box(): void
+    {
+        foreach (['a visitor' => null, 'a member' => $this->makeUser()] as $who => $user) {
+            if ($user !== null) { $this->actingAs($user); }
+
+            $dom = $this->dom($this->get('/tags'));
+            $form = $this->one($dom, '//form[' . self::class('tag-catalogue-filter') . '][' . self::class('phone-field') . '][@role="search"]');
+            self::assertSame('wide-word', $this->one($dom, './label[@for="tag-query"]', $form)->getAttribute('class'), "$who: the label is read out");
+            self::assertSame('Find a tag', $this->one($dom, './input[@id="tag-query"]', $form)->getAttribute('placeholder'), $who);
+            $this->assertSearchMark($dom, $form, 'Filter');
+            self::assertSame($user === null ? 'board-header' : 'board-header wide-only', $this->one($dom, '//div[' . self::class('tag-view') . ']/header')->getAttribute('class'), "$who: an empty header takes no room");
+
+            $dom = $this->dom($this->get('/users-online'));
+            $page = $this->one($dom, '//*[@data-users-online]');
+            self::assertSame('Who is online', self::words($this->one($dom, '//h1')), $who);
+            $this->one($dom, './/header/p[' . self::class('users-online-lede') . '][' . self::class('wide-only') . ']', $page);
+            self::assertSame($user === null ? 1 : 0, $dom->query('.//header/p[' . self::class('eyebrow') . '][' . self::class('wide-only') . ']', $page)->length, $who);
+            $choices = $this->one($dom, './/nav[' . self::class('phone-pair') . '][@aria-label="Filter by presence"]', $page);
+            self::assertSame(3, $dom->query('./a/span[' . self::class('users-online-filter-count') . ']', $choices)->length, $who);
+            $form = $this->one($dom, './/form[' . self::class('users-online-search') . '][' . self::class('phone-field') . ']', $page);
+            $this->assertSearchMark($dom, $form, 'Search');
+            self::assertStringContainsString('wide-word', $this->one($dom, './/*[@data-users-online-count][@aria-live]', $page)->getAttribute('class'), "$who: the lit choice has the number");
+
+            $dom = $this->dom($this->get('/users-online', ['q' => 'nobody']));
+            self::assertSame('Everyone here0', self::words($this->one($dom, '//nav[@aria-label="Filter by presence"]/a[@aria-current="page"]')), "$who: so it does after a search");
+            self::assertSame('/users-online', $this->one($dom, '//form[' . self::class('users-online-search') . ']/a[' . self::class('users-online-clear') . ']')->getAttribute('href'));
         }
     }
 

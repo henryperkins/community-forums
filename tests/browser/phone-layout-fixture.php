@@ -101,10 +101,16 @@ $clearReputation = static function () use ($db, $people): void {
     $db->run("UPDATE users SET reputation = 0 WHERE username IN ($marks)", array_keys($people));
 };
 
+// Who is here, who stepped away and who keeps it to themselves: [minutes ago, shown].
+$presence = ['wren' => [0, 1], 'oona' => [0, 1], 'bartholomew' => [8, 1], 'tam' => [0, 0]];
+
 if ($command === 'cleanup') {
-    $db->transaction(static function () use ($db, $clearReader, $clearReputation): void {
+    $db->transaction(static function () use ($db, $clearReader, $clearReputation, $presence): void {
         $clearReader();
         $clearReputation();
+        foreach (array_keys($presence) as $username) {
+            $db->run('UPDATE users SET last_seen_at = NULL, show_presence = 1 WHERE username = ?', [$username]);
+        }
         foreach (array_column($db->fetchAll("SELECT id FROM boards WHERE slug IN ('phone-rows', 'phone-attic')"), 'id') as $boardId) {
             $threads = array_map('intval', array_column($db->fetchAll('SELECT id FROM threads WHERE board_id = ?', [(int) $boardId]), 'id'));
             if ($threads !== []) {
@@ -342,6 +348,10 @@ $db->transaction(static function () use ($db, $notices, $people, $reader, $board
         $db->run('UPDATE users SET reputation = ? WHERE id = ?', [$points, $people[$who]]);
     }
 });
+
+foreach ($presence as $username => [$minutes, $shown]) {
+    $db->run('UPDATE users SET last_seen_at = ?, show_presence = ? WHERE id = ?', [$ago($minutes), $shown, $people[$username]]);
+}
 
 $saved = $db->insert('INSERT INTO saved_feed_filters (user_id, name, filter_json) VALUES (?, ?, ?)',
     [$reader, 'Questions from the road', SavedFeedFilter::encode([$boardId], [$tagIds['phone-questions']])]);
