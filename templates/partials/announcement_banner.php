@@ -14,6 +14,6 @@ $version = (int) ($ann['version'] ?? 0);
      data-dismissible="<?= $dismissible ? '1' : '0' ?>">
     <p class="site-announcement-message"><?= $e($message) ?></p>
     <?php if ($dismissible): ?>
-        <button type="button" class="site-announcement-dismiss" data-announcement-dismiss aria-label="Dismiss announcement">&times;</button>
+        <button type="button" class="site-announcement-dismiss" data-announcement-dismiss aria-label="Dismiss announcement"><?= $this->partial('partials/icon', ['name' => 'x']) ?></button>
     <?php endif; ?>
 </div>

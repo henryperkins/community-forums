@@ -1,0 +1,128 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** What the phone layout specs share (ADR 0077). Everything is measured where it is drawn, in viewport pixels. */
+
+const ROOT = path.resolve(__dirname, '../..');
+export const OUT = path.resolve(ROOT, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/slimmer-phone-layout');
+
+/** The row that scrolls away, and the row that stays under it with its rule. */
+export const NAME_ROW = 48;
+export const SECTIONS_ROW = 45;
+export const PHONES = [430, 390, 360, 320];
+
+export async function shot(page: Page, name: string, fullPage = false) {
+  const dir = path.join(OUT, test.info().project.name);
+  fs.mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage, animations: 'disabled' });
+}
+
+// One sign-in per account per run: login is rate-limited per account.
+const sessions = new Map<string, Awaited<ReturnType<BrowserContext['cookies']>>>();
+export async function signInAs(page: Page, email: string) {
+  const cached = sessions.get(email);
+  if (cached) { await page.context().addCookies(cached); return; }
+  await page.goto('/login');
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', 'password123');
+  await page.click('button[type="submit"]');
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: 'Skip' });
+  if (await skip.count()) { await skip.first().click(); await expect(skip.first()).toBeHidden(); }
+  sessions.set(email, await page.context().cookies());
+}
+
+export async function scrollTo(page: Page, y: number) {
+  await page.evaluate((top) => window.scrollTo(0, top), y);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
+}
+
+/** Tap where the control is drawn. Locator taps scroll it into view first, which hides a header that is not where it should be. */
+export async function tapAt(page: Page, selector: string) {
+  const at = await page.locator(selector).evaluate((el) => {
+    const { left, top, width, height, bottom } = el.getBoundingClientRect();
+    const x = left + width / 2, y = (Math.max(top, 0) + bottom) / 2;
+    return { x, y, exposed: height > 0 && el.contains(document.elementFromPoint(x, y)) };
+  });
+  expect(at.exposed, `${selector} is under a finger at ${at.x}, ${at.y}`).toBe(true);
+  await page.touchscreen.tap(at.x, at.y);
+}
+
+export const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+export type Box = { name: string; left: number; right: number; top: number; bottom: number; width: number; height: number };
+
+/** The first row's controls in drawn order, the sections, and the header itself, in viewport pixels. */
+export async function header(page: Page) {
+  return page.evaluate(() => {
+    const bar = document.querySelector('.forum-bar')!;
+    const shown = (el: Element) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const box = (name: string, el: Element): Box => {
+      const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+      return { name, left, right, top, bottom, width, height };
+    };
+    const names: Array<[string, string]> = [
+      ['opener', ':scope > .nav-toggle'], ['name', '.forum-bar-brand'], ['search', '.forum-bar-search'],
+      ['new', '[data-create-trigger]'], ['bell', '[data-bell]'], ['account', '.forum-bar-user'],
+      ['sign up', '.forum-bar-signup'], ['log in', '.forum-bar-signin'],
+    ];
+    const outer = bar.getBoundingClientRect();
+    return {
+      top: outer.top, bottom: outer.bottom, height: outer.height,
+      first: names.flatMap(([name, selector]) => Array.from(bar.querySelectorAll(selector)).filter(shown).map((el) => box(name, el)))
+        .sort((a, b) => a.left - b.left),
+      sections: Array.from(bar.querySelectorAll('.forum-bar-surface')).filter(shown).map((el) => ({
+        ...box(el.getAttribute('data-primary-route')!, el), font: parseFloat(getComputedStyle(el).fontSize),
+      })),
+      token: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+    };
+  });
+}
+
+/** The board whose topics hold every fact a row can print, and its reader's conversations. */
+export type Fixture = { board: string; topics: number; locked: string; solved: string; mine: string; wiki: string; talk: string; group: string; long: string };
+export function fixture(command: 'setup' | 'cleanup' | 'announce' | 'quiet'): Fixture {
+  const said = execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command], { encoding: 'utf8' });
+  return JSON.parse(command === 'setup' ? said : '{}') as Fixture;
+}
+
+export type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
+
+/** Where each of these is drawn, in viewport pixels; one that is hidden or absent is left out. */
+export async function drawn<Name extends string>(page: Page, parts: Record<Name, string>) {
+  return page.evaluate((all) => Object.fromEntries(Object.entries(all).flatMap(([name, selector]) => {
+    const el = document.querySelector(selector as string);
+    if (!el || getComputedStyle(el).visibility === 'hidden') { return []; }
+    const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+    return width > 1 && height > 1 ? [[name, { left, right, top, bottom, width, height }]] : [];
+  })), parts) as Promise<Partial<Record<Name, Rect>>>;
+}
+
+/** The smallest text a reader can see in this part of the page. */
+export const smallestText = (page: Page, selector: string) => page.locator(selector).evaluate((root) => Math.min(...Array.from(root.querySelectorAll('*')).filter((el) => {
+  const box = el.getBoundingClientRect();
+  // The initials in a member's picture are part of the picture.
+  return box.width > 1 && box.height > 1 && !el.matches('.monogram') && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
+}).map((el) => parseFloat(getComputedStyle(el).fontSize))));
+
+/** Text whose lines are closer together than the text is high, as a line height in pixels leaves them when text is enlarged. */
+export const crushedLines = (page: Page, selector: string) => page.locator(selector).evaluate((root) => Array.from(root.querySelectorAll('*')).filter((el) => {
+  const box = el.getBoundingClientRect(), style = getComputedStyle(el);
+  return box.width > 1 && box.height > 1 && parseFloat(style.lineHeight) < parseFloat(style.fontSize)
+    && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
+}).map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${el.textContent!.trim().slice(0, 40)}`));
+
+/** What stays on screen while the page scrolls, besides the header. */
+export const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('.main *'))
+  .filter((el) => /^(sticky|fixed)$/.test(getComputedStyle(el).position) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
+  .map((el) => el.className));
+
+export const middle = (box: Rect) => (box.top + box.bottom) / 2;
+
+/** The pairs that are drawn over each other. */
+export const overlaps = (boxes: Box[]) => boxes.flatMap((a, i) => boxes.slice(i + 1)
+  .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
+  .map((b) => `${a.name} and ${b.name}`));

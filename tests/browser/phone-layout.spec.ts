@@ -1,8 +1,10 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
+import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { emulateSoftwareKeyboard } from './composer-discussion-helpers';
+import {
+  NAME_ROW, OUT, PHONES, SECTIONS_ROW, crushedLines, drawn, fixture, header, middle, overlaps, pinnedInPage, scrollTo, shot, sideways, signInAs, smallestText, tapAt,
+  type Fixture,
+} from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
 
 /**
@@ -14,83 +16,7 @@ import { setWysiwygComposer } from './thread-member-safety-helpers';
  * no-JavaScript heights and the drawer's focus order.
  */
 
-const ROOT = path.resolve(__dirname, '../..');
-const OUT = path.resolve(ROOT, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/slimmer-phone-layout');
 test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
-
-/** The row that scrolls away, and the row that stays under it with its rule. */
-const NAME_ROW = 48;
-const SECTIONS_ROW = 45;
-const PHONES = [430, 390, 360, 320];
-
-async function shot(page: Page, name: string, fullPage = false) {
-  const dir = path.join(OUT, test.info().project.name);
-  fs.mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage, animations: 'disabled' });
-}
-
-// One sign-in per account per run: login is rate-limited per account.
-const sessions = new Map<string, Awaited<ReturnType<BrowserContext['cookies']>>>();
-async function signInAs(page: Page, email: string) {
-  const cached = sessions.get(email);
-  if (cached) { await page.context().addCookies(cached); return; }
-  await page.goto('/login');
-  await page.fill('input[name="email"]', email);
-  await page.fill('input[name="password"]', 'password123');
-  await page.click('button[type="submit"]');
-  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
-  await page.goto('/');
-  const skip = page.getByRole('button', { name: 'Skip' });
-  if (await skip.count()) { await skip.first().click(); await expect(skip.first()).toBeHidden(); }
-  sessions.set(email, await page.context().cookies());
-}
-
-async function scrollTo(page: Page, y: number) {
-  await page.evaluate((top) => window.scrollTo(0, top), y);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
-}
-
-/** Tap where the control is drawn. Locator taps scroll it into view first, which hides a header that is not where it should be. */
-async function tapAt(page: Page, selector: string) {
-  const at = await page.locator(selector).evaluate((el) => {
-    const { left, top, width, height, bottom } = el.getBoundingClientRect();
-    const x = left + width / 2, y = (Math.max(top, 0) + bottom) / 2;
-    return { x, y, exposed: height > 0 && el.contains(document.elementFromPoint(x, y)) };
-  });
-  expect(at.exposed, `${selector} is under a finger at ${at.x}, ${at.y}`).toBe(true);
-  await page.touchscreen.tap(at.x, at.y);
-}
-
-const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-type Box = { name: string; left: number; right: number; top: number; bottom: number; width: number; height: number };
-
-/** The first row's controls in drawn order, the sections, and the header itself, in viewport pixels. */
-async function header(page: Page) {
-  return page.evaluate(() => {
-    const bar = document.querySelector('.forum-bar')!;
-    const shown = (el: Element) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-    const box = (name: string, el: Element): Box => {
-      const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
-      return { name, left, right, top, bottom, width, height };
-    };
-    const names: Array<[string, string]> = [
-      ['opener', ':scope > .nav-toggle'], ['name', '.forum-bar-brand'], ['search', '.forum-bar-search'],
-      ['new', '[data-create-trigger]'], ['bell', '[data-bell]'], ['account', '.forum-bar-user'],
-      ['sign up', '.forum-bar-signup'], ['log in', '.forum-bar-signin'],
-    ];
-    const outer = bar.getBoundingClientRect();
-    return {
-      top: outer.top, bottom: outer.bottom, height: outer.height,
-      first: names.flatMap(([name, selector]) => Array.from(bar.querySelectorAll(selector)).filter(shown).map((el) => box(name, el)))
-        .sort((a, b) => a.left - b.left),
-      sections: Array.from(bar.querySelectorAll('.forum-bar-surface')).filter(shown).map((el) => ({
-        ...box(el.getAttribute('data-primary-route')!, el), font: parseFloat(getComputedStyle(el).fontSize),
-      })),
-      token: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
-    };
-  });
-}
 
 test.describe('the header', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });
@@ -283,7 +209,35 @@ test.describe('the header', () => {
       }
       expect(at.first.at(-1)!.right).toBeLessThanOrEqual(width);
       expect(await sideways(page)).toBeLessThanOrEqual(0);
+      const between = await page.locator('.forum-bar-surface').evaluateAll((links) => {
+        const [first, second] = links.map((link) => { const range = document.createRange(); range.selectNodeContents(link); return range.getBoundingClientRect(); });
+        return second.left - first.right;
+      });
+      expect(between, `${width}px: two sections stand as close as four`).toBeGreaterThanOrEqual(8);
+      expect(between, `${width}px: two sections stand as close as four`).toBeLessThanOrEqual(24);
     }
+  });
+
+  test('leaves the page to an announcement that is short and easy to put away', async ({ page }) => {
+    fixture('announce');
+    try {
+      const PARTS = { banner: '[data-announcement]', words: '.site-announcement-message', close: '[data-announcement-dismiss]' };
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 664 });
+        await page.goto('/discussions');
+        const at = await drawn(page, PARTS);
+        expect(at.banner!.height, `${width}px`).toBeLessThanOrEqual(width === 390 ? 80 : 100);
+        expect(at.words!.left, `${width}px: starts at the margin`).toBe(16);
+        expect(at.close!.width, `${width}px`).toBeGreaterThanOrEqual(44);
+        expect(at.close!.height, `${width}px`).toBeGreaterThanOrEqual(44);
+        expect(at.words!.right, `${width}px`).toBeLessThanOrEqual(at.close!.left);
+        expect(at.close!.right, `${width}px`).toBeLessThanOrEqual(width);
+        expect(await smallestText(page, PARTS.banner), `${width}px`).toBeGreaterThanOrEqual(14);
+        expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
+      }
+      await page.getByRole('button', { name: 'Dismiss announcement' }).tap();
+      await expect(page.locator(PARTS.banner)).toBeHidden();
+    } finally { fixture('quiet'); }
   });
 });
 
@@ -332,57 +286,12 @@ async function rows(page: Page, list: keyof typeof LISTS) {
   }, LISTS[list]);
 }
 
-/** The board whose topics hold every fact a row can print. */
-type Fixture = { board: string; topics: number; locked: string; solved: string; mine: string };
-function fixture(command: 'setup' | 'cleanup'): Fixture {
-  const said = execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command], { encoding: 'utf8' });
-  return command === 'setup' ? JSON.parse(said) as Fixture : { board: '', topics: 0, locked: '', solved: '', mine: '' };
-}
-
-type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
-
-/** Where each of these is drawn, in viewport pixels; one that is hidden or absent is left out. */
-async function drawn<Name extends string>(page: Page, parts: Record<Name, string>) {
-  return page.evaluate((all) => Object.fromEntries(Object.entries(all).flatMap(([name, selector]) => {
-    const el = document.querySelector(selector as string);
-    if (!el || getComputedStyle(el).visibility === 'hidden') { return []; }
-    const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
-    return width > 1 && height > 1 ? [[name, { left, right, top, bottom, width, height }]] : [];
-  })), parts) as Promise<Partial<Record<Name, Rect>>>;
-}
-
-/** The smallest text a reader can see in this part of the page. */
-const smallestText = (page: Page, selector: string) => page.locator(selector).evaluate((root) => Math.min(...Array.from(root.querySelectorAll('*')).filter((el) => {
-  const box = el.getBoundingClientRect();
-  // The initials in a member's picture are part of the picture.
-  return box.width > 1 && box.height > 1 && !el.matches('.monogram') && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
-}).map((el) => parseFloat(getComputedStyle(el).fontSize))));
-
-/** Text whose lines are closer together than the text is high, as a line height in pixels leaves them when text is enlarged. */
-const crushedLines = (page: Page, selector: string) => page.locator(selector).evaluate((root) => Array.from(root.querySelectorAll('*')).filter((el) => {
-  const box = el.getBoundingClientRect(), style = getComputedStyle(el);
-  return box.width > 1 && box.height > 1 && parseFloat(style.lineHeight) < parseFloat(style.fontSize)
-    && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
-}).map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${el.textContent!.trim().slice(0, 40)}`));
-
-/** What stays on screen while the page scrolls, besides the header. */
-const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('.main *'))
-  .filter((el) => /^(sticky|fixed)$/.test(getComputedStyle(el).position) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
-  .map((el) => el.className));
-
-const middle = (box: Rect) => (box.top + box.bottom) / 2;
-
 /** The buttons at the foot of a writing form, as they are drawn, line by line. */
 const writerButtons = (page: Page, form: string) => page.locator(`${form} .composer-actions-bar`).evaluate((bar) => Array.from(bar.querySelectorAll('button')).flatMap((el) => {
   const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
   return width > 1 && height > 1 && getComputedStyle(el).visibility !== 'hidden'
     ? [{ name: (el.getAttribute('aria-label') ?? el.textContent!).trim(), left, right, top, bottom, width, height }] : [];
 }).sort((a, b) => a.top - b.top || a.left - b.left));
-
-/** The pairs that are drawn over each other. */
-const overlaps = (boxes: Box[]) => boxes.flatMap((a, i) => boxes.slice(i + 1)
-  .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
-  .map((b) => `${a.name} and ${b.name}`));
 
 test.describe('a board', () => {
   test.beforeAll(() => { fixture('setup'); });
@@ -473,6 +382,9 @@ test.describe('a board', () => {
     await expect(page.locator(PARTS.facts)).toContainText('Archived');
     expect((await drawn(page, PARTS)).facts!.height, 'on one line').toBeLessThanOrEqual(32);
     await expect(page.locator('[data-archived-banner]')).toBeVisible();
+    const [name, nothing] = await page.locator('.board-identity h1, .board-empty-headline').evaluateAll((all) => all.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+    expect(nothing, 'an empty list is said more quietly than the board is named').toBeLessThan(name);
+    expect((await drawn(page, { empty: '.board-empty' })).empty!.height).toBeLessThanOrEqual(150);
     await shot(page, 'board-archived');
 
     await page.goto('/c/phone-rows');
@@ -731,6 +643,49 @@ test.describe('a topic', () => {
     await expect(page.locator('.thread-state-chip.is-pinned')).toBeVisible();
     await expect(page.locator(PARTS.status)).toHaveText('Decision made');
     await shot(page, 'topic-locked');
+  });
+
+  test('ends a post and a quote with their last words', async ({ page }) => {
+    await page.goto(at.wiki);
+    const under = await page.locator('.post-op .post-body').evaluate((body) => {
+      const quote = body.querySelector('blockquote')!, words = document.createRange();
+      words.selectNodeContents(quote.querySelector('p')!);
+      const box = quote.getBoundingClientRect(), text = words.getBoundingClientRect();
+      return { quote: (box.bottom - text.bottom) - (text.top - box.top), post: body.getBoundingClientRect().bottom - box.bottom };
+    });
+    expect(Math.abs(under.quote), 'as much room under the words as over them').toBeLessThanOrEqual(1);
+    expect(under.post, 'and none under the quote').toBeLessThanOrEqual(1);
+  });
+
+  test('keeps what a curator can do with a post to one line each', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'admin@retro.test');
+    const PARTS = {
+      wiki: '.post-op .post-actions:has([name="revision_id"])', edit: '.post-op .post-actions:has([name="revision_id"]) .post-edit > summary', version: '[name="revision_id"]', revert: '.post-op .inline-form .linkbtn',
+      previews: '.post-op .link-preview-cards', card: '.post-op a.link-preview', remove: '.link-preview-action .linkbtn',
+    };
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(at.wiki);
+      const on = await drawn(page, PARTS), where = `${width}px`;
+      expect(on.wiki!.height, `${where}: the wiki's own line`).toBeLessThanOrEqual(48);
+      for (const name of ['edit', 'version', 'revert', 'remove'] as const) { expect(on[name]!.height, `${where}: ${name}`).toBeGreaterThanOrEqual(44); }
+      expect(on.edit!.right, where).toBeLessThanOrEqual(on.version!.left);
+      expect(on.version!.width, `${where}: enough of the version to know it by`).toBeGreaterThanOrEqual(96);
+      expect(on.version!.right, where).toBeLessThanOrEqual(on.revert!.left);
+      expect(on.revert!.right, where).toBeLessThanOrEqual(width - 16 + 1);
+      expect(on.previews!.bottom - on.card!.bottom, `${where}: under a preview`).toBeLessThanOrEqual(width === 390 ? 62 : 84);
+      expect(await smallestText(page, '.post-op'), `${where}: no text under 14px`).toBeGreaterThanOrEqual(14);
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto(at.wiki);
+    await shot(page, 'topic-wiki', true);
+    await page.locator(PARTS.edit).tap();
+    const form = '.post-op .post-actions:has([name="revision_id"]) .post-edit .composer-shell';
+    await expect(page.locator(form)).toBeVisible();
+    expect((await drawn(page, { form })).form!.width, 'the form has the page to itself').toBeGreaterThanOrEqual(350);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
   });
 
   test('gives a curator one line for a brief that is not there yet', async ({ page }, info) => {

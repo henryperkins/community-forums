@@ -93,7 +93,7 @@
        written past its label without taking width, in room its target keeps for
        it, so a poll never moves a label or a target (ADR 0071). */
     .forum-bar-surfaces {
-        --section-count: 1.25rem; --sections-max: 15rem;
+        --section-count: 1.25rem; --sections-max: 11.25rem;
         order: 1; flex: 0 0 100%; min-inline-size: 0;
         flex-wrap: nowrap; justify-content: flex-start; gap: 0;
         padding-block: 0; padding-inline: 8px max(8px, calc(100% - var(--sections-max)));
@@ -200,6 +200,15 @@
     .forum-bar-surfaces .forum-bar-surface.is-active::after { display: none; }
     .forum-bar-signin::before { border: 1px solid ButtonText; }
     .forum-bar [data-bell] > .bell-count { border: 1px solid ButtonText; }
+}
+
+/* ── An announcement ────────────────────────────────────────────────────────
+   Its words start at the page's margin and keep to the forum's label size. */
+@media (max-width: 860px) {
+    .site-announcement { gap: 0; padding: 0 0 0 var(--gutter); }
+    .site-announcement-message { padding-block: var(--space-2); font-size: .9375rem; line-height: 1.4; }
+    .site-announcement-message:last-child { padding-inline-end: var(--gutter); }
+    .site-announcement-dismiss { display: grid; place-items: center; flex: none; min-inline-size: 44px; min-block-size: 44px; padding: 0; }
 }
 
 /* ── The page ───────────────────────────────────────────────────────────────
@@ -325,6 +334,14 @@
     :is(.discussion-lens a[aria-current="page"], .inbox-select-mode:has(:checked))::before { background: Highlight; }
     .discussion-chip { border: 0; }
     .discussion-chip::before { border: 1px solid ButtonText; }
+}
+
+/* ── Nothing to show ────────────────────────────────────────────────────────
+   A list with nothing in it says so in the size of a topic's title, near the
+   top of the page. */
+@media (max-width: 860px) {
+    :is(.board-empty, .inbox-empty-state, .search-empty-state, .search-initial-state) { padding: var(--space-6) 0; }
+    :is(.board-empty-headline, .inbox-empty-title) { margin: var(--space-2) 0 2px; font-size: var(--text-title); font-weight: var(--weight-semibold); }
 }
 
 /* ── Boards ─────────────────────────────────────────────────────────────────
@@ -833,10 +850,20 @@
 
     .post > .post-main > .post-body { margin: var(--space-2) 0 0; }
     .post-grouped > .post-main > .post-body { margin-block-start: var(--space-1); }
-    .post-main > .post-body p { margin-block-end: .7em; }
-    .post-main > .post-body > :last-child { margin-block-end: 0; }
+    .post-body p { margin-block-end: .7em; }
 
+    /* What a curator can do with a wiki post is one line: edit it, or go back to
+       one of its versions. A picker shows the start of its label and opens to the
+       whole of it. */
     .post > .post-main > .post-actions { margin-block: 0; }
+    .post > .post-main > .post-actions:has(> .inline-form) { flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); margin-block-start: var(--space-2); }
+    .post-actions > .post-edit > summary, .post-actions > .inline-form > .linkbtn { white-space: nowrap; }
+    .post-actions > .inline-form { flex: 1 1 11rem; flex-wrap: nowrap; min-inline-size: 0; }
+    .post-actions > .inline-form > select { flex: 1 1 0; min-inline-size: 6rem; }
+    /* Taking a preview away is a line under it, and so is what that does. */
+    .link-preview-actions { gap: 0; margin: 0; }
+    .link-preview-action .linkbtn { font-size: var(--text-floor); }
+    .link-preview-hint { flex: 0 0 100%; margin-block-start: -8px; }
 
     /* A reaction is drawn 32px high in its 44px target. */
     .post-main > .reactions { gap: 0 6px; margin: var(--space-1) 0 -6px; }

@@ -8,13 +8,15 @@ declare(strict_types=1);
  *
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php setup
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php cleanup
+ *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php announce|quiet
  *
  * Run after tests/browser/prepare.sh. Setup is safe to repeat: it puts every
  * topic back in the state below. The board is /c/phone-rows, "Field notes", and
  * its reader is perry@retro.test / password123, a member with no other role who
  * follows the board, so its topics are in their Inbox. They are also a member of
  * /c/phone-attic, "The attic", which is private, archived and empty.
- * Cleanup removes the boards, their topics and the tags, and leaves the members.
+ * Cleanup removes the boards, their topics, the tags and the reader's
+ * conversations, and leaves the members.
  *
  * The first six topics are the ones the spec names:
  *   - pinned, locked, a decision, unread, with two subjects;
@@ -27,7 +29,15 @@ declare(strict_types=1);
  *     replies and a long subject;
  *   - archived, with no tag and no reply.
  * They were active last, so they lead Discussions and the Inbox whatever else is
- * seeded. The rest are plain topics, enough to fill a phone's screen.
+ * seeded. The rest are plain topics, enough to fill a phone's screen. One of them,
+ * "What we pack for two nights", opens with a wiki post of two versions that ends
+ * with a quote and has a link preview.
+ *
+ * Messages holds five conversations: one with Wren that is longer than a phone's
+ * screen and ends with two unread messages; a group with an unread one; one with
+ * the long-named member that ends with the reader's own words; and two older ones.
+ *
+ * "announce" shows the forum's announcement on every page, and "quiet" ends it.
  */
 
 use App\Core\Config;
@@ -37,8 +47,8 @@ use App\Repository\SettingRepository;
 use App\Security\PasswordHasher;
 
 $command = $argv[1] ?? '';
-if (!in_array($command, ['setup', 'cleanup'], true)) {
-    fwrite(STDERR, "Usage: php tests/browser/phone-layout-fixture.php setup|cleanup\n");
+if (!in_array($command, ['setup', 'cleanup', 'announce', 'quiet'], true)) {
+    fwrite(STDERR, "Usage: php tests/browser/phone-layout-fixture.php setup|cleanup|announce|quiet\n");
     exit(2);
 }
 
@@ -52,6 +62,14 @@ if (!preg_match('/^retroboards_e2e(?:_[a-z0-9_]+)?$/D', (string) $config->get('d
 }
 $db = new Database($config->get('db'));
 
+if ($command === 'announce' || $command === 'quiet') {
+    (new SettingRepository($db))->set('site_announcement', [
+        'active' => $command === 'announce', 'dismissible' => true, 'version' => time(),
+        'message' => 'The forum moves to a new address on Friday evening. Everything you wrote comes along.',
+    ]);
+    exit(0);
+}
+
 $tags = [
     'phone-questions' => ['Questions', 'primary', 'blue'],
     'phone-ideas' => ['Ideas', 'primary', 'amber'],
@@ -60,8 +78,17 @@ $tags = [
     'phone-exports' => ['Exports', 'secondary', 'neutral'],
 ];
 
+// Every conversation the fixture's reader is in was made here.
+$clearConversations = static function () use ($db): void {
+    $reader = $db->fetchValue("SELECT id FROM users WHERE username = 'perry'");
+    if ($reader !== false && $reader !== null) {
+        $db->run('DELETE FROM conversations WHERE id IN (SELECT conversation_id FROM conversation_participants WHERE user_id = ?)', [(int) $reader]);
+    }
+};
+
 if ($command === 'cleanup') {
-    $db->transaction(static function () use ($db): void {
+    $db->transaction(static function () use ($db, $clearConversations): void {
+        $clearConversations();
         foreach (array_column($db->fetchAll("SELECT id FROM boards WHERE slug IN ('phone-rows', 'phone-attic')"), 'id') as $boardId) {
             $threads = array_map('intval', array_column($db->fetchAll('SELECT id FROM threads WHERE board_id = ?', [(int) $boardId]), 'id'));
             if ($threads !== []) {
@@ -100,7 +127,7 @@ $row = static function (string $table, array $key, array $values) use ($db): int
 };
 
 $people = [];
-foreach (['perry' => 'Perry', 'wren' => 'Wren', 'bartholomew' => 'Bartholomew Featherstonehaugh-Cholmondeley'] as $username => $name) {
+foreach (['perry' => 'Perry', 'wren' => 'Wren', 'bartholomew' => 'Bartholomew Featherstonehaugh-Cholmondeley', 'oona' => 'Oona Hale', 'tam' => 'Tam Abara'] as $username => $name) {
     $people[$username] = $row('users', ['username' => $username], [
         'email' => $username . '@retro.test', 'password_hash' => $hash, 'display_name' => $name, 'role' => 'user',
         'status' => 'active', 'email_verified_at' => $ago(60000), 'onboarded_at' => $ago(60000), 'created_at' => $ago(60000),
@@ -209,9 +236,73 @@ $db->transaction(static function () use ($db, $topics, $people, $reader, $boardI
     $db->run('UPDATE boards SET thread_count = ?, post_count = ?, last_post_at = ?, last_thread_id = (SELECT MAX(id) FROM threads WHERE board_id = ?) WHERE id = ?',
         [count($topics), count($topics) + array_sum(array_column($topics, 5)), $topics[0][6], $boardId, $boardId]);
     $db->run("INSERT IGNORE INTO follows (user_id, target_type, target_id) VALUES (?, 'board', ?)", [$reader, $boardId]);
+
+    $wikiId = (int) $db->fetchValue('SELECT p.id FROM posts p JOIN threads t ON t.id = p.thread_id WHERE t.board_id = ? AND t.title = ? AND p.is_op = 1', [$boardId, 'What we pack for two nights']);
+    $body = "Two of everything small, one of everything large.\n\n> Dry socks matter more than a second coat.";
+    $html = "<p>Two of everything small, one of everything large.</p>\n<blockquote>\n<p>Dry socks matter more than a second coat.</p>\n</blockquote>";
+    $db->run('UPDATE posts SET is_wiki = 1, body = ?, body_html = ? WHERE id = ?', [$body, $html, $wikiId]);
+    $db->run('DELETE FROM post_revisions WHERE post_id = ?', [$wikiId]);
+    foreach (['Two of everything.', $body] as $version) {
+        $db->run('INSERT INTO post_revisions (post_id, editor_id, body, body_html, reason, created_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())', [$wikiId, $people['bartholomew'], $version, $html, 'wiki_enabled']);
+    }
+    $link = 'https://previews.example.test/phone-layout/packing';
+    $db->run("DELETE FROM link_previews WHERE source_type = 'post' AND source_id = ?", [$wikiId]);
+    $db->run(
+        "INSERT INTO link_previews (source_type, source_id, url, url_hash, final_url, status, title, description, site_name, http_status, fetched_at, created_at)
+         VALUES ('post', ?, ?, ?, ?, 'fetched', 'A packing list for the coast', 'What to carry when the next shop is a day away.', 'previews.example.test', 200, UTC_TIMESTAMP(), UTC_TIMESTAMP())",
+        [$wikiId, $link, hash('sha256', $link), $link],
+    );
+    $db->run('UPDATE boards SET wiki_enabled = 1 WHERE id = ?', [$boardId]);
     // The product tour would cover the pages being measured.
     $db->run('UPDATE users SET onboarded_at = UTC_TIMESTAMP() WHERE onboarded_at IS NULL');
 });
 
+// [title of a group, who else is in it, how many of its last messages are unread, [author, minutes ago, words]]
+$conversations = [
+    'talk' => [null, ['wren'], 2, [
+        ['wren', 1560, 'Do you still have the notes from the coast path?'],
+        ['perry', 1551, 'I do. Would they help anyone else, or are they only useful to us?'],
+        ['wren', 1540, 'They would help anyone who walks it in winter, I think.'],
+        ['wren', 1539, 'The part about the tides most of all, because the signs there are wrong.'],
+        ['perry', 1500, 'Then I will write it up properly this week and post it in Field notes.'],
+        ['wren', 1490, 'Thank you. Say which car park you used, since the big one closes at dusk.'],
+        ['wren', 1489, 'Yes'],
+        ['wren', 1488, 'And the bus.'],
+        ['perry', 1480, 'Good point, I will.'],
+        ['wren', 58, 'I saw it go up this morning. The map makes all the difference.'],
+        ['wren', 54, 'Could you add the bus times before Saturday?'],
+    ]],
+    'group' => ['Winter walk planning', ['wren', 'bartholomew'], 1, [
+        ['perry', 400, 'Shall we settle the day here?'],
+        ['wren', 300, 'Any evening but Wednesday.'],
+        ['bartholomew', 185, 'Thursday works for me too. Shall we say half past six at the gate?'],
+    ]],
+    'long' => [null, ['bartholomew'], 0, [['bartholomew', 7400, 'Did the parcel come?'], ['perry', 7300, 'Yes, it came this morning. Thank you for the maps.']]],
+    'older' => [null, ['oona'], 0, [['oona', 17300, 'The shelter is open again.']]],
+    'oldest' => [null, ['tam'], 0, [['tam', 604900, 'See you next year!']]],
+];
+$rooms = [];
+$db->transaction(static function () use ($db, $clearConversations, $conversations, $people, $reader, $ago, &$rooms): void {
+    $clearConversations();
+    foreach ($conversations as $name => [$title, $others, $unread, $messages]) {
+        $lastAt = $ago($messages[count($messages) - 1][1]);
+        $id = $db->insert(
+            'INSERT INTO conversations (kind, title, owner_user_id, created_by, created_at, last_message_at) VALUES (?, ?, ?, ?, ?, ?)',
+            [$title === null ? 'direct' : 'group', $title, $title === null ? null : $reader, $reader, $ago($messages[0][1]), $lastAt],
+        );
+        $sent = [];
+        foreach ($messages as [$author, $minutes, $words]) {
+            $sent[] = $db->insert('INSERT INTO dm_messages (conversation_id, user_id, body, body_html, created_at) VALUES (?, ?, ?, ?, ?)',
+                [$id, $people[$author], $words, '<p>' . $words . '</p>', $ago($minutes)]);
+        }
+        $read = $sent[count($sent) - 1 - $unread];
+        foreach ([...$others, 'perry'] as $who) {
+            $db->run('INSERT INTO conversation_participants (conversation_id, user_id, role, joined_at, last_read_message_id) VALUES (?, ?, ?, ?, ?)',
+                [$id, $people[$who], $title !== null && $who === 'perry' ? 'owner' : 'member', $ago($messages[0][1]), $read]);
+        }
+        $rooms[$name] = '/messages/' . $id;
+    }
+});
+
 $path = static fn (string $title): string => '/t/' . (string) $db->fetchValue("SELECT CONCAT(id, '-', slug) FROM threads WHERE board_id = ? AND title = ?", [$boardId, $title]);
-echo json_encode(['board' => '/c/phone-rows', 'topics' => count($topics), 'locked' => $path($topics[0][0]), 'solved' => $path($topics[2][0]), 'mine' => $path('Boots or shoes for wet ground')], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), "\n";
+echo json_encode(['board' => '/c/phone-rows', 'topics' => count($topics), 'locked' => $path($topics[0][0]), 'solved' => $path($topics[2][0]), 'mine' => $path('Boots or shoes for wet ground'), 'wiki' => $path('What we pack for two nights')] + $rooms, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), "\n";
