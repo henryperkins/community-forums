@@ -3587,6 +3587,12 @@
                 if (followingDmEnd()) { bottomDm(); }
             }).observe(dmScroller);
         }
+        // A picture takes its height when it arrives, after the words around it.
+        ['load', 'error'].forEach(function (settled) {
+            dmStream.addEventListener(settled, function (event) {
+                if (event.target.tagName === 'IMG' && followingDmEnd()) { bottomDm(); }
+            }, true);
+        });
         // On a short screen the page scrolls, and the dock opening from one row
         // can push Send and most of the input below the fold. Once the expanded
         // geometry has applied, bring the whole form into view (nearest, so a

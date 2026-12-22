@@ -201,7 +201,8 @@ test('keeps the long label, focus and independent board links usable in compact,
   await page.locator('[name=theme][value=dark]').check({ force: true });
   await page.getByRole('button', { name: 'Save appearance' }).click();
   await expect(page.getByRole('status')).toContainText('Your appearance settings were saved.');
-  await page.goto('/discussions');
+  // Another subject's page, where the topic's row still names its first subject.
+  await page.goto('/tags/switches');
   await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
   const long = page.locator('.discussion-tag:visible').getByText(label, { exact: true }).first();

@@ -15,7 +15,9 @@ $dmNewPlaceholder = count($dmNewRecipients) > 1 || trim((string) ($title ?? ''))
     ? 'Message the group…'
     : ($dmNewRecipients === [] ? 'Write a message…' : 'Message @' . $dmNewRecipients[0] . '…');
 $dmNewShowAvatars = $show_avatars ?? true;
-$dmNewWrapper = function () use ($to, $title, $errors, $allowGroups, $dmNewInstance, $dmNewShowAvatars): void {
+// The first thing to write is a name, unless one or the message is already there.
+$dmNewFocusTo = $dmNewRecipients === [] && trim((string) $body) === '';
+$dmNewWrapper = function () use ($to, $title, $errors, $allowGroups, $dmNewInstance, $dmNewShowAvatars, $dmNewFocusTo): void {
     echo $this->partial('partials/dm_compose_fields', [
         'to' => $to,
         'title' => $title ?? '',
@@ -23,6 +25,7 @@ $dmNewWrapper = function () use ($to, $title, $errors, $allowGroups, $dmNewInsta
         'allow_groups' => $allowGroups ?? false,
         'instance_id' => $dmNewInstance,
         'show_avatars' => $dmNewShowAvatars,
+        'focus_to' => $dmNewFocusTo,
     ]);
 };
 ?>

@@ -120,9 +120,11 @@ test('every member route, the inbox included, shares one centred shell frame', a
       const rect = document.querySelector(selector)!.getBoundingClientRect();
       return [Math.round(rect.x), Math.round(rect.width)];
     };
+    // A page without a heading prints no context row (ADR 0077), and New topic hides its own.
+    const row = document.querySelector<HTMLElement>('.forum-subheader');
     return {
       shell: box('.app-shell'), rail: box('[data-sidebar]'), main: box('#main'),
-      subheader: box('.forum-subheader'), lockup: box('.forum-bar-brand')[0],
+      subheader: row?.offsetWidth ? box('.forum-subheader') : box('#main'), lockup: box('.forum-bar-brand')[0],
     };
   });
   for (const width of [1280, 1440, 1920]) {

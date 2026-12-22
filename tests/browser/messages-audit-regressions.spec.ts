@@ -294,7 +294,11 @@ async function hitArea(target: Locator) {
     if (el.closest('[data-dm-scroll]')) el.scrollIntoView({ block: 'center', inline: 'nearest' });
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = 21.5;
-    const own = (x: number, y: number) => { const hit = document.elementFromPoint(x, y); return !!hit && (hit === el || el.contains(hit)); };
+    // Whole pixels inside the target: the browser rounds half a pixel up, and on a phone the next pixel is the next control's.
+    const own = (x: number, y: number) => {
+      const hit = document.elementFromPoint(x < cx ? Math.ceil(x) : Math.floor(x), y < cy ? Math.ceil(y) : Math.floor(y));
+      return !!hit && (hit === el || el.contains(hit));
+    };
     return { box: `${Math.round(r.width)}x${Math.round(r.height)}`, centre: own(cx, cy), left: own(cx - d, cy), right: own(cx + d, cy), up: own(cx, cy - d), down: own(cx, cy + d) };
   });
 }
@@ -317,7 +321,8 @@ test.afterEach(({}, info) => {
 
 test('P1-1 compose dialog is modal: aria-modal, Tab and Shift+Tab stay inside, Escape peels list then dialog', async ({ browser, baseURL }) => {
   test.setTimeout(180000);
-  for (const [label, options] of [['1440', { viewport: DESKTOP }], ['390-touch', TOUCH]] as const) {
+  // The narrowest window that still has the dialog, and a wide one. Below it New message is a page (ADR 0077).
+  for (const [label, options] of [['1440', { viewport: DESKTOP }], ['861', { viewport: { width: 861, height: 844 } }]] as const) {
     const { context, page, errors } = await member(browser, baseURL!, 'alice', options);
     await page.goto('/messages');
     const details = page.locator('[data-dm-compose]');
@@ -358,6 +363,25 @@ test('P1-1 compose dialog is modal: aria-modal, Tab and Shift+Tab stay inside, E
     await expect.soft(details, `${label}: second Escape closes the dialog`).toBeHidden();
     await expect.soft(page.locator('[data-create-trigger]:visible'), `${label}: focus returns to "+"`).toBeFocused();
     await expect.soft(dialog, `${label}: closed dialog drops aria-modal`).not.toHaveAttribute('aria-modal', /.*/);
+    expect.soft(errors).toEqual([]);
+    await context.close();
+  }
+
+  // A phone opens the page, ready to type a name. It holds nothing back behind it, and Escape puts only the names away.
+  {
+    const { context, page, errors } = await member(browser, baseURL!, 'alice', TOUCH);
+    await page.goto('/messages');
+    await openNewMessage(page);
+    await expect(page).toHaveURL(/\/messages\/new$/);
+    const to = page.locator('.dm-compose .dm-to-input');
+    await expect(to).toBeFocused();
+    await expect.soft(page.locator('.dm-dialog')).not.toHaveAttribute('aria-modal', /.*/);
+    await to.fill('bo');
+    const suggest = page.locator('.dm-compose .dm-suggest');
+    await expect(suggest).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect.soft(suggest, '390-touch: Escape closes the list').toBeHidden();
+    await expect.soft(to, '390-touch: …and keeps the page').toBeFocused();
     expect.soft(errors).toEqual([]);
     await context.close();
   }
@@ -405,8 +429,8 @@ test('P1-2 short screens: the letters keep a readable floor, the phone dock rest
         const open = { pane: await paneHeight(page), overflow: await page.evaluate(() => document.documentElement.scrollHeight - innerHeight) };
         measure(`${mode} 640x400 expanded`, open);
         expect.soft(open.pane, `${mode} 640x400 letters with the dock open`).toBeGreaterThanOrEqual(128);
-        // The room is no longer locked to the viewport: the page scrolls instead.
-        expect.soft(open.overflow, `${mode} 640x400 page scrolls`).toBeGreaterThan(100);
+        // The room is no longer locked to the viewport: the page scrolls instead, by little under a slim header (ADR 0077).
+        expect.soft(open.overflow, `${mode} 640x400 page scrolls`).toBeGreaterThan(0);
         await expect.soft.poll(() => paneGap(page), { message: `${mode} 640x400 stays at the newest letter` }).toBeLessThan(2);
         await expect.soft(page.locator('.dm-composer .composer-send'), `${mode} 640x400 Send after focus`).toBeInViewport();
         if (!wysiwyg) await shot(page, 'conversation-640x400-zoom-expanded');
@@ -424,9 +448,9 @@ test('P1-2 short screens: the letters keep a readable floor, the phone dock rest
         measure(`${mode} 390 at rest`, rest);
         await expect.soft(dock, `${mode} 390 rests folded`).not.toHaveClass(/is-expanded/);
         expect.soft(rest.dock, `${mode} 390 dock at rest`).toBeLessThan(120);
-        const subheaderHeight = (await page.locator('[data-subheader]').boundingBox())!.height;
-        // ADR 0043 reserves the shared row's height from the reading room.
-        expect.soft(rest.pane, `${mode} 390 letters at rest`).toBeGreaterThan(500 - subheaderHeight);
+        // A conversation names itself, so a phone draws no context row above it (ADR 0077).
+        await expect.soft(page.locator('[data-subheader]')).toBeHidden();
+        expect.soft(rest.pane, `${mode} 390 letters at rest`).toBeGreaterThan(500);
         await expect.soft.poll(() => paneGap(page), { message: `${mode} 390 opens at the newest letter` }).toBeLessThan(2);
         await shot(page, `conversation-390-touch-rest${wysiwyg ? '-wysiwyg' : ''}`);
         await page.locator(input).tap();
@@ -460,6 +484,38 @@ test('P1-2 short screens: the letters keep a readable floor, the phone dock rest
     }
   } finally {
     setWysiwyg(false);
+  }
+});
+
+test('P1-2 a picture that arrives after the words around it leaves the newest letter in view', async ({ browser, baseURL }) => {
+  const route = `/messages/${seed().counsel.id}`;
+  for (const [label, options] of [['1440', { viewport: DESKTOP }], ['390-touch', TOUCH]] as const) {
+    const { context, page, errors } = await member(browser, baseURL!, 'alice', options);
+    let arrive = () => {};
+    const held = new Promise<void>(resolve => { arrive = resolve; });
+    await page.route('**/media/*', async picture => {
+      await held;
+      await picture.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"/>' });
+    });
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    await settle(page);
+    const picture = page.locator('.dm-body img').first();
+    const height = () => picture.evaluate(img => img.getBoundingClientRect().height);
+    expect(await height(), `${label}: the picture is still on its way`).toBeLessThan(100);
+    const before = await page.locator('[data-dm-scroll]').evaluate(n => n.scrollHeight);
+    arrive();
+    await expect.poll(height, { message: `${label}: the picture arrives` }).toBeGreaterThan(150);
+    expect(await page.locator('[data-dm-scroll]').evaluate(n => n.scrollHeight)).toBeGreaterThan(before + 100);
+    await expect.soft.poll(() => paneGap(page), { message: `${label}: still at the newest letter` }).toBeLessThan(2);
+
+    // A reader who has gone back to older letters is left there.
+    await page.locator('[data-dm-scroll]').evaluate(n => { n.scrollTop = 0; });
+    await settle(page, 100);
+    await picture.evaluate(img => { (img as HTMLImageElement).src += '?again'; });
+    await settle(page, 200);
+    expect.soft(await page.locator('[data-dm-scroll]').evaluate(n => n.scrollTop), `${label}: an older letter stays put`).toBe(0);
+    expect.soft(errors).toEqual([]);
+    await context.close();
   }
 });
 

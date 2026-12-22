@@ -404,6 +404,12 @@ final class AppPhoneLayoutTest extends TestCase
         self::assertSame('Write a message…', $this->one($page, $form . '//textarea[@name="body"]')->getAttribute('placeholder'));
         self::assertSame('Separate names with commas to start a group.', self::words($this->one($page, $form . '//p[@class="field-hint"]')));
 
+        // The page starts in the name's box, as the window it replaces on a phone does, until a name or words are there.
+        $asks = fn (array $query): int => $this->dom($this->get('/messages/new', $query))->query($form . '//input[@name="to"][@autofocus]')->length;
+        self::assertSame(1, $asks([]));
+        self::assertSame(0, $asks(['to' => 'phone_layout_admin']));
+        self::assertSame(0, $this->dom($this->get('/messages'))->query('//*[@data-dm-compose]//input[@autofocus]')->length, 'the closed window takes no focus');
+
         $open = fn (array $sent): bool => str_contains($this->letterClass($form, $sent), ' is-expanded');
         self::assertTrue($open(['to' => 'nobody_here', 'body' => 'Kept as it was typed.']), 'words that came back are open');
         self::assertTrue($open(['to' => 'phone_layout_admin', 'body' => '']), 'missing words are where the box opens');
