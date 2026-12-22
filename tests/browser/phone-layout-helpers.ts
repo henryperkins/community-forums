@@ -276,4 +276,16 @@ export const wordsStart = (page: Page, control: string) => page.locator(control)
 });
 
 /** Text at twice its size, as a phone's own text setting makes it. */
+/** Keep the forum's own scripts back until the function this returns is called; `never` drops them instead. */
+export async function holdScripts(page: Page, never = false) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/(app|composer|tour|wysiwyg-composer)[-.\w]*\.js/, async (route) => {
+    if (never) { await route.abort('blockedbyclient'); return; }
+    await gate;
+    await route.continue().catch(() => {}); // The page may be gone when a failed check lets it go.
+  });
+  return release;
+}
+
 export const enlarge = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });

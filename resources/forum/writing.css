@@ -332,15 +332,15 @@
     .writing-form .composer-emoji-dialog { max-height: min(24rem, max(12rem, calc(var(--visual-viewport-height, 100dvh) * .6))); }
 }
 @media (scripting: enabled) {
-    .reply-composer[data-composer-dock]:not(.is-expanded) .composer-box {
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .composer-box {
         display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); min-height: 52px;
     }
-    .reply-composer[data-composer-dock]:not(.is-expanded) :is(.composer-format-slot, .composer-actions-bar, .composer-meta-row, .writing-context-line) { display: none; }
-    .reply-composer[data-composer-dock]:not(.is-expanded) .composer-input-wrap { flex: 1; min-width: 0; }
-    .reply-composer[data-composer-dock]:not(.is-expanded) :is(.writing-rest-avatar, .writing-rest-mark) { display: inline-flex; align-items: center; flex: none; pointer-events: none; }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) :is(.composer-format-slot, .composer-actions-bar, .composer-meta-row, .writing-context-line) { display: none; }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .composer-input-wrap { flex: 1; min-width: 0; }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) :is(.writing-rest-avatar, .writing-rest-mark) { display: inline-flex; align-items: center; flex: none; pointer-events: none; }
     .writing-rest-avatar .monogram { width: 1.55rem; height: 1.55rem; }
     .reply-composer:has([name="is_anonymous"]:enabled:checked) .writing-rest-avatar { visibility: hidden; }
-    .reply-composer[data-composer-dock]:not(.is-expanded) .writing-rest-mark { order: 1; }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .writing-rest-mark { order: 1; }
 }
 @media (max-width: 860px) and (scripting: enabled) {
     html[data-compact-writing] .reply-composer-stage:has(#reply.is-expanded[data-writing-layout="inline"]) {

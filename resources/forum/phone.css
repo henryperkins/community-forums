@@ -328,6 +328,21 @@
     .main > .read-pad:is(.board-view, .discussion-view, .tag-view, .connections, :has(> .directory-light-pane)) { padding-block-start: 0; }
 }
 
+/* ── While the scripts load ─────────────────────────────────────────────────
+   A page is painted before its scripts have run. What they fold into a menu
+   stands folded from that first paint, and New topic, which they rearrange, is
+   not drawn until they have, so nothing jumps under a reader's thumb. When they
+   have not come after a while it all comes back, and nothing is out of reach. */
+@keyframes folded-until-late {
+    from { block-size: 0; min-block-size: 0; margin-block: 0; padding-block: 0; border-block-width: 0; overflow: hidden; visibility: hidden; }
+}
+@keyframes unseen-until-late { from { visibility: hidden; } }
+@media (max-width: 860px) and (scripting: enabled) {
+    [data-thread-study]:not([data-thread-enhanced]) :is(.thread-restructure, .post-native-disclosure:not(.post-deleted-disclosure)):not([open]) { animation: folded-until-late 1ms 4s backwards; }
+    /* A form that was turned down is there at once, with the field to correct. */
+    .compose-topic-form:not([data-writing-layout]):not(:has([autofocus])) { animation: unseen-until-late 1ms 1s backwards; }
+}
+
 /* ── Tools ──────────────────────────────────────────────────────────────────
    What a list can do is one 44px line of plain words. The current choice of a
    pair sits on a rounded ground drawn 30px high inside its target; a menu is its
@@ -1116,10 +1131,12 @@
     .writing-form .writing-context-line .composer-minimize { min-inline-size: 44px; }
 }
 @media (max-width: 860px) and (scripting: enabled) {
-    .reply-composer[data-composer-dock]:not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }
-    .reply-composer[data-composer-dock]:not(.is-expanded) .composer-box { min-block-size: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--surface-soft); }
-    .reply-composer[data-composer-dock]:not(.is-expanded) :is(.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline: 0; line-height: calc(var(--rest-line) - .5rem); resize: none; background: none; }
-    .reply-composer[data-composer-dock]:not(.is-expanded) .writing-rest-avatar { display: none; }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .composer-box { min-block-size: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--surface-soft); }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) :is(.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline: 0; line-height: calc(var(--rest-line) - .5rem); resize: none; background: none; }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .writing-rest-avatar { display: none; }
+    /* Its Expand line comes with the tools, also before the script that wires them. */
+    .reply-composer-stage:not(:focus-within, :has(#reply[data-composer-dock], .composer-input:not(:placeholder-shown))) .reply-expand-disclosure:not([open]) { display: none; }
 }
 
 /* ── Writing pages ──────────────────────────────────────────────────────────
@@ -2046,31 +2063,34 @@
     /* Your photo: the picture, its name over what it may be, and the button that
        changes it, all on one line. What sends it, and what that saves, follow
        once a file is chosen. */
-    .profile-media-panel[data-photo] { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: center; }
-    .profile-media-panel[data-photo] :is(.avatar-row, .avatar-actions, .photo-none) { display: contents; }
-    .profile-media-panel[data-photo] :is([role="status"], .field-error, .photo-help, .btn) { grid-column: 1 / -1; margin: 12px 0 0; }
-    .profile-media-panel[data-photo] .monogram { grid-area: 1 / 1 / 3; inline-size: 56px; block-size: 56px; font-size: 20px; }
-    .profile-media-panel[data-photo] > h2 { grid-area: 1 / 2; align-self: end; margin: 0; }
-    .profile-media-panel[data-photo] .photo-field { position: relative; grid-area: 1 / 3 / 3; margin: 0; }
-    .profile-media-panel[data-photo] .photo-field > span {
-        display: flex; align-items: center; gap: .25em; min-block-size: 44px; margin: 0; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
-        background: var(--surface-raised); color: var(--accent); font-size: .9375rem; font-weight: var(--weight-semibold); cursor: pointer;
+    @media (scripting: enabled) {
+        .profile-media-panel[data-photo-panel] { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: center; }
+        .profile-media-panel[data-photo-panel] :is(.avatar-row, .avatar-actions, .photo-none) { display: contents; }
+        .profile-media-panel[data-photo-panel] :is([role="status"], .field-error, .photo-help, .btn) { grid-column: 1 / -1; margin: 12px 0 0; }
+        .profile-media-panel[data-photo-panel] .monogram { grid-area: 1 / 1 / 3; inline-size: 56px; block-size: 56px; font-size: 20px; }
+        .profile-media-panel[data-photo-panel] > h2 { grid-area: 1 / 2; align-self: end; margin: 0; }
+        .profile-media-panel[data-photo-panel] .photo-field { position: relative; grid-area: 1 / 3 / 3; margin: 0; }
+        .profile-media-panel[data-photo-panel] .photo-field > span {
+            display: flex; align-items: center; gap: .25em; min-block-size: 44px; margin: 0; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+            background: var(--surface-raised); color: var(--accent); font-size: .9375rem; font-weight: var(--weight-semibold); cursor: pointer;
+        }
+        .profile-media-panel[data-photo-panel] .photo-field > input { position: absolute; inset: 50% auto auto 50%; inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; border: 0; opacity: 0; }
+        .photo-field:has(input:focus-visible) > span { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
+        .photo-field:has([aria-invalid="true"]) > span { border-color: var(--danger); }
+        .profile-media-panel[data-photo-panel] :is([data-photo-file], [formaction$="/remove"]) { grid-area: 2 / 2; align-self: start; justify-self: start; min-block-size: 0; max-inline-size: 100%; margin: 0; padding: 0; font-size: var(--text-floor); line-height: 1.5; text-align: start; }
+        .profile-media-panel[data-photo-panel] [formaction$="/remove"] { position: relative; color: var(--accent); font-weight: var(--weight-medium); }
+        .profile-media-panel[data-photo-panel] [formaction$="/remove"]::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
+        .profile-media-panel[data-photo="ready"] .avatar-actions > .btn, .profile-media-panel[data-photo="chosen"] [formaction$="/remove"] { display: none; }
+        .profile-media-panel[data-photo="chosen"] [data-photo-file] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-media-panel[data-photo-panel] .avatar-actions > .btn { order: 1; }
+        .profile-media-panel[data-photo-panel] .photo-help { order: 2; margin-block-start: var(--space-2); }
+        .profile-media-panel:not([data-photo]) :is(.avatar-actions > .btn, .photo-help) { animation: folded-until-late 1ms 4s backwards; }
+        .profile-media-panel[data-photo="ready"] .photo-help, .profile-media-panel:not([data-photo="chosen"]):has([formaction$="/remove"]) [data-photo-file] {
+            position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+        }
+        @media (max-width: 352px) { .profile-media-panel[data-photo-panel] .photo-word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
+        @container settings-pane (max-width: 16rem) { .profile-media-panel[data-photo-panel] .photo-field { grid-area: auto / 1 / auto / -1; justify-self: start; margin: 12px 0 0; } }
     }
-    .profile-media-panel[data-photo] .photo-field > input { position: absolute; inset: 50% auto auto 50%; inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; border: 0; opacity: 0; }
-    .photo-field:has(input:focus-visible) > span { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
-    .photo-field:has([aria-invalid="true"]) > span { border-color: var(--danger); }
-    .profile-media-panel[data-photo] :is([data-photo-file], [formaction$="/remove"]) { grid-area: 2 / 2; align-self: start; justify-self: start; min-block-size: 0; max-inline-size: 100%; margin: 0; padding: 0; font-size: var(--text-floor); line-height: 1.5; text-align: start; }
-    .profile-media-panel[data-photo] [formaction$="/remove"] { position: relative; color: var(--accent); font-weight: var(--weight-medium); }
-    .profile-media-panel[data-photo] [formaction$="/remove"]::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
-    .profile-media-panel[data-photo="ready"] .avatar-actions > .btn, .profile-media-panel[data-photo="chosen"] [formaction$="/remove"] { display: none; }
-    .profile-media-panel[data-photo="chosen"] [data-photo-file] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .profile-media-panel[data-photo] .avatar-actions > .btn { order: 1; }
-    .profile-media-panel[data-photo] .photo-help { order: 2; margin-block-start: var(--space-2); }
-    .profile-media-panel[data-photo="ready"] .photo-help, .profile-media-panel[data-photo="ready"]:has([formaction$="/remove"]) [data-photo-file] {
-        position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-    }
-    @media (max-width: 352px) { .profile-media-panel[data-photo] .photo-word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
-    @container settings-pane (max-width: 16rem) { .profile-media-panel[data-photo] .photo-field { grid-area: auto / 1 / auto / -1; justify-self: start; margin: 12px 0 0; } }
 
     /* The facts a member makes up: a label and what it says share a line. */
     .custom-profile-fields { margin-block: 18px 14px; }

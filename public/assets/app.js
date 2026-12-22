@@ -2338,8 +2338,8 @@
         phoneSettings.addEventListener('change', placeSettingsChooser);
     }
     // A phone keeps your photo to one line. The button that sends a picture, and
-    // the note on what that saves, follow once a file is chosen; the phone styles
-    // wait for data-photo, so without this script the plain form stays.
+    // the note on what that saves, follow once a file is chosen. Until this has
+    // run they are folded too, and they unfold by themselves when it never does.
     var photoPanel = document.querySelector('[data-photo-panel]');
     var photoInput = photoPanel && photoPanel.querySelector('input[type="file"]');
     var photoFile = photoPanel && photoPanel.querySelector('[data-photo-file]');

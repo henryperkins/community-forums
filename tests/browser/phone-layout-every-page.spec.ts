@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, printedOver, sideways, signInAs, smallestText, splitWords, zoomedFields, type Fixture } from './phone-layout-helpers';
+import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, holdScripts, printedOver, sideways, signInAs, smallestText, splitWords, zoomedFields, type Fixture } from './phone-layout-helpers';
 
 /**
  * What holds on every page of the forum in the phone layout (ADR 0077), whatever
@@ -105,6 +105,98 @@ test('keeps the sections in sight to the end of every page', async ({ page }) =>
   }
   expect(lost).toEqual([]);
   expect(scrolled, 'most pages are longer than the screen').toBeGreaterThan(30);
+});
+
+// The page is painted before its scripts have run, even when they are in the cache.
+test.describe('while its scripts load', () => {
+  /** Where each part of a page stands, by its first class or id. */
+  const standing = (page: Page, parts: string) => page.locator(parts).evaluateAll((all) => all
+    .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+    .map((el) => { const box = el.getBoundingClientRect(); return [el.id || el.className.toString().split(' ')[0], ...[box.left, box.top, box.width].map(Math.round)].join(' '); }));
+
+  const pages: Array<[string, () => string, string]> = [
+    ['a topic', () => made.solved, '.thread-study-head, .post, .post-body, .thread-study-tags, .thread-dock, .reply-composer .composer-box'],
+    ['a topic opened from its last reply', () => `${made.mine}#latest`, '.post, .post-body, .thread-dock'],
+    ['your profile settings', () => '/settings/account', '.settings-pane h2, .profile-media-panel .monogram, .settings-pane .field'],
+  ];
+  for (const [name, route, parts] of pages) {
+    for (const width of [390, 320]) {
+      test(`${name} holds still at ${width}px`, async ({ page }) => {
+        await signInAs(page, 'admin@retro.test');
+        await page.setViewportSize({ width, height: 664 });
+        const release = await holdScripts(page);
+        await page.goto(route(), { waitUntil: 'commit' });
+        await expect(page.locator(parts).last()).toBeAttached();
+        await expect(page.locator('html')).not.toHaveClass(/has-js/);
+        let before = await standing(page, parts);
+        await expect.poll(async () => { const now = await standing(page, parts); const same = now.join() === before.join(); before = now; return same; }).toBe(true);
+        release();
+        await expect(page.locator('html')).toHaveClass(/has-js/);
+        await page.waitForLoadState('load');
+        expect(before.length, 'there is something to hold still').toBeGreaterThan(3);
+        await expect.poll(() => standing(page, parts)).toEqual(before);
+      });
+    }
+  }
+
+  test('New topic waits a moment and comes in as its page', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    const release = await holdScripts(page);
+    await page.goto('/compose?board=phone-rows', { waitUntil: 'commit' });
+    const [heading, title] = [page.getByRole('heading', { level: 1, name: 'New topic' }), page.getByRole('textbox', { name: 'Title' })];
+    await expect(heading).toBeVisible();
+    const at = await heading.boundingBox();
+    expect(await title.isVisible(), 'a form that is about to move is not drawn yet').toBe(false);
+    release();
+    await expect(page.locator('.compose-topic-form[data-writing-layout="page"]')).toBeVisible();
+    await expect(title).toBeVisible();
+    expect(await heading.boundingBox()).toEqual(at);
+  });
+
+  test('unfolds what they would have folded when they never come', async ({ page }) => {
+    await signInAs(page, 'admin@retro.test');
+    await holdScripts(page, true);
+    await page.goto(made.solved);
+    const folded = [page.locator('.post-report > details > summary').first(), page.locator('[id^="post-remove-"] > summary').first(), page.locator('.thread-restructure > summary')];
+    for (const part of folded) { await expect(part).toBeHidden(); }
+    for (const part of folded) { await expect(part).toBeVisible({ timeout: 6_000 }); }
+    // The reply box opens when it is used, and has its button.
+    const reply = page.locator('#reply');
+    await expect(reply.getByRole('button', { name: 'Reply', exact: true })).toBeHidden();
+    await reply.locator('textarea[name="body"]').tap();
+    await expect(reply.getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
+
+    await page.goto('/settings/account');
+    const upload = page.getByRole('button', { name: 'Upload photo' });
+    await expect(upload).toBeHidden();
+    await expect(upload).toBeVisible({ timeout: 6_000 });
+
+    await page.goto('/compose?board=phone-rows');
+    await expect(page.getByRole('textbox', { name: 'Title' })).toBeVisible({ timeout: 3_000 });
+    await expect(page.getByRole('button', { name: 'Create topic' })).toBeVisible();
+  });
+
+  test('a topic that was turned down shows what to correct at once', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto('/compose?board=phone-rows');
+    await expect(page.locator('.compose-topic-form[data-writing-layout="page"]')).toBeVisible();
+    await holdScripts(page);
+    const [answer] = await Promise.all([
+      page.waitForResponse((r) => r.request().method() === 'POST'),
+      page.locator('.compose-topic-form').evaluate((form: HTMLFormElement) => {
+        // Perry's saved draft lost its board, so name one, and leave the title too short.
+        form.querySelector<HTMLOptionElement>('option[data-board-slug="phone-rows"]')!.selected = true;
+        (form.elements.namedItem('title') as HTMLInputElement).value = 'No';
+        form.submit(); // Past the browser's own check of the title's length.
+      }),
+    ]);
+    expect(answer.status()).toBe(422);
+    const title = page.locator('.compose-topic-form [name="title"]');
+    await expect(title).toHaveValue('No');
+    expect(await title.isVisible(), 'nothing waits when there is something to correct').toBe(true);
+    await expect.poll(() => title.evaluate((el) => el === document.activeElement), 'and the reader is taken to it').toBe(true);
+  });
 });
 
 test('draws the line above a closing note from margin to margin on a tablet', async ({ page }) => {
