@@ -2,6 +2,8 @@
 <?php
 $this->layout('layout');
 $this->section('title', 'New message');
+// Its own line has the way back to Messages.
+$this->section('subheader_phone', 'none');
 $dmNewInstance = 'dm-new-page';
 // Split the way ConversationController::resolveRecipients() does, so a
 // prefilled or re-rendered group is addressed as a group, not by its first name.
@@ -9,10 +11,9 @@ $dmNewRecipients = array_values(array_filter(array_map(
     static fn (string $name): string => ltrim($name, '@'),
     preg_split('/[\s,]+/', trim((string) $to)) ?: [],
 ), static fn (string $name): bool => $name !== ''));
-$dmNewRecipientLabel = $dmNewRecipients[0] ?? '';
 $dmNewPlaceholder = count($dmNewRecipients) > 1 || trim((string) ($title ?? '')) !== ''
     ? 'Message the group…'
-    : 'Message @' . ($dmNewRecipientLabel !== '' ? $dmNewRecipientLabel : 'recipient') . '…';
+    : ($dmNewRecipients === [] ? 'Write a message…' : 'Message @' . $dmNewRecipients[0] . '…');
 $dmNewShowAvatars = $show_avatars ?? true;
 $dmNewWrapper = function () use ($to, $title, $errors, $allowGroups, $dmNewInstance, $dmNewShowAvatars): void {
     echo $this->partial('partials/dm_compose_fields', [
@@ -31,7 +32,7 @@ $dmNewWrapper = function () use ($to, $title, $errors, $allowGroups, $dmNewInsta
     <section class="dm-threadpane">
         <header class="dm-thread-head dm-thread-head-compose">
             <a class="dm-back" href="/messages" aria-label="Back to messages"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?></a>
-            <div class="dm-thread-id"><div><span class="dm-thread-eyebrow"><?= $this->partial('partials/icon', ['name' => 'lock']) ?>Private conversation</span><h1 class="dm-thread-title">New message</h1></div></div>
+            <div class="dm-thread-id"><div><span class="dm-thread-eyebrow"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="wide-word">Private conversation</span></span><h1 class="dm-thread-title">New message</h1></div></div>
         </header>
         <div class="dm-compose">
             <div class="dm-compose-wrap">
@@ -47,7 +48,11 @@ $dmNewWrapper = function () use ($to, $title, $errors, $allowGroups, $dmNewInsta
                     'body_value' => (string) $body,
                     'draft_source' => $draft_source ?? '',
                     'submit_label' => 'Send',
-                    'form_class' => 'dm-form',
+                    // On a phone the box under the names rests on one line, as
+                    // a conversation's does (.dm-letter in phone.css), and
+                    // opens on words that came back or that are missing.
+                    'form_class' => 'dm-form dm-letter',
+                    'expanded' => !empty($errors['body']) || trim((string) $body) !== '',
                     'body_error' => (string) ($errors['body'] ?? ''),
                     // The wrapper's To/Group title own the focus when either errored first.
                     'body_error_focus' => array_key_first($errors ?? []) === 'body',

@@ -53,7 +53,7 @@ Each form mounts the shared composer with a context, a target, a submission acti
 | Aspect | New Thread | Reply | Message User (DM) |
 |---|---|---|---|
 | Wrapper adds | Title and destination, with optional tags and identity. A hint under the board states who can see it and who can post there. Tags offer up to eight Primary quick-picks, a removable chip per chosen tag, a live count (`2 of 5 tags selected.`), and a search that matches names, slugs, descriptions and aliases and says when nothing matches | Inline reply, Expand and quotes from this thread | Recipient and conversation header |
-| New composition placeholder | “Open with the strongest version of your question…” | “Reply to this topic…” | “Message @recipient…” |
+| New composition placeholder | “Open with the strongest version of your question…” | “Reply to this topic…” | “Message @recipient…”, or “Write a message…” on the New message page until someone is named |
 | Submit target | `POST /threads` (creates thread; first post = OP) | `POST /t/{id}/reply` | `POST /messages` (new conversation) · `POST /messages/{conversationId}` (reply) |
 | On success | Navigate to the new thread. A topic published from a tag filter it does not match says which board it went to | Full navigation (optimistic insert **deferred** — ADR 0020) | Full navigation (optimistic insert **deferred** — ADR 0020) |
 | Who can use it | Members (board `post_min_role`); guests see join-bar | Members who can reply. Guests see “Log in to reply” after the posts on writable topics | Members; gated by recipient's "Allow DMs" + block list (USER.md §4.7) |

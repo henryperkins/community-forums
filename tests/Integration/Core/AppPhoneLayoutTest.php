@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Core\Response;
+use App\Repository\ConversationRepository;
+use App\Repository\DmMessageRepository;
 use App\Repository\ThreadUserRepository;
 use DOMDocument;
 use DOMElement;
@@ -264,6 +266,64 @@ final class AppPhoneLayoutTest extends TestCase
         $this->post('/settings/preferences', ['show_signatures' => '1', 'show_reactions' => '1']);
         $dom = $this->dom($this->get($url));
         self::assertSame('Legend', self::words($this->one($dom, '//article[@id="p' . $topic['post_id'] . '"]' . substr($standing, 1))));
+    }
+
+    public function test_the_conversations_say_when_in_two_lengths_and_each_page_under_them_starts_with_its_way_back(): void
+    {
+        $reader = $this->makeUser(['username' => 'phone_dm_reader']);
+        $wren = $this->makeUser(['username' => 'phone_dm_wren', 'display_name' => 'Wren Hale']);
+        $conversations = new ConversationRepository($this->db);
+        $id = $conversations->findOrCreateBetween((int) $reader['id'], (int) $wren['id']);
+        (new DmMessageRepository($this->db))->create($id, (int) $wren['id'], 'On the early bus.', '<p>On the early bus.</p>');
+        $conversations->touch($id, gmdate('Y-m-d H:i:s', time() - 54 * 60 - 20));
+        $this->actingAs($reader);
+
+        $list = $this->dom($this->get('/messages'));
+        $row = $this->one($list, '//a[' . self::class('dm-row') . ']');
+        $long = $this->one($list, './time[@class="dm-time"]', $row);
+        $short = $this->one($list, './time[' . self::class('phone-label') . ']', $row);
+        self::assertSame(['54 minutes ago', 'relative', ''], [self::words($long), $long->getAttribute('data-dm-time'), $long->getAttribute('aria-hidden')]);
+        self::assertSame(['54m', 'short', 'true'], [self::words($short), $short->getAttribute('data-dm-time'), $short->getAttribute('aria-hidden')]);
+        self::assertSame([$long->getAttribute('datetime'), $long->getAttribute('title')], [$short->getAttribute('datetime'), $short->getAttribute('title')]);
+        self::assertFalse($this->one($list, '//*[@data-subheader]')->hasAttribute('data-phone'), 'the list keeps its tools');
+
+        // One line says who a conversation is with; the lock is drawn and its words are read out.
+        foreach (['/messages/' . $id => 'Private conversation', '/messages/new' => 'Private conversation'] as $route => $words) {
+            $page = $this->dom($this->get($route));
+            self::assertSame('none', $this->one($page, '//*[@data-subheader]')->getAttribute('data-phone'), $route);
+            $this->one($page, '//header[' . self::class('dm-thread-head') . ']/a[@class="dm-back"][@href="/messages"]');
+            self::assertSame($words, self::words($this->one($page, '//span[@class="dm-thread-eyebrow"]/span[@class="wide-word"]')), $route);
+        }
+        $group = $conversations->createGroup((int) $reader['id'], 'Winter walk', [(int) $wren['id'], (int) $this->makeUser()['id']]);
+        self::assertSame('Private group', self::words($this->one($this->dom($this->get('/messages/' . $group)), '//span[@class="dm-thread-eyebrow"]/span[@class="wide-word"]')));
+    }
+
+    /** New message on a phone rests on one line under the names it is for. */
+    public function test_new_message_asks_for_names_then_words_and_reopens_where_the_mistake_is(): void
+    {
+        $writer = $this->makeUser(['username' => 'phone_dm_writer']);
+        $this->db->run('UPDATE users SET post_count = 1 WHERE id = ?', [$writer['id']]);
+        $this->actingAs($writer);
+        $form = '//div[@class="dm-compose"]//form[' . self::class('dm-letter') . ']';
+
+        $page = $this->dom($this->get('/messages/new'));
+        self::assertStringNotContainsString('is-expanded', $this->one($page, $form)->getAttribute('class'));
+        self::assertSame('Write a message…', $this->one($page, $form . '//textarea[@name="body"]')->getAttribute('placeholder'));
+        self::assertSame('Separate names with commas to start a group.', self::words($this->one($page, $form . '//p[@class="field-hint"]')));
+
+        $open = fn (array $sent): bool => str_contains($this->letterClass($form, $sent), ' is-expanded');
+        self::assertTrue($open(['to' => 'nobody_here', 'body' => 'Kept as it was typed.']), 'words that came back are open');
+        self::assertTrue($open(['to' => 'phone_layout_admin', 'body' => '']), 'missing words are where the box opens');
+        self::assertFalse($open(['to' => '', 'body' => '']), 'a missing name is above the box');
+    }
+
+    private function letterClass(string $form, array $sent): string
+    {
+        $response = $this->post('/messages', $sent);
+        self::assertSame(422, $response->status());
+        $document = new DOMDocument();
+        self::assertTrue($document->loadHTML('<?xml encoding="UTF-8">' . $response->body(), LIBXML_NOERROR | LIBXML_NOWARNING));
+        return $this->one(new DOMXPath($document), $form)->getAttribute('class');
     }
 
     public function test_a_curators_empty_brief_opens_from_one_line(): void

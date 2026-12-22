@@ -8792,6 +8792,8 @@ textarea.textarea-engraved {
 }
 .dm-presence { display: inline-flex; align-items: center; gap: 5px; vertical-align: baseline; }
 .dm-presence .presence-dot-bare { width: 7px; height: 7px; flex: 0 0 auto; }
+/* The dot that joins it to a handle has the same room on both sides. */
+.dm-presence > [aria-hidden="true"]:first-child:not(.presence-dot-bare) { margin-inline-start: 5px; }
 .dm-presence.is-online .presence-dot-bare { background: var(--success); }
 .dm-presence.is-away .presence-dot-bare { background: var(--warning); }
 .dm-thread-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
@@ -8831,7 +8833,7 @@ textarea.textarea-engraved {
     display: flex;
     flex-direction: column;
 }
-.dm-menu form { display: contents; }
+.dm-menu form:not(.dm-confirm-step) { display: contents; }
 .dm-menu-item {
     display: flex;
     align-items: center;

@@ -168,12 +168,12 @@
 @media (max-width: 860px) and (height > 480px) {
     :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-pinned-h: calc(var(--topbar-h) - var(--bar-row)); }
     .forum-bar { inset-block-start: calc(-1 * var(--bar-row, 0px)); }
-    /* The whole header stands while the drawer hangs from it, while one of its
-       menus is open, while the product tour points at a control in it, and
-       while a keyboard reader is on its first row. After a
+    /* The whole header stands while the drawer or a conversation's details hang
+       from it, while one of its menus is open, while the product tour points at
+       a control in it, and while a keyboard reader is on its first row. After a
        tap some browsers draw focus that a script restores, as when the drawer
        closes, as if the keyboard had moved it; app.js marks real Tab use. */
-    :is(body.nav-open, body:has(.board-rail:target)) > .forum-bar,
+    :is(body.nav-open, body:has(.board-rail:target, .dm-shell.rail-open, .dm-inforail:target)) > .forum-bar,
     .forum-bar:has(details[open], .tour-highlight),
     :is(html:not(.has-js), html[data-tab-used]) .forum-bar:has(> .nav-toggle:focus-visible, > :not(.forum-bar-surfaces) :focus-visible) { inset-block-start: 0; }
 }
@@ -242,6 +242,7 @@
         overflow: hidden; clip-path: inset(50%); border: 0;
     }
     .forum-subheader[data-phone="none"] { display: none; }
+    .main:has(> .forum-subheader[data-phone="none"]) { --subheader-h: 0px; }
     /* A list starts right under the header, with its tools or its board's name. */
     .main > .read-pad:is(.board-view, .discussion-view:not(.tag-view)) { padding-block-start: 0; }
 }
@@ -253,14 +254,13 @@
 .inbox-select-mode { display: none; }
 @media (max-width: 860px) {
     .discussion-controls { flex-wrap: wrap; justify-content: flex-end; gap: 0; min-block-size: 44px; margin: 0; }
-    .discussion-lens { flex-wrap: nowrap; margin-inline: calc(-1 * min(13px, var(--gutter))) auto; border: 0; background: none; isolation: isolate; }
-    .discussion-lens a { min-inline-size: 44px; }
-    :is(.discussion-lens a, .inbox-select-mode) {
-        position: relative; min-block-size: 44px; padding-inline: 10px; border-radius: var(--radius-md); background: none;
+    :is(.discussion-lens, .dm-listpane-filters) { flex-wrap: nowrap; gap: 0; margin-inline: calc(-1 * min(13px, var(--gutter))) auto; border: 0; background: none; isolation: isolate; }
+    :is(.discussion-lens a, .dm-listpane-filters .pill, .inbox-select-mode) {
+        position: relative; min-inline-size: 44px; min-block-size: 44px; padding-inline: 10px; border: 0; border-radius: var(--radius-md); background: none; box-shadow: none;
         color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-regular);
     }
-    :is(.discussion-lens a[aria-current="page"], .inbox-select-mode:has(:checked)) { background: none; color: var(--text-strong); font-weight: var(--weight-semibold); }
-    :is(.discussion-lens a[aria-current="page"], .inbox-select-mode:has(:checked))::before {
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .inbox-select-mode:has(:checked)) { background: none; color: var(--text-strong); font-weight: var(--weight-semibold); }
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .inbox-select-mode:has(:checked))::before {
         content: ""; position: absolute; inset: 7px 3px; z-index: -1; border-radius: var(--radius-pill); background: var(--surface-sunken);
     }
     .discussion-control > summary {
@@ -270,7 +270,7 @@
     .discussion-control > summary .icon { inline-size: 14px; block-size: 14px; }
     .discussion-control:last-of-type > summary { margin-inline-end: -8px; }
     @media (max-width: 352px) {
-        .discussion-lens a { padding-inline: 6px; }
+        :is(.discussion-lens a, .dm-listpane-filters .pill, .inbox-select-mode) { padding-inline: 6px; }
         .discussion-control > summary { padding-inline: 4px; }
         .discussion-control:last-of-type > summary { margin-inline-end: -4px; }
     }
@@ -308,8 +308,9 @@
         gap: var(--space-1); padding: 0; border: 0; background: none; color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold);
     }
 
-    /* The Inbox: which topics, how many, then Select and the page's actions. */
-    .forum-subheader:has(.inbox-toolbar) { min-block-size: 44px; padding: 0 4px 0 var(--gutter); border-block-end: 0; }
+    /* The Inbox: which topics, how many, then Select and the page's actions.
+       Messages has the same line: which conversations, then their search. */
+    .forum-subheader:has(:is(.inbox-toolbar, .dm-listpane-head)) { min-block-size: 44px; padding: 0 4px 0 var(--gutter); border-block-end: 0; }
     .forum-subheader .inbox-title-line { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
     .forum-subheader .inbox-toolbar { flex-flow: row nowrap; justify-content: flex-start; gap: 0; }
     .forum-subheader .inbox-toolbar > * { order: 0; }
@@ -327,11 +328,11 @@
     /* The order is said when it is not the usual one. */
     .forum-subheader .inbox-compact-menu .inbox-compact-meta > .is-usual-order { display: none; }
     .forum-subheader .inbox-compact-menu > summary > .icon { align-self: center; inline-size: 14px; block-size: 14px; margin: 0; }
-    .forum-subheader .inbox-actions > summary { border: 0; background: none; }
+    .forum-subheader :is(.inbox-actions, .dm-search-menu) > summary { border: 0; background: none; }
 }
 @media (max-width: 860px) and (forced-colors: active) {
-    :is(.discussion-lens a[aria-current="page"], .inbox-select-mode:has(:checked)) { forced-color-adjust: none; background: none; color: HighlightText; }
-    :is(.discussion-lens a[aria-current="page"], .inbox-select-mode:has(:checked))::before { background: Highlight; }
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .inbox-select-mode:has(:checked)) { forced-color-adjust: none; background: none; color: HighlightText; }
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .inbox-select-mode:has(:checked))::before { background: Highlight; }
     .discussion-chip { border: 0; }
     .discussion-chip::before { border: 1px solid ButtonText; }
 }
@@ -930,4 +931,215 @@
     .reply-composer[data-composer-dock]:not(.is-expanded) .composer-box { min-block-size: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--surface-soft); }
     .reply-composer[data-composer-dock]:not(.is-expanded) :is(.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline: 0; line-height: calc(var(--rest-line) - .5rem); resize: none; background: none; }
     .reply-composer[data-composer-dock]:not(.is-expanded) .writing-rest-avatar { display: none; }
+}
+
+/* ── Messages ───────────────────────────────────────────────────────────────
+   The conversations are rows between hairlines, like topics, and the page is
+   what scrolls. A conversation opens at its newest message with only the
+   sections above it: one line says who it is with, their words start beside
+   their picture, and your own sit in a tinted bubble at the other side. */
+@media (max-width: 860px) {
+    .dm-shell { --dm-ground: var(--surface-page); --dm-raised: var(--surface-page); }
+
+    /* Which conversations, then the way to search them. */
+    .forum-subheader .dm-listpane-head { flex-flow: row nowrap; justify-content: flex-start; gap: 0; }
+    .forum-subheader .dm-listpane-head > * { order: 0; }
+    .forum-subheader .dm-listpane-top { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .forum-subheader .dm-listpane-filters .pill { flex-direction: row; white-space: nowrap; }
+    .forum-subheader .dm-listpane-filters .dm-filter-n { margin-inline-start: 4px; color: var(--accent); font-size: inherit; font-weight: 700; }
+
+    .dm-listpane { border: 0; }
+    .dm-list { container: dm-list / inline-size; gap: 0; padding: 0 var(--gutter) var(--space-6); }
+    .dm-list > li { border-block-start: 1px solid var(--border-soft); }
+    .dm-row { grid-template-columns: min(2.5rem, 48px) minmax(0, 1fr) auto; gap: 1px 12px; padding: 11px 0; border-radius: 0; background: none; box-shadow: none; }
+    .dm-row .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
+    .dm-other { font-size: 1rem; font-weight: var(--weight-medium); line-height: 1.35; }
+    .dm-row.is-unread .dm-other { font-weight: 700; }
+    .dm-row .dm-time { color: var(--text-muted); font-size: var(--text-floor); }
+    /* What is drawn is the short time; what is read out is the whole one. */
+    .dm-row > .dm-time.phone-label { display: block; }
+    .dm-row > .dm-time:not(.phone-label) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dm-preview { grid-column: 2 / span 2; font-size: .9375rem; }
+    .dm-row.is-unread .dm-preview { grid-column: 2 / span 2; color: var(--text-strong); }
+    .dm-preview-you { margin: 0; color: inherit; font: inherit; letter-spacing: normal; text-transform: none; }
+    .dm-unread-dot {
+        position: absolute; grid-area: auto; inset-block-start: calc(50% - 4px); inset-inline-start: calc(-1 * var(--mark-outset));
+        inline-size: 8px; block-size: 8px; background: var(--accent); box-shadow: none;
+    }
+    @media (hover: hover) {
+        .dm-row:hover .dm-other { color: var(--accent); text-decoration: underline; }
+    }
+    /* Enlarged text leaves the time no room beside the name. */
+    @container dm-list (width < 14rem) {
+        .dm-row { grid-template-columns: min(2.5rem, 48px) minmax(0, 1fr); }
+        .dm-row .monogram { grid-row: 1 / span 3; align-self: start; }
+        .dm-row > .dm-time.phone-label { grid-area: 2 / 2; }
+        .dm-row .dm-preview { grid-area: 3 / 2; }
+    }
+    .dm-list-empty { padding: var(--space-6) var(--gutter); }
+    .dm-list-empty-title { font-size: var(--text-title); font-weight: var(--weight-semibold); }
+
+    /* A conversation's own line sits right under the sections, so a control in it
+       needs no more room above it when it takes focus. */
+    html:has(.dm-shell.reading) { scroll-padding-block-start: var(--topbar-pinned-h); }
+
+    /* Who it is with: the way back, their picture and name, and what can be done
+       with the conversation. The lock under the name says that it is private. */
+    .dm-thread-head:not(.dm-thread-head-compose) {
+        grid-template: "back mono title title actions" auto "back mono eyebrow sub actions" auto / auto auto auto minmax(0, 1fr) auto;
+        gap: 0; padding: 4px; border-block-end-color: var(--border-soft);
+    }
+    .dm-back, .dm-iconbtn { inline-size: 44px; block-size: 44px; color: var(--text-body); }
+    .dm-back { margin-inline-start: -4px; }
+    :is(.dm-back, .dm-iconbtn) > .icon { inline-size: 20px; block-size: 20px; }
+    .dm-thread-actions { gap: 0; }
+    .dm-thread-actions .dm-menu-pop { min-inline-size: min(16rem, 100vw - 2 * var(--gutter)); }
+    .dm-thread-actions .dm-menu-item { font-size: .9375rem; }
+    .dm-thread-id > .monogram { inline-size: min(2.125rem, 44px); block-size: min(2.125rem, 44px); margin-inline-end: 10px; font-size: min(var(--text-floor), 19px); }
+    .dm-thread-head .dm-thread-title {
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; align-self: end;
+        font-size: var(--text-title); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; white-space: normal; overflow-wrap: anywhere;
+    }
+    .dm-thread-head:not(.dm-thread-head-compose) .dm-thread-eyebrow { align-self: start; gap: 0; margin: 0 4px 0 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.3; }
+    .dm-thread-eyebrow > .icon { block-size: 1.3em; color: inherit; }
+    .dm-thread-head .dm-thread-sub { align-self: start; margin: 0; font-size: var(--text-floor); line-height: 1.3; overflow-wrap: anywhere; }
+    .dm-muted > .phone-mark { display: inline-flex; margin-inline-start: 6px; vertical-align: -2px; }
+    .dm-muted .icon { inline-size: 16px; block-size: 16px; }
+
+    /* The words. A run of messages has its author's name and the time once. */
+    .dm-scroll { padding: 4px var(--gutter) 12px; }
+    :is(.dm-scroll, .dm-scroll-inner, [data-dm-messages], .dm-msgs, .dm-line) { gap: 0; }
+    .dm-day { margin: 14px 0 6px; color: var(--text-muted); }
+    .dm-day::before, .dm-day::after { background: var(--border-soft); }
+    .dm-day-begin { margin-block: 8px 2px; }
+    .dm-begin-note { color: var(--text-muted); font-size: var(--text-floor); }
+    .dm-group { max-inline-size: none; margin-block-start: 12px; }
+    .dm-group:not(.mine) { grid-template-columns: min(2rem, 42px) minmax(0, 1fr); gap: 0 10px; }
+    .dm-mono-col > .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 18px); }
+    .dm-ghead { flex-wrap: wrap; gap: 0 var(--space-2); min-block-size: 1.375rem; margin: 0; }
+    .dm-name { min-inline-size: 0; color: var(--text-strong); font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .dm-ghead .dm-gtime { color: var(--text-muted); }
+    .dm-rank { padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-muted); line-height: calc(18 / 14); }
+    .dm-body { max-inline-size: none; padding: 0; font-size: 1rem; line-height: 1.45; }
+    .dm-body p { margin-block-end: .7em; }
+
+    /* What can be done with a message is one mark that ends where the page's
+       text does. The first message's is level with its author's name, and each
+       has 44px to itself: a last one reaches into the room before the next run. */
+    .dm-group:not(.mine) :is(.dm-ghead, .dm-line) { padding-inline-end: 32px; }
+    .dm-group:not(.mine) .dm-line { min-block-size: 44px; padding-block-end: 6px; }
+    .dm-group:not(.mine) .dm-line:last-child { min-block-size: 32px; padding-block-end: 0; }
+    .dm-group:not(.mine) .dm-ghead + .dm-line { min-block-size: max(0px, calc(44px - 1.375rem)); }
+    .dm-line-menu { inset-block-start: 0; inset-inline-end: -13px; opacity: 1; }
+    .dm-ghead + .dm-line > .dm-line-menu { inset-block-start: -1.375rem; }
+    .dm-dotbtn { align-items: flex-start; inline-size: 44px; block-size: 44px; padding: 2px 0 0; border: 0; background: none; }
+    .dm-dotbtn > .icon { inline-size: 18px; block-size: 18px; }
+    .dm-report-form { inset-block-start: 28px; inset-inline-end: 13px; }
+    .dm-report-form .input-small { flex: 1 1 100%; }
+
+    .dm-group.mine { max-inline-size: 86%; }
+    .dm-group.mine .dm-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .dm-group.mine .dm-body { padding: 8px 12px; border: 1px solid transparent; border-radius: var(--radius-xl); background: var(--brand-subtle); color: var(--text-strong); }
+    .dm-group.mine .dm-line + .dm-line { margin-block-start: 6px; }
+    .dm-receipt { margin: var(--space-1) 0 0; color: var(--text-muted); }
+
+    /* The box: its words, and one row of buttons under them once it is in use.
+       What a member did not ask for stays out of the way. */
+    .dm-composer { gap: 0; padding: 8px var(--gutter) max(8px, env(safe-area-inset-bottom)); border-block-start-color: var(--border-soft); border-radius: 0; }
+    /* The page stays where it is while the box grows. */
+    .dm-composer, .dm-letter { overflow-anchor: none; }
+    :is(.dm-composer, .dm-letter) .composer-box { padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-xl); background: var(--surface-page); }
+    :is(.dm-composer, .dm-letter) .composer-box:focus-within { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); outline-offset: 0; box-shadow: none; }
+    :is(.dm-composer, .dm-letter) .composer-format-slot:has(> .composer-toolbar[hidden]) { display: none; }
+    :is(.dm-composer, .dm-letter) .composer-input-wrap { grid-area: 1 / 1; min-inline-size: 0; }
+    :is(.dm-composer, .dm-letter) .composer-actions-bar { grid-area: 1 / 2; gap: 0; padding: 0; border: 0; }
+    :is(.dm-composer, .dm-letter) :is(.composer-actions-start, .composer-actions-end) { gap: 0; }
+    :is(.dm-composer, .dm-letter) :is(.composer-identity, .composer-send-word) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    :is(.dm-composer, .dm-letter) :is(.composer-upload-hint, .composer-send-cue) { display: none; }
+    :is(.dm-composer, .dm-letter) .composer-meta-row:not(:has(.composer-meta-draft:not([hidden], :empty), .composer-count:not([hidden]), .composer-discard-slot:not([hidden]))) { display: none; }
+    :is(.dm-composer, .dm-letter) .composer-meta-row { display: flex; align-items: center; gap: 0 var(--space-3); padding: 0; }
+    :is(.dm-composer, .dm-letter) .composer-meta-draft { white-space: normal; }
+    :is(.dm-composer, .dm-letter) .composer-discard-slot { margin-inline-start: auto; }
+    /* Send is a mark that fills once there is something to send. */
+    :is(.dm-composer, .dm-letter) .composer-send, :is(.dm-composer, .dm-letter) .composer-send:hover {
+        position: relative; isolation: isolate; inline-size: 44px; block-size: 44px; border: 0; border-radius: var(--radius-md); background: none; box-shadow: none; color: var(--accent-contrast);
+    }
+    :is(.dm-composer, .dm-letter) .composer-send::before { content: ""; position: absolute; inset: var(--drawn-inset); z-index: -1; border-radius: var(--radius-md); background: var(--accent); }
+    :is(.dm-composer, .dm-letter) .composer-send:hover::before { background: var(--brand-primary-hover, var(--brand-hover)); }
+    :is(.dm-composer, .dm-letter) .composer-send:disabled { opacity: 1; color: var(--text-muted); }
+    :is(.dm-composer, .dm-letter) .composer-send:disabled::before { background: none; }
+    :is(.dm-composer, .dm-letter) .composer-send-mark { display: inline-flex; }
+    :is(.dm-composer, .dm-letter) .composer-send .icon { inline-size: 20px; block-size: 20px; }
+
+    /* What just happened is said under the conversation's line, clear of the box
+       and of what stands in its place. */
+    .main > .flash:has(+ .dm-shell.reading) {
+        inset-block: calc(var(--topbar-pinned-h) + 64px) auto; inset-inline: var(--gutter); inline-size: fit-content; max-inline-size: none; margin-inline: auto;
+        border-radius: var(--radius-xl); transform: none;
+    }
+    .dm-blocked-bar { gap: var(--space-2) var(--space-3); margin: 0; padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 0; }
+    .dm-blocked-bar > span { flex: 1 1 10rem; }
+
+    /* New message: who it is for on one line, then the box at the foot. */
+    .dm-thread-head-compose { gap: 0; min-block-size: 48px; padding: 0 4px; border-block-end-color: var(--border-soft); }
+    .dm-thread-head-compose .dm-thread-eyebrow { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dm-thread-head-compose .dm-thread-title { font-size: var(--text-display-sm); }
+    .dm-compose { display: flex; flex-direction: column; overflow: visible; padding: 0; }
+    .dm-compose-wrap { display: flex; flex: 1; flex-direction: column; max-inline-size: none; }
+    .dm-compose-wrap > .dm-empty-note { margin: 10px var(--gutter) 0; }
+    .dm-letter { flex: 1; gap: 0; margin: 0; }
+    .dm-letter > [data-dm-picker] { gap: 0; padding-block-end: 12px; }
+    .dm-letter .field:not([hidden]) {
+        display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0 10px;
+        min-block-size: 48px; margin: 0; padding-inline: var(--gutter); border-block-end: 1px solid var(--border-soft);
+    }
+    /* The label stays level with what is typed while names are offered under it. */
+    .dm-letter .field > .field-label { display: flex; align-items: center; gap: .3em; min-block-size: 47px; margin: 0; color: var(--text-muted); font-size: .9375rem; font-weight: var(--weight-medium); line-height: 1.3; }
+    .dm-letter .field > :is(.input, .dm-to-field) { min-inline-size: 0; min-block-size: 47px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .dm-letter .field :is(.input:focus, .dm-to-field:focus-within, .dm-to-input:focus-visible) { outline: 0; box-shadow: none; }
+    .dm-letter .dm-to-field { gap: 0 6px; }
+    .dm-letter .dm-to-input { min-block-size: 47px; }
+    .dm-letter .dm-to-chips:not(:empty) ~ .dm-to-input::placeholder { color: transparent; }
+    .dm-letter .dm-suggest { margin: 0; padding: 0 0 6px; border: 0; }
+    .dm-letter .dm-chip { position: relative; isolation: isolate; min-block-size: 44px; padding: 0 0 0 10px; border: 0; background: none; line-height: 1.3; }
+    .dm-letter .dm-chip::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-pill); background: var(--brand-subtle); }
+    .dm-letter .dm-chip.is-invalid::before { border: 1px solid var(--danger); background: none; }
+    .dm-letter .dm-chip-x:hover { background: none; }
+    .dm-letter .field:focus-within { border-block-end-color: var(--focus-ring); box-shadow: inset 0 -1px 0 var(--focus-ring); }
+    .dm-letter .field-hint { margin: 10px var(--gutter) 0; font-size: var(--text-floor); }
+    .dm-letter .field-error:not(.composer-box *) { margin: 6px var(--gutter) 0; }
+    .dm-letter .composer-box { flex: none; margin: auto var(--gutter) max(8px, env(safe-area-inset-bottom)); }
+    .dm-letter > :is(.composer-meta-row, [data-composer-after-box]) { margin-inline: var(--gutter); }
+
+    /* The details panel has a head as low as a page's. */
+    .dm-rail-head { min-block-size: 48px; padding: 0 4px 0 var(--gutter); border-block-end-color: var(--border-soft); }
+    .dm-rail-body { padding: var(--space-4) var(--gutter) var(--space-5); }
+}
+@media (max-width: 860px) and (scripting: enabled) {
+    /* The list and a room take the page's height. A room is as tall as what is
+       under the pinned sections, and app.js opens it scrolled to them. */
+    .main > .dm-shell:not(.reading) { height: auto; min-height: 0; }
+    .dm-list { overflow: visible; }
+    .main:has(> .dm-shell) > .dm-shell.reading { height: auto; min-height: calc(100dvh - var(--topbar-h)); }
+
+    /* At rest the box is one line: what to write, and the mark that sends it. */
+    :is(.dm-composer, .dm-letter):not(.is-expanded):is([data-composer-dock="1"], :not(:has(.composer-box:focus-within, .composer-input:not(:placeholder-shown)))) .composer-box {
+        --rest-line: max(44px, 2.75rem);
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0;
+    }
+    :is(.dm-composer, .dm-letter):not(.is-expanded):is([data-composer-dock="1"], :not(:has(.composer-box:focus-within, .composer-input:not(:placeholder-shown))))
+        :is(.composer-format-slot, .composer-upload-tray, .composer-actions-start, .composer-actions-end > :not(.composer-send), .composer-meta-row, [data-composer-after-box]) { display: none; }
+    :is(.dm-composer, .dm-letter):not(.is-expanded):is([data-composer-dock="1"], :not(:has(.composer-box:focus-within, .composer-input:not(:placeholder-shown))))
+        :is(.composer-input, .wysiwyg-composer, .wysiwyg-composer .ProseMirror) { height: var(--rest-line); min-height: var(--rest-line); max-height: var(--rest-line); overflow: hidden; }
+    :is(.dm-composer, .dm-letter):not(.is-expanded):is([data-composer-dock="1"], :not(:has(.composer-box:focus-within, .composer-input:not(:placeholder-shown))))
+        :is(.composer-input, .wysiwyg-composer .ProseMirror) { padding: .25rem 0 .25rem var(--space-3); line-height: calc(var(--rest-line) - .5rem); text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 860px) and (height > 480px) and (scripting: enabled) {
+    .main:has(> .dm-shell) > .dm-shell.reading { min-height: calc(100dvh - var(--topbar-pinned-h)); }
+}
+@media (max-width: 860px) and (forced-colors: active) {
+    :is(.dm-composer, .dm-letter) .composer-send:not(:disabled)::before { border: 1px solid ButtonText; }
+    .dm-group.mine .dm-body { border-color: CanvasText; }
+    .dm-letter .field:focus-within { outline: 2px solid Highlight; outline-offset: -2px; }
+    .dm-letter .dm-chip::before { border: 1px solid ButtonText; }
 }

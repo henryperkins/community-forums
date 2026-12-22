@@ -3318,6 +3318,13 @@
             return date.toLocaleTimeString(undefined, { hour: dmHour12 ? 'numeric' : '2-digit', minute: '2-digit' });
         }
         var age = Math.max(0, now - date), n;
+        // What a phone's row draws beside the words a screen reader is read.
+        if (mode === 'short') {
+            if (age < 60000) { return 'now'; }
+            if (age < 3600000) { return Math.floor(age / 60000) + 'm'; }
+            if (age < 86400000) { return Math.floor(age / 3600000) + 'h'; }
+            return days < 7 ? days + 'd' : dayLabel;
+        }
         if (age < 60000) { return 'just now'; }
         if (age < 3600000) { n = Math.floor(age / 60000); return n + ' minute' + (n === 1 ? '' : 's') + ' ago'; }
         if (days === 0) { n = Math.floor(age / 3600000); return n + ' hour' + (n === 1 ? '' : 's') + ' ago'; }
@@ -3381,6 +3388,24 @@
     });
 
     var dmShell = document.querySelector('.dm-shell');
+    // On a phone only the header's sections stay on screen. A conversation and
+    // New message are as tall as what is under them, so they open there, one
+    // header row down. A fragment or an earlier position keeps its own place.
+    var dmOpenedAt = 0;
+    if (dmShell && dmShell.classList.contains('reading') && !location.hash && window.scrollY === 0) {
+        var dmHeader = document.querySelector('body > .forum-bar');
+        var dmHeaderAway = dmHeader ? -parseFloat(window.getComputedStyle(dmHeader).top) : 0;
+        if (dmHeaderAway > 0) {
+            window.scrollTo(0, dmHeaderAway);
+            dmOpenedAt = window.scrollY;
+        }
+    }
+    // A message's choices open under its mark, which can be under the box.
+    document.addEventListener('toggle', function (event) {
+        if (!event.target.open || !event.target.matches || !event.target.matches('details.dm-report')) { return; }
+        var choices = event.target.querySelector('.dm-report-form');
+        if (choices) { choices.scrollIntoView({ block: 'nearest' }); }
+    }, true);
     var dmStream = document.querySelector('[data-dm-messages]');
     var dmScroller = document.querySelector('[data-dm-scroll]');
     if (dmStream && dmScroller && dmShell) {
@@ -3527,7 +3552,7 @@
             // visit, using the same document-scroll path as focus expansion.
             // A fragment, parked reader or previous page scroll keeps its place.
             var revealInitialDmDock = function () {
-                if (dmShell.dataset.dmLatest === '1' && !location.hash && window.scrollY === 0 && followingDmEnd()) { revealDmDock(); }
+                if (dmShell.dataset.dmLatest === '1' && !location.hash && window.scrollY === dmOpenedAt && followingDmEnd()) { revealDmDock(); }
             };
             if (document.fonts) { document.fonts.ready.then(revealInitialDmDock); }
             else { revealInitialDmDock(); }
@@ -3988,6 +4013,9 @@
         document.addEventListener('click', function (event) {
             var link = event.target.closest ? event.target.closest('[data-new-message]') : null;
             if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) { return; }
+            // A phone has no room for a window over the page. The link leads to
+            // the page itself, which has the whole screen to write on.
+            if (window.matchMedia('(max-width: 860px)').matches) { return; }
             event.preventDefault();
             closeInboxMenus(false);
             dmCompose.hidden = false;

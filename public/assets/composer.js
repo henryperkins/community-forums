@@ -1000,8 +1000,9 @@
                 formatToggle.setAttribute('data-tip', isOpen ? 'Hide formatting toolbar' : 'Show formatting toolbar');
             }
             var stored = storageRead('rb-composer:format-row');
-            var phoneReply = form.closest('.thread-dock') && window.matchMedia('(max-width: 768px)').matches;
-            var open = stored === 'open' || (stored !== 'closed' && !phoneReply);
+            // A phone's message box opens with one row of buttons.
+            var phoneDock = form.closest('.thread-dock, .dm-threadpane') && window.matchMedia('(max-width: 860px)').matches;
+            var open = stored === 'open' || (stored !== 'closed' && !phoneDock);
             bar.hidden = !open;
             syncFormatToggle(open);
             formatToggle.addEventListener('click', function () {
@@ -4926,10 +4927,18 @@
     // The textarea, the Milkdown document, the local and server drafts, the
     // upload tray, and the editor's rich/source mode are all untouched, so
     // reopening restores the draft exactly as it was left.
-    // A Messages conversation's composer is the same bottom dock; it has no
-    // minimize control, so only the empty/filled rows above apply to it.
-    var DOCK_SELECTOR = '.reply-composer, .dm-composer';
+    // A Messages conversation's composer is the same bottom dock, and so is the
+    // box on the New message page; they have no minimize control, so only the
+    // empty/filled rows above apply to them.
+    var DOCK_SELECTOR = '.reply-composer, .dm-composer, .dm-letter';
     var dockPointerWatch = false;
+
+    // New message asks who it is for in the same form, above its box. Those
+    // fields are not the dock: using them neither opens the box nor keeps an
+    // empty one open.
+    function inDock(form, node) {
+        return form.contains(node) && !node.closest('[data-dm-picker], [data-dm-group-title]');
+    }
 
     function composerIsEmpty(form) {
         // Canonical Markdown, not the textarea: in rich mode the textarea only
@@ -4967,7 +4976,7 @@
             var open = document.querySelectorAll('.is-expanded[data-composer-dock="1"]');
             for (var i = 0; i < open.length; i++) {
                 var form = open[i];
-                if (form === origin || form.contains(target)) { continue; }
+                if (form === origin || inDock(form, target)) { continue; }
                 if (form._rbExpansion) { form._rbExpansion.collapseIfEmpty(); }
             }
         }
@@ -4975,6 +4984,7 @@
             dockPointerActive = true;
             // Focusing the resting editor can expand it under the pointer before release.
             pressedDock = event.target.closest('[data-composer-dock]');
+            if (pressedDock && !inDock(pressedDock, event.target)) { pressedDock = null; }
         }, true);
         document.addEventListener('click', function (event) {
             dockPointerActive = false;
@@ -5279,7 +5289,7 @@
         function collapseIfEmpty() {
             // A dock showing a validation error stays open: folded, the error
             // would sit under an empty one-line input with nothing beside it.
-            if (form.querySelector('.field-error, [aria-invalid="true"]')) { return; }
+            if (Array.prototype.some.call(form.querySelectorAll('.field-error, [aria-invalid="true"]'), function (el) { return inDock(form, el); })) { return; }
             if (form.closest('[data-reply-stage]')?.querySelector('[data-reply-expand-disclosure][open]')) { return; }
             if (isExpanded() && composerIsEmpty(form)) { form.classList.remove('is-expanded'); }
         }
@@ -5288,8 +5298,13 @@
         listenWithCleanup(form, form, 'pointerdown', function (event) {
             tappedPrompt = !isExpanded() && !event.target.closest('button, a, input, select, summary');
         });
-        listenWithCleanup(form, form, 'focusin', function () { foldedByMember = false; expand(false); });
+        listenWithCleanup(form, form, 'focusin', function (event) {
+            if (!inDock(form, event.target)) { return; }
+            foldedByMember = false;
+            expand(false);
+        });
         listenWithCleanup(form, form, 'input', function (event) {
+            if (!inDock(form, event.target)) { return; }
             // A delayed canonical sync belongs to the editor that was just
             // minimized. Only a new writing interaction should reopen it.
             if (!foldedByMember || event.isTrusted || form.contains(document.activeElement)) { expand(false); }
@@ -5304,7 +5319,7 @@
             // folded it — this listener runs after the button's own handler, so
             // without the guard a minimize click would immediately reopen.
             if (!event.target.closest) { return; }
-            if (event.target.closest('.composer-send, [data-composer-minimize]')) { return; }
+            if (event.target.closest('.composer-send, [data-composer-minimize]') || !inDock(form, event.target)) { return; }
             expand(true);
         });
         listenWithCleanup(form, form, 'focusout', function () {
@@ -5315,7 +5330,7 @@
             // form, so one contains() check covers all of them.
             window.setTimeout(function () {
                 if (form._rbComposerDestroyed) { return; }
-                if (form.contains(document.activeElement) || dockPointerActive) { return; }
+                if (inDock(form, document.activeElement) || dockPointerActive) { return; }
                 collapseIfEmpty();
             }, 0);
             // Deliberately no document.hasFocus() guard: tabbing past the last
@@ -5340,7 +5355,7 @@
         // is installed, so its input event cannot expand the dock. Derive the
         // initial presentation from the canonical adapter state and preserve
         // focus that entered the native form while enhancement was loading.
-        if (!composerIsEmpty(form) || form.contains(document.activeElement)) { expand(false); }
+        if (!composerIsEmpty(form) || inDock(form, document.activeElement)) { expand(false); }
         addCleanup(form, function () {
             form._rbExpansion = null;
             form.removeAttribute('data-composer-dock');

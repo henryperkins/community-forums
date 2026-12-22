@@ -51,7 +51,7 @@ $railTitleErrId = 'dm-rename-group-error-' . $railId;
             <div class="dm-rail-id">
                 <?= $this->partial('partials/monogram', ['name' => $railTitle, 'username' => 'group-' . $railId, 'gilt' => true]) ?>
                 <h2 class="dm-rail-name"><?= $e($railTitle) ?></h2>
-                <span class="dm-rail-handle"><?= $activeCount ?> participants</span>
+                <span class="dm-rail-handle"><?= $activeCount ?> members</span>
             </div>
 
             <div class="dm-rail-sec">
