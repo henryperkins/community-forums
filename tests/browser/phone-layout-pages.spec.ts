@@ -221,6 +221,14 @@ test.describe('search', () => {
         await shot(page, 'search');
       }
     }
+    // With room to spare the first two choices stay together and the order ends the line.
+    for (const width of [600, 768, 860]) {
+      await page.setViewportSize({ width, height: 664 });
+      const { count, scope, subject, order } = await drawn(page, LINE) as Record<keyof typeof LINE, Rect>;
+      expect(new Set([count, scope, subject, order].map((part) => Math.round(middle(part)))).size, `${width}px: one line`).toBe(1);
+      expect([scope.left - count.right <= 20, subject.left - scope.right <= 20, order.left - subject.right > 20], `${width}px`).toEqual([true, true, true]);
+    }
+    await page.setViewportSize({ width: 390, height: 664 });
     // Anywhere on a result opens it; its board opens the board.
     const first = page.locator('.search-result').first();
     const box = (await first.boundingBox())!;

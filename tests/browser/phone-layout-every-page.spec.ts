@@ -17,7 +17,12 @@ const MARGIN = 16;
 let made: Fixture;
 test.beforeAll(() => { made = fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
-test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });
+test.beforeEach(async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'the phone layout');
+  // Each page asks once who is online, and that shares a visit limit with
+  // /users-online, which these checks would reach by opening so many pages.
+  await page.route('**/presence?format=json', (route) => route.abort());
+});
 
 /** Pages anyone can open, then the ones that need an account. */
 const everyone = () => [
@@ -61,10 +66,11 @@ for (const width of [390, 320]) {
 
 test('starts under the sections, at the margin, in readable text', async ({ page }) => {
   await signInAs(page, 'perry@retro.test');
-  for (const width of [390, 320]) {
-    await page.setViewportSize({ width, height: 664 });
-    for (const route of [...everyone(), ...members()]) {
-      expect((await page.goto(route))!.status(), route).toBe(200);
+  for (const route of [...everyone(), ...members()]) {
+    expect((await page.goto(route))!.status(), route).toBe(200);
+    // Two phones held upright, a tablet, and a phone on its side.
+    for (const [width, height] of [[390, 664], [320, 664], [768, 1024], [844, 390]]) {
+      await page.setViewportSize({ width, height });
       const where = `${route} at ${width}px`;
       expect(await sideways(page), where).toBe(0);
       expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
@@ -73,6 +79,18 @@ test('starts under the sections, at the margin, in readable text', async ({ page
       expect(name.top, `${where}: the name comes first`).toBeLessThanOrEqual(HEADER + 60);
       expect(name.left, where).toBeGreaterThanOrEqual(MARGIN - 1);
     }
+  }
+});
+
+test('draws the line above a closing note from margin to margin on a tablet', async ({ page }) => {
+  await signInAs(page, 'perry@retro.test');
+  await page.setViewportSize({ width: 768, height: 1024 });
+  for (const [route, note] of [['/leaderboard', '.lb-note.phone-only'], ['/notifications', '.notification-prose.phone-only'], ['/?pane=connections', '.connections-note'], ['/tags/phone-questions', '[data-tag-follow-help].phone-only'], ['/settings/blocks', '.settings-pane .is-list > p.muted']]) {
+    await page.goto(route);
+    const at = await drawn(page, { note });
+    expect([at.note?.left, at.note?.right], route).toEqual([MARGIN, 768 - MARGIN]);
+    const words = await page.locator(note).first().evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().width; });
+    expect(words, `${route}: its words keep a readable measure`).toBeLessThanOrEqual(560);
   }
 });
 

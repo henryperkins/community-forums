@@ -51,7 +51,7 @@ $queryFor = static function (array $over) use ($filter, $search): string {
         <header class="users-online-hero">
             <?php if ($current_user === null): ?><p class="eyebrow wide-only">Presence</p><?php endif; ?>
             <?= $this->partial('partials/page_heading', ['heading' => 'Who is online']) ?>
-            <p class="users-online-lede wide-only">Members who chose to show their presence and have been here recently. A leaf means here now; amber means stepped away.</p>
+            <p class="users-online-lede wide-only">Members who chose to show their presence and have been here recently. A green dot means here now; amber means stepped away.</p>
         </header>
 
         <?php // Controls: filters with counts, a search that echoes its term, the tally. ?>
@@ -128,7 +128,7 @@ $queryFor = static function (array $over) use ($filter, $search): string {
         <div class="presence-guidance">
             <div class="presence-guidance-card">
                 <span class="presence-guidance-label"><span class="presence-guidance-dot" aria-hidden="true"></span>Here now</span>
-                <p>Seen in the last few minutes. The leaf is the only mark presence gets.</p>
+                <p>Seen in the last few minutes. The dot is the only mark presence gets.</p>
             </div>
             <div class="presence-guidance-card">
                 <span class="presence-guidance-label"><span class="presence-guidance-dot is-away" aria-hidden="true"></span>Stepped away</span>

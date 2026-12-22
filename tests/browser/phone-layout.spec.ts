@@ -320,6 +320,12 @@ test.describe('a board', () => {
       expect(await sideways(page), `${where}: no sideways scroll`).toBeLessThanOrEqual(0);
     }
     await expect(page.locator('.board-topics-heading h2')).toHaveText(/14 topics/);
+    // A phone held sideways and a tablet have room beside Follow, and the description still starts a line.
+    for (const width of [600, 768, 844, 860]) {
+      await page.setViewportSize({ width, height: 480 });
+      const { name, about, count } = await drawn(page, PARTS);
+      expect([about!.left, about!.top >= name!.bottom - 1, count!.top >= about!.bottom - 1], `${width}px: the name, the description, the count`).toEqual([16, true, true]);
+    }
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto('/c/phone-rows');
     await shot(page, 'board');
