@@ -7,10 +7,10 @@
             <span class="notification-body">
                 <?php if (!$item['is_read']): ?><span class="notification-unread-dot" aria-hidden="true"></span><span class="sr-only">Unread. </span><?php endif; ?>
                 <span class="notification-message"><?= $e($item['message']) ?></span>
-                <?php if ($item['context'] !== ''): ?><span class="notification-context">“<?= $e($item['context']) ?>”</span><?php endif; ?>
+                <?php if ($item['context'] !== ''): ?><span class="notification-context"><span class="wide-label">“</span><?= $e($item['context']) ?><span class="wide-label">”</span></span><?php endif; ?>
                 <span class="sr-only">. <?= $e($item['action_label']) ?>.</span>
             </span>
-            <time datetime="<?= $e(iso_datetime($item['created_at'])) ?>" title="<?= $e($item['full_time']) ?>"><?= $e($item['relative_time']) ?></time>
+            <?= $this->partial('partials/event_time', ['at' => $item['created_at']]) ?>
         </button>
     </form>
 </li>

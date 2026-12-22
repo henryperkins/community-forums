@@ -19,7 +19,7 @@ final class NotificationPresenterTest extends TestCase
 
     public function test_every_stored_event_has_copy_and_an_icon(): void
     {
-        foreach (['reply' => 'replied to', 'new_thread' => 'started a thread', 'new_post' => 'posted in', 'mention' => 'mentioned you in', 'reaction' => 'reacted to your post', 'follow' => 'followed you', 'badge' => 'You earned a badge', 'solved' => 'Your answer was accepted', 'dm' => 'sent you a message', 'mod' => 'A moderator action affects you', 'announcement' => 'Announcement'] as $type => $copy) {
+        foreach (['reply' => 'replied to', 'new_thread' => 'started a topic', 'new_post' => 'posted in', 'mention' => 'mentioned you in', 'reaction' => 'reacted to your post', 'follow' => 'followed you', 'badge' => 'You earned a badge', 'solved' => 'Your answer was accepted', 'dm' => 'sent you a message', 'mod' => 'A moderator action affects you', 'announcement' => 'Announcement'] as $type => $copy) {
             $item = $this->item(['type' => $type, 'thread_id' => 1]);
             self::assertStringContainsString($copy, $item['message']);
             self::assertTrue(Icons::has($item['icon']), $type . ' draws a Fluent icon');

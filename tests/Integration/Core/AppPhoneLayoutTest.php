@@ -326,6 +326,50 @@ final class AppPhoneLayoutTest extends TestCase
         return $this->one(new DOMXPath($document), $form)->getAttribute('class');
     }
 
+    public function test_notifications_offer_a_phone_their_filters_help_and_older_pages_where_it_reads_them(): void
+    {
+        $reader = $this->makeUser();
+        $actor = $this->makeUser(['display_name' => 'Ada']);
+        $board = $this->makeBoard($this->makeCategory());
+        $topic = $this->makeThread($board, $reader, 'A question of maps');
+        $then = gmdate('Y-m-d H:i:s', time() - 2 * 3600 - 60);
+        for ($i = 0; $i < 32; $i++) {
+            $this->db->run('INSERT INTO notifications (user_id, type, actor_id, thread_id, post_id, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [(int) $reader['id'], 'new_thread', (int) $actor['id'], (int) $topic['thread_id'], (int) $topic['post_id'], $i < 3 ? 1 : 0, $then]);
+        }
+        $this->actingAs($reader);
+
+        $dom = $this->dom($this->get('/notifications'));
+        $pair = $this->one($dom, '//*[@data-subheader]//nav[' . self::class('phone-pair') . '][' . self::class('phone-only') . '][@aria-label="Notification history"]');
+        $links = iterator_to_array($dom->query('./a', $pair), false);
+        self::assertSame(['All', 'Unread 29'], array_map(self::words(...), $links));
+        self::assertSame(['page', ''], array_map(static fn (DOMElement $link): string => $link->getAttribute('aria-current'), $links));
+        self::assertSame('/notifications?filter=unread', $links[1]->getAttribute('href'));
+        // The count is the one the bell's poll keeps up to date.
+        self::assertSame(1, $dom->query('.//span[@data-notification-count]', $links[1])->length);
+
+        $panel = $this->one($dom, '//section[@class="notification-panel"]');
+        $after = $dom->query('./ul[@data-notification-list]/following-sibling::*[' . self::class('phone-only') . ']', $panel);
+        self::assertSame(['nav', 'p'], array_map(static fn (DOMElement $node): string => $node->tagName, iterator_to_array($after, false)));
+        self::assertSame(['Next'], array_map(self::words(...), iterator_to_array($dom->query('./a[@rel="next"]', $after->item(0)), false)));
+        self::assertSame('Topics you follow are in your inbox. Notification settings', self::words($after->item(1)));
+        $before = $this->one($dom, './ul[@data-notification-list]/preceding-sibling::p[' . self::class('wide-only') . ']', $panel);
+        self::assertStringStartsWith('Activity involving your account.', self::words($before));
+
+        $row = $dom->query('//li[' . self::class('notification-row') . ']')->item(0);
+        self::assertSame('Ada started a topic', self::words($this->one($dom, './/span[@class="notification-message"]', $row)));
+        $context = $this->one($dom, './/span[@class="notification-context"]', $row);
+        self::assertSame('“A question of maps”', self::words($context));
+        self::assertSame(['“', '”'], array_map(self::words(...), iterator_to_array($dom->query('./span[@class="wide-label"]', $context), false)));
+        $time = $this->one($dom, './/time', $row);
+        self::assertSame('2 hours ago', self::words($this->one($dom, './span[@class="wide-word"]', $time)));
+        self::assertSame('2h', self::words($this->one($dom, './span[@class="phone-label"][@aria-hidden="true"]', $time)));
+
+        $older = $this->dom($this->get('/notifications', ['before' => preg_replace('/\D/', '', $dom->evaluate('string((//li[' . self::class('notification-row') . '])[last()]//form/@action)'))]));
+        $foot = $this->one($older, '//nav[' . self::class('phone-only') . '][' . self::class('pager') . ']');
+        self::assertSame(['Latest'], array_map(self::words(...), iterator_to_array($older->query('./a', $foot), false)));
+    }
+
     public function test_a_curators_empty_brief_opens_from_one_line(): void
     {
         $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $this->makeUser(), 'No brief on this one');

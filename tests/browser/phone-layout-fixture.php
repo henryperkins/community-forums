@@ -16,7 +16,7 @@ declare(strict_types=1);
  * follows the board, so its topics are in their Inbox. They are also a member of
  * /c/phone-attic, "The attic", which is private, archived and empty.
  * Cleanup removes the boards, their topics, the tags and the reader's
- * conversations, and leaves the members.
+ * conversations and notifications, and leaves the members.
  *
  * The first six topics are the ones the spec names:
  *   - pinned, locked, a decision, unread, with two subjects;
@@ -36,6 +36,11 @@ declare(strict_types=1);
  * Messages holds five conversations: one with Wren that is longer than a phone's
  * screen and ends with two unread messages; a group with an unread one; one with
  * the long-named member that ends with the reader's own words; and two older ones.
+ *
+ * The reader has a notification of every shape: two unread ones about topics, one
+ * from the long-named member, two that name no topic, and an old one whose topic
+ * is the 90-letter word. They follow the first subject. Four members have
+ * reputation, all of it from this week except Oona's.
  *
  * "announce" shows the forum's announcement on every page, and "quiet" ends it.
  */
@@ -78,17 +83,25 @@ $tags = [
     'phone-exports' => ['Exports', 'secondary', 'neutral'],
 ];
 
-// Every conversation the fixture's reader is in was made here.
+// Every conversation and notification the fixture's reader has was made here.
 $clearConversations = static function () use ($db): void {
     $reader = $db->fetchValue("SELECT id FROM users WHERE username = 'perry'");
     if ($reader !== false && $reader !== null) {
         $db->run('DELETE FROM conversations WHERE id IN (SELECT conversation_id FROM conversation_participants WHERE user_id = ?)', [(int) $reader]);
+        $db->run('DELETE FROM notifications WHERE user_id = ?', [(int) $reader]);
     }
+};
+$people = ['perry' => 'Perry', 'wren' => 'Wren', 'bartholomew' => 'Bartholomew Featherstonehaugh-Cholmondeley', 'oona' => 'Oona Hale', 'tam' => 'Tam Abara'];
+$clearReputation = static function () use ($db, $people): void {
+    $marks = implode(', ', array_fill(0, count($people), '?'));
+    $db->run("DELETE FROM reputation_events WHERE user_id IN (SELECT id FROM users WHERE username IN ($marks))", array_keys($people));
+    $db->run("UPDATE users SET reputation = 0 WHERE username IN ($marks)", array_keys($people));
 };
 
 if ($command === 'cleanup') {
-    $db->transaction(static function () use ($db, $clearConversations): void {
+    $db->transaction(static function () use ($db, $clearConversations, $clearReputation): void {
         $clearConversations();
+        $clearReputation();
         foreach (array_column($db->fetchAll("SELECT id FROM boards WHERE slug IN ('phone-rows', 'phone-attic')"), 'id') as $boardId) {
             $threads = array_map('intval', array_column($db->fetchAll('SELECT id FROM threads WHERE board_id = ?', [(int) $boardId]), 'id'));
             if ($threads !== []) {
@@ -103,7 +116,9 @@ if ($command === 'cleanup') {
         }
         $db->run("DELETE FROM categories WHERE name = 'Phone layout'");
     });
-    $db->run('DELETE FROM tags WHERE slug IN (' . implode(', ', array_fill(0, count($tags), '?')) . ')', array_keys($tags));
+    $marks = implode(', ', array_fill(0, count($tags), '?'));
+    $db->run("DELETE FROM follows WHERE target_type = 'tag' AND target_id IN (SELECT id FROM tags WHERE slug IN ($marks))", array_keys($tags));
+    $db->run("DELETE FROM tags WHERE slug IN ($marks)", array_keys($tags));
     exit(0);
 }
 
@@ -126,8 +141,7 @@ $row = static function (string $table, array $key, array $values) use ($db): int
     );
 };
 
-$people = [];
-foreach (['perry' => 'Perry', 'wren' => 'Wren', 'bartholomew' => 'Bartholomew Featherstonehaugh-Cholmondeley', 'oona' => 'Oona Hale', 'tam' => 'Tam Abara'] as $username => $name) {
+foreach ($people as $username => $name) {
     $people[$username] = $row('users', ['username' => $username], [
         'email' => $username . '@retro.test', 'password_hash' => $hash, 'display_name' => $name, 'role' => 'user',
         'status' => 'active', 'email_verified_at' => $ago(60000), 'onboarded_at' => $ago(60000), 'created_at' => $ago(60000),
@@ -141,6 +155,8 @@ foreach ($tags as $slug => [$name, $kind, $tone]) {
         'name' => $name, 'kind' => $kind, 'tone' => $tone, 'position' => 50 + count($tagIds), 'is_enabled' => 1, 'created_at' => $ago(60000),
     ]);
 }
+$db->run('UPDATE tags SET description = ? WHERE id = ?', ['Screen readers, magnifiers, switches, and whatever else gets a person to the words.', $tagIds['phone-access']]);
+$db->run("INSERT IGNORE INTO follows (user_id, target_type, target_id) VALUES (?, 'tag', ?)", [$reader, $tagIds['phone-questions']]);
 
 $categoryId = $row('categories', ['name' => 'Phone layout'], ['position' => 90]);
 $boardId = $row('boards', ['slug' => 'phone-rows'], [
@@ -161,7 +177,7 @@ $lead = static fn (int $place): string => $latest->modify('+' . (7 - $place) . '
 // [title, author, status, pinned, locked, replies, time of the last post, tags, reader's state]
 $topics = [
     ['Read this first: how we write up a trip', 'wren', 'decision_made', 1, 1, 42, $lead(1), ['phone-questions', 'phone-ideas'], ['unread', 'opened']],
-    ['Which night suits the most people for the winter walk?', 'wren', 'needs_answer', 0, 0, 3, $lead(2), ['phone-ideas'], ['unread', 'mention']],
+    ['Which night suits the most people for the winter walk?', 'wren', 'needs_answer', 0, 0, 3, $lead(2), ['phone-ideas'], ['unread']],
     ['Moving the weekly digest to Monday mornings', 'wren', 'solved', 0, 0, 17, $lead(3), ['phone-ideas', 'phone-keyboard', 'phone-exports'], ['starred']],
     ['Exporting a season of notes', 'wren', 'open', 0, 0, 1, $lead(4), ['phone-exports'], ['assigned', 'snoozed']],
     [$word, 'bartholomew', 'needs_answer', 0, 0, 12345, $lead(5), ['phone-access'], ['unread', 'starred']],
@@ -219,15 +235,11 @@ $db->transaction(static function () use ($db, $topics, $people, $reader, $boardI
         $db->run('DELETE FROM notifications WHERE user_id = ? AND thread_id = ?', [$reader, $threadId]);
         $db->run('DELETE FROM thread_assignments WHERE thread_id = ?', [$threadId]);
         $unread = in_array('unread', $state, true);
-        if (!$unread || array_diff($state, ['unread', 'mention']) !== []) {
+        if (!$unread || array_diff($state, ['unread']) !== []) {
             $db->run('INSERT INTO thread_user (user_id, thread_id, last_read_post_id, is_starred, snoozed_until) VALUES (?, ?, ?, ?, ?)', [
                 $reader, $threadId, $unread ? null : $lastId, in_array('starred', $state, true) ? 1 : 0,
                 in_array('snoozed', $state, true) ? $now->modify('+3 days')->format('Y-m-d H:i:s') : null,
             ]);
-        }
-        if (in_array('mention', $state, true)) {
-            $db->run('INSERT INTO notifications (user_id, type, actor_id, thread_id, post_id, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
-                [$reader, 'mention', $authorId, $threadId, $openingId, $created]);
         }
         if (in_array('assigned', $state, true)) {
             $db->run('INSERT INTO thread_assignments (thread_id, assigned_user_id, assigned_by, assigned_at) VALUES (?, ?, ?, ?)', [$threadId, $reader, $people['wren'], $created]);
@@ -301,6 +313,30 @@ $db->transaction(static function () use ($db, $clearConversations, $conversation
                 [$id, $people[$who], $title !== null && $who === 'perry' ? 'owner' : 'member', $ago($messages[0][1]), $read]);
         }
         $rooms[$name] = '/messages/' . $id;
+    }
+});
+
+// The newest is the first on the page: [kind, who did it, minutes ago, which topic, read].
+$notices = [
+    ['new_thread', 'bartholomew', 17300, $word, 1],
+    ['badge', null, 8700, null, 1],
+    ['solved', 'wren', 1500, 'Moving the weekly digest to Monday mornings', 1],
+    ['follow', 'tam', 900, null, 1],
+    ['mention', 'wren', 600, 'Which night suits the most people for the winter walk?', 0],
+    ['reaction', 'bartholomew', 300, 'Boots or shoes for wet ground', 1],
+    ['reply', 'wren', 43, 'Boots or shoes for wet ground', 0],
+];
+$db->transaction(static function () use ($db, $notices, $people, $reader, $boardId, $ago, $clearReputation): void {
+    foreach ($notices as [$kind, $who, $minutes, $title, $read]) {
+        $about = $title === null ? null : $db->fetch('SELECT t.id, MIN(p.id) AS post_id FROM threads t JOIN posts p ON p.thread_id = t.id WHERE t.board_id = ? AND t.title = ? GROUP BY t.id', [$boardId, $title]);
+        $db->run('INSERT INTO notifications (user_id, type, actor_id, thread_id, post_id, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$reader, $kind, $who === null ? null : $people[$who], $about['id'] ?? null, $about['post_id'] ?? null, $read, $ago($minutes)]);
+    }
+    $clearReputation();
+    foreach (['wren' => [12345, 1500], 'bartholomew' => [64, 1500], 'perry' => [38, 1500], 'oona' => [5, 90000]] as $who => [$points, $minutes]) {
+        $db->run("INSERT INTO reputation_events (user_id, board_id, source_type, logical_key, delta, applied_delta, event_at) VALUES (?, ?, 'phone-layout', ?, ?, ?, ?)",
+            [$people[$who], $boardId, 'phone-layout:' . $who, $points, $points, $ago($minutes)]);
+        $db->run('UPDATE users SET reputation = ? WHERE id = ?', [$points, $people[$who]]);
     }
 });
 

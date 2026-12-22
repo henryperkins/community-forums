@@ -537,12 +537,13 @@ test.describe('a topic', () => {
           expect(post.body.top - post.top, which).toBeLessThanOrEqual(36);
         } else {
           expect(post.name!.left, `${which}: the name is beside the picture`).toBe(62);
-          expect(post.says, which).toBe('Newcomer · 0 reputation');
+          expect(post.says, which).toMatch(/^[A-Z][a-z]+ · [\d,]+ reputation$/);
           expect(post.standing!.top, `${which}: under the name`).toBeGreaterThanOrEqual(post.name!.bottom - 4);
           expect(post.body.top - post.standing!.bottom, which).toBeLessThanOrEqual(10);
         }
       }
       expect(posts.map((post) => post.grouped), where).toEqual([false, false, true, false]);
+      expect(posts[0].says, where).toBe('Legend · 12,345 reputation');
     }
     await expect(page.locator('.post-op .post-time-link')).toHaveAccessibleName(/^[A-Z][a-z]{2} \d+ at \d\d:\d\d$/);
     await expect(page.locator('.accepted-flag')).toHaveText('Marked as the answer');

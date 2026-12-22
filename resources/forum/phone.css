@@ -126,10 +126,10 @@
     .forum-bar .forum-bar-count[hidden] { display: none; }
 
     /* The bell's count rides its top corner: from the middle of the bell for one
-       digit, and never more than 4px past the target for "99+". */
+       digit, and never more than 1px past the target for "99+". */
     .forum-bar [data-bell] { position: relative; }
     .forum-bar [data-bell] > .bell-count {
-        position: absolute; inset-block-start: 3px; inset-inline: 48px auto; translate: min(-100%, -24px);
+        position: absolute; inset-block-start: 3px; inset-inline: 45px auto; translate: min(-100%, -21px);
         min-inline-size: 1.125rem; min-block-size: 1.125rem; padding: 0 4px; border-radius: var(--radius-pill);
         background: var(--accent); color: var(--accent-contrast); font-weight: 700; line-height: 1.125rem;
         box-shadow: 0 0 0 2px var(--surface-raised);
@@ -216,11 +216,13 @@
    layer; on a phone each of them uses --gutter and --page-gap. */
 /* A control may say less on a phone: .wide-label is the computer's label and
    .phone-label the phone's. Where a .phone-mark stands for the words, a phone
-   only reads out the .wide-word. */
-.wide-label { display: contents; }
+   only reads out the .wide-word. A whole part of a page that only one of them
+   has is .wide-only or .phone-only. */
+.wide-label, .page-tools { display: contents; }
 .phone-label, .phone-mark, .phone-back { display: none; }
+@media (width > 860px) { .phone-only { display: none; } }
 @media (max-width: 860px) {
-    .wide-label { display: none; }
+    .wide-label, .wide-only { display: none; }
     .phone-mark { display: block; }
     .phone-label { display: inline-flex; align-items: center; gap: 3px; }
     .wide-word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -243,6 +245,9 @@
     }
     .forum-subheader[data-phone="none"] { display: none; }
     .main:has(> .forum-subheader[data-phone="none"]) { --subheader-h: 0px; }
+    /* Its tools go under the name, all of them, when the line has no room. */
+    .page-toolbar { flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--space-2); }
+    .page-tools { display: flex; align-items: center; flex: none; max-inline-size: 100%; }
     /* A list starts right under the header, with its tools or its board's name. */
     .main > .read-pad:is(.board-view, .discussion-view:not(.tag-view)) { padding-block-start: 0; }
 }
@@ -254,25 +259,29 @@
 .inbox-select-mode { display: none; }
 @media (max-width: 860px) {
     .discussion-controls { flex-wrap: wrap; justify-content: flex-end; gap: 0; min-block-size: 44px; margin: 0; }
-    :is(.discussion-lens, .dm-listpane-filters) { flex-wrap: nowrap; gap: 0; margin-inline: calc(-1 * min(13px, var(--gutter))) auto; border: 0; background: none; isolation: isolate; }
-    :is(.discussion-lens a, .dm-listpane-filters .pill, .inbox-select-mode) {
+    :is(.discussion-lens, .dm-listpane-filters, .phone-pair) { flex-wrap: nowrap; gap: 0; margin-inline: calc(-1 * min(13px, var(--gutter))) auto; border: 0; background: none; isolation: isolate; }
+    :is(.discussion-lens a, .dm-listpane-filters .pill, .phone-pair a, .inbox-select-mode) {
         position: relative; min-inline-size: 44px; min-block-size: 44px; padding-inline: 10px; border: 0; border-radius: var(--radius-md); background: none; box-shadow: none;
         color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-regular);
     }
-    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .inbox-select-mode:has(:checked)) { background: none; color: var(--text-strong); font-weight: var(--weight-semibold); }
-    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .inbox-select-mode:has(:checked))::before {
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked)) { background: none; color: var(--text-strong); font-weight: var(--weight-semibold); }
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked))::before {
         content: ""; position: absolute; inset: 7px 3px; z-index: -1; border-radius: var(--radius-pill); background: var(--surface-sunken);
     }
-    .discussion-control > summary {
+    .phone-pair { display: flex; flex: none; }
+    .phone-pair a { display: inline-flex; align-items: center; justify-content: center; gap: 4px; text-decoration: none; }
+    .phone-pair-count { color: var(--accent); font-weight: 700; }
+    .page-tools > .phone-pair { margin-inline: 0; }
+    :is(.discussion-control, .phone-menu) > summary {
         gap: 3px; min-inline-size: 44px; padding-inline: 8px; border: 0; background: none;
         color: var(--text-muted); font-size: var(--text-floor); white-space: nowrap;
     }
-    .discussion-control > summary .icon { inline-size: 14px; block-size: 14px; }
-    .discussion-control:last-of-type > summary { margin-inline-end: -8px; }
+    :is(.discussion-control, .phone-menu) > summary .icon { inline-size: 14px; block-size: 14px; }
+    :is(.discussion-control, .phone-menu):last-of-type > summary { margin-inline-end: -8px; }
     @media (max-width: 352px) {
-        :is(.discussion-lens a, .dm-listpane-filters .pill, .inbox-select-mode) { padding-inline: 6px; }
-        .discussion-control > summary { padding-inline: 4px; }
-        .discussion-control:last-of-type > summary { margin-inline-end: -4px; }
+        :is(.discussion-lens a, .dm-listpane-filters .pill, .phone-pair a, .inbox-select-mode) { padding-inline: 6px; }
+        :is(.discussion-control, .phone-menu) > summary { padding-inline: 4px; }
+        :is(.discussion-control, .phone-menu):last-of-type > summary { margin-inline-end: -4px; }
     }
     /* A filter that is on, and what it leads to, take a line of their own. */
     .discussion-controls:has(> :is(.discussion-chip, .discussion-search))::after { content: ""; order: 1; flex: 0 0 100%; block-size: 0; }
@@ -328,11 +337,12 @@
     /* The order is said when it is not the usual one. */
     .forum-subheader .inbox-compact-menu .inbox-compact-meta > .is-usual-order { display: none; }
     .forum-subheader .inbox-compact-menu > summary > .icon { align-self: center; inline-size: 14px; block-size: 14px; margin: 0; }
-    .forum-subheader :is(.inbox-actions, .dm-search-menu) > summary { border: 0; background: none; }
+    .forum-subheader :is(.inbox-actions, .dm-search-menu, .notification-action-menu) > summary { border: 0; background: none; }
+    .page-tools > .notification-action-menu { margin-inline-end: calc(-1 * var(--mark-outset)); }
 }
 @media (max-width: 860px) and (forced-colors: active) {
-    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .inbox-select-mode:has(:checked)) { forced-color-adjust: none; background: none; color: HighlightText; }
-    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .inbox-select-mode:has(:checked))::before { background: Highlight; }
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked)) { forced-color-adjust: none; background: none; color: HighlightText; }
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked))::before { background: Highlight; }
     .discussion-chip { border: 0; }
     .discussion-chip::before { border: 1px solid ButtonText; }
 }
@@ -1142,4 +1152,43 @@
     .dm-group.mine .dm-body { border-color: CanvasText; }
     .dm-letter .field:focus-within { outline: 2px solid Highlight; outline-offset: -2px; }
     .dm-letter .dm-chip::before { border: 1px solid ButtonText; }
+}
+
+/* ── Notifications ──────────────────────────────────────────────────────────
+   Two lines each: who did what, and when; then what it was about, in the type of
+   a topic's title. What leads elsewhere comes after them. */
+@media (max-width: 860px) {
+    .notifications-view { padding-block-start: 0; }
+    .notification-toolbar .notification-heading { display: grid; align-content: center; flex: 1 1 auto; min-block-size: 44px; }
+    .notification-heading [data-notification-count] { display: none; }
+    .notification-list { container: notification-list / inline-size; }
+    .notification-row { border: 0; border-block-start: 1px solid var(--border-soft); }
+    .notification-open {
+        position: relative; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: start; align-content: center; gap: 0 12px;
+        padding: 10px 0 11px; border-radius: 0; background: none;
+    }
+    .notification-icon { inline-size: 20px; block-size: 1.3125rem; border: 0; background: none; }
+    .notification-icon > .icon { inline-size: 18px; block-size: 18px; }
+    .notification-row.is-unread .notification-icon { background: none; color: var(--accent); }
+    .notification-body { display: contents; }
+    .notification-message { grid-area: 1 / 2; min-inline-size: 0; font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .notification-context {
+        grid-area: 2 / 2 / auto / -1; min-inline-size: 0; color: var(--text-strong); font-size: 1rem; font-style: normal; font-weight: var(--weight-medium);
+        line-height: 1.35; overflow-wrap: anywhere;
+    }
+    .notification-row.is-unread .notification-context { font-weight: 700; }
+    .notification-open > time { grid-area: 1 / 3; font-size: var(--text-floor); line-height: 1.5; }
+    .notification-unread-dot { inset-block-start: calc(10px + .65625rem - 4px); inset-inline-start: calc(-1 * var(--mark-outset)); inline-size: 8px; block-size: 8px; background: var(--accent); }
+    @media (hover: hover) {
+        .notification-open:hover :is(.notification-context, .notification-message:not(:has(~ .notification-context))) { color: var(--accent); text-decoration: underline; }
+    }
+    /* Enlarged text leaves the time no room beside the words. */
+    @container notification-list (width < 14rem) {
+        .notification-open > time { grid-area: 3 / 2; }
+    }
+    .notification-prose { margin: 0; padding-block: 14px; border-block-start: 1px solid var(--border-soft); font-size: var(--text-floor); line-height: 1.5; }
+    .notification-panel > .pager { margin: 0; padding-block: var(--space-3); border-block-start: 1px solid var(--border-soft); }
+    .notification-panel > .empty { margin: 0; padding-block: var(--space-6); }
+    .notification-panel > .notification-heading { flex-flow: row wrap; align-items: center; min-block-size: 48px; gap: 0 var(--space-3); }
+    .notification-panel > .notification-heading > h1 { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
 }
