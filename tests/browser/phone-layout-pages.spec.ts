@@ -45,6 +45,13 @@ const rowsOf = <Name extends string>(page: Page, row: string, parts: Record<Name
   })));
 }, parts) as Promise<Array<Record<Name, Part | null>>>;
 
+/** Where the words of a control start, whatever the room around them. */
+const wordsStart = (page: Page, control: string) => page.locator(control).first().evaluate((el) => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect().left;
+});
+
 /** Text at twice its size, as a phone's own text setting makes it. */
 const enlarge = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
 
@@ -383,7 +390,7 @@ test.describe('following', () => {
         expect(box.width, `${where}: ${what} width`).toBeGreaterThanOrEqual(44);
         expect(box.top, `${where}: ${what} is right under the header`).toBe(WHOLE_HEADER);
       }
-      expect(line.following.left, `${where}: the line starts at the page's margin`).toBeLessThanOrEqual(MARGIN - 10);
+      expect(Math.abs(await wordsStart(page, LINE.following) - MARGIN), `${where}: the line starts at the page's margin`).toBeLessThanOrEqual(1);
       expect(line.following.left, where).toBeGreaterThanOrEqual(0);
 
       const rows = await rowsOf(page, '.feed-item', PARTS);
@@ -482,6 +489,119 @@ test.describe('following', () => {
           expect(overlaps(parts), `${where}: ${title!.text}`).toEqual([]);
           for (const box of parts) { expect(box.right, `${where}: ${box.name}`).toBeLessThanOrEqual(row!.right + 1); }
         }
+      }
+    }
+  });
+});
+
+test.describe('top contributors', () => {
+  test.beforeAll(() => { fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+  test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });
+
+  const LINE = { name: 'h1', period: '.leaderboard-window-menu > summary' };
+  const PARTS = { row: '', rank: '.lb-rank', face: '.monogram', name: '.lb-name', points: ':is(.lb-rep, .lb-row-rep)', star: '.star-marker', handle: '.lb-handle' };
+
+  test('starts with its name and period, and gives each person one line', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/leaderboard');
+      const where = `${width}px`;
+      const { name, period } = await drawn(page, LINE) as Record<keyof typeof LINE, Rect>;
+      expect(name.left, `${where}: the name starts at the page's margin`).toBe(MARGIN);
+      expect(await page.locator('h1').evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]), where).toEqual(['22px', '700']);
+      expect([period.width >= 44, period.height >= 44], where).toEqual([true, true]);
+      expect(Math.abs(middle(period) - middle(name)), `${where}: its period is on the name's line`).toBeLessThanOrEqual(2);
+      const chevron = await page.locator(`${LINE.period} > .icon`).evaluate((el) => el.getBoundingClientRect().right);
+      expect(Math.abs(chevron - (width - MARGIN)), `${where}: and ends where the page does`).toBeLessThanOrEqual(1);
+      expect(await drawn(page, { introduction: '.leaderboard > header' }), where).toEqual({});
+
+      const rows = await rowsOf(page, '.leaderboard-row', PARTS);
+      expect(rows.length, where).toBeGreaterThanOrEqual(4);
+      expect(rows[0].row!.top, `${where}: the first one follows the line`).toBeLessThanOrEqual(WHOLE_HEADER + NAME_LINE + 2);
+      for (const [i, { row, rank, face, name: person, points, star, handle }] of rows.entries()) {
+        const what = `${where}: ${person!.text}`;
+        expect([row!.left, row!.right], `${what} runs from margin to margin`).toEqual([MARGIN, width - MARGIN]);
+        expect(row!.height, `${what} is a target`).toBeGreaterThanOrEqual(48);
+        if (person!.lines === 1) { expect(row!.height, what).toBeLessThanOrEqual(53); }
+        expect([rank!.text, rank!.right, rank!.size], `${what}: places are figures that end together`).toEqual([String(i + 1), MARGIN + 20, 15]);
+        expect([face!.left, face!.width, face!.height], what).toEqual([MARGIN + 32, 32, 32]);
+        expect([person!.left, person!.size, person!.weight], what).toEqual([MARGIN + 76, 16, 500]);
+        expect(person!.right, `${what}: a name stops before the points`).toBeLessThanOrEqual(points!.left - 8);
+        expect([points!.right, points!.size], what).toEqual([width - MARGIN, 15]);
+        expect([star !== null, handle], `${what}: handles are on profiles`).toEqual([true, null]);
+        for (const part of [rank, face, points]) { expect(Math.abs(middle(part!) - middle(row!)), what).toBeLessThanOrEqual(1.5); }
+      }
+      expect(rows.slice(0, 2).map(({ name: person, points }) => [person!.text, points!.text]), where).toEqual([['Wren', '12,345'], ['Bartholomew Featherstonehaugh-Cholmondeley', '64']]);
+      expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
+      expect(await pinnedInPage(page), where).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      if (width === 390) { await shot(page, 'top-contributors'); }
+    }
+  });
+
+  test('keeps its periods, the way to each profile and what the list means', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/leaderboard');
+    const last = (await page.locator('.leaderboard-row').last().boundingBox())!;
+    const note = page.locator('.leaderboard > p:visible');
+    await expect(note).toHaveText('Members are ranked by the appreciation they receive. It is recognition only: it unlocks nothing, and you can keep yourself off this list at any time.');
+    expect((await note.boundingBox())!.y).toBeGreaterThanOrEqual(last.y + last.height - 1);
+
+    await tapAt(page, LINE.period);
+    const periods = page.locator('.leaderboard-window-menu').getByRole('link');
+    await expect(periods).toHaveText(['Week', 'Month', 'All time']);
+    for (const box of await Promise.all((await periods.all()).map((link) => link.boundingBox()))) {
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect([box!.x >= 0, box!.x + box!.width <= 390]).toEqual([true, true]);
+    }
+    await periods.filter({ hasText: 'Week' }).tap();
+    await expect(page).toHaveURL(/window=week$/);
+    await expect(page.locator(LINE.period)).toHaveAccessibleName('Leaderboard window: Week');
+    await expect(page.locator('.lb-name').filter({ hasText: 'Wren' })).toBeVisible();
+    await expect(page.locator('.lb-name').filter({ hasText: 'Oona Hale' }), 'whose appreciation is older').toHaveCount(0);
+
+    // Anywhere on a row opens the profile.
+    const first = (await page.locator('.leaderboard-row').first().boundingBox())!;
+    await page.touchscreen.tap(first.x + first.width - 20, first.y + first.height / 2);
+    await expect(page).toHaveURL(/\/u\/wren$/);
+  });
+
+  test('is the same for a visitor, with the periods in sight', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/leaderboard?window=month');
+    const line = await drawn(page, { name: 'h1', week: '.leaderboard nav > a:nth-child(1)', month: '.leaderboard nav > a:nth-child(2)', all: '.leaderboard nav > a:nth-child(3)', eyebrow: '.leaderboard .eyebrow' }) as Record<string, Rect>;
+    expect(Object.keys(line)).toEqual(['name', 'week', 'month', 'all']);
+    expect(await page.locator('h1').evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight])).toEqual(['22px', '700']);
+    expect([line.name.left, line.name.top <= WHOLE_HEADER + 12]).toEqual([MARGIN, true]);
+    for (const period of [line.week, line.month, line.all]) {
+      expect([period.width >= 44, period.height >= 44, period.top]).toEqual([true, true, line.week.top]);
+    }
+    expect(line.week.top - line.name.bottom, 'the periods follow the name').toBeLessThanOrEqual(1);
+    expect(Math.abs(await wordsStart(page, '.leaderboard nav > a') - MARGIN), 'and start where it does').toBeLessThanOrEqual(1);
+    await expect(page.locator('.leaderboard nav a[aria-current="page"]')).toHaveText('Month');
+    const rows = await rowsOf(page, '.leaderboard-row', PARTS);
+    expect(rows[0].row!.top - line.week.bottom).toBeLessThanOrEqual(4);
+    expect(rows[0]).toMatchObject({ rank: { text: '1' }, name: { text: 'Wren' }, handle: null });
+    expect(await sideways(page)).toBe(0);
+    await shot(page, 'top-contributors-visitor');
+  });
+
+  test('lets enlarged text wrap instead of cutting it', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/leaderboard');
+      await enlarge(page);
+      const where = `${width}px with 32px text`;
+      expect(await crushedLines(page, '.main'), where).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      for (const { row, rank, face, name, points } of await rowsOf(page, '.leaderboard-row', PARTS)) {
+        const parts = Object.entries({ rank, face, name, points }).map(([part, box]) => ({ name: part, ...box! }) as Box);
+        expect(overlaps(parts), `${where}: ${name!.text}`).toEqual([]);
+        for (const box of parts) { expect([box.left >= MARGIN - 1, box.right <= row!.right + 1], `${where}: ${box.name}`).toEqual([true, true]); }
       }
     }
   });

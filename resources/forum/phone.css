@@ -249,6 +249,9 @@
     /* Its tools go under the name, all of them, when the line has no room. */
     .page-toolbar { flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--space-2); }
     .page-toolbar > .forum-page-title { padding-block: 8px; }
+    /* A visitor's page prints its name itself, on a line of the same height. */
+    :is(.leaderboard, .read-main) > .board-header:has(> h1) { margin: 0; padding: 0; border: 0; }
+    :is(.leaderboard, .read-main) > .board-header > h1 { margin: 0; padding-block: 10px; font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
     .page-tools { display: flex; align-items: center; flex: none; max-inline-size: 100%; }
     /* A list starts right under the header, with its tools or its board's name. */
     .main > .read-pad:is(.board-view, .discussion-view:not(.tag-view)) { padding-block-start: 0; }
@@ -270,7 +273,7 @@
     :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked))::before {
         content: ""; position: absolute; inset: 7px 3px; z-index: -1; border-radius: var(--radius-pill); background: var(--surface-sunken);
     }
-    .phone-pair { display: flex; flex: none; }
+    .phone-pair { display: flex; flex: none; margin-block: 0; margin-inline-start: calc(-1 * min(10px, var(--gutter))); }
     .phone-pair a { display: inline-flex; align-items: center; justify-content: center; gap: 4px; text-decoration: none; }
     .phone-pair-count { color: var(--accent); font-weight: 700; }
     .page-tools > .phone-pair { margin-inline: 0; }
@@ -294,6 +297,7 @@
     .phone-field > button:focus-visible { outline-offset: -3px; }
     @media (max-width: 352px) {
         :is(.discussion-lens a, .dm-listpane-filters .pill, .phone-pair a, .inbox-select-mode) { padding-inline: 6px; }
+        .phone-pair { margin-inline-start: -6px; }
         :is(.discussion-control, .phone-menu) > summary { padding-inline: 4px; }
         :is(.discussion-control, .phone-menu):last-of-type > summary { margin-inline-end: -4px; }
     }
@@ -1296,4 +1300,24 @@
 }
 @media (max-width: 860px) and (forced-colors: active) {
     :is(.search-subjects, .tag-catalogue-list a[data-tag-kind]) > .primary-tag-dot, .search-subjects > button > .primary-tag-dot { border: 2px solid currentColor; }
+}
+
+/* ── Top contributors ───────────────────────────────────────────────────────
+   One line each: their place, their face, their name and their points. Anywhere
+   on it opens their profile. */
+@media (max-width: 860px) {
+    .main > .leaderboard { margin-block-start: calc(-1 * var(--page-gap)); }
+    .leaderboard-list { margin: 0; border-block-end: 1px solid var(--border-soft); }
+    .leaderboard-row, .leaderboard-row.lb-top {
+        position: relative; display: grid; grid-template-columns: 1.25rem min(2rem, 44px) minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-block-size: 52px;
+        margin: 0; padding: 4px 0; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none; box-shadow: none;
+    }
+    .leaderboard-row > .lb-rank { min-inline-size: 0; color: var(--text-muted); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; text-align: end; }
+    .lb-rank > .phone-label { display: inline; }
+    .leaderboard-row > .monogram, .leaderboard-row:not(.lb-top) > .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; box-shadow: none; font-size: min(var(--text-floor), 20px); }
+    .leaderboard-row .lb-name { color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-medium); line-height: 1.35; overflow-wrap: anywhere; }
+    .lb-name::after { content: ""; position: absolute; inset: 0; }
+    .leaderboard-row > :is(.lb-rep, .lb-row-rep) { gap: 5px; margin: 0; color: var(--text-body); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-medium); }
+    .lb-note { margin: 0; padding: 14px 0; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-size: var(--text-floor); font-style: normal; line-height: 1.5; }
+    .leaderboard > .empty { margin: 0; padding-block: var(--space-6); }
 }

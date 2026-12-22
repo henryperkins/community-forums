@@ -473,6 +473,45 @@ final class AppPhoneLayoutTest extends TestCase
         $this->one($dom, '//*[@data-subheader]//details[ancestor-or-self::*[' . self::class('wide-only') . ']]');
     }
 
+    public function test_top_contributors_have_plain_ranks_on_a_phone_and_what_the_list_means_after_it(): void
+    {
+        foreach (['Ada Moss' => 1200, 'Ben Ode' => 90, 'Cy Finch' => 30, 'Di Lund' => 4] as $name => $points) {
+            $this->db->run('UPDATE users SET reputation = ? WHERE id = ?', [$points, (int) $this->makeUser(['username' => strtolower(strtok($name, ' ')), 'display_name' => $name])['id']]);
+        }
+        $meaning = 'Members are ranked by the appreciation they receive. It is recognition only: it unlocks nothing, and you can keep yourself off this list at any time.';
+
+        foreach (['a visitor' => null, 'a member' => $this->makeUser()] as $who => $user) {
+            if ($user !== null) { $this->actingAs($user); }
+            $dom = $this->dom($this->get('/leaderboard'));
+            $page = $this->one($dom, '//div[@class="leaderboard"]');
+            self::assertSame('Top contributors', self::words($this->one($dom, '//h1')), $who);
+            $choices = $this->one($dom, '//nav[@aria-label="Leaderboard windows"]');
+            self::assertSame(['Week', 'Month', 'All time'], array_map(self::words(...), iterator_to_array($dom->query('./a', $choices), false)), $who);
+            self::assertSame('All time', self::words($this->one($dom, './a[@aria-current="page"]', $choices)), $who);
+            if ($user === null) {
+                self::assertStringContainsString('phone-pair', $choices->getAttribute('class'), 'a visitor chooses under the name');
+                self::assertSame(['p', 'p'], array_map(static fn (DOMElement $node): string => $node->tagName, iterator_to_array($dom->query('./header/*[' . self::class('wide-only') . ']', $page), false)));
+            } else {
+                $this->one($dom, '//*[@data-subheader]//details[' . self::class('phone-menu') . ']//nav[@aria-label="Leaderboard windows"]');
+                self::assertSame('board-header wide-only', $this->one($dom, './header', $page)->getAttribute('class'));
+            }
+
+            $rows = iterator_to_array($dom->query('.//li[' . self::class('leaderboard-row') . ']', $page), false);
+            self::assertCount(4, $rows, $who);
+            foreach (['I', 'II', 'III'] as $place => $roman) {
+                $rank = $this->one($dom, './span[' . self::class('lb-rank') . ']', $rows[$place]);
+                self::assertSame($roman, self::words($this->one($dom, './span[@class="wide-label"]', $rank)), $who);
+                self::assertSame((string) ($place + 1), self::words($this->one($dom, './span[@class="phone-label"]', $rank)), $who);
+                $this->one($dom, './/span[' . self::class('lb-handle') . '][' . self::class('wide-only') . ']', $rows[$place]);
+            }
+            self::assertSame('4', self::words($this->one($dom, './span[@class="lb-rank"]', $rows[3])), $who);
+
+            $after = iterator_to_array($dom->query('./ol/following-sibling::p', $page), false);
+            self::assertSame(['lb-note wide-only', 'lb-note phone-only'], array_map(static fn (DOMElement $note): string => $note->getAttribute('class'), $after), $who);
+            self::assertSame($meaning, self::words($after[1]), $who);
+        }
+    }
+
     public function test_a_curators_empty_brief_opens_from_one_line(): void
     {
         $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $this->makeUser(), 'No brief on this one');
