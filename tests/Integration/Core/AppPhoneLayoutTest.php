@@ -7,8 +7,10 @@ namespace Tests\Integration\Core;
 use App\Core\Response;
 use App\Repository\ConversationRepository;
 use App\Repository\DmMessageRepository;
+use App\Repository\FollowRepository;
 use App\Repository\SettingRepository;
 use App\Repository\ThreadUserRepository;
+use App\Support\SavedFeedFilter;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -410,6 +412,65 @@ final class AppPhoneLayoutTest extends TestCase
         (new SettingRepository($this->db))->set('features', ['tags' => false]);
         self::assertSame(['Everything', 'Relevance'], array_map(self::words(...), iterator_to_array(
             ($off = $this->dom($this->get('/search', ['q' => 'Compass'])))->query('//div[' . self::class('search-tools') . ']/div/details/summary'), false)));
+    }
+
+    public function test_following_offers_a_phone_its_views_and_says_who_where_and_when_in_its_rows(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'field-notes', 'name' => 'Notes from the field']);
+        $author = $this->makeUser(['username' => 'ada', 'display_name' => 'Ada Moss']);
+        $topic = $this->makeThread($board, $author, 'A question of maps', 'Which sheet covers the coast?');
+        $this->db->run('UPDATE posts SET created_at = ? WHERE id = ?', [gmdate('Y-m-d H:i:s', time() - 2 * 3600 - 60), (int) $topic['post_id']]);
+        $this->db->run('UPDATE users SET avatar_path = ? WHERE id = ?', ['/media/77', (int) $author['id']]);
+        $reader = $this->makeUser();
+        (new FollowRepository($this->db))->follow((int) $reader['id'], (int) $author['id']);
+        $savedId = $this->db->insert('INSERT INTO saved_feed_filters (user_id, name, filter_json) VALUES (?, ?, ?)', [(int) $reader['id'], 'Only the field', SavedFeedFilter::encode([(int) $board['id']])]);
+        $this->actingAs($reader);
+
+        $pages = [
+            'Following' => ['/feed', ['page', '']],
+            'Latest' => ['/feed?view=latest', ['', 'page']],
+            'Only the field' => ['/feeds/saved/' . $savedId, null],
+        ];
+        foreach ($pages as $name => [$url, $current]) {
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $dom = $this->dom($this->get((string) parse_url($url, PHP_URL_PATH), $query));
+            $line = $this->one($dom, '//*[@data-subheader]//div[' . self::class('feed-toolbar') . ']');
+            $title = $this->one($dom, './h1', $line);
+            self::assertSame($name, self::words($title));
+            $introduction = $this->one($dom, '//div[' . self::class('feed') . ']/header');
+            if ($current === null) {
+                self::assertSame('forum-page-title', $title->getAttribute('class'), 'a saved feed has only its name to go by');
+                self::assertSame(0, $dom->query('//nav[' . self::class('phone-pair') . ']')->length);
+                self::assertSame('Manage saved feeds', self::words($this->one($dom, './/a[@href="/settings/boards"][not(ancestor::*[' . self::class('wide-only') . '])]', $line)));
+                self::assertSame('board-header', $introduction->getAttribute('class'));
+            } else {
+                self::assertSame('forum-page-title wide-word', $title->getAttribute('class'), 'the lit view already says which one this is');
+                $pair = $this->one($dom, './nav[' . self::class('phone-pair') . '][' . self::class('phone-only') . '][@aria-label="Feed views"]', $line);
+                $views = iterator_to_array($dom->query('./a', $pair), false);
+                self::assertSame(['Following', 'Latest'], array_map(self::words(...), $views), $name);
+                self::assertSame(['/feed?view=following', '/feed?view=latest'], array_map(static fn (DOMElement $view): string => $view->getAttribute('href'), $views), $name);
+                self::assertSame($current, array_map(static fn (DOMElement $view): string => $view->getAttribute('aria-current'), $views), $name);
+                $this->one($dom, './/details[' . self::class('feed-view-menu') . '][ancestor-or-self::*[' . self::class('wide-only') . ']]', $line);
+                self::assertSame('board-header wide-only', $introduction->getAttribute('class'));
+            }
+
+            $row = $this->one($dom, '//li[@class="feed-item"]');
+            self::assertSame('/media/77', $this->one($dom, './div[' . self::class('phone-only') . ']/img', $row)->getAttribute('src'), $name);
+            self::assertSame('Ada Moss started a topic', self::words($this->one($dom, './div[@class="feed-meta"]/span[@class="feed-who"]', $row)), $name);
+            $time = $this->one($dom, './div[@class="feed-meta"]/time[@class="post-time"]', $row);
+            self::assertStringEndsWith(' UTC', self::words($this->one($dom, './span[@class="wide-word"]', $time)), $name);
+            self::assertSame('2h', self::words($this->one($dom, './span[@class="phone-label"][@aria-hidden="true"]', $time)), $name);
+            $where = $this->one($dom, './span[' . self::class('feed-board') . ']', $row);
+            self::assertSame('in #field-notes', self::words($this->one($dom, './span[@class="wide-label"]', $where)), $name);
+            self::assertSame('Notes from the field', self::words($this->one($dom, './span[@class="phone-label"]', $where)), $name);
+        }
+
+        // With one view there is nothing to choose between, so the page says its name.
+        (new SettingRepository($this->db))->set('features', ['expanded_feeds' => false]);
+        $dom = $this->dom($this->get('/feed'));
+        self::assertSame('forum-page-title', $this->one($dom, '//*[@data-subheader]//h1')->getAttribute('class'));
+        self::assertSame(0, $dom->query('//nav[' . self::class('phone-pair') . ']')->length);
+        $this->one($dom, '//*[@data-subheader]//details[ancestor-or-self::*[' . self::class('wide-only') . ']]');
     }
 
     public function test_a_curators_empty_brief_opens_from_one_line(): void

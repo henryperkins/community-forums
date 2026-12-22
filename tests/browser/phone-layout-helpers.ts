@@ -83,7 +83,7 @@ export async function header(page: Page) {
 }
 
 /** The board whose topics hold every fact a row can print, and its reader's conversations. */
-export type Fixture = { board: string; topics: number; locked: string; solved: string; mine: string; wiki: string; talk: string; group: string; long: string };
+export type Fixture = { board: string; topics: number; locked: string; solved: string; mine: string; wiki: string; saved: string; talk: string; group: string; long: string };
 export function fixture(command: 'setup' | 'cleanup' | 'announce' | 'quiet'): Fixture {
   const said = execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command], { encoding: 'utf8' });
   return JSON.parse(command === 'setup' ? said : '{}') as Fixture;

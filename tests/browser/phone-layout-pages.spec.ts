@@ -355,3 +355,134 @@ test.describe('search', () => {
     }
   });
 });
+
+test.describe('following', () => {
+  let saved = '';
+  test.beforeAll(() => { saved = fixture('setup').saved; });
+  test.afterAll(() => { fixture('cleanup'); });
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+  });
+
+  const view = (which: number) => `.feed-toolbar .phone-pair > a:nth-child(${which})`;
+  const LINE = { following: view(1), latest: view(2) };
+  const PARTS = { row: '', face: '.monogram', who: '.feed-who', time: '.post-time', title: '.feed-thread', words: '.feed-excerpt', board: '.feed-board' };
+
+  test('starts with its two views and says who, when, what and where in each row', async ({ page }) => {
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/feed');
+      const where = `${width}px`;
+      await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Following');
+      expect(await drawn(page, { name: 'h1', menu: '.feed-view-menu', introduction: '.feed > header' }), `${where}: the lit view says what the page is`).toEqual({});
+      const line = await drawn(page, LINE) as Record<keyof typeof LINE, Rect>;
+      expect(Object.keys(line), where).toEqual(['following', 'latest']);
+      for (const [what, box] of Object.entries(line)) {
+        expect(box.height, `${where}: ${what} height`).toBeGreaterThanOrEqual(44);
+        expect(box.width, `${where}: ${what} width`).toBeGreaterThanOrEqual(44);
+        expect(box.top, `${where}: ${what} is right under the header`).toBe(WHOLE_HEADER);
+      }
+      expect(line.following.left, `${where}: the line starts at the page's margin`).toBeLessThanOrEqual(MARGIN - 10);
+      expect(line.following.left, where).toBeGreaterThanOrEqual(0);
+
+      const rows = await rowsOf(page, '.feed-item', PARTS);
+      expect(rows, where).toHaveLength(20);
+      expect(rows[0].row!.top, `${where}: the first one follows the line`).toBeLessThanOrEqual(WHOLE_HEADER + 46);
+      for (const { row, face, who, time, title, words, board } of rows) {
+        const what = `${where}: ${who!.text}, ${title!.text}`;
+        expect([row!.left, row!.right], `${what} runs from margin to margin`).toEqual([MARGIN, width - MARGIN]);
+        expect([face!.left, face!.width, face!.height], `${what}: a face starts it`).toEqual([MARGIN, 32, 32]);
+        expect([who!.left, title!.left, words!.left, board!.left], `${what}: its words share an edge`).toEqual(Array(4).fill(MARGIN + 44));
+        expect(who!.right, `${what}: the words stop before the time`).toBeLessThanOrEqual(time!.left - 8);
+        expect(time!.right, `${what}: the time ends the first line`).toBe(width - MARGIN);
+        expect(time!.top, what).toBeLessThan(who!.top + 8);
+        expect([who!.size, time!.size, title!.size, words!.size, board!.size], `${what} type`).toEqual([15, 14, 16, 15, 14]);
+        expect(title!.weight, what).toBe(600);
+        expect(words!.height, `${what}: two lines of the words at most`).toBeLessThanOrEqual(44);
+        for (const [above, below] of [[who, title], [title, words], [words, board]]) { expect(below!.top, `${what}: ${below!.text}`).toBeGreaterThanOrEqual(above!.bottom - 1); }
+      }
+      expect(rows[0], where).toMatchObject({ who: { text: 'Wren replied' }, title: { text: 'Read this first: how we write up a trip' }, words: { text: 'Thank you, that is exactly what I was missing.' }, board: { text: 'Field notes' } });
+      expect(rows.some(({ who }) => who!.text.endsWith(' started a topic')), where).toBe(true);
+      expect(rows[19].time!.text, `${where}: in as few letters as it can`).toMatch(/^([A-Z][a-z]{2} \d{1,2}|\d+[mhd])$/);
+      expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
+      expect(await pinnedInPage(page), `${where}: nothing else stays on screen`).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      if (width === 390) {
+        expect(rows.filter(({ row }) => row!.bottom <= 664).length, 'whole ones on a small phone\'s first screen').toBeGreaterThanOrEqual(3);
+        await shot(page, 'following');
+      }
+    }
+  });
+
+  test('opens the topic at that post from anywhere on a row, and the writer from their name', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/feed');
+    const first = page.locator('.feed-item').first();
+    const [box, topic] = [(await first.boundingBox())!, await first.locator('.feed-thread').getAttribute('href')];
+    expect(topic).toMatch(/^\/t\/\d+-[a-z0-9-]+#p\d+$/);
+    const writer = first.getByRole('link', { name: 'Wren' });
+    expect((await writer.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    for (const [x, y] of [[box.x + 16, box.y + 26], [box.x + box.width - 12, box.y + box.height - 14]]) {
+      await page.touchscreen.tap(x, y);
+      await expect(page).toHaveURL(new RegExp(`${topic!.replace(/[/?#.]/g, '\\$&')}$`));
+      await page.goBack();
+    }
+    await writer.tap();
+    await expect(page).toHaveURL(/\/u\/wren$/);
+  });
+
+  test('keeps both views, older pages, saved feeds and what an empty one says', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/feed');
+    await expect(page.locator('.feed-toolbar .phone-pair a[aria-current="page"]')).toHaveText('Following');
+    await tapAt(page, LINE.latest);
+    await expect(page).toHaveURL(/view=latest$/);
+    await expect(page.locator('.feed-toolbar .phone-pair a[aria-current="page"]')).toHaveText('Latest');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Latest');
+    await tapAt(page, LINE.following);
+    const older = page.getByRole('link', { name: /Older/ });
+    expect((await older.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await older.click();
+    await expect(page).toHaveURL(/view=following&page=2$/);
+    await expect(page.getByRole('link', { name: /Newer/ })).toBeVisible();
+
+    await page.goto(saved);
+    const { name, manage } = await drawn(page, { name: '.forum-page-title', manage: '.page-toolbar a[href="/settings/boards"]' }) as Record<string, Rect>;
+    expect(await page.locator('.forum-page-title').evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight])).toEqual(['22px', '700']);
+    expect(name.left).toBe(MARGIN);
+    expect([manage.height >= 44, manage.right <= 390 - MARGIN + 1]).toEqual([true, true]);
+    await expect(page.locator('.feed-toolbar .phone-pair')).toHaveCount(0);
+    await expect(page.getByText('Recent activity in topics matching all selected tags.')).toBeVisible();
+    for (const link of [page.locator('.feed').getByRole('link', { name: 'Field notes', exact: true }), page.locator('.feed').getByRole('link', { name: 'Questions', exact: true })]) {
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    expect((await rowsOf(page, '.feed-item', PARTS)).length).toBeGreaterThanOrEqual(4);
+    expect(await sideways(page)).toBe(0);
+    await shot(page, 'saved-feed');
+
+    await page.context().clearCookies();
+    await signInAs(page, 'oona@retro.test');
+    await page.goto('/feed');
+    const nothing = page.getByText('Nothing here yet. Follow people, boards, or tags to shape this feed.');
+    expect((await nothing.boundingBox())!.x).toBe(MARGIN);
+  });
+
+  test('lets enlarged text wrap instead of cutting it', async ({ page }) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const route of ['/feed', saved]) {
+        await page.goto(route);
+        await enlarge(page);
+        const where = `${route} at ${width}px with 32px text`;
+        expect(await crushedLines(page, '.main'), where).toEqual([]);
+        expect(await sideways(page), where).toBe(0);
+        for (const { row, face, who, time, title, words, board } of await rowsOf(page, '.feed-item', PARTS)) {
+          const parts = Object.entries({ face, who, time, title, words, board }).map(([name, box]) => ({ name, ...box! }) as Box);
+          expect(overlaps(parts), `${where}: ${title!.text}`).toEqual([]);
+          for (const box of parts) { expect(box.right, `${where}: ${box.name}`).toBeLessThanOrEqual(row!.right + 1); }
+        }
+      }
+    }
+  });
+});

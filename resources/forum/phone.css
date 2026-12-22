@@ -218,7 +218,7 @@
    .phone-label the phone's. Where a .phone-mark stands for the words, a phone
    only reads out the .wide-word. A whole part of a page that only one of them
    has is .wide-only or .phone-only. */
-.wide-label, .page-tools { display: contents; }
+.wide-label, .page-tools, .feed-who { display: contents; }
 .phone-label, .phone-mark, .phone-back { display: none; }
 @media (width > 860px) { .phone-only { display: none; } }
 @media (max-width: 860px) {
@@ -248,6 +248,7 @@
     .main:has(> .forum-subheader[data-phone="none"]) { --subheader-h: 0px; }
     /* Its tools go under the name, all of them, when the line has no room. */
     .page-toolbar { flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--space-2); }
+    .page-toolbar > .forum-page-title { padding-block: 8px; }
     .page-tools { display: flex; align-items: center; flex: none; max-inline-size: 100%; }
     /* A list starts right under the header, with its tools or its board's name. */
     .main > .read-pad:is(.board-view, .discussion-view:not(.tag-view)) { padding-block-start: 0; }
@@ -332,7 +333,7 @@
 
     /* The Inbox: which topics, how many, then Select and the page's actions.
        Messages has the same line: which conversations, then their search. */
-    .forum-subheader:has(:is(.inbox-toolbar, .dm-listpane-head)) { min-block-size: 44px; padding: 0 4px 0 var(--gutter); border-block-end: 0; }
+    .forum-subheader:has(:is(.inbox-toolbar, .dm-listpane-head, .page-toolbar > .phone-pair)) { min-block-size: 44px; padding: 0 4px 0 var(--gutter); border-block-end: 0; }
     .forum-subheader .inbox-title-line { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
     .forum-subheader .inbox-toolbar { flex-flow: row nowrap; justify-content: flex-start; gap: 0; }
     .forum-subheader .inbox-toolbar > * { order: 0; }
@@ -1206,10 +1207,44 @@
         .notification-open > time { grid-area: 3 / 2; }
     }
     .notification-prose { margin: 0; padding-block: 14px; border-block-start: 1px solid var(--border-soft); font-size: var(--text-floor); line-height: 1.5; }
-    .notification-panel > .pager { margin: 0; padding-block: var(--space-3); border-block-start: 1px solid var(--border-soft); }
-    .notification-panel > .empty { margin: 0; padding-block: var(--space-6); }
+    :is(.notification-panel, .feed) > .pager { margin: 0; padding-block: var(--space-3); border-block-start: 1px solid var(--border-soft); }
+    :is(.notification-panel, .feed) > .empty { margin: 0; padding-block: var(--space-6); }
     .notification-panel > .notification-heading { flex-flow: row wrap; align-items: center; min-block-size: 48px; gap: 0 var(--space-3); }
     .notification-panel > .notification-heading > h1 { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
+}
+
+/* ── Following ──────────────────────────────────────────────────────────────
+   Who did what, and when; the topic; two lines of what they wrote; the board.
+   Anywhere on a row opens the topic at that post, and the name its writer. */
+@media (max-width: 860px) {
+    .feed { padding-block-start: 0; }
+    /* A saved feed says what it is made of, on one line when that fits. Its name
+       may take two, and the way to change it stays at the end of the first. */
+    .feed-toolbar > .forum-page-title { flex-basis: 10rem; }
+    .feed > .board-header:not(.wide-only) { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0; padding: 0; border: 0; font-size: var(--text-floor); }
+    .feed > .board-header > .muted { flex: 1 0 100%; }
+    .feed > .board-header > .discussion-related { margin: 0; }
+    .feed-list { container: feed-list / inline-size; display: block; }
+    .feed-item {
+        position: relative; display: grid; grid-template-columns: min(2rem, 44px) minmax(0, 1fr); gap: 0 12px; padding: 10px 0 11px;
+        border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none; box-shadow: none;
+    }
+    .feed-item > * { grid-column: 2; min-inline-size: 0; }
+    .feed-item > .feed-face { grid-area: 1 / 1 / span 2; }
+    .feed-face > .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; margin-block-start: 2px; font-size: min(var(--text-floor), 20px); }
+    .feed-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: start; margin: 0; font-size: .9375rem; line-height: 1.4; }
+    .feed-who { display: block; min-inline-size: 0; overflow-wrap: anywhere; }
+    .feed-meta .post-author { position: relative; z-index: 1; padding-block: 4px; font-size: inherit; font-weight: var(--weight-semibold); }
+    .feed-meta .muted { font-size: inherit; font-style: normal; }
+    .feed-meta .post-time { margin: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+    .feed-thread { margin: 0; font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; }
+    .feed-thread::after { content: ""; position: absolute; inset: 0; }
+    .feed-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; grid-row: 3; overflow: hidden; margin: 2px 0 1px; font-size: .9375rem; line-height: 1.45; }
+    .feed-item > .feed-board { grid-row: 4; margin: 0; font-size: var(--text-floor); line-height: 1.5; overflow-wrap: anywhere; }
+    /* Enlarged text leaves the time no room beside the words. */
+    @container feed-list (width < 14rem) {
+        .feed-meta .post-time { grid-area: 2 / 1; }
+    }
 }
 
 /* ── Search ─────────────────────────────────────────────────────────────────

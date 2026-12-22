@@ -39,7 +39,8 @@ declare(strict_types=1);
  *
  * The reader has a notification of every shape: two unread ones about topics, one
  * from the long-named member, two that name no topic, and an old one whose topic
- * is the 90-letter word. They follow the first subject. Four members have
+ * is the 90-letter word. They follow the first subject and the board, and have
+ * one saved feed: that board's topics with that subject. Four members have
  * reputation, all of it from this week except Oona's.
  *
  * "announce" shows the forum's announcement on every page, and "quiet" ends it.
@@ -50,6 +51,7 @@ use App\Core\Database;
 use App\Core\Env;
 use App\Repository\SettingRepository;
 use App\Security\PasswordHasher;
+use App\Support\SavedFeedFilter;
 
 $command = $argv[1] ?? '';
 if (!in_array($command, ['setup', 'cleanup', 'announce', 'quiet'], true)) {
@@ -83,12 +85,13 @@ $tags = [
     'phone-exports' => ['Exports', 'secondary', 'neutral'],
 ];
 
-// Every conversation and notification the fixture's reader has was made here.
-$clearConversations = static function () use ($db): void {
+// Every conversation, notification and saved feed the fixture's reader has was made here.
+$clearReader = static function () use ($db): void {
     $reader = $db->fetchValue("SELECT id FROM users WHERE username = 'perry'");
     if ($reader !== false && $reader !== null) {
         $db->run('DELETE FROM conversations WHERE id IN (SELECT conversation_id FROM conversation_participants WHERE user_id = ?)', [(int) $reader]);
         $db->run('DELETE FROM notifications WHERE user_id = ?', [(int) $reader]);
+        $db->run('DELETE FROM saved_feed_filters WHERE user_id = ?', [(int) $reader]);
     }
 };
 $people = ['perry' => 'Perry', 'wren' => 'Wren', 'bartholomew' => 'Bartholomew Featherstonehaugh-Cholmondeley', 'oona' => 'Oona Hale', 'tam' => 'Tam Abara'];
@@ -99,8 +102,8 @@ $clearReputation = static function () use ($db, $people): void {
 };
 
 if ($command === 'cleanup') {
-    $db->transaction(static function () use ($db, $clearConversations, $clearReputation): void {
-        $clearConversations();
+    $db->transaction(static function () use ($db, $clearReader, $clearReputation): void {
+        $clearReader();
         $clearReputation();
         foreach (array_column($db->fetchAll("SELECT id FROM boards WHERE slug IN ('phone-rows', 'phone-attic')"), 'id') as $boardId) {
             $threads = array_map('intval', array_column($db->fetchAll('SELECT id FROM threads WHERE board_id = ?', [(int) $boardId]), 'id'));
@@ -294,8 +297,8 @@ $conversations = [
     'oldest' => [null, ['tam'], 0, [['tam', 604900, 'See you next year!']]],
 ];
 $rooms = [];
-$db->transaction(static function () use ($db, $clearConversations, $conversations, $people, $reader, $ago, &$rooms): void {
-    $clearConversations();
+$db->transaction(static function () use ($db, $clearReader, $conversations, $people, $reader, $ago, &$rooms): void {
+    $clearReader();
     foreach ($conversations as $name => [$title, $others, $unread, $messages]) {
         $lastAt = $ago($messages[count($messages) - 1][1]);
         $id = $db->insert(
@@ -340,5 +343,8 @@ $db->transaction(static function () use ($db, $notices, $people, $reader, $board
     }
 });
 
+$saved = $db->insert('INSERT INTO saved_feed_filters (user_id, name, filter_json) VALUES (?, ?, ?)',
+    [$reader, 'Questions from the road', SavedFeedFilter::encode([$boardId], [$tagIds['phone-questions']])]);
+
 $path = static fn (string $title): string => '/t/' . (string) $db->fetchValue("SELECT CONCAT(id, '-', slug) FROM threads WHERE board_id = ? AND title = ?", [$boardId, $title]);
-echo json_encode(['board' => '/c/phone-rows', 'topics' => count($topics), 'locked' => $path($topics[0][0]), 'solved' => $path($topics[2][0]), 'mine' => $path('Boots or shoes for wet ground'), 'wiki' => $path('What we pack for two nights')] + $rooms, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), "\n";
+echo json_encode(['board' => '/c/phone-rows', 'topics' => count($topics), 'locked' => $path($topics[0][0]), 'solved' => $path($topics[2][0]), 'mine' => $path('Boots or shoes for wet ground'), 'wiki' => $path('What we pack for two nights'), 'saved' => '/feeds/saved/' . $saved] + $rooms, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), "\n";
