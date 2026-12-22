@@ -4,6 +4,9 @@
    lives here, last in the theme, instead of being spread over the desktop rules
    it replaces. 861px and wider is untouched.
 
+   Headings and reading text step one size down from a computer's, through the
+   same tokens every page already uses. Body text and labels keep theirs.
+
    What holds everywhere below:
    - Nothing is written smaller than --text-floor (14px), and a field keeps 16px.
    - A control keeps its 44px target. Only the box drawn inside it is smaller:
@@ -12,6 +15,14 @@
    - What leaves a page's first screen stays one tap away, without scripts too.
    - Text starts at --gutter; an unread dot sits in that margin.
    - Nothing is pinned at 480px of height or less. */
+
+@media (max-width: 860px) {
+    :root {
+        --text-display-xl: 1.625rem; --text-display-lg: 1.375rem; --text-display-md: 1.25rem; --text-display-sm: 1.1875rem;
+        --text-title: 1.0625rem; --text-thread: 1rem; --text-prose: 1.0625rem;
+    }
+    .prose, .post-body, .formatted-content, .living-brief-body, .composer-preview { line-height: 1.5; }
+}
 
 /* ── The header ─────────────────────────────────────────────────────────────
    The name and the actions share one 48px row over the 44px row of sections.
@@ -50,13 +61,16 @@
 
     /* The name has the row's spare room to itself. The mark stands in only
        where there is none left for a readable part of the name. */
-    .forum-bar-brand { min-block-size: 48px; padding-inline-start: 2px; }
+    .forum-bar-brand { min-block-size: 48px; padding-inline-start: calc(var(--gutter) - 4px); }
     .forum-bar-wordmark { font-size: .9375rem; line-height: 1.25; letter-spacing: -.01em; }
     .forum-bar-mark { display: none; }
     @container forum-lockup (width < 3.5rem) {
         .forum-bar-mark { display: block; }
     }
     .brand-logo { margin-block: 10px; }
+    @media (scripting: enabled) {
+        .forum-bar:has(> .nav-toggle) .forum-bar-brand { padding-inline-start: 2px; }
+    }
 
     .forum-bar-signup, .forum-bar-signin { display: inline-flex; align-items: center; }
     .forum-bar-signup { min-inline-size: 44px; min-block-size: 48px; justify-content: center; padding-inline: var(--space-2); color: var(--accent); font-weight: 600; }
@@ -321,7 +335,7 @@
     /* The name asks for 7.5rem; where there is less, Follow goes under it. */
     .board-view .board-identity h1 {
         order: 1; flex: 1 1 min(7.5rem, calc(100% - 44px)); min-inline-size: 0; margin: 0 var(--space-2) 0 -7px; padding-block: 12px;
-        font-size: 1.375rem; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere;
+        font-size: var(--text-display-lg); line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere;
     }
     .board-view .board-identity h1 .hash { font-weight: var(--weight-regular); }
     .board-view .board-identity-actions { order: 2; flex: none; min-block-size: 52px; }
@@ -423,7 +437,7 @@
        title's words stay whole. */
     :is(.discussion-title-text, .thread-row-board .thread-title-line, .thread-row-inbox .thread-title-text) {
         order: 0; flex: 1 1 min(9rem, 100%); display: block; min-inline-size: 0; margin-inline-end: 8px;
-        font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; text-wrap: pretty;
+        font-size: var(--text-thread); line-height: 1.35; overflow-wrap: anywhere; text-wrap: pretty;
     }
     .main :is(.discussion-row .discussion-title, .thread-row-board .thread-title, .thread-row-inbox .thread-title) {
         display: inline; overflow: visible; color: var(--text-strong);
@@ -573,4 +587,200 @@
 @media (min-width: 861px) {
     /* A wide row keeps its own column for the star, and its button. */
     .thread-star-mark, .thread-row-menu-star { display: none; }
+}
+
+/* ── A topic ────────────────────────────────────────────────────────────────
+   The way back shares its line with Star, Watch and Topic tools, drawn as marks
+   whose words are still read out. Then the title; the state the topic is in,
+   with the way to its answer; and who opened it, when, and how many replied.
+   The wrappers dissolve, so all of it is one wrapping line, and what a
+   disclosure here holds opens under it without moving the disclosure. */
+.post-who { display: contents; }
+.thread-byline-board, .post-standing { display: none; }
+@media (max-width: 860px) {
+    body[data-route="thread"] .main { padding-block: 0 var(--space-6); }
+    body[data-route="thread"] .main:has(.thread-dock) { padding-block-end: 0; }
+    body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - var(--topbar-h)); }
+    .thread-study-head {
+        position: relative; display: flex; flex-wrap: wrap; align-items: center;
+        margin: 0; padding: 0 0 10px; border: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: calc(24 / 14);
+    }
+    .thread-study-head :is(.thread-study-chips, .thread-facts, .thread-facts-identity) { display: contents; }
+    .thread-study-head > .phone-back { flex: 1 1 0; color: inherit; }
+    .thread-study-head > .phone-back > span { min-inline-size: 0; overflow-wrap: anywhere; }
+
+    /* Three targets, edge to edge; the last mark ends where the text does. */
+    .thread-study-head .thread-facts-actions { position: static; order: 1; flex: none; flex-wrap: nowrap; gap: 0; margin-inline-end: -12px; }
+    .thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open) {
+        flex-wrap: nowrap; justify-content: center; gap: 0; inline-size: 44px; min-inline-size: 44px; block-size: 44px; min-block-size: 44px;
+        margin: 0; padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-muted);
+    }
+    .thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open) > .icon { flex: none; inline-size: 20px; block-size: 20px; }
+    .thread-watch-open:has(> .icon-bell) { color: var(--accent); }
+    .thread-watch[open] > .thread-watch-open { background: var(--surface-sunken); color: var(--text-strong); }
+    .thread-facts-actions :is(.star-btn > span, .thread-watch-state, .thread-watch-detail, .topic-tools-label) {
+        position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .thread-watch-open > :is(.thread-watch-dot, .thread-watch-chevron) { display: none; }
+    .thread-watch-panel { inset-block-start: 44px; inset-inline: auto 0; inline-size: min(22rem, 100%); margin: 0; }
+
+    .thread-study-head > .thread-study-title {
+        order: 2; flex: 0 0 100%; max-inline-size: none; margin: 0 0 var(--space-1);
+        font-size: var(--text-display-lg); line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: pretty;
+    }
+    /* A state is its mark and its word in its own ink, as on a row. An open topic
+       is the ordinary case, and a locked one has a sentence that says it. */
+    .thread-study-head :is(.thread-state-chip, .thread-status-chip) {
+        order: 3; margin-inline-end: 10px; padding: 0; border: 0; border-radius: 0; background: none;
+        color: var(--text-muted); font: var(--weight-semibold) var(--text-floor)/calc(24 / 14) var(--font-ui);
+    }
+    .thread-study-head :is(.thread-status-chip.is-open, .thread-state-chip.is-locked) { display: none; }
+    .thread-study-head .thread-status-chip:is(.is-solved, .is-decision_made) { color: var(--success); }
+    .thread-study-head .thread-status-chip.is-needs_answer { color: var(--warning); }
+    .thread-study-head :is(.thread-state-chip, .thread-status-chip) > .icon { inline-size: 14px; block-size: 14px; }
+    /* Its target reaches up over the title, so the line stays a line of text. */
+    .thread-study-head .thread-answer-link {
+        position: relative; z-index: 1; order: 4; align-items: flex-end; min-block-size: 44px; margin-block-start: min(0px, 1.5rem - 44px); font-size: inherit;
+    }
+    .thread-study-head:has(.thread-answer-link)::after { content: ""; order: 4; flex: 0 0 100%; }
+    .thread-study-head .thread-byline { order: 5; flex: 0 1 auto; margin: 0 10px 0 0; color: inherit; font-size: inherit; line-height: inherit; }
+    .thread-byline-board { display: inline; }
+    .thread-byline-board > a { display: inline-block; min-inline-size: var(--row-link-min-size); color: inherit; text-underline-offset: .15em; }
+    .thread-study-head .row-count > .icon { inline-size: 14px; block-size: 14px; }
+
+    .thread-facts .thread-participants-rule, .thread-head > .thread-status-history { order: 6; flex: none; margin: 0; padding: 0; border: 0; }
+    :is(.thread-facts .thread-participants-rule, .thread-head > .thread-status-history)[open] { flex-basis: 100%; }
+    :is(.thread-facts .thread-participants-rule, .thread-head > .thread-status-history) > summary {
+        position: relative; z-index: 1; min-inline-size: 44px; min-block-size: 44px; margin: min(0px, (1.5rem - 44px) / 2) 10px min(0px, (1.5rem - 44px) / 2) 0; padding: 0; color: inherit; font-size: inherit; font-weight: var(--weight-regular);
+    }
+    .thread-participants-rule .thread-participants { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0; padding-block: var(--space-2); }
+    .thread-participants .participant { align-items: center; gap: var(--space-1); margin: 0; }
+    .participant-name { display: inline; overflow-wrap: anywhere; }
+    @supports selector(::details-content) {
+        .thread-facts .thread-participants-rule, .thread-head > .thread-status-history { display: contents; }
+        :is(.thread-facts .thread-participants-rule, .thread-head > .thread-status-history) > summary { order: 6; }
+        :is(.thread-facts .thread-participants-rule, .thread-head > .thread-status-history)::details-content { order: 7; flex: 0 0 100%; min-inline-size: 0; }
+    }
+    .thread-head > :is(.thread-lock-notice, .thread-position, [data-thread-feedback]) { order: 8; flex: 0 0 100%; margin: var(--space-1) 0 0; font-size: var(--text-floor); line-height: 1.5; }
+    .thread-head > .thread-position { gap: 0 var(--space-3); margin-block: 0 -10px; }
+    .thread-scroll > .joinbar { margin: 0; padding: 0 0 10px; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+    @supports (reading-flow: flex-visual) {
+        .thread-study-head { reading-flow: flex-visual; }
+    }
+}
+
+/* ── Posts ──────────────────────────────────────────────────────────────────
+   Every post starts at the page's margin under one rule: the picture, the name
+   with the time at the line's end, the author's standing under it, and then the
+   text at the page's full width. Nothing is boxed or tinted. */
+@media (max-width: 860px) {
+    .post-stream > .post:not(.post-deleted) {
+        display: grid; grid-template-columns: min(2.25rem, 44px) minmax(0, 1fr); gap: 0 10px;
+        margin: 0; padding: 12px 0 10px; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none;
+    }
+    /* The same author going on, and a divider or a card, need no second rule. */
+    .post-stream > :is(.post.post-grouped, :is(.post-day-divider, .first-unread-divider, .catch-up, .poll-card, .flash, .thread-memory-slot:has(> .living-brief)) + .post:not(.post-deleted)) { border-block-start: 0; }
+    .post-stream > .post.post-grouped { padding-block-start: 0; }
+    .post:not(.post-deleted) > .post-main { display: contents; }
+    .post > .post-main > * { grid-column: 1 / -1; min-inline-size: 0; }
+    .post > .post-avatar { grid-area: 1 / 1; inline-size: auto; }
+    .post > .post-avatar > .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
+    .post :is(.regard-block, .post-title-chip), .post > .post-avatar-spacer { display: none; }
+
+    .post > .post-main > .post-head {
+        grid-area: 1 / 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2);
+        min-block-size: 0; margin: 0; padding: 0; line-height: 1.3;
+    }
+    .post:not(:has(> .post-avatar)) > .post-main > .post-head { grid-column: 1 / -1; }
+    /* The first line stops short of the menu's mark; the line under it may not need to. */
+    .post:has(> .post-main > .post-toolbar) { --menu-room: 36px; }
+    .post-who { display: block; flex: 1 1 min(7rem, 100%); min-inline-size: 0; max-inline-size: calc(100% - var(--menu-room, 0px)); font-size: .9375rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .post-who > .post-author { padding-block: 4px; font-size: inherit; line-height: inherit; }
+    .post-who > .badge {
+        margin-inline-start: 2px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-muted);
+        font-size: var(--text-floor); font-weight: var(--weight-regular); line-height: 18px;
+    }
+    .post-head > .post-time-link { flex: none; margin-block: -2px; margin-inline: auto var(--menu-room, 0px); }
+    .post-head :is(.post-time, .post-edited) { color: var(--text-muted); font-size: var(--text-floor); }
+    .post-head::before { content: ""; order: 1; flex: 0 0 100%; }
+    .post-head > .post-standing { display: block; order: 2; color: var(--text-muted); font-size: var(--text-floor); }
+    .post-head > .post-edited { order: 3; line-height: inherit; }
+    .post-grouped > .post-main > .post-head { justify-content: flex-end; }
+    .post-grouped > .post-main > .post-head > .post-edited { order: -1; }
+    .post-grouped > .post-main > .post-head > .post-time-link { margin-inline-start: 0; }
+
+    /* The menu's mark is level with the time, in the corner its line keeps free. */
+    .post > .post-main > .post-toolbar { position: absolute; grid-area: 1 / 2; inset: -12px -12px auto auto; margin: 0; }
+    .post-accepted > .post-main > .accepted-flag { grid-row: 1; margin: 0 0 var(--space-2); font-size: var(--text-floor); line-height: 20px; }
+    .post-accepted > .post-avatar, .post-accepted > .post-main > .post-head, .post-accepted > .post-main > .post-toolbar { grid-row: 2; }
+
+    .post > .post-main > .post-body { margin: var(--space-2) 0 0; }
+    .post-grouped > .post-main > .post-body { margin-block-start: var(--space-1); }
+    .post-main > .post-body p { margin-block-end: .7em; }
+    .post-main > .post-body > :last-child { margin-block-end: 0; }
+
+    .post > .post-main > .post-actions { margin-block: 0; }
+
+    /* A reaction is drawn 32px high in its 44px target. */
+    .post-main > .reactions { gap: 0 6px; margin: var(--space-1) 0 -6px; }
+    .post-main > .reactions:not(:has(*)) { display: none; }
+    .post-main > .reactions > .reaction {
+        isolation: isolate; justify-content: center; gap: var(--space-1); min-inline-size: 44px; min-block-size: 44px; padding: 0 10px; border: 0; background: none;
+    }
+    .post-main > .reactions > .reaction::before {
+        content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-raised);
+    }
+    .post-main > .reactions > .reaction-on { box-shadow: none; }
+    .post-main > .reactions > .reaction-on:focus-visible { box-shadow: 0 0 0 2px var(--focus-contrast); }
+    .post-main > .reactions > .reaction-on::before { border-color: var(--accent); background: var(--brand-subtle); box-shadow: inset 0 0 0 1px var(--accent); }
+    .post-main > .reactions > .reaction-static::before { border-color: var(--border-soft); }
+    .post-main > .reactions .reaction-mark .icon { inline-size: 16px; block-size: 16px; }
+    .post-main > .reactions .reaction-n::before { content: none; }
+
+    /* What the opening post is about, and a curator's brief, are lines of their own. */
+    .thread-study-tags { gap: 0 14px; margin: 0; padding: 0; border-block-start: 1px solid var(--border-soft); }
+    .thread-study-tags .tag[data-tag-kind] { gap: 6px; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--text-floor); }
+    .thread-study-tags .primary-tag-dot { inline-size: 10px; block-size: 10px; border: 0; background: var(--tag-border); }
+    .post-day-divider, .first-unread-divider { margin: 14px 0 2px; font-size: var(--text-floor); }
+    .post-stream > .post-deleted { margin-block: 10px; }
+    .poll-question { font-size: var(--text-title); }
+    .thread-memory-slot { margin: var(--space-2) 0 var(--space-3); }
+    .thread-memory-slot:has(> .living-brief-empty) { margin: 0; border-block-start: 1px solid var(--border-soft); }
+}
+@media (max-width: 860px) and (forced-colors: active) {
+    .thread-study-tags .primary-tag-dot { border: 2px solid currentColor; }
+    .post-main > .reactions > .reaction-on:not(:focus-visible) { outline: 0; }
+    .post-main > .reactions > .reaction-on::before { border: 2px solid Highlight; }
+}
+
+/* A curator's empty brief. A computer has the room, so it prints the panel and
+   leaves out the line that opens it; where the browser can't open a closed
+   disclosure from here, the line stays. */
+.living-brief-empty > summary { display: flex; align-items: center; gap: var(--space-1); min-block-size: 44px; color: var(--text-muted); font-size: var(--text-floor); list-style: none; cursor: pointer; }
+.living-brief-empty > summary::-webkit-details-marker { display: none; }
+@media (max-width: 860px) {
+    .living-brief-empty { display: block; padding: 0; border: 0; border-radius: 0; background: none; }
+    .living-brief-empty-panel { padding-block-end: var(--space-3); }
+    .living-brief-empty-eyebrow { display: none; }
+}
+@supports selector(::details-content) {
+    @media (min-width: 861px) {
+        .living-brief-empty > summary { display: none; }
+        .living-brief-empty::details-content { display: block; content-visibility: visible; }
+    }
+}
+
+/* ── The reply box ──────────────────────────────────────────────────────────
+   At rest it is one 44px field across the foot of the screen. */
+@media (max-width: 860px) {
+    .thread-dock {
+        --dock-end-space: max(6px, env(safe-area-inset-bottom));
+        margin: 0 calc(-1 * var(--gutter)); padding: 6px var(--gutter) var(--dock-end-space); border-block-start: 1px solid var(--border-soft); background: var(--surface-page);
+    }
+}
+@media (max-width: 860px) and (scripting: enabled) {
+    .reply-composer[data-composer-dock]:not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }
+    .reply-composer[data-composer-dock]:not(.is-expanded) .composer-box { min-block-size: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--surface-soft); }
+    .reply-composer[data-composer-dock]:not(.is-expanded) :is(.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline: 0; line-height: calc(var(--rest-line) - .5rem); resize: none; background: none; }
+    .reply-composer[data-composer-dock]:not(.is-expanded) .writing-rest-avatar { display: none; }
 }

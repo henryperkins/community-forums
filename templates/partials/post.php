@@ -69,23 +69,32 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
         <?php endif; ?>
         <div class="post-head">
             <?php if (!$grouped): ?>
+                <span class="post-who">
                 <?php if ($a['profile_url'] !== null): ?>
                     <a class="post-author" href="<?= $e($a['profile_url']) ?>"><?= $e($a['label']) ?></a>
                 <?php else: ?>
                     <span class="post-author"><?= $e($a['label']) ?></span>
                 <?php endif; ?>
-                <?php if (!$isAnon && ($p['author_title_label'] ?? null) !== null): ?>
-                    <span class="post-title-chip" data-author-title="<?= $e($p['author_title_label']) ?>"><?= $e($p['author_title_label']) ?></span>
+                <?php $title = $isAnon ? null : ($p['author_title_label'] ?? null); ?>
+                <?php if ($title !== null): ?>
+                    <span class="post-title-chip" data-author-title="<?= $e($title) ?>"><?= $e($title) ?></span>
                 <?php endif; ?>
                 <?php if ((int) $p['is_op'] === 1): ?><span class="badge">OP</span><?php endif; ?>
                 <?php if (!empty($p['is_wiki'])): ?><span class="badge">Wiki</span><?php endif; ?>
                 <?php if ($a['is_staff']): ?><span class="badge badge-staff">Staff</span><?php endif; ?>
+                </span>
+                <?php // A phone says the rank and the reputation in one line under the
+                      // name, in place of the chip and the column under the picture
+                      // (ADR 0077). Each layout shows and reads out only its own. ?>
+                <?php $standing = array_filter([$title, isset($regard) ? $regard . ' reputation' : null]); ?>
+                <?php if ($standing !== []): ?><span class="post-standing"><?= $e(implode(' · ', $standing)) ?></span><?php endif; ?>
             <?php endif; ?>
             <?php // Abbreviated inline stamp per the thread-view reference; the full
                   // UTC value stays machine-readable and on hover/long-press. The
                   // stamp links to the post's own address, the one the menu's
-                  // "Open post link" copies (thread-view audit O5). ?>
-            <a class="post-time-link" href="<?= $e($permalink) ?>"><time class="post-time" datetime="<?= $e(iso_datetime($p['created_at'])) ?>" title="<?= $e(human_datetime($p['created_at'])) ?>"><?= $e(post_datetime($p['created_at'])) ?></time></a>
+                  // "Open post link" copies (thread-view audit O5). A phone draws
+                  // a shorter stamp and still reads this one out (ADR 0077). ?>
+            <a class="post-time-link" href="<?= $e($permalink) ?>"><time class="post-time" datetime="<?= $e(iso_datetime($p['created_at'])) ?>" title="<?= $e(human_datetime($p['created_at'])) ?>"><span class="wide-word"><?= $e(post_datetime($p['created_at'])) ?></span><span class="phone-label" aria-hidden="true"><?= $e(post_short_datetime($p['created_at'])) ?></span></time></a>
             <?php if (!empty($p['edited_at'])): ?><time class="muted post-edited" datetime="<?= $e(iso_datetime($p['edited_at'])) ?>" title="<?= $e(human_datetime($p['edited_at'])) ?>">(edited)</time><?php endif; ?>
         </div>
         <p class="post-copy-status" data-post-copy-status role="status" aria-atomic="true"></p>

@@ -19,7 +19,9 @@ declare(strict_types=1);
  * The first six topics are the ones the spec names:
  *   - pinned, locked, a decision, unread, with two subjects;
  *   - a mention that needs an answer, unread and never opened;
- *   - solved and starred, with three tags;
+ *   - solved and starred, with three tags. Its page holds what a post can print:
+ *     an edit, reactions, a long-named member, a reply that goes on from the one
+ *     above it, and the accepted answer;
  *   - assigned and snoozed, with only a secondary tag;
  *   - one unbroken 90-letter word from a long-named member, with 12,345
  *     replies and a long subject;
@@ -154,10 +156,24 @@ $db->transaction(static function () use ($db, $topics, $people, $reader, $boardI
             'user_id' => $authorId, 'body' => $opening, 'body_html' => '<p>' . $opening . '</p>', 'created_at' => $created,
         ]);
         $lastId = $openingId;
+        if ($status === 'solved') {
+            foreach ([
+                ['bartholomew', 60, 'Monday suits everyone who reads it on the way to work, and it leaves the weekend for the people who write it.'],
+                ['bartholomew', 64, 'It also gives us a day to fix a late link.'],
+            ] as [$who, $minutes, $body]) {
+                $replyId = $row('posts', ['thread_id' => $threadId, 'is_op' => 0, 'body' => $body], ['user_id' => $people[$who], 'body_html' => '<p>' . $body . '</p>', 'created_at' => $created]);
+                $db->run('UPDATE posts SET created_at = ? WHERE id = ?', [(new DateTimeImmutable($created))->modify("+$minutes minutes")->format('Y-m-d H:i:s'), $replyId]);
+            }
+            $db->run('UPDATE posts SET edited_at = ? WHERE id = ?', [(new DateTimeImmutable($created))->modify('+5 minutes')->format('Y-m-d H:i:s'), $openingId]);
+            $db->run('DELETE FROM reactions WHERE post_id = ?', [$openingId]);
+            foreach ([['bartholomew', '👍'], ['perry', '👍'], ['bartholomew', '🔥']] as [$who, $reaction]) {
+                $db->run('INSERT INTO reactions (post_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)', [$openingId, $people[$who], $reaction, $created]);
+            }
+        }
         if ($replies > 0) {
             $answer = 'Thank you, that is exactly what I was missing.';
-            $lastId = $row('posts', ['thread_id' => $threadId, 'is_op' => 0], [
-                'user_id' => $people['wren'], 'body' => $answer, 'body_html' => '<p>' . $answer . '</p>', 'created_at' => $lastAt,
+            $lastId = $row('posts', ['thread_id' => $threadId, 'is_op' => 0, 'body' => $answer], [
+                'user_id' => $people['wren'], 'body_html' => '<p>' . $answer . '</p>', 'created_at' => $lastAt,
             ]);
         }
         $db->run('UPDATE posts SET created_at = ? WHERE id = ?', [$created, $openingId]);
@@ -197,4 +213,5 @@ $db->transaction(static function () use ($db, $topics, $people, $reader, $boardI
     $db->run('UPDATE users SET onboarded_at = UTC_TIMESTAMP() WHERE onboarded_at IS NULL');
 });
 
-echo json_encode(['board' => '/c/phone-rows', 'topics' => count($topics)], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), "\n";
+$path = static fn (string $title): string => '/t/' . (string) $db->fetchValue("SELECT CONCAT(id, '-', slug) FROM threads WHERE board_id = ? AND title = ?", [$boardId, $title]);
+echo json_encode(['board' => '/c/phone-rows', 'topics' => count($topics), 'locked' => $path($topics[0][0]), 'solved' => $path($topics[2][0])], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), "\n";

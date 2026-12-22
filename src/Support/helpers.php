@@ -219,6 +219,27 @@ if (!function_exists('short_datetime')) {
     }
 }
 
+if (!function_exists('post_short_datetime')) {
+    /**
+     * {@see post_datetime} for a phone, where a post's name, badges and time
+     * share one line (ADR 0077): the elapsed form for a week ("3h", "2d"), then
+     * the day ("Dec 10"), with the year once it is not the current one. The full
+     * form stays beside it for screen readers.
+     */
+    function post_short_datetime(?string $utcDateTime, ?int $now = null): string
+    {
+        $parts = elapsed_datetime_parts($utcDateTime, $now);
+        if ($parts === null) {
+            return '';
+        }
+        if (in_array($parts[1], ['now', 'minute', 'hour', 'yesterday', 'day'], true)) {
+            return short_datetime($utcDateTime, $now);
+        }
+        $ts = strtotime($utcDateTime . ' UTC');
+        return gmdate(gmdate('Y', $ts) === gmdate('Y', $now ?? time()) ? 'M j' : 'M j, Y', $ts);
+    }
+}
+
 if (!function_exists('human_date')) {
     function human_date(?string $utcDateTime): string
     {

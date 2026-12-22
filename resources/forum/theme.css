@@ -395,7 +395,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     /* The compact reply must fit the larger reading type and scale with the
        member's font preference. Keep a native textarea with JavaScript off. */
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) :is(.composer-input, .wysiwyg-composer, .wysiwyg-composer .ProseMirror) {
-        height: max(44px, 2.75rem); min-height: max(44px, 2.75rem); max-height: max(44px, 2.75rem);
+        height: var(--rest-line, max(44px, 2.75rem)); min-height: var(--rest-line, max(44px, 2.75rem)); max-height: var(--rest-line, max(44px, 2.75rem));
     }
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) :is(.composer-input, .wysiwyg-composer .ProseMirror) {
         padding-block: .25rem;
@@ -534,7 +534,6 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .board-details p { margin: 0 0 var(--space-2); }
 #board-topics-heading [data-board-fact] { color: var(--text-muted); font: inherit; }
 .board-view .board-topics-heading[data-scrolls-with-list] { position: static; }
-.breadcrumb-mobile-back { display: none; }
 /* The root scroll padding already clears the global header. Leave room
    for the board's own two headings when returning to a row or tabbing. */
 @media (min-width: 861px) and (min-height: 481px) {
@@ -542,12 +541,6 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .board-view :is(.thread-title, .unread-toggle, [data-thread-feedback], .pagination-board a) {
         scroll-margin-block-start: calc(var(--board-condensed-h) + var(--board-topics-h, 6.5rem));
     }
-}
-@media (max-width: 760px) {
-    body[data-route="thread"] .breadcrumb :is(.breadcrumb-back, .breadcrumb-sep) { display: none; }
-    body[data-route="thread"] .breadcrumb-board { display: inline-flex; align-items: center; min-block-size: 44px; flex-wrap: wrap; }
-    .breadcrumb-mobile-back { display: inline; margin-inline-end: .25em; }
-    body[data-route="thread"] .breadcrumb-board .hash { display: none; }
 }
 
 .thread-facts .thread-participants-rule { display: block; }
@@ -566,19 +559,8 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
 .thread-head > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
 .participant-name { display: none; }
 .thread-guest-reply .btn { min-block-size: 44px; }
-@media (min-width: 769px) and (scripting: enabled) {
+@media (min-width: 861px) and (scripting: enabled) {
     .thread-participants-rule[open] > summary { display: none; }
-}
-@media (max-width: 768px) {
-    .thread-study-head { margin-block-end: var(--space-2); padding-block-end: var(--space-1); }
-    .thread-study-chips:not(:has(> :not(.is-open))) { display: none; }
-    .thread-study-title { margin-block-start: var(--space-1); }
-    .thread-facts { gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
-    .thread-facts-identity { display: contents; }
-    .thread-participants-rule[open] { flex-basis: 100%; }
-    .thread-participants-rule .thread-participants { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-    .thread-participants .participant { margin: 0; align-items: center; gap: var(--space-1); }
-    .participant-name { display: inline; overflow-wrap: anywhere; }
 }
 /* Native navigation and the pre-enhancement drawer share one rule, at every
    width: without JavaScript Topic tools stay closed until the head's Topic

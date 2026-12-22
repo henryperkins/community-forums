@@ -234,6 +234,16 @@ test.describe('the header', () => {
     expect((await header(page)).bottom).toBeLessThanOrEqual(0);
   });
 
+  test('starts at the margin where there is no drawer to open', async ({ page }) => {
+    await page.goto('/no-such-page');
+    const { first } = await header(page);
+    expect(first[0].name).toBe('name');
+    const start = () => page.locator('.forum-bar-wordmark').evaluate((el) => el.getBoundingClientRect().left);
+    expect(await start()).toBe(16);
+    await page.goto('/discussions');
+    expect(await start(), 'beside the drawer’s mark, which has its own room').toBe(50);
+  });
+
   test('gives a guest the name, search and both account links on one row', async ({ page }) => {
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 });
@@ -297,7 +307,11 @@ async function rows(page: Page, list: keyof typeof LISTS) {
 }
 
 /** The board whose topics hold every fact a row can print. */
-const fixture = (command: 'setup' | 'cleanup') => execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command], { stdio: 'pipe' });
+type Fixture = { board: string; topics: number; locked: string; solved: string };
+function fixture(command: 'setup' | 'cleanup'): Fixture {
+  const said = execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command], { encoding: 'utf8' });
+  return command === 'setup' ? JSON.parse(said) as Fixture : { board: '', topics: 0, locked: '', solved: '' };
+}
 
 type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 
@@ -314,7 +328,8 @@ async function drawn<Name extends string>(page: Page, parts: Record<Name, string
 /** The smallest text a reader can see in this part of the page. */
 const smallestText = (page: Page, selector: string) => page.locator(selector).evaluate((root) => Math.min(...Array.from(root.querySelectorAll('*')).filter((el) => {
   const box = el.getBoundingClientRect();
-  return box.width > 1 && box.height > 1 && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
+  // The initials in a member's picture are part of the picture.
+  return box.width > 1 && box.height > 1 && !el.matches('.monogram') && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
 }).map((el) => parseFloat(getComputedStyle(el).fontSize))));
 
 /** What stays on screen while the page scrolls, besides the header. */
@@ -458,6 +473,280 @@ test.describe('a board', () => {
       await expect(details.locator('.board-details-access')).toBeHidden();
       await page.locator('.board-topics-heading h2').click();
       await expect(details, `${width}px: in the page's flow it stays open`).toHaveAttribute('open', '');
+    }
+  });
+});
+
+test.describe('a topic', () => {
+  let at: Fixture;
+  test.beforeAll(() => { at = fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+
+  const PARTS = {
+    back: '.thread-head .phone-back', star: '.thread-head .star-btn', watch: '.thread-watch-open', tools: 'button.topic-tools-open',
+    title: '.thread-study-title', status: '.thread-status-chip', answer: '.thread-answer-link', byline: '.thread-byline', people: '.thread-participants-rule > summary',
+    head: '.thread-study-head', words: '.post-op .post-body p', dock: '.thread-dock', box: '.thread-dock .composer-box', panel: '.thread-watch-panel',
+  };
+
+  test('starts with its way back and three marks on one line, then the title, the facts and the first post', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(at.solved);
+      const where = `${width}px`;
+      const on = await drawn(page, PARTS);
+      const line = (['back', 'star', 'watch', 'tools'] as const).map((name) => ({ name, box: on[name]! }));
+      for (const { name, box } of line) {
+        expect(box.width, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
+        expect(box.height, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
+        expect(Math.abs(middle(box) - middle(on.back!)), `${where}: ${name} is on the first line`).toBeLessThanOrEqual(1);
+        expect(box.right, `${where}: ${name} inside the screen`).toBeLessThanOrEqual(width);
+      }
+      expect(line.map(({ box }) => box.left), `${where}: in this order`).toEqual(line.map(({ box }) => box.left).sort((a, b) => a - b));
+      for (const name of ['star', 'watch', 'tools'] as const) { expect(on[name]!.width, `${where}: ${name} is its mark`).toBe(44); }
+      expect(on.back!.top - (NAME_ROW + SECTIONS_ROW), `${where}: right under the header`).toBeLessThanOrEqual(1);
+
+      expect(await page.locator(PARTS.title).evaluate((el) => getComputedStyle(el).fontSize), where).toBe('22px');
+      expect(on.title!.top - on.back!.bottom, `${where}: the title follows`).toBeLessThanOrEqual(1);
+      expect(on.title!.right - on.title!.left, `${where}: across the page`).toBe(width - 32);
+      expect(on.status!.top, `${where}: its state is under it`).toBeGreaterThanOrEqual(on.title!.bottom);
+      expect(Math.abs(middle(on.status!) - (on.answer!.bottom - 12)), `${where}: beside the way to the answer`).toBeLessThanOrEqual(2);
+      expect(on.byline!.top, `${where}: who and when come next`).toBeGreaterThanOrEqual(on.status!.bottom - 1);
+      for (const name of ['answer', 'people'] as const) {
+        expect(on[name]!.height, `${where}: ${name} target`).toBeGreaterThanOrEqual(44);
+      }
+      expect(on.words!.top, `${where}: the first words`).toBeLessThanOrEqual(width >= 390 ? 320 : 350);
+      expect(await smallestText(page, '.thread-scroll'), `${where}: no text under 14px`).toBeGreaterThanOrEqual(14);
+      expect(await sideways(page), `${where}: no sideways scroll`).toBeLessThanOrEqual(0);
+    }
+    // The marks keep their words for whoever cannot see them.
+    await expect(page.getByRole('link', { name: 'Back to Field notes', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Starred', exact: true })).toBeVisible();
+    await expect(page.locator(PARTS.watch)).toHaveAccessibleName('Not watching');
+    await expect(page.getByRole('button', { name: 'Topic tools', exact: true })).toBeVisible();
+    await expect(page.locator(PARTS.byline)).toHaveText(/^Opened by Wren · /);
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto(at.solved);
+    await shot(page, 'topic');
+    await shot(page, 'topic-whole', true);
+    await page.locator(PARTS.answer).tap();
+    await expect(page).toHaveURL(/#p\d+$/);
+    // Between what stays at the top of the screen and the reply box.
+    await expect.poll(async () => {
+      const { flag, dock } = await drawn(page, { flag: '.post-accepted .accepted-flag', dock: '.thread-dock' });
+      return flag!.top >= SECTIONS_ROW && flag!.bottom <= dock!.top;
+    }).toBe(true);
+  });
+
+  test('prints a post across the page, under two quiet lines about its author', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(at.solved);
+      const where = `${width}px`;
+      const posts = await page.evaluate(() => Array.from(document.querySelectorAll('.post-stream > .post')).map((post) => {
+        const style = getComputedStyle(post), body = post.querySelector<HTMLElement>('.post-body')!;
+        const box = (selector: string) => {
+          const el = post.querySelector(selector);
+          if (!el) { return null; }
+          const { left, right, top, bottom, width: w, height } = el.getBoundingClientRect();
+          return w > 1 && height > 1 ? { left, right, top, bottom, width: w, height } : null;
+        };
+        return {
+          top: post.getBoundingClientRect().top, grouped: post.classList.contains('post-grouped'),
+          drawn: [style.borderLeftWidth, style.borderRightWidth, style.backgroundColor], rule: style.borderTopWidth,
+          type: [getComputedStyle(body).fontSize, getComputedStyle(body).lineHeight],
+          body: box('.post-body')!, name: box('.post-author'), time: box('.post-time')!, standing: box('.post-standing'), menu: box('.post-menu > summary')!,
+          stamp: post.querySelector<HTMLElement>('.post-time .phone-label')!.innerText, says: post.querySelector<HTMLElement>('.post-standing')?.innerText ?? '',
+        };
+      }));
+      expect(posts, where).toHaveLength(4);
+      for (const [i, post] of posts.entries()) {
+        const which = `${where}, post ${i + 1}`;
+        expect(post.drawn, `${which}: no box`).toEqual(['0px', '0px', 'rgba(0, 0, 0, 0)']);
+        expect([post.body.left, post.body.right], `${which}: across the page`).toEqual([16, width - 16]);
+        expect(post.type, which).toEqual(['17px', '25.5px']);
+        expect(post.stamp, `${which}: a short time`).toMatch(/^(now|\d+[mhd]|[A-Z][a-z]{2} \d{1,2}(, \d{4})?)$/);
+        expect(post.menu.width, `${which}: menu width`).toBeGreaterThanOrEqual(44);
+        expect(post.menu.height, `${which}: menu height`).toBeGreaterThanOrEqual(44);
+        expect(post.menu.right, `${which}: menu inside the screen`).toBeLessThanOrEqual(width);
+        expect(Math.abs(middle(post.menu) - middle(post.time)), `${which}: the menu is level with the time`).toBeLessThanOrEqual(2);
+        expect(post.time.right, `${which}: the time ends beside it`).toBeLessThanOrEqual(post.menu.left + 12);
+        if (post.grouped) {
+          expect(post.name, `${which}: goes on from the reply above`).toBeNull();
+          expect(post.rule, `${which}: without a rule`).toBe('0px');
+          expect(post.body.top - post.top, which).toBeLessThanOrEqual(36);
+        } else {
+          expect(post.name!.left, `${which}: the name is beside the picture`).toBe(62);
+          expect(post.says, which).toBe('Newcomer · 0 reputation');
+          expect(post.standing!.top, `${which}: under the name`).toBeGreaterThanOrEqual(post.name!.bottom - 4);
+          expect(post.body.top - post.standing!.bottom, which).toBeLessThanOrEqual(10);
+        }
+      }
+      expect(posts.map((post) => post.grouped), where).toEqual([false, false, true, false]);
+    }
+    await expect(page.locator('.post-op .post-time-link')).toHaveAccessibleName(/^[A-Z][a-z]{2} \d+ at \d\d:\d\d$/);
+    await expect(page.locator('.accepted-flag')).toHaveText('Marked as the answer');
+  });
+
+  test('draws a reaction 32px high in a 44px target', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.solved);
+    const chips = page.locator('.post-op .reactions button.reaction');
+    await expect(chips).toHaveCount(2);
+    for (const chip of await chips.all()) {
+      const box = (await chip.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(await chip.evaluate((el) => el.clientHeight - 2 * parseFloat(getComputedStyle(el, '::before').top)), 'as drawn').toBe(32);
+    }
+    await expect(chips.nth(0)).toHaveAttribute('aria-pressed', 'true');
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'false');
+    await chips.nth(1).tap();
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(chips.nth(1).locator('.reaction-n')).toHaveText('2');
+    await chips.nth(1).tap();
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('opens what Watch sets inside the screen, and puts it away', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    const mark = page.locator(PARTS.watch), panel = page.locator(PARTS.panel);
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(at.solved);
+      const before = await drawn(page, PARTS);
+      await mark.tap();
+      await expect(panel).toBeVisible();
+      const open = await drawn(page, PARTS);
+      expect(open.panel!.left).toBeGreaterThanOrEqual(16);
+      expect(open.panel!.right).toBeLessThanOrEqual(width - 16);
+      expect(open.panel!.top - open.watch!.bottom, 'right under the marks').toBeLessThanOrEqual(8);
+      expect(open.words!.top, 'the page stays where it was').toBe(before.words!.top);
+      if (width === 390) { await shot(page, 'topic-watch'); }
+      await page.locator('.post').nth(1).locator('.post-body').tap();
+      await expect(panel).toBeHidden();
+      await mark.press('Enter');
+      await expect(panel).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(mark).toBeFocused();
+    }
+  });
+
+  test('keeps one line for the reply until it is used', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(at.solved);
+      const on = await drawn(page, { ...PARTS, face: '.thread-dock .writing-rest-avatar' });
+      expect(on.box!.height, `${width}px: the field`).toBe(44);
+      expect(on.dock!.height, `${width}px: and little around it`).toBeLessThanOrEqual(58);
+      expect([on.dock!.left, on.dock!.right, on.dock!.bottom], `${width}px: at the foot of the screen`).toEqual([0, width, 664]);
+      expect(on.face, `${width}px: without a picture`).toBeUndefined();
+    }
+    const field = page.locator('.thread-dock [contenteditable="true"], .thread-dock textarea.composer-input:visible').first();
+    await field.tap();
+    await page.keyboard.type('See you on Monday.');
+    await expect(page.locator('#reply')).toHaveClass(/is-expanded/);
+    expect((await drawn(page, PARTS)).box!.height).toBeGreaterThan(80);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  });
+
+  test('leads back to where the reader came from, and names the board when that is elsewhere', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    const title = 'Moving the weekly digest to Monday mornings', back = page.locator(PARTS.back);
+    const board = page.locator(PARTS.byline).getByRole('link', { name: 'Field notes' });
+    for (const [from, name, elsewhere] of [['/discussions', 'Discussions', true], ['/c/phone-rows', 'Field notes', false], ['/tags/phone-ideas', 'Ideas', true]] as const) {
+      await page.goto(from);
+      await page.getByRole('link', { name: title }).first().tap();
+      await expect(back, from).toHaveAccessibleName(`Back to ${name}`);
+      await expect(back, from).toBeVisible();
+      await expect(board, from).toHaveCount(elsewhere ? 1 : 0);
+      if (elsewhere) { await expect(board, from).toBeVisible(); }
+      if (from === '/discussions') { await shot(page, 'topic-from-discussions'); }
+      await back.tap();
+      await expect(page, from).toHaveURL((url) => url.pathname === from);
+      await expect(page.getByRole('link', { name: title }).first(), `${from}: at the same row`).toBeInViewport();
+    }
+  });
+
+  test('says once that it is locked', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.locked);
+    await expect(page.locator('.thread-head > .thread-lock-notice')).toBeVisible();
+    await expect(page.locator('.thread-state-chip.is-locked')).toBeHidden();
+    await expect(page.locator('.thread-state-chip.is-pinned')).toBeVisible();
+    await expect(page.locator(PARTS.status)).toHaveText('Decision made');
+    await shot(page, 'topic-locked');
+  });
+
+  test('gives a curator one line for a brief that is not there yet', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'admin@retro.test');
+    await page.goto(at.solved);
+    const line = page.locator('.living-brief-empty > summary'), copy = page.locator('.living-brief-empty-copy');
+    await expect(line).toHaveText('No brief yet');
+    expect((await drawn(page, { slot: '.thread-memory-slot' })).slot!.height).toBeLessThanOrEqual(45);
+    await expect(copy).toBeHidden();
+    await line.tap();
+    await expect(copy).toBeVisible();
+    await expect(page.locator('.living-brief-curator')).toBeVisible();
+    await expect(page.locator('.living-brief-empty-eyebrow')).toBeHidden();
+
+    // Topic tools leads to the same panel, also where the browser would not open
+    // a closed disclosure around a link's target by itself.
+    for (const native of [true, false]) {
+      await page.goto(at.solved);
+      if (!native) { await page.evaluate(() => window.addEventListener('click', (event) => { if ((event.target as Element).closest('a')) { event.preventDefault(); } })); }
+      await page.getByRole('button', { name: 'Topic tools', exact: true }).tap();
+      await page.locator('[data-topic-tools-section="memory"] > summary').tap();
+      await page.getByRole('link', { name: "Go to the brief's curator tools" }).tap();
+      await expect(page.locator('[data-topic-tools]')).toBeHidden();
+      await expect(page.locator('.living-brief-curator')).toBeVisible();
+      if (native) { await expect(page.locator('.living-brief-curator')).toBeInViewport(); }
+    }
+  });
+
+  test('gives a guest the same page, without room for tools they do not have', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(at.solved);
+      const on = await drawn(page, { ...PARTS, time: '.post-op .post-time', body: '.post-op .post-body', join: '.thread-guest-reply .btn', dock: '.thread-dock' });
+      expect([on.star, on.watch, on.tools, on.dock], `${width}px`).toEqual([undefined, undefined, undefined, undefined]);
+      expect(on.time!.right, `${width}px: the time ends where the text does`).toBeCloseTo(on.body!.right, 0);
+      expect(on.join!.height, `${width}px`).toBeGreaterThanOrEqual(44);
+      expect(await smallestText(page, '.thread-scroll'), `${width}px: no text under 14px`).toBeGreaterThanOrEqual(14);
+      expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
+    }
+    await shot(page, 'topic-guest');
+  });
+
+  test('keeps its own head on a computer', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the computer layout');
+    await signInAs(page, 'admin@retro.test');
+    for (const width of [861, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${at.solved}?return=/discussions`);
+      const on = await drawn(page, { ...PARTS, standing: '.post-standing', word: '.regard-label', trail: '.breadcrumb-board', briefLine: '.living-brief-empty > summary', briefCopy: '.living-brief-empty-copy', stamp: '.post-op .post-time .wide-word' });
+      expect(on.back, `${width}px: the breadcrumb is the way back`).toBeUndefined();
+      expect(on.trail, width.toString()).toBeDefined();
+      expect(on.watch!.width, `${width}px: Watch keeps its words`).toBeGreaterThan(80);
+      expect(on.tools!.width, `${width}px: and so do Topic tools`).toBeGreaterThan(80);
+      expect(on.standing, width.toString()).toBeUndefined();
+      expect(on.word, `${width}px: the reputation is under the picture`).toBeDefined();
+      expect(on.stamp, `${width}px: with the time of day`).toBeDefined();
+      expect(on.briefLine, `${width}px: the brief's panel is open`).toBeUndefined();
+      expect(on.briefCopy, width.toString()).toBeDefined();
+      await expect(page.locator(PARTS.byline).getByRole('link')).toHaveCount(0);
     }
   });
 });

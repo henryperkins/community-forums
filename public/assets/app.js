@@ -1233,10 +1233,10 @@
     }
 
     // On a wide full-topic header the facepile is already in view. The same
-    // roster becomes a native, initially closed disclosure on a phone.
+    // roster is a native, initially closed disclosure in the phone layout.
     var participantDetails = document.querySelector('.thread-study-head details.thread-participants-rule');
     if (participantDetails) {
-        var wideTopic = window.matchMedia('(min-width: 769px)');
+        var wideTopic = window.matchMedia('(min-width: 861px)');
         var sizeParticipants = function () { participantDetails.open = wideTopic.matches; };
         sizeParticipants();
         wideTopic.addEventListener('change', sizeParticipants);
@@ -1637,6 +1637,11 @@
         if (closer) {
             var closeRoot = closer.closest('[data-thread-study]');
             if (closeRoot) { setTopicTools(closeRoot, false); }
+            // The link to a brief's curator tools leads into a disclosure that a
+            // phone keeps closed, and not every browser opens one for a link.
+            var destination = closer.hash ? document.getElementById(closer.hash.slice(1)) : null;
+            var closedAround = destination && destination.closest('details:not([open])');
+            if (closedAround) { closedAround.open = true; }
             return;
         }
 

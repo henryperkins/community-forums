@@ -83,9 +83,21 @@ $contextFields = $this->partial('partials/thread_tool_context', [
 // brief's own overlay or the deterministic fallback — the design has a single
 // `Related` rail and no cards inside the brief (ThreadView.dc.html:659).
 $relatedTopics = !empty($living_brief_related) ? $living_brief_related : ($related_fallback ?? []);
+// A phone has no title row over a topic (ADR 0077). The head starts with the
+// way back instead, named after where it leads: the list the topic was opened
+// from, or its board. When that is not the board, the byline names the board.
+$backUrl = $boardUrl;
+$backName = (string) $thread['board_name'];
+$openedElsewhere = !empty($discussion_return);
+if ($openedElsewhere) {
+    $backUrl = $discussion_return . '#discussion-' . (int) $thread['id'];
+    $backTag = str_starts_with($discussion_return, '/tags/') ? substr(explode('?', $discussion_return, 2)[0], strlen('/tags/')) : null;
+    $backName = $backTag === null ? 'Discussions' : (array_column($thread_tags ?? [], 'name', 'slug')[$backTag] ?? 'Subjects');
+}
+$this->section('subheader_phone', 'none');
 $this->start('subheader_leading');
 ?>
-<nav class="breadcrumb" aria-label="Breadcrumb"><a class="breadcrumb-back" href="/?pane=boards"><?= $this->partial('partials/icon', ['name' => 'chevron-left', 'class' => 'breadcrumb-back-ic']) ?>Forum index</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="breadcrumb-board" href="<?= $e($boardUrl) ?>"><span class="breadcrumb-mobile-back">Back to </span><span class="hash">#</span><?= $e($thread['board_name']) ?></a></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb"><a class="breadcrumb-back" href="/?pane=boards"><?= $this->partial('partials/icon', ['name' => 'chevron-left', 'class' => 'breadcrumb-back-ic']) ?>Forum index</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a class="breadcrumb-board" href="<?= $e($boardUrl) ?>"><span class="hash">#</span><?= $e($thread['board_name']) ?></a></nav>
 <?php if (!empty($discussion_return)): ?>
     <a class="discussion-return" href="<?= $e($discussion_return) ?>#discussion-<?= (int) $thread['id'] ?>"><?= str_starts_with($discussion_return, '/tags/') ? 'Back to tag' : 'Back to Discussions' ?></a>
 <?php endif; ?>
@@ -93,6 +105,7 @@ $this->start('subheader_leading');
 <article class="thread thread-conversation thread-study" data-thread-study data-thread-id="<?= (int) $thread['id'] ?>">
     <div class="thread-scroll">
     <header class="thread-head thread-study-head">
+        <a class="phone-back" href="<?= $e($backUrl) ?>"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span><span class="sr-only">Back to </span><?= $e($backName) ?></span></a>
         <?php /* Standing chips sit above the title, never inside it: an <h1> holding
                  three conditional chips announces itself as "Pinned Locked Solved Where
                  should ratified decisions live…" to anything that reads the page aloud.
@@ -116,9 +129,10 @@ $this->start('subheader_leading');
         // null (no live opening post) leaves the name out.
         $opAnon = $op_is_anonymous ?? null;
         $byReplies = (int) ($thread['reply_count'] ?? 0);
+        $boardLink = '<a href="' . $e($boardUrl) . '">' . $e($thread['board_name']) . '</a>';
         ?>
         <div class="thread-facts-identity">
-        <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?>Opened by <?= $e($ba['label']) ?> · <?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $byReplies, 'noun' => $byReplies === 1 ? 'reply' : 'replies']) ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
+        <p class="thread-byline"><?php if ($opAnon !== null): $ba = mask_author($thread['author_display_name'] ?? null, $thread['author_username'] ?? null, 'user', $opAnon); ?><span class="wide-word">Opened by </span><?= $e($ba['label']) ?><?php if ($openedElsewhere): ?><span class="thread-byline-board"> in <?= $boardLink ?></span><?php endif; ?> · <?php elseif ($openedElsewhere): ?><span class="thread-byline-board"><?= $boardLink ?> · </span><?php endif; ?><?php if (($thread['created_at'] ?? '') !== ''): ?><time datetime="<?= $e(iso_datetime($thread['created_at'])) ?>" title="<?= $e(human_datetime($thread['created_at'])) ?>"><?= $e(gmdate('M j', strtotime((string) $thread['created_at'] . ' UTC') ?: 0)) ?></time> · <?php endif; ?><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $byReplies, 'noun' => $byReplies === 1 ? 'reply' : 'replies']) ?><?php if ($hiddenFromInbox): ?> · <?= $e($inboxVisibilityLabel) ?><?php endif; ?></p>
         <?php // Participant avatar stack (§5.1): distinct non-anonymous authors, +N overflow. Its
               // summary, like the byline's reply count, is a mark and a number, and it ends with the
               // set's chevron in place of the browser's triangle, turned down when open (ADR 0072). ?>
@@ -140,9 +154,8 @@ $this->start('subheader_leading');
         <?php /* One row, one order, at every width: Star, Watch, Topic tools
                  (thread-view audit U1). Star and Watch are the reader's own
                  settings and each has this one home; the drawer keeps the
-                 topic's tools. On a phone the third control reads "Tools" so
-                 the three share a row, and keeps its full name for assistive
-                 technology. */ ?>
+                 topic's tools. A phone draws the three as marks beside the way
+                 back, and keeps their words for assistive technology (ADR 0077). */ ?>
         <?php if ($headControls['star'] || $headControls['watch'] || $hasTopicTools): ?>
         <div class="thread-facts-actions">
         <?php if ($headControls['star']): ?>
@@ -170,8 +183,8 @@ $this->start('subheader_leading');
             ]) ?>
         <?php endif; ?>
         <?php if ($hasTopicTools): ?>
-            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span><span class="topic-tools-label-short" aria-hidden="true">Tools</span></a>
-            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span><span class="topic-tools-label-short" aria-hidden="true">Tools</span></button>
+            <a class="topic-tools-open" data-topic-tools-fallback href="#topic-tools-<?= (int) $thread['id'] ?>"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span></a>
+            <button type="button" class="topic-tools-open" data-topic-tools-open hidden aria-controls="topic-tools-<?= (int) $thread['id'] ?>" aria-expanded="false"><?= $this->partial('partials/icon', ['name' => 'settings']) ?><span class="topic-tools-label">Topic tools</span></button>
         <?php endif; ?>
         </div>
         <?php endif; ?>

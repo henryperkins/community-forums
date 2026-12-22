@@ -81,4 +81,22 @@ final class ShortDatetimeTest extends TestCase
         self::assertSame('1 month ago', relative_datetime(self::ago(35 * 86400 + 3600)));
         self::assertSame('1 year ago', relative_datetime(self::ago(365 * 86400 + 3600)));
     }
+
+    public function test_a_posts_short_time_is_elapsed_for_a_week_and_then_its_day(): void
+    {
+        $now = gmmktime(12, 0, 0, 1, 20, 2020);
+        $at = static fn (int $seconds): string => gmdate('Y-m-d H:i:s', $now - $seconds);
+        self::assertSame('now', post_short_datetime($at(59), $now));
+        self::assertSame('59m', post_short_datetime($at(3599), $now));
+        self::assertSame('23h', post_short_datetime($at(86399), $now));
+        self::assertSame('1d', post_short_datetime($at(86400), $now));
+        self::assertSame('6d', post_short_datetime($at(7 * 86400 - 1), $now));
+        // "4w" would send a reader back to the calendar; the day is as short.
+        self::assertSame('Jan 13', post_short_datetime($at(7 * 86400), $now));
+        self::assertSame('Jan 1', post_short_datetime($at(19 * 86400), $now));
+        // The year is said once it is not the one we are in.
+        self::assertSame('Dec 31, 2019', post_short_datetime($at(20 * 86400), $now));
+        self::assertSame('', post_short_datetime(null, $now));
+        self::assertSame('', post_short_datetime('not a date', $now));
+    }
 }

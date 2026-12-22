@@ -47,6 +47,11 @@ final class AppPhoneLayoutTest extends TestCase
         return $node;
     }
 
+    private static function words(DOMElement $element): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', $element->textContent));
+    }
+
     public function test_an_inbox_row_marks_a_starred_title_and_offers_the_star_in_its_menu(): void
     {
         $board = $this->makeBoard($this->makeCategory());
@@ -135,6 +140,109 @@ final class AppPhoneLayoutTest extends TestCase
             // New is the header's; the board prints no floating copy of it.
             self::assertSame(0, $dom->query('//*[' . self::class('fab') . ']')->length, $slug);
         }
+    }
+
+    public function test_a_topic_starts_with_the_way_back_to_the_list_it_was_opened_from(): void
+    {
+        $author = $this->makeUser(['username' => 'phone_topic_author', 'display_name' => 'Ada']);
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'way-back', 'name' => 'Way & back']);
+        $topic = $this->makeThread($board, $author, 'Where this came from');
+        $id = (int) $topic['thread_id'];
+        $tag = $this->db->insert("INSERT INTO tags (slug, name, visibility, is_enabled, created_at) VALUES ('maps-plans', 'Maps & plans', 'public', 1, UTC_TIMESTAMP())");
+        $this->db->run('INSERT INTO thread_tags (thread_id, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())', [$id, $tag]);
+        $day = gmdate('M j');
+
+        // [the address asked for, where back leads, what it is called, whether the byline names the board]
+        $origins = [
+            [[], '/c/way-back', 'Way & back', false],
+            [['from_board' => (int) $board['id'], 'board_page' => 2], '/c/way-back?page=2#board-topic-' . $id, 'Way & back', false],
+            [['return' => '/discussions?sort=newest'], '/discussions?sort=newest#discussion-' . $id, 'Discussions', true],
+            [['return' => '/tags/maps-plans?page=2'], '/tags/maps-plans?page=2#discussion-' . $id, 'Maps & plans', true],
+            // A subject the topic has since lost still has a name to go by.
+            [['return' => '/tags/old-name'], '/tags/old-name#discussion-' . $id, 'Subjects', true],
+            [['return' => 'https://elsewhere.example/'], '/c/way-back', 'Way & back', false],
+        ];
+        foreach ([null, $this->makeUser()] as $reader) {
+            if ($reader !== null) {
+                $this->actingAs($reader);
+            }
+            foreach ($origins as [$query, $url, $name, $elsewhere]) {
+                $dom = $this->dom($this->get('/t/' . $id . '-' . $topic['slug'], $query));
+                self::assertSame('none', $this->one($dom, '//*[@data-subheader]')->getAttribute('data-phone'), $name);
+                $back = $this->one($dom, '//header[' . self::class('thread-head') . ']/*[1][self::a][' . self::class('phone-back') . ']');
+                self::assertSame($url, $back->getAttribute('href'));
+                self::assertSame('Back to ' . $name, trim($back->textContent));
+
+                $byline = $this->one($dom, '//p[@class="thread-byline"]');
+                $where = $dom->query('.//span[@class="thread-byline-board"]/a', $byline);
+                self::assertSame($elsewhere ? 1 : 0, $where->length, $name);
+                if ($elsewhere) {
+                    $link = $where->item(0);
+                    self::assertInstanceOf(DOMElement::class, $link);
+                    self::assertSame(['/c/way-back', 'Way & back'], [$link->getAttribute('href'), $link->textContent]);
+                }
+                self::assertStringStartsWith('Opened by Ada' . ($elsewhere ? ' in Way & back' : '') . ' · ' . $day . ' · ', self::words($byline));
+            }
+        }
+    }
+
+    public function test_a_topic_whose_opener_is_gone_still_says_which_board_it_is_in(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'no-opener', 'name' => 'No opener']);
+        $topic = $this->makeThread($board, $this->makeUser(), 'Opened and gone');
+        $id = (int) $topic['thread_id'];
+        $this->posting()->reply($this->userEntity($this->makeUser()), $id, ['body' => 'A reply that stays.']);
+        $this->db->run('UPDATE posts SET is_deleted = 1 WHERE id = ?', [(int) $topic['post_id']]);
+
+        $dom = $this->dom($this->get('/t/' . $id . '-' . $topic['slug'], ['return' => '/discussions']));
+        self::assertStringStartsWith('No opener · ' . gmdate('M j') . ' · ', self::words($this->one($dom, '//p[@class="thread-byline"]')));
+    }
+
+    public function test_a_post_says_who_is_speaking_in_one_line_and_when_in_two_lengths(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $author = $this->makeUser(['username' => 'phone_post_author']);
+        $this->db->run('UPDATE users SET reputation = 1234 WHERE id = ?', [(int) $author['id']]);
+        $this->db->run('UPDATE boards SET allow_anonymous = 1 WHERE id = ?', [(int) $board['id']]);
+        $board['allow_anonymous'] = 1;
+        $topic = $this->makeThread($board, $author, 'Two lengths of time');
+        $anonymous = $this->posting()->reply($this->userEntity($author), (int) $topic['thread_id'], ['body' => 'Said without a name.', 'is_anonymous' => true]);
+        $old = $this->posting()->reply($this->userEntity($this->makeUser()), (int) $topic['thread_id'], ['body' => 'Said long ago.']);
+        $this->db->run("UPDATE posts SET created_at = '2019-03-07 05:09:00' WHERE id = ?", [$old]);
+        $this->actingAs($this->makeUser());
+
+        $url = '/t/' . $topic['thread_id'] . '-' . $topic['slug'];
+        $dom = $this->dom($this->get($url));
+        $post = fn (int $id): DOMElement => $this->one($dom, '//article[@id="p' . $id . '"]');
+        // The line restates the rank and the reputation a computer draws as a
+        // chip and a column, so each layout reads out its own and never both.
+        $standing = './/span[@class="post-standing"]';
+        self::assertSame('Legend · 1,234 reputation', self::words($this->one($dom, $standing, $post((int) $topic['post_id']))));
+        self::assertSame(0, $dom->query($standing, $post($anonymous))->length, 'an anonymous post has no standing');
+
+        $time = $this->one($dom, './/a[@class="post-time-link"]/time[@class="post-time"]', $post($old));
+        self::assertSame('Mar 7, 2019 at 05:09', self::words($this->one($dom, './span[@class="wide-word"]', $time)));
+        $short = $this->one($dom, './span[@class="phone-label"]', $time);
+        self::assertSame('Mar 7, 2019', self::words($short));
+        self::assertSame('true', $short->getAttribute('aria-hidden'), 'the full time is what is read out');
+        self::assertSame('now', self::words($this->one($dom, './/time[@class="post-time"]/span[@class="phone-label"]', $post((int) $topic['post_id']))));
+
+        // A reader who hides pictures hides the number that stands under them.
+        $this->post('/settings/preferences', ['show_signatures' => '1', 'show_reactions' => '1']);
+        $dom = $this->dom($this->get($url));
+        self::assertSame('Legend', self::words($this->one($dom, '//article[@id="p' . $topic['post_id'] . '"]' . substr($standing, 1))));
+    }
+
+    public function test_a_curators_empty_brief_opens_from_one_line(): void
+    {
+        $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $this->makeUser(), 'No brief on this one');
+        $this->actingAs($this->makeAdmin(['username' => 'phone_brief_admin']));
+        $dom = $this->dom($this->get('/t/' . $topic['thread_id'] . '-' . $topic['slug']));
+        $brief = $this->one($dom, '//details[' . self::class('living-brief-empty') . ']');
+        self::assertFalse($brief->hasAttribute('open'));
+        self::assertSame('No brief yet', self::words($this->one($dom, './summary', $brief)));
+        $this->one($dom, './/p[' . self::class('living-brief-empty-copy') . ']', $brief);
+        $this->one($dom, './/*[@id="living-brief-curator-' . $topic['thread_id'] . '"]', $brief);
     }
 
     public function test_a_board_row_marks_a_starred_title(): void
