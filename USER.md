@@ -1,6 +1,6 @@
 # RetroBoards — User Account, Preferences & Profile Design
 
-**Status:** v0.14 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-09-25
+**Status:** v0.15 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-22
 **Companion to [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md) and [ADMIN.md](ADMIN.md).** PRODUCT_DESIGN.md is the source of truth; ADMIN.md owns the operator surface; **this doc owns the member's own surface** — how a person signs in, configures their account, tailors their experience, and presents themselves. Same conventions (P0/P1/P2/P3; InnoDB / `utf8mb4`).
 
 > Older phase assignments in this design are scope history, not a live status ledger. Current shipped capability is in `PRODUCT.md`, `FeatureFlags::DEFAULTS`, and the relevant runbook; open member carryovers are recorded in ADRs 0014 and 0035.
@@ -257,8 +257,10 @@ each tagged source to posts eligible when the digest was scheduled.
 See [ADR 0064](docs/adr/0064-tag-saved-feeds-and-digests.md).
 
 **Primary and Secondary tags (ADR 0065).** Enabled public Primary tags appear
-immediately below Explore in the rail and phone drawer for guests and members,
-ordered by display order, name and ID, linking to `/tags/{slug}`. A followed
+immediately below Explore in the rail for guests and members, and first in a
+phone's side menu, which has no Explore because the header above it holds
+Discussions and Boards (ADR 0077). They are ordered by display order, name and
+ID and link to `/tags/{slug}`. A followed
 Primary tag renders once in Primary tags rather than repeating under Followed
 tags. The tag catalogue (`/tags` and `/?pane=tags`) groups ordered Primary tags
 ahead of alphabetical Secondary tags on browse (keeping a simple list when all
@@ -266,22 +268,24 @@ tags are Secondary) and retains exact/prefix match priority on search.
 Discussion rows, board rows and topic headers order Primary subjects ahead of
 alphabetical Secondary subjects using an accessible eight-tone palette.
 
-At 860 px and narrower, **Browse by subject** follows the welcome heading on
-Boards. It opens the catalogue at the first curated Primary tag. Press Enter
-on that link to open the subject. On the first page of **Latest activity** in
-unfiltered Discussions, the same heading offers up to three Primary subjects
+At 860 px and narrower, **Browse by subject** follows the introduction a guest
+meets on Boards, and a member's boards. It opens the catalogue at the first
+curated Primary tag. Press Enter on that link to open the subject. On every
+list in Discussions, **Subjects** beside the order lists every Primary subject
 and **All tags**. Choosing a subject opens its page. Filtering still combines
-tags. Open a matching topic and use **Back to tag** to return to its row.
-These links work with the drawer closed and with JavaScript disabled.
+tags. Open a matching topic and use the link above its title, which names the
+subject, to return to its row. These links work with the side menu closed and
+with JavaScript disabled.
 
 **Discussions and catching up (Release A, ADR 0069).** The top bar offers
 **Discussions** ahead of **Boards**, for guests and members. Discussions is
 current on Discussions, the tag catalogue and subject pages; Boards on the
 Boards pane, board pages and topics opened from a board. **Followed tags** in
 the rail open the subject page (`/tags/{slug}`), with its description and
-**Unfollow tag**. On a phone the routes keep full labels at a readable size
-and move to another line when they do not fit. Signed-in members on a phone
-start a topic from the **+** beside the page title.
+**Unfollow tag**. On a phone the four sections keep full labels at a readable
+size in a row of their own, which stays at the top while a page scrolls; where
+enlarged text leaves no room for four, they pair up. Members start a topic from
+**New** in the top bar at every width.
 
 With `engagement` on, a signed-in member sees **All** and **Unread** above
 Discussions and every subject page. **Unread** lists topics with posts the
@@ -295,9 +299,11 @@ Rows carry these cues:
 
 - An unread topic has a dot in the left gutter, a bolder title and an
   **Unread →** link to its first unread post. Read and unread titles share one
-  left edge.
+  left edge. On a phone the dot stands in the margin and the title itself opens
+  the first unread post, so the separate link is left out.
 - **New topic** marks an unread topic the member has never opened. Starring,
-  snoozing or marking a topic unread does not make it new.
+  snoozing or marking a topic unread does not make it new. A phone reads this
+  out and does not draw it.
 - Each row names its starter (**by Anonymous** for an anonymous opening post)
   and shows a lock on a private board. Sorted by **Newest**, rows show when the
   topic opened.
@@ -341,6 +347,8 @@ script fails to load.
 - **Mark all read** clears every unread topic on that board. It appears beside
   the `{N} unread` count and disappears with it, so the control is never
   offered when it would do nothing.
+- At 860 px and narrower a read topic has no ring. To mark it unread, open it
+  and choose **Mark unread from here** in the menu of its first post.
 - Both are ordinary form POSTs and work with no JavaScript. Both require the
   `engagement` feature; without it the gutter is still reserved (so the rows
   keep one left edge) but carries no control.
@@ -452,7 +460,7 @@ remains open in [ADR 0035](docs/adr/0035-member-settings-completion-carryovers.m
 presence surface at all — not the board rail, not `/users-online`, not the
 `/presence` feed, and not as a dot on your own profile or beside your own name in
 the top bar. It is one switch across every surface, and it applies to you too:
-turning presence off and still seeing your own leaf would make the control lie to
+turning presence off and still seeing your own dot would make the control lie to
 the person who set it.
 
 With it **on**, other members see only a state — *here now* or *stepped away* —
@@ -701,6 +709,7 @@ This surface specification has no separate decision backlog.
 
 | Version | Date | Notes |
 |---|---|---|
+| v0.15 | 2026-12-22 | The slimmer phone layout (ADR 0077): where Primary tags, **Browse by subject**, **Subjects**, **New** and the way back to a list stand at 860px and narrower, the cues a topic’s row keeps there, and how a read topic is marked unread. |
 | v0.14 | 2026-09-25 | Marked the username and email changes in §3.2 and the §6 email-change flow as unshipped target behaviour (ADRs 0035/0014). The digest preview, test send and re-enable in §4.6 are specified-not-built, and per-thread mute joins the ADR 0014 carryovers. §4.2 threads-per-page adds the default 20 option, and the §4.3/§4.4 folder P2 items note that board and bookmark folders shipped. §7.3 cites `0005_sessions.php` and the real notification-preference storage. Status pointers now name the `docs/history/` archive. |
 | v0.13 | 2026-09-23 | Replaced the obsolete member-account phase roadmap and original-question register with the phase, ADR, and runbook records that now own status and decisions. |
 | v0.12 | 2026-08-02 | Removed the Default thread sort/Most replies preference. Board topic lists are fixed to pinned then latest activity; Newest and Unanswered are Inbox filters. |

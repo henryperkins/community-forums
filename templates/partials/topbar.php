@@ -7,10 +7,10 @@
  *
  * One register, identical on every app route: house lockup · surface
  * pills · search · creation · pane controls · the viewer. At the drawer
- * breakpoint creation shares the page's context row and the primary
- * routes use their own row so all labels remain readable, wrapping to another
- * line rather than shrinking below the text floor; app.js moves that row last
- * in the reading order to match. Every viewer has at least Discussions and
+ * breakpoint the primary routes use their own row under the rest, which is all
+ * that stays while a page scrolls (ADR 0077), so all labels remain readable,
+ * pairing up rather than shrinking below the text floor; app.js moves that row
+ * last in the reading order to match. Every viewer has at least Discussions and
  * Boards, so the row is always drawn (ADR 0042, 2026-10-07). The established
  * .forum-bar* class vocabulary is styled by the layered forum-base.css and the
  * Forum presentation in forum-theme.css; app.css carries only what those cannot

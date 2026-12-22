@@ -2,6 +2,24 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - A slimmer phone layout
+
+- On phones and small tablets, 860px and narrower, pages start with what you came for. The first topic on Discussions starts 148px down the screen instead of 491px and four fit where one did; a topic's first words start at 317px instead of 571px. Headings and reading text are a step smaller, nothing is under 14px, and every control keeps a full-size target. [Decision](docs/adr/0077-slimmer-phone-layout.md) · [Evidence](docs/evidence/slimmer-phone-layout/README.md)
+- One slim header: the menu, the forum's name, search, **New**, the bell and your picture on one line that scrolls away, and Discussions, Boards, Inbox and Messages under it, which stay. **New** starts a topic or a message from anywhere, and in a board it starts a topic there. The floating **New topic** button is gone. [Decision](docs/adr/0077-slimmer-phone-layout.md#the-header)
+- Topics, boards, conversations, notifications and people are plain rows with a line between them. A topic's row says its title and time, then its state, first subject, author, board and replies, and choosing the title opens the first new reply. In the Inbox, **Star** is in the row's ⋯ menu, and checkboxes appear after you choose **Select**. [Decision](docs/adr/0077-slimmer-phone-layout.md#rows)
+- **Subjects** beside the order lists every Primary subject on Discussions and on each subject's page. The order menu also holds your row size. [Decision](docs/adr/0077-slimmer-phone-layout.md#pages)
+- **Star**, **Watch** and **Topic tools** are marks on the line that leads back to the list, and **Follow** stands beside a board's or a tag's name. An info mark opens a board's details. To mark a read topic unread from a board, open it and choose **Mark unread from here** in a post's ⋯. [Decision](docs/adr/0077-slimmer-phone-layout.md#what-leaves-a-phones-page)
+- New topic, a reply opened with **Expand** and an expanded correction are one page: the action at the top, the tools along the bottom, and your words between. **Preview** takes the place of the words, and the list of people or boards to choose from no longer covers the line you are typing. [Decision](docs/adr/0077-slimmer-phone-layout.md#writing-pages)
+- **New message** is a page on a phone and starts in **To**. The box in a conversation rests on one line, which leaves more of the conversation in view.
+- The side menu is little more than half as tall. It lists subjects, boards, folders, saved feeds, **Connections** and who is online, and leaves Discussions and Boards to the header above it. [Decision](docs/adr/0077-slimmer-phone-layout.md#the-side-menu)
+- The Inbox scrolls with the page on a phone, and coming back from a topic opened in place returns you to the same row.
+- Topics, profile settings and New topic no longer jump while they load on a phone. Posts used to move up by 44 or 88px as you opened a topic. [Decision](docs/adr/0077-slimmer-phone-layout.md#while-the-scripts-load)
+- Settings pages are about a third shorter on a phone. Each is named after its section, **All settings** opens the others, and rarely used controls open under their row.
+- Fields stay at 16px or more on touch screens at every text size, so an iPhone does not zoom in when you tap one. [Decision](docs/adr/0077-slimmer-phone-layout.md#fields-stay-at-16px)
+- At every width: posts, messages, quotes and bios no longer end with an empty line; a picture that arrives late no longer pushes a conversation's newest message out of view; a disabled button no longer fills with color under the pointer; long topic names wrap in the Inbox's reading pane; and the reply box keeps its height when its script starts. [Decision](docs/adr/0077-slimmer-phone-layout.md#also-changed-at-every-width)
+- On phones, choosing an order on Boards no longer locks the page, and long search results keep the header to their end.
+- Following and Notifications say "started a topic", a tag you follow says **Following**, a conversation has members, and Members online speaks of a dot.
+
 ## [Unreleased] - Lighter topic pages
 
 - The reaction picker opens with your choices marked. Each topic page shares one set of reaction buttons and one protected form. The measured 20-post page uses 267 KB of HTML, 51 forms and 236 icons. [Decision](docs/adr/0076-thread-view-stage-4-lighter-pages.md#one-reaction-palette-per-page-u17) · [Evidence](docs/evidence/thread-view-stage4-2026-12-20/README.md)

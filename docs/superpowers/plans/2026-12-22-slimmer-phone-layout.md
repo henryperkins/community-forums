@@ -78,6 +78,7 @@
 - [ ] Inbox: the view and its count, Select and the page's menu on one line. The checkboxes wait for Select.
 - [ ] Boards: the title and its order on one line, then boards with one-line previews. A guest keeps the welcome.
 - [ ] Messages: the filters and search lose their boxes.
+- [ ] The pages drawn later that day, after the owner asked to see the rest: a conversation, New message, Notifications, Search, settings, a profile, Tags, one tag, Following, Top contributors, New topic and the side menu, with Members online, Connections, Drafts and the full-screen reply and edit in the same style. Every control on today's page keeps a place; what leaves is listed in ADR 0077.
 - [ ] Build, run, and commit after each page.
 
 ### Task 4: The hard cases

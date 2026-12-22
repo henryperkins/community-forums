@@ -168,8 +168,8 @@ know, so attention goes to the conversation rather than the chrome. Interface
 text uses the platform's own face; discussion prose uses the reader's own
 default sans-serif at a larger size within a bounded measure. Density is
 moderate and adjustable, but never at the cost of legible text or 44px targets.
-The one exception is a Discussions row's own links on a phone, which take the
-24px floor so the row stays short (ADR 0072).
+The one exception is the links in a topic row's second line at 860px and
+narrower, which take the 24px floor so the row stays short (ADRs 0072, 0077).
 
 Character comes from precise details rather than ornament: a firm 3px focus
 outline, explicit field boundaries, tinted subject pills and a composer whose
@@ -318,24 +318,22 @@ board rail and a readable content column, within a 1440px maximum width. Use
 explicit list rows, filters, timestamps and reply counts. Keep density
 settings, but do not make text illegible to fit more rows.
 
-- **At 860px and below,** the rail becomes the existing accessible drawer, the
-  header uses two rows (116px minimum), composer tools and tag links grow to
-  44px targets, and operator areas fold into a disclosure headed by the
-  current area. Reserve unread space at zero. Below 27.5rem of usable bar
-  width, stack counts under labels. Below 17.75rem, put four links in two
-  pairs with inline counts. Below 14rem, move the counts under their labels
-  again. Keep complete labels at the text floor or larger. The measured
-  height replaces conservative script-free offsets (ADR 0071).
+- **At 860px and below,** one slimmer layout holds on every page; its rules are
+  under Phones and small tablets. The rail becomes the existing accessible
+  drawer, composer tools grow to 44px targets, and operator areas fold into a
+  disclosure headed by the current area.
 - **From 861px to 1023px,** a member's four routes use the text floor with
   6px side padding. Expand search at 1180px and the account name at 1280px.
   Keep the avatar target at least 44px in both directions.
 - **On Boards,** signed-in members see the optional tagline and directory
-  title once in the context row beside phone creation. Guests see the title
-  with the introduction. Keep the active route visible in both cases.
+  title once: in the context row from 861px, and beside the order on a phone.
+  Guests see the title with the introduction. Keep the active route visible in
+  both cases.
 - **At 900px and below,** Messages becomes a single pane that moves between the
   list and the conversation.
-- **From 768px,** discussion rows align replies and activity in columns beside
-  the title (`minmax(0, 1fr) 5.5rem 6rem`); below that width they sit under it.
+- **From 861px,** discussion rows align replies and activity in columns beside
+  the title (`minmax(0, 1fr) 5.5rem 6rem`). Below that width the time ends the
+  title's line and the replies end the row.
 - **From 1280px,** with the Inbox reading pane open, the queue keeps the
   upstream 410px width and the topic fills the remaining frame. The compact
   reply field must fit a full line, including padding, at the member's chosen
@@ -357,16 +355,47 @@ Prose holds a 65ch measure, and settings help and descriptions hold 60ch.
 **Writing views.** A topic ends in a sticky reply dock with a compact one-line
 field. Expand opens the reply as a full writing view: fixed, on the page
 ground, sized to the visual viewport, with a 64rem content column, a "Write a
-reply" heading and a Back to topic control. On phones the compact writing view
-sizes itself to the visible viewport above the keyboard. New topics are
-written on the dedicated compose page, whose optional details are native
-disclosures.
+reply" heading and a Back to topic control. New topics are written on the
+dedicated compose page, whose optional details are native disclosures. On
+phones both, and an expanded correction, are one page as tall as what is
+visible above the keyboard: its name and its action on the first line, where it
+goes and who is writing on the second, the words, and the tools along the foot.
+The words scroll between them, and Preview takes their place.
+
+### Phones and small tablets
+
+At 860px and narrower the screen belongs to the first item of the page
+(ADR 0077). `resources/forum/phone.css` holds these rules.
+
+- **Header:** a 48px row with the menu, the forum's name, search, New, the bell
+  and the member's picture scrolls away. A 45px row of sections stays. Unread
+  counts are plain blue figures after the labels, in room their targets keep at
+  zero too. Below about 22.5rem they go under the labels. Below 17.75rem the
+  sections pair up. Keep complete labels at the text floor or larger.
+- **Page names:** a page says its name once. The lit section names Discussions,
+  the Inbox and Messages. A board, a tag and a topic start with their way back.
+- **Sizes:** 22px for a page's name and a topic's title, 19px for a tag's name,
+  16px for a row's title and 17px on 1.5 lines for reading text. Body text and
+  labels keep their sizes, and nothing is under 14px.
+- **Lists:** rows, posts and groups of settings run from margin to margin with a
+  hairline between them, without frames or grounds of their own. The margin is
+  16px, or 5% of a very narrow window. An unread dot sits in it.
+- **Controls:** a 44px target around something drawn 30 to 32px tall. Search,
+  New, Star, Watch, Topic tools and Board details are 20px marks without a
+  frame, with a name that is read out.
+- **Subjects and states:** a 10px square in the subject's border color before its
+  plain name; a state is its mark and its word in its own color.
+- **Scrolling:** the page scrolls, never a list inside it. Only the sections
+  stay, or the head of an open conversation. At 480px of height or less they
+  scroll away as well.
+- **Enlarged text:** at twice the size and at 320px no word breaks, nothing is
+  drawn over anything else and nothing is wider than the screen.
 
 ### Named Rules
 
 **The Three-Pane Rule.** Boards, Inbox and Messages keep their routes and their three panes. At 860px and below the rail becomes a drawer; it is never removed.
 
-**The Short-Viewport Rule.** On viewports 480px tall or less, nothing sticks: the header and the reply dock scroll with the page.
+**The Short-Viewport Rule.** On viewports 480px tall or less, nothing sticks: the header and the reply dock scroll with the page. Only the Inbox's selection bar and its messages stay, at the top, because they answer what the member just did.
 
 ## Elevation & Depth
 
@@ -489,9 +518,11 @@ exceptions are documented separately.
 ### Primary and Secondary tags
 
 A Primary tag pairs its subject name with a small rounded-square dot. In the
-board rail and phone drawer, the dot sits beside the label below **Explore**.
-On discussion rows, board rows, topic headers and catalogue cards, the label
-uses a semibold, tinted pill with a visible border. Primary subjects come
+board rail the dot sits beside the label below **Explore**; a phone's side menu
+starts with these tags. From 861px, on discussion rows, board rows, topic
+headers and catalogue cards, the label uses a semibold, tinted pill with a
+visible border. At 860px and narrower the dot stands before the plain name
+instead, and a row names only its first subject. Primary subjects come
 first. Secondary subjects use quieter links on rows, underlined labels with a
 hairline border on topic headers, and the standard tag icon in the catalogue.
 The group heading, label treatment and order distinguish the two kinds even
@@ -507,11 +538,10 @@ use system colors for the pill and dot borders and keep the keyboard focus
 outline visible.
 
 Allow long subject names to wrap within their links at Large text. On phones,
-keep rail links, catalogue links, subject shortcuts and row tag links at least
-44 by 44 CSS pixels. A discussion row paints its Primary pill inside the
-larger link target. Secondary links are underlined. The title leads each
-row, with replies and activity together below it through 767 px and aligned
-in columns from 768 px. Primary subject headings carry a dot in both the
+keep rail links, catalogue links, a topic's own tags and the choices of the
+**Subjects** menu at least 44 by 44 CSS pixels; a row's subject takes the row
+link floor. Secondary links are underlined from 861px. The title leads each
+row, with replies and activity aligned in columns from 861px. Primary subject headings carry a dot in both the
 guest page and member context bar. Edit the light palette in `tokens.css` and
 the shared explicit-dark and system-dark palette in `tag-tones-dark.css`.
 [Light palette](../resources/forum/tokens.css) · [Dark palette](../resources/forum/tag-tones-dark.css) · [Phone examples](../docs/evidence/release-4-discovery/README.md)
@@ -529,12 +559,16 @@ lens carry the state, and in forced colors the dot uses `Highlight`.
 
 The meta line names the starter as plain text, **Anonymous** for an
 anonymous opening post, with "by" read to a screen reader only, and puts a
-lock icon before a private board's name. Below 768px each row ends with one
-line: the starter on the left, the reply count and the time on the right.
-Sorted by Newest, the time column reads **Opened**. The title stays an
-ordinary link, never a stretched overlay, so the board, tag and **Unread →**
-links keep their own boxes: at least 24px on a phone, which holds the row to
-its own lines (ADR 0072), and 44px from 768px to 860px. Text must reach 4.5:1 and
+lock icon before a private board's name. Sorted by Newest, the time column
+reads **Opened**. From 861px the title stays an ordinary link, never a stretched
+overlay, so the board, tag and **Unread →** links keep their own boxes.
+
+At 860px and narrower the time ends the title's line. Under the title come the
+state, the first subject, and who opened the topic in which board, with the
+reply count at the end. The title's link covers the row, and the board and
+subject links lie over it at 24px or more (ADRs 0072, 0077). The title opens the
+first unread post, so **Unread →** is left out, and **New topic** is only read
+out. A board's rows and the Inbox's follow the same order. Text must reach 4.5:1 and
 the dot 3:1 in light, explicit dark, system dark and under a package with
 operator branding.
 [Measurements](../docs/evidence/subject-discovery-release-a/README.md)
@@ -565,7 +599,8 @@ focus. Flash messages use the success surface and text; toasts float.
 
 ### Navigation
 
-- **Top bar:** 72px on the raised surface. The community name is 1.125rem bold
+- **Top bar:** 72px on the raised surface from 861px; a phone's two rows are
+  under Phones and small tablets. The community name is 1.125rem bold
   with slightly tightened tracking (-.015em). Surface links are 1rem at weight
   500; the active one turns action blue at 600 with a 3px underline bar.
   Search is a bordered 44px field.
@@ -576,7 +611,9 @@ focus. Flash messages use the success surface and text; toasts float.
   case. Below **Explore**, Primary tags list with their dots.
 - **Drawer:** at 860px and below, the rail opens as a drawer that owns keyboard
   focus while the page is covered and restores visible focus on dismissal or
-  resize. Native fragment links keep navigation working without JavaScript.
+  resize. Native fragment links keep navigation working without JavaScript. It
+  leaves out what the header over it holds: Primary tags, followed tags, **All
+  tags**, folders, saved feeds, boards, **Connections** and who is online.
 - **Operator areas:** horizontal area links above 860px; a native disclosure
   headed by the current area at 860px and below. Both use the same ordered,
   role- and flag-gated destinations.
@@ -613,7 +650,8 @@ one step away.
   and semibold. Format sets its eleven formats in two columns above a hairline
   and **Show formatting row**, whose check shows while the row is on. Insert is
   one column, with the image limit as a muted caption under **Attach images**.
-  On phones a panel spans the screen less 8px gutters, at most 24rem. Short
+  On phones Format also holds **Source**, and
+  a panel spans the screen less 8px gutters, at most 24rem. Short
   viewports can require scrolling; opening or repositioning a scrolling
   panel aligns its lower edge between rows.
 - **Reply dock:** a topic's reply starts as a one-line field in a sticky dock.
@@ -630,7 +668,8 @@ one step away.
 
 Uploaded community logos take precedence. The default conversation bubble
 yields to the name when space runs short. Below 3.5rem of brand space use
-the bubble alone. Keep the full home link name and show it in the drawer.
+the bubble alone; a phone shows the name alone until then. Keep the full home
+link name, and show it in the drawer where the header had to cut it.
 Icons are conventional Fluent System Icons (ADR 0060), Regular by
 default and Filled for a selected state: one five-point star for starring and
 commends, filled once set; a settings mark for Topic tools; a sparkle only for
@@ -681,13 +720,16 @@ mark in its own faded ink. The branding preview draws the marks members see.
 
 Circular initials on the selected wash, in its dark blue text at weight 600,
 sized to their context: 24px in the composer's identity chip, 44px beside
-posts and 84px on a profile (64px on phones).
+posts and 84px on a profile. At 860px and narrower: 28px in the header, 36px
+beside posts, 32 to 40px in lists of people, and 56px on a profile.
 
 ### Profile cover
 
-The profile header is a deliberate exception: an ink band (`#172b4d`) with
-white text in both themes, with focus drawn in the pale cover accent
-(`#bfdbfe`). Its values stay literal so the band does not flip with the theme.
+From 861px the profile header is a deliberate exception: an ink band
+(`#172b4d`) with white text in both themes, with focus drawn in the pale cover
+accent (`#bfdbfe`). Its values stay literal so the band does not flip with the
+theme. A phone has no band: the picture, the name and the facts stand on the
+page's own ground (ADR 0077).
 
 ## Do's and Don'ts
 
@@ -696,7 +738,7 @@ white text in both themes, with focus drawn in the pale cover accent
 - **Do** honor browser sizing, reduced motion and forced colors.
 - **Do** use semantic tokens and familiar action labels.
 - **Do** write labels in sentence case at the source, using `label_text()` for stored values.
-- **Do** give primary controls, navigation and icon buttons a 44px target, and phone tag links 44 by 44 CSS pixels, except inside a Discussions row, whose board, tag and **Unread →** links take the 24px floor (ADR 0072).
+- **Do** give primary controls, navigation and icon buttons a 44px target, and phone tag links 44 by 44 CSS pixels, except inside a topic row, whose board and subject links take the 24px floor (ADRs 0072, 0077).
 - **Do** keep posts, rows and the composer flat at rest, and let menus, popovers, drawers and dialogs carry the shadow.
 - **Do** confirm destructive actions in place, with a danger button and a plain way back.
 - **Do** add or change a color in `resources/forum/tokens.css` for light, explicit dark and system dark together.
@@ -720,10 +762,11 @@ white text in both themes, with focus drawn in the pale cover accent
    The generator wraps these in `forum.components` in `forum-base.css`.
 2. The ordered sources in `resources/forum/application/` generate
    `public/assets/app.css`, which holds feature layout in the `application` layer.
-3. The builder assembles `tokens.css`, `theme.css` and `discovery.css` from
-   `resources/forum/` into the unlayered `forum-theme.css`. Both dark modes
-   include the same private tag palette from `tag-tones-dark.css`. Discovery
-   grid layout and the phone navigation breakpoint live in
+3. The builder assembles `tokens.css`, `theme.css`, `discovery.css`,
+   `writing.css` and `phone.css` from `resources/forum/` into the unlayered
+   `forum-theme.css`. Both dark modes include the same private tag palette from
+   `tag-tones-dark.css`. `phone.css` comes last and holds the whole layout at
+   860px and narrower (ADR 0077); Discovery's columns for wider screens live in
    `resources/forum/application/discovery.css`.
 4. Editor styles, declarative theme packages and operator branding retain their
    existing later precedence and validation rules.

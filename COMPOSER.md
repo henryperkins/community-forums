@@ -1,6 +1,6 @@
 # RetroBoards — Composer (Unified Input) Design
 
-**Status:** v0.20 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-20
+**Status:** v0.21 · **Owner:** Henry (lakefrontdigital.io) · **Last updated:** 2026-12-22
 **Companion to [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md), [ADMIN.md](ADMIN.md), [USER.md](USER.md).** This doc owns **the composer** — the single text-input component used to write content. Same conventions (P0/P1/P2; PHP/MySQL, server-rendered + progressive enhancement).
 
 ## Scope
@@ -59,9 +59,9 @@ Each form mounts the shared composer with a context, a target, a submission acti
 | Who can use it | Members (board `post_min_role`); guests see join-bar | Members who can reply. Guests see “Log in to reply” after the posts on writable topics | Members; gated by recipient's "Allow DMs" + block list (USER.md §4.7) |
 | Context-scoped limits | Title required; board-level image/limit settings | Locked thread disables it | DM length cap; no thread-only affordances |
 
-Board actions, including the mobile action and the legacy `#new-topic` target, link to the dedicated topic page. The board entry fixes its destination and carries the return path through sign-in and validation. The global page supports board selection and slug preselection. With no board chosen, it starts on the administrator's **Default topic board** when the member can post there, then on the first open board that takes tags, the first open board, a private board the member belongs to (one that takes tags first), and finally any board the member can post in. An open board is public and lets every member post. A tag prefill first tries the Default topic board and then the first open board, each only where the member can use tags (ADR 0070). Changing the board keeps the address's tag prefill. Its rail and **Update board** submit the existing fields on a native board change. A cross-board draft offers resume, return and revision-matched discard. A draft without a destination needs a board choice.
+**New** in the top bar, which starts a topic in the board being read, and the legacy `#new-topic` target link to the dedicated topic page. The board entry fixes its destination and carries the return path through sign-in and validation. The global page supports board selection and slug preselection. With no board chosen, it starts on the administrator's **Default topic board** when the member can post there, then on the first open board that takes tags, the first open board, a private board the member belongs to (one that takes tags first), and finally any board the member can post in. An open board is public and lets every member post. A tag prefill first tries the Default topic board and then the first open board, each only where the member can use tags (ADR 0070). Changing the board keeps the address's tag prefill. Its rail and **Update board** submit the existing fields on a native board change. A cross-board draft offers resume, return and revision-matched discard. A draft without a destination needs a board choice.
 
-A topic and its Inbox preview each mount a reply with the thread action. With JavaScript, the resting writer shows a labelled input and a decorative reply mark. Focusing the input reveals **Format**, **Insert** and a **Reply** button at least 44px high. **Insert** includes **Emoji**. On phones, **Minimize reply** folds the writer and preserves the draft for reopening.
+A topic and its Inbox preview each mount a reply with the thread action. With JavaScript, the resting writer shows a labelled input and a decorative reply mark. Focusing the input reveals **Format**, **Insert** and a **Reply** button at least 44px high. **Insert** includes **Emoji**. On phones the box rests on one line, a tap opens it, and **Minimize reply** folds the writer and preserves the draft for reopening.
 
 **Expand** and **Back to topic** change the presentation of the same editor. Quote inserts the selected passage or bounded excerpt using the post’s displayed author and permalink. Ordinary owner edits remain at their post.
 
@@ -120,7 +120,7 @@ Discussion writers group marks and blocks under **Format**. **Insert** offers Li
 | Insert formatting | Link (Table remains P2) |
 | Inline reply tools | Format, Insert, Preview, Reply |
 | Dedicated desktop writer | Write, Preview and Source above the editor, with formatting and insertion below the mode row |
-| Dedicated phone writer | Back and the publish action in the header, with formatting, Insert and Preview below the editor |
+| Dedicated phone writer | Back, the page’s name and the publish action on the first line; where it goes and who is writing on the second; the words; then Format, Insert and Preview along the foot. **Source** is in the Format menu (ADR 0077) |
 
 - The posting identity appears beneath the desktop writer and above the phone editor. On an eligible board the member can open their name to read the moderator disclosure and select **Anonymous**. The control then reads **Posting anonymously** and hides the identifying avatar. Replies and new topics use the same rule, including after validation or draft recovery. The server retains the text and asks the member to review their identity if the board stops allowing anonymity while the form is open. It enforces the selected board’s policy when the form posts.
 - **Active-state reflection:** toggling is idempotent (B on bold text un-bolds it).
@@ -283,6 +283,8 @@ Each ordinary edit carries a content-bound `edit_base`. A readable target with a
 
 **Preview** sends the current Markdown to the server renderer used for published content. Changes withdraw the previous render. A failed request shows **Preview unavailable** and **Retry**. **Write** restores writing focus and selection. Each result belongs to a mounted form, editor mode and content generation.
 
+On a phone’s writing page Preview takes the words’ place. There it opens only when asked: **Start with the preview pane open (source mode)** (Settings → Composing) applies everywhere else, and a choice made on the page isn’t remembered (ADR 0077).
+
 ## 11. Validation, Limits & Safety
 
 | Control | Default | Configured in |
@@ -313,14 +315,14 @@ Safety notes: the rich surface **never** stores HTML — Markdown only, rendered
 
 ## 13. Responsive & Mobile
 
-- On a full topic the one-line reply dock opens on input. **Expand** opens the same draft in a dedicated writer. Desktop shows excerpts from the discussion beside it. Phones place topic context and posting identity above the body, and keep **Reply** above the keyboard. **Back** returns to the inline reply with its contents intact. At widths up to 360 CSS pixels an attributed opening quote can fold, and Source and Discard move into Format. Minimize preserves text and identity.
+- On a full topic the one-line reply dock opens on input. **Expand** opens the same draft in a dedicated writer. Desktop shows excerpts from the discussion beside it. Phones place topic context and posting identity above the body, and keep **Reply** in the first line, where a keyboard doesn’t cover it. **Back** returns to the inline reply with its contents intact. A correction opened with **Expand** is the same page (ADR 0077). At widths up to 860 CSS pixels Source is in Format; up to 360, an attributed opening quote can fold and Discard moves into Format too. Minimize preserves text and identity.
 - On phones **Insert** exposes the image action and its per-image limit. Selected files, upload errors, validation errors, and draft recovery can expand the form. In viewports 480 CSS px high or shorter, and on phones with scripting off, the reply form stays in document flow.
 - A new topic on mobile opens a dedicated page with **Create topic** in the header. The destination disclosure contains board and tag details. On desktop these appear beside the title and body.
   - At 860 px and narrower the disclosure starts closed, because it floats over the title and body when open. It opens on load only for an error, a missing board, or a tag prefill the board can take. Wider than 860 px it is an open sidebar. Without JavaScript it opens in general mode, on a fixed board that takes tags, and on an error (ADR 0070).
 - Discussion writers put formatting under **Format** and links, references, emoji and uploads under **Insert**. On phones, tool buttons have at least 44 px tap targets. When a member pins the full formatting row, it scrolls horizontally within the editor.
 - **Send vs Enter on mobile:** soft-keyboard `Enter` inserts a newline; sending is the explicit button (override of the desktop Enter-to-send default).
 - **Attachments:** camera / photo-library picker; clipboard image paste supported.
-- At 640 CSS px and below, the emoji picker and inline suggestions for mentions, references, emoji, and slash commands open as bottom sheets. Both sheets sit above the software keyboard and fit within the visible viewport as it resizes. The emoji picker's search field can raise the keyboard when it receives focus.
+- At 640 CSS px and below, the emoji picker and inline suggestions for mentions, references, emoji, and slash commands open as bottom sheets. Both sheets sit above the software keyboard and fit within the visible viewport as it resizes. The emoji picker's search field can raise the keyboard when it receives focus. On a phone’s writing page the suggestions stand over the tools at the foot and the words end above them, so the line being typed stays in view (ADR 0077).
 - When available, the browser's top layer keeps the sheets clear of the composer mount and sticky header. Browsers without the Popover API use the keyboard-aware positioning inside the mount. At wider widths, the menus open beside their editor or toolbar control.
 - Changing the reference query clears its old options before the next result arrives. Moving focus outside the editor and reference sheet dismisses both visible options and pending results. A replaced Inbox form releases its pickers and outstanding requests.
 
@@ -427,6 +429,7 @@ This surface specification has no separate decision backlog.
 
 | Version | Date | Notes |
 |---|---|---|
+| v0.21 | 2026-12-22 | The slimmer phone layout (ADR 0077). At 860px and narrower a new topic, an expanded reply and an expanded correction are one writing page with its action in the first line and its tools along the foot; Preview takes the words’ place there and opens only when asked; Source is in Format; suggestions no longer cover the line being typed. New message is a page there, with the message box’s one resting line. **New** in the top bar starts topics at every width. |
 | v0.20 | 2026-12-20 | Thread view Stage 3 (ADR 0075): **Minimize** folds a topic's reply box at every width, the Inbox preview's included, and `Esc` in its editor folds it too, keeping the draft; Messages keeps `Esc` as leaving the editor. From 861px an expanded dock is capped at `max(40dvh, 23rem)` with the draft scrolling inside it. §7.1's image limit reads **5 MB**. |
 | v0.19 | 2026-12-12 | §2: a tag prefill skips a Default topic board where the member cannot use tags, for the first open board where they can. The automatic choice counts only public boards as open, so it prefers them to private boards and still prefers a private board to a staff-only room (ADR 0070). |
 | v0.18 | 2026-12-11 | Release B (ADR 0070): the four-tier default board and the admin **Default topic board** setting, the board hint, the tag prefill kept across a board change, Primary-first tags with **More tags** without JavaScript, the enhanced picker (quick-picks, live five-tag count, alias matching, a truthful no-match line), the placement notice, and when the phone destination disclosure opens. [Evidence](docs/evidence/composer-taxonomy-release-b/README.md). |
