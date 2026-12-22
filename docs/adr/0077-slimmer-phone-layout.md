@@ -134,7 +134,6 @@ These were faults, or one word for two things, and are fixed for computers too:
 - On touch screens the ⋯ on a post got a white disc with a shadow after a tap.
 - A long topic name was cut in the Inbox's reading pane.
 - The reply box changed height when its script ran.
-- In a conversation a picture that arrived after the words pushed the newest message out of view.
 - The **New message** page, which phones now open instead of the window, began with the cursor nowhere. It begins in **To**, unless a name or words are already there.
 - Notifications and Following say "started a topic" (they said "thread"), a tag you follow says "Following", a conversation has members, Members online speaks of a dot (it said "leaf"), and the hint in the tag search is "Find a tag".
 

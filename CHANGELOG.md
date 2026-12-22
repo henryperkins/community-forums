@@ -16,7 +16,7 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 - Topics, profile settings and New topic no longer jump while they load on a phone. Posts used to move up by 44 or 88px as you opened a topic. [Decision](docs/adr/0077-slimmer-phone-layout.md#while-the-scripts-load)
 - Settings pages are about a third shorter on a phone. Each is named after its section, **All settings** opens the others, and rarely used controls open under their row.
 - Fields stay at 16px or more on touch screens at every text size, so an iPhone does not zoom in when you tap one. [Decision](docs/adr/0077-slimmer-phone-layout.md#fields-stay-at-16px)
-- At every width: posts, messages, quotes and bios no longer end with an empty line; a picture that arrives late no longer pushes a conversation's newest message out of view; a disabled button no longer fills with color under the pointer; long topic names wrap in the Inbox's reading pane; and the reply box keeps its height when its script starts. [Decision](docs/adr/0077-slimmer-phone-layout.md#also-changed-at-every-width)
+- At every width: posts, messages, quotes and bios no longer end with an empty line; a disabled button no longer fills with color under the pointer; long topic names wrap in the Inbox's reading pane; and the reply box keeps its height when its script starts. [Decision](docs/adr/0077-slimmer-phone-layout.md#also-changed-at-every-width)
 - On phones, choosing an order on Boards no longer locks the page, and long search results keep the header to their end.
 - Following and Notifications say "started a topic", a tag you follow says **Following**, a conversation has members, and Members online speaks of a dot.
 
