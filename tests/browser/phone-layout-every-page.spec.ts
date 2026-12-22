@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, sideways, signInAs, smallestText, splitWords, type Fixture } from './phone-layout-helpers';
+import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, sideways, signInAs, smallestText, splitWords, zoomedFields, type Fixture } from './phone-layout-helpers';
 
 /**
  * What holds on every page of the forum in the phone layout (ADR 0077), whatever
  * the page is for: it starts right under the sections, its name stands at the
- * margin, no text is smaller than 14px, nothing is wider than the screen, and a
- * reader who doubles the size of the text still gets whole words.
+ * margin, no text is smaller than 14px, nothing is wider than the screen, a
+ * reader who doubles the size of the text still gets whole words, and no field
+ * is small enough for an iPhone to zoom in on it.
  */
 
 test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
@@ -29,6 +30,8 @@ const members = () => [
   '/c/phone-attic', '/inbox', '/inbox?filter=unread', '/messages', made.talk, made.group, made.long, '/messages/new', '/notifications', '/feed', made.saved,
   '/u/perry', '/u/perry?tab=connections', '/?pane=connections', '/compose', `/compose?board=${made.board.split('/').pop()}`,
 ];
+
+const settings = () => ['account', 'account/email', 'account/lifecycle', 'security', 'privacy', 'appearance', 'preferences', 'composing', 'notifications', 'sessions', 'blocks', 'boards', 'connections'].map((name) => `/settings/${name}`);
 
 async function whole(page: Page, routes: string[]) {
   const broken: string[] = [];
@@ -71,4 +74,27 @@ test('starts under the sections, at the margin, in readable text', async ({ page
       expect(name.left, where).toBeGreaterThanOrEqual(MARGIN - 1);
     }
   }
+});
+
+test('has no field that an iPhone would zoom in on', async ({ page }) => {
+  const small: string[] = [];
+  let fields = 0;
+  const read = async (routes: string[]) => {
+    for (const route of routes) {
+      await page.setViewportSize({ width: 390, height: 664 });
+      expect((await page.goto(route))!.status(), route).toBe(200);
+      // Held upright, on the narrowest phone, and on its side, where a wide phone gets the computer layout.
+      for (const [width, height] of [[390, 664], [320, 568], [932, 430]]) {
+        await page.setViewportSize({ width, height });
+        const seen = await zoomedFields(page);
+        fields += seen.fields;
+        for (const field of seen.small) { small.push(`${route} at ${width}px: ${field}`); }
+      }
+    }
+  };
+  await read(['/login', '/register', '/forgot', '/search', '/tags']);
+  await signInAs(page, 'perry@retro.test');
+  await read([...everyone(), ...members(), ...settings(), '/drafts']);
+  expect(fields, 'the pages have fields to look at').toBeGreaterThan(300);
+  expect(small).toEqual([]);
 });

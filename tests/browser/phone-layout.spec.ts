@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { emulateSoftwareKeyboard } from './composer-discussion-helpers';
 import {
-  NAME_ROW, OUT, PHONES, SECTIONS_ROW, crushedLines, drawn, fixture, header, middle, overlaps, pinnedInPage, scrollTo, shot, sideways, signInAs, smallestText, tapAt,
+  NAME_ROW, OUT, PHONES, SECTIONS_ROW, crushedLines, drawn, fixture, header, middle, overlaps, pinnedInPage, scrollTo, shot, sideways, signInAs, smallestText, tapAt, writerButtons,
   type Fixture,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -285,13 +285,6 @@ async function rows(page: Page, list: keyof typeof LISTS) {
     });
   }, LISTS[list]);
 }
-
-/** The buttons at the foot of a writing form, as they are drawn, line by line. */
-const writerButtons = (page: Page, form: string) => page.locator(`${form} .composer-actions-bar`).evaluate((bar) => Array.from(bar.querySelectorAll('button')).flatMap((el) => {
-  const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
-  return width > 1 && height > 1 && getComputedStyle(el).visibility !== 'hidden'
-    ? [{ name: (el.getAttribute('aria-label') ?? el.textContent!).trim(), left, right, top, bottom, width, height }] : [];
-}).sort((a, b) => a.top - b.top || a.left - b.left));
 
 test.describe('a board', () => {
   test.beforeAll(() => { fixture('setup'); });

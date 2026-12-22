@@ -184,6 +184,34 @@ export const drawnWords = (part: Locator) => part.evaluate((el) => {
   return words.join('').replace(/\s+/g, ' ').trim();
 });
 
+/**
+ * The fields an iPhone would zoom in on. Safari enlarges the page when a field
+ * whose text is under 16px takes focus, and leaves it enlarged afterwards, so
+ * every field that takes typing or choosing stays at 16px or more, also when a
+ * member chose Small text and also while the field is still folded away.
+ */
+export const zoomedFields = (page: Page) => page.evaluate(() => {
+  const root = document.documentElement, was = root.getAttribute('data-font-size'), found = new Set<string>();
+  const quiet = /^(hidden|checkbox|radio|submit|button|reset|image|file|range)$/;
+  const fields = Array.from(document.querySelectorAll<HTMLElement>('input, select, textarea, [contenteditable="true"]')).filter((el) => !(el instanceof HTMLInputElement && quiet.test(el.type)));
+  for (const text of ['small', 'medium', 'large']) {
+    root.setAttribute('data-font-size', text);
+    for (const el of fields) {
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      if (size < 16) { found.add(`${el.getAttribute('aria-label') ?? el.getAttribute('name') ?? el.className} is ${size}px with ${text} text`); }
+    }
+  }
+  if (was === null) { root.removeAttribute('data-font-size'); } else { root.setAttribute('data-font-size', was); }
+  return { fields: fields.length, small: Array.from(found) };
+});
+
+/** The buttons at the foot of a writing form, as they are drawn, line by line. */
+export const writerButtons = (page: Page, form: string) => page.locator(`${form} .composer-actions-bar`).evaluate((bar) => Array.from(bar.querySelectorAll('button')).flatMap((el) => {
+  const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+  return width > 1 && height > 1 && getComputedStyle(el).visibility !== 'hidden'
+    ? [{ name: (el.getAttribute('aria-label') ?? el.textContent!).trim(), left, right, top, bottom, width, height }] : [];
+}).sort((a, b) => a.top - b.top || a.left - b.left));
+
 /** On a phone what changes a row folds under it; a computer shows it already. */
 export async function unfold(part: Locator): Promise<void> {
   const fold = part.first().locator('xpath=ancestor::details[contains(@class, "phone-fold")][1]');

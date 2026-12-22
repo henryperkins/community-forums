@@ -307,7 +307,7 @@
     .phone-field { display: flex; flex-flow: row nowrap; align-items: stretch; gap: 0; margin: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-raised); }
     .phone-field > label:has(> input) { display: contents; }
     .phone-field .input-affix-icon { display: none; }
-    .phone-field input { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; min-block-size: 44px; padding: 0 var(--space-1) 0 14px; border: 0; background: none; box-shadow: none; font-size: 1.0625rem; }
+    .phone-field input { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; min-block-size: 44px; padding: 0 var(--space-1) 0 14px; border: 0; background: none; box-shadow: none; font-size: max(1.0625rem, var(--text-field-min)); }
     .phone-field > button { display: grid; place-items: center; flex: none; inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); }
     .phone-field > button .icon { display: block; inline-size: 20px; block-size: 20px; }
     .phone-field:has(input:is([aria-invalid="true"], :user-invalid)) { border-color: var(--danger); }
