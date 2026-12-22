@@ -677,9 +677,8 @@ test.describe('a topic', () => {
   test('ends a post and a quote with their last words', async ({ page }) => {
     await page.goto(at.wiki);
     const under = await page.locator('.post-op .post-body').evaluate((body) => {
-      const quote = body.querySelector('blockquote')!, words = document.createRange();
-      words.selectNodeContents(quote.querySelector('p')!);
-      const box = quote.getBoundingClientRect(), text = words.getBoundingClientRect();
+      const quote = body.querySelector('blockquote')!;
+      const box = quote.getBoundingClientRect(), text = quote.querySelector('p')!.getBoundingClientRect();
       return { quote: (box.bottom - text.bottom) - (text.top - box.top), post: body.getBoundingClientRect().bottom - box.bottom };
     });
     expect(Math.abs(under.quote), 'as much room under the words as over them').toBeLessThanOrEqual(1);
