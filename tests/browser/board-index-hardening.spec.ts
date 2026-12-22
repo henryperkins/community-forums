@@ -250,7 +250,7 @@ for (const member of [false, true]) {
     const sheet = page.locator('[data-directory-view-sheet]');
     const shell = page.locator('[data-directory-view-shell]');
     const summary = sheet.locator('> summary');
-    const last = sheet.getByRole('link', { name: 'Row appearance settings' });
+    const last = sheet.getByRole('link', { name: /^Row size: / });
 
     await summary.focus();
     await page.keyboard.press('Enter');

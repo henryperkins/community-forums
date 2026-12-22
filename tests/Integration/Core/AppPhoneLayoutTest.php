@@ -701,6 +701,25 @@ final class AppPhoneLayoutTest extends TestCase
         }
     }
 
+    /** A computer says the row size over the topics. A phone has no such line, so the menu that orders them ends with it. */
+    public function test_a_phones_order_menu_ends_with_the_row_size(): void
+    {
+        (new TagRepository($this->db))->create('gates', 'Gates', null, (int) $this->makeAdmin()['id'], 'primary');
+        $last = '//details[' . self::class('discussion-control') . '][starts-with(./summary/@aria-label, "Sort by ")]/div/a[last()][' . self::class('phone-only') . ']';
+        self::assertSame(0, $this->dom($this->get('/discussions'))->query($last)->length, 'a visitor has no row size to choose');
+
+        $this->actingAs($this->makeUser());
+        foreach (['comfortable' => 'Row size: Comfortable', 'compact' => 'Row size: Compact'] as $density => $words) {
+            $this->assertRedirect($this->post('/settings/appearance', ['theme' => 'system', 'density' => $density, 'font_size' => 'medium', 'icon_size' => 'standard']));
+            foreach (['/discussions', '/tags/gates'] as $page) {
+                $link = $this->one($this->dom($this->get($page)), $last);
+                self::assertSame([$words, '/settings/appearance'], [self::words($link), $link->getAttribute('href')], $page);
+            }
+            $sheet = $this->one($this->dom($this->get('/', ['pane' => 'boards'])), '//details[@data-directory-view-sheet]//a[' . self::class('directory-viewbar-mobile-settings') . ']');
+            self::assertSame([$words, '/settings/appearance'], [self::words($sheet), $sheet->getAttribute('href')], 'the Boards page says it the same way');
+        }
+    }
+
     /** With as many tags as a list can have there is none to add, but the menu still holds a phone's other links. */
     public function test_a_list_with_every_tag_it_can_have_still_offers_a_phone_its_other_links(): void
     {

@@ -49,6 +49,7 @@ $addRelated = static fn (string $slug): string => $discussionUrl([...$activeSlug
             <?php foreach ($sorts as $key => $label): ?>
                 <a href="<?= $e($lensUrl($key, $onlyUnread)) ?>"<?= $key === $sort ? ' aria-current="true"' : '' ?>><?= $e($label) ?></a>
             <?php endforeach; ?>
+            <?php if ($current_user !== null): ?><a class="menu-setting phone-only" href="/settings/appearance">Row size: <?= $density ?></a><?php endif; ?>
         </div>
     </details>
     <?php if ($filter_tags !== [] || $subjects !== [] || $leads !== []): ?>

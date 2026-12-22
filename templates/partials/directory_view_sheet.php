@@ -27,7 +27,7 @@
         <?php if ($current_user === null): ?>
             <p class="directory-guest-note">Choose an order and preview count for this visit. <a href="/login?next=%2F">Log in</a> to save this view.</p>
         <?php endif; ?>
-        <a class="directory-viewbar-mobile-settings" href="/settings/appearance">Row appearance settings</a>
+        <a class="directory-viewbar-mobile-settings" href="/settings/appearance">Row size: <?= ($appearance['density'] ?? 'comfortable') === 'compact' ? 'Compact' : 'Comfortable' ?></a>
     </div>
 </details>
 </div>

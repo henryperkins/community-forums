@@ -946,6 +946,26 @@ test.describe('topic rows', () => {
     }
   });
 
+  test('leave their size to the end of the menu that orders them', async ({ page }, info) => {
+    await page.goto('/discussions');
+    const menu = page.locator('.discussion-control').filter({ has: page.locator('summary[aria-label^="Sort by"]') });
+    await menu.locator('summary').click();
+    await expect(menu).toHaveAttribute('data-inbox-menu-positioned', '1');
+    const size = menu.getByRole('link', { name: 'Row size: Comfortable' });
+    const line = page.locator('.discussion-density');
+    if (info.project.name !== 'mobile') {
+      await expect(size).toBeHidden();
+      await expect(line).toHaveText('Comfortable rows Change');
+      return;
+    }
+    await expect(line).toBeHidden();
+    const [choice, own] = [(await menu.locator('.inbox-menu-panel > a:nth-last-of-type(2)').boundingBox())!, (await size.boundingBox())!];
+    expect(own.height, 'a whole target').toBeGreaterThanOrEqual(43.9);
+    expect(own.y - (choice.y + choice.height), 'apart from the orders, with a line between').toBeGreaterThanOrEqual(8);
+    await size.click();
+    await expect(page).toHaveURL(/\/settings\/appearance$/);
+  });
+
   test('open the topic from anywhere in the row, and keep their own links', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
     const row = (title: string) => page.locator('li').filter({ has: page.getByRole('link', { name: title, exact: true }) });
