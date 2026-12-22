@@ -7,6 +7,7 @@ namespace Tests\Integration\Core;
 use App\Core\Response;
 use App\Repository\ConversationRepository;
 use App\Repository\DmMessageRepository;
+use App\Repository\SettingRepository;
 use App\Repository\ThreadUserRepository;
 use DOMDocument;
 use DOMElement;
@@ -368,6 +369,47 @@ final class AppPhoneLayoutTest extends TestCase
         $older = $this->dom($this->get('/notifications', ['before' => preg_replace('/\D/', '', $dom->evaluate('string((//li[' . self::class('notification-row') . '])[last()]//form/@action)'))]));
         $foot = $this->one($older, '//nav[' . self::class('phone-only') . '][' . self::class('pager') . ']');
         self::assertSame(['Latest'], array_map(self::words(...), iterator_to_array($older->query('./a', $foot), false)));
+    }
+
+    /**
+     * A phone's choices are buttons of the search form, after its other fields,
+     * so words that have been typed and not searched for yet go along with them
+     * and the button that was pressed has the last word.
+     */
+    public function test_search_offers_a_phone_its_choices_inside_the_form(): void
+    {
+        $reader = $this->makeUser();
+        foreach ([['soundings', 'Soundings', 'secondary', 0], ['tides', 'Tides', 'primary', 2], ['stars', 'Stars', 'primary', 1]] as [$slug, $name, $kind, $position]) {
+            $this->db->run('INSERT INTO tags (slug, name, kind, position, is_enabled, visibility, created_by) VALUES (?, ?, ?, ?, 1, ?, ?)', [$slug, $name, $kind, $position, 'public', (int) $reader['id']]);
+        }
+
+        foreach (['a visitor' => null, 'a member' => $reader] as $who => $user) {
+            if ($user !== null) { $this->actingAs($user); }
+            $dom = $this->dom($this->get('/search', ['q' => 'Compass', 'scope' => 'topics']));
+            self::assertSame('Search forums', self::words($this->one($dom, '//h1')), $who);
+            $form = $this->one($dom, '//form[@role="search"][' . self::class('search-form') . ']');
+            $tools = $this->one($dom, './div[' . self::class('search-tools') . '][' . self::class('phone-only') . ']', $form);
+            self::assertSame('0 results', self::words($this->one($dom, './span[@class="search-count"]', $tools)), $who);
+            self::assertSame(['Topics', 'Subjects', 'Relevance'], array_map(self::words(...), iterator_to_array($dom->query('./div/details/summary', $tools), false)), $who);
+            $offers = static fn (string $name): array => array_map(
+                static fn (DOMElement $button): string => $button->getAttribute('value') . ($button->getAttribute('aria-current') === 'true' ? '*' : ''),
+                iterator_to_array($dom->query('.//button[@type="submit"][@name="' . $name . '"]', $tools), false),
+            );
+            self::assertSame(['everything', 'topics*', 'replies', 'mine'], $offers('scope'), $who);
+            self::assertSame(['relevance*', 'newest'], $offers('order'), $who);
+            // Primary subjects come first, in the order the rail lists them.
+            self::assertSame(['stars', 'tides', 'soundings'], array_values(array_intersect($offers('tag'), ['stars', 'tides', 'soundings'])), $who);
+            self::assertSame(0, $dom->query('./following::*[self::input or self::select][@name="scope" or @name="order" or @name="tag" or @name="tags"][ancestor::form[@role="search"]]', $tools)->length, $who);
+        }
+
+        $chosen = $this->dom($this->get('/search', ['q' => 'Compass', 'tag' => 'stars']));
+        $tools = $this->one($chosen, '//div[' . self::class('search-tools') . ']');
+        self::assertSame(0, $chosen->query('.//button[@name="tag"][@value="stars"]', $tools)->length, 'a subject that is on is offered again only as its chip');
+        $this->one($chosen, '//a[@aria-label="Remove Stars"]');
+
+        (new SettingRepository($this->db))->set('features', ['tags' => false]);
+        self::assertSame(['Everything', 'Relevance'], array_map(self::words(...), iterator_to_array(
+            ($off = $this->dom($this->get('/search', ['q' => 'Compass'])))->query('//div[' . self::class('search-tools') . ']/div/details/summary'), false)));
     }
 
     public function test_a_curators_empty_brief_opens_from_one_line(): void

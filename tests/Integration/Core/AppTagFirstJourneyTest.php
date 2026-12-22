@@ -99,7 +99,7 @@ final class AppTagFirstJourneyTest extends TestCase
             self::assertCount(1, $dom->query($currentRail));
         }
         $this->assertSeeText($this->get('/inbox', ['scope' => 'for_you']), 'Because you follow Accessibility');
-        $this->assertSeeText($this->get('/tags'), 'class="tag-followed">Followed');
+        $this->assertSeeText($this->get('/tags'), 'class="tag-followed">Following');
         $checked = 'name="tag_ids[]" value="' . $subject . '" checked';
         $this->assertSeeText($this->get('/compose', ['tag' => 'accessibility']), $checked);
         $draftFields = ['board_id' => (string) $board['id'], 'tag_ids' => [(string) $subject]];

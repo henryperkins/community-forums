@@ -286,8 +286,8 @@ final class AppImladrisFidelityTest extends TestCase
 
         $guestIndex = $this->get('/tags')->body();
         self::assertStringContainsString('Counted Tag', $guestIndex);
-        self::assertStringContainsString('<span class="tag-count">1 topic</span>', $guestIndex);
-        self::assertStringNotContainsString('<span class="tag-count">1 topics</span>', $guestIndex);
+        self::assertStringContainsString('<span class="tag-count">1<span class="tag-count-unit"> topic</span></span>', $guestIndex);
+        self::assertStringNotContainsString('<span class="tag-count">1<span class="tag-count-unit"> topics</span></span>', $guestIndex);
 
         $guestDetail = $this->get('/tags/counted-tag')->body();
         self::assertStringContainsString('Public tagged topic', $guestDetail);
@@ -296,7 +296,7 @@ final class AppImladrisFidelityTest extends TestCase
 
         $this->actingAs($member);
         $memberIndex = $this->get('/tags')->body();
-        self::assertStringContainsString('<span class="tag-count">2 topics</span>', $memberIndex);
+        self::assertStringContainsString('<span class="tag-count">2<span class="tag-count-unit"> topics</span></span>', $memberIndex);
 
         $memberDetail = $this->get('/tags/counted-tag')->body();
         self::assertStringContainsString('Public tagged topic', $memberDetail);
@@ -305,7 +305,7 @@ final class AppImladrisFidelityTest extends TestCase
 
         $this->actingAs($admin);
         $adminIndex = $this->get('/tags')->body();
-        self::assertStringContainsString('<span class="tag-count">2 topics</span>', $adminIndex);
+        self::assertStringContainsString('<span class="tag-count">2<span class="tag-count-unit"> topics</span></span>', $adminIndex);
 
         $adminDetail = $this->get('/tags/counted-tag')->body();
         self::assertStringContainsString('Public tagged topic', $adminDetail);

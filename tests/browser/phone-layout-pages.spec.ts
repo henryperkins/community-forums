@@ -186,3 +186,172 @@ test.describe('notifications', () => {
     }
   });
 });
+
+test.describe('search', () => {
+  test.beforeAll(() => { fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+  test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });
+
+  const FIELD = '.search-query-well', GO = '.search-input-row button';
+  const tool = (which: number) => `.search-menus > details:nth-of-type(${which}) > summary`;
+  const LINE = { count: '.search-count', scope: tool(1), subject: tool(2), order: tool(3) };
+  const PARTS = { row: '', title: '.search-result-title', words: '.search-result-snippet', where: '.search-result-byline' };
+
+  test('starts at its field, with its choices on the line above the answers', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/search?q=missing');
+      const where = `${width}px`;
+      await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Search forums');
+      expect(await drawn(page, { name: 'h1', controls: '[data-subheader] details' }), `${where}: the field says what the page is`).toEqual({});
+
+      const { field, words, go } = await drawn(page, { field: '.search-input-row', words: FIELD, go: GO }) as Record<string, Rect>;
+      expect([field.left, field.right], `${where}: the field runs from margin to margin`).toEqual([MARGIN, width - MARGIN]);
+      expect(field.top, where).toBeLessThanOrEqual(WHOLE_HEADER + 12);
+      expect(field.height, where).toBeGreaterThanOrEqual(44);
+      expect(field.height, where).toBeLessThanOrEqual(48);
+      expect(await page.locator(FIELD).evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), `${where}: no zoom on focus`).toBeGreaterThanOrEqual(16);
+      expect([go.width >= 44, go.height >= 44, go.right <= field.right, words.right <= go.left + 1], `${where}: its button is inside its end`).toEqual([true, true, true, true]);
+      await expect(page.locator(GO)).toHaveAccessibleName('Search');
+
+      const line = await drawn(page, LINE) as Record<keyof typeof LINE, Rect>;
+      expect(Object.keys(line), where).toEqual(['count', 'scope', 'subject', 'order']);
+      for (const name of ['scope', 'subject', 'order'] as const) {
+        expect(line[name].width, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
+        expect(line[name].height, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
+        expect(Math.abs(middle(line[name]) - middle(line.scope)), `${where}: ${name} is on the line`).toBeLessThanOrEqual(1);
+      }
+      expect(line.count.left, where).toBe(MARGIN);
+      if (width >= 390) { expect(Math.abs(middle(line.count) - middle(line.scope)), `${where}: and so is the count`).toBeLessThanOrEqual(1); }
+      const mark = await page.locator(`${LINE.order} > .icon`).evaluate((el) => el.getBoundingClientRect().right);
+      expect(Math.abs(mark - (width - MARGIN)), `${where}: the line ends where the page does`).toBeLessThanOrEqual(1);
+
+      const rows = await rowsOf(page, '.search-result', PARTS);
+      expect(rows.length, where).toBeGreaterThanOrEqual(8);
+      expect(rows[0].row!.top - line.scope.bottom, `${where}: the answers follow`).toBeLessThanOrEqual(2);
+      for (const { row, title, words: snippet, where: board } of rows) {
+        const what = `${where}: ${title!.text}`;
+        expect([row!.left, row!.right], what).toEqual([MARGIN, width - MARGIN]);
+        expect([title!.left, title!.size, title!.weight], what).toEqual([MARGIN, 16, 600]);
+        expect([snippet!.size, snippet!.lines <= 2], what).toEqual([15, true]);
+        expect(board!.size, what).toBe(14);
+        expect(board!.text, what).toMatch(/^(Topic|Reply)\s*in\s*\S/);
+        expect(snippet!.top, what).toBeGreaterThanOrEqual(title!.bottom - 1);
+        expect(board!.top, `${what}: where it is comes last`).toBeGreaterThanOrEqual(snippet!.bottom - 1);
+      }
+      expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
+      expect(await pinnedInPage(page), where).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      if (width === 390) {
+        expect(line.scope.bottom, 'the first answer starts in the first third of a small phone').toBeLessThanOrEqual(200);
+        expect(rows.filter(({ row }) => row!.bottom <= 664).length, 'whole ones on its first screen').toBeGreaterThanOrEqual(3);
+        await shot(page, 'search');
+      }
+    }
+    // Anywhere on a result opens it; its board opens the board.
+    const first = page.locator('.search-result').first();
+    const box = (await first.boundingBox())!;
+    const [topic, board] = [await first.locator('.search-result-title').getAttribute('href'), first.locator('.search-result-byline a')];
+    expect((await board.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    await page.touchscreen.tap(box.x + box.width - 20, box.y + box.height - 14);
+    await expect(page).toHaveURL(new RegExp(`${topic!.replace(/[/?#.]/g, '\\$&')}$`));
+  });
+
+  test('takes words that are typed and not searched for yet along with a choice', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/search');
+    const panel = (which: number) => page.locator(`.search-menus > details:nth-of-type(${which}) .inbox-menu-panel`);
+    await page.locator(FIELD).fill('export');
+    await tapAt(page, LINE.subject);
+    const subjects = panel(2).getByRole('button');
+    await expect(subjects.filter({ hasText: /^\s*(Questions|Ideas|Accessibility and assistive technology)\s*$/ }), 'primary subjects have their color').toHaveCount(3);
+    for (const box of await Promise.all((await subjects.all()).map((button) => button.boundingBox()))) { expect(box!.height).toBeGreaterThanOrEqual(44); }
+    await panel(2).getByRole('button', { name: 'Exports', exact: true }).tap();
+    await expect(page).toHaveURL(/tag=phone-exports$/);
+    await expect(page.locator(FIELD)).toHaveValue('export');
+    const chip = page.getByRole('link', { name: 'Remove Exports' });
+    const [on, field, tools] = await Promise.all([chip, page.locator('.search-input-row'), page.locator('.search-tools')].map((part) => part.boundingBox()));
+    expect(on!.height).toBeGreaterThanOrEqual(44);
+    expect([on!.y >= field!.y + field!.height - 1, on!.y + on!.height <= tools!.y + 1], 'a subject that is on stands under the words').toEqual([true, true]);
+
+    await page.locator(FIELD).fill('notes');
+    await tapAt(page, LINE.scope);
+    await expect(panel(1).getByRole('button')).toHaveText(['Everything', 'Topics', 'Replies', 'Mine']);
+    await panel(1).getByRole('button', { name: 'Topics', exact: true }).tap();
+    await expect(page.locator(LINE.scope)).toHaveText('Topics');
+    await expect(page.locator(FIELD)).toHaveValue('notes');
+    await expect(chip).toBeVisible();
+    await expect(page.locator('.search-result-title')).toHaveText(['Exporting a season of notes']);
+    await expect(page.locator(LINE.count)).toHaveText('1 result');
+
+    await tapAt(page, LINE.order);
+    await panel(3).getByRole('button', { name: 'Newest', exact: true }).tap();
+    await expect(page.locator(LINE.order)).toHaveText('Newest');
+    await expect(page.locator(LINE.scope), 'a choice keeps the others').toHaveText('Topics');
+    await chip.tap();
+    await expect(chip).toHaveCount(0);
+    await expect(page.locator('.search-result-title')).toHaveText(['Exporting a season of notes', 'Notes from the coast path']);
+    await expect(page.locator(LINE.order)).toHaveText('Newest');
+  });
+
+  test('says what it can find, what is wrong and what it did not find', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/search');
+    await expect(page.getByText('Search topic titles and replies across every board you can read.')).toBeVisible();
+    await expect(page.getByText('Results always honor board visibility and membership.')).toBeVisible();
+    await expect(page.locator(LINE.count)).toHaveCount(0);
+    await expect(page.locator(FIELD)).toHaveAccessibleDescription('Use at least three characters.');
+    await shot(page, 'search-start');
+
+    await page.goto('/search?q=ab');
+    const wrong = page.getByRole('alert');
+    await expect(wrong).toHaveText('Search phrases must be at least 3 characters.');
+    const [said, field, tools] = await Promise.all([wrong, page.locator('.search-input-row'), page.locator('.search-tools')].map((part) => part.boundingBox()));
+    expect([said!.y >= field!.y + field!.height, said!.y + said!.height <= tools!.y + 1], 'right under the words it is about').toEqual([true, true]);
+
+    await page.goto('/search?q=zzzzzz');
+    await expect(page.locator(LINE.count)).toHaveText('0 results');
+    await expect(page.getByText('Nothing matches that.')).toBeVisible();
+
+    await page.goto('/search?q=questions');
+    const [subject] = await rowsOf(page, '.tag-catalogue-list > li', { row: '', dot: '.primary-tag-dot', name: 'strong', facts: '.tag-card-facts' });
+    expect(subject.row!.height).toBeGreaterThanOrEqual(44);
+    expect([subject.dot!.width, subject.dot!.height]).toEqual([12, 12]);
+    expect([subject.name!.text, subject.name!.size]).toEqual(['Questions', 16]);
+    expect(subject.facts!.text.split(/(?=Following)/).map((part) => part.trim())).toEqual([expect.stringMatching(/^\d+ topics?$/), 'Following']);
+    expect(subject.facts!.right).toBe(390 - MARGIN);
+    await expect(page.getByRole('heading', { name: 'Matching tags' })).toBeAttached();
+  });
+
+  test('is the same for a visitor', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/search?q=weekly');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Search forums');
+    expect(await drawn(page, { name: 'h1', bar: '.search-view-bar', tag: '.search-form select' })).toEqual({});
+    const line = await drawn(page, { ...LINE, field: '.search-input-row' }) as Record<string, Rect>;
+    expect(Object.keys(line)).toEqual(['count', 'scope', 'subject', 'order', 'field']);
+    expect(line.field.top).toBeLessThanOrEqual(WHOLE_HEADER + 12);
+    expect(line.scope.top).toBeGreaterThanOrEqual(line.field.bottom - 1);
+    expect(await sideways(page)).toBe(0);
+  });
+
+  test('lets enlarged text wrap instead of cutting it', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const route of ['/search', '/search?q=export', '/search?q=questions&tag=phone-access']) {
+        await page.goto(route);
+        await enlarge(page);
+        const where = `${route} at ${width}px with 32px text`;
+        expect(await crushedLines(page, '.main'), where).toEqual([]);
+        expect(await sideways(page), where).toBe(0);
+        const line = Object.entries(await drawn(page, { ...LINE, field: '.search-input-row', go: GO.replace(' ', ' > ') })).filter(([name]) => name !== 'go');
+        expect(overlaps(line.map(([name, box]) => ({ name, ...box! }) as Box)), where).toEqual([]);
+        for (const [name, box] of line) { expect(box!.right, `${where}: ${name}`).toBeLessThanOrEqual(width); }
+      }
+    }
+  });
+});
