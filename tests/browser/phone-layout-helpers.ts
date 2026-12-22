@@ -176,10 +176,17 @@ export const rowsOf = <Name extends string>(page: Page, row: string, parts: Reco
 
 /** The words a part draws, without the ones that are only read out. */
 export const drawnWords = (part: Locator) => part.evaluate((el) => {
+  // What is only read out is cut to a pixel, by itself or by something around it.
+  const cut = (box: DOMRect) => box.width <= 1 || box.height <= 1;
   const words: string[] = [];
   for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
-    const { width, height } = walk.currentNode.parentElement!.getBoundingClientRect();
-    if (width > 1 && height > 1) { words.push(walk.currentNode.textContent!); }
+    const text = walk.currentNode, range = document.createRange();
+    range.selectNodeContents(text);
+    let hidden = text.textContent!.trim() !== '' && cut(range.getBoundingClientRect());
+    for (let around = text.parentElement!; !hidden && around !== el; around = around.parentElement!) {
+      hidden = getComputedStyle(around).display !== 'contents' && cut(around.getBoundingClientRect());
+    }
+    if (!hidden) { words.push(text.textContent!); }
   }
   return words.join('').replace(/\s+/g, ' ').trim();
 });

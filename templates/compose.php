@@ -44,6 +44,14 @@ $composeTakesTags = !$draft_board_missing && !empty($composeSelectedBoard['can_t
 $composeDetailsOpen = $composeDetailsHasError
     || !$composeFixedBoard
     || ($composeTakesTags && (!empty($composer_tags['options']) || !empty($composer_tags['selected']) || !empty($composer_tags['query'])));
+// On a phone the closed panel's line also says how many tags the topic has.
+// enhanceComposerTags() keeps these words current.
+$composeTagCount = $composeTakesTags ? count($composer_tags['selected'] ?? []) : 0;
+$composeTagWords = match (true) {
+    !$composeTakesTags, $composeTagCount === 0 && empty($composer_tags['options']) => '',
+    $composeTagCount === 0 => ' · Add tags',
+    default => ' · ' . $composeTagCount . ($composeTagCount === 1 ? ' tag' : ' tags'),
+};
 $composeWrapper = function () use (
     $boards,
     $selected_board,
@@ -56,6 +64,7 @@ $composeWrapper = function () use (
     $composeTitleMax,
     $composeDetailsOpen,
     $composeTagsPresent,
+    $composeTagWords,
     $e,
 ): void {
     ?>
@@ -78,7 +87,7 @@ $composeWrapper = function () use (
             <details class="compose-details-section" data-compose-details<?= $composeDetailsOpen ? ' open' : '' ?>>
                 <summary class="compose-details-summary">
                     <span>Topic details</span>
-                    <span class="compose-details-dest muted">#<?= $e((string) $composeSelectedBoard['name']) ?></span>
+                    <span class="compose-details-dest muted"><span class="wide-label">#</span><span data-compose-details-dest><?= $e((string) $composeSelectedBoard['name']) ?></span><span class="phone-label" data-compose-details-tags><?= $e($composeTagWords) ?></span></span>
                     <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
                 </summary>
                 <div class="compose-details-body">
@@ -91,7 +100,7 @@ $composeWrapper = function () use (
         <details class="compose-details-section" data-compose-details<?= $composeDetailsOpen ? ' open' : '' ?>>
             <summary class="compose-details-summary">
                 <span>Topic details</span>
-                <span class="compose-details-dest muted" data-compose-details-dest><?= $draft_board_missing ? 'Choose a board' : '#' . $e((string) $composeSelectedBoard['name']) ?></span>
+                <span class="compose-details-dest muted"><span class="wide-label" data-compose-details-mark><?= $draft_board_missing ? '' : '#' ?></span><span data-compose-details-dest><?= $draft_board_missing ? 'Choose a board' : $e((string) $composeSelectedBoard['name']) ?></span><span class="phone-label" data-compose-details-tags><?= $e($composeTagWords) ?></span></span>
                 <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
             </summary>
             <div class="compose-details-body">

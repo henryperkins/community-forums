@@ -1045,8 +1045,8 @@ test('server preview matches final rendered post for supported syntax', async ({
   ].join('\n\n');
 
   await switchEditorMode(form);
-  await form.getByRole('button', { name: 'Preview', exact: true }).click();
   await form.locator('textarea.composer-input').fill(markdown);
+  await form.getByRole('button', { name: 'Preview', exact: true }).click();
   const preview = form.locator('.composer-preview');
   await expect(preview).toHaveClass(/formatted-content/);
   await expect(preview.locator('h2')).toContainText('Preview Heading', { timeout: 5000 });

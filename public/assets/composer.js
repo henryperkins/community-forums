@@ -712,7 +712,7 @@
             function place() {
                 if (panel.hidden) { return; }
                 var viewport = window.visualViewport;
-                var stage = form.closest('.reply-composer-stage');
+                var stage = form.closest('.reply-composer-stage, .post-edit');
                 var header = document.querySelector('.forum-bar');
                 var edge = wrap.getBoundingClientRect();
                 var cover = stage && getComputedStyle(stage).position === 'fixed'
@@ -1128,6 +1128,22 @@
         if (stored !== 'open' && stored !== 'closed') { stored = null; }
         var open = stored === 'open' || (stored === null && prefs.showPreview && adapterIsSourceMode(adapter, fallback));
         var correction = form.closest('details[data-post-edit-disclosure]');
+        // On a phone's writing page the preview takes the text's place. There it
+        // opens only when asked and is not remembered, so no page starts without
+        // the words; what it does beside the text is kept for elsewhere.
+        var phone = window.matchMedia('(max-width: 860px)');
+        var onPhonePage = inPlace();
+        var openBeside = open;
+        if (onPhonePage) { open = false; }
+        function inPlace() {
+            return phone.matches && (form.dataset.writingLayout || (form.dataset.composerContext === 'new_thread' ? 'page' : '')) === 'page';
+        }
+        function settle() {
+            if (inPlace() === onPhonePage) { updateLabel(); return; }
+            onPhonePage = !onPhonePage;
+            if (onPhonePage) { openBeside = open; }
+            setOpen(!onPhonePage && openBeside, false, true);
+        }
 
         function activeAdapter() { return form._rbComposerAdapter || adapter; }
         function canRender() {
@@ -1170,7 +1186,7 @@
             cancelRender();
             var seq = requestSeq, active = activeAdapter();
             var body = lastBody = active.getMarkdown(), mode = lastMode = active.isSourceMode();
-            if (!body) { message.textContent = ''; return; }
+            if (!body) { message.textContent = onPhonePage ? 'Nothing to preview yet.' : ''; return; }
             function current() {
                 return seq === requestSeq && canRender()
                     && active === activeAdapter() && body === active.getMarkdown() && mode === active.isSourceMode();
@@ -1230,20 +1246,21 @@
         function reconcile(nextAdapter) {
             attach(nextAdapter);
             if (stored === null && !touched) {
-                setOpen(prefs.showPreview && adapterIsSourceMode(nextAdapter, fallback), false, false);
+                openBeside = prefs.showPreview && adapterIsSourceMode(nextAdapter, fallback);
+                if (!onPhonePage) { setOpen(openBeside, false, false); }
             }
             changed();
         }
         toggle.addEventListener('click', function () {
-            touched = true;
+            touched = touched || !onPhonePage;
             var active = activeAdapter();
             if (open) {
-                setOpen(false, true, false);
+                setOpen(false, !onPhonePage, false);
                 if (selection && selection.mode === active.isSourceMode()) { active.restoreSelection(selection.mark); }
                 else { active.focus(); }
             } else {
                 selection = { mode: active.isSourceMode(), mark: active.rememberSelection() };
-                setOpen(true, true, true);
+                setOpen(true, !onPhonePage, true);
             }
         });
         retry.addEventListener('click', renderNow);
@@ -1273,7 +1290,7 @@
         listenWithCleanup(form, form, 'input', changed);
         attach(adapter);
         setOpen(open, false, true);
-        form._rbPreviewController = { reconcile: reconcile, updateLabel: updateLabel };
+        form._rbPreviewController = { reconcile: reconcile, settle: settle };
         addCleanup(form, function () { open = false; cancelRender(); });
     }
 
@@ -3944,9 +3961,33 @@
             var next = candidate();
             return !!next && next.control === ticket.control && next.key === ticket.key;
         }
+        // On a phone's writing page the list stands at the foot, over the tools.
+        // The words end above it, so the line being written stays in view.
+        function standAtFoot(menu) {
+            var words = form.querySelector('.composer-input-wrap'), field = textbox();
+            var line = parseFloat(getComputedStyle(field).lineHeight) || 24, first = menu.querySelector('[role="option"]');
+            // The least that helps is one whole entry under the line being written.
+            var entry = (first ? first.offsetHeight : 32) + 12;
+            var writing = Math.max(2.5 * line + 8, (parseFloat(getComputedStyle(words).minBlockSize) || 0) + 4);
+            var foot = menu.getBoundingClientRect().bottom, top = words.getBoundingClientRect().top;
+            // Enlarged text above a keyboard leaves no place for both and the lines over them.
+            if (foot - top < writing + entry) {
+                words.scrollIntoView({ block: 'start' });
+                top = words.getBoundingClientRect().top;
+            }
+            menu.style.setProperty('--composer-suggest-max-height', Math.round(Math.max(entry, foot - top - writing)) + 'px');
+            var room = Math.round(menu.getBoundingClientRect().top - top - 4) + 'px';
+            if (words.style.getPropertyValue('--writing-words') === room) { return; }
+            words.style.setProperty('--writing-words', room);
+            var caret = (adapter.selectionCoords && adapter.selectionCoords()) || textareaCaret(ta);
+            var hidden = caret.bottom + 4 - field.getBoundingClientRect().bottom;
+            if (hidden > 0) { field.scrollTop += hidden; }
+        }
         function position() {
             if (!current) { return; }
-            if (form.matches('.reply-composer') && document.documentElement.hasAttribute('data-compact-writing') && window.matchMedia('(max-width: 860px)').matches) {
+            var phonePage = form.dataset.writingLayout === 'page' && window.matchMedia('(max-width: 860px)').matches;
+            if (phonePage && window.matchMedia('(max-width: 640px)').matches) { standAtFoot(current.surface.menu); return; }
+            if (!phonePage && form.matches('.reply-composer') && document.documentElement.hasAttribute('data-compact-writing') && window.matchMedia('(max-width: 860px)').matches) {
                 var actions = form.querySelector('.composer-actions-bar').getBoundingClientRect();
                 current.surface.menu.style.setProperty('--writing-list-bottom', Math.round(innerHeight - actions.top) + 'px');
                 return;
@@ -5126,10 +5167,21 @@
         var details = find('[data-compose-details]');
         var formatMenu = find('.composer-tool-panel[aria-label="Format"]');
         var reference = find('.writing-reference');
+        var actions = find('.composer-actions-bar');
+        var statusLine = find('[data-writing-status]');
+        var counter = find('[data-composer-counter-slot]');
+        var after = find('[data-composer-after-box]');
         var detailsAnchor = details && document.createComment('Topic details');
         if (details) { details.before(detailsAnchor); }
+        var afterAnchor = document.createComment('Preview and draft status');
+        after.before(afterAnchor);
         function move(node, parent, before) {
             if (node && parent && node.parentNode !== parent) { parent.insertBefore(node, before || null); }
+        }
+        // Within one parent only the order changes. A part that is in its place
+        // is left there: moving it would take the focus from a button inside.
+        function precede(node, next) {
+            if (node.nextElementSibling !== next) { next.before(node); }
         }
         function layout() {
             var dedicated = topic || !!(expand && expand.open);
@@ -5153,7 +5205,11 @@
             move(send, phonePage ? find('[data-writing-header-submit]') : desktopPage ? find('[data-writing-footer-submit]') : end);
             move(tools, desktopPage ? formatSlot : start);
             move(bar, phonePage ? start : formatSlot, phonePage ? start.firstChild : formatSlot.firstChild);
-            var status = dedicated ? find('[data-writing-status]') : meta;
+            // The tools are the last line of a phone's page. What comes and goes
+            // stands above them, so nothing that appears there moves them.
+            if (phonePage) { precede(statusLine, actions); precede(after, statusLine); }
+            else { precede(actions, statusLine); move(after, afterAnchor.parentNode, afterAnchor.nextSibling); }
+            var status = dedicated ? statusLine : meta;
             // On a phone Source is one of the Format menu's rows, so it never
             // keeps a line of the form to itself.
             var compactMenu = narrow.matches && formatMenu;
@@ -5163,7 +5219,9 @@
             modes.hidden = !desktopPage;
             move(draft, status);
             move(discard, compactMenu || status);
-            form._rbPreviewController?.updateLabel();
+            if (phonePage) { move(counter, statusLine, compactMenu ? null : discard); }
+            else { move(counter, meta, find('[data-writing-footer-submit]')); }
+            form._rbPreviewController?.settle();
         }
         layout();
         // A rejected tag set is the one composer error without an input of its
@@ -5201,14 +5259,24 @@
                     identity.querySelector('summary').focus({ preventScroll: true });
                 }
             });
+            closeLikeMenu(identity, function () { return true; });
+        }
+        // A phone's page lays these two over the text as well. A computer keeps
+        // Topic details in the page and the topic's context beside it.
+        [details, reference].forEach(function (panel) {
+            if (panel) { closeLikeMenu(panel, function () { return phone.matches; }); }
+        });
+        function closeLikeMenu(panel, applies) {
+            // A tag taken away inside the panel has left the page by now, so the
+            // press is judged by the way it came.
             listenWithCleanup(form, document, 'click', function (event) {
-                if (identity.open && !identity.contains(event.target)) { identity.open = false; }
+                if (panel.open && applies() && !event.composedPath().includes(panel)) { panel.open = false; }
             });
-            listenWithCleanup(form, identity, 'keydown', function (event) {
-                if (event.key === 'Escape' && identity.open) {
+            listenWithCleanup(form, panel, 'keydown', function (event) {
+                if (event.key === 'Escape' && panel.open && applies()) {
                     event.stopPropagation();
-                    identity.open = false;
-                    identity.querySelector('summary').focus();
+                    panel.open = false;
+                    panel.querySelector('summary').focus();
                 }
             });
         }
@@ -5387,6 +5455,7 @@
         var picker = native.parentElement;
         var hint = picker.querySelector('.composer-tags-hint');
         var board = form.querySelector('[data-compose-board-select]');
+        var summary = form.querySelector('[data-compose-details-tags]');
         var active = -1;
         var matches = [];
         var quiet = false;
@@ -5505,6 +5574,9 @@
                 chips.appendChild(chip);
             });
             limit.textContent = countText(chosen.length);
+            if (summary) {
+                summary.textContent = !enabled ? '' : ' · ' + (chosen.length === 0 ? 'Add tags' : chosen.length + (chosen.length === 1 ? ' tag' : ' tags'));
+            }
             var raw = search.value.trim();
             var query = raw.toLowerCase();
             var allMatches = boxes.filter(function (box) { return !box.disabled; })

@@ -8,6 +8,7 @@ use App\Core\Response;
 use App\Repository\ConversationRepository;
 use App\Repository\DmMessageRepository;
 use App\Repository\FollowRepository;
+use App\Repository\ServerDraftRepository;
 use App\Repository\SettingRepository;
 use App\Repository\TagRepository;
 use App\Repository\ThreadUserRepository;
@@ -212,6 +213,59 @@ final class AppPhoneLayoutTest extends TestCase
         parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
         self::assertArrayNotHasKey('origin', $query);
         $this->assertStatus(200, $this->get('/compose', $query));
+    }
+
+    /**
+     * A phone keeps New topic's board and tags in one closed line, so the line
+     * says where the topic goes and how many tags it has.
+     */
+    public function test_new_topic_says_in_one_line_which_board_it_is_for_and_how_many_tags_it_has(): void
+    {
+        $member = $this->makeAdmin();
+        $category = $this->makeCategory();
+        $this->makeBoard($category, ['slug' => 'walking', 'name' => 'Walking']);
+        $this->makeBoard($category, ['slug' => 'untagged', 'name' => 'Plain & simple']);
+        $this->db->run("UPDATE boards SET tags_enabled = 0 WHERE slug = 'untagged'");
+        $this->actingAs($member);
+        $line = fn (array $query): array => [
+            self::phoneWords($dom = $this->dom($this->get('/compose', $query)), $part = $this->one($dom, '//summary/span[' . self::class('compose-details-dest') . ']')),
+            self::wideWords($dom, $part),
+        ];
+
+        // There is nothing to add until the forum has a tag.
+        self::assertSame(['Walking', '#Walking'], $line(['board' => 'walking']));
+        $tags = new TagRepository($this->db);
+        foreach (['boots', 'maps'] as $slug) {
+            $tags->create($slug, ucfirst($slug), null, (int) $member['id']);
+        }
+        foreach ([[], ['origin' => 'board', 'return' => '/c/walking']] as $origin) {
+            self::assertSame(['Walking · Add tags', '#Walking'], $line(['board' => 'walking'] + $origin));
+            self::assertSame(['Walking · 1 tag', '#Walking'], $line(['board' => 'walking', 'tag' => 'boots'] + $origin));
+            self::assertSame(['Walking · 2 tags', '#Walking'], $line(['board' => 'walking', 'tags' => 'boots,maps'] + $origin));
+            self::assertSame(['Plain & simple', '#Plain & simple'], $line(['board' => 'untagged'] + $origin));
+        }
+
+        // A draft that was saved without its board has no name to mark.
+        $draft = (new ServerDraftRepository($this->db))->save((int) $member['id'], '~2Fthreads', 0, 'Wet ground', 'Which boots?', []);
+        self::assertSame(['Choose a board', 'Choose a board'], $line(['draft' => (int) $draft['draft']['id']]));
+    }
+
+    /** A correction opened full screen names itself, then says where it is and who wrote it. */
+    public function test_a_correction_has_a_name_and_one_line_that_says_where_it_goes_and_who_writes_it(): void
+    {
+        $author = $this->makeUser(['username' => 'phone_corrector', 'display_name' => 'Ada']);
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'repairs', 'name' => 'Repairs']);
+        $topic = $this->makeThread($board, $author, 'A strap that gave way');
+        $this->actingAs($author);
+        $dom = $this->dom($this->get('/t/' . $topic['thread_id'] . '-' . $topic['slug']));
+        $head = $this->one($dom, '//div[' . self::class('post-edit-head') . ']');
+        $name = $this->one($dom, './div[' . self::class('writing-edit-name') . ']', $head);
+        self::assertSame('Edit your post', self::words($this->one($dom, './strong', $name)));
+        self::assertSame('Back to topic', self::words($this->one($dom, './/summary/span[' . self::class('writing-edit-back') . ']', $name)));
+        $line = $this->one($dom, './div[' . self::class('writing-edit-line') . ']', $head);
+        $where = $this->one($dom, './span[' . self::class('writing-edit-topic') . ']', $line);
+        self::assertSame(['Repairs A strap that gave way', 'A strap that gave way'], [self::words($where), self::phoneWords($dom, $where)]);
+        self::assertSame('Ada', self::words($this->one($dom, './/span[' . self::class('writing-edit-who') . ']', $line)));
     }
 
     public function test_a_topic_starts_with_the_way_back_to_the_list_it_was_opened_from(): void

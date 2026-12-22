@@ -352,33 +352,10 @@ test('T05 dirty cancellation and reopen retain only the published correction', a
 
 test('touch composer restores the reading position after Done and keeps the draft editable', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Touch viewport and software keyboard simulation.');
-  fixture(false);
+  const topic = fixture(false);
   await page.setViewportSize({ width: 390, height: 540 });
   await login(page);
-  await page.goto('/compose?board=general');
   const root = page.locator('html');
-  const form = page.locator('#compose-topic-form');
-  const title = form.getByRole('textbox', { name: 'Title', exact: true });
-  const body = form.locator('textarea.composer-input');
-  const board = form.locator('select[name=board_id]');
-  await root.evaluate(el => { el.dataset.fontSize = 'small'; });
-  for (const field of [title, body, board]) {
-    expect(await field.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(16);
-  }
-  await root.evaluate(el => { el.dataset.fontSize = 'large'; });
-  expect(await body.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(16);
-
-  // A long draft makes the document scrollable even with the compact page header.
-  await body.fill(Array.from({ length: 30 }, (_, i) => 'Reading note ' + i).join('\n'));
-  await body.blur();
-  await openTopicDetails(form);
-  const readPosition = await page.evaluate(() => {
-    // This position also exists once the long draft has been replaced by one line.
-    window.scrollTo({ top: 24, behavior: 'instant' });
-    return window.scrollY;
-  });
-  expect(readPosition).toBeGreaterThan(0);
-
   async function setViewport(heightLoss: number, offsetTop: number, scrollY?: number) {
     await page.evaluate(({ heightLoss, offsetTop, scrollY }) => {
       const viewport = window.visualViewport!;
@@ -391,15 +368,47 @@ test('touch composer restores the reading position after Done and keeps the draf
     }, { heightLoss, offsetTop, scrollY });
   }
 
+  // New topic is one screen tall on a phone, so it has no other place to keep.
+  await page.goto('/compose?board=general');
+  const writer = page.locator('#compose-topic-form');
+  const title = writer.getByRole('textbox', { name: 'Title', exact: true });
+  const text = writer.locator('textarea.composer-input');
+  const board = writer.locator('select[name=board_id]');
+  await root.evaluate(el => { el.dataset.fontSize = 'small'; });
+  for (const field of [title, text, board]) {
+    expect(await field.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(16);
+  }
+  await root.evaluate(el => { el.dataset.fontSize = 'large'; });
+  expect(await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(16);
   await title.evaluate(el => el.focus({ preventScroll: true }));
+  await setViewport(280, 24);
+  await expect(root).toHaveAttribute('data-keyboard-open');
+
+  // The accessory arrows move focus between fields while the keyboard stays up.
+  await text.evaluate(el => el.focus({ preventScroll: true }));
+  await expect(text).toBeFocused();
+  await expect(root).toHaveAttribute('data-keyboard-open');
+  await text.fill('Keep this topic through Done.');
+  await text.blur();
+  await expect(root).toHaveAttribute('data-keyboard-open');
+  await setViewport(24, 24);
+  await expect(root).not.toHaveAttribute('data-keyboard-open');
+  await expect(text).toHaveValue('Keep this topic through Done.');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  // A reply stands in the topic, whose page scrolls.
+  await readPage(page, topic);
+  const body = page.locator('#reply textarea.composer-input');
+  const readPosition = await page.evaluate(() => {
+    window.scrollTo({ top: 24, behavior: 'instant' });
+    return window.scrollY;
+  });
+  expect(readPosition).toBeGreaterThan(0);
+  await body.evaluate(el => el.focus({ preventScroll: true }));
   await setViewport(280, 24, 0);
   await expect(root).toHaveAttribute('data-keyboard-open');
   await expect(root).toHaveCSS('--visual-viewport-top', '24px');
-
-  // The accessory arrows move focus between fields while the keyboard stays up.
-  await body.evaluate(el => el.focus({ preventScroll: true }));
   await expect(body).toBeFocused();
-  await expect(root).toHaveAttribute('data-keyboard-open');
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   const draft = 'Keep this draft through Done.';
   await body.fill(draft);

@@ -410,7 +410,7 @@ for (const rich of [false, true]) {
     expect(violations).toEqual([]);
   });
 
-  test('T08 ' + mode + ' withdraws stale previews and retries the latest canonical body', async ({ page }) => {
+  test('T08 ' + mode + ' withdraws stale previews and retries the latest canonical body', async ({ page, isMobile }) => {
     const { form, editor } = await topic(page, rich);
     let finishA!: () => void;
     const heldA = new Promise<void>(resolve => { finishA = resolve; });
@@ -435,18 +435,24 @@ for (const rich of [false, true]) {
     await preview.click();
     await expect(pane).toContainText('Previous visible preview');
     await expect(pane).toBeInViewport();
+    // On a phone's page the words and their preview take turns.
+    const write = form.getByRole('button', { name: 'Write', exact: true });
+    if (isMobile) await write.click();
     await editor.fill('Delayed version A');
+    if (isMobile) await preview.click();
     await expect(pane).not.toContainText('Previous visible preview');
     await beganA;
+    if (isMobile) await write.click();
     await editor.fill('Current version B');
     await selectRange(editor, 2, 6);
+    if (isMobile) await preview.click();
     await expect(form.locator('.composer-preview-status')).toHaveText(/Preview unavailable/);
     const deliveredA = page.waitForResponse(r => r.url().endsWith('/composer/preview') && !!r.request().postData()?.includes('Delayed version A'));
     finishA(); await deliveredA;
     await expect(pane).toBeEmpty();
     await form.locator('.composer-preview-status').getByRole('button', { name: 'Retry' }).click();
     await expect(pane).toHaveText('Current version B');
-    await form.getByRole('button', { name: 'Write', exact: true }).click();
+    await write.click();
     await expect(editor).toBeFocused();
     expect(await editor.evaluate(el => el instanceof HTMLTextAreaElement
       ? el.value.slice(el.selectionStart, el.selectionEnd) : getSelection()!.toString())).toBe('rren');

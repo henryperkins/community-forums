@@ -2911,6 +2911,7 @@
         var composeReturn = composeForm && composeForm.querySelector('input[name="return"]');
         var composeName = composeSurface.querySelector('[data-compose-board-name]');
         var composeDestination = composeSurface.querySelector('[data-compose-details-dest]');
+        var composeMark = composeSurface.querySelector('[data-compose-details-mark]');
         var composeHelper = composeSurface.querySelector('[data-compose-board-helper]');
         // The server's canonical, alias-resolved tag prefill (tag=… or tags=…),
         // kept in the address when the board changes so a reload keeps it.
@@ -2930,7 +2931,8 @@
             composeSelect.value = option.value;
             composeSurface.setAttribute('data-compose-selected-board', slug);
             if (composeForm) { composeForm.setAttribute('data-composer-target-id', option.value); }
-            if (composeDestination) { composeDestination.textContent = option.value ? '#' + name : 'Choose a board'; }
+            if (composeDestination) { composeDestination.textContent = option.value ? name : 'Choose a board'; }
+            if (composeMark) { composeMark.textContent = option.value ? '#' : ''; }
             if (composeName) { composeName.textContent = option.value ? 'Posting to ' + name : 'Choose a board'; }
             if (composeHelper) {
                 var helperText = option.getAttribute('data-board-helper') || '';
