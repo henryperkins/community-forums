@@ -219,13 +219,24 @@
    only reads out the .wide-word. A whole part of a page that only one of them
    has is .wide-only or .phone-only. */
 .wide-label, .page-tools, .feed-who { display: contents; }
+/* What changes a row stays folded under it on a phone, behind a word that says
+   how it stands. A computer has the room and shows it as part of the row. */
+.phone-fold > summary { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-block-size: 44px; list-style: none; cursor: pointer; }
+.phone-fold > summary::-webkit-details-marker { display: none; }
+.phone-fold > summary > .icon { flex: none; inline-size: 14px; block-size: 14px; }
+@supports selector(::details-content) {
+    @media (width > 860px) {
+        .phone-fold, .phone-fold::details-content { display: contents; }
+        .phone-fold > summary { display: none; }
+    }
+}
 .phone-label, .phone-mark, .phone-back { display: none; }
 @media (width > 860px) { .phone-only { display: none; } }
 @media (max-width: 860px) {
     .wide-label, .wide-only { display: none; }
     .phone-mark { display: block; }
     .phone-label { display: inline-flex; align-items: center; gap: 3px; }
-    .wide-word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .wide-word { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* The way back to the list a page belongs to. Its mark lines up with the
        page's text; the target reaches into the margin. */
     .phone-back {
@@ -254,7 +265,8 @@
     :is(.leaderboard, .read-main) > .board-header > h1, :is(.users-online-hero, .directory-light-pane) > h1 { margin: 0; padding-block: 10px; font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
     .page-tools { display: flex; align-items: center; flex: none; max-inline-size: 100%; }
     /* What a list means, or where else it leads, is said once, after it. */
-    :is(.tag-view > [data-tag-follow-help], .notification-prose, .lb-note, .profile-regard-note, .connections-note) {
+    :is(.tag-view > [data-tag-follow-help], .notification-prose, .lb-note, .profile-regard-note, .connections-note),
+    .settings-pane .is-list > :is(p.muted, .account-note) {
         margin: 0; padding: 14px 0; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none;
         color: var(--text-muted); font-size: var(--text-floor); font-style: normal; line-height: 1.5;
     }
@@ -282,12 +294,12 @@
     .phone-pair a { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 4px; text-decoration: none; }
     .phone-pair-count { color: var(--accent); font-weight: 700; }
     .page-tools > .phone-pair { margin-inline: 0; }
-    :is(.discussion-control, .phone-menu) > summary {
+    :is(.discussion-control, .phone-menu, .phone-fold) > summary {
         gap: 3px; min-inline-size: 44px; padding-inline: 8px; border: 0; background: none;
         color: var(--text-muted); font-size: var(--text-floor); white-space: nowrap;
     }
-    :is(.discussion-control, .phone-menu) > summary .icon { inline-size: 14px; block-size: 14px; }
-    :is(.discussion-control, .phone-menu):last-of-type > summary { margin-inline-end: -8px; }
+    :is(.discussion-control, .phone-menu, .phone-fold) > summary .icon { inline-size: 14px; block-size: 14px; }
+    :is(.discussion-control, .phone-menu, .phone-fold):last-of-type > summary { margin-inline-end: -8px; }
     .phone-menu > .inbox-menu-panel > [aria-current="true"] { background: var(--brand-subtle); color: var(--on-brand-subtle); }
 
     /* A search field is one box from margin to margin. The mark at its end is
@@ -304,8 +316,8 @@
     .phone-field > button:focus-visible { outline-offset: -3px; }
     @media (max-width: 352px) {
         :is(.discussion-lens a, .dm-listpane-filters .pill, .page-tools > .phone-pair a, .inbox-select-mode) { padding-inline: 6px; }
-        :is(.discussion-control, .phone-menu) > summary { padding-inline: 4px; }
-        :is(.discussion-control, .phone-menu):last-of-type > summary { margin-inline-end: -4px; }
+        :is(.discussion-control, .phone-menu, .phone-fold) > summary { padding-inline: 4px; }
+        :is(.discussion-control, .phone-menu, .phone-fold):last-of-type > summary { margin-inline-end: -4px; }
     }
     /* A filter that is on, and what it leads to, take a line of their own. */
     .discussion-controls:has(> :is(.discussion-chip, .discussion-search))::after { content: ""; order: 1; flex: 0 0 100%; block-size: 0; }
@@ -1600,4 +1612,281 @@
     :is(.forum-page-title > :is(.muted, .directory-identity), .connections > .board-header > h1 > .muted) > a { position: relative; color: var(--accent); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-medium); letter-spacing: normal; text-decoration: none; overflow-wrap: anywhere; }
     :is(.forum-page-title > :is(.muted, .directory-identity), .connections > .board-header > h1 > .muted) > a::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
     .directory-connections-pane > :is(.empty, .directory-signin-state) { margin: 0; padding-block: var(--space-6); }
+}
+
+/* ── Settings ───────────────────────────────────────────────────────────────
+   Every page names its own section, and "All settings" at the end of that line
+   opens the others. The page has no frame of its own: a group is its name, its
+   fields from margin to margin and its button, with a hairline between groups. */
+@media (max-width: 860px) {
+    /* The name and the menu are parts of one line, the menu under the name when
+       enlarged words leave no room, so what holds them gives up its box. */
+    .main:has(> .settings-screen) { display: flex; flex-flow: row wrap; align-content: flex-start; align-items: center; padding-block-start: 0; }
+    .main > .settings-screen, .main > .settings-screen > .settings { display: contents; }
+    .main:has(> .settings-screen) > *, .main > .settings-screen > .settings-head, .settings-pane { order: 2; flex: 1 0 100%; min-inline-size: 0; }
+    .main:has(> .settings-screen) > .forum-subheader { order: 0; flex: 1 1 auto; container: none; inline-size: min-content; margin: 0; padding: 6px 0; }
+    .main:has(> .settings-screen) > .forum-subheader .forum-page-title { overflow-wrap: break-word; }
+    .settings-rail-desktop { display: none; }
+    .settings-mobile-nav { display: block; order: 1; flex: none; margin: 0 0 0 auto; }
+    .settings-mobile-nav > summary { display: flex; align-items: center; justify-content: center; min-block-size: 44px; margin-block: 0; padding-block: 0; border-radius: var(--radius-md); font-family: inherit; list-style: none; }
+    .settings-mobile-nav > summary::-webkit-details-marker { display: none; }
+    .settings-mobile-nav[open] > summary { background: var(--surface-sunken); }
+    .settings-head { margin: 0; }
+
+    /* The sections, in their three groups and two columns. */
+    .settings-mobile-nav > [data-menu-panel] {
+        box-sizing: border-box; inline-size: calc(100vw - var(--space-4)); padding: var(--space-2); overflow-y: auto;
+        border: 1px solid var(--border-hair); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+        /* A shade at the lower edge while there is more to scroll to; the end of the list covers it. */
+        background:
+            linear-gradient(transparent, var(--surface-raised) 60%) 0 100% / 100% 32px no-repeat local,
+            linear-gradient(transparent, color-mix(in srgb, var(--text-strong) 16%, transparent)) 0 100% / 100% 12px no-repeat scroll,
+            var(--surface-raised);
+    }
+    .has-js .settings-mobile-nav > [data-menu-panel] { position: fixed; inset: 0 auto auto 0; z-index: 50; visibility: hidden; }
+    .has-js .settings-mobile-nav[data-inbox-menu-positioned="1"] > [data-menu-panel] { visibility: visible; }
+    .settings-mobile-nav .settings-rail-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(40%, 8rem, 100%), 1fr)); gap: 0; }
+    .settings-mobile-nav .settings-rail-title { grid-column: 1 / -1; padding: 6px var(--space-3) 2px; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; line-height: 1.4; }
+    .settings-mobile-nav .settings-rail-link { min-block-size: 44px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); color: var(--text-body); font-family: inherit; font-size: .9375rem; letter-spacing: normal; line-height: 1.3; }
+    .settings-mobile-nav .settings-rail-link.is-active { color: var(--on-brand-subtle); font-weight: var(--weight-semibold); }
+    .settings-mobile-nav .settings-rail-link > span { min-inline-size: 0; overflow-wrap: anywhere; }
+    @media (max-width: 352px) { .settings-mobile-nav :is(.settings-rail-title, .settings-rail-link, .subnav-action) { padding-inline: var(--space-2); } }
+    .settings-mobile-nav .subnav-action { inline-size: 100%; min-block-size: 44px; margin: var(--space-1) 0 0; padding: 0 var(--space-3); border-block-start: 1px solid var(--border-soft); border-radius: 0; color: var(--text-body); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-regular); letter-spacing: normal; text-align: start; }
+
+    /* Groups. */
+    .settings-pane, .account-profile-form { display: block; }
+    .settings-pane :is(.scribe-panel, .card) { margin: 0; padding: 14px 0 18px; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none; box-shadow: none; }
+    :is(.settings-pane, .account-profile-form) > :is(.scribe-panel, .card):not(:is(.scribe-panel, .card) ~ *) { padding-block-start: 0; border: 0; }
+    .settings-pane :is(.scribe-panel-head, .account-subhead), .settings-pane :is(.card, .scribe-panel) > h2 { display: block; margin: 0 0 10px; padding-inline: 0; color: var(--text-strong); font-family: inherit; font-size: var(--text-title); font-weight: 700; letter-spacing: normal; line-height: 1.3; text-transform: none; }
+    .settings-pane :is(.scribe-panel-head, .account-subhead)::after { content: none; }
+    .settings-pane .account-subhead { margin-block-start: 18px; padding-block-start: 14px; border-block-start: 1px solid var(--border-soft); }
+    .settings-pane .scribe-panel > p { margin: 0 0 12px; }
+
+    /* Fields. */
+    .settings-pane .field { margin: 0 0 12px; }
+    .settings-pane .field > span:first-child { display: block; margin: 0 0 4px; color: var(--text-body); font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.4; }
+    .settings-pane .field > span:first-child > .muted { font-weight: var(--weight-regular); }
+    .settings-pane .field > :is(input, select, textarea) { inline-size: 100%; max-inline-size: none; margin: 0; }
+    .settings-pane :is(.field-narrow, .field-narrow-320) { max-inline-size: none; }
+    .settings-pane .field-grid { gap: 12px; margin-block-end: 12px; }
+    .settings-pane .field-grid .field { margin: 0; }
+    .settings-pane .field:has(+ .field-error) { margin-block-end: 4px; }
+    .settings-pane .field:has(+ .account-subhead) { margin-block-end: 0; }
+    .settings-pane .field + .field-error { margin: 0 0 12px; }
+    .settings-pane .field-grid .field + .field-error { margin: 0; }
+
+    /* A switch ends the line of its words, and what it means follows under them. */
+    .settings-pane .switchline { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: var(--space-4); min-block-size: 44px; padding: 6px 0; }
+    .settings-pane .switchline > .switch { margin: 0; }
+    .settings-pane .switchline > .switch-text { flex: 1 1 auto; min-inline-size: 0; color: var(--text-body); font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .settings-pane .switch-stack { gap: var(--space-1); }
+    .settings-pane .switch-stack-divided { margin: 0; padding: 0; border: 0; }
+    .settings-pane .switch-sub { margin: -4px 58px 6px 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+    .settings-pane :is(.switch-stack, .switchline) + .btn { margin-block-start: 12px; }
+
+    /* Two buttons never touch, and what a form says last keeps clear of them. */
+    .settings-pane .stacked > .btn ~ .btn { margin-block-start: var(--space-2); }
+    .settings-pane .field-hint { margin: 0 0 12px; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+    .settings-pane .field + .field-hint { margin-block-start: -6px; }
+    .settings-pane .btn ~ .field-hint { margin-block: 14px 0; }
+    .settings-pane .field-hint > a { position: relative; }
+    .settings-pane .field-hint > a::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
+    .settings-pane .callout { margin: 0 0 14px; padding: 12px; border-inline-start-width: 1px; font-size: .9375rem; line-height: 1.5; }
+    .settings-pane .callout.callout-review { border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+    .settings-pane .callout.callout-danger { border-color: color-mix(in srgb, var(--rust) 35%, transparent); }
+    .settings-pane .callout > * { margin-block: 0 10px; }
+    .settings-pane .callout > :last-child { margin-block-end: 0; }
+
+    /* Your photo: the picture, its name over what it may be, and the button that
+       changes it, all on one line. What sends it, and what that saves, follow
+       once a file is chosen. */
+    .profile-media-panel[data-photo] { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: center; }
+    .profile-media-panel[data-photo] :is(.avatar-row, .avatar-actions, .photo-none) { display: contents; }
+    .profile-media-panel[data-photo] :is([role="status"], .field-error, .photo-help, .btn) { grid-column: 1 / -1; margin: 12px 0 0; }
+    .profile-media-panel[data-photo] .monogram { grid-area: 1 / 1 / 3; inline-size: 56px; block-size: 56px; font-size: 20px; }
+    .profile-media-panel[data-photo] > h2 { grid-area: 1 / 2; align-self: end; margin: 0; }
+    .profile-media-panel[data-photo] .photo-field { position: relative; grid-area: 1 / 3 / 3; margin: 0; }
+    .profile-media-panel[data-photo] .photo-field > span {
+        display: flex; align-items: center; gap: .25em; min-block-size: 44px; margin: 0; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+        background: var(--surface-raised); color: var(--accent); font-size: .9375rem; font-weight: var(--weight-semibold); cursor: pointer;
+    }
+    .profile-media-panel[data-photo] .photo-field > input { position: absolute; inset: 50% auto auto 50%; inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; border: 0; opacity: 0; }
+    .photo-field:has(input:focus-visible) > span { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
+    .photo-field:has([aria-invalid="true"]) > span { border-color: var(--danger); }
+    .profile-media-panel[data-photo] :is([data-photo-file], [formaction$="/remove"]) { grid-area: 2 / 2; align-self: start; justify-self: start; min-block-size: 0; max-inline-size: 100%; margin: 0; padding: 0; font-size: var(--text-floor); line-height: 1.5; text-align: start; }
+    .profile-media-panel[data-photo] [formaction$="/remove"] { position: relative; color: var(--accent); font-weight: var(--weight-medium); }
+    .profile-media-panel[data-photo] [formaction$="/remove"]::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
+    .profile-media-panel[data-photo="ready"] .avatar-actions > .btn, .profile-media-panel[data-photo="chosen"] [formaction$="/remove"] { display: none; }
+    .profile-media-panel[data-photo="chosen"] [data-photo-file] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-media-panel[data-photo] .avatar-actions > .btn { order: 1; }
+    .profile-media-panel[data-photo] .photo-help { order: 2; margin-block-start: var(--space-2); }
+    .profile-media-panel[data-photo="ready"] .photo-help, .profile-media-panel[data-photo="ready"]:has([formaction$="/remove"]) [data-photo-file] {
+        position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    @media (max-width: 352px) { .profile-media-panel[data-photo] .photo-word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
+    @container settings-pane (max-width: 16rem) { .profile-media-panel[data-photo] .photo-field { grid-area: auto / 1 / auto / -1; justify-self: start; margin: 12px 0 0; } }
+
+    /* The facts a member makes up: a label and what it says share a line. */
+    .custom-profile-fields { margin-block: 18px 14px; }
+    .custom-profile-fields > legend { inline-size: 100%; padding-block-start: 14px; border-block-start: 1px solid var(--border-soft); }
+    .settings-pane .custom-profile-fields > p { margin: 0 0 12px; font-size: var(--text-floor); }
+    .settings-pane .custom-profile-pair { display: flex; flex-flow: row wrap; gap: 10px 12px; margin-block-end: 12px; }
+    .custom-profile-pair > .custom-profile-field { flex: 2 1 6.5rem; }
+    .custom-profile-pair > .custom-profile-field + .custom-profile-field { flex: 3 1 9rem; }
+
+    /* A choice that shows what it does stands beside the others. */
+    .settings-pane .choice-cards { grid-template-columns: repeat(auto-fit, minmax(min(5.5rem, 100%), 1fr)); gap: var(--space-2); margin: 0; }
+    .settings-pane .choice-card { margin: 0; padding: var(--space-2); }
+    .settings-pane .choice-card-title { color: var(--text-strong); font-size: .9375rem; font-weight: var(--weight-medium); line-height: 1.4; }
+    .settings-pane .choice-card-desc { margin: 0; font-size: var(--text-floor); line-height: 1.4; }
+    .settings-pane .choice-card::after { content: none; }
+    .settings-pane .theme-thumb { block-size: 56px; margin-block-end: 6px; }
+    .settings-pane :is(.density-prev, .icon-size-prev) { margin-block-end: 6px; }
+    .settings-pane .density-prev > span { background: color-mix(in srgb, var(--text-muted) 35%, transparent); }
+
+    /* What a member has, such as devices or blocked people: a row for each, with
+       what can be done about it at the row's end. The list comes first, and what
+       it means follows it. */
+    .settings-pane .is-list { display: flex; flex-direction: column; padding-block-end: 0; }
+    .settings-pane .is-list > p.muted { order: 1; }
+    .settings-pane .is-list > .account-note { order: 2; }
+    .settings-pane .is-list > p.muted ~ .account-note { padding-block-start: 0; border: 0; }
+    .settings-pane .is-list:not(:has(> .account-ruled-list)) > .account-note { order: 0; padding-block: 0 14px; border: 0; color: var(--text-body); font-size: 1rem; }
+    .settings-pane :is(.account-ruled-row, .passkey-row) { display: flex; flex-flow: row wrap; align-items: center; gap: 0 12px; min-block-size: 56px; padding: 6px 0; border: 0; border-block-end: 1px solid var(--border-soft); }
+    .settings-pane :is(.account-ruled-row, .passkey-row):last-child { border: 0; }
+    .settings-pane .account-ruled-row:has(.session-agent-details[open]) { align-items: flex-start; }
+    .settings-pane :is(.account-row-main, .passkey-row-main) { display: flex; flex-flow: row wrap; align-items: baseline; flex: 1 1 min(9rem, 100%); gap: 0 6px; min-inline-size: 0; }
+    .settings-pane .account-row-name, .passkey-row strong { display: flex; flex-flow: row wrap; align-items: center; flex: 1 0 100%; gap: 0 var(--space-2); color: var(--text-strong); font-family: inherit; font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; }
+    .settings-pane .account-row-meta, .settings-pane .passkey-row p { display: block; flex: 0 1 auto; margin: 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.45; }
+    .settings-pane .account-ruled-row > :is(form, .btn, .muted) { flex: none; margin-inline-start: auto; }
+    .settings-pane .account-ruled-row > form > .linkbtn { min-inline-size: 44px; max-inline-size: none; margin-inline-end: -8px; padding-inline: 8px; font-size: .9375rem; font-weight: var(--weight-medium); white-space: nowrap; }
+    .settings-pane .account-ruled-row > .monogram { inline-size: min(2.5rem, 44px); block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
+    .settings-pane .account-state-chip:not(.wide-word) { padding: 0 var(--space-2); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-medium); line-height: 1.5; }
+
+    .sessions-head { display: block; margin-block-end: 6px; }
+    .session-agent-details { margin: 0; font-size: var(--text-floor); line-height: 1.45; }
+    .session-agent-details > summary { position: relative; min-block-size: 0; padding: 0; }
+    .session-agent-details > summary::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
+    .session-agent-details p { margin: 2px 0 6px; }
+
+    [data-passkey-panel] > ul { margin: 0 0 12px; padding: 0; list-style: none; }
+
+    /* The row keeps its line, and what changes it opens under the whole of it. */
+    .phone-fold { flex: none; margin-inline-start: auto; }
+    .phone-fold[open] { flex: 1 0 100%; }
+    .phone-fold > summary { inline-size: fit-content; margin-inline-start: auto; }
+    .phone-fold[open] > summary > .icon { rotate: 180deg; }
+    .phone-fold > form { margin: 0; }
+    .phone-fold > form:first-of-type { margin-block-start: var(--space-2); }
+    .phone-fold > form + form { margin-block-start: 12px; }
+    .phone-fold > form:last-of-type { margin-block-end: 12px; }
+    @supports selector(::details-content) {
+        .phone-fold, .session-agent-details { display: contents; }
+        .phone-fold::details-content, .session-agent-details::details-content { order: 9; flex: 1 0 100%; min-inline-size: 0; }
+    }
+
+    /* Your boards: each on one line, with its star and Mute at the end. */
+    .settings-pane .board-cat { margin: 14px 0 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; line-height: 1.5; text-transform: none; }
+    .board-pref-list { margin: 0; }
+    .settings-pane .board-pref-row { flex-wrap: wrap; gap: 0 var(--space-1); padding: 0; border: 0; border-block-end: 1px solid var(--border-soft); }
+    .settings-pane .board-pref-row:last-child { border: 0; }
+    /* The name asks for its longest word, so with enlarged text the two controls go under it. */
+    .settings-pane .board-pref-name { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; max-inline-size: 100%; padding-block: var(--space-2); overflow-wrap: break-word; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.5; }
+    .board-pref-row .board-hash { color: var(--text-muted); }
+    .board-pref-actions { flex: none; flex-wrap: nowrap; gap: 0; margin-inline-start: auto; }
+    .board-pref-actions .linkbtn { display: flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; padding: 0; background: none; }
+    .board-pref-actions .board-pref-star { inline-size: 20px; block-size: 20px; margin: 0; }
+    .board-pref-actions .board-pref-star.is-outline { color: var(--text-muted); }
+    /* As wide for "Mute" as for "Muted", so the stars stay in one column. */
+    .board-pref-actions .board-mute-toggle { position: relative; isolation: isolate; min-inline-size: 4rem; margin-inline-end: -8px; padding: 0 8px; text-align: end; background: none; color: var(--accent); font-size: .9375rem; font-weight: var(--weight-medium); }
+    .board-pref-actions .board-mute-toggle.is-on { color: var(--text-strong); }
+    .board-pref-actions .board-mute-toggle.is-on::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-md); background: var(--surface-sunken); }
+
+    /* Folders and saved feeds are groups like the others. What one holds is two
+       lines, and what changes it opens under both. */
+    .settings-pane .personal-org-grid { gap: 0; }
+    .settings-pane .org-card { padding: 14px 0 18px; border-block-start: 1px solid var(--border-soft); }
+    .settings-pane .org-card h2 { color: var(--text-strong); font-family: inherit; font-size: var(--text-title); font-weight: 700; line-height: 1.3; }
+    .org-card-head { margin-block-end: var(--space-2); }
+    .settings-pane .org-card-head > p, .settings-pane .org-empty { font-size: var(--text-floor); line-height: 1.5; }
+    .settings-pane .org-folder-list { margin-block-end: 12px; }
+    .settings-pane .org-folder { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 6px 0; border-block-end: 1px solid var(--border-soft); }
+    .settings-pane .org-folder-name { padding-block-start: 4px; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; text-decoration: none; }
+    .settings-pane .org-count { justify-self: end; padding-block-start: 4px; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.35; }
+    .settings-pane .org-folder > :is(a:not(.org-folder-name), .org-form) { grid-column: 1 / -1; }
+    .settings-pane .org-folder > .org-items { grid-column: 1; gap: 0 10px; font-size: var(--text-floor); line-height: 1.5; }
+    .settings-pane .org-folder > .org-items:last-child { grid-column: 1 / -1; }
+    .settings-pane .org-folder > .org-items > a { align-content: center; min-block-size: var(--row-link-min-size); overflow-wrap: anywhere; }
+    .settings-pane .org-manage > summary { display: flex; align-items: center; gap: 3px; min-block-size: 44px; padding: 0; font-family: inherit; font-size: .9375rem; font-weight: var(--weight-medium); line-height: 1.3; list-style: none; }
+    .org-manage > summary::-webkit-details-marker { display: none; }
+    .org-manage[open] > summary .icon { rotate: 180deg; }
+    .settings-pane .org-manage-body { gap: 12px; padding-block: var(--space-2) 6px; }
+    .settings-pane .org-form { margin-block-start: 0; }
+    .settings-pane .org-form + .org-form { margin-block-start: 12px; }
+    .settings-pane .org-form > .field { margin: 0; }
+    .settings-pane .org-form > label:not(.switchline, .sr-only, .field) { margin: 0; color: var(--text-body); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); }
+    .settings-pane .org-form > .switchline { flex: 1 0 100%; }
+    .saved-feed-tags > legend { font-size: var(--text-floor); line-height: 1.4; }
+    .settings-pane .saved-feed-tag-options { display: flex; flex-flow: row wrap; gap: 0 var(--space-4); }
+    @supports selector(::details-content) {
+        .settings-pane .org-manage { display: contents; }
+        .settings-pane .org-manage > summary { grid-column: 2; }
+        .settings-pane .org-manage::details-content { grid-column: 1 / -1; min-inline-size: 0; }
+    }
+    @container settings-pane (max-width: 16rem) {
+        .settings-pane .org-folder { grid-template-columns: minmax(0, 1fr); }
+        .settings-pane .org-folder .org-manage > summary { grid-column: 1; }
+        .settings-pane .org-count { justify-self: start; }
+    }
+
+    /* Drafts: a name and when it was kept, two lines of it, and one line with
+       where it goes and what can be done with it. */
+    .settings-pane .scribe-panel.is-flush { overflow: visible; }
+    .settings-pane .account-draft-head { flex-wrap: nowrap; padding: 0 0 10px; border-block-end: 1px solid var(--border-soft); }
+    .settings-pane .account-draft-sync { margin: 0; font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
+    .settings-pane .account-draft-count { font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
+    .settings-pane .account-draft-row { display: flex; flex-flow: row wrap; align-items: center; gap: 0 12px; padding: 10px 0 2px; border-block-end: 1px solid var(--border-soft); }
+    .settings-pane .account-draft-row:last-child { border: 0; }
+    .settings-pane .account-draft-row:hover { background: none; }
+    .settings-pane :is(.account-draft-main, .account-draft-meta) { display: contents; }
+    .settings-pane .account-draft-title { order: 1; flex: 1 1 min(9rem, 100%); min-inline-size: 0; margin: 0; font-family: inherit; font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; overflow-wrap: anywhere; }
+    .settings-pane .account-draft-when { order: 2; flex: none; align-self: baseline; color: var(--text-muted); font-size: var(--text-floor); }
+    .settings-pane .account-draft-snippet { order: 3; flex: 1 0 100%; font-size: .9375rem; line-height: 1.45; }
+    .settings-pane .account-draft-dest { order: 4; flex: none; max-inline-size: 100%; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
+    .settings-pane .account-draft-chip { order: 5; margin-inline-start: -12px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-regular); letter-spacing: normal; line-height: 1.5; text-transform: none; }
+    .settings-pane .account-draft-chip::before { content: "·"; margin-inline: 6px; }
+    .settings-pane .account-draft-actions { order: 6; flex: none; gap: 0; margin-inline: auto -8px; }
+    .settings-pane .account-draft-actions :is(.btn, .linkbtn) { min-inline-size: 44px; padding: 0 8px; border: 0; background: none; box-shadow: none; font-size: .9375rem; font-weight: var(--weight-medium); white-space: nowrap; }
+    .settings-pane .account-draft-actions .btn { color: var(--accent); }
+    .settings-pane .account-draft-empty { padding: 14px 0; font-size: 1rem; font-style: normal; text-align: start; }
+    .settings-pane .account-draft-section { padding: 0; border: 0; }
+    .settings-pane .account-draft-section > .account-note { margin: 0 0 6px; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+    [data-local-drafts-list] > p { margin: 0; padding: 0; text-align: start; }
+
+    /* Appeals: what was decided, what was said, and the answer, as plain rows. */
+    .settings-pane .report-list { gap: 0; }
+    .settings-pane .report-row { padding: 12px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .settings-pane .report-row:first-child { padding-block-start: 0; }
+    .settings-pane .report-row:last-child { padding-block-end: 0; }
+    .settings-pane .report-row + .report-row { border-block-start: 1px solid var(--border-soft); }
+    .settings-pane .report-row > :is(p, .report-head) { margin-block: 0 var(--space-2); }
+    .settings-pane .report-head .muted { font-family: inherit; font-size: var(--text-floor); }
+    .settings-pane .report-excerpt { margin: 0 0 var(--space-2); padding: 10px 12px; border: 0; border-radius: var(--radius-md); font-family: inherit; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .settings-pane .member-note { margin-block-end: 12px; font-size: var(--text-floor); line-height: 1.5; }
+    .settings-pane .appeal-form { margin: 0; padding: 0; border: 0; }
+    .settings-pane .appeal-form label { margin-block-end: 4px; color: var(--text-body); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; line-height: 1.4; }
+    .settings-pane .appeal-form textarea { inline-size: 100%; margin-block-end: var(--space-2); }
+    .settings-pane .report-row > .resolution-note { margin: 0; padding: 0; background: none; box-shadow: none; color: var(--text-body); font-size: 1rem; line-height: 1.5; }
+}
+/* Where a member picks the colors, a tint can't say which card is chosen: its
+   edge does, and the bars that show the density are drawn in ink. */
+@media (max-width: 860px) and (forced-colors: active) {
+    .settings-pane .choice-card:has(input:checked) { padding: calc(var(--space-2) - 2px); border: 3px solid Highlight; }
+    .settings-pane .density-prev > span { background: CanvasText; }
+}
+/* Without scripts the sections open under the name and move the page down. */
+@media (max-width: 860px) and (scripting: none) {
+    .settings-mobile-nav[open] { flex: 1 0 100%; }
+    .settings-mobile-nav[open] > summary { inline-size: fit-content; margin-inline-start: auto; }
+    .settings-mobile-nav > [data-menu-panel] { inline-size: 100%; margin-block: var(--space-1) var(--space-4); }
 }

@@ -89,7 +89,7 @@ final class AppProfileMediaTest extends TestCase
         $response = $this->postFile('/settings/avatar', 'avatar', $this->fakeUpload($this->pngBytes()), $draft);
         $this->assertStatus(200, $response);
         $this->assertDraft($response);
-        self::assertStringContainsString('Avatar updated. Other profile edits are not saved.', $response->body());
+        self::assertStringContainsString('Photo updated. Other profile edits are not saved.', $response->body());
         $row = $this->users()->find((int) $user['id']);
         self::assertStringContainsString('src="' . $row['avatar_path'] . '"', $response->body());
         self::assertSame('Stored name', $row['display_name']);
@@ -101,7 +101,7 @@ final class AppProfileMediaTest extends TestCase
         $response = $this->post('/settings/avatar/remove', $draft);
         $this->assertStatus(200, $response);
         $this->assertDraft($response);
-        self::assertStringContainsString('Avatar removed. Other profile edits are not saved.', $response->body());
+        self::assertStringContainsString('Photo removed. Other profile edits are not saved.', $response->body());
         self::assertStringNotContainsString('src="' . $row['avatar_path'] . '"', $response->body());
         self::assertNull($this->users()->find((int) $user['id'])['avatar_path']);
         self::assertSame('Stored name', $this->users()->find((int) $user['id'])['display_name']);
@@ -117,7 +117,7 @@ final class AppProfileMediaTest extends TestCase
         $response = $this->post('/settings/avatar', $this->profileDraft());
         $this->assertStatus(422, $response);
         $this->assertDraft($response);
-        self::assertStringContainsString('Choose an avatar image.', $response->body());
+        self::assertStringContainsString('Choose a photo.', $response->body());
         $file = $this->fakeUpload($this->pngBytes());
         $file['size'] = 6_000_000;
         $response = $this->postFile('/settings/avatar', 'avatar', $file, $this->profileDraft());
@@ -214,7 +214,7 @@ final class AppProfileMediaTest extends TestCase
         $file = $this->fakeUpload($this->pngBytes(), 'avatar.png', 'image/png');
         $uploaded = $this->postFile('/settings/avatar', 'avatar', $file);
         $this->assertStatus(200, $uploaded);
-        self::assertStringContainsString('Avatar updated. Other profile edits are not saved.', $uploaded->body());
+        self::assertStringContainsString('Photo updated. Other profile edits are not saved.', $uploaded->body());
 
         $this->setFlags(['profile_media' => false]);
         $rolledBack = $this->get('/settings/account');
@@ -241,7 +241,7 @@ final class AppProfileMediaTest extends TestCase
         $file = $this->fakeUpload($this->pngBytes(), 'avatar.png', 'image/png');
         $uploaded = $this->postFile('/settings/avatar', 'avatar', $file);
         $this->assertStatus(200, $uploaded);
-        self::assertStringContainsString('Avatar updated. Other profile edits are not saved.', $uploaded->body());
+        self::assertStringContainsString('Photo updated. Other profile edits are not saved.', $uploaded->body());
 
         $row = $this->users()->find((int) $user['id']);
         self::assertSame('upload', $row['avatar_source']);
@@ -257,7 +257,7 @@ final class AppProfileMediaTest extends TestCase
 
         $removedResponse = $this->post('/settings/avatar/remove');
         $this->assertStatus(200, $removedResponse);
-        self::assertStringContainsString('Avatar removed. Other profile edits are not saved.', $removedResponse->body());
+        self::assertStringContainsString('Photo removed. Other profile edits are not saved.', $removedResponse->body());
         $removed = $this->users()->find((int) $user['id']);
         self::assertSame('monogram', $removed['avatar_source']);
         self::assertNull($removed['avatar_path']);
@@ -302,7 +302,7 @@ final class AppProfileMediaTest extends TestCase
         $file = $this->fakeUpload($this->pngBytes(), 'avatar.png', 'image/png');
         $uploaded = $this->postFile('/settings/avatar', 'avatar', $file);
         $this->assertStatus(200, $uploaded);
-        self::assertStringContainsString('Avatar updated. Other profile edits are not saved.', $uploaded->body());
+        self::assertStringContainsString('Photo updated. Other profile edits are not saved.', $uploaded->body());
 
         $row = $this->users()->find((int) $user['id']);
         $attachmentId = (int) substr((string) $row['avatar_path'], strlen('/media/'));
@@ -378,6 +378,6 @@ final class AppProfileMediaTest extends TestCase
 
         $this->assertStatus(422, $res);
         self::assertStringContainsString('src="/media/321"', $res->body());
-        self::assertStringContainsString('Remove avatar', $res->body());
+        self::assertStringContainsString('Remove photo', $res->body());
     }
 }

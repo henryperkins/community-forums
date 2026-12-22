@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -115,6 +115,27 @@ export const crushedLines = (page: Page, selector: string) => page.locator(selec
     && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
 }).map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${el.textContent!.trim().slice(0, 40)}`));
 
+/** Words broken in the middle, as a narrow column leaves them when text is enlarged. A line may end after a hyphen, an address may break anywhere, and a word of more than 13 letters may be wider than the page. */
+export const splitWords = (page: Page, selector: string) => page.locator(selector).evaluateAll((roots) => {
+  const split = new Set<string>();
+  const address = /[\p{L}\p{N}][.:/@_][\p{L}\p{N}]/u, words = /(?<![\p{L}\p{N}'’])[\p{L}\p{N}'’]{2,13}(?![\p{L}\p{N}'’])/gu;
+  for (const root of roots) {
+    for (const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+      const node = walk.currentNode as Text, el = node.parentElement!, box = el.getBoundingClientRect();
+      if (box.width <= 1 || box.height <= 1 || !el.checkVisibility({ visibilityProperty: true }) || el.closest('pre, code, textarea, select, script, style')) { continue; }
+      const at = (from: number) => { const range = document.createRange(); range.setStart(node, from); range.setEnd(node, from + 1); return range.getClientRects()[0]; };
+      for (const run of node.data.matchAll(/\S+/g)) {
+        if (address.test(run[0])) { continue; }
+        for (const word of run[0].matchAll(words)) {
+          const start = run.index + word.index, first = at(start), last = at(start + word[0].length - 1);
+          if (first && last && last.top > first.top + first.height / 2) { split.add(`${word[0]} in ${el.tagName.toLowerCase()}.${el.className}`); }
+        }
+      }
+    }
+  }
+  return [...split];
+});
+
 /** What stays on screen while the page scrolls, besides the header. */
 export const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('.main *'))
   .filter((el) => /^(sticky|fixed)$/.test(getComputedStyle(el).position) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
@@ -126,3 +147,56 @@ export const middle = (box: Rect) => (box.top + box.bottom) / 2;
 export const overlaps = (boxes: Box[]) => boxes.flatMap((a, i) => boxes.slice(i + 1)
   .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
   .map((b) => `${a.name} and ${b.name}`));
+
+export type Part = Rect & { size: number; weight: number; lines: number; color: string; text: string };
+
+/** The named parts of every row, in order. A part that is hidden, clipped or absent is null, and '' names the row itself. */
+export const rowsOf = <Name extends string>(page: Page, row: string, parts: Record<Name, string>) => page.locator(row).evaluateAll((items, all) => {
+  const seen = (el: Element) => { const box = el.getBoundingClientRect(); return box.width > 1 && box.height > 1; };
+  const read = (el: Element) => {
+    const { left, right, top, bottom, width, height } = el.getBoundingClientRect(), style = getComputedStyle(el);
+    const words: string[] = [], lines = new Set<number>();
+    for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+      const node = walk.currentNode, range = document.createRange();
+      if (!seen(node.parentElement!)) { continue; }
+      range.selectNodeContents(node);
+      words.push(node.textContent!);
+      Array.from(range.getClientRects()).filter((box) => box.width > 1).forEach((box) => lines.add(Math.round(box.bottom)));
+    }
+    return {
+      left, right, top, bottom, width, height, color: style.color, size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
+      lines: lines.size, text: words.join('').replace(/\s+/g, ' ').trim(),
+    };
+  };
+  return items.map((item) => Object.fromEntries(Object.entries(all).map(([name, selector]) => {
+    const el = selector === '' ? item : Array.from(item.querySelectorAll(selector as string)).find(seen);
+    return [name, el ? read(el) : null];
+  })));
+}, parts) as Promise<Array<Record<Name, Part | null>>>;
+
+/** The words a part draws, without the ones that are only read out. */
+export const drawnWords = (part: Locator) => part.evaluate((el) => {
+  const words: string[] = [];
+  for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+    const { width, height } = walk.currentNode.parentElement!.getBoundingClientRect();
+    if (width > 1 && height > 1) { words.push(walk.currentNode.textContent!); }
+  }
+  return words.join('').replace(/\s+/g, ' ').trim();
+});
+
+/** On a phone what changes a row folds under it; a computer shows it already. */
+export async function unfold(part: Locator): Promise<void> {
+  const fold = part.first().locator('xpath=ancestor::details[contains(@class, "phone-fold")][1]');
+  const summary = fold.locator(':scope > summary');
+  if (await fold.getAttribute('open') === null && await summary.isVisible()) { await summary.click(); }
+}
+
+/** Where the words of a control start, whatever the room around them. */
+export const wordsStart = (page: Page, control: string) => page.locator(control).first().evaluate((el) => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect().left;
+});
+
+/** Text at twice its size, as a phone's own text setting makes it. */
+export const enlarge = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });

@@ -868,7 +868,7 @@ test('phase 4 profile media: avatar upload, signature, and admin moderation', as
   });
   await avatarPanel.locator('button[formaction="/settings/avatar"]').click();
   await page.waitForURL(/\/settings\/avatar$/);
-  await expect(page.getByRole('status').getByText('Avatar updated. Other profile edits are not saved.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').getByText('Photo updated. Other profile edits are not saved.', { exact: true })).toBeVisible();
   await expect(page.locator('.profile-media-panel img[src^="/media/"]')).toBeVisible();
 
   await page.locator('textarea[name="signature"]').fill(`Profile media evidence (${info.project.name})`);

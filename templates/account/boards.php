@@ -12,7 +12,7 @@ foreach (($groups ?? []) as $group) {
 ?>
 <div class="settings-screen">
     <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings']) ?>
+        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Boards']) ?>
         <?= $this->partial('partials/settings_intro') ?>
     </header>
     <div class="settings">
@@ -41,7 +41,7 @@ foreach (($groups ?? []) as $group) {
                                 <?= $this->csrfField() ?>
                                 <input type="hidden" name="board_id" value="<?= (int) $b['id'] ?>">
                                 <input type="hidden" name="pref" value="favorite">
-                                <button class="linkbtn<?= $isFav ? ' btn-on' : '' ?>" type="submit" aria-label="Favorite <?= $e($b['name']) ?>" aria-pressed="<?= $isFav ? 'true' : 'false' ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'board-pref-star' . ($isFav ? '' : ' is-outline')]) ?> <?= $isFav ? 'Favorited' : 'Favorite' ?></button>
+                                <button class="linkbtn<?= $isFav ? ' btn-on' : '' ?>" type="submit" aria-label="Favorite <?= $e($b['name']) ?>" aria-pressed="<?= $isFav ? 'true' : 'false' ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'board-pref-star' . ($isFav ? '' : ' is-outline')]) ?> <span class="wide-label"><?= $isFav ? 'Favorited' : 'Favorite' ?></span></button>
                             </form>
                             <form class="inline" method="post" action="/settings/boards/toggle">
                                 <?= $this->csrfField() ?>
@@ -82,7 +82,7 @@ foreach (($groups ?? []) as $group) {
                                         </span>
                                     <?php endif; ?>
                                     <details class="org-manage"<?= ($org_form ?? '') === 'folder-' . $folder['id'] ? ' open' : '' ?>>
-                                        <summary aria-label="Manage folder <?= $e($folder['name']) ?>">Manage folder</summary>
+                                        <summary aria-label="Manage folder <?= $e($folder['name']) ?>">Manage folder<span class="phone-label"><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></span></summary>
                                         <div class="org-manage-body">
                                             <?= $this->partial('partials/organization_error', ['org_form' => $org_form ?? '', 'org_errors' => $org_errors ?? [], 'form_key' => 'folder-' . $folder['id']]) ?>
                                             <form method="post" action="/settings/board-folders/<?= (int) $folder['id'] ?>/rename" class="org-form">
@@ -184,7 +184,7 @@ foreach (($groups ?? []) as $group) {
                                     <?php if (!empty($feed['digest_enabled']) && empty($digest_active)): ?><a href="/settings/notifications">Set daily digest schedule</a><?php endif; ?>
                                     <span class="org-items"><span><?= $e(implode(' · ', $summary)) ?></span></span>
                                     <details class="org-manage"<?= ($org_form ?? '') === 'feed-' . $feed['id'] ? ' open' : '' ?>>
-                                        <summary aria-label="Manage feed <?= $e($feed['name']) ?>">Manage feed</summary>
+                                        <summary aria-label="Manage feed <?= $e($feed['name']) ?>">Manage feed<span class="phone-label"><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></span></summary>
                                         <div class="org-manage-body">
                                      <?= $this->partial('partials/organization_error', ['org_form' => $org_form ?? '', 'org_errors' => $org_errors ?? [], 'form_key' => 'feed-' . $feed['id']]) ?>
                                     <form method="post" action="/settings/saved-feeds/<?= (int) $feed['id'] ?>" class="org-form">

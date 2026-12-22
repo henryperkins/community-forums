@@ -15,8 +15,8 @@ declare(strict_types=1);
  * its reader is perry@retro.test / password123, a member with no other role who
  * follows the board, so its topics are in their Inbox. They are also a member of
  * /c/phone-attic, "The attic", which is private, archived and empty.
- * Cleanup removes the boards, their topics, the tags, the reader's conversations
- * and notifications, and what the profiles say. It leaves the members.
+ * Cleanup removes the boards, their topics, the tags, everything that is the
+ * reader's, and what the profiles say. It leaves the members.
  *
  * The first six topics are the ones the spec names:
  *   - pinned, locked, a decision, unread, with two subjects;
@@ -46,6 +46,11 @@ declare(strict_types=1);
  * Wren's profile says everything one can: pronouns, a place, a website, a few
  * words, two details and three badges. Three members follow the reader, Wren
  * and the long-named one among them, and the reader follows Tam.
+ *
+ * Their settings have something in every list: four subscriptions, one of them to
+ * a topic that is gone; two other devices, one without a name; a passkey; a
+ * blocked member; a folder of boards and one of bookmarks; and a warning they can
+ * still appeal, beside an appeal that was answered.
  *
  * "announce" shows the forum's announcement on every page, and "quiet" ends it.
  */
@@ -89,16 +94,27 @@ $tags = [
     'phone-exports' => ['Exports', 'secondary', 'neutral'],
 ];
 
-// Every conversation, notification and saved feed the fixture's reader has was made here.
-$clearReader = static function () use ($db): void {
+// Devices the reader signed in from besides the browser under test: [what it says it is, minutes ago].
+$devices = [
+    hash('sha256', 'phone-layout-device-1') => ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', 300],
+    hash('sha256', 'phone-layout-device-2') => [null, 9000],
+];
+
+// Every conversation, notification, saved feed and setting the fixture's reader has was made here.
+$clearReader = static function () use ($db, $devices): void {
     $reader = $db->fetchValue("SELECT id FROM users WHERE username = 'perry'");
     if ($reader !== false && $reader !== null) {
         $db->run('DELETE FROM conversations WHERE id IN (SELECT conversation_id FROM conversation_participants WHERE user_id = ?)', [(int) $reader]);
-        $db->run('DELETE FROM notifications WHERE user_id = ?', [(int) $reader]);
-        $db->run('DELETE FROM saved_feed_filters WHERE user_id = ?', [(int) $reader]);
+        foreach (['notifications', 'saved_feed_filters', 'subscriptions', 'blocks', 'board_folders', 'thread_bookmark_folders', 'user_board_prefs', 'webauthn_credentials', 'server_drafts'] as $table) {
+            $db->run("DELETE FROM $table WHERE user_id = ?", [(int) $reader]);
+        }
+        $db->run('DELETE FROM moderation_appeals WHERE appellant_id = ?', [(int) $reader]);
+        $db->run("DELETE FROM moderation_log WHERE target_type = 'user' AND target_id = ?", [(int) $reader]);
+        $db->run('DELETE FROM sessions WHERE id IN (?, ?)', array_keys($devices));
+        $db->run('UPDATE users SET avatar_path = NULL WHERE id = ?', [(int) $reader]);
     }
 };
-$people = ['perry' => 'Perry', 'wren' => 'Wren', 'bartholomew' => 'Bartholomew Featherstonehaugh-Cholmondeley', 'oona' => 'Oona Hale', 'tam' => 'Tam Abara'];
+$people = ['perry' => 'Perry', 'wren' => 'Wren', 'bartholomew' => 'Bartholomew Featherstonehaugh-Cholmondeley', 'oona' => 'Oona Hale', 'tam' => 'Tam Abara', 'edda' => 'Edda Marsh'];
 $clearReputation = static function () use ($db, $people): void {
     $marks = implode(', ', array_fill(0, count($people), '?'));
     $db->run("DELETE FROM reputation_events WHERE user_id IN (SELECT id FROM users WHERE username IN ($marks))", array_keys($people));
@@ -172,6 +188,8 @@ foreach ($people as $username => $name) {
     ]);
 }
 $reader = $people['perry'];
+// Tam has an address still to confirm.
+$db->run('UPDATE users SET email_verified_at = NULL WHERE id = ?', [$people['tam']]);
 
 $tagIds = [];
 foreach ($tags as $slug => [$name, $kind, $tone]) {
@@ -382,6 +400,45 @@ $db->transaction(static function () use ($db, $people, $clearProfiles): void {
 foreach ($presence as $username => [$minutes, $shown]) {
     $db->run('UPDATE users SET last_seen_at = ?, show_presence = ? WHERE id = ?', [$ago($minutes), $shown, $people[$username]]);
 }
+
+$topicId = static fn (string $title): int => (int) $db->fetchValue('SELECT id FROM threads WHERE board_id = ? AND title = ?', [$boardId, $title]);
+$db->transaction(static function () use ($db, $people, $reader, $boardId, $topicId, $devices, $ago): void {
+    // [what, which, on the forum, by email, how often]. The last topic is gone.
+    foreach ([
+        ['board', $boardId, 1, 0, 'instant'],
+        ['thread', $topicId('Quiet carriages worth knowing'), 1, 1, 'instant'],
+        ['thread', $topicId('Trains that take bicycles'), 0, 1, 'daily'],
+        ['thread', 4294967295, 1, 1, 'instant'],
+    ] as [$what, $which, $inApp, $email, $often]) {
+        $db->run('INSERT INTO subscriptions (user_id, target_type, target_id, in_app_enabled, email_enabled, frequency) VALUES (?, ?, ?, ?, ?, ?)', [$reader, $what, $which, $inApp, $email, $often]);
+    }
+    foreach ($devices as $id => [$agent, $minutes]) {
+        $db->run('INSERT INTO sessions (id, user_id, csrf_secret, ip, user_agent, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL 20 DAY)',
+            [$id, $reader, hash('sha256', $id), inet_pton('203.0.113.7'), $agent, $ago($minutes), $ago($minutes)]);
+    }
+    $db->run('INSERT INTO webauthn_credentials (user_id, credential_id, public_key, nickname, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [$reader, 'phone-layout-passkey', 'not a real key', 'My phone', $ago(90000), $ago(1500)]);
+    $db->run('INSERT INTO blocks (user_id, blocked_user_id, created_at) VALUES (?, ?, ?)', [$reader, $people['edda'], $ago(30000)]);
+    // Two drafts, one with a name of its own: [where it goes, revision, name, words, minutes ago].
+    foreach ([
+        ['/threads', 3, 'Walking the old railway in two days', 'The path is flat, the viaducts are open again, and there is a hostel halfway. I have the maps from last year, but the diversion near the tunnel is new, so please check the dates before you book a bed.', 47],
+        ['/t/' . $topicId('What we pack for two nights') . '/reply', 1, null, 'A second pair of socks, always.', 4400],
+    ] as [$context, $revision, $name, $words, $minutes]) {
+        $db->run('INSERT INTO server_drafts (user_id, context_key, revision, title, body, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL 20 DAY)',
+            [$reader, str_replace('%', '~', rawurlencode($context)), $revision, $name, $words, $ago($minutes)]);
+    }
+    $boards = $db->insert('INSERT INTO board_folders (user_id, name, position) VALUES (?, ?, 1)', [$reader, 'On the road']);
+    $db->run('INSERT INTO board_folder_boards (folder_id, board_id, position) VALUES (?, ?, 1)', [$boards, $boardId]);
+    $bookmarks = $db->insert('INSERT INTO thread_bookmark_folders (user_id, name, position) VALUES (?, ?, 1)', [$reader, 'For the winter walk']);
+    $db->run('INSERT INTO thread_bookmark_folder_threads (folder_id, thread_id, position) VALUES (?, ?, 1)', [$bookmarks, $topicId('Moving the weekly digest to Monday mornings')]);
+    $db->run("INSERT INTO moderation_log (actor_id, action, target_type, target_id, reason, created_at) VALUES (?, 'warn', 'user', ?, ?, ?)",
+        [$people['wren'], $reader, 'Please keep the planning for the walk in one topic, so that nobody misses a change.', $ago(4000)]);
+    $db->run(
+        "INSERT INTO moderation_appeals (appellant_id, target_type, target_id, original_action, target_summary, reason, status, resolution_note, resolved_by, resolved_at, created_at)
+         VALUES (?, 'post', ?, 'delete_post', 'delete_post', ?, 'reversed', ?, ?, ?, ?)",
+        [$reader, 1, 'It answered the question above it, and the link was the point of it.', 'You are right. The post is back.', $people['wren'], $ago(20000), $ago(21000)],
+    );
+});
 
 $saved = $db->insert('INSERT INTO saved_feed_filters (user_id, name, filter_json) VALUES (?, ?, ?)',
     [$reader, 'Questions from the road', SavedFeedFilter::encode([$boardId], [$tagIds['phone-questions']])]);

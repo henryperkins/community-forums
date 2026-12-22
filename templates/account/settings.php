@@ -3,7 +3,7 @@
 <?php $errors = $errors ?? []; ?>
 <div class="settings-screen">
     <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings']) ?>
+        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Profile']) ?>
         <?= $this->partial('partials/settings_intro') ?>
     </header>
     <div class="settings">
@@ -25,25 +25,29 @@
         <?php // Keep native Enter submission on the profile save path. ?>
         <button type="submit" formaction="/settings/account" hidden tabindex="-1" aria-hidden="true">Save profile</button>
         <?php if (!empty($profile_media)): ?>
-            <section class="scribe-panel profile-media-panel">
-                <h2 class="scribe-panel-head">Avatar</h2>
+            <section class="scribe-panel profile-media-panel" data-photo-panel>
+                <h2 class="scribe-panel-head">Photo</h2>
                 <?php if (!empty($avatar_message)): ?>
                     <p role="status"><?= $e($avatar_message) ?></p>
                 <?php endif; ?>
-                <p class="muted">Uploading or removing an avatar saves only the avatar. Use Save profile to save your other edits.</p>
+                <p class="muted photo-help">Uploading or removing a photo saves only the photo. Use Save profile to save your other edits.</p>
                 <div class="avatar-row">
                     <?php if (!empty($old['avatar_path'])): ?>
                         <img class="monogram avatar-img monogram-gilt" src="<?= $e($old['avatar_path']) ?>" alt="" width="64" height="64">
+                    <?php elseif (($current_user ?? null) !== null): ?>
+                        <span class="photo-none phone-only"><?= $this->partial('partials/monogram', ['name' => $current_user->displayName(), 'username' => $current_user->username()]) ?></span>
                     <?php endif; ?>
                     <div class="avatar-actions stacked">
-                        <label class="field">
-                            <span>Upload avatar</span>
+                        <label class="field photo-field">
+                            <span>Change<span class="photo-word"> photo</span></span>
                             <input type="file" name="avatar" class="input input-engraved" accept="image/png,image/jpeg,image/gif,image/webp"<?= field_attrs($errors, 'avatar') ?>>
                         </label>
+                        <?php // app.js puts the chosen file's name here, on a phone. ?>
+                        <p class="field-hint phone-only" data-photo-file>PNG, JPG, GIF or WebP</p>
                         <?= field_error($errors, 'avatar') ?>
-                        <button class="btn" type="submit" formaction="/settings/avatar" formnovalidate>Upload avatar</button>
+                        <button class="btn" type="submit" formaction="/settings/avatar" formnovalidate>Upload photo</button>
                         <?php if (!empty($old['avatar_path'])): ?>
-                            <button class="linkbtn muted" type="submit" formaction="/settings/avatar/remove" formnovalidate>Remove avatar</button>
+                            <button class="linkbtn muted" type="submit" formaction="/settings/avatar/remove" formnovalidate>Remove photo</button>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -51,7 +55,7 @@
         <?php endif; ?>
 
         <section class="stacked scribe-panel">
-        <h2 class="scribe-panel-head">Identity</h2>
+        <h2 class="scribe-panel-head">About you</h2>
         <label class="field">
             <span>Email<?php if (empty($email_change_enabled)): ?> <span class="muted">(read-only)</span><?php endif; ?></span>
             <input type="email" class="input input-engraved" value="<?= $e($email ?? '') ?>" disabled>

@@ -45,7 +45,7 @@ $secPanelFocus = $secOrphaned === [];
 ?>
 <div class="settings-screen">
     <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings']) ?>
+        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Security']) ?>
         <?= $this->partial('partials/settings_intro') ?>
     </header>
     <div class="settings">
@@ -212,18 +212,22 @@ $secPanelFocus = $secOrphaned === [];
         <?php else: ?>
             <ul class="stacked">
                 <?php foreach ($passkeys['credentials'] as $pk): ?>
-                    <li>
-                        <div>
-                            <strong><?= $e($pk['nickname'] !== '' ? $pk['nickname'] : 'Unnamed passkey') ?></strong>
-                            <p class="muted">Added <?= $e(human_datetime($pk['created_at'])) ?><?= $pk['last_used_at'] !== null ? ' · last used ' . $e(human_datetime((string) $pk['last_used_at'])) : '' ?><?= $pk['backed_up'] ? ' · synced' : '' ?></p>
+                    <?php $passkeyName = $pk['nickname'] !== '' ? $pk['nickname'] : 'Unnamed passkey'; ?>
+                    <li class="passkey-row">
+                        <div class="passkey-row-main">
+                            <strong><?= $e($passkeyName) ?></strong>
+                            <p class="muted">Added <?= $this->partial('partials/event_time', ['at' => $pk['created_at'], 'words' => human_datetime($pk['created_at'])]) ?><?php if ($pk['last_used_at'] !== null): ?> · last used <?= $this->partial('partials/event_time', ['at' => $pk['last_used_at'], 'words' => human_datetime((string) $pk['last_used_at'])]) ?><?php endif; ?><?= $pk['backed_up'] ? ' · synced' : '' ?></p>
                         </div>
+                        <?php // A phone folds what changes a passkey under its name (ADR 0077). ?>
+                        <details class="phone-fold">
+                        <summary>Edit<span class="sr-only"> passkey <?= $e($passkeyName) ?></span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
                         <form method="post" action="/settings/security/passkeys/<?= (int) $pk['id'] ?>/rename" class="stacked">
                             <?= $this->csrfField() ?>
                             <label class="field">
                                 <span>Passkey name</span>
                                 <input type="text" name="nickname" class="input input-engraved" value="<?= $e($pk['nickname']) ?>" maxlength="120">
                             </label>
-                            <button type="submit" class="btn btn-secondary" aria-label="Rename passkey <?= $e($pk['nickname'] !== '' ? $pk['nickname'] : 'Unnamed passkey') ?>">Rename</button>
+                            <button type="submit" class="btn btn-secondary" aria-label="Rename passkey <?= $e($passkeyName) ?>">Rename</button>
                         </form>
                         <form method="post" action="/settings/security/passkeys/<?= (int) $pk['id'] ?>/revoke" class="stacked" data-passkey-revoke-form>
                             <?= $this->csrfField() ?>
@@ -236,9 +240,10 @@ $secPanelFocus = $secOrphaned === [];
                             <?php else: ?>
                                 <button type="button" class="btn btn-secondary" data-passkey-stepup-btn hidden>Confirm with a passkey</button>
                             <?php endif; ?>
-                            <button type="submit" class="btn danger" aria-label="Remove passkey <?= $e($pk['nickname'] !== '' ? $pk['nickname'] : 'Unnamed passkey') ?>"<?= !$passkeys['has_password'] ? ' data-passkey-needs-stepup' : '' ?>>Remove</button>
+                            <button type="submit" class="btn danger" aria-label="Remove passkey <?= $e($passkeyName) ?>"<?= !$passkeys['has_password'] ? ' data-passkey-needs-stepup' : '' ?>>Remove</button>
                             <p class="field-error" data-passkey-revoke-error role="alert" hidden></p>
                         </form>
+                        </details>
                     </li>
                 <?php endforeach; ?>
             </ul>

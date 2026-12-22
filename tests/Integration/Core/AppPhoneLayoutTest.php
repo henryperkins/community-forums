@@ -30,9 +30,9 @@ final class AppPhoneLayoutTest extends TestCase
         $this->makeAdmin(['username' => 'phone_layout_admin']);
     }
 
-    private function dom(Response $response): DOMXPath
+    private function dom(Response $response, int $status = 200): DOMXPath
     {
-        $this->assertStatus(200, $response);
+        $this->assertStatus($status, $response);
         $document = new DOMDocument();
         self::assertTrue($document->loadHTML('<?xml encoding="UTF-8">' . $response->body(), LIBXML_NOERROR | LIBXML_NOWARNING));
         return new DOMXPath($document);
@@ -70,9 +70,21 @@ final class AppPhoneLayoutTest extends TestCase
     /** What a phone draws of this element: its words without the ones only a computer has. */
     private static function phoneWords(DOMXPath $dom, DOMElement $element): string
     {
+        return self::wordsWithout($dom, $element, ['wide-label', 'wide-only', 'wide-word', 'sr-only']);
+    }
+
+    /** What a computer draws of it. */
+    private static function wideWords(DOMXPath $dom, DOMElement $element): string
+    {
+        return self::wordsWithout($dom, $element, ['phone-label', 'phone-only', 'phone-mark', 'sr-only']);
+    }
+
+    /** @param list<string> $classes */
+    private static function wordsWithout(DOMXPath $dom, DOMElement $element, array $classes): string
+    {
         $drawn = $element->cloneNode(true);
         self::assertInstanceOf(DOMElement::class, $drawn);
-        $hidden = implode(' or ', array_map(self::class(...), ['wide-label', 'wide-only', 'wide-word', 'sr-only']));
+        $hidden = implode(' or ', array_map(self::class(...), $classes));
         foreach (iterator_to_array($dom->query('.//*[' . $hidden . ']', $drawn), false) as $part) {
             $part->parentNode?->removeChild($part);
         }
@@ -811,6 +823,117 @@ final class AppPhoneLayoutTest extends TestCase
             self::assertSame('Following feed', self::words($this->one($dom, './a[@href="/feed"]', $where)));
             self::assertSame(1, $dom->query($list, $where)->length);
         }
+    }
+
+    public function test_a_settings_page_names_itself_on_a_phone_with_every_other_section_beside_its_name(): void
+    {
+        $this->actingAs($this->makeUser());
+        foreach (AppAccountConsoleTest::accountRoutes() as [$path]) {
+            $dom = $this->dom($this->get($path));
+            $name = $this->one($dom, '//*[@data-subheader]//h1');
+            $here = self::words($this->one($dom, '//nav[' . self::class('settings-rail-desktop') . ']//a[@aria-current="page"]'));
+            self::assertSame('Account settings', self::words($this->one($dom, './span[@class="wide-label"]', $name)), $path);
+            self::assertSame($here, self::phoneWords($dom, $name), $path);
+            // What settings are for is said beside a computer's heading only.
+            $this->one($dom, '//header[' . self::class('settings-head') . ']/p[@class="wide-only"]');
+            $this->assertSettingsMenu($dom, $here);
+        }
+        // A step inside a section, and the page that is not about a setting, keep their own names.
+        foreach (['/settings/account/email' => ['Change email address', 'Profile'], '/appeals' => ['Appeals', 'Appeals']] as $path => [$name, $here]) {
+            $dom = $this->dom($this->get($path));
+            self::assertSame($name, self::phoneWords($dom, $this->one($dom, '//*[@data-subheader]//h1')), $path);
+            $this->assertSettingsMenu($dom, $here);
+        }
+    }
+
+    /** The one chooser says where you are at a computer, and what it holds on a phone. */
+    private function assertSettingsMenu(DOMXPath $dom, string $here): void
+    {
+        $menu = $this->one($dom, '//details[@data-settings-mobile-nav]');
+        self::assertFalse($menu->hasAttribute('open'), $here);
+        self::assertFalse($menu->hasAttribute('data-inbox-menu'), 'only a script makes it float');
+        $summary = $this->one($dom, './summary', $menu);
+        self::assertSame('Settings: ' . $here, self::words($this->one($dom, './span[@class="wide-label"]', $summary)));
+        self::assertSame('All settings', self::phoneWords($dom, $summary));
+        $this->one($dom, './span[@class="phone-label"]/*[' . self::class('icon-chevron-down') . ']', $summary);
+        self::assertSame($here, self::words($this->one($dom, './nav[@data-menu-panel]//a[@aria-current="page"]', $menu)));
+    }
+
+    public function test_a_members_picture_is_a_photo_and_says_what_it_may_be(): void
+    {
+        $this->actingAs($this->makeUser(['username' => 'lena', 'display_name' => 'Lena Ott']));
+        $dom = $this->dom($this->get('/settings/account'));
+        $panel = $this->one($dom, '//section[@data-photo-panel]');
+        self::assertFalse($panel->hasAttribute('data-photo'), 'only a script folds the plain file field away');
+        self::assertSame(['Photo', 'About you'], array_map(self::words(...), iterator_to_array($dom->query('//div[@class="settings-pane"]//h2'), false)));
+        self::assertSame('LO', self::words($this->one($dom, './/*[' . self::class('photo-none') . ' and ' . self::class('phone-only') . ']', $panel)));
+        self::assertSame('Change photo', self::words($this->one($dom, './/label[input[@type="file" and @name="avatar"]]', $panel)));
+        self::assertSame('PNG, JPG, GIF or WebP', self::words($this->one($dom, './/p[@data-photo-file and ' . self::class('phone-only') . ']', $panel)));
+        self::assertSame(['Upload photo'], array_map(self::words(...), iterator_to_array($dom->query('.//button', $panel), false)), 'nothing to remove yet');
+    }
+
+    public function test_what_a_member_has_is_listed_with_what_changes_it_folded_under_its_row(): void
+    {
+        $member = $this->makeUser(['username' => 'lena']);
+        $board = $this->makeBoard($this->makeCategory(), ['name' => 'Field notes', 'slug' => 'field-notes']);
+        $this->actingAs($member);
+        $this->post('/b/' . $board['id'] . '/subscribe', ['frequency' => 'daily', 'email' => '1']);
+        $id = (int) $this->db->fetchValue('SELECT id FROM subscriptions WHERE user_id = ?', [(int) $member['id']]);
+
+        $row = fn (DOMXPath $dom): DOMElement => $this->one($dom, '//li[' . self::class('account-subscription-row') . ']');
+        $dom = $this->dom($this->get('/settings/notifications'));
+        self::assertSame('#Field notes', self::words($this->one($dom, './/a[@href="/c/field-notes"]', $row($dom))));
+        self::assertSame('Email only', self::words($this->one($dom, './/*[' . self::class('phone-only') . ']', $row($dom))), 'how it is delivered, without opening it');
+        $fold = $this->one($dom, './details[' . self::class('phone-fold') . ']', $row($dom));
+        self::assertFalse($fold->hasAttribute('open'));
+        self::assertSame('Delivery for #Field notes: Daily', self::words($this->one($dom, './summary', $fold)));
+        self::assertSame('Daily', self::phoneWords($dom, $this->one($dom, './summary', $fold)));
+        self::assertSame(['frequency', 'in_app', 'email'], array_map(
+            static fn (DOMElement $field): string => $field->getAttribute('name'),
+            iterator_to_array($dom->query('./form[1]//select | ./form[1]//input[@type="checkbox"]', $fold), false),
+        ));
+        self::assertSame(
+            ['Save subscription for #Field notes', 'Turn off notifications for #Field notes'],
+            array_map(static fn (DOMElement $button): string => $button->getAttribute('aria-label'), iterator_to_array($dom->query('./form/button', $fold), false)),
+        );
+
+        // A choice that was turned down is open where it was made, with the reason over it.
+        $dom = $this->dom($this->post('/settings/notifications/subscriptions/' . $id, ['frequency' => 'hourly', 'in_app' => '1']), 422);
+        $fold = $this->one($dom, './details[' . self::class('phone-fold') . ']', $row($dom));
+        self::assertTrue($fold->hasAttribute('open'));
+        self::assertSame('Choose Instant, Daily, or Off.', self::words($this->one($dom, './p[@role="alert"]', $row($dom))));
+    }
+
+    public function test_the_settings_lists_say_when_in_two_lengths(): void
+    {
+        $member = $this->makeUser(['username' => 'lena']);
+        $this->makeUser(['username' => 'sten', 'display_name' => 'Sten Aho']);
+        $this->actingAs($member);
+        $this->post('/u/sten/block');
+        $this->db->run('UPDATE blocks SET created_at = ? WHERE user_id = ?', ['2026-01-05 09:30:00', (int) $member['id']]);
+        (new \App\Repository\ServerDraftRepository($this->db))->save((int) $member['id'], 'thread-2', 0, 'Two nights', 'What we carried.', []);
+        $this->db->run('UPDATE server_drafts SET updated_at = ? WHERE user_id = ?', ['2026-01-05 09:30:00', (int) $member['id']]);
+        $this->db->run('UPDATE sessions SET last_seen_at = ? WHERE user_id = ?', ['2026-01-05 09:30:00', (int) $member['id']]);
+
+        $full = human_datetime('2026-01-05 09:30:00');
+        $short = post_short_datetime('2026-01-05 09:30:00');
+        foreach ([
+            '/settings/blocks' => ['//li[@class="account-ruled-row"]//span[@class="account-row-meta"]', '@sten · blocked ' . $full, '@sten · blocked ' . $short],
+            '/drafts' => ['//li[@class="account-draft-row"]//span[@class="account-draft-meta"]', 'saved ' . $full . ' Revision 1', $short . ' Revision 1'],
+        ] as $path => [$where, $computer, $phone]) {
+            $dom = $this->dom($this->get($path));
+            $line = $this->one($dom, $where);
+            $time = $this->one($dom, './/time', $line);
+            self::assertSame($full, $time->getAttribute('title'), $path);
+            self::assertSame($phone, self::phoneWords($dom, $line), $path);
+            $aloud = $time->getElementsByTagName('span');
+            self::assertSame([$full, 'true'], [trim($aloud->item(0)->textContent), $aloud->item(1)->getAttribute('aria-hidden')], $path);
+            self::assertSame($computer, self::wideWords($dom, $line), $path);
+        }
+        $dom = $this->dom($this->get('/settings/sessions'));
+        $line = $this->one($dom, '//li[@class="account-ruled-row"]//span[@class="account-row-meta"]');
+        self::assertStringStartsWith('IP ', self::words($line));
+        self::assertStringNotContainsString('last active', self::phoneWords($dom, $line), 'a device and a time say that');
     }
 
     public function test_a_curators_empty_brief_opens_from_one_line(): void

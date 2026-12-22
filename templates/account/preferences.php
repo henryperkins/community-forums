@@ -14,7 +14,7 @@ $opt = static fn (int $v, int $cur): string => $v === $cur ? ' selected' : '';
 ?>
 <div class="settings-screen">
     <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings']) ?>
+        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Reading']) ?>
         <?= $this->partial('partials/settings_intro') ?>
     </header>
     <div class="settings">

@@ -27,13 +27,13 @@ final class ProfileMediaService
     {
         $this->writeGate->assertCanWrite($user);
         if ($file === null) {
-            throw new ValidationException(['avatar' => 'Choose an avatar image.']);
+            throw new ValidationException(['avatar' => 'Choose a photo.']);
         }
 
         $row = $this->attachments->storeUpload($user->id(), $file, 'avatar');
         $id = (int) ($row['id'] ?? 0);
         if ($id <= 0 || !$this->attachmentRepo->finalizeBrandAsset($id, $user->id())) {
-            throw new ValidationException(['avatar' => 'The avatar could not be saved.']);
+            throw new ValidationException(['avatar' => 'The photo could not be saved.']);
         }
 
         $this->users->setAvatar($user->id(), '/media/' . $id, 'upload');

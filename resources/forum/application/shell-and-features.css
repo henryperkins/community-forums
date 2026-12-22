@@ -15624,16 +15624,18 @@ body.thread-restructure-open { overflow: hidden; }
     gap: var(--space-3) var(--space-4);
 }
 .account-subscription-row > .account-row-main,
+.account-subscription-row > .phone-fold,
 .account-subscription-row > .field-error { grid-column: 1 / -1; }
-.account-subscription-row > form { min-width: 0; }
-.account-subscription-row > form:last-child { align-self: end; }
+/* The two forms sit in the fold a phone keeps closed; a computer lays them out
+   as parts of the row itself (phone.css, .phone-fold). */
+.account-subscription-row form { min-width: 0; }
+.account-subscription-row form:last-child { align-self: end; }
 @container account-subscriptions (max-width: 32rem) {
     /* Global and local sidebars can leave a narrow pane even on a tablet.
        Give the title a full row before the delivery controls and off action. */
     .account-subscription-list .account-subscription-row { grid-template-columns: minmax(0, 1fr); }
     .account-subscription-row > .account-row-main { flex: none; }
-    .account-subscription-row > form { min-width: 0; }
-    .account-subscription-row > form:last-child { justify-self: start; }
+    .account-subscription-row form:last-child { justify-self: start; }
 }
 .account-row-name {
     display: inline-flex;

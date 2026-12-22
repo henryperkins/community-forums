@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  NAME_ROW, PHONES, SECTIONS_ROW, crushedLines, drawn, fixture, middle, overlaps, pinnedInPage, shot, sideways, signInAs, smallestText, tapAt,
-  type Box, type Rect,
+  NAME_ROW, PHONES, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, tapAt, wordsStart,
+  type Box, type Part, type Rect,
 } from './phone-layout-helpers';
 
 /**
@@ -19,42 +19,6 @@ test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' :
 const WHOLE_HEADER = NAME_ROW + SECTIONS_ROW;
 const NAME_LINE = 48;
 const MARGIN = 16;
-
-type Part = Rect & { size: number; weight: number; lines: number; color: string; text: string };
-
-/** The named parts of every row, in order. A part that is hidden, clipped or absent is null, and '' names the row itself. */
-const rowsOf = <Name extends string>(page: Page, row: string, parts: Record<Name, string>) => page.locator(row).evaluateAll((items, all) => {
-  const seen = (el: Element) => { const box = el.getBoundingClientRect(); return box.width > 1 && box.height > 1; };
-  const read = (el: Element) => {
-    const { left, right, top, bottom, width, height } = el.getBoundingClientRect(), style = getComputedStyle(el);
-    const words: string[] = [], lines = new Set<number>();
-    for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
-      const node = walk.currentNode, range = document.createRange();
-      if (!seen(node.parentElement!)) { continue; }
-      range.selectNodeContents(node);
-      words.push(node.textContent!);
-      Array.from(range.getClientRects()).filter((box) => box.width > 1).forEach((box) => lines.add(Math.round(box.bottom)));
-    }
-    return {
-      left, right, top, bottom, width, height, color: style.color, size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
-      lines: lines.size, text: words.join('').replace(/\s+/g, ' ').trim(),
-    };
-  };
-  return items.map((item) => Object.fromEntries(Object.entries(all).map(([name, selector]) => {
-    const el = selector === '' ? item : Array.from(item.querySelectorAll(selector as string)).find(seen);
-    return [name, el ? read(el) : null];
-  })));
-}, parts) as Promise<Array<Record<Name, Part | null>>>;
-
-/** Where the words of a control start, whatever the room around them. */
-const wordsStart = (page: Page, control: string) => page.locator(control).first().evaluate((el) => {
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  return range.getBoundingClientRect().left;
-});
-
-/** Text at twice its size, as a phone's own text setting makes it. */
-const enlarge = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
 
 test.describe('notifications', () => {
   test.beforeAll(() => { fixture('setup'); });
@@ -300,7 +264,8 @@ test.describe('search', () => {
     await expect(page.locator(LINE.scope), 'a choice keeps the others').toHaveText('Topics');
     await chip.tap();
     await expect(chip).toHaveCount(0);
-    await expect(page.locator('.search-result-title')).toHaveText(['Exporting a season of notes', 'Notes from the coast path']);
+    const ours = page.locator('.search-result-title').filter({ hasText: /a season of notes|the coast path/ });
+    await expect(ours, 'without the subject there is one more, the newest first').toHaveText(['Exporting a season of notes', 'Notes from the coast path']);
     await expect(page.locator(LINE.order)).toHaveText('Newest');
   });
 

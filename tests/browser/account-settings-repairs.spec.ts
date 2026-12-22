@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from '@playwrigh
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { drawnWords, unfold } from './phone-layout-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/unified-notifications-and-settings/account-settings-repairs');
@@ -250,7 +251,7 @@ test.describe('account settings repairs without JavaScript', () => {
     await page.locator('[name="custom_label_1"]').fill('Draft label');
     await page.locator('[name="custom_value_1"]').fill('Draft value');
     await page.locator('[name="avatar"]').setInputFiles({ name: 'bad.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') });
-    await page.locator('button').filter({ hasText: /^Upload avatar$/ }).click();
+    await page.locator('button').filter({ hasText: /^Upload photo$/ }).click();
     for (const [name, value] of Object.entries({ display_name: 'Draft display name', bio: 'Draft biography', location: 'Draft place', pronouns: 'they/them', custom_label_1: 'Draft label', custom_value_1: 'Draft value' })) {
       await expect(page.locator(`[name="${name}"]`)).toHaveValue(value);
     }
@@ -265,12 +266,12 @@ test.describe('account settings repairs without JavaScript', () => {
     await page.locator('[name="bio"]').fill('Keep this biography');
     const png = execFileSync('php', ['-r', '$im = imagecreatetruecolor(8, 8); imagefilledrectangle($im, 0, 0, 7, 7, imagecolorallocate($im, 10, 120, 200)); imagepng($im);']);
     await page.locator('[name="avatar"]').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: png });
-    await page.locator('button').filter({ hasText: /^Upload avatar$/ }).click();
+    await page.locator('button').filter({ hasText: /^Upload photo$/ }).click();
     await expect(page.locator('[name="display_name"]')).toHaveValue('Keep this draft');
     await expect(page.locator('[name="bio"]')).toHaveValue('Keep this biography');
     expect(fixture('inspect').display_name).toBe('Settings member');
     expect(fixture('inspect').avatar_path).toMatch(/^\/media\/\d+$/);
-    await page.locator('button').filter({ hasText: /^Remove avatar$/ }).click();
+    await page.locator('button').filter({ hasText: /^Remove photo$/ }).click();
     await expect(page.locator('[name="display_name"]')).toHaveValue('Keep this draft');
     expect(fixture('inspect').avatar_path).toBeNull();
     await capture(page, info, '06-avatar-removed-draft-retained');
@@ -348,7 +349,9 @@ test.describe('account settings repairs without JavaScript', () => {
       fixture(`restrict-${state}`);
       await page.goto('/settings/notifications');
       expect((await page.content()).includes('Settings evidence topic')).toBe(false);
-      const off = page.locator(`form[action="/settings/notifications/subscriptions/${enabled.id}"]`).getByRole('button', { name: /^Turn off notifications for / });
+      const subscription = page.locator(`form[action="/settings/notifications/subscriptions/${enabled.id}"]`);
+      await unfold(subscription);
+      const off = subscription.getByRole('button', { name: /^Turn off notifications for / });
       await expect(off).toBeVisible();
       await submitAndWaitForRedirect(page, off, `/settings/notifications/subscriptions/${enabled.id}`);
       const disabled = fixture('inspect').subscription!;
@@ -379,7 +382,8 @@ test.describe('account settings repairs without JavaScript', () => {
       await page.goto(url);
       const nav = page.locator('[data-settings-mobile-nav]');
       const summary = nav.locator(':scope > summary');
-      await expect(summary).toHaveText(`Settings: ${label}`);
+      expect(await drawnWords(page.locator('h1')), 'the page is named after its section').toBe(label);
+      expect(await drawnWords(summary), 'and the menu holds the others').toBe('All settings');
       await expect(nav).not.toHaveAttribute('open', '');
       const control = page.locator('.settings-pane input:not([type="hidden"]):not(:disabled):visible, .settings-pane select:not(:disabled):visible').first();
       const box = await control.boundingBox();

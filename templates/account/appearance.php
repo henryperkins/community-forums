@@ -33,7 +33,7 @@ $sel = static fn (string $v, string $cur): string => $v === $cur ? ' selected' :
 ?>
 <div class="settings-screen">
     <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings']) ?>
+        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Appearance']) ?>
         <?= $this->partial('partials/settings_intro') ?>
     </header>
     <div class="settings">
@@ -47,13 +47,13 @@ $sel = static fn (string $v, string $cur): string => $v === $cur ? ' selected' :
             <div class="choice-cards">
                 <label class="choice-card"><input type="radio" name="theme" value="light"<?= $theme === 'light' ? ' checked' : '' ?>>
                     <span class="theme-thumb" aria-hidden="true"><?= $thumb('light') ?></span>
-                    <span class="choice-card-title">Light</span><span class="choice-card-desc"><?= $e($themeContext) ?> · light backgrounds</span></label>
+                    <span class="choice-card-title">Light</span><span class="choice-card-desc wide-word"><?= $e($themeContext) ?> · light backgrounds</span></label>
                 <label class="choice-card"><input type="radio" name="theme" value="dark"<?= $theme === 'dark' ? ' checked' : '' ?>>
                     <span class="theme-thumb" aria-hidden="true"><?= $thumb('dark') ?></span>
-                    <span class="choice-card-title">Dark</span><span class="choice-card-desc"><?= $e($themeContext) ?> · dark backgrounds</span></label>
+                    <span class="choice-card-title">Dark</span><span class="choice-card-desc wide-word"><?= $e($themeContext) ?> · dark backgrounds</span></label>
                 <label class="choice-card"><input type="radio" name="theme" value="system"<?= $theme === 'system' ? ' checked' : '' ?>>
                     <span class="theme-thumb theme-thumb-system" aria-hidden="true"><?= $thumb('light') ?><?= $thumb('dark') ?></span>
-                    <span class="choice-card-title">System</span><span class="choice-card-desc">Match your device</span></label>
+                    <span class="choice-card-title">System</span><span class="choice-card-desc wide-word">Match your device</span></label>
             </div>
         </div>
         <h3 class="account-subhead">Density</h3>

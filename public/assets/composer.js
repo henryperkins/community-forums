@@ -2887,7 +2887,14 @@
             var discard = document.createElement('button');
             discard.type = 'button';
             discard.className = embedded ? 'linkbtn danger' : 'btn btn-secondary btn-small';
-            discard.textContent = embedded ? 'Remove local copy' : 'Discard';
+            discard.textContent = embedded ? 'Remove' : 'Discard';
+            if (embedded) {
+                // A phone only reads out the rest (phone.css, .wide-word).
+                var copy = document.createElement('span');
+                copy.className = 'wide-word';
+                copy.textContent = ' local copy';
+                discard.appendChild(copy);
+            }
             discard.addEventListener('click', function () {
                 removeLocalDraft(d.key);
                 card.remove();

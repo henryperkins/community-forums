@@ -8,14 +8,14 @@ if ($old !== []) { $pause_all_email = ($old['pause_all_email'] ?? '') === '1'; }
 ?>
 <div class="settings-screen">
     <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings']) ?>
+        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Notifications']) ?>
         <?= $this->partial('partials/settings_intro') ?>
     </header>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'notifications']) ?>
 
         <div class="settings-pane">
-    <p class="notification-prose"><a href="/notifications">View notifications</a> or change delivery below.</p>
+    <p class="notification-prose wide-only"><a href="/notifications">View notifications</a> or change delivery below.</p>
     <?php if (!empty($unsubscribed)): ?>
     <section class="stacked scribe-panel" aria-labelledby="email-unsubscribed-head">
         <h2 class="scribe-panel-head" id="email-unsubscribed-head">Notification emails are off</h2>
@@ -93,15 +93,24 @@ if ($old !== []) { $pause_all_email = ($old['pause_all_email'] ?? '') === '1'; }
                     $action = '/settings/notifications/subscriptions/' . (int) $s['id'];
                     $draft = (int) ($subscription_error_id ?? 0) === (int) $s['id'] ? ($subscription_old ?? []) : [];
                     $controlLabel = !empty($s['available']) ? $label : 'Unavailable subscription';
+                    // On a phone the row says how it is delivered, and what changes
+                    // that stays folded under it until it is wanted (ADR 0077).
+                    $rejected = (int) ($subscription_error_id ?? 0) === (int) $s['id'];
+                    $frequency = (string) $s['frequency'];
+                    $channels = array_keys(array_filter(['In-app' => !empty($s['in_app_enabled']), 'Email' => !empty($s['email_enabled'])]));
+                    $delivery = $frequency === 'off' || $channels === [] ? '' : (count($channels) === 2 ? 'In-app and email' : $channels[0] . ' only');
                     ?>
                     <li class="account-ruled-row account-subscription-row">
                         <span class="account-row-main">
                             <?php if (!empty($s['available'])): ?><a class="account-row-name" href="<?= $link ?>"><?= $e($label) ?></a>
                             <?php else: ?><span class="account-row-name">Unavailable subscription</span><?php endif; ?>
+                            <?php if ($delivery !== ''): ?><span class="account-row-meta phone-only"><?= $delivery ?></span><?php endif; ?>
                         </span>
-                        <?php if ((int) ($subscription_error_id ?? 0) === (int) $s['id']): ?>
+                        <?php if ($rejected): ?>
                             <?php foreach (($subscription_errors ?? []) as $error): ?><p class="field-error" role="alert"><?= $e($error) ?></p><?php endforeach; ?>
                         <?php endif; ?>
+                        <details class="phone-fold"<?= $rejected ? ' open' : '' ?>>
+                        <summary><span class="sr-only">Delivery for <?= $e($controlLabel) ?>: </span><?= $e(label_text($frequency)) ?><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
                         <form class="stacked" method="post" action="<?= $action ?>">
                             <?= $this->csrfField() ?>
                             <?= $this->partial('partials/subscription_controls', ['subscription' => $s, 'subscription_old' => $draft]) ?>
@@ -112,11 +121,13 @@ if ($old !== []) { $pause_all_email = ($old['pause_all_email'] ?? '') === '1'; }
                             <input type="hidden" name="frequency" value="off">
                             <button class="linkbtn danger" type="submit" aria-label="Turn off notifications for <?= $e($controlLabel) ?>">Turn off notifications</button>
                         </form>
+                        </details>
                     </li>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
     </section>
+    <p class="notification-prose phone-only"><a href="/notifications">View notifications</a></p>
         </div>
     </div>
 </div>

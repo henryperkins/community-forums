@@ -255,7 +255,7 @@ final class AppUserPreferencesTest extends TestCase
         $this->assertSeeText($appearance, 'choice-card-title">System</span>'); // default theme option rendered
         // Slice 16 took the design's card descriptions verbatim, which carry no
         // terminal period (AccountSettings.dc.html:287).
-        $this->assertSeeText($appearance, 'choice-card-desc">Match your device</span>');
+        $this->assertSeeText($appearance, 'choice-card-desc wide-word">Match your device</span>');
         $reading = $this->get('/settings/preferences');
         $this->assertStatus(200, $reading);
         self::assertStringContainsString('<option value="20" selected>20</option>', $reading->body());

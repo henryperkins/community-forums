@@ -2223,23 +2223,30 @@
     // and viewport-positioning path. Their links remain the no-JS baseline.
     var inboxMenuSelector = '[data-inbox-menu], [data-inbox-row-menu], [data-create-menu]';
     var openInboxMenuSelector = '[data-inbox-menu][open], [data-inbox-row-menu][open], [data-create-menu][open]';
+    var inboxMenuPanelSelector = '.inbox-menu-panel, .thread-row-menu-panel, .create-menu-panel, [data-menu-panel]';
     var clearInboxMenuPosition = function (menu) {
-        var panel = menu.querySelector('.inbox-menu-panel, .thread-row-menu-panel, .create-menu-panel');
+        var panel = menu.querySelector(inboxMenuPanelSelector);
         menu.removeAttribute('data-inbox-menu-positioned');
         if (!panel) { return; }
         panel.style.removeProperty('left');
         panel.style.removeProperty('top');
         panel.style.removeProperty('max-width');
+        panel.style.removeProperty('max-height');
     };
     var positionInboxMenu = function (menu) {
         if (!menu) { return; }
         var trigger = menu.querySelector(':scope > summary');
-        var panel = menu.querySelector('.inbox-menu-panel, .thread-row-menu-panel, .create-menu-panel');
+        var panel = menu.querySelector(inboxMenuPanelSelector);
         if (!menu || !menu.open || !trigger || !panel) { clearInboxMenuPosition(menu); return; }
         var margin = 8;
         var gap = 8;
         panel.style.maxWidth = Math.max(0, document.documentElement.clientWidth - margin * 2) + 'px';
         var triggerRect = trigger.getBoundingClientRect();
+        // The settings sections fill a phone, so they scroll in the room under
+        // their control rather than cover it, unless that is only a sliver.
+        if (panel.hasAttribute('data-menu-panel')) {
+            panel.style.maxHeight = Math.max(240, window.innerHeight - triggerRect.bottom - gap - margin) + 'px';
+        }
         var panelRect = panel.getBoundingClientRect();
         var alignEnd = menu.matches('[data-inbox-row-menu], [data-inbox-menu-align="end"]');
         var left = alignEnd ? triggerRect.right - panelRect.width : triggerRect.left;
@@ -2306,6 +2313,35 @@
         if (event.target.closest && event.target.closest(inboxMenuSelector)) { return; }
         closeInboxMenus(false);
     }, { capture: true, passive: true });
+    // A phone opens the settings sections over the page, as one of these menus.
+    // On a wider window they open in the page, where scrolling and clicking must
+    // not close them, so there the chooser does not carry the menus' hook.
+    var settingsChooser = document.querySelector('[data-settings-mobile-nav]');
+    if (settingsChooser) {
+        var phoneSettings = window.matchMedia('(max-width: 860px)');
+        var placeSettingsChooser = function () {
+            settingsChooser.toggleAttribute('data-inbox-menu', phoneSettings.matches);
+            if (phoneSettings.matches) { positionInboxMenu(settingsChooser); } else { clearInboxMenuPosition(settingsChooser); }
+        };
+        placeSettingsChooser();
+        phoneSettings.addEventListener('change', placeSettingsChooser);
+    }
+    // A phone keeps your photo to one line. The button that sends a picture, and
+    // the note on what that saves, follow once a file is chosen; the phone styles
+    // wait for data-photo, so without this script the plain form stays.
+    var photoPanel = document.querySelector('[data-photo-panel]');
+    var photoInput = photoPanel && photoPanel.querySelector('input[type="file"]');
+    var photoFile = photoPanel && photoPanel.querySelector('[data-photo-file]');
+    if (photoInput && photoFile) {
+        var photoKinds = photoFile.textContent;
+        var showPhotoChoice = function () {
+            var file = photoInput.files && photoInput.files[0];
+            photoFile.textContent = file ? file.name : photoKinds;
+            photoPanel.setAttribute('data-photo', file ? 'chosen' : 'ready');
+        };
+        showPhotoChoice();
+        photoInput.addEventListener('change', showPhotoChoice);
+    }
 
     // Help is a separate, nonmodal reading panel. Unsupported browsers and
     // no-JS requests retain the complete native disclosure in page actions.

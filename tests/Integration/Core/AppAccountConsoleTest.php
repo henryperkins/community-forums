@@ -168,7 +168,7 @@ final class AppAccountConsoleTest extends TestCase
         @$document->loadHTML($body);
         $dom = new \DOMXPath($document);
         self::assertSame(1, $dom->query('//main//h1')->length, $path);
-        self::assertSame(1, $dom->query('//*[@data-subheader]//h1[normalize-space(.)="Account settings"]')->length, $path);
+        self::assertSame(1, $dom->query('//*[@data-subheader]//h1/span[@class="wide-label"][normalize-space(.)="Account settings"]')->length, $path);
         self::assertSame(0, $dom->query('//header[contains(concat(" ", @class, " "), " settings-head ")]//h1')->length, $path);
         self::assertSame(1, $dom->query('//header[contains(concat(" ", @class, " "), " settings-head ")]//p[normalize-space(.)="' . self::INTRO . '"]')->length, $path);
         self::assertSame(0, substr_count($body, '<span class="eyebrow">Account</span>'));
@@ -456,7 +456,7 @@ final class AppAccountConsoleTest extends TestCase
         $this->actingAs($this->makeUser());
         $this->setFeatureFlags(['drafts' => false, 'oauth' => false, 'account_lifecycle' => false, 'appeals' => false]);
         $response = $this->get('/settings/security');
-        self::assertSame(1, preg_match('~<details class="settings-mobile-nav" data-settings-mobile-nav>\s*<summary>Settings: Security</summary>\s*<nav[^>]+>(.*?)</nav>~s', $response->body(), $matches));
+        self::assertSame(1, preg_match('~<details class="settings-mobile-nav phone-menu" data-inbox-menu-align="end" data-settings-mobile-nav>\s*<summary><span class="wide-label">Settings: Security</span><span class="phone-label">All settings<svg[^>]*>.*?</svg>\s*</span></summary>\s*<nav[^>]+>(.*?)</nav>~s', $response->body(), $matches));
         self::assertSame(trim($this->settingsNav($response)), trim($matches[1]));
         self::assertStringNotContainsString('href="/appeals"', $matches[1]);
         self::assertStringNotContainsString('href="/drafts"', $matches[1]);

@@ -10,7 +10,7 @@ $count = count($serverDrafts);
 
 <div class="settings-screen">
     <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings']) ?>
+        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Drafts']) ?>
         <?= $this->partial('partials/settings_intro') ?>
     </header>
     <div class="settings">
@@ -27,7 +27,7 @@ $count = count($serverDrafts);
     <section class="scribe-panel is-flush">
         <div class="account-draft-head">
             <span class="account-draft-head-main">
-                <h2 class="scribe-panel-head">Drafts</h2>
+                <h2 class="scribe-panel-head wide-word">Drafts</h2>
                 <?php if ($serverOn): ?>
                     <span class="account-draft-sync">
                         <?= $this->partial('partials/icon', ['name' => 'check']) ?>
@@ -53,7 +53,7 @@ $count = count($serverDrafts);
                                 <span class="account-draft-title"><?= $e((string) ($draft['title'] ?? 'Untitled draft')) ?></span>
                                 <p class="account-draft-snippet"><?= $e(mb_strimwidth((string) $draft['body'], 0, 240, '...')) ?></p>
                                 <span class="account-draft-meta">
-                                    saved <?= $e(human_datetime((string) $draft['updated_at'])) ?>
+                                    <span class="account-draft-when"><span class="wide-word">saved </span><?= $this->partial('partials/event_time', ['at' => (string) $draft['updated_at'], 'words' => human_datetime((string) $draft['updated_at'])]) ?></span>
                                     <span class="account-draft-chip">Revision <?= (int) $draft['revision'] ?></span>
                                 </span>
                             </span>

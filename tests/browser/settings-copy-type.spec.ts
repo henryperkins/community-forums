@@ -3,6 +3,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { unfold } from './phone-layout-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/settings-copy-type-2026-10-22');
@@ -107,9 +108,12 @@ test.describe('settings clarity with native forms', () => {
     await page.goto('/settings/notifications');
     await expect(page.getByRole('combobox', { name: 'Daily digest time', exact: true })).toHaveAttribute('aria-describedby', 'digest-time-hint');
     await expect(page.locator('#digest-time-hint')).toHaveText('Uses the selected timezone, or UTC if none is set.');
+    const subscription = page.locator('.account-subscription-row', { hasText: 'Settings evidence topic' }).locator('form');
+    await unfold(subscription);
     await page.getByRole('switch', { name: 'Email notifications', exact: true }).uncheck();
     await page.getByRole('button', { name: 'Save subscription for Settings evidence topic', exact: true }).click();
     expect(Number(fixture('inspect').subscription.email_enabled)).toBe(0);
+    await unfold(subscription);
     await page.getByRole('button', { name: 'Turn off notifications for Settings evidence topic', exact: true }).click();
     expect(fixture('inspect').subscription.frequency).toBe('off');
     await capture(page, info, 'native-notifications-off');

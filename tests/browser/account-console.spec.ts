@@ -3,6 +3,7 @@ import { expect, test, type Browser, type BrowserContext, type Page, type TestIn
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { drawnWords } from './phone-layout-helpers';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const EVIDENCE_DIR = path.resolve(REPO_ROOT, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/imladris-admin-account-slice-4');
@@ -621,7 +622,8 @@ test('A5 mobile initial controls stay in view without JavaScript', async ({ brow
         expect(box).not.toBeNull();
         expect(box!.y + box!.height, `${label} first control`).toBeLessThan(844);
         const chooser = page.locator('[data-settings-mobile-nav]');
-        await expect(chooser.locator('summary')).toHaveText(`Settings: ${label}`);
+        expect(await drawnWords(page.locator('h1')), 'the page is named after its section').toBe(label);
+        expect(await drawnWords(chooser.locator('summary')), 'and the menu holds the others').toBe('All settings');
         await expect(chooser).not.toHaveAttribute('open', '');
         await settle(page);
         fs.mkdirSync(path.join(EVIDENCE_DIR, 'mobile'), { recursive: true });

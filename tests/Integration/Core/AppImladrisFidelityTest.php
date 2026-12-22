@@ -89,7 +89,7 @@ final class AppImladrisFidelityTest extends TestCase
 
         $body = $this->get('/settings/account')->body();
 
-        self::assertStringContainsString('<h2 class="scribe-panel-head">Identity</h2>', $body);
+        self::assertStringContainsString('<h2 class="scribe-panel-head">About you</h2>', $body);
         self::assertStringNotContainsString('<span class="scribe-panel-head">', $body);
     }
 
@@ -227,7 +227,8 @@ final class AppImladrisFidelityTest extends TestCase
             '/settings/blocks' => 'Blocked members',
         ] as $path => $head) {
             $body = $this->get($path)->body();
-            self::assertStringContainsString('<h2 class="scribe-panel-head">' . $head . '</h2>', $body, $path . ' should title its panel with a real heading.');
+            // Where the panel is the whole page, a phone only reads its title out: the page is already called that (ADR 0077).
+            self::assertMatchesRegularExpression('#<h2 class="scribe-panel-head(?: wide-word)?">' . preg_quote($head, '#') . '</h2>#', $body, $path . ' should title its panel with a real heading.');
             self::assertStringNotContainsString('<span class="scribe-panel-head">', $body, $path . ' should not demote a panel head to a span.');
         }
 
@@ -335,7 +336,8 @@ final class AppImladrisFidelityTest extends TestCase
             $this->assertStatus(200, $res);
             $body = $res->body();
             self::assertStringContainsString('scribe-panel', $body, $path . ' should sit on the console panel.');
-            self::assertStringContainsString('<h2 class="scribe-panel-head">' . $head . '</h2>', $body, $path . ' should title its panel with a real heading.');
+            // Where the panel is the whole page, a phone only reads its title out: the page is already called that (ADR 0077).
+            self::assertMatchesRegularExpression('#<h2 class="scribe-panel-head(?: wide-word)?">' . preg_quote($head, '#') . '</h2>#', $body, $path . ' should title its panel with a real heading.');
             self::assertStringNotContainsString('<span class="scribe-panel-head">', $body, $path . ' should not demote a panel head to a span.');
             self::assertSame(1, substr_count($body, '<main '), $path . ' should render only the layout main landmark.');
         }

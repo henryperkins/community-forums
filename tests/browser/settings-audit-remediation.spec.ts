@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { splitWords, unfold } from './phone-layout-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/settings-audit-remediation-2026-10-22');
@@ -102,6 +103,8 @@ test.describe('settings audit native rendering', () => {
     await login(page);
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto('/settings/notifications');
+    const form = page.locator('.account-subscription-row form').first();
+    await unfold(form);
     for (const theme of ['light', 'dark']) {
       await render(page, theme, 32);
       const measurements = await page.locator('.account-subscription-row').first().evaluate(row => {
@@ -144,7 +147,6 @@ test.describe('settings audit native rendering', () => {
       );
       expect(measurements.off.top).toBeGreaterThanOrEqual(measurements.form.bottom - 1);
     }
-    const form = page.locator('.account-subscription-row > form').first();
     const save = form.getByRole('button', { name: 'Save subscription for Settings evidence topic', exact: true });
     for (const [width, height, name] of [[1440, 900, 'desktop'], [390, 844, 'phone'], [640, 360, 'landscape']] as const) {
       await page.setViewportSize({ width, height });
@@ -196,17 +198,24 @@ test.describe('settings audit native rendering', () => {
             return {
               rowWidth: row.getBoundingClientRect().width, mainWidth: rect.width, mainBottom: rect.bottom,
               name: text.textContent, textBottom, nestedChipTop: nestedChip?.getBoundingClientRect().top ?? null,
-              trailingTops: Array.from(row.querySelectorAll(':scope > .account-state-chip, :scope > form, :scope > a, :scope > .muted')).map(node => node.getBoundingClientRect().top),
+              // A phone only reads out that a provider is connected; its account says so.
+              trailingTops: Array.from(row.querySelectorAll(':scope > .account-state-chip, :scope > form, :scope > a, :scope > .muted'))
+                .map(node => node.getBoundingClientRect()).filter(rect => rect.width > 1).map(rect => rect.top),
             };
           }));
           await capture(page, info, `${route}-${width}-${textSize}-${theme}`, rows);
           await fits(page);
           expect(rows.length).toBeGreaterThan(0);
+          // A phone keeps what a row offers beside its words while there is room
+          // for both, and gives it a line of its own once text is enlarged.
+          const beside = textSize === 16;
           for (const row of rows) {
-            expect(row.mainWidth, `${route}: ${row.name}`).toBeGreaterThanOrEqual(row.rowWidth * 0.7);
+            expect(row.mainWidth, `${route}: ${row.name}`).toBeGreaterThanOrEqual(row.rowWidth * (beside ? 0.55 : 0.7));
+            if (beside) continue;
             for (const top of row.trailingTops) expect(top).toBeGreaterThanOrEqual(row.mainBottom - 1);
             if (row.nestedChipTop !== null) expect(row.nestedChipTop).toBeGreaterThanOrEqual(row.textBottom - 1);
           }
+          expect(await splitWords(page, '.account-row-name, .account-ruled-row .btn, .account-ruled-row .linkbtn'), `${route}: whole words`).toEqual([]);
         }
       }
     }
@@ -348,19 +357,24 @@ test('an unavailable fetch API leaves replay hidden even when the tour script lo
 
 test('successful tour enhancement reveals an operable replay control and restores focus', async ({ page }, info) => {
   await login(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/settings/account');
-  await page.locator('[data-settings-mobile-nav] > summary').click();
+  const summary = page.locator('[data-settings-mobile-nav] > summary');
   const replay = page.locator('[data-settings-mobile-nav] [data-tour-replay]');
-  await expect(replay).toBeVisible();
-  const [response] = await Promise.all([
-    page.waitForResponse(response => new URL(response.url()).pathname === '/onboarding/replay'), replay.click(),
-  ]);
-  expect(response.ok()).toBe(true);
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Next', exact: true })).toBeFocused();
-  await capture(page, info, 'tour-enhanced-replay');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(replay).toBeFocused();
+  // The sections open over a phone's page and close again with the tour, so there
+  // focus goes back to what opened them. A tablet's stay open in the page.
+  for (const [width, back] of [[390, summary], [900, replay]] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/settings/account');
+    await summary.click();
+    await expect(replay).toBeVisible();
+    const [response] = await Promise.all([
+      page.waitForResponse(response => new URL(response.url()).pathname === '/onboarding/replay'), replay.click(),
+    ]);
+    expect(response.ok()).toBe(true);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Next', exact: true })).toBeFocused();
+    if (width === 390) await capture(page, info, 'tour-enhanced-replay');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(back, `${width}px`).toBeFocused();
+  }
 });

@@ -3,6 +3,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { drawnWords, unfold } from './phone-layout-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/settings-hardening-2026-10-22');
@@ -151,8 +152,10 @@ test.describe('settings resilience with native forms', () => {
     expect((await mute.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.goto('/settings/notifications');
     const subscription = page.locator(`form[action="/settings/notifications/subscriptions/${data.subscription.id}"]`).first();
+    await unfold(subscription);
     await subscription.getByRole('switch', { name: 'Email notifications', exact: true }).uncheck();
     await subscription.getByRole('button', { name: /^Save subscription for / }).click();
+    await unfold(subscription);
     await expect(subscription.getByRole('switch', { name: 'Email notifications', exact: true })).not.toBeChecked();
     const sizes = await page.locator('.settings-pane .switchline').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().height));
     expect(sizes.every(height => height >= 44)).toBe(true);
@@ -183,7 +186,8 @@ test.describe('settings resilience with native forms', () => {
     await page.goto('/appeals');
     const chooser = page.locator('[data-settings-mobile-nav]');
     if (await chooser.isVisible()) {
-      await expect(chooser.locator('summary')).toHaveText('Settings: Appeals');
+      expect(await drawnWords(page.locator('h1')), 'the page is named after its section').toBe('Appeals');
+      expect(await drawnWords(chooser.locator('summary')), 'and the menu holds the others').toBe('All settings');
       await chooser.locator('summary').focus();
       await page.keyboard.press('Enter');
     }

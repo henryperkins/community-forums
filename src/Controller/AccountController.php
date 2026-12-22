@@ -203,7 +203,7 @@ final class AccountController extends Controller
         $this->session()->refreshUser();
         return $this->accountView($user, [
             'old' => $request->allInput(),
-            'avatar_message' => 'Avatar updated. Other profile edits are not saved.',
+            'avatar_message' => 'Photo updated. Other profile edits are not saved.',
         ]);
     }
 
@@ -215,7 +215,7 @@ final class AccountController extends Controller
         $this->session()->refreshUser();
         return $this->accountView($user, [
             'old' => $request->allInput(),
-            'avatar_message' => 'Avatar removed. Other profile edits are not saved.',
+            'avatar_message' => 'Photo removed. Other profile edits are not saved.',
         ]);
     }
 
