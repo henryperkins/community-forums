@@ -47,7 +47,7 @@ export async function openBoardTopic(page: Page) {
 export async function switchEditorMode(form: Locator, to: 'Source' | 'Rich text' = 'Source') {
   const mode = form.locator('.wysiwyg-source-toggle');
   await expect(mode).toHaveText(to);
-  if (!await mode.isVisible()) { await form.getByRole('button', { name: 'Format', exact: true }).click(); }
+  if (!await mode.isVisible()) { await form.getByRole('button', { name: /^Format(ting)?$/ }).click(); }
   await mode.click();
 }
 

@@ -218,6 +218,26 @@ test.describe('the header', () => {
     }
   });
 
+  test.describe('without scripts', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('opens its menus inside the screen', async ({ page }) => {
+      await signInAs(page, 'alice@retro.test');
+      for (const width of [...PHONES, 860]) {
+        await page.setViewportSize({ width, height: 664 });
+        for (const [opener, menu] of [['[data-create-trigger]', '.create-menu-panel'], ['.identity-menu > summary', '.identity-menu-panel']]) {
+          await page.goto('/discussions');
+          await page.locator(`.forum-bar ${opener}`).click();
+          const panel = (await drawn(page, { panel: `.forum-bar ${menu}` })).panel!;
+          expect(panel.left, `${width}px: ${menu} from its first letter`).toBeGreaterThanOrEqual(8);
+          expect(panel.right, `${width}px: ${menu} to its last`).toBeLessThanOrEqual(width - 8);
+          expect(panel.top, `${width}px: ${menu} under the first row`).toBeGreaterThanOrEqual(NAME_ROW);
+          expect(panel.top).toBeLessThanOrEqual(NAME_ROW + 10);
+        }
+      }
+    });
+  });
+
   test('leaves the page to an announcement that is short and easy to put away', async ({ page }) => {
     fixture('announce');
     try {
@@ -530,6 +550,7 @@ test.describe('a topic', () => {
         expect(post.menu.right, `${which}: menu inside the screen`).toBeLessThanOrEqual(width);
         expect(Math.abs(middle(post.menu) - middle(post.time)), `${which}: the menu is level with the time`).toBeLessThanOrEqual(2);
         expect(post.time.right, `${which}: the time ends beside it`).toBeLessThanOrEqual(post.menu.left + 12);
+        expect(post.menu.bottom, `${which}: the menu ends where the words start`).toBeLessThanOrEqual(post.body.top + 0.5);
         if (post.grouped) {
           expect(post.name, `${which}: goes on from the reply above`).toBeNull();
           expect(post.rule, `${which}: without a rule`).toBe('0px');
@@ -546,6 +567,14 @@ test.describe('a topic', () => {
     }
     await expect(page.locator('.post-op .post-time-link')).toHaveAccessibleName(/^[A-Z][a-z]{2} \d+ at \d\d:\d\d$/);
     await expect(page.locator('.accepted-flag')).toHaveText('Marked as the answer');
+    // Pointing at a post, or a tap in it, gives the menu's mark no ground of its own.
+    for (const post of [page.locator('.post-op'), page.locator('.post-stream > .post-grouped')]) {
+      const tools = post.locator('.post-toolbar');
+      await post.locator('.post-body').hover();
+      expect(await tools.evaluate((el) => { const { boxShadow, backgroundColor } = getComputedStyle(el); return [boxShadow, backgroundColor]; })).toEqual(['none', 'rgba(0, 0, 0, 0)']);
+      await post.locator('.post-menu > summary').focus();
+      expect(await tools.evaluate((el) => { const { boxShadow, backgroundColor } = getComputedStyle(el); return [boxShadow, backgroundColor]; })).toEqual(['none', 'rgba(0, 0, 0, 0)']);
+    }
   });
 
   test('draws a reaction 32px high in a 44px target', async ({ page }, info) => {

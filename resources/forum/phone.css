@@ -57,6 +57,11 @@
     .forum-bar-right { gap: 0; }
     .forum-bar :is(.nav-toggle, .forum-bar-search, .create-trigger, [data-bell]) > .icon { inline-size: 20px; block-size: 20px; }
     .forum-bar :is(.create-trigger:hover, .create-menu[open] > .create-trigger, .forum-bar-search:hover) { background: var(--surface-sunken); }
+    /* Both menus keep 8px from the edge of the screen. A script places New's; without
+       one it hangs from the end of the row, since it is wider than what is left of its button. */
+    .identity-menu-panel { inset-inline-end: 4px; }
+    html:not(.has-js) .create-menu { position: static; }
+    html:not(.has-js) .create-menu-panel { inset-block-start: calc(48px + var(--space-2)); inset-inline-end: var(--space-2); }
     .forum-bar-user .monogram { inline-size: min(1.75rem, 40px); block-size: min(1.75rem, 40px); font-size: min(var(--text-floor), 20px); }
 
     /* The name has the row's spare room to itself. The mark stands in only
@@ -248,7 +253,11 @@
     .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-cat,
     .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-directory > .board-rail-cat:first-child { display: flex; align-items: center; padding-block: 0; }
 }
-@media (max-width: 860px) and (scripting: none) { .board-rail { border-inline-end: 0; } }
+@media (max-width: 860px) and (scripting: none) {
+    .board-rail { border-inline-end: 0; }
+    /* The menu stands above the page. What a short page leaves empty is under the page. */
+    .app-shell { grid-template-rows: auto 1fr; }
+}
 @media (max-width: 860px) and (forced-colors: active) {
     .board-rail-item > :is(.primary-tag-dot, .presence-dot) { border: 2px solid currentColor; }
 }
@@ -992,7 +1001,8 @@
     }
     /* The same author going on, and a divider or a card, need no second rule. */
     .post-stream > :is(.post.post-grouped, :is(.post-day-divider, .first-unread-divider, .catch-up, .poll-card, .flash, .thread-memory-slot:has(> .living-brief)) + .post:not(.post-deleted)) { border-block-start: 0; }
-    .post-stream > .post.post-grouped { padding-block-start: 0; }
+    /* Its menu's mark reaches up into the space under the post above, and no further. */
+    .post-stream > .post.post-grouped { padding-block-start: 2px; }
     .post:not(.post-deleted) > .post-main { display: contents; }
     .post > .post-main > * { grid-column: 1 / -1; min-inline-size: 0; }
     .post > .post-avatar { grid-area: 1 / 1; inline-size: auto; }
@@ -1027,7 +1037,9 @@
     .post-accepted > .post-avatar, .post-accepted > .post-main > .post-head, .post-accepted > .post-main > .post-toolbar { grid-row: 2; }
 
     .post > .post-main > .post-body { margin: var(--space-2) 0 0; }
-    .post-grouped > .post-main > .post-body { margin-block-start: var(--space-1); }
+    /* A reply that goes on under the last one has only its time above it: the menu's
+       44px end where its words start. */
+    .post-grouped > .post-main > .post-body { margin-block-start: var(--space-3); }
     .post-body p { margin-block-end: .7em; }
 
     /* What a curator can do with a wiki post is one line: edit it, or go back to
@@ -1456,6 +1468,8 @@
     :is(.dm-composer, .dm-letter) .composer-box:focus-within { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); outline-offset: 0; box-shadow: none; }
     :is(.dm-composer, .dm-letter) .composer-format-slot:has(> .composer-toolbar[hidden]) { display: none; }
     :is(.dm-composer, .dm-letter) .composer-input-wrap { grid-area: 1 / 1; min-inline-size: 0; }
+    /* The box grows with its words. */
+    :is(.dm-composer, .dm-letter) .composer-input { resize: none; }
     :is(.dm-composer, .dm-letter) .composer-actions-bar { grid-area: 1 / 2; gap: 0; padding: 0; border: 0; }
     :is(.dm-composer, .dm-letter) :is(.composer-actions-start, .composer-actions-end) { gap: 0; }
     :is(.dm-composer, .dm-letter) :is(.composer-identity, .composer-send-word) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }

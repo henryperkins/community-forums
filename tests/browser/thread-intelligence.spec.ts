@@ -285,6 +285,23 @@ async function expectNoHorizontalOverflow(page: Page, selector: string): Promise
   }
 }
 
+/**
+ * The curator's panel in place of a missing brief. On a phone one line says there is none and
+ * opens the panel (ADR 0077); a computer shows it whole.
+ */
+async function openEmptyPanel(page: Page, info: TestInfo, line: string, name: string): Promise<Locator> {
+  const empty = page.locator('.living-brief-empty');
+  if (info.project.name === 'mobile') {
+    await expect(empty.locator('.living-brief-empty-panel')).toBeHidden();
+    await expect(empty.locator('> summary')).toHaveText(line);
+    await empty.locator('> summary').click();
+  } else {
+    await expect(empty.locator('.living-brief-empty-eyebrow')).toHaveText(line);
+  }
+  await expect(empty.getByRole('region', { name, exact: true })).toBeVisible();
+  return empty;
+}
+
 test.describe.configure({ mode: 'serial' });
 
 test('fallback, curator empty state, and generated Living Brief render safely with provenance, navigation, and responsive wrapping', async ({ page }, info) => {
@@ -350,10 +367,7 @@ test('fallback, curator empty state, and generated Living Brief render safely wi
   await login(page, 'alice@retro.test');
   await visit(page, state.fallback.path);
   await expect(page.locator('.thread-related')).toBeVisible();
-  const empty = page.locator('.living-brief-empty');
-  await expect(empty).toBeVisible();
-  await expect(empty).toHaveAttribute('aria-label', 'No living brief yet');
-  await expect(empty.locator('.living-brief-empty-eyebrow')).toHaveText('No brief yet');
+  const empty = await openEmptyPanel(page, info, 'No brief yet', 'No living brief yet');
   const emptyCopy = empty.locator('.living-brief-empty-copy');
   await expect(emptyCopy).toContainText('eight eligible posts');
   await expect(emptyCopy).toContainText('This one has 3.');
@@ -438,10 +452,7 @@ test('curator tools hang off the brief, and edit, real-worker refresh, retiremen
 
   // Retiring pauses automation, so the curator-only panel takes over: it names
   // the absence honestly, promotes Restore, and offers Resume as the primary.
-  const empty = page.locator('.living-brief-empty');
-  await expect(empty).toBeVisible();
-  await expect(empty).toHaveAttribute('aria-label', 'No living brief showing');
-  await expect(empty.locator('.living-brief-empty-eyebrow')).toHaveText('No brief showing');
+  const empty = await openEmptyPanel(page, info, 'No brief showing', 'No living brief showing');
   await expect(empty.locator('.lb-amend > summary')).toHaveText('Write a new summary');
   await expect(empty.getByRole('button', { name: 'Resume automatic refresh' })).toBeVisible();
   await expect(empty.getByRole('button', { name: 'Refresh', exact: true })).toHaveCount(0);
@@ -518,8 +529,7 @@ test('provider failure, budget exhaustion, and stale sources preserve or suppres
       await expect(page.locator('.thread-related')).toBeVisible();
       // Suppressed-as-stale leaves the version rows behind, so the curator panel
       // says "no brief showing" rather than pretending none was ever drawn.
-      await expect(page.locator('.living-brief-empty'))
-        .toHaveAttribute('aria-label', 'No living brief showing');
+      await openEmptyPanel(page, info, 'No brief showing', 'No living brief showing');
     } finally {
       fixture('restore-source', info);
     }
@@ -744,8 +754,7 @@ test('no-JS: Living Brief navigation, every disclosure, and all five curator for
     await expect(page.locator('.living-brief')).toHaveCount(0);
 
     // Restore from the curator-only panel, where the rows are promoted.
-    const empty = page.locator('.living-brief-empty');
-    await expect(empty).toBeVisible();
+    const empty = await openEmptyPanel(page, test.info(), 'No brief showing', 'No living brief showing');
     const target = await versionRow(empty, 0);
     await submitNative(page, target.restore);
     await expect(page.locator('.living-brief')).toContainText(`Version ${target.version}`);
@@ -826,7 +835,7 @@ test('axe: Living Brief, provenance, curator footer, empty state, fallback, and 
 
     await visit(page, state.fallback.path);
     await expectNoSeriousA11yViolations(page, info, '.thread-related');
-    await expect(page.locator('.living-brief-empty')).toBeVisible();
+    await openEmptyPanel(page, info, 'No brief yet', 'No living brief yet');
     await openDisclosure(page.locator('.living-brief-empty .lb-amend'));
     await openDisclosure(page.locator('.living-brief-empty .lb-more'));
     await expectNoSeriousA11yViolations(page, info, '.living-brief-empty');

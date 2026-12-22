@@ -1,4 +1,4 @@
-import { chooseInsert, openBoardTopic, switchEditorMode } from './composer-discussion-helpers';
+import { boardTopicLink, chooseInsert, openBoardTopic, switchEditorMode } from './composer-discussion-helpers';
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
@@ -1573,7 +1573,7 @@ test('admin can reorder and archive boards', async ({ page }, info) => {
   await visit(page, '/c/feedback');
   await expect(page.locator('[data-archived-banner]')).toBeVisible();
   await expect(page.locator('[data-board-new-topic]')).toHaveCount(0);
-  await expect(page.locator('[data-board-new-topic-sticky], [data-board-new-topic-fab]')).toHaveCount(0);
+  await expect(page.locator('[data-board-new-topic-sticky]')).toHaveCount(0);
   await shot(page, info, '22-board-archived-readonly');
 
   // Unarchive restores the composer affordance.
@@ -1588,11 +1588,8 @@ test('admin can reorder and archive boards', async ({ page }, info) => {
   await expect(page).toHaveURL(/\/admin\/structure/);
   await visit(page, '/c/feedback');
   await expect(page.locator('[data-board-new-topic]')).toHaveCount(1);
-  // The promoted button ships `hidden` and is unhidden by JS, so at mobile widths
-  // (and before enhancement) the FAB is the opener — assert whichever is present.
-  const promotedTopic = page.locator('[data-board-new-topic]');
-  const mobileTopic = page.locator('[data-board-new-topic-fab]');
-  await expect(await promotedTopic.isVisible() ? promotedTopic : mobileTopic).toBeVisible();
+  // The board's own button at computer width; the header's New control on a phone.
+  await expect(await boardTopicLink(page)).toBeVisible();
   await shot(page, info, '23-board-unarchived');
 });
 

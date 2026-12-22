@@ -12780,6 +12780,8 @@ body.thread-restructure-open { overflow: hidden; }
         box-shadow: none;
         background: transparent;
     }
+    /* Nor does pointing at the post, a tap in it, or its open menu bring the pill back. */
+    [data-thread-enhanced="1"] :is(.post:hover, .post:focus-within, .post:has(:is([data-post-menu], .reaction-add)[open])) .post-toolbar { border-color: transparent; background: transparent; box-shadow: none; }
     .post-grouped .post-toolbar { top: 0; }
     /* Everything the pill holds but ⋯ (react, quote or edit, accept) is a
        row of the menu here. */

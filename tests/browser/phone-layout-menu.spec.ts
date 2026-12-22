@@ -242,7 +242,11 @@ test.describe('without scripts', () => {
     const { menu, close, main, name } = await drawn(page, { menu: MENU, close: `${MENU} .nav-close`, name: `${MENU} .nav-drawer-name`, main: '#main' });
     expect([close, name], 'there is nothing to close').toEqual([undefined, undefined]);
     expect(menu!.top).toBe(HEADER);
-    expect(menu!.bottom, 'the page starts under it').toBeLessThanOrEqual(main!.top);
+    expect(main!.top, 'the page starts right under it').toBe(menu!.bottom);
     expect(at[0].mark.left, 'in line with the page').toBeLessThanOrEqual(20);
+    // What a short page leaves empty is under the page, not between the two.
+    await page.goto('/search?q=qqqqqqqq');
+    const short = await drawn(page, { menu: MENU, main: '#main' });
+    expect(short.main!.top, 'a page with nothing found too').toBe(short.menu!.bottom);
   });
 });

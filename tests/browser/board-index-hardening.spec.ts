@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -220,6 +220,9 @@ test('the viewing header does not cover choices in landscape or with enlarged te
   }
 });
 
+/** The open sheet makes the boards inert, themselves or with what holds them. */
+const outOfReach = (part: Locator) => part.evaluate((el) => el.closest('[inert]') !== null);
+
 for (const member of [false, true]) {
   const audience = member ? 'member' : 'guest';
   test(`${audience} desktop view controls retain readable Forum states`, async ({ page }) => {
@@ -258,7 +261,7 @@ for (const member of [false, true]) {
     await expect(shell).toHaveAttribute('aria-modal', 'true');
     await expect(sheet.locator('[data-directory-sort-option=category]')).toBeFocused();
     await expect(page.locator('.forum-bar')).toHaveAttribute('inert', '');
-    await expect(page.locator('.forum-directory__groups')).toHaveAttribute('inert', '');
+    expect(await outOfReach(page.locator('.forum-directory__groups'))).toBe(true);
     await last.focus();
     await page.keyboard.press('Tab');
     await expect(summary).toBeFocused();
@@ -286,7 +289,7 @@ for (const member of [false, true]) {
     await expect(sheet).not.toHaveAttribute('open', '');
     await expect(summary).toBeFocused();
     await expect(page.locator('.forum-bar')).not.toHaveAttribute('inert', '');
-    await expect(page.locator('.forum-directory__groups')).not.toHaveAttribute('inert', '');
+    expect(await outOfReach(page.locator('.forum-directory__groups'))).toBe(false);
 
     await summary.click();
     await page.mouse.click(5, 200);
@@ -310,7 +313,7 @@ for (const member of [false, true]) {
     await expect(page.locator('[data-directory-sort]')).toHaveAttribute('data-directory-sort', 'active');
   });
 
-  test(`${audience} view remains an inline disclosure and submits with no JavaScript`, async ({ browser, page, baseURL }) => {
+  test(`${audience} view remains a native disclosure and submits with no JavaScript`, async ({ browser, page, baseURL }) => {
     if (member) await signIn(page);
     const context = await browser.newContext({
       baseURL, javaScriptEnabled: false, reducedMotion: 'reduce',
@@ -324,7 +327,13 @@ for (const member of [false, true]) {
       const summary = sheet.locator('> summary');
       await summary.click();
       await expect(sheet).toHaveAttribute('open', '');
-      await expect(sheet.locator('.directory-viewbar-mobile-panel')).toHaveCSS('position', 'static');
+      // It hangs from the tools' line, inside the screen and over the boards (ADR 0077).
+      const panel = sheet.locator('.directory-viewbar-mobile-panel');
+      await expect(panel).toHaveCSS('position', 'absolute');
+      const [line, box] = [(await summary.boundingBox())!, (await panel.boundingBox())!];
+      expect(box.y).toBeGreaterThanOrEqual(line.y + line.height - 1);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
       expectGeometry(await geometry(native));
       for (const theme of ['light', 'dark']) {
         await appearance(native, theme);
@@ -367,19 +376,19 @@ test('the directory removes unused script requests while creation and sign-in re
   await expect(page.locator('form.composer')).toBeVisible();
 });
 
-test('phone directory puts its guest guidance inside View options', async ({ page }) => {
+test('phone directory puts its guest guidance inside the order panel', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const note = page.locator('.directory-guest-note:visible');
   await expect(note).toHaveCount(0);
   const board = (await page.locator('[data-brow] > a').first().boundingBox())!;
   expect(board.y).toBeLessThanOrEqual(390);
-  expect(board.height).toBeGreaterThanOrEqual(78);
+  expect(board.height).toBeGreaterThanOrEqual(44);
   const sheet = page.locator('[data-directory-view-sheet]');
   await sheet.locator('summary').click();
   await expect(note.getByRole('link', { name: 'Log in' })).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(sheet.locator('summary')).toBeFocused();
-  await page.setViewportSize({ width: 761, height: 844 });
+  await page.setViewportSize({ width: 861, height: 844 });
   await expect(note.getByRole('link', { name: 'Log in' })).toHaveCount(1);
 });

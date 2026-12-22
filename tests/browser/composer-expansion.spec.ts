@@ -505,9 +505,10 @@ test('the editor mode control stays keyboard and screen-reader operable', async 
   await expect(form.locator('.wysiwyg-composer')).toBeVisible();
 });
 
-test('DM and edit mounts keep working through the shared-shell change', async ({ page }) => {
-  // 13. Both reuse the shell but never the reply dock: they must stay fully
-  // expanded, keep their own wrapper fields, and carry no minimize control.
+test('DM and edit mounts keep working through the shared-shell change', async ({ page }, info) => {
+  // 13. Both reuse the shell, keep their own wrapper fields and carry no minimize
+  // control. An edit is always whole. So is a message on a computer; on a phone it
+  // rests on one line until it is used, like a reply (ADR 0077).
   setWysiwygComposer(true);
   await login(page);
 
@@ -515,7 +516,7 @@ test('DM and edit mounts keep working through the shared-shell change', async ({
   await dismissTour(page);
   const dm = page.locator('.dm-compose form.composer-shell[data-composer-context="dm"]');
   await expect(dm).toBeVisible();
-  await expect(dm).not.toHaveAttribute('data-composer-dock', '1');
+  await expect(dm.getByRole('button', { name: 'Attach images', exact: true })).toBeVisible({ visible: info.project.name !== 'mobile' });
   await expect(dm.getByRole('button', { name: 'Minimize reply' })).toHaveCount(0);
   const recipient = dm.locator('input[name="to"]');
   await expect(dm.locator('.dm-to-input')).toBeVisible();

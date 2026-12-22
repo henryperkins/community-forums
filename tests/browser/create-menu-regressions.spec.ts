@@ -25,6 +25,7 @@ $users=new \\App\\Repository\\UserRepository($db); $ids=[];
 foreach (['create_fix_member','create_fix_other'] as $name) {
  $user=$users->findByUsername($name); $id=$user['id'] ?? $users->create(['username'=>$name,'email'=>$name.'@retro.test','display_name'=>$name,'password_hash'=>(new \\App\\Security\\PasswordHasher())->hash('password123')]);
  $db->run('UPDATE users SET onboarded_at=UTC_TIMESTAMP(),email_verified_at=UTC_TIMESTAMP(),post_count=1 WHERE id=?',[$id]); $ids[$name]=(int)$id;
+ $db->run('DELETE FROM server_drafts WHERE user_id=?',[$id]);
 }
 $conversation=(new \\App\\Repository\\ConversationRepository($db))->findOrCreateBetween($ids['create_fix_member'],$ids['create_fix_other']);
 $messages=new \\App\\Repository\\DmMessageRepository($db);
@@ -63,6 +64,19 @@ async function capture(page: Page, name: string, project: string) {
   await page.screenshot({ path: path.join(dir, `${name}.png`), animations: 'disabled' });
 }
 
+/**
+ * New message as this width opens it: a window over Messages, or on a phone the
+ * page itself, which has the whole screen to write on (ADR 0077).
+ */
+async function newMessage(page: Page) {
+  const phone = page.viewportSize()!.width <= 860;
+  await openNewMessage(page);
+  if (phone) await expect(page).toHaveURL(/\/messages\/new$/);
+  const form = page.locator(phone ? '.dm-compose' : '.dm-dialog');
+  await expect(form).toBeVisible();
+  return { phone, form };
+}
+
 test('shared creation opens a visible modal from every Messages pane through the 900px boundary', async ({ page }, info) => {
   test.setTimeout(120000);
   await member(page);
@@ -73,9 +87,12 @@ test('shared creation opens a visible modal from every Messages pane through the
       for (const route of ['/messages', fixture.conversation, '/messages/new']) {
         await page.goto(route);
         await appearance(page, theme, large);
-        await openNewMessage(page);
-        await expect(page).toHaveURL(new RegExp(`${route}$`));
         const dialog = page.locator('.dm-dialog');
+        if ((await newMessage(page)).phone) {
+          await expect(dialog, `${route} at ${width}px`).toBeHidden();
+          continue;
+        }
+        await expect(page).toHaveURL(new RegExp(`${route}$`));
         await expect(dialog, `${route} at ${width}px`).toBeVisible();
         await expect(dialog).toHaveAttribute('aria-modal', 'true');
         const bounds = (await dialog.boundingBox())!;
@@ -92,12 +109,13 @@ test('shared creation opens a visible modal from every Messages pane through the
       }
     }
   }
-  await page.setViewportSize({ width: info.project.name === 'mobile' ? 390 : 1440, height: 844 });
+  await page.setViewportSize({ width: info.project.name === 'mobile' ? 900 : 1440, height: 844 });
   await page.goto(fixture.conversation);
   await appearance(page, 'dark');
   await openNewMessage(page);
   await capture(page, 'conversation-compose-dialog', info.project.name);
-  await page.setViewportSize({ width: info.project.name === 'mobile' ? 861 : 860, height: 844 });
+  // A window that is open when a tablet turns upright stays, and closes like any other.
+  await page.setViewportSize({ width: 860, height: 844 });
   await page.locator('.dm-dialog [data-close-compose]').last().click();
   await expect(page.locator('.dm-dialog')).toBeHidden();
   await expect(page.locator('[data-create-trigger]:visible')).toBeFocused();
@@ -105,6 +123,8 @@ test('shared creation opens a visible modal from every Messages pane through the
 
 test('leaving recipient suggestions restores Escape and cancels delayed reopening', async ({ page }, info) => {
   await member(page);
+  // The window's own keys; what a phone's page does with a late answer is the next test.
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 900, height: 844 });
   await page.goto('/messages');
   await openNewMessage(page);
   const to = page.locator('.dm-dialog .dm-to-input');
@@ -186,8 +206,8 @@ test('uncancellable recipient results cannot reopen suggestions after blur', asy
   });
   await member(page);
   await page.goto('/messages');
-  await openNewMessage(page);
-  const to = page.locator('.dm-dialog .dm-to-input');
+  const { phone, form } = await newMessage(page);
+  const to = form.locator('.dm-to-input');
   await to.fill('create_fix_o');
   await expect.poll(() => page.evaluate(() => typeof (window as any).resolveLateRecipientSuggestions)).toBe('function');
   await page.keyboard.press('Tab');
@@ -197,9 +217,10 @@ test('uncancellable recipient results cannot reopen suggestions after blur', asy
   });
   await expect(to).toHaveValue('create_fix_o');
   await expect(to).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('.dm-dialog .dm-suggest')).toBeHidden();
+  await expect(form.locator('.dm-suggest')).toBeHidden();
+  if (phone) return;
   await page.keyboard.press('Escape');
-  await expect(page.locator('.dm-dialog')).toBeHidden();
+  await expect(form).toBeHidden();
 });
 
 test('recipient suggestions remain selectable by pointer', async ({ page }, info) => {
@@ -207,30 +228,46 @@ test('recipient suggestions remain selectable by pointer', async ({ page }, info
   for (const theme of ['light', 'dark']) {
     await page.goto('/messages');
     await appearance(page, theme);
-    await openNewMessage(page);
-    await page.locator('.dm-dialog .dm-to-input').fill('create_fix_o');
-    const option = page.locator('.dm-dialog .dm-suggest [role=option]').first();
+    const { phone, form } = await newMessage(page);
+    await form.locator('.dm-to-input').fill('create_fix_o');
+    const option = form.locator('.dm-suggest [role=option]').first();
     await expect(option).toBeVisible();
     await expect(option).toHaveAttribute('aria-selected', 'true');
     expect(await option.evaluate(el => getComputedStyle(el).getPropertyValue('--dm-active-wash').trim())).not.toBe('');
     await expect(option).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     if (info.project.name === 'mobile') await option.tap();
     else await option.click();
-    await expect(page.locator('.dm-dialog input[name=to]')).toHaveValue('create_fix_other');
-    await expect(page.locator('.dm-dialog .dm-suggest')).toBeHidden();
-    await expect(page.locator('.dm-dialog .dm-to-input')).toBeFocused();
-    const chip = page.locator('.dm-dialog .dm-chip');
-    await expect(chip).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(chip).toHaveCSS('border-top-style', 'solid');
-    await expect(chip).toHaveCSS('border-top-width', '1px');
-    expect((await new AxeBuilder({ page }).include('.dm-dialog')
+    await expect(form.locator('input[name=to]')).toHaveValue('create_fix_other');
+    await expect(form.locator('.dm-suggest')).toBeHidden();
+    await expect(form.locator('.dm-to-input')).toBeFocused();
+    const chip = form.locator('.dm-chip');
+    if (phone) {
+      // 32px high inside a 44px target, so its ground is drawn in ::before.
+      await expect.poll(() => chip.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+    } else {
+      await expect(chip).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(chip).toHaveCSS('border-top-style', 'solid');
+      await expect(chip).toHaveCSS('border-top-width', '1px');
+    }
+    expect((await new AxeBuilder({ page }).include(phone ? '.dm-compose' : '.dm-dialog')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
     await capture(page, `recipient-chip-${theme}`, info.project.name);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.dm-dialog')).toBeHidden();
-    await openNewMessage(page);
-    await expect(page.locator('.dm-dialog input[name=to]')).toHaveValue('create_fix_other');
+    if (phone) {
+      // The box rests on one line without its status while nothing is written, so read what it says there.
+      await expect(form.getByText('Saved to your account')).toBeAttached();
+      await page.reload();
+    } else {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.dm-dialog')).toBeHidden();
+      await openNewMessage(page);
+    }
+    await expect(form.locator('input[name=to]')).toHaveValue('create_fix_other');
     await expect(chip).toContainText('create_fix_other');
+    // The draft is the same one in both themes, so the next round starts without its person.
+    const emptied = page.waitForResponse(response => response.url().includes('/api/drafts/') && response.request().method() !== 'GET');
+    await chip.getByRole('button', { name: 'Remove create_fix_other' }).click();
+    await expect(chip).toHaveCount(0);
+    await emptied;
   }
 });
 
@@ -247,23 +284,32 @@ test('long topic and board breadcrumbs wrap inside the shared row for guests and
             await page.goto(route);
             await appearance(page, theme, large);
             const crumb = page.locator('[data-subheader] .breadcrumb');
-            const boardName = crumb.locator('.breadcrumb-board, [aria-current="page"]');
+            // A phone names the board in the way back to it, or as the board's own heading (ADR 0077).
+            const boardName = info.project.name === 'mobile'
+              ? page.locator(route === board.topic ? '.phone-back' : '.board-view h1')
+              : crumb.locator('.breadcrumb-board, [aria-current="page"]');
             await expect(boardName).toBeVisible();
             await expect(boardName).toContainText(board.name);
-            const bounds = await crumb.evaluate(el => {
+            if (info.project.name === 'mobile') {
+              const at = await boardName.evaluate(el => ({ right: el.getBoundingClientRect().right, inner: el.clientWidth, words: el.scrollWidth, page: document.documentElement.scrollWidth }));
+              expect(at.right, `${route} at ${width}px`).toBeLessThanOrEqual(width);
+              expect(at.words, `${route} at ${width}px`).toBeLessThanOrEqual(at.inner + 1);
+              expect(at.page).toBeLessThanOrEqual(width);
+            }
+            const bounds = info.project.name === 'mobile' ? null : await crumb.evaluate(el => {
               const leading = el.closest('.forum-subheader-leading')!.getBoundingClientRect();
               return { leading: { left: leading.left, right: leading.right },
                 children: Array.from(el.children).filter(child => child.getClientRects().length > 0).map(child => ({ left: child.getBoundingClientRect().left, right: child.getBoundingClientRect().right, width: child.clientWidth, scrollWidth: child.scrollWidth })),
                 pageWidth: document.documentElement.scrollWidth, viewportWidth: document.documentElement.clientWidth };
             });
-            for (const child of bounds.children) {
-              expect(child.left).toBeGreaterThanOrEqual(bounds.leading.left - 1);
-              expect(child.right).toBeLessThanOrEqual(bounds.leading.right + 1);
+            for (const child of bounds?.children ?? []) {
+              expect(child.left).toBeGreaterThanOrEqual(bounds!.leading.left - 1);
+              expect(child.right).toBeLessThanOrEqual(bounds!.leading.right + 1);
               expect(child.scrollWidth).toBeLessThanOrEqual(child.width + 1);
             }
             // The board's separate heading has an existing long-token limit; isolate
             // its breadcrumb while checking the complete topic page for overflow.
-            if (route === board.topic) expect(bounds.pageWidth).toBeLessThanOrEqual(bounds.viewportWidth);
+            if (bounds && route === board.topic) expect(bounds.pageWidth).toBeLessThanOrEqual(bounds.viewportWidth);
             if (signedIn) {
               const trigger = page.locator('[data-create-trigger]:visible');
               const box = (await trigger.boundingBox())!;
