@@ -212,14 +212,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .identity-menu-panel { border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); }
 .identity-menu-panel a, .identity-menu-panel button { min-height: 44px; font-size: 1rem; }
 .forum-subheader { background: var(--surface-page); }
-/* Both native placements keep their reading order when scripts are unavailable. */
-.forum-bar-right > :is(.create-menu, .create-trigger) { display: none; }
-@media (width > 860px) {
-    .forum-bar-right > .create-menu { display: block; }
-    .forum-bar-right > .create-trigger { display: inline-flex; white-space: nowrap; }
-    .forum-subheader > :is(.create-menu, .create-trigger), .forum-subheader[data-create-only] { display: none; }
-    :is(.main, .container):has(> .forum-subheader[data-create-only]) { --subheader-h: 0px; }
-}
 .forum-page-title { font-size: 1rem; font-weight: 600; }
 /* The Messages heading is an h1 or h2, and the heading sizes above outrank the
    application layer's narrow-row size for it, so that size is set here. */
@@ -471,67 +463,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 :root[data-rail="raised"], .brand-preview[data-rail="raised"] { --rail-ground: var(--surface-raised); --rail-hover: var(--surface-sunken); }
 
 @media (max-width: 860px) {
-    :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-h: 116px; --member-bar-min-h: 116px; }
-    .forum-bar { min-height: var(--member-bar-min-h, 72px); padding-inline: revert-layer; column-gap: revert-layer; }
-    .forum-bar-wordmark { font-size: 1rem; }
-    /* The links reserve their own count space, including when Inbox has no
-       count node or Messages hides its zero. A poll never chooses the layout. */
-    .forum-bar-surface {
-        padding-block: 0;
-        font-size: clamp(var(--text-floor), calc(var(--text-floor) + (100cqw - 366px) / 74), .9375rem);
-        padding-inline: clamp(6px, calc(6px + (100cqw - 366px) / 18.5), .625rem);
-    }
-    .forum-bar-surfaces { column-gap: clamp(4px, calc(4px + (100cqw - 366px) / 18.5), var(--bar-gap, 8px)); }
-    .forum-bar-surface[data-count-name] { grid-template-columns: max-content 2.75rem; }
-    /* Stack the numbers within the same targets on compact phones. A
-       reserved track keeps the label baselines level even at zero. */
-    @container forum-bar (width < 27.5rem) {
-        .forum-bar-surfaces:has([data-count-name]) { justify-content: space-evenly; }
-        .forum-bar-surfaces:has([data-count-name]) .forum-bar-surface {
-            display: inline-grid;
-            grid-template-columns: minmax(2.75rem, max-content);
-            grid-template-rows: 1.25em 1.25em;
-            align-content: center;
-            justify-items: center;
-            gap: 0;
-            line-height: 1.2;
-            padding-inline: var(--space-1);
-        }
-        .forum-bar-surface.is-active::after { bottom: 0; }
-        .forum-bar .forum-bar-count { line-height: 1.15; }
-    }
-    /* When even the labels need two lines, keep the four in source order
-       with a pair on each line and put the numbers back beside them. */
-    @container forum-bar (width < 17.75rem) {
-        .forum-bar-surfaces:has(> :nth-child(4)) {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, max-content));
-            justify-content: center;
-        }
-        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface {
-            grid-template-rows: auto;
-            justify-content: center;
-        }
-        .forum-bar-surfaces:has(> :nth-child(4)) [data-count-name] {
-            grid-template-columns: max-content 2.75rem;
-            column-gap: var(--space-1);
-        }
-    }
-    /* At double text size the pairs still fit if their counts move below.
-       Let exceptional system font metrics wrap within the target. */
-    @container forum-bar (width < 14rem) {
-        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface {
-            grid-template-columns: minmax(0, 1fr);
-            white-space: normal;
-            overflow-wrap: anywhere;
-            text-align: center;
-            padding-inline: 0;
-        }
-        .forum-bar-surfaces:has(> :nth-child(4)) [data-count-name] {
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-rows: auto 1.25em;
-        }
-    }
     .board-index[data-directory-pane="boards"] { padding: 1.25rem 1rem 2rem; }
     .forum-directory__hero h1 { font-size: var(--text-display-md); }
     .forum-directory__hero > p:not(.forum-directory__stats) { font-size: 1rem; }
@@ -542,24 +473,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     /* The Inbox caps its gutters to keep the current view readable. */
     .forum-subheader:not(:has(.inbox-toolbar)) { padding-inline: 1rem; }
     .auth-card { padding: 1.25rem; }
-}
-/* Retain the conservative Release A allowances for system font differences
-   before enhancement and with scripts off (ADR 0071). The container queries
-   above choose the actual arrangement. app.js measures the resulting bar. */
-/* A wrapped bar also pushes the subheader's menus down the page, and nothing
-   measures them without JavaScript either, so their panels give back the
-   height the bar gained (application layer: min(60vh, 420px)). */
-@media (max-width: 439px) {
-    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 163px; }
-    html:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 373px); }
-}
-@media (max-width: 379px) {
-    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) { --topbar-h: 171px; }
-    html[data-font-size="large"]:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 365px); }
-}
-@media (max-width: 559px) {
-    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 175px; }
-    html[data-font-size="large"]:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 361px); }
 }
 @media (max-width: 760px) {
     .forum-directory .directory-viewbar { display: none; }

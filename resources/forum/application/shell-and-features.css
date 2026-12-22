@@ -14,7 +14,7 @@ html {
     scrollbar-gutter: stable;
     /* .forum-bar is position:sticky, so an unpadded #post-N permalink scrolls the
        post to y=0 — underneath the bar. Pad the scroll port by the bar itself. */
-    scroll-padding-block-start: calc(var(--topbar-h) + 12px);
+    scroll-padding-block-start: calc(var(--topbar-pinned-h) + 12px);
 }
 /* Reserve the sticky dock during native focus/fragment scrolling. app.js
    measures its changing height; the fallback also covers the native form while
@@ -2405,7 +2405,7 @@ body[data-route="thread"] .thread-conversation {
         grid-row: 1;
         align-self: start;
         position: sticky;
-        top: calc(var(--topbar-h) + 22px);
+        top: calc(var(--topbar-pinned-h) + 22px);
         width: 232px;
     }
 }
@@ -9987,7 +9987,7 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
    the .board-identity block above. */
 .board-view .board-identity-sticky {
     position: sticky;
-    top: var(--topbar-h);
+    top: var(--topbar-pinned-h);
     z-index: 6;
     height: 0;
     overflow: visible;
@@ -10087,7 +10087,7 @@ html:not(.has-js) .board-view .board-identity-sticky { display: none; }
     /* No allowance for the bar's gold rule: box-sizing is border-box here, so
        the rule sits INSIDE --board-condensed-h. Adding for it would leave a
        2px band of scrolling rows visible between the two sticky elements. */
-    top: calc(var(--topbar-h) + var(--board-condensed-h));
+    top: calc(var(--topbar-pinned-h) + var(--board-condensed-h));
     z-index: 4;
     display: grid;
     grid-template-columns: var(--board-row-cols);
@@ -10099,7 +10099,7 @@ html:not(.has-js) .board-view .board-identity-sticky { display: none; }
     background: var(--surface-page);
     border-bottom: 1px solid var(--border-soft);
 }
-html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
+html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-pinned-h); }
 .board-view .board-topics-heading-main {
     grid-column: 1 / 4;
     display: flex;
@@ -11761,7 +11761,7 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 .thread-watch-panel > :not(.thread-watch-inbox) ~ .thread-watch-inbox { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-hair); }
 /* What Star, Watch and Inbox visibility did is said under the controls. Landing
    on it leaves the title's last line and the controls in view below the top bar. */
-.thread-head > [data-thread-feedback] { margin-block-start: var(--space-2); scroll-margin-block-start: calc(var(--topbar-h, 0px) + var(--control-min-size) + var(--space-12)); }
+.thread-head > [data-thread-feedback] { margin-block-start: var(--space-2); scroll-margin-block-start: calc(var(--topbar-pinned-h, 0px) + var(--control-min-size) + var(--space-12)); }
 .post-stream { gap: 0; }
 .first-unread-divider {
     display: flex;
@@ -12532,7 +12532,7 @@ body.thread-restructure-open { overflow: hidden; }
 :is(.topic-tools-body, .thread-restructure-dialog) [data-thread-feedback] { scroll-margin-block: var(--space-3); }
 @media (scripting: none) {
     :is(.topic-tools-body, .thread-restructure-dialog) [data-thread-feedback] {
-        scroll-margin-block-start: calc(var(--topbar-h) + var(--space-12));
+        scroll-margin-block-start: calc(var(--topbar-pinned-h) + var(--space-12));
     }
 }
 .thread-status-history > summary { color: var(--accent); text-decoration: underline; }
@@ -18318,56 +18318,6 @@ span.label-mark { display: inline-flex; }
        icon size rather than as the field's 13px adornment. */
     .forum-bar-search > .icon { width: var(--icon-size); height: var(--icon-size); }
 }
-@media (max-width: 860px) {
-    /* The phone bar. The design's phone steps (1080 / 900 / 720) assume a bar
-       with no hamburger or account seat; ours carries both. Every control on the first row is a 44px target with 8px between
-       targets. Spacing uses the bar's available width, including the space a
-       classic scrollbar takes. The outer gutter eases to 4px, the gaps to 4px,
-       and the counted bell's inner padding yields before any target does.
-       The inline-size container measures this row for its descendants;
-       the bar's own gap uses its percentage width rather than viewport units. */
-    .forum-bar {
-        container: forum-bar / inline-size;
-        --bar-gap: clamp(4px, calc((100cqw - 304px) / 5), 8px);
-        column-gap: clamp(4px, calc((100% - 304px) / 5), 8px);
-        padding-inline: clamp(4px, calc((100% - 300px) / 2), 8px);
-    }
-    .forum-bar > .nav-toggle { margin-right: 0; }
-    .forum-bar-right { gap: var(--bar-gap); }
-    .forum-bar-searchwrap { flex: 0 0 44px; min-width: 44px; }
-    .forum-bar-search { width: 44px; height: 44px; padding: 0; justify-content: center; }
-    .forum-bar-user { min-width: 44px; min-height: 44px; justify-content: center; }
-    /* The drawer replaces the persisted toggle on a phone, and the divider that
-       sets the toggles apart from the actions goes with it. */
-    .forum-bar-panel-form, .forum-bar-divider { display: none; }
-    .brand-logo { margin-block: 8px; }
-    /* A guest's pair keeps the 44px floor; Log in keeps its fill. */
-    .forum-bar-signup, .forum-bar-signin { display: inline-flex; align-items: center; min-height: 44px; }
-    .forum-bar-signup { padding-inline: var(--space-1); }
-    .forum-bar-signin { padding-block: 0; padding-inline: var(--space-2); }
-}
-/* At the drawer breakpoint, keep complete primary route labels on a second
-   row instead of squeezing them behind the persistent controls (ADR 0042).
-   The labels keep the desktop's 13px and the 44px floor. The shared height
-   also moves the drawer, scrim, and scroll offsets below both rows.
-   Admin/auth layouts without member chrome retain their height. CSS draws
-   this row last; app.js moves it last in the reading order too, so Tab and a
-   screen reader's swipe go row by row. */
-@media (max-width: 860px) {
-    :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-h: 108px; --member-bar-min-h: 108px; }
-    /* Text enlargement can require another route line. The bar owns its
-       content height; app.js measures it for drawer and pane offsets. Keep
-       the minimum separate from the measurement so reducing text can shrink. */
-    .forum-bar { height: auto; min-height: var(--member-bar-min-h, 62px); flex-basis: auto; flex-wrap: wrap; align-content: center; row-gap: 0; padding-block: 5px; }
-    .forum-bar-surfaces { order: 1; flex: 0 0 100%; min-width: 0; flex-wrap: wrap; justify-content: center; gap: var(--bar-gap); overflow: visible; padding: 4px 0; }
-    /* Large text and two capped counts still fit the narrow row: keep the
-       labels' type size and let their horizontal padding yield with the gaps. */
-    .forum-bar-surface { min-height: 44px; padding: 0 clamp(6px, calc((100cqw - 288px) / 4), 10px); font-size: max(var(--text-floor), .82rem); }
-    /* A bar with one route (a guest's, or a member's with Inbox and Messages
-       switched off) would spend the second row on Boards alone, the place the
-       lockup already leads. It keeps one row at the shared 62px height. */
-    .forum-bar-surfaces:not(:has(.forum-bar-surface + .forum-bar-surface)) { display: none; }
-}
 /* From 861px the bar keeps one row while it fits and takes its content's
    height, so enlarged text grows the row instead of spilling out of it; the
    theme's 72px minimum is the standard bar's height. Where the row would still
@@ -19222,9 +19172,6 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 .forum-bar [data-bell] { flex: 0 0 auto; width: auto; min-width: 40px; gap: 5px; padding-inline: 11px; }
 .forum-bar [data-bell] > .bell-count { position: static; }
 .forum-bar [data-bell]:hover { background: var(--surface-sunken); color: var(--text-body); }
-@media (max-width: 860px) {
-    .forum-bar [data-bell] { min-width: 44px; height: 44px; padding-inline: clamp(0px, calc((100cqw - 297px) / 2), 8px); }
-}
 @media (min-width: 861px) and (pointer: coarse) {
     .forum-bar [data-bell] { min-width: 44px; height: 44px; }
 }
@@ -19264,10 +19211,6 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
     border-bottom: 2px solid currentColor;
     border-radius: 1px;
     pointer-events: none;
-}
-@media (max-width: 860px) {
-    .forum-bar-surface.is-active::after { right: 10px; left: 10px; bottom: 6px; }
-    .forum-bar [data-bell].is-active::after { right: 8px; left: 8px; bottom: 6px; }
 }
 
 

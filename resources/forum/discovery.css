@@ -78,7 +78,7 @@
 /* Weight is one of the unread cues; the dot and the jump link carry the others. */
 .discussion-row.is-unread .discussion-title { font-weight: var(--weight-bold); }
 .discussion-title:hover, .discussion-meta a:hover, .tag-catalogue-list a:hover strong { text-decoration: underline; }
-.discussion-title:target { scroll-margin-block-start: calc(var(--topbar-h) + var(--space-3)); }
+.discussion-title:target { scroll-margin-block-start: calc(var(--topbar-pinned-h) + var(--space-3)); }
 .followed-tags .board-rail-item {
     display: flex; align-items: center; gap: var(--space-1);
 }

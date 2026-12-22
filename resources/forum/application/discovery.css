@@ -1,7 +1,7 @@
 
 /* Subject navigation sits in the main pane when the permanent rail is unavailable. */
 .subject-entry, .subject-shortcuts { display: none; }
-#first-primary-tag { scroll-margin-block-start: calc(var(--topbar-h) + 3em); }
+#first-primary-tag { scroll-margin-block-start: calc(var(--topbar-pinned-h) + 3em); }
 .subject-title .primary-tag-dot { display: inline-block; margin-inline-end: var(--space-2); vertical-align: .08em; }
 .discussion-columns { display: none; }
 .discussion-row {

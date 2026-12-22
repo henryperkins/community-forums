@@ -148,7 +148,7 @@ if (($current_user ?? null) !== null) {
                 ? (int) ($thread['board_id'] ?? 0) : 0,
         ]) ?>
         <main class="main" id="main" tabindex="-1">
-            <?= $this->partial('partials/subheader', ['create_control' => $createControl]) ?>
+            <?= $this->partial('partials/subheader') ?>
             <?= $this->partial('partials/flash') ?>
             <?= $content ?>
         </main>
@@ -187,7 +187,7 @@ if (($current_user ?? null) !== null) {
     </main>
 <?php else: ?>
     <main class="container" id="main" tabindex="-1">
-        <?= $this->partial('partials/subheader', ['create_control' => $createControl]) ?>
+        <?= $this->partial('partials/subheader') ?>
         <?= $this->partial('partials/flash') ?>
         <?= $content ?>
     </main>

@@ -1,0 +1,184 @@
+/* The phone layout (ADR 0077).
+   At 860px and narrower the forum has one layout: a slim header, one quiet line
+   of tools, and one kind of topic row on Discussions, a board and the Inbox. It
+   lives here, last in the theme, instead of being spread over the desktop rules
+   it replaces. 861px and wider is untouched.
+
+   What holds everywhere below:
+   - Nothing is written smaller than --text-floor (14px), and a field keeps 16px.
+   - A control keeps its 44px target. Only the box drawn inside it is smaller:
+     --drawn-inset takes it from 44px to 32px. A link in a row's second line is
+     at least --row-link-min-size (24px) high.
+   - What leaves a page's first screen stays one tap away, without scripts too.
+   - Text starts at --gutter; an unread dot sits in that margin.
+   - Nothing is pinned at 480px of height or less. */
+
+/* ── The header ─────────────────────────────────────────────────────────────
+   The name and the actions share one 48px row over the 44px row of sections.
+   Only the sections stay on screen: the header sticks one row above the edge.
+   --topbar-h is still the whole header, which a room that fills the screen
+   subtracts and app.js measures. --topbar-pinned-h is what stays, for whatever
+   scrolls or sticks under it. */
+:root { --topbar-pinned-h: var(--topbar-h); }
+@media (max-width: 860px) {
+    :root { --gutter: 1rem; --drawn-inset: 6px; }
+    :root:has(.forum-bar-surface + .forum-bar-surface) {
+        --bar-row: 48px;
+        --topbar-h: 93px;
+        --member-bar-min-h: 93px;
+    }
+    .forum-bar {
+        container: forum-bar / inline-size;
+        flex: 0 0 auto; flex-wrap: wrap; align-content: start; gap: 0;
+        block-size: auto; min-block-size: var(--member-bar-min-h, 48px);
+        padding: 0 4px;
+        border-block-end-color: var(--border-soft);
+    }
+    /* The drawer replaces the saved rail and reading-pane toggles. */
+    .forum-bar-panel-form, .forum-bar-divider { display: none; }
+    /* Five targets sit edge to edge, so their marks are 24px apart and the name
+       keeps the rest of the row. */
+    .forum-bar > .nav-toggle, .forum-bar-search, .forum-bar .create-trigger,
+    .forum-bar [data-bell], .forum-bar-user {
+        inline-size: 44px; min-inline-size: 44px; block-size: 48px; margin: 0; padding: 0;
+        border: 0; background: none; color: var(--text-body);
+    }
+    .forum-bar-right { gap: 0; }
+    .forum-bar :is(.nav-toggle, .forum-bar-search, .create-trigger, [data-bell]) > .icon { inline-size: 20px; block-size: 20px; }
+    .forum-bar :is(.create-trigger:hover, .create-menu[open] > .create-trigger, .forum-bar-search:hover) { background: var(--surface-sunken); }
+    .forum-bar-user .monogram { inline-size: 28px; block-size: 28px; font-size: max(var(--text-floor), .8rem); }
+
+    /* The name has the row's spare room to itself. The mark stands in only
+       where there is none left for a readable part of the name. */
+    .forum-bar-brand { min-block-size: 48px; padding-inline-start: 2px; }
+    .forum-bar-wordmark { font-size: .9375rem; line-height: 1.25; letter-spacing: -.01em; }
+    .forum-bar-mark { display: none; }
+    @container forum-lockup (width < 3.5rem) {
+        .forum-bar-mark { display: block; }
+    }
+    .brand-logo { margin-block: 10px; }
+
+    .forum-bar-signup, .forum-bar-signin { display: inline-flex; align-items: center; }
+    .forum-bar-signup { min-inline-size: 44px; min-block-size: 48px; justify-content: center; padding-inline: var(--space-2); color: var(--accent); font-weight: 600; }
+    .forum-bar-signin {
+        position: relative; isolation: isolate;
+        min-block-size: 48px; margin-inline-end: 4px; padding-inline: var(--space-3);
+        background: none; font-weight: 600;
+    }
+    .forum-bar-signin::before {
+        content: ""; position: absolute; inset: 8px 0; z-index: -1;
+        border-radius: var(--radius-md); background: var(--accent);
+    }
+    .forum-bar-signin:hover, .forum-bar-signin:active { background: none; }
+    .forum-bar-signin:hover::before { background: var(--brand-primary-hover, var(--brand-hover)); }
+    .forum-bar-signin:active::before { background: var(--brand-primary-press, var(--brand-hover)); }
+
+    /* The sections. Each label starts its own target, so the first one lines up
+       with the page's text, and the spare room falls between them. A count is
+       written past its label without taking width, in room its target keeps for
+       it, so a poll never moves a label or a target (ADR 0071). */
+    .forum-bar-surfaces {
+        --section-count: 1.25rem;
+        order: 1; flex: 0 1 auto; inline-size: 100%; min-inline-size: 0; max-inline-size: 15rem;
+        flex-wrap: nowrap; justify-content: flex-start; gap: 0; padding: 0 8px;
+    }
+    .forum-bar-surfaces:has(> :nth-child(3)) { max-inline-size: 23rem; }
+    .forum-bar-surfaces:has(> :nth-child(4)) { max-inline-size: 30rem; }
+    /* One route is where the name already leads. */
+    .forum-bar-surfaces:not(:has(.forum-bar-surface + .forum-bar-surface)) { display: none; }
+    .forum-bar-surfaces .forum-bar-surface {
+        position: relative; display: grid; grid-template-columns: max-content; grid-auto-flow: column;
+        justify-content: start; justify-items: start; align-items: center; gap: 0;
+        flex: 1 0 auto; min-inline-size: 44px; min-block-size: 44px; padding: 0 4px;
+        border-radius: 0; line-height: 1.2; color: var(--text-muted);
+        font-size: clamp(var(--text-floor), calc(var(--text-floor) + (100cqw - 22rem) / 30), .9375rem);
+    }
+    .forum-bar-surfaces .forum-bar-surface[data-count-name] { padding-inline-end: calc(4px + var(--section-count)); }
+    .forum-bar-surfaces .forum-bar-surface:hover { background: none; color: var(--text-strong); }
+    .forum-bar-surfaces .forum-bar-surface.is-active { color: var(--accent); }
+    /* The rule sits on the header's edge, exactly as wide as the label. */
+    .forum-bar-surfaces .forum-bar-surface.is-active::after {
+        grid-column: 1 / 2; inset-inline: 0; inset-block: auto -1px;
+        block-size: 2px; border: 0; border-radius: 0; background: var(--accent);
+    }
+    .forum-bar .forum-bar-count, .forum-bar .forum-bar-count[data-inbox-unread-count] {
+        display: block; inline-size: 0; min-inline-size: 0; margin-inline: 4px -4px; padding: 0;
+        background: none; color: var(--accent); font-size: var(--text-floor); font-weight: 700; line-height: 1.2;
+        text-align: start; white-space: nowrap;
+    }
+    .forum-bar .forum-bar-count[data-inbox-unread-count]::before { content: none; }
+    .forum-bar .forum-bar-count[hidden] { display: none; }
+
+    /* The bell's count rides its top corner: from the middle of the bell for one
+       digit, and never more than 4px past the target for "99+". */
+    .forum-bar [data-bell] { position: relative; }
+    .forum-bar [data-bell] > .bell-count {
+        position: absolute; inset-block-start: 4px; inset-inline: 48px auto; translate: min(-100%, -24px);
+        min-inline-size: 18px; min-block-size: 18px; padding: 0 4px; border-radius: 9px;
+        background: var(--accent); color: var(--accent-contrast); font-weight: 700; line-height: 18px;
+        box-shadow: 0 0 0 2px var(--surface-raised);
+    }
+    .forum-bar [data-bell].is-active { background: none; color: var(--accent); }
+    .forum-bar [data-bell].is-active::after { inset-inline: 10px; inset-block: auto 6px; }
+
+    /* The targets touch, so a focus ring is drawn inside its own. */
+    .forum-bar :is(.nav-toggle, .forum-bar-brand, .forum-bar-search, .create-trigger, [data-bell], .forum-bar-user, .forum-bar-signup, .forum-bar-signin, .forum-bar-surface):focus-visible { outline-offset: -3px; }
+
+    /* Below 22.5rem the counts go under the labels, whose place never depends
+       on whether a count shows. */
+    @container forum-bar (width < 21.2rem) {
+        .forum-bar-surfaces { --section-count: 0rem; }
+        .forum-bar-surfaces .forum-bar-surface { grid-auto-flow: row; }
+        .forum-bar-surfaces:has([data-count-name]) .forum-bar-surface { grid-template-rows: 1.2em 1em; }
+        .forum-bar .forum-bar-count, .forum-bar .forum-bar-count[data-inbox-unread-count] { margin-inline: 0; line-height: 1; }
+    }
+    /* Enlarged text can leave no room for four labels: they pair up in source
+       order, with the counts beside them again. */
+    @container forum-bar (width < 17.75rem) {
+        .forum-bar-surfaces:has(> :nth-child(4)) { display: grid; grid-template-columns: max-content minmax(0, 1fr); --section-count: 2.25rem; }
+        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface { grid-auto-flow: column; grid-template-rows: auto; }
+        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-count { margin-inline: 4px -4px; }
+    }
+    /* At double text size the pairs keep to the screen and a label may wrap. */
+    @container forum-bar (width < 14rem) {
+        .forum-bar-surfaces:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); --section-count: 0rem; }
+        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface {
+            grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); white-space: normal; overflow-wrap: anywhere;
+        }
+        .forum-bar-surfaces:has(> :nth-child(4)) [data-count-name] { grid-template-rows: auto 1.2em; }
+        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-count { margin-inline: 0; }
+    }
+}
+@media (max-width: 860px) and (height > 480px) {
+    :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-pinned-h: calc(var(--topbar-h) - var(--bar-row)); }
+    .forum-bar { inset-block-start: calc(-1 * var(--bar-row, 0px)); }
+    /* The whole header stands while the drawer hangs from it, while one of its
+       menus is open, and while a keyboard reader is on its first row. After a
+       tap some browsers draw focus that a script restores, as when the drawer
+       closes, as if the keyboard had moved it; app.js marks real Tab use. */
+    :is(body.nav-open, body:has(.board-rail:target)) > .forum-bar,
+    .forum-bar:has(details[open]),
+    :is(html:not(.has-js), html[data-tab-used]) .forum-bar:has(> .nav-toggle:focus-visible, > :not(.forum-bar-surfaces) :focus-visible) { inset-block-start: 0; }
+}
+@media (max-width: 860px) {
+    /* The header is on screen already, so focus inside it leaves the page where
+       it is instead of scrolling to clear the header's own height. */
+    html:has(.forum-bar :focus) { scroll-padding-block-start: 0; }
+}
+@media (max-width: 860px) and (height <= 480px) {
+    :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-pinned-h: 0px; }
+}
+/* Without scripts nothing measures the header, so its height is stated where
+   the sections pair up. These widths are the pairing query above plus the
+   header's 8px of padding; a media query's rem is the browser's own text size,
+   and the member's Large text adds an eighth. */
+@media (max-width: 18.25rem) {
+    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 137px; }
+}
+@media (max-width: 20.47rem) {
+    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 137px; }
+}
+@media (max-width: 860px) and (forced-colors: active) {
+    .forum-bar-signin::before { border: 1px solid ButtonText; }
+    .forum-bar [data-bell] > .bell-count { border: 1px solid ButtonText; }
+}

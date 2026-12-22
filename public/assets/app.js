@@ -69,6 +69,16 @@
         }
     }
 
+    // On a phone the header's first row scrolls away and returns for a keyboard
+    // reader (phone.css). A tap withdraws the mark, so focus that a script
+    // restores after one, as when the drawer closes, does not hold the row.
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Tab') { document.documentElement.setAttribute('data-tab-used', ''); }
+    }, true);
+    document.addEventListener('pointerdown', function () {
+        document.documentElement.removeAttribute('data-tab-used');
+    }, true);
+
     // Older browsers still need an input handler to grow composer textareas.
     if (!window.CSS || !CSS.supports('field-sizing', 'content')) {
         document.addEventListener('input', function (event) {
@@ -2930,8 +2940,11 @@
         var restoreNavFocus = function () {
             // The opener scrolls away in short landscape. Keep the reader
             // in the visible content instead of focusing a hidden control.
+            // A pinned header brings the opener's row back for a keyboard
+            // reader (phone.css), so there it can always take focus.
             var rect = navToggle.getBoundingClientRect();
-            var target = rect.height && rect.top >= 0 && rect.bottom <= window.innerHeight ? navToggle : navMain;
+            var pinned = memberBar && getComputedStyle(memberBar).position === 'sticky';
+            var target = rect.height && (pinned || (rect.top >= 0 && rect.bottom <= window.innerHeight)) ? navToggle : navMain;
             if (target) { target.focus({ preventScroll: true }); }
         };
         window.addEventListener('resize', function () {

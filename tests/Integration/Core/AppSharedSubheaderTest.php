@@ -64,11 +64,9 @@ final class AppSharedSubheaderTest extends TestCase
                 self::assertSame(1, $dom->query('//*[' . $predicate . ']')->length, $predicate . ' must render once');
                 self::assertSame(0, $dom->query('//*[@data-inbox]//*[' . $predicate . ']')->length, $predicate . ' must not remain in the queue');
             }
-            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
-                self::assertCount(1, $dom->query($placement . '//*[@data-create-trigger]'));
-                self::assertCount($dmsEnabled ? 1 : 0, $dom->query($placement . '//*[@data-create-menu]'));
-            }
-            self::assertCount(2, $dom->query('//*[@data-create-trigger]'), 'One trigger is rendered for each responsive placement.');
+            self::assertCount(1, $dom->query('//header[@class="forum-bar"]//*[@data-create-trigger]'));
+            self::assertCount($dmsEnabled ? 1 : 0, $dom->query('//header[@class="forum-bar"]//*[@data-create-menu]'));
+            self::assertCount(1, $dom->query('//*[@data-create-trigger]'), 'Creation belongs to the header at every width (ADR 0077).');
             self::assertCount(0, $dom->query('//*[@data-inbox]//*[@data-create-trigger]'));
             foreach (['@data-inbox-current-count', '@data-inbox-count-label'] as $predicate) {
                 self::assertSame(2, $dom->query('//*[@data-subheader]//*[' . $predicate . ']')->length, 'Wide and compact controls carry matching current metadata.');
@@ -139,7 +137,7 @@ final class AppSharedSubheaderTest extends TestCase
         self::assertStringContainsString('/inbox?scope=for_you&amp;order=commended', $response->body());
     }
 
-    public function test_utility_page_headings_share_the_create_row_without_duplicate_titles(): void
+    public function test_utility_page_headings_lead_their_row_without_duplicate_titles(): void
     {
         $this->makeBoard($this->makeCategory());
         $this->actingAs($this->makeUser());
@@ -150,9 +148,8 @@ final class AppSharedSubheaderTest extends TestCase
             $dom = $this->dom($response->body());
             self::assertSame(1, $dom->query('//main//h1')->length, $path);
             $heading = $dom->query('//*[@data-subheader]//h1');
-            self::assertSame(1, $heading->length, $path . ' must put its page context beside creation');
+            self::assertSame(1, $heading->length, $path . ' must put its page context in the heading row');
             self::assertNotSame('', trim($heading->item(0)->textContent), $path);
-            self::assertSame(1, $dom->query('//*[@data-subheader]//*[@data-create-trigger]')->length, $path);
         }
     }
 

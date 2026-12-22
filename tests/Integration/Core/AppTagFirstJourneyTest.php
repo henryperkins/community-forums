@@ -89,11 +89,9 @@ final class AppTagFirstJourneyTest extends TestCase
             self::assertCount(0, $dom->query('//*[@data-subheader]//a[contains(@class,"discussion-create")]'));
             $pageAction = $dom->query('//*[@data-subheader]/following-sibling::*//a[contains(@class,"discussion-create")]');
             self::assertCount(1, $pageAction);
-            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
-                $topicLink = $dom->query($placement . '//*[@data-create-menu]//a[1]');
-                self::assertCount(1, $topicLink);
-                self::assertSame($pageAction->item(0)->getAttribute('href'), $topicLink->item(0)->getAttribute('href'));
-            }
+            $topicLink = $dom->query('//*[@data-create-menu]//a[1]');
+            self::assertCount(1, $topicLink);
+            self::assertSame($pageAction->item(0)->getAttribute('href'), $topicLink->item(0)->getAttribute('href'));
         }
         foreach ([[], ['tag' => 'accessibility-reviews']] as $query) {
             $dom = $this->dom($this->get('/discussions', $query));
