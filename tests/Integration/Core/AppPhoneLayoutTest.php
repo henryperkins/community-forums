@@ -102,6 +102,41 @@ final class AppPhoneLayoutTest extends TestCase
         self::assertSame(1, $dom->query('.//span[@class="thread-star-mark"]', $row)->length, 'the star itself still shows');
     }
 
+    public function test_a_board_starts_with_its_way_back_and_keeps_every_fact(): void
+    {
+        $category = $this->makeCategory('Field office');
+        $boards = [
+            'open-office' => [[], true, 'Public board in Field office', ['Public']],
+            'back-office' => [['visibility' => 'private'], false, 'Private board in Field office', ['Private']],
+            'old-office' => [['is_archived' => 1], false, 'Public board in Field office', ['Public', 'Archived']],
+        ];
+        foreach ($boards as $slug => [$state]) {
+            $board = $this->makeBoard($category, ['slug' => $slug, 'name' => ucfirst($slug)]);
+            foreach ($state as $column => $value) {
+                $this->db->run("UPDATE boards SET {$column} = ? WHERE id = ?", [$value, (int) $board['id']]);
+            }
+        }
+        $this->actingAs($this->makeAdmin(['username' => 'field_office_admin']));
+        foreach ($boards as $slug => [, $ordinary, $says, $words]) {
+            $dom = $this->dom($this->get('/c/' . $slug));
+            // The title row leaves a phone's page because the board has its own way back.
+            self::assertSame('none', $this->one($dom, '//*[@data-subheader]')->getAttribute('data-phone'), $slug);
+            $back = $this->one($dom, '//header[@data-board-identity]//a[' . self::class('phone-back') . ']');
+            self::assertSame('/?pane=boards', $back->getAttribute('href'));
+            self::assertSame('Back to Boards', trim($back->textContent));
+            // Public is said once, behind the info mark; anything else is printed as well.
+            $facts = $this->one($dom, '//dl[' . self::class('board-identity-facts') . ']');
+            self::assertSame($ordinary, str_contains($facts->getAttribute('class'), 'is-ordinary'), $slug);
+            self::assertSame($words, array_map(static fn (DOMElement $fact): string => trim($fact->textContent), iterator_to_array($dom->query('.//dd', $facts), false)), $slug);
+            $details = $this->one($dom, '//details[@data-board-details]');
+            self::assertSame('Board details', trim($this->one($dom, './summary', $details)->textContent));
+            self::assertSame($says, trim($this->one($dom, './/p[' . self::class('board-details-access') . ']', $details)->textContent), $slug);
+            $this->one($dom, './/p[@data-board-fact="posts"]', $details);
+            // New is the header's; the board prints no floating copy of it.
+            self::assertSame(0, $dom->query('//*[' . self::class('fab') . ']')->length, $slug);
+        }
+    }
+
     public function test_a_board_row_marks_a_starred_title(): void
     {
         $board = $this->makeBoard($this->makeCategory());

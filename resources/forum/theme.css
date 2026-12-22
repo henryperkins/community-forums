@@ -534,28 +534,10 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .board-details p { margin: 0 0 var(--space-2); }
 #board-topics-heading [data-board-fact] { color: var(--text-muted); font: inherit; }
 .board-view .board-topics-heading[data-scrolls-with-list] { position: static; }
-@media (max-width: 680px) {
-    .board-view .board-topics { margin-block-start: var(--space-2); }
-    .board-view .board-topics-heading .eyebrow { display: none; }
-    .board-view .board-topics-heading-aside { flex-wrap: wrap; row-gap: 0; }
-    .board-view .board-identity { gap: var(--space-2); padding-block: var(--space-3); }
-    .board-view .board-identity-aside { flex-flow: row wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-    .board-view .board-identity-actions { flex-flow: row wrap; inline-size: auto; }
-    .board-details[open] { flex-basis: 100%; }
-}
-/* An archived board's two facts and Follow board share a row on a phone
-   (release 3 follow-up). The gap applies to every board's aside at 430px and
-   below: on a board with one fact it also lets a closed Board details join
-   Follow board's row from a width 8px narrower. Unlayered, and after the
-   680px block, so it outranks that block's gap. */
-@media (max-width: 430px) {
-    .board-view .board-identity-aside { column-gap: var(--space-2); }
-}
-
 .breadcrumb-mobile-back { display: none; }
 /* The root scroll padding already clears the global header. Leave room
    for the board's own two headings when returning to a row or tabbing. */
-@media (min-height: 481px) {
+@media (min-width: 861px) and (min-height: 481px) {
     .board-view .board-topics-markread { scroll-margin-block-start: var(--board-condensed-h); }
     .board-view :is(.thread-title, .unread-toggle, [data-thread-feedback], .pagination-board a) {
         scroll-margin-block-start: calc(var(--board-condensed-h) + var(--board-topics-h, 6.5rem));

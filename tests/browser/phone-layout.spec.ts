@@ -95,7 +95,7 @@ test.describe('the header', () => {
 
   test('is one slim row above the four sections, and only the sections stay', async ({ page }) => {
     await signInAs(page, 'alice@retro.test');
-    for (const width of PHONES) {
+    for (const width of [860, 768, ...PHONES]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto('/discussions');
       const where = `${width}px`;
@@ -298,6 +298,169 @@ async function rows(page: Page, list: keyof typeof LISTS) {
 
 /** The board whose topics hold every fact a row can print. */
 const fixture = (command: 'setup' | 'cleanup') => execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command], { stdio: 'pipe' });
+
+type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
+
+/** Where each of these is drawn, in viewport pixels; one that is hidden or absent is left out. */
+async function drawn<Name extends string>(page: Page, parts: Record<Name, string>) {
+  return page.evaluate((all) => Object.fromEntries(Object.entries(all).flatMap(([name, selector]) => {
+    const el = document.querySelector(selector as string);
+    if (!el || getComputedStyle(el).visibility === 'hidden') { return []; }
+    const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+    return width > 1 && height > 1 ? [[name, { left, right, top, bottom, width, height }]] : [];
+  })), parts) as Promise<Partial<Record<Name, Rect>>>;
+}
+
+/** The smallest text a reader can see in this part of the page. */
+const smallestText = (page: Page, selector: string) => page.locator(selector).evaluate((root) => Math.min(...Array.from(root.querySelectorAll('*')).filter((el) => {
+  const box = el.getBoundingClientRect();
+  return box.width > 1 && box.height > 1 && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
+}).map((el) => parseFloat(getComputedStyle(el).fontSize))));
+
+/** What stays on screen while the page scrolls, besides the header. */
+const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('.main *'))
+  .filter((el) => /^(sticky|fixed)$/.test(getComputedStyle(el).position) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
+  .map((el) => el.className));
+
+const middle = (box: Rect) => (box.top + box.bottom) / 2;
+
+test.describe('a board', () => {
+  test.beforeAll(() => { fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+
+  const PARTS = {
+    back: '.board-identity .phone-back', name: '.board-identity h1', follow: '[data-follow-board]', about: '.board-identity-description',
+    count: '.board-topics-heading h2', order: '.board-topics-order', unread: '[data-board-unread]', read: '[data-mark-board-read]',
+    info: '.board-details > summary', panel: '.board-details-panel', facts: '.board-identity-facts', first: '.board-topics-list .thread-title',
+  };
+
+  test('puts its way back, its name and Follow on one line, and its topics right under', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/c/phone-rows');
+      const where = `${width}px`;
+      const at = await drawn(page, PARTS);
+      for (const name of ['back', 'follow', 'info', 'read'] as const) {
+        expect(at[name]!.width, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
+        expect(at[name]!.height, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
+      }
+      expect(at.back!.left, where).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(middle(at.back!) - middle(at.follow!)), `${where}: back and Follow share a line`).toBeLessThanOrEqual(1);
+      expect(Math.abs(middle(at.back!) - middle(at.name!)), `${where}: and the name is on it`).toBeLessThanOrEqual(1);
+      expect(at.name!.right, where).toBeLessThanOrEqual(at.follow!.left);
+      expect(await page.locator(PARTS.follow).evaluate((el) => el.clientHeight - 2 * parseFloat(getComputedStyle(el, '::after').top)), `${where}: Follow is drawn 32px high`).toBe(32);
+      // One line of heading, then what the board is for, how many topics there are, and the first of them.
+      expect(at.about!.top - (NAME_ROW + SECTIONS_ROW), where).toBeLessThanOrEqual(52);
+      expect(at.first!.top - at.about!.bottom, `${where}: one line between the description and the topics`).toBeLessThanOrEqual(60);
+      expect(await smallestText(page, '.board-view'), `${where}: no text under 14px`).toBeGreaterThanOrEqual(14);
+      expect(await sideways(page), `${where}: no sideways scroll`).toBeLessThanOrEqual(0);
+    }
+    await expect(page.locator('.board-topics-heading h2')).toHaveText(/14 topics/);
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/c/phone-rows');
+    await shot(page, 'board');
+    await page.getByRole('link', { name: 'Back to Boards' }).tap();
+    await expect(page).toHaveURL(/\/\?pane=boards$/);
+  });
+
+  test('pins nothing of its own and leaves New to the header', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.goto('/c/phone-rows');
+    await expect(page.locator('[data-create-trigger]')).toBeVisible();
+    await expect(page.locator('.main').getByRole('link', { name: /new topic/i })).toHaveCount(0);
+    await scrollTo(page, 400);
+    expect((await header(page)).bottom).toBe(SECTIONS_ROW);
+    expect(await pinnedInPage(page)).toEqual([]);
+  });
+
+  test('says the rest behind one mark', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    const mark = page.locator('.board-details > summary'), panel = page.locator('.board-details-panel');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/c/phone-rows');
+      await expect(mark).toHaveAccessibleName('Board details');
+      await expect(panel).toBeHidden();
+      const before = await drawn(page, PARTS);
+      await mark.tap();
+      await expect(panel).toContainText('Public board in Phone layout');
+      await expect(panel).toContainText(/\d posts/);
+      await expect(panel).toContainText('Following affects your discovery feed');
+      const open = await drawn(page, PARTS);
+      expect(open.panel!.left).toBeGreaterThanOrEqual(16);
+      expect(open.panel!.right).toBeLessThanOrEqual(width - 16);
+      expect(open.first!.top, 'the topics stay where they were').toBe(before.first!.top);
+      if (width === 390) { await shot(page, 'board-details'); }
+      await page.locator('.board-identity-description').tap();
+      await expect(panel).toBeHidden();
+      await mark.press('Enter');
+      await expect(panel).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(mark).toBeFocused();
+    }
+  });
+
+  test('prints what is out of the ordinary and what a reader can do about it', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.goto('/c/phone-attic');
+    await expect(page.locator(PARTS.facts)).toContainText('Private');
+    await expect(page.locator(PARTS.facts)).toContainText('Archived');
+    expect((await drawn(page, PARTS)).facts!.height, 'on one line').toBeLessThanOrEqual(32);
+    await expect(page.locator('[data-archived-banner]')).toBeVisible();
+    await shot(page, 'board-archived');
+
+    await page.goto('/c/phone-rows');
+    const usual = await drawn(page, PARTS);
+    expect(usual.facts, 'a public board does not print that it is one').toBeUndefined();
+    expect(usual.order, 'what is new takes the place of the order').toBeUndefined();
+    await expect(page.locator(PARTS.unread)).toHaveText('4 unread');
+    await page.getByRole('button', { name: 'Mark all read' }).tap();
+    await expect(page.locator(PARTS.unread)).toHaveCount(0);
+    await expect(page.locator('.unread-toggle:visible')).toHaveCount(0);
+    expect((await drawn(page, PARTS)).order, 'and gives it back').toBeDefined();
+
+    const follow = page.locator(PARTS.follow);
+    await expect(follow).toHaveText('Following');
+    await follow.tap();
+    await expect(page.getByRole('button', { name: 'Follow board', exact: true })).toBeVisible();
+    await follow.tap();
+    await expect(follow).toHaveText('Following');
+  });
+
+  test('tells a guest how to join in without a box', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await page.goto('/c/phone-rows');
+    const line = page.locator('.board-view .joinbar');
+    await expect(line.getByRole('link', { name: 'log in' })).toBeVisible();
+    expect(await line.evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopWidth, s.backgroundColor, s.fontSize]; })).toEqual(['0px', 'rgba(0, 0, 0, 0)', '14px']);
+    await expect(page.locator(PARTS.follow)).toHaveCount(0);
+  });
+
+  test('keeps its own heading on a computer', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the computer layout');
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [861, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/c/phone-rows');
+      const at = await drawn(page, PARTS);
+      expect(at.back, `${width}px: the breadcrumb is the way back`).toBeUndefined();
+      expect(at.facts, `${width}px: the register is printed`).toBeDefined();
+      await expect(page.locator('.board-view').getByRole('link', { name: 'New topic' }).first()).toBeVisible();
+      await expect(page.locator('.board-topics-heading h2')).toHaveText(/^Topics 14/);
+      const details = page.locator('.board-details');
+      await details.locator('summary').click();
+      await expect(details.locator('.board-details-access')).toBeHidden();
+      await page.locator('.board-topics-heading h2').click();
+      await expect(details, `${width}px: in the page's flow it stays open`).toHaveAttribute('open', '');
+    }
+  });
+});
 
 test.describe('topic rows', () => {
   test.beforeAll(() => { fixture('setup'); });

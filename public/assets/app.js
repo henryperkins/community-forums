@@ -1352,13 +1352,19 @@
         }
     }
 
-    // The topic head's Watch control is a native disclosure whose panel floats
-    // over the page, so it dismisses the way the menus do (U1).
-    function closeThreadWatches(except) {
-        var watches = document.querySelectorAll('[data-thread-watch][open]');
-        for (var i = 0; i < watches.length; i++) {
-            if (watches[i] !== except) { watches[i].open = false; }
-        }
+    // A native disclosure whose panel floats over the page dismisses the way
+    // the menus do: the topic head's Watch (U1) and, on a phone, what a board
+    // says about itself (ADR 0077). In the page's flow it stays as it is.
+    function openFloatingPanels() {
+        return Array.prototype.filter.call(document.querySelectorAll('[data-thread-watch][open], [data-board-details][open]'), function (details) {
+            return getComputedStyle(details.lastElementChild).position === 'absolute';
+        });
+    }
+
+    function closeFloatingPanels(except) {
+        openFloatingPanels().forEach(function (details) {
+            if (details !== except) { details.open = false; }
+        });
     }
 
     function closePostMenu(menu, restoreFocus) {
@@ -1562,7 +1568,7 @@
         closePostMenus(clickedMenu);
         // The desktop reaction picker dismisses like the menu (D4).
         closeReactionPickers(target.closest('[data-reaction-picker]'));
-        closeThreadWatches(target.closest('[data-thread-watch]'));
+        closeFloatingPanels(target.closest('[data-thread-watch], [data-board-details]'));
 
         // Keep it cancels a delete, and Keep current answer a change of the
         // accepted answer: the confirmation and its menu close, and focus goes
@@ -1808,7 +1814,7 @@
                 event.preventDefault();
                 return;
             }
-            var watches = document.querySelectorAll('[data-thread-watch][open]');
+            var watches = openFloatingPanels();
             for (var wi = watches.length - 1; wi >= 0; wi--) {
                 if (!visible(watches[wi])) { continue; }
                 var watchTrigger = watches[wi].querySelector(':scope > summary');

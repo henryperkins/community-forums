@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * One board whose topics hold every fact a topic row can print, for the phone
- * layout spec (ADR 0077).
+ * One board whose topics hold every fact a topic row can print, and one that is
+ * private and archived, for the phone layout spec (ADR 0077).
  *
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php setup
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php cleanup
@@ -12,8 +12,9 @@ declare(strict_types=1);
  * Run after tests/browser/prepare.sh. Setup is safe to repeat: it puts every
  * topic back in the state below. The board is /c/phone-rows, "Field notes", and
  * its reader is perry@retro.test / password123, a member with no other role who
- * follows the board, so its topics are in their Inbox.
- * Cleanup removes the board, its topics and its tags, and leaves the members.
+ * follows the board, so its topics are in their Inbox. They are also a member of
+ * /c/phone-attic, "The attic", which is private, archived and empty.
+ * Cleanup removes the boards, their topics and the tags, and leaves the members.
  *
  * The first six topics are the ones the spec names:
  *   - pinned, locked, a decision, unread, with two subjects;
@@ -58,9 +59,8 @@ $tags = [
 ];
 
 if ($command === 'cleanup') {
-    $boardId = $db->fetchValue("SELECT id FROM boards WHERE slug = 'phone-rows'");
-    if ($boardId !== false && $boardId !== null) {
-        $db->transaction(static function () use ($db, $boardId): void {
+    $db->transaction(static function () use ($db): void {
+        foreach (array_column($db->fetchAll("SELECT id FROM boards WHERE slug IN ('phone-rows', 'phone-attic')"), 'id') as $boardId) {
             $threads = array_map('intval', array_column($db->fetchAll('SELECT id FROM threads WHERE board_id = ?', [(int) $boardId]), 'id'));
             if ($threads !== []) {
                 $marks = implode(', ', array_fill(0, count($threads), '?'));
@@ -69,10 +69,11 @@ if ($command === 'cleanup') {
                 $db->run("DELETE FROM threads WHERE id IN ($marks)", $threads);
             }
             $db->run("DELETE FROM follows WHERE target_type = 'board' AND target_id = ?", [(int) $boardId]);
+            $db->run('DELETE FROM board_members WHERE board_id = ?', [(int) $boardId]);
             $db->run('DELETE FROM boards WHERE id = ?', [(int) $boardId]);
-            $db->run("DELETE FROM categories WHERE name = 'Phone layout'");
-        });
-    }
+        }
+        $db->run("DELETE FROM categories WHERE name = 'Phone layout'");
+    });
     $db->run('DELETE FROM tags WHERE slug IN (' . implode(', ', array_fill(0, count($tags), '?')) . ')', array_keys($tags));
     exit(0);
 }
@@ -117,6 +118,10 @@ $boardId = $row('boards', ['slug' => 'phone-rows'], [
     'category_id' => $categoryId, 'name' => 'Field notes', 'visibility' => 'public', 'position' => 1, 'created_at' => $ago(60000),
     'description' => 'What we noticed out on the road, and what we would do differently next time.',
 ]);
+$atticId = $row('boards', ['slug' => 'phone-attic'], [
+    'category_id' => $categoryId, 'name' => 'The attic', 'visibility' => 'private', 'is_archived' => 1, 'position' => 2, 'created_at' => $ago(60000),
+]);
+$db->run('INSERT IGNORE INTO board_members (board_id, user_id) VALUES (?, ?)', [$atticId, $reader]);
 // Unread and never-opened topics are only counted after the launch cutover.
 (new SettingRepository($db))->set('engagement_cutover_at', '2000-01-01 00:00:00');
 
@@ -140,7 +145,7 @@ foreach (['A better way to name photos', 'Boots or shoes for wet ground', 'Quiet
 $db->transaction(static function () use ($db, $topics, $people, $reader, $boardId, $tagIds, $now, $row): void {
     foreach ($topics as [$title, $author, $status, $pinned, $locked, $replies, $lastAt, $slugs, $state]) {
         $authorId = $people[$author];
-        $created = (new DateTimeImmutable($lastAt))->modify('-10 hours')->format('Y-m-d H:i:s');
+        $created = $replies === 0 ? $lastAt : (new DateTimeImmutable($lastAt))->modify('-10 hours')->format('Y-m-d H:i:s');
         $threadId = $row('threads', ['board_id' => $boardId, 'title' => $title], [
             'user_id' => $authorId, 'slug' => trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($title)), '-'), 'created_at' => $created,
         ]);
@@ -156,7 +161,7 @@ $db->transaction(static function () use ($db, $topics, $people, $reader, $boardI
             ]);
         }
         $db->run('UPDATE posts SET created_at = ? WHERE id = ?', [$created, $openingId]);
-        $db->run('UPDATE posts SET created_at = ? WHERE id = ?', [$lastId === $openingId ? $created : $lastAt, $lastId]);
+        $db->run('UPDATE posts SET created_at = ? WHERE id = ?', [$lastAt, $lastId]);
         $db->run(
             'UPDATE threads SET status = ?, is_pinned = ?, is_locked = ?, reply_count = ?, created_at = ?, last_post_at = ?, last_post_id = ?, last_post_user_id = ?, accepted_answer_post_id = ? WHERE id = ?',
             [$status, $pinned, $locked, $replies, $created, $lastAt, $lastId, $lastId === $openingId ? $authorId : $people['wren'], $status === 'solved' ? $lastId : null, $threadId],

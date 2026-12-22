@@ -1882,17 +1882,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .nav-toggle[hidden], .nav-close, .nav-drawer-heading { display: none; }
 body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error pages → no dead control */
 
-/* Floating "new topic" affordance (mobile, board context). */
-.fab {
-    display: none; position: fixed; right: 18px; bottom: 22px; z-index: 45;
-    width: 56px; height: 56px; border-radius: 50%;
-    align-items: center; justify-content: center;
-    background: var(--brand); color: var(--accent-contrast);
-    box-shadow: var(--shadow-lg), var(--gilt);
-}
-.fab:hover { background: var(--brand-hover); text-decoration: none; }
-.fab svg { width: 24px; height: 24px; }
-
 @media (max-width: 860px) and (scripting: enabled) {
     .nav-toggle:not([hidden]) { display: inline-flex; }
     body[data-nav-ready] [data-nav-fallback] { display: none; }
@@ -1936,7 +1925,6 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
     }
 }
 @media (max-width: 860px) {
-    .fab { display: inline-flex; }
     /* The directory also scrolls with the document on phones. */
     :root body[data-route="boards"] .app-shell { height: auto; min-height: calc(100dvh - var(--topbar-h)); }
 
@@ -10044,23 +10032,6 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 }
 /* No JS: nothing toggles .is-condensed, so the slab stays the only masthead. */
 html:not(.has-js) .board-view .board-identity-sticky { display: none; }
-/* The phone's floating New topic hands over to the condensed bar's: while the bar
-   shows its own New topic, the floating button slides away instead of covering
-   the rows' counts and titles. It stays the phone's keyboard path (the bar's
-   copy is pointer-only), so keyboard focus brings it back. A short screen hides
-   the bar, so there the button stays. */
-.board-view .fab { transition: opacity var(--dur-base) var(--ease-calm), transform var(--dur-base) var(--ease-calm); }
-@media (height > 480px) {
-    .board-view.is-condensed .fab:not(:focus-visible) {
-        opacity: 0;
-        transform: translateY(calc(100% + 22px));
-        pointer-events: none;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .board-view .fab { transition: none; }
-}
-
 /* The two banners share the archived chassis: a quiet well with a gold rule
    stating that the sentence is about this board, not about your topic. */
 .board-view .joinbar {
@@ -10959,62 +10930,11 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-pinned-h
 }
 
 @media (max-width: 680px) {
-    /* The condensed bar grows for the touch floor, so the topics header that
-       sticks beneath it has to know the new height. */
-    .board-view { --board-condensed-h: max(52px, 2rem); }
-    .board-view.read-pad { max-width: none; }
-    .board-view .board-identity { grid-template-columns: minmax(0, 1fr); padding: 18px 18px 16px; }
-    .board-view .board-identity h1 { font-size: 2rem; }
-    .board-view .board-identity-aside { align-items: flex-start; width: 100%; }
-    /* Facts wrap and read left-to-right; the leading rule would otherwise hang
-       off the start of the line with nothing to divide. */
-    .board-view .board-identity-facts { flex-wrap: wrap; gap: 10px 0; }
-    .board-view .board-identity-facts > div { text-align: left; }
-    .board-view .board-identity-facts dd { justify-content: flex-start; font-size: .95rem; }
-    .board-view .board-identity-facts > div:first-child { padding-left: 0; border-left: 0; }
-    /* Follow shrinks to an outline chip on the slab; the FAB already carries New
-       topic at this width, which puts the first topic back above the fold. */
-    .board-view .board-identity-actions { width: auto; }
-    .board-view .board-identity-actions form,
-    .board-view .board-identity-actions .btn { flex: 1; }
-    /* The shell's touch-target floor, not the desktop 36px — both follow states. */
-    .board-view .board-identity-actions .btn { min-height: 44px; }
-    /* :not(.btn-on) so Following keeps the shared on-state at this width: this
-       rule ties .board-identity-actions .btn-on on specificity and would win on
-       source order, silently making Followed look identical to not-followed. */
-    .board-view .board-identity-actions .btn-secondary:not(.btn-on) {
-        border-color: var(--green-100);
-        background: transparent;
-        color: #FAF6EC;
-    }
-    .board-view .board-identity-actions [data-board-new-topic] { display: none; }
-    /* The condensed bar survives at this width, so its duplicate takes the touch
-       floor too; 46px cannot hold a 44px chip, so the bar grows to suit. */
-    .board-view .board-identity-condensed { min-height: var(--board-condensed-h); }
-    .board-view .board-identity-condensed .btn { min-height: 44px; }
-    .board-view .board-identity-follow-note { text-align: left; }
-    /* The row is 2-D here, so the header stops being a column ruler and becomes
-       an ordinary stacked heading. */
-    .board-view .board-topics-heading {
-        display: flex;
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 5px;
-    }
-    .board-view .board-topics-heading-main,
-    .board-view .board-topics-heading-aside { width: 100%; justify-content: flex-start; }
-    .board-view .board-topics-order { margin: 0; }
     .pagination-board { flex-wrap: wrap; }
 }
 
 @media (max-width: 430px) {
     .sidebar .rail-route-detail { display: none; }
-    .board-view .board-identity-actions { align-items: stretch; flex-direction: column; }
-    .board-view .board-identity-actions form,
-    .board-view .board-identity-actions .btn { width: 100%; }
-    /* An archived board's two facts and Follow board share a row on a phone
-       (release 3 follow-up). */
-    .board-view .board-identity-facts > div { padding-inline: var(--space-2); }
 }
 
 .thread-intelligence-admin .ti-attention {

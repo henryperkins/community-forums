@@ -45,7 +45,7 @@ $subjects = $filter_tags !== [] && is_callable($primary_tags ?? null) ? $primary
     <?php if ($filter_tags !== []): ?>
         <details class="inbox-menu discussion-control" name="discovery-controls" data-inbox-menu>
             <?php $tagLabel = $active_tags === [] ? 'Filter by tag' : 'Add a tag'; ?>
-            <summary><?php if ($subjects === []): ?><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?= $tagLabel ?><?php else: ?><span class="discussion-wide-label"><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?= $tagLabel ?></span><span class="discussion-phone-label">Subjects<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></span><?php endif; ?></summary>
+            <summary><?php if ($subjects === []): ?><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?= $tagLabel ?><?php else: ?><span class="wide-label"><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?= $tagLabel ?></span><span class="phone-label">Subjects<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></span><?php endif; ?></summary>
             <div class="inbox-menu-panel discussion-filter-panel">
                 <?php if ($subjects !== []): ?>
                 <nav class="subject-shortcuts" aria-labelledby="discussion-subjects">

@@ -74,16 +74,18 @@
     .forum-bar-signin:active::before { background: var(--brand-primary-press, var(--brand-hover)); }
 
     /* The sections. Each label starts its own target, so the first one lines up
-       with the page's text, and the spare room falls between them. A count is
+       with the page's text, and the spare room falls between them, up to
+       --sections-max; past that it stays at the end of the row. A count is
        written past its label without taking width, in room its target keeps for
        it, so a poll never moves a label or a target (ADR 0071). */
     .forum-bar-surfaces {
-        --section-count: 1.25rem;
-        order: 1; flex: 0 1 auto; inline-size: 100%; min-inline-size: 0; max-inline-size: 15rem;
-        flex-wrap: nowrap; justify-content: flex-start; gap: 0; padding: 0 8px;
+        --section-count: 1.25rem; --sections-max: 15rem;
+        order: 1; flex: 0 0 100%; min-inline-size: 0;
+        flex-wrap: nowrap; justify-content: flex-start; gap: 0;
+        padding-block: 0; padding-inline: 8px max(8px, calc(100% - var(--sections-max)));
     }
-    .forum-bar-surfaces:has(> :nth-child(3)) { max-inline-size: 23rem; }
-    .forum-bar-surfaces:has(> :nth-child(4)) { max-inline-size: 30rem; }
+    .forum-bar-surfaces:has(> :nth-child(3)) { --sections-max: 23rem; }
+    .forum-bar-surfaces:has(> :nth-child(4)) { --sections-max: 30rem; }
     /* One route is where the name already leads. */
     .forum-bar-surfaces:not(:has(.forum-bar-surface + .forum-bar-surface)) { display: none; }
     .forum-bar-surfaces .forum-bar-surface {
@@ -188,7 +190,23 @@
 /* ── The page ───────────────────────────────────────────────────────────────
    Which routes have a margin of their own is still said in the application
    layer; on a phone each of them uses --gutter and --page-gap. */
+/* A control may say less on a phone: .wide-label is the computer's label and
+   .phone-label the phone's. Where a .phone-mark stands for the words, a phone
+   only reads out the .wide-word. */
+.wide-label { display: contents; }
+.phone-label, .phone-mark, .phone-back { display: none; }
 @media (max-width: 860px) {
+    .wide-label { display: none; }
+    .phone-mark { display: block; }
+    .phone-label { display: inline-flex; align-items: center; gap: 3px; }
+    .wide-word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* The way back to the list a page belongs to. Its mark lines up with the
+       page's text; the target reaches into the margin. */
+    .phone-back {
+        display: inline-flex; align-items: center; gap: 2px; min-inline-size: 44px; min-block-size: 44px; margin-inline-start: -14px;
+        color: var(--text-body); font-size: .9375rem; line-height: 1.3; text-decoration: none;
+    }
+    .phone-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
     /* The lit section already names Discussions, and a board or a topic starts
        with its own way back, so those title rows leave the screen. */
     .forum-subheader[data-phone="read"] {
@@ -204,7 +222,7 @@
    What a list can do is one 44px line of plain words. The current choice of a
    pair sits on a rounded ground drawn 30px high inside its target; a menu is its
    words and a chevron. */
-.discussion-phone-label, .inbox-select-mode { display: none; }
+.inbox-select-mode { display: none; }
 @media (max-width: 860px) {
     .discussion-controls { flex-wrap: wrap; justify-content: flex-end; gap: 0; min-block-size: 44px; margin: 0; }
     .discussion-lens { flex-wrap: nowrap; margin-inline: -13px auto; border: 0; background: none; isolation: isolate; }
@@ -228,8 +246,6 @@
         .discussion-control > summary { padding-inline: 4px; }
         .discussion-control:last-of-type > summary { margin-inline-end: -4px; }
     }
-    .discussion-wide-label { display: none; }
-    .discussion-phone-label { display: inline-flex; align-items: center; gap: 3px; }
     /* A filter that is on, and what it leads to, take a line of their own. */
     .discussion-controls:has(> :is(.discussion-chip, .discussion-search))::after { content: ""; order: 1; flex: 0 0 100%; block-size: 0; }
     .discussion-controls > :is(.discussion-chip, .discussion-search) { order: 2; margin-inline-end: var(--space-3); }
@@ -292,6 +308,78 @@
     .discussion-chip::before { border: 1px solid ButtonText; }
 }
 
+/* ── A board ────────────────────────────────────────────────────────────────
+   The way back, the name and Follow share a line; then the description, how
+   many topics there are, and the topics. Whatever is out of the ordinary, as a
+   private or an archived board is, is printed; the rest is behind the info mark
+   that ends the count's line. The header offers New, and nothing is pinned. */
+@media (max-width: 860px) {
+    .board-view { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; max-inline-size: none; }
+    .board-view :is(.board-identity, .board-identity-copy, .board-identity-aside) { display: contents; }
+    .board-view :is(.board-identity .eyebrow, .board-identity-sticky, [data-board-new-topic], .board-identity-facts.is-ordinary, .board-topics:has(> .board-empty) .board-topics-order) { display: none; }
+    .board-identity .phone-back { position: relative; z-index: 1; order: 1; flex: none; min-block-size: 52px; }
+    /* The name asks for 7.5rem; where there is less, Follow goes under it. */
+    .board-view .board-identity h1 {
+        order: 1; flex: 1 1 min(7.5rem, calc(100% - 44px)); min-inline-size: 0; margin: 0 var(--space-2) 0 -7px; padding-block: 12px;
+        font-size: 1.375rem; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere;
+    }
+    .board-view .board-identity h1 .hash { font-weight: var(--weight-regular); }
+    .board-view .board-identity-actions { order: 2; flex: none; min-block-size: 52px; }
+    /* Drawn 32px high in a 44px target. */
+    .board-view .board-identity-actions .btn {
+        position: relative; min-block-size: 44px; padding: calc(var(--drawn-inset) + 3px) var(--space-4); border: 0; background: none; box-shadow: none; isolation: isolate;
+        color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold);
+    }
+    .board-view .board-identity-actions .btn::after {
+        content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
+    }
+    .board-view .board-identity-actions .btn-on { color: var(--on-brand-subtle); }
+    .board-view .board-identity-actions .btn-on::after { border-color: transparent; background: var(--brand-subtle); }
+    .board-view :is(.board-identity-description, .board-identity-facts, .joinbar, .board-details, .board-topics) { flex: 0 0 100%; min-inline-size: 0; margin: 0; }
+    .board-view .board-identity-description { order: 3; font-size: .9375rem; line-height: 1.4; }
+    .board-view .board-identity-facts { order: 4; flex-wrap: wrap; gap: 0 var(--space-4); padding-block-start: var(--space-1); }
+    .board-view .board-identity-facts > div { padding: 0; border: 0; }
+    .board-view .board-identity-facts dt { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .board-view .board-identity-facts dd { margin: 0; justify-content: flex-start; font-weight: var(--weight-semibold); }
+    .board-view .joinbar { order: 5; padding: var(--space-1) 0 0; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+
+    /* How many, in which order, and what can be done about it. */
+    .board-view .board-topics { order: 7; }
+    .board-view .board-topics-heading {
+        position: static; display: flex; flex-flow: row wrap; align-items: center; gap: 0 var(--space-2);
+        min-block-size: 36px; margin: 0; padding: 0 40px 0 0; border: 0; background: none;
+    }
+    .board-view .board-topics-heading :is(.board-topics-heading-main, .board-topics-heading-aside) { display: contents; }
+    .board-view .board-topics-heading .eyebrow { display: none; }
+    .board-view .board-topics-heading h2 { flex: none; font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; color: var(--text-strong); }
+    .board-view :is(.board-topics-order, .board-topics-unread) { font-size: var(--text-floor); color: var(--text-muted); }
+    .board-view .board-topics-order { white-space: normal; }
+    .board-view .board-topics-heading.has-unread .board-topics-order { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .board-view .board-topics-unread { color: var(--accent); font-weight: var(--weight-semibold); }
+    .board-view .board-topics-markread { min-block-size: 44px; margin: -4px; padding: 0 var(--space-1); color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; }
+    /* Without a height of its own, the mark stands over the end of the count's
+       line, which keeps room for it. */
+    .board-details { position: relative; z-index: 3; order: 6; block-size: 0; max-inline-size: none; }
+    .board-details > summary { justify-content: center; inline-size: 44px; block-size: 44px; min-block-size: 0; margin: -4px -12px 0 auto; color: var(--text-muted); }
+    .board-details[open] > summary { color: var(--accent); }
+    .board-details > summary > .phone-mark { inline-size: 20px; block-size: 20px; }
+    .board-details > summary > .disclosure-chevron { display: none; }
+    .board-details-panel {
+        position: absolute; inset-block-start: 36px; inset-inline-end: 0; inline-size: max-content; max-inline-size: min(20rem, 100%);
+        padding: var(--space-3); border: 1px solid var(--border-hair); border-radius: var(--radius-md);
+        background: var(--surface-raised); box-shadow: var(--shadow-md); font-size: var(--text-fine);
+    }
+    .board-details-panel > :last-child { margin: 0; }
+    .board-view :is(.board-topics-markread, .thread-title, .unread-toggle, [data-thread-feedback], .pagination-board a) { scroll-margin-block-start: var(--space-3); }
+    @supports (reading-flow: flex-visual) {
+        .board-view { reading-flow: flex-visual; }
+    }
+}
+@media (min-width: 861px) {
+    /* The register beside the name says it there. */
+    .board-details-access { display: none; }
+}
+
 /* ── Topic rows ─────────────────────────────────────────────────────────────
    Discussions, a tag, a board and the Inbox print one row: the title with the
    time at its end, then the state the topic is in, what it is about, who opened
@@ -300,7 +388,7 @@
    its mark and its word in its own ink; a subject is its colored square and its
    name. The boxes both had are what crowded the list. */
 @media (max-width: 860px) {
-    .main { --row-pad: 10px; --row-aside: 2.75rem; --row-count: 3rem; }
+    .main { --row-pad: 10px; --row-aside: 2.25rem; --row-count: 3rem; }
     .has-wide-count { --row-count: 4.5rem; }
     [data-density="compact"] .main { --row-pad: 6px; }
     :is(.discussion-list, .board-view .board-topics-list, .inbox-thread-list) {
@@ -334,7 +422,7 @@
        It asks for 9rem, so at double text size the time goes under it and the
        title's words stay whole. */
     :is(.discussion-title-text, .thread-row-board .thread-title-line, .thread-row-inbox .thread-title-text) {
-        order: 0; flex: 1 1 min(9rem, 100%); display: block; min-inline-size: 0; margin-inline-end: 10px;
+        order: 0; flex: 1 1 min(9rem, 100%); display: block; min-inline-size: 0; margin-inline-end: 8px;
         font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; text-wrap: pretty;
     }
     .main :is(.discussion-row .discussion-title, .thread-row-board .thread-title, .thread-row-inbox .thread-title) {
