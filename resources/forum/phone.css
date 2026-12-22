@@ -32,7 +32,7 @@
    scrolls or sticks under it. */
 :root { --topbar-pinned-h: var(--topbar-h); }
 @media (max-width: 860px) {
-    :root { --gutter: 1rem; --page-gap: var(--space-3); --drawn-inset: 6px; }
+    :root { --gutter: min(1rem, 5vw); --page-gap: var(--space-3); --drawn-inset: 6px; --mark-outset: min(12px, var(--gutter)); }
     :root:has(.forum-bar-surface + .forum-bar-surface) {
         --bar-row: 48px;
         --topbar-h: 93px;
@@ -169,11 +169,12 @@
     :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-pinned-h: calc(var(--topbar-h) - var(--bar-row)); }
     .forum-bar { inset-block-start: calc(-1 * var(--bar-row, 0px)); }
     /* The whole header stands while the drawer hangs from it, while one of its
-       menus is open, and while a keyboard reader is on its first row. After a
+       menus is open, while the product tour points at a control in it, and
+       while a keyboard reader is on its first row. After a
        tap some browsers draw focus that a script restores, as when the drawer
        closes, as if the keyboard had moved it; app.js marks real Tab use. */
     :is(body.nav-open, body:has(.board-rail:target)) > .forum-bar,
-    .forum-bar:has(details[open]),
+    .forum-bar:has(details[open], .tour-highlight),
     :is(html:not(.has-js), html[data-tab-used]) .forum-bar:has(> .nav-toggle:focus-visible, > :not(.forum-bar-surfaces) :focus-visible) { inset-block-start: 0; }
 }
 @media (max-width: 860px) {
@@ -217,7 +218,7 @@
     /* The way back to the list a page belongs to. Its mark lines up with the
        page's text; the target reaches into the margin. */
     .phone-back {
-        display: inline-flex; align-items: center; gap: 2px; min-inline-size: 44px; min-block-size: 44px; margin-inline-start: -14px;
+        display: inline-flex; align-items: center; gap: 2px; min-inline-size: 44px; min-block-size: 44px; margin-inline-start: calc(-1 * min(14px, var(--gutter)));
         color: var(--text-body); font-size: .9375rem; line-height: 1.3; text-decoration: none;
     }
     .phone-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
@@ -239,7 +240,7 @@
 .inbox-select-mode { display: none; }
 @media (max-width: 860px) {
     .discussion-controls { flex-wrap: wrap; justify-content: flex-end; gap: 0; min-block-size: 44px; margin: 0; }
-    .discussion-lens { flex-wrap: nowrap; margin-inline: -13px auto; border: 0; background: none; isolation: isolate; }
+    .discussion-lens { flex-wrap: nowrap; margin-inline: calc(-1 * min(13px, var(--gutter))) auto; border: 0; background: none; isolation: isolate; }
     .discussion-lens a { min-inline-size: 44px; }
     :is(.discussion-lens a, .inbox-select-mode) {
         position: relative; min-block-size: 44px; padding-inline: 10px; border-radius: var(--radius-md); background: none;
@@ -374,7 +375,7 @@
     /* Without a height of its own, the mark stands over the end of the count's
        line, which keeps room for it. */
     .board-details { position: relative; z-index: 3; order: 6; block-size: 0; max-inline-size: none; }
-    .board-details > summary { justify-content: center; inline-size: 44px; block-size: 44px; min-block-size: 0; margin: -4px -12px 0 auto; color: var(--text-muted); }
+    .board-details > summary { justify-content: center; inline-size: 44px; block-size: 44px; min-block-size: 0; margin: -4px calc(-1 * var(--mark-outset)) 0 auto; color: var(--text-muted); }
     .board-details[open] > summary { color: var(--accent); }
     .board-details > summary > .phone-mark { inline-size: 20px; block-size: 20px; }
     .board-details > summary > .disclosure-chevron { display: none; }
@@ -610,7 +611,7 @@
     .thread-study-head > .phone-back > span { min-inline-size: 0; overflow-wrap: anywhere; }
 
     /* Three targets, edge to edge; the last mark ends where the text does. */
-    .thread-study-head .thread-facts-actions { position: static; order: 1; flex: none; flex-wrap: nowrap; gap: 0; margin-inline-end: -12px; }
+    .thread-study-head .thread-facts-actions { position: static; order: 1; flex: none; flex-wrap: nowrap; gap: 0; margin-inline-end: calc(-1 * var(--mark-outset)); }
     .thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open) {
         flex-wrap: nowrap; justify-content: center; gap: 0; inline-size: 44px; min-inline-size: 44px; block-size: 44px; min-block-size: 44px;
         margin: 0; padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-muted);
@@ -710,7 +711,7 @@
     .post-grouped > .post-main > .post-head > .post-time-link { margin-inline-start: 0; }
 
     /* The menu's mark is level with the time, in the corner its line keeps free. */
-    .post > .post-main > .post-toolbar { position: absolute; grid-area: 1 / 2; inset: -12px -12px auto auto; margin: 0; }
+    .post > .post-main > .post-toolbar { position: absolute; grid-area: 1 / 2; inset: -12px calc(-1 * var(--mark-outset)) auto auto; margin: 0; }
     .post-accepted > .post-main > .accepted-flag { grid-row: 1; margin: 0 0 var(--space-2); font-size: var(--text-floor); line-height: 20px; }
     .post-accepted > .post-avatar, .post-accepted > .post-main > .post-head, .post-accepted > .post-main > .post-toolbar { grid-row: 2; }
 
@@ -777,6 +778,9 @@
         --dock-end-space: max(6px, env(safe-area-inset-bottom));
         margin: 0 calc(-1 * var(--gutter)); padding: 6px var(--gutter) var(--dock-end-space); border-block-start: 1px solid var(--border-soft); background: var(--surface-page);
     }
+}
+@media (max-width: 860px) {
+    .writing-form .writing-context-line .composer-minimize { min-inline-size: 44px; }
 }
 @media (max-width: 860px) and (scripting: enabled) {
     .reply-composer[data-composer-dock]:not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }

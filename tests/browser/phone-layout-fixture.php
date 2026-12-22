@@ -214,4 +214,4 @@ $db->transaction(static function () use ($db, $topics, $people, $reader, $boardI
 });
 
 $path = static fn (string $title): string => '/t/' . (string) $db->fetchValue("SELECT CONCAT(id, '-', slug) FROM threads WHERE board_id = ? AND title = ?", [$boardId, $title]);
-echo json_encode(['board' => '/c/phone-rows', 'topics' => count($topics), 'locked' => $path($topics[0][0]), 'solved' => $path($topics[2][0])], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), "\n";
+echo json_encode(['board' => '/c/phone-rows', 'topics' => count($topics), 'locked' => $path($topics[0][0]), 'solved' => $path($topics[2][0]), 'mine' => $path('Boots or shoes for wet ground')], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), "\n";

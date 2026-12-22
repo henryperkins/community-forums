@@ -5137,8 +5137,10 @@
             move(tools, desktopPage ? formatSlot : start);
             move(bar, phonePage ? start : formatSlot, phonePage ? start.firstChild : formatSlot.firstChild);
             var status = dedicated ? find('[data-writing-status]') : meta;
+            // On a phone Source is one of the Format menu's rows, so it never
+            // keeps a line of the form to itself.
             var compactMenu = narrow.matches && formatMenu;
-            var sourceMenu = compactMenu || (phonePage && form.hasAttribute('data-edit-post-id') && formatMenu);
+            var sourceMenu = phone.matches && formatMenu;
             move(source, sourceMenu || (desktopPage ? find('[data-writing-source]') : status));
             move(preview, desktopPage ? find('[data-writing-preview]') : find('[data-composer-actions-end-slot]'));
             modes.hidden = !desktopPage;

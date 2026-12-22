@@ -100,9 +100,10 @@ $wysiwygComposerOn = $richComposerOn && !empty($features['wysiwyg_composer'])
 <?php if (!empty($composer_completion)): ?><span hidden data-composer-completion="<?= $e(json_encode($composer_completion, JSON_THROW_ON_ERROR)) ?>"></span><?php endif; ?>
 <?php if ($showChrome): ?>
 <?php
-// New topic opens the composer on the board being read: a board page's board,
-// or an authorized topic's. Compose re-checks posting rights and falls back to
-// the first board the member may post in.
+// New topic opens the composer on the board being read. A board the member may
+// post in hands over its own link, which fixes the destination and so works for
+// an unlisted board too. From a topic, or a board they may only read, Compose
+// re-checks posting rights and falls back to the first board that allows it.
 $chromePath = (string) ($request_path ?? '');
 $homePane = $chromePath === '/' && is_string($pane ?? null) ? $pane : null;
 $composeBoard = '';
@@ -113,10 +114,10 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
 }
 $createControl = '';
 if (($current_user ?? null) !== null) {
-    $topicHref = $composeBoard === '' ? ($compose_href ?? '/compose') : '/compose?' . http_build_query([
+    $topicHref = $this->block('compose_href') ?: ($composeBoard === '' ? ($compose_href ?? '/compose') : '/compose?' . http_build_query([
         'board' => $composeBoard,
         'return' => $returnUrl,
-    ], '', '&', PHP_QUERY_RFC3986);
+    ], '', '&', PHP_QUERY_RFC3986));
     $createControl = $this->partial('partials/create_control', ['topic_href' => $topicHref]);
 }
 ?>

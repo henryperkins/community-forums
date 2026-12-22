@@ -154,7 +154,6 @@
 .writing-page-heading .compose-back-link, .reply-expand-bar { font: var(--weight-medium) var(--text-meta)/1.4 var(--font-ui); text-decoration: none; }
 .reply-stage-inline-label > span:first-of-type { font-size: var(--text-thread); }
 .reply-expand-bar { padding-inline: 0; }
-.reply-expand-bar .reply-stage-topic { display: none; }
 .reply-expand-context { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-meta); }
 .writing-excerpt { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-1) var(--space-2); padding-block: var(--space-3); border-block-start: 1px solid var(--border-hair); }
 .writing-excerpt strong { font-size: var(--text-meta); }
@@ -258,11 +257,28 @@
         display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
         min-height: 44px; padding-inline: var(--space-1); position: relative;
     }
+    /* An open reply has one line above its text: put it away, what it is, who
+       is writing, and the whole screen. Expand opens a view of the stage, not
+       of the form, so it is drawn at the end of the form's line. */
+    html:not([data-compact-writing]) .reply-composer-stage:not(:has(.reply-expand-disclosure[open])) { position: relative; }
+    .reply-expand-disclosure:not([open]):has(~ .is-expanded) { position: absolute; z-index: 1; inset-block-start: 0; inset-inline-end: 0; }
+    .reply-expand-disclosure:not([open]):has(~ .is-expanded) .reply-expand-bar { justify-content: center; inline-size: 44px; }
+    .reply-expand-disclosure:not([open]):has(~ .is-expanded) .reply-stage-lead { display: none; }
+    .reply-composer[data-writing-layout="inline"].is-expanded .writing-context-line { flex-wrap: wrap; justify-content: flex-start; gap: 0 var(--space-2); padding-inline: 0 44px; }
+    .writing-inline-label { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .writing-inline-topic { display: none; }
     .reply-composer:not(.is-expanded) .writing-context-line, .writing-form[data-edit-post-id] .writing-context-line { display: none; }
     .writing-context-line .writing-inline-label { display: inline; }
     .writing-form[data-writing-layout="page"] .writing-inline-label { display: none; }
     .writing-form .writing-as { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .writing-context-line > [data-writing-phone-identity] { min-width: 0; max-width: 55%; margin-inline-start: auto; }
+    /* The writer's name takes what the line has left and ends in an ellipsis
+       there; opening it prints the whole name. Large text gives it its own line. */
+    .writing-context-line > [data-writing-phone-identity] { flex: 0 1 auto; min-width: 0; max-width: 55%; margin-inline-start: auto; }
+    .reply-composer[data-writing-layout="inline"] .writing-context-line > [data-writing-phone-identity] { display: flex; justify-content: flex-end; flex: 1 1 5rem; max-width: 100%; }
+    .writing-context-line :is(.writing-identity, .writing-identity > summary, .composer-identity) { min-inline-size: 0; max-inline-size: 100%; }
+    .writing-identity-arrow { flex: none; }
+    .composer-shell[data-composer-context] .writing-context-line :is(.composer-identity-copy, .composer-identity-masked) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .composer-shell[data-composer-context] .writing-context-line .writing-identity[open] :is(.composer-identity-copy, .composer-identity-masked) { overflow-wrap: anywhere; white-space: normal; }
     .writing-identity-panel { inset: auto auto 100% 0; }
     [data-writing-phone-identity] .writing-identity-panel { inset: 100% 0 auto auto; }
     .writing-identity-panel .composer-anonymous-chip { width: 100%; padding: 0; border-radius: var(--radius-md); }
@@ -283,12 +299,24 @@
     .writing-form { --writing-height: 7rem; --writing-pad: var(--space-3); }
     .writing-form[data-writing-layout="page"] { --writing-height: clamp(10rem, 37dvh, 26rem); --writing-pad: var(--space-3); }
     .writing-form :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { padding: var(--space-3); }
-    .writing-form .composer-actions-bar { flex-wrap: nowrap; padding: 0 var(--space-1); }
-    .writing-form :is(.composer-actions-start, .composer-actions-end, .composer-toolbar) { flex-wrap: nowrap; gap: 0; }
+    .writing-form .composer-actions-bar { flex-wrap: wrap; padding: 0 var(--space-1); }
+    .writing-form :is(.composer-actions-start, .composer-actions-end) { flex-wrap: wrap; gap: 0; min-inline-size: 0; }
+    .writing-form .composer-toolbar, .writing-form[data-composer-format-row="open"] .composer-actions-start { flex-wrap: nowrap; gap: 0; }
     .writing-form .composer-actions-start { flex: 0 1 auto; }
-    .writing-form .composer-actions-end { justify-content: space-between; flex: 1 0 auto; }
+    .writing-form .composer-actions-end { justify-content: space-between; flex: 1 1 auto; padding: 0; border: 0; }
     .writing-form .composer-actions-end [data-composer-actions-end-slot] { margin: 0; }
-    .writing-form .composer-actions-start > [data-composer-actions-start-slot] { flex-wrap: nowrap; gap: 0; }
+    /* A correction has two more: Cancel and Save changes take a second line. */
+    .writing-form[data-edit-post-id][data-writing-layout="inline"] .composer-actions-bar { justify-content: flex-end; }
+    .writing-form[data-edit-post-id][data-writing-layout="inline"] :is(.composer-actions-start, .composer-actions-end) { display: contents; }
+    .writing-form[data-edit-post-id][data-writing-layout="inline"] [data-composer-actions-end-slot] { margin-inline-end: auto; }
+    .writing-form[data-edit-post-id][data-writing-layout="inline"] .composer-actions-bar::after { content: ""; order: 1; flex: 0 0 100%; }
+    .writing-form[data-edit-post-id][data-writing-layout="inline"] .composer-actions-end > :is(.composer-cancel, .composer-send) { order: 2; margin: 0 0 var(--space-1) var(--space-2); }
+    .post-edit-head:not(:has(.writing-edit-view[open])) { flex-wrap: nowrap; gap: 0 var(--space-2); }
+    .post-edit-head:not(:has(.writing-edit-view[open])) .post-edit-target { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .writing-edit-view:not([open]) { margin-inline-end: -14px; }
+    .writing-edit-view:not([open]) > summary { display: grid; place-items: center; min-inline-size: 44px; min-block-size: 44px; }
+    .writing-form[data-edit-post-id] .composer-toolbar { display: none; }
+    .writing-form .composer-actions-start > [data-composer-actions-start-slot] { flex-wrap: wrap; gap: 0; min-inline-size: 0; }
     .writing-form :is(.composer-preview-toggle, .composer-tool-toggle, .composer-toolbar-action) { min-width: 44px; padding-inline: var(--space-1); min-height: 44px; }
     .writing-form .composer-tool-panel :is(.wysiwyg-source-toggle, .composer-discard) { min-block-size: 44px; }
     .writing-form .composer-toolbar-action:is([data-composer-action="list"], [data-composer-action="link"]) { display: none; }
@@ -308,6 +336,7 @@
     .reply-expand-disclosure[open] .reply-expand-heading { font-size: var(--text-size-body); }
     .compose-topic-form .writing-context-line { border-block-end: 1px solid var(--border-hair); }
     .writing-form .composer-meta-row { gap: 0 var(--space-2); }
+    .writing-form .composer-meta-draft { white-space: normal; }
     .writing-form .composer-send-cue { display: none; }
     .writing-form .composer-send { padding-inline: var(--space-2); }
     .writing-form .composer-box .composer-input-wrap:focus-within { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
@@ -328,7 +357,11 @@
     .post-edit-head:has(.writing-edit-view[open]) .writing-edit-view { grid-area: 1 / 1; margin: 0; }
     .post-edit-head:has(.writing-edit-view[open]) summary { display: flex; align-items: center; min-height: 48px; }
     .post-edit-head:has(.writing-edit-view[open]) .post-edit-title { grid-area: 1 / 2 / 2 / 4; padding-inline-end: 6.5rem; font-size: var(--text-size-body); }
-    .writing-edit-view[open] ~ .writing-edit-topic { grid-area: 2 / 1 / 3 / 4; min-height: 44px; border-block: 1px solid var(--border-hair); }
+    .writing-edit-view[open] ~ .writing-edit-topic {
+        display: block; grid-area: 2 / 1 / 3 / 4; min-inline-size: 0; overflow: hidden; border-block: 1px solid var(--border-hair);
+        line-height: 44px; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .writing-edit-topic .icon { vertical-align: middle; }
     .writing-edit-view[open] ~ .writing-edit-author { grid-area: 3 / 1 / 4 / 3; min-height: 44px; }
     .writing-edit-view[open] ~ .post-edit-target { grid-area: 3 / 3; font-size: var(--text-meta); }
     .writing-form .composer-emoji-dialog { max-height: min(24rem, max(12rem, calc(var(--visual-viewport-height, 100dvh) * .6))); }
@@ -348,9 +381,13 @@
     html[data-compact-writing] .reply-composer-stage:has(#reply.is-expanded) {
         padding: 0 var(--space-2); overflow-y: auto; gap: 0;
     }
-    html[data-compact-writing] .reply-stage-inline-label > span:first-of-type { display: none; }
-    html[data-compact-writing] .reply-expand-bar .reply-stage-topic { display: inline; color: var(--text-strong); font-size: var(--text-size-body); }
-    html[data-compact-writing] .reply-expand-bar { border-block-end: 1px solid var(--border-hair); min-block-size: 44px; }
+    /* It covers the topic, so its line names the topic instead. */
+    html[data-compact-writing] .reply-expand-disclosure:not([open]):has(~ .is-expanded) { inset-inline-end: var(--space-2); }
+    html[data-compact-writing] #reply.is-expanded .writing-context-line { order: -1; flex-wrap: nowrap; border-block-end: 1px solid var(--border-hair); }
+    html[data-compact-writing] .writing-inline-label { flex: 1 1 0; }
+    html[data-compact-writing] #reply.is-expanded .writing-context-line > [data-writing-phone-identity] { flex: 0 1 auto; max-width: 45%; }
+    html[data-compact-writing] .writing-inline-name { display: none; }
+    html[data-compact-writing] .writing-inline-topic { display: inline; }
     html[data-compact-writing] .reply-composer-stage #reply.is-expanded { flex: 1 1 0%; min-block-size: 0; gap: 0; max-block-size: none; padding: 0; }
     html[data-compact-writing] .reply-composer-stage #reply.is-expanded .composer-box {
         flex: 1 1 auto; min-block-size: 5.5rem; padding: 0; overflow: visible; border: 0;
@@ -369,7 +406,7 @@
         min-block-size: 44px; padding: 0; margin: 0; border: 0; background: var(--surface-raised);
     }
     html[data-compact-writing] #reply.is-expanded .composer-actions-start { flex: 0 1 auto; overflow: visible; }
-    html[data-compact-writing] #reply.is-expanded .composer-actions-end { flex: 1 0 auto; }
+    html[data-compact-writing] #reply.is-expanded .composer-actions-end { flex: 1 1 auto; }
     html[data-compact-writing] #reply.is-expanded .composer-identity { max-inline-size: 100%; }
     html[data-compact-writing] #reply.is-expanded .composer-meta-row { max-block-size: none; overflow: visible; min-height: 0; }
     html[data-compact-writing] #reply.is-expanded .composer-meta-row:not(:has(.wysiwyg-source-toggle, [data-composer-draft-slot]:not([hidden]), .near, .over)) { padding: 0; }

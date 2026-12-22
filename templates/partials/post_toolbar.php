@@ -207,7 +207,7 @@ $permalink = (string) $permalink;
         ?>
         <div class="post-edit-head">
             <details class="writing-edit-view">
-                <summary><span class="writing-edit-open"><?= $this->partial('partials/icon', ['name' => 'panel-right']) ?> Expand</span><span class="writing-edit-back"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span>Back<span class="writing-back-destination"> to topic</span></span></span></summary>
+                <summary><span class="writing-edit-open"><?= $this->partial('partials/icon', ['name' => 'panel-right']) ?><span class="wide-word">Expand</span></span><span class="writing-edit-back"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span>Back<span class="writing-back-destination"> to topic</span></span></span></summary>
             </details>
             <strong class="post-edit-title">Edit your post</strong>
             <span class="writing-edit-topic"><?php if (!empty($thread['board_name'])): ?><?= $e($thread['board_name']) ?> <?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?> <?php endif; ?><?= $e($thread['title']) ?></span>

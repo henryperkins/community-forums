@@ -1,3 +1,4 @@
+import { boardTopicLink } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import fs from 'node:fs';
@@ -602,7 +603,7 @@ test('no-JavaScript board composer and canonical thread remain usable', async ({
     await visit(page, '/c/general');
     await expect(page.locator('html')).not.toHaveClass(/has-js/);
     await expect(page.locator('.board-identity-sticky')).toBeHidden();
-    const entry = page.locator('[data-board-new-topic]:visible, [data-board-new-topic-fab]:visible').first();
+    const entry = await boardTopicLink(page);
     await expect(entry).toHaveAttribute('href', /\/compose\?board=general&origin=board/);
     await entry.click();
     await expect(page.locator('form[action="/threads"]')).toBeVisible();

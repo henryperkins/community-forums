@@ -1,4 +1,4 @@
-import { chooseInsert, openBoardTopic } from './composer-discussion-helpers';
+import { chooseInsert, openBoardTopic, switchEditorMode } from './composer-discussion-helpers';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -195,12 +195,12 @@ test('the default thread reply shows its prompt, reading type and keyboard focus
   await page.emulateMedia({ forcedColors: 'none' });
   await editor.fill('Draft from the rich editor');
   await expect(empty).toHaveCount(0);
-  await form.getByRole('button', { name: 'Source', exact: true }).click();
+  await switchEditorMode(form);
   await expect(source).toHaveAccessibleName(name);
   await expect(source).toHaveAttribute('placeholder', prompt);
   await expect(source).toHaveValue('Draft from the rich editor');
   await source.fill('');
-  await form.getByRole('button', { name: 'Rich text', exact: true }).click();
+  await switchEditorMode(form, 'Rich text');
   await expect(empty).toHaveAttribute('data-placeholder', prompt);
 });
 
@@ -460,10 +460,10 @@ test('source mode edits canonical Markdown and switches back', async ({ page }) 
   const textarea = form.locator('textarea.composer-input');
   await expect(editor).toBeVisible();
 
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await expect(textarea).not.toHaveClass(/is-wysiwyg-source-hidden/);
   await textarea.fill('## Source Heading\n\n- [x] done');
-  await form.getByRole('button', { name: 'Rich text' }).click();
+  await switchEditorMode(form, 'Rich text');
   await expect(editor).toBeVisible();
   await expect(editor).toContainText('Source Heading');
 
@@ -486,7 +486,7 @@ test('wysiwyg toolbar actions update the rich editor canonical markdown', async 
   await editor.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
   await form.getByRole('button', { name: 'Bold (Ctrl+B)', exact: true }).click();
 
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await expect(form.locator('textarea.composer-input')).toHaveValue('**toolbar text**');
 });
 
@@ -555,7 +555,7 @@ test('wysiwyg reference selections become chips and serialize to markdown', asyn
   await page.keyboard.press('Enter');
   await expect(form.locator('.composer-chip')).toContainText('#general');
 
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await expect(form.locator('textarea.composer-input')).toHaveValue('[#general](/c/general)');
 });
 
@@ -597,16 +597,16 @@ test('wysiwyg slash menu inserts snippets and GIPHY media', async ({ page }) => 
   await expect(tableOption).toBeVisible();
   await editor.press('Enter');
   await expect(tableOption).toHaveCount(0);
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await expect(textarea).toHaveValue(/\| Heading \| Heading \|/);
 
   await textarea.fill('');
-  await form.getByRole('button', { name: 'Rich text' }).click();
+  await switchEditorMode(form, 'Rich text');
   await editor.fill('/gif cat');
   await page.getByRole('option', { name: 'Search GIPHY' }).click();
   await expect(page.getByRole('option', { name: 'Insert GIF Evidence cat' })).toBeVisible();
   await page.getByRole('option', { name: 'Insert GIF Evidence cat' }).click();
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await expect(textarea).toHaveValue('![Evidence cat](https://media4.giphy.com/media/cat/giphy.gif)');
 });
 
@@ -622,7 +622,7 @@ test('wysiwyg image drop uploads and inserts markdown at the rich selection', as
   await dropTinyPngOn(page, editor);
   await expect(form.locator('.composer-upload-status')).toContainText('Uploaded image', { timeout: 5000 });
 
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await expect(textarea).toHaveValue(/!\[\]\(\/media\/\d+(?:\/tiny\.png)?\)/);
 });
 
@@ -636,7 +636,7 @@ test('unsupported file drops are cancelled in rich and source composer modes', a
 
   await expect.poll(() => unsupportedFileDropWasPrevented(editor)).toBe(true);
 
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await expect(textarea).not.toHaveClass(/is-wysiwyg-source-hidden/);
   await expect.poll(() => unsupportedFileDropWasPrevented(textarea)).toBe(true);
 });
@@ -693,7 +693,7 @@ test('wysiwyg colon autocomplete and emoji dialog insert at the rich remembered 
   await dialog.getByRole('gridcell', { name: 'Smiling face with open mouth' }).click();
   await expect(editor).toContainText('before 😄after');
 
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   const textarea = form.locator('textarea.composer-input');
   await textarea.fill('`code :sm');
   await expect(menu).toBeHidden();
@@ -713,9 +713,9 @@ test('wysiwyg Enter preserves list authoring blockquote and code editing before 
   await form.locator('input[name="title"]').fill(title);
 
   async function loadRichMarkdown(markdown: string, selector: string): Promise<Locator> {
-    await form.getByRole('button', { name: 'Source', exact: true }).click();
+    await switchEditorMode(form);
     await textarea.fill(markdown);
-    await form.getByRole('button', { name: 'Rich text', exact: true }).click();
+    await switchEditorMode(form, 'Rich text');
     const target = editor.locator(selector);
     await expect(target).toBeVisible();
     await editor.focus();
@@ -881,7 +881,7 @@ test('pasted internal topic url becomes canonical markdown chip', async ({ page 
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+V' : 'Control+V');
   await expect(form.locator('.composer-chip')).toBeVisible();
 
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await expect(form.locator('textarea.composer-input')).toHaveValue(/\/t\/\d+-/);
 });
 
@@ -975,18 +975,18 @@ test('pasted text stays literal inside a code fence and under paste-as-plain-tex
   await expect(editor).toBeVisible();
 
   // A fence holds code, so Markdown syntax pasted into it is content, not syntax.
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await textarea.fill('```\n\n```');
-  await form.getByRole('button', { name: 'Rich text' }).click();
+  await switchEditorMode(form, 'Rich text');
   await editor.locator('pre').click();
   await pasteText(page, editor.locator('pre'), '# not a heading');
   await expect(editor.locator('pre')).toContainText('# not a heading');
   await expect(editor.locator('h2')).toHaveCount(0);
 
   // Cmd/Ctrl+Shift+V is the documented plain-text escape hatch (COMPOSER.md §12).
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await textarea.fill('');
-  await form.getByRole('button', { name: 'Rich text' }).click();
+  await switchEditorMode(form, 'Rich text');
   await editor.click();
   await page.evaluate(async () => navigator.clipboard.writeText('## still literal'));
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+V' : 'Control+Shift+V');
@@ -1019,9 +1019,9 @@ test('no-op edit does not rewrite body', async ({ page }) => {
   }
   await post.locator(`[data-post-disclosure-open="post-edit-${before.id}"]`).filter({ visible: true }).click();
   const mode = post.locator('.wysiwyg-source-toggle');
-  await expect(mode).toBeVisible();
+  await expect(mode).toBeAttached();
   // Lazy enhancement preserves a focused native correction. Exercise this case in rich mode.
-  if (await mode.textContent() === 'Rich text') await mode.click();
+  if (await mode.textContent() === 'Rich text') await switchEditorMode(post, 'Rich text');
   await expect(post.locator('.wysiwyg-composer .ProseMirror')).toBeVisible();
   const [saved] = await Promise.all([
     page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/posts/' + before.id + '/edit'),
@@ -1044,7 +1044,7 @@ test('server preview matches final rendered post for supported syntax', async ({
     '||secret||',
   ].join('\n\n');
 
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await form.getByRole('button', { name: 'Preview', exact: true }).click();
   await form.locator('textarea.composer-input').fill(markdown);
   const preview = form.locator('.composer-preview');
@@ -1077,7 +1077,7 @@ test('mobile WYSIWYG edits and submits through rich mode without textarea fallba
   await expect(page.locator('body')).toHaveAttribute('data-wysiwyg-composer', '1');
   await expect(editor).toBeVisible();
   await expect(textarea).toHaveClass(/is-wysiwyg-source-hidden/);
-  await expect(form.getByRole('button', { name: 'Source' })).toBeVisible();
+  await expect(form.locator('.wysiwyg-source-toggle')).toHaveText('Source');
 
   const title = `Mobile WYSIWYG ${Date.now()}`;
   await form.locator('input[name="title"]').fill(title);

@@ -142,6 +142,39 @@ final class AppPhoneLayoutTest extends TestCase
         }
     }
 
+    /**
+     * New is printed once, in the header, so on a board it has to do what the
+     * board's own button did: write in that board. An unlisted board is in no
+     * picker, and there the general form would offer another board instead.
+     */
+    public function test_new_topic_in_the_header_writes_in_the_board_being_read(): void
+    {
+        $category = $this->makeCategory('Posting places');
+        $this->makeBoard($category, ['slug' => 'first-listed', 'name' => 'First listed']);
+        $this->makeBoard($category, ['slug' => 'reading-room', 'name' => 'Reading room']);
+        $this->makeBoard($category, ['slug' => 'by-link-only', 'name' => 'By link only', 'visibility' => 'hidden']);
+        $this->makeBoard($category, ['slug' => 'staff-notes', 'name' => 'Staff notes', 'post_min_role' => 'moderator']);
+        $this->actingAs($this->makeUser());
+
+        foreach (['reading-room' => 'Reading room', 'by-link-only' => 'By link only'] as $slug => $name) {
+            $dom = $this->dom($this->get('/c/' . $slug));
+            $link = $this->one($dom, '//header[@class="forum-bar"]//a[starts-with(@href,"/compose")]')->getAttribute('href');
+            self::assertSame($link, $this->one($dom, '//a[@data-board-new-topic]')->getAttribute('href'), $slug);
+            parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+            self::assertSame(['board' => $slug, 'origin' => 'board', 'return' => '/c/' . $slug], $query);
+            $form = $this->dom($this->get('/compose', $query));
+            self::assertSame($name, trim($this->one($form, '//p[@class="writing-fixed-board"]')->textContent));
+        }
+
+        // Where the member may not post, New still works, on a board where they may.
+        $dom = $this->dom($this->get('/c/staff-notes'));
+        self::assertSame(0, $dom->query('//a[@data-board-new-topic]')->length);
+        $link = $this->one($dom, '//header[@class="forum-bar"]//a[starts-with(@href,"/compose")]')->getAttribute('href');
+        parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+        self::assertArrayNotHasKey('origin', $query);
+        $this->assertStatus(200, $this->get('/compose', $query));
+    }
+
     public function test_a_topic_starts_with_the_way_back_to_the_list_it_was_opened_from(): void
     {
         $author = $this->makeUser(['username' => 'phone_topic_author', 'display_name' => 'Ada']);

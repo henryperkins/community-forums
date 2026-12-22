@@ -1,4 +1,4 @@
-import { openBoardTopic } from './composer-discussion-helpers';
+import { openBoardTopic, switchEditorMode } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -510,7 +510,7 @@ test('wysiwyg composer toolbar and reference picker have no serious axe violatio
     await expectNoSeriousA11yViolations(page, info, '.composer-reference-menu');
 
     await page.keyboard.press('Escape');
-    await form.getByRole('button', { name: 'Source' }).click();
+    await switchEditorMode(form);
     await expect(form.locator('textarea.composer-input')).not.toHaveClass(/is-wysiwyg-source-hidden/);
     await expectNoSeriousA11yViolations(page, info, 'form.composer');
   } finally {

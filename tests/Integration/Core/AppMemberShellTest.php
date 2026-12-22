@@ -103,7 +103,7 @@ final class AppMemberShellTest extends TestCase
         self::assertStringNotContainsString('href="/search"', $this->topbar($this->get('/search')->body()));
     }
 
-    public function test_identity_menu_owns_secondary_routes_and_subheader_exposes_creation(): void
+    public function test_identity_menu_owns_secondary_routes_and_the_header_exposes_creation(): void
     {
         $user = $this->makeUser(['username' => 'shell_identity']);
         $this->actingAs($user);
@@ -115,7 +115,7 @@ final class AppMemberShellTest extends TestCase
             self::assertStringContainsString('href="' . $route . '"', $topbar);
         }
         self::assertStringContainsString('href="/compose"', $topbar);
-        self::assertStringContainsString('href="/compose"', $this->subheader($html));
+        self::assertSame(1, substr_count($html, 'data-create-trigger'), 'New is printed once (ADR 0077)');
     }
 
     /**
@@ -133,17 +133,17 @@ final class AppMemberShellTest extends TestCase
         $thread = $this->makeThread($board, $user, 'A topic on the harbour');
         $this->actingAs($user);
 
-        self::assertStringContainsString('href="/compose"', $this->subheader($this->get('/')->body()));
-        foreach (['/c/harbour-watch', '/t/' . $thread['thread_id'] . '-' . $thread['slug']] as $path) {
+        self::assertStringContainsString('href="/compose"', $this->topbar($this->get('/')->body()));
+        foreach (['/c/harbour-watch' => '&amp;origin=board', '/t/' . $thread['thread_id'] . '-' . $thread['slug'] => ''] as $path => $origin) {
             $response = $this->get($path);
             $this->assertStatus(200, $response);
-            self::assertStringContainsString('href="/compose?board=harbour-watch&amp;return=' . rawurlencode($path) . '"', $this->subheader($response->body()), $path);
+            self::assertStringContainsString('href="/compose?board=harbour-watch' . $origin . '&amp;return=' . rawurlencode($path) . '"', $this->topbar($response->body()), $path);
         }
 
         $denied = $this->get('/c/' . $private['slug']);
         $this->assertStatus(404, $denied);
-        self::assertStringContainsString('href="/compose"', $this->subheader($denied->body()));
-        self::assertStringNotContainsString('sealed-room', $this->subheader($denied->body()));
+        self::assertStringContainsString('href="/compose"', $this->topbar($denied->body()));
+        self::assertStringNotContainsString('sealed-room', $this->topbar($denied->body()));
 
         $compose = $this->get('/compose', ['board' => 'harbour-watch']);
         $this->assertStatus(200, $compose);
@@ -571,15 +571,6 @@ final class AppMemberShellTest extends TestCase
 
         self::assertSame([(int) $visible['id'] => 1], $counts);
         self::assertSame(1, $repo->unreadCount((int) $viewer['id'], false, $cutover));
-    }
-
-    private function subheader(string $html): string
-    {
-        $start = strpos($html, '<div class="forum-subheader"');
-        self::assertNotFalse($start);
-        $end = strpos($html, '</details>', $start);
-        self::assertNotFalse($end);
-        return substr($html, $start, $end - $start);
     }
 
     private function dom(string $html): DOMXPath

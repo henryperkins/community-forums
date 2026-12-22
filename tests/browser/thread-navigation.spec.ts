@@ -497,18 +497,26 @@ test('U16 · a hovered post\'s toolbar keeps off the strip, leading the stream o
   }
 });
 
-test('U15 · a new member\'s rank reads Newcomer, and steps aside below 360 px', async ({ page }, info) => {
+test('U15 · a new member\'s rank reads Newcomer, in a chip or on the phone line under the name', async ({ page }, info) => {
   // Owner decision 7: "New" sat beside the "New since you last read" divider.
   await signInReader(page);
   await page.goto(fixture.short_topic);
-  const rank = page.locator(`#p${fixture.short_posts[3]} .post-head .post-title-chip`);
-  await expect(rank).toHaveText('Newcomer');
-  expect((await rank.boundingBox())!.width).toBeGreaterThan(20);
-  await shot(page, info, '17-newcomer-rank');
-  // At 320 px it would take the head a third line; it is clipped, not removed.
-  await page.setViewportSize({ width: 320, height: 667 });
-  await expect(rank).toHaveText('Newcomer');
-  expect((await rank.boundingBox())!.width).toBeLessThanOrEqual(1);
+  const head = page.locator(`#p${fixture.short_posts[3]} .post-head`);
+  const chip = head.locator('.post-title-chip');
+  const standing = head.locator('.post-standing');
+  if (info.project.name === 'desktop') {
+    await expect(chip).toHaveText('Newcomer');
+    expect((await chip.boundingBox())!.width).toBeGreaterThan(20);
+    await shot(page, info, '17-newcomer-rank');
+  }
+  // A phone says it once, with the reputation, on the line under the name (ADR 0077).
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 667 });
+    await expect(chip, `${width}px`).toBeHidden();
+    await expect(standing, `${width}px`).toHaveText(/^Newcomer · \d+ reputation$/);
+    expect((await standing.boundingBox())!.height, `${width}px: one line`).toBeLessThanOrEqual(24);
+    if (width === 390 && info.project.name === 'mobile') { await shot(page, info, '17-newcomer-rank'); }
+  }
 });
 
 test.describe('U4 · the reply box folds away at any width', () => {

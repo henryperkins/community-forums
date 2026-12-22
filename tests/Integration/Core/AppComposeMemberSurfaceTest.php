@@ -118,10 +118,10 @@ final class AppComposeMemberSurfaceTest extends TestCase
         $this->actingAs($member);
 
         // The header sends the slug from both board and topic pages.
-        foreach (['/c/' . $slugBoard['slug'], '/t/' . $thread['thread_id'] . '-' . $thread['slug']] as $path) {
+        foreach (['/c/' . $slugBoard['slug'] => '&amp;origin=board', '/t/' . $thread['thread_id'] . '-' . $thread['slug'] => ''] as $path => $origin) {
             $page = $this->get($path);
             $this->assertStatus(200, $page);
-            self::assertStringContainsString('href="/compose?board=' . $slugBoard['slug'] . '&amp;return=' . rawurlencode($path) . '"', $page->body());
+            self::assertStringContainsString('href="/compose?board=' . $slugBoard['slug'] . $origin . '&amp;return=' . rawurlencode($path) . '"', $page->body());
         }
 
         foreach ([[$idBoard['id'], $slugBoard['id']], [$slugBoard['id'], $idBoard['id']]] as $order) {

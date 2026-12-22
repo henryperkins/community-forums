@@ -581,21 +581,6 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     .composer-attachment-panel p { margin: 0 0 var(--space-1); }
     .thread-dock #reply .composer-actions-bar:has(.composer-attachment-options[open]) [data-composer-actions-start-slot] { flex-wrap: wrap; }
     .composer-attachment-options[open] { flex-basis: 100%; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-actions-bar {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: var(--space-1) var(--space-2);
-        padding: var(--space-1) var(--space-2);
-    }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded :is(.composer-actions-start, .composer-actions-end) { display: contents; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded [data-composer-actions-start-slot] { grid-row: 1; grid-column: 1; flex-wrap: wrap; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded [data-composer-actions-end-slot] { grid-row: 1; grid-column: 2; justify-self: end; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-identity { grid-row: 2; grid-column: 1; max-inline-size: none; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-anonymous-chip { grid-column: 1; justify-self: start; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send {
-        grid-row: 2 / span 2; grid-column: 2; min-inline-size: 44px; inline-size: auto; min-block-size: 44px;
-        padding-inline: var(--space-3); border-radius: var(--radius-md);
-    }
     :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send-word { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip: auto; }
     :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send-mark { display: none; }
     :root:not([data-compact-writing]) .thread-dock #reply.is-expanded :is(.composer-input, .wysiwyg-composer .ProseMirror) { min-block-size: 3.5rem; }
@@ -606,10 +591,6 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
 }
 
 @media (max-width: 300px) {
-    .thread-dock #reply.is-expanded .composer-actions-bar { display: flex; flex-wrap: wrap; }
-    .thread-dock #reply.is-expanded [data-composer-actions-start-slot],
-    .thread-dock #reply.is-expanded .composer-identity { flex-basis: 100%; }
-    .thread-dock #reply.is-expanded .composer-send { margin-inline-start: auto; }
     .thread-dock #reply :is(.composer-format-toggle, .composer-toolbar-action)[data-tip]::after { max-inline-size: 9ch; white-space: normal; overflow-wrap: anywhere; }
 }
 

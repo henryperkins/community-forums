@@ -212,6 +212,8 @@ test('inbox menu, selection, cursor, preview, and fallback remain canonical', as
 
   const rows = page.locator('[data-inbox-row]');
   expect(await rows.count()).toBeGreaterThanOrEqual(2);
+  // On a phone the checkboxes come out with Select (ADR 0077).
+  if (info.project.name === 'mobile') await page.getByRole('checkbox', { name: 'Select', exact: true }).check();
   const boxes = page.locator('[data-inbox-select]');
   await boxes.nth(0).check();
   await boxes.nth(1).check({ modifiers: ['Shift'] });

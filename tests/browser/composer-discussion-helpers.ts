@@ -15,14 +15,40 @@ export async function openTopicDetails(form: Locator) {
   }
 }
 
+/**
+ * A board's New topic. The header's New control is the only one a phone prints
+ * (ADR 0077); at computer width the board has its own button too.
+ */
+export async function boardTopicLink(page: Page): Promise<Locator> {
+  const own = page.locator('[data-board-new-topic]').first();
+  if (await own.isVisible()) return own;
+  const menu = page.locator('details[data-create-menu]');
+  if (await menu.count()) {
+    if (!await menu.evaluate(node => (node as HTMLDetailsElement).open)) await menu.locator('summary').click();
+    return menu.getByRole('link', { name: 'New topic', exact: true });
+  }
+  return page.locator('a[data-create-trigger]');
+}
+
 export async function openBoardTopic(page: Page) {
-  const link = page.locator('[data-board-new-topic]:visible, [data-board-new-topic-fab]:visible').first();
+  const link = await boardTopicLink(page);
   await expect(link).toHaveAttribute('href', /\/compose\?.*origin=board/);
   await link.click();
   const form = page.locator('#compose-topic-form');
   await expect(form).toBeVisible();
   await expect(form).toHaveAttribute('data-compose-fixed-board', /^\d+$/);
   return form;
+}
+
+/**
+ * Presses the editor's Source / Rich text switch. On a phone it is a row of the
+ * Format menu (ADR 0077); at computer width it has its own button.
+ */
+export async function switchEditorMode(form: Locator, to: 'Source' | 'Rich text' = 'Source') {
+  const mode = form.locator('.wysiwyg-source-toggle');
+  await expect(mode).toHaveText(to);
+  if (!await mode.isVisible()) { await form.getByRole('button', { name: 'Format', exact: true }).click(); }
+  await mode.click();
 }
 
 export async function chooseInsert(form: Locator, tool: string) {

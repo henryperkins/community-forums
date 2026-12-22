@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
+import { switchEditorMode } from './composer-discussion-helpers';
 import { draftFailureEvidence } from './draft-failure-evidence';
 
 test.afterEach(async ({ page }, info) => draftFailureEvidence(page, info));
@@ -431,17 +432,31 @@ for (const theme of ['light', 'dark']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.goto(topic);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    const themeState = await page.locator('.star-btn.star-on, .reaction-on').evaluateAll(elements =>
-      elements.map(element => ({
-        control: element.className,
-        background: getComputedStyle(element).backgroundColor,
-        color: getComputedStyle(element.querySelector('.reaction-n') || element).color,
-      })));
-    const results = await new AxeBuilder({ page })
-      .include('.star-btn.star-on')
-      .include('.reaction-on .reaction-n')
-      .withRules(['color-contrast'])
-      .analyze();
+    const themeState = await page.locator('.star-btn.star-on, .reaction-on').evaluateAll(elements => {
+      const rgb = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+      const luminance = (value: string) => {
+        const [r, g, b] = rgb(value).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return elements.map(element => {
+        // A phone draws the reaction's pill inside its taller target, on ::before (ADR 0077).
+        const pill = getComputedStyle(element, '::before');
+        const face = pill.content !== 'none' && pill.position === 'absolute' ? pill : getComputedStyle(element);
+        const color = getComputedStyle(element.querySelector('.reaction-n') || element).color;
+        const [light, dark] = [luminance(face.backgroundColor), luminance(color)].sort((a, b) => b - a);
+        return {
+          control: element.className, background: face.backgroundColor, color,
+          drawnOnBefore: face === pill, ratio: Math.round((light + 0.05) / (dark + 0.05) * 100) / 100,
+        };
+      });
+    });
+    const reactions = themeState.filter(state => state.control.includes('reaction-on'));
+    const drawnOnBefore = reactions.length > 0 && reactions.every(state => state.drawnOnBefore);
+    if (drawnOnBefore) { for (const state of reactions) expect(state.ratio, JSON.stringify(state)).toBeGreaterThanOrEqual(4.5); }
+    // Axe reads a colour against its element's own ground, so it judges the rest.
+    let audit = new AxeBuilder({ page }).include('.star-btn.star-on');
+    if (!drawnOnBefore) audit = audit.include('.reaction-on .reaction-n');
+    const results = await audit.withRules(['color-contrast']).analyze();
     expect(await page.locator('.star-btn.star-on').count()).toBeGreaterThan(0);
     expect(await page.locator('.reaction-on .reaction-n').count()).toBeGreaterThan(0);
     await info.attach('contrast-' + theme, { body: JSON.stringify(results), contentType: 'application/json' });
@@ -596,7 +611,7 @@ for (const editWhileLoading of [false, true]) {
     if (editWhileLoading) {
       // Enhancement keeps a focused native textarea in source mode.
       await expect(page.locator('#reply textarea')).toHaveValue(newer);
-      await page.getByRole('button', { name: 'Rich text', exact: true }).click();
+      await switchEditorMode(page.locator('#reply'), 'Rich text');
     }
     await editor.waitFor();
     expect(await editor.innerText()).toBe(editWhileLoading ? newer : latest);

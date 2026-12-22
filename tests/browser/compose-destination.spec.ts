@@ -70,7 +70,7 @@ for (const javaScriptEnabled of [true, false]) {
       const boardResponse = await page.goto('/c/' + destination.slug);
       expect(boardResponse?.status()).toBe(200);
       const newTopic = page.locator('[data-create-menu]:visible a[href^="/compose"]');
-      const composeUrl = '/compose?board=' + destination.slug + '&return=' + encodeURIComponent('/c/' + destination.slug);
+      const composeUrl = '/compose?board=' + destination.slug + '&origin=board&return=' + encodeURIComponent('/c/' + destination.slug);
       await expect(newTopic).toHaveAttribute('href', composeUrl);
       await page.locator('[data-create-trigger]:visible').click();
       await expect(newTopic).toHaveAccessibleName('New topic');
@@ -78,8 +78,8 @@ for (const javaScriptEnabled of [true, false]) {
       await newTopic.click();
 
       await expect(page).toHaveURL(composeUrl);
-      await expect(page.locator('select[name="board_id"]')).toHaveValue(String(destination.id));
-      await expect(page.locator('select[name="board_id"] option:checked')).toHaveText(destination.name);
+      await expect(page.locator('input[name="board_id"]')).toHaveValue(String(destination.id));
+      await expect(page.locator('.writing-fixed-board')).toHaveText(destination.name);
       await expect(page.locator('[data-compose-board-name]')).toHaveText('Posting to ' + destination.name);
       const dir = path.join(OUT, info.project.name);
       fs.mkdirSync(dir, { recursive: true });

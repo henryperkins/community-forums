@@ -1,4 +1,4 @@
-import { chooseInsert, openBoardTopic } from './composer-discussion-helpers';
+import { chooseInsert, openBoardTopic, switchEditorMode } from './composer-discussion-helpers';
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
@@ -723,8 +723,7 @@ test('phase 3 composer, drafts, upload, and preferences JS journeys', async ({ p
 
   await openNewTopicComposer(page);
   let composer = page.locator('form.composer').first();
-  const source = composer.getByRole('button', { name: 'Source' });
-  if (await source.isVisible().catch(() => false)) await source.click();
+  if (await composer.locator('.wysiwyg-source-toggle').count()) await switchEditorMode(composer);
   const textarea = composer.locator('textarea.composer-input');
   const toolbar = composer.locator('.composer-toolbar');
   if (await toolbar.isHidden()) {

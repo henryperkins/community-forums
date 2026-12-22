@@ -80,8 +80,11 @@ for (const [width, height] of [[320, 667], [360, 800], [390, 844], [430, 932]]) 
       await login(page);
       await page.goto('/c/general');
       await capture('board');
+      const firstRow = (await page.locator('.thread-row-board').first().boundingBox())!;
       const secondRow = (await page.locator('.thread-row-board').nth(1).boundingBox())!;
-      const createButton = (await page.locator('.board-view .fab').boundingBox())!;
+      // New is in the header, so nothing floats over the rows (ADR 0077).
+      await expect(page.locator('.board-view .fab')).toHaveCount(0);
+      const createButton = (await page.locator('.forum-bar [data-create-trigger]').boundingBox())!;
       const topicUrl = new URL(await (await listedFixtureTopic(page)).getAttribute('href') as string, page.url());
       await page.goto(topicUrl.pathname);
       const reply = page.locator('#reply');
@@ -95,11 +98,12 @@ for (const [width, height] of [[320, 667], [360, 800], [390, 844], [430, 932]]) 
       await expect(reply).toHaveClass(/is-expanded/);
       await capture('reply');
       const expanded = (await dock.boundingBox())!;
-      const metrics = { firstBoard: firstBoard.y, secondRowBottom: secondRow.y + secondRow.height, newTopicTop: createButton.y,
+      const metrics = { firstBoard: firstBoard.y, secondRowBottom: secondRow.y + secondRow.height, newTopicBottom: createButton.y + createButton.height,
         paragraphBottom: paragraph.y + paragraph.height, dockTop: collapsed.y, expandedHeight: expanded.height };
       if (directory) fs.writeFileSync(path.join(directory, browserName, width + '-metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
       if (width === 390) expect.soft(metrics.firstBoard).toBeLessThanOrEqual(390);
-      if (width === 360) expect.soft(metrics.secondRowBottom).toBeLessThanOrEqual(Math.min(height, createButton.y));
+      expect.soft(metrics.newTopicBottom).toBeLessThanOrEqual(firstRow.y);
+      if (width === 360) expect.soft(metrics.secondRowBottom).toBeLessThanOrEqual(height);
       if (width === 320) {
         expect.soft(metrics.paragraphBottom).toBeLessThanOrEqual(metrics.dockTop);
         expect.soft(metrics.expandedHeight).toBeLessThanOrEqual(height / 2);

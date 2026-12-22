@@ -40,6 +40,8 @@ foreach (($composer_tags['query'] ?? []) as $tagParam => $tagVal) {
 }
 $newTopicQuery['return'] = $returnTo;
 $newTopicHref = '/compose?' . http_build_query($newTopicQuery, '', '&', PHP_QUERY_RFC3986);
+// The header's New is a phone's only one, so on a board it writes in that board (ADR 0077).
+if (!empty($can_post)) { $this->section('compose_href', $newTopicHref); }
 // A phone's board starts with its own way back, so the title row leaves it (ADR 0077).
 $this->section('subheader_phone', 'none');
 $this->start('subheader_leading');

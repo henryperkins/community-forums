@@ -1,4 +1,4 @@
-import { chooseInsert, openBoardTopic } from './composer-discussion-helpers';
+import { chooseInsert, openBoardTopic, switchEditorMode } from './composer-discussion-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -257,9 +257,6 @@ for (const mode of [
       form.getByRole('button', { name: 'Insert', exact: true }),
       form.locator('.composer-preview-toggle'),
     ];
-    if (mode.rich) {
-      stops.push(form.getByRole('button', { name: 'Source', exact: true }));
-    }
     for (const stop of stops) {
       await stop.focus();
       // The fold decision is deferred a tick past focusout; give it the chance
@@ -322,7 +319,7 @@ for (const mode of [
     if (mode.rich) {
       await expect(form.locator('.wysiwyg-composer')).toBeVisible();
       await expect(form.locator('.wysiwyg-composer .ProseMirror')).toContainText('jump to inbox');
-      await expect(form.getByRole('button', { name: 'Source', exact: true })).toBeVisible();
+      await expect(form.locator('.wysiwyg-source-toggle')).toHaveText('Source');
     }
 
     // …and it still submits.
@@ -414,7 +411,9 @@ test('the reply composer is one framed surface with no nested editor card', asyn
     expect(ringed, `${name} must not stack a second focus ring`).toEqual({ boxShadow: 'none', outlineStyle: 'none' });
   }
 
-  // The Source control is no longer a standalone shelf between body and actions.
+  // The Source control is no longer a standalone shelf between body and actions:
+  // a phone keeps it in the Format menu, which hangs from the same slot.
+  if (info.project.name === 'mobile') { await form.getByRole('button', { name: 'Format', exact: true }).click(); }
   const source = form.getByRole('button', { name: 'Source', exact: true });
   await expect(source).toBeVisible();
   expect(await source.evaluate((node) => !!node.closest('.composer-format-slot'))).toBe(true);
@@ -477,24 +476,32 @@ test('dedicated new topic places the labelled title above the one writing surfac
   await expect(page.locator('.post-op .post-body')).toContainText('One coherent composer surface');
 });
 
-test('the editor mode control stays keyboard and screen-reader operable', async ({ page }) => {
+test('the editor mode control stays keyboard and screen-reader operable', async ({ page }, info) => {
   setWysiwygComposer(true);
   await login(page);
   const form = await openNewTopic(page);
 
   // 12. It is a real button with an accessible name that reports the mode it
   // switches to, reachable and operable from the keyboard alone.
+  // A phone keeps it in the Format menu, which works from the keyboard too.
+  const reveal = async () => {
+    if (info.project.name !== 'mobile') { return; }
+    await form.getByRole('button', { name: 'Format', exact: true }).focus();
+    await page.keyboard.press('Enter');
+  };
+  await reveal();
   const source = form.getByRole('button', { name: 'Source', exact: true });
   await expect(source).toBeVisible();
   await source.focus();
   await expect(source).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(form.locator('textarea.composer-input')).toBeVisible();
+  await reveal();
   const rich = form.getByRole('button', { name: 'Rich text', exact: true });
   await expect(rich).toBeVisible();
   await rich.focus();
   await page.keyboard.press(' ');
-  await expect(form.getByRole('button', { name: 'Source', exact: true })).toBeVisible();
+  await expect(form.locator('.wysiwyg-source-toggle')).toHaveText('Source');
   await expect(form.locator('.wysiwyg-composer')).toBeVisible();
 });
 
@@ -539,7 +546,7 @@ test('DM and edit mounts keep working through the shared-shell change', async ({
   await expect(edit.getByRole('button', { name: 'Minimize reply' })).toHaveCount(0);
   // The edit mount is remounted over an existing body, which must survive.
   expect(await edit.locator('textarea.composer-input').inputValue()).not.toBe('');
-  await expect(edit.getByRole('button', { name: 'Source', exact: true })).toBeVisible();
+  await expect(edit.locator('.wysiwyg-source-toggle')).toHaveText('Source');
 });
 
 test('the reworked composer surfaces introduce no serious axe violations', async ({ page }, info) => {
@@ -597,10 +604,10 @@ for (const rich of [false, true]) {
     const disclosure = post.locator('details[id^="post-edit-"]');
     const edit = disclosure.locator('form.composer-shell');
     if (rich) {
-      const mode = edit.getByRole('button', { name: /^(Source|Rich text)$/ });
-      await expect(mode).toBeVisible();
+      const mode = edit.locator('.wysiwyg-source-toggle');
+      await expect(mode).toBeAttached();
       // The lazy adapter preserves a textarea that already received focus.
-      if (await mode.textContent() === 'Rich text') await mode.click();
+      if (await mode.textContent() === 'Rich text') await switchEditorMode(edit, 'Rich text');
     }
     await expect(bodyOf(edit, rich)).toBeVisible();
     await expect(dock).toBeHidden();

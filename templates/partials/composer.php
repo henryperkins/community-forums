@@ -28,10 +28,10 @@ $contextRow = function (array $row) use ($e, $show_avatars): void {
     <details class="reply-expand-disclosure" data-reply-expand-disclosure>
         <summary class="reply-expand-bar">
             <span class="reply-stage-lead">
-                <span class="reply-stage-inline-label"><?= $this->partial('partials/icon', ['name' => 'reply']) ?><span>Your reply</span><span class="reply-stage-topic"><?= $e((string) $thread['title']) ?></span></span>
+                <span class="reply-stage-inline-label"><?= $this->partial('partials/icon', ['name' => 'reply']) ?><span>Your reply</span></span>
                 <span class="reply-expand-close-label"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span>Back<span class="writing-back-destination"> to topic</span></span></span>
             </span>
-            <span class="reply-expand-open-label" data-reply-expand-label><?= $this->partial('partials/icon', ['name' => 'panel-right']) ?><span>Expand</span></span>
+            <span class="reply-expand-open-label" data-reply-expand-label><?= $this->partial('partials/icon', ['name' => 'panel-right']) ?><span class="wide-word">Expand</span></span>
         </summary>
         <div class="reply-expand-head">
             <h2 class="reply-expand-heading" id="<?= $e($replyHeadingId) ?>">Write a reply</h2>
@@ -64,6 +64,7 @@ $contextRow = function (array $row) use ($e, $show_avatars): void {
         'allow_anonymous' => !empty($thread['board_allow_anonymous']),
         'anonymous_checked' => !empty($reply_old['is_anonymous']),
         'thread_composer' => true,
+        'inline_topic' => (string) $thread['title'],
         'wrapper_slot' => static function () use ($excerpts, $contextRow): void {
             if ($excerpts !== []) { ?><div class="writing-recent"><?php $contextRow($excerpts[array_key_last($excerpts)]); ?></div><?php }
         },

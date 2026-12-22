@@ -2,6 +2,8 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { emulateSoftwareKeyboard } from './composer-discussion-helpers';
+import { setWysiwygComposer } from './thread-member-safety-helpers';
 
 /**
  * The phone layout (ADR 0077).
@@ -225,6 +227,30 @@ test.describe('the header', () => {
     await expect.poll(async () => (await header(page)).top).toBe(0);
   });
 
+  test('stands while the tour points at it', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'bob@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/settings/notifications');
+    // Far enough down that bringing the target into view does not reach the top.
+    await scrollTo(page, await page.evaluate(() => document.documentElement.scrollHeight - innerHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+    expect((await header(page)).top).toBe(-NAME_ROW);
+    await page.locator('[data-tour-replay]').first().evaluate((button) => (button as HTMLElement).click());
+    const card = page.getByRole('dialog', { name: 'Welcome' });
+    await expect(card).toBeVisible();
+    for (const [step, target] of [['Welcome', '.forum-bar-brand'], ['Search', '.forum-bar-search'], ['Notifications', '[data-bell]']]) {
+      await expect(page.locator('.tour-popover h3')).toHaveText(step);
+      await expect(page.locator(target)).toHaveClass(/tour-highlight/);
+      expect((await header(page)).top, step).toBe(0);
+      await expect(page.locator(target), step).toBeInViewport({ ratio: 1 });
+      await page.locator('.tour-popover').getByRole('button', { name: 'Next' }).click();
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.tour-popover')).toHaveCount(0);
+    expect((await header(page)).top).toBe(-NAME_ROW);
+  });
+
   test('pins nothing on a short screen', async ({ page }) => {
     await signInAs(page, 'alice@retro.test');
     await page.setViewportSize({ width: 844, height: 390 });
@@ -307,10 +333,10 @@ async function rows(page: Page, list: keyof typeof LISTS) {
 }
 
 /** The board whose topics hold every fact a row can print. */
-type Fixture = { board: string; topics: number; locked: string; solved: string };
+type Fixture = { board: string; topics: number; locked: string; solved: string; mine: string };
 function fixture(command: 'setup' | 'cleanup'): Fixture {
   const said = execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command], { encoding: 'utf8' });
-  return command === 'setup' ? JSON.parse(said) as Fixture : { board: '', topics: 0, locked: '', solved: '' };
+  return command === 'setup' ? JSON.parse(said) as Fixture : { board: '', topics: 0, locked: '', solved: '', mine: '' };
 }
 
 type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
@@ -338,6 +364,18 @@ const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.que
   .map((el) => el.className));
 
 const middle = (box: Rect) => (box.top + box.bottom) / 2;
+
+/** The buttons at the foot of a writing form, as they are drawn, line by line. */
+const writerButtons = (page: Page, form: string) => page.locator(`${form} .composer-actions-bar`).evaluate((bar) => Array.from(bar.querySelectorAll('button')).flatMap((el) => {
+  const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+  return width > 1 && height > 1 && getComputedStyle(el).visibility !== 'hidden'
+    ? [{ name: (el.getAttribute('aria-label') ?? el.textContent!).trim(), left, right, top, bottom, width, height }] : [];
+}).sort((a, b) => a.top - b.top || a.left - b.left));
+
+/** The pairs that are drawn over each other. */
+const overlaps = (boxes: Box[]) => boxes.flatMap((a, i) => boxes.slice(i + 1)
+  .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
+  .map((b) => `${a.name} and ${b.name}`));
 
 test.describe('a board', () => {
   test.beforeAll(() => { fixture('setup'); });
@@ -747,6 +785,142 @@ test.describe('a topic', () => {
       expect(on.briefLine, `${width}px: the brief's panel is open`).toBeUndefined();
       expect(on.briefCopy, width.toString()).toBeDefined();
       await expect(page.locator(PARTS.byline).getByRole('link')).toHaveCount(0);
+    }
+  });
+});
+
+test.describe('writing', () => {
+  let at: Fixture;
+  // Members get the rich editor; the seed turns it off for the specs that start in source mode.
+  test.beforeAll(() => { at = fixture('setup'); setWysiwygComposer(true); });
+  test.afterAll(() => { fixture('cleanup'); setWysiwygComposer(false); });
+
+  const WRITER = {
+    fold: '#reply [data-composer-minimize]', label: '#reply .writing-inline-label', who: '#reply .writing-identity', expand: '[data-reply-expand-disclosure] > summary',
+    text: '#reply .composer-input-wrap', dock: '.thread-dock',
+  };
+
+  test('writes a reply under one line, over one line of buttons', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(at.solved);
+      const where = `${width}px`;
+      await page.locator('#reply .ProseMirror').tap();
+      // The draft is kept, so every later width opens with it.
+      if (width === PHONES[0]) { await page.keyboard.type('See you on Monday.'); }
+      await expect(page.locator('#reply .ProseMirror')).toHaveText('See you on Monday.');
+      await expect(page.locator('#reply')).toHaveClass(/is-expanded/);
+      await expect(page.locator('.thread-dock').getByText('Your reply', { exact: true }).filter({ visible: true }), `${where}: says so once`).toHaveCount(1);
+      const on = await drawn(page, WRITER);
+      const line = [on.fold!, on.label!, on.who!, on.expand!];
+      for (const [i, part] of line.entries()) {
+        expect(Math.abs(middle(part) - middle(on.fold!)), `${where}: ${Object.keys(WRITER)[i]} on the first line`).toBeLessThanOrEqual(1);
+        if (i > 0) { expect(part.left, `${where}: ${Object.keys(WRITER)[i]} after the one before`).toBeGreaterThanOrEqual(line[i - 1].right - 0.5); }
+      }
+      for (const target of [on.fold!, on.expand!]) { expect(Math.min(target.width, target.height), where).toBeGreaterThanOrEqual(44); }
+      expect(on.who!.height, where).toBeGreaterThanOrEqual(44);
+      expect(on.expand!.right, `${where}: inside the screen`).toBeLessThanOrEqual(width);
+      expect(on.text!.top - on.dock!.top, `${where}: the text starts right under that line`).toBeLessThanOrEqual(54);
+      const foot = await writerButtons(page, '#reply');
+      expect(foot.map((button) => button.name), where).toEqual(['Format', 'Insert', 'Preview', 'Reply']);
+      for (const button of foot) {
+        expect(Math.abs(middle(button) - middle(foot[0])), `${where}: ${button.name} on the same line`).toBeLessThanOrEqual(1);
+        expect(button.height, `${where}: ${button.name}`).toBeGreaterThanOrEqual(44);
+        expect(button.right, `${where}: ${button.name} inside the box`).toBeLessThanOrEqual(width - 16);
+      }
+      expect(overlaps(foot), where).toEqual([]);
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
+      await shot(page, `topic-reply-${width}`);
+    }
+    // The editor's mode is with the rest of the formatting, so it needs no line of its own.
+    await expect(page.locator('#reply .wysiwyg-source-toggle')).toBeHidden();
+    await page.locator('#reply').getByRole('button', { name: 'Format', exact: true }).tap();
+    await page.locator('#reply').getByRole('group', { name: 'Format', exact: true }).getByRole('button', { name: 'Source', exact: true }).tap();
+    await expect(page.locator('#reply textarea.composer-input')).toHaveValue('See you on Monday.');
+  });
+
+  test('keeps a long name on that line, and gives it a line of its own under large text', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'bartholomew@retro.test');
+    for (const width of PHONES) {
+      for (const root of [0, 32]) {
+        await page.setViewportSize({ width, height: 664 });
+        await page.goto(at.solved);
+        if (root) { await page.evaluate((px) => document.documentElement.style.setProperty('font-size', `${px}px`, 'important'), root); }
+        const where = `${width}px${root ? ' at 200% text' : ''}`;
+        await page.locator('#reply .ProseMirror').tap();
+        await expect(page.locator('#reply')).toHaveClass(/is-expanded/);
+        const on = await drawn(page, WRITER);
+        const name = await page.locator('#reply .composer-identity-copy').evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth, width: el.clientWidth, lines: Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight) || 1) }));
+        expect(name.cut, `${where}: the name ends in an ellipsis`).toBe(true);
+        expect(name.width, `${where}: with enough of it to know`).toBeGreaterThanOrEqual(root ? 120 : 36);
+        for (const part of [on.label!, on.expand!]) { expect(Math.abs(middle(part) - middle(on.fold!)), `${where}: on the first line`).toBeLessThanOrEqual(root ? 4 : 1); }
+        if (root) { expect(on.who!.top, `${where}: the name is under it`).toBeGreaterThanOrEqual(on.fold!.bottom - 0.5); }
+        else { expect(Math.abs(middle(on.who!) - middle(on.fold!)), `${where}: the name is on it`).toBeLessThanOrEqual(1); }
+        expect(on.who!.right, `${where}: inside the screen`).toBeLessThanOrEqual(width);
+        expect(on.text!.height, `${where}: room to write`).toBeGreaterThanOrEqual(44);
+        expect(await sideways(page), where).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+  test('gives the space above the keyboard to the reply', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await emulateSoftwareKeyboard(page, 300);
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(at.solved);
+      const where = `${width}px`;
+      await page.locator('#reply .ProseMirror').tap();
+      await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+      const on = await drawn(page, WRITER);
+      expect(on.fold!.top, `${where}: one line at the top`).toBeLessThanOrEqual(4);
+      for (const part of [on.label!, on.who!, on.expand!]) { expect(Math.abs(middle(part) - middle(on.fold!)), where).toBeLessThanOrEqual(1); }
+      expect(overlaps([{ name: 'fold', ...on.fold! }, { name: 'label', ...on.label! }, { name: 'who', ...on.who! }, { name: 'expand', ...on.expand! }]), where).toEqual([]);
+      await expect(page.locator('#reply .writing-inline-label'), `${where}: names the topic, which it covers`).toContainText('Moving the weekly digest');
+      expect(on.text!.height, `${where}: most of what is left`).toBeGreaterThanOrEqual(150);
+      const foot = await writerButtons(page, '#reply');
+      expect(foot.map((button) => button.name), where).toEqual(['Format', 'Insert', 'Preview', 'Reply']);
+      expect(overlaps(foot), where).toEqual([]);
+      expect(Math.max(...foot.map((button) => button.bottom)), `${where}: above the keyboard`).toBeLessThanOrEqual(364);
+      await shot(page, `topic-reply-keyboard-${width}`);
+    }
+  });
+
+  test('corrects a post without drawing one button over another', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(at.mine);
+      const where = `${width}px`;
+      const form = '.post-edit[open] .writing-form';
+      await page.locator('.post-op .post-menu > summary').tap();
+      await page.locator('.post-op .post-menu').getByRole('button', { name: 'Edit', exact: true }).tap();
+      await expect(page.locator(`${form} .ProseMirror`)).toBeVisible();
+      const head = await drawn(page, { title: `${form} .post-edit-title`, expand: `${form} .writing-edit-view > summary` });
+      expect(Math.abs(middle(head.title!) - middle(head.expand!)), `${where}: its name and Expand on one line`).toBeLessThanOrEqual(1);
+      expect(Math.min(head.expand!.width, head.expand!.height), where).toBeGreaterThanOrEqual(44);
+      const foot = await writerButtons(page, form);
+      expect(foot.map((button) => button.name), where).toEqual(['Format', 'Insert', 'Preview', 'Cancel', 'Save changes']);
+      expect(overlaps(foot), where).toEqual([]);
+      for (const button of foot) {
+        expect(button.height, `${where}: ${button.name}`).toBeGreaterThanOrEqual(44);
+        expect(button.left, `${where}: ${button.name} inside the page`).toBeGreaterThanOrEqual(16);
+        expect(button.right, `${where}: ${button.name} inside the page`).toBeLessThanOrEqual(width - 16);
+      }
+      await page.locator(form).scrollIntoViewIfNeeded();
+      await shot(page, `topic-edit-${width}`);
+      await page.locator(`${form} .writing-edit-view > summary`).tap();
+      await expect(page.locator(`${form} .writing-edit-view`)).toHaveJSProperty('open', true);
+      const whole = await writerButtons(page, form);
+      expect(whole.map((button) => button.name), `${where}: on its own page`).toEqual(['Format', 'Insert', 'Preview', 'Cancel']);
+      expect(overlaps(whole), `${where}: on its own page`).toEqual([]);
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
+      await shot(page, `topic-edit-page-${width}`);
     }
   });
 });
