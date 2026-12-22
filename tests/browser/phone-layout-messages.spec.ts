@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  NAME_ROW, PHONES, SECTIONS_ROW, crushedLines, drawn, fixture, header, middle, overlaps, scrollTo, shot, sideways, signInAs, smallestText, tapAt,
+  NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, fixture, header, middle, overlaps, scrollTo, shot, sideways, signInAs, smallestText, tapAt,
   type Fixture, type Rect,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -162,6 +162,10 @@ test.describe('a conversation', () => {
         }
         expect(parts.back!.height, where).toBeGreaterThanOrEqual(44);
         expect(parts.back!.width, where).toBeGreaterThanOrEqual(40);
+        if (route === at.talk) {
+          const profile = await answers(page.locator('.dm-thread-title a'));
+          expect([profile.height >= 43, profile.width >= 43], `${where}: their name, which opens their profile`).toEqual([true, true]);
+        }
         expect(parts.facts!.top, `${where}: the facts are under the name`).toBeGreaterThanOrEqual(parts.name!.bottom - 1);
         expect(parts.box!.bottom, `${where}: the box ends the screen`).toBe(664);
         const newest = (await page.locator('.dm-line').last().boundingBox())!;

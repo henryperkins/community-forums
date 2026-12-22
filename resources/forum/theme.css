@@ -506,6 +506,12 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .prose a, .post-body a, .formatted-content a { text-decoration: underline; }
     :is(.forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active, [aria-pressed="true"]):focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
+    /* A dot is nothing but its color, which is not drawn here, so its edge draws
+       it: a disc for unread or here now, a ring for away. */
+    .unread-dot, .dm-unread-dot, .notification-unread-dot { box-sizing: border-box; border: 5px solid Highlight; }
+    .presence-dot, .presence-dot-bare, .presence-guidance-dot { box-sizing: border-box; border: 5px solid CanvasText; }
+    .profile-avatar .presence-dot { border-width: 7px; }
+    :is(.presence-dot, .presence-guidance-dot).is-away, .dm-presence.is-away .presence-dot-bare { border-width: 2px; }
 }
 
 /* The same native state governs the submitted identity and its accessible text.

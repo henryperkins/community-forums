@@ -84,6 +84,53 @@ test('starts under the sections, at the margin, in readable text', async ({ page
   }
 });
 
+// A word that only a computer prints is a part of its own. Beside other words in a row of parts it loses the space it starts with, or gains the row's gap.
+test('leaves one space before every word that a computer adds', async ({ page }) => {
+  await signInAs(page, 'perry@retro.test');
+  const apart: string[] = [];
+  for (const route of [...everyone(), ...members(), ...settings()]) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect((await page.goto(route))!.status(), route).toBe(200);
+    apart.push(...await page.evaluate((where) => Array.from(document.querySelectorAll<HTMLElement>('.wide-word, .wide-label')).flatMap((word) => {
+      let row = word.parentElement!;
+      while (getComputedStyle(row).display === 'contents') { row = row.parentElement!; }
+      const beside = [word.previousSibling, word.nextSibling].some((node) => node?.nodeType === 3 && node.textContent!.trim() !== '');
+      return word.checkVisibility({ visibilityProperty: true }) && /flex|grid/.test(getComputedStyle(row).display) && (beside || /^\s|\s$/.test(word.textContent!))
+        ? [`${where}: ${row.textContent!.trim().replace(/\s+/g, ' ').slice(0, 60)}`] : [];
+    }), route));
+  }
+  expect(apart).toEqual([]);
+});
+
+// Paper is narrower than 860px, and what a phone shortens has nothing to spell it out there.
+test('prints a time that a phone shortens as a computer does', async ({ page }) => {
+  await signInAs(page, 'perry@retro.test');
+  await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize({ width: 718, height: 1000 });
+  for (const route of [made.solved, '/messages', '/notifications', '/feed', '/u/wren', '/settings/blocks']) {
+    await page.goto(route);
+    const times = await page.locator('.main').evaluate((main) => Array.from(main.querySelectorAll('time .phone-label, time.phone-label')).map((short) => {
+      const full = short.matches('time') ? short.previousElementSibling! : short.parentElement!.querySelector('.wide-word')!;
+      const drawn = (el: Element) => el.getBoundingClientRect().width > 1;
+      return { words: full.textContent!.trim(), full: drawn(full), short: drawn(short) };
+    }));
+    expect(times.length, route).toBeGreaterThan(0);
+    for (const time of times) { expect(time, route).toMatchObject({ full: true, short: false }); }
+  }
+});
+
+// A dot is only a color, and a member's own colors take a page's colors away.
+test('draws its dots in a member\'s own colors', async ({ page }) => {
+  await signInAs(page, 'perry@retro.test');
+  await page.emulateMedia({ forcedColors: 'active' });
+  for (const [route, dots] of [['/inbox', '.unread-dot'], ['/users-online', '.presence-guidance-dot'], ['/users-online', '.main .avatar-wrap .presence-dot'], ['/u/wren', '.profile-avatar .presence-dot']]) {
+    await page.goto(route);
+    const lines = await page.locator(dots).evaluateAll((all) => all.map((dot) => parseFloat(getComputedStyle(dot).borderTopWidth)));
+    expect(lines.length, `${route}: ${dots}`).toBeGreaterThan(0);
+    expect(Math.min(...lines), `${route}: ${dots}`).toBeGreaterThan(0);
+  }
+});
+
 // The header stays as long as the body it stands in, and some pages kept the body one screen tall.
 test('keeps the sections in sight to the end of every page', async ({ page }) => {
   await signInAs(page, 'perry@retro.test');

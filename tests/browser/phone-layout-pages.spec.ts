@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  NAME_ROW, PHONES, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, splitWords, tapAt, wordsStart,
+  NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, enlarge, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, splitWords, tapAt, wordsStart,
   type Box, type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -307,6 +307,21 @@ test.describe('search', () => {
     await expect(page.getByRole('heading', { name: 'Matching tags' })).toBeAttached();
   });
 
+  test('takes a result’s title before its board with the Tab key, as they are drawn', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/search?q=weekly');
+    const result = page.locator('.search-result').first();
+    const title = result.locator('.search-result-title');
+    const board = result.locator('.search-result-byline > a').first();
+    expect((await board.boundingBox())!.y).toBeGreaterThan((await title.boundingBox())!.y);
+    await title.focus();
+    await page.keyboard.press('Tab');
+    await expect(board).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(title).toBeFocused();
+  });
+
   test('is the same for a visitor', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto('/search?q=weekly');
@@ -394,6 +409,28 @@ test.describe('following', () => {
         await shot(page, 'following');
       }
     }
+  });
+
+  test('starts each row at the margin for a member who turned pictures off', async ({ page }) => {
+    const pictures = async (on: boolean) => {
+      await page.goto('/settings/preferences');
+      await page.getByRole('switch', { name: 'Show avatars' }).setChecked(on);
+      await page.getByRole('button', { name: 'Save reading preferences' }).tap();
+      await expect(page.getByRole('switch', { name: 'Show avatars' })).toBeChecked({ checked: on });
+    };
+    await page.setViewportSize({ width: 390, height: 664 });
+    await pictures(false);
+    try {
+      await page.goto('/feed');
+      const rows = await rowsOf(page, '.feed-item', PARTS);
+      expect(rows).toHaveLength(20);
+      for (const { face, who, time, title, words, board } of rows) {
+        const what = `${who!.text}, ${title!.text}`;
+        expect(face, `${what}: no picture`).toBeNull();
+        expect([who!.left, title!.left, words!.left, board!.left], `${what}: its words start at the margin`).toEqual(Array(4).fill(MARGIN));
+        expect(time!.right, what).toBe(390 - MARGIN);
+      }
+    } finally { await pictures(true); }
   });
 
   test('opens the topic at that post from anywhere on a row, and the writer from their name', async ({ page }) => {
@@ -702,6 +739,7 @@ test.describe('a tag', () => {
       const at = await drawn(page, LINE) as Record<string, Rect>;
       expect(Object.keys(at), `${where}: nothing else is on the first two lines`).toEqual(['back', 'chevron', 'square', 'name', 'follow', 'all', 'order', 'subjects', 'first']);
       expect([at.chevron.left >= MARGIN - 8, at.chevron.left <= MARGIN, at.back.width >= 44, at.back.height >= 44], where).toEqual([true, true, true, true]);
+      expect((await answers(page.locator(LINE.back))).width, `${where}: the name doesn't cover the way back`).toBeGreaterThanOrEqual(43);
       expect(at.square.left - at.chevron.right, `${where}: the tag's color, then its name`).toBeLessThanOrEqual(12);
       for (const part of ['chevron', 'follow'] as const) { expect(Math.abs(middle(at[part]) - middle(at.name)), `${where}: ${part} is on the name's line`).toBeLessThanOrEqual(1); }
       expect([at.follow.right, at.follow.width >= 44, at.follow.height >= 44], where).toEqual([width - MARGIN, true, true]);

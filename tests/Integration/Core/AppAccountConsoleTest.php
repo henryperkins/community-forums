@@ -8,6 +8,9 @@ use App\Core\App;
 use App\Core\Response;
 use App\Repository\SettingRepository;
 use App\Repository\WebAuthnCredentialRepository;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestCase;
 
@@ -415,6 +418,37 @@ final class AppAccountConsoleTest extends TestCase
         $this->assertStatus(422, $response);
         $this->assertActiveRail($response, 'security');
         self::assertStringContainsString('Pick a name between 1 and 120 characters.', $response->body());
+    }
+
+    /** A phone folds what changes a passkey under its name (ADR 0077), so a refusal opens the one it is about. */
+    public function test_a_refused_passkey_change_comes_back_open_with_what_was_typed(): void
+    {
+        $user = $this->makeUser();
+        $this->actingAs($user);
+        $desk = $this->makePasskey((int) $user['id'], 'Desk key');
+        $this->makePasskey((int) $user['id'], 'Phone key');
+        $typed = trim(str_repeat('Desk key by the window, ', 6));
+
+        // Each passkey by the name in its field, and whether what changes it is open.
+        $folds = function (Response $response): array {
+            $document = new DOMDocument();
+            self::assertTrue($document->loadHTML('<?xml encoding="UTF-8">' . $response->body(), LIBXML_NOERROR | LIBXML_NOWARNING));
+            $dom = new DOMXPath($document);
+            $folds = [];
+            foreach ($dom->query('//li[@class="passkey-row"]/details') as $fold) {
+                self::assertInstanceOf(DOMElement::class, $fold);
+                $folds[$dom->evaluate('string(.//input[@name="nickname"]/@value)', $fold)] = $fold->hasAttribute('open');
+            }
+            return $folds;
+        };
+
+        self::assertEquals(['Desk key' => false, 'Phone key' => false], $folds($this->get('/settings/security')));
+        $refused = $this->post("/settings/security/passkeys/{$desk}/rename", ['nickname' => $typed]);
+        $this->assertStatus(422, $refused);
+        self::assertEquals([$typed => true, 'Phone key' => false], $folds($refused));
+        $refused = $this->post("/settings/security/passkeys/{$desk}/revoke", []);
+        $this->assertStatus(422, $refused);
+        self::assertEquals(['Desk key' => true, 'Phone key' => false], $folds($refused));
     }
 
     public function test_passkey_revoke_422_keeps_security_active_and_shows_the_error(): void

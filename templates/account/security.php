@@ -213,19 +213,21 @@ $secPanelFocus = $secOrphaned === [];
             <ul class="stacked">
                 <?php foreach ($passkeys['credentials'] as $pk): ?>
                     <?php $passkeyName = $pk['nickname'] !== '' ? $pk['nickname'] : 'Unnamed passkey'; ?>
+                    <?php $refused = (int) ($passkey_refused['id'] ?? 0) === (int) $pk['id'] ? $passkey_refused : null; ?>
                     <li class="passkey-row">
                         <div class="passkey-row-main">
                             <strong><?= $e($passkeyName) ?></strong>
                             <p class="muted">Added <?= $this->partial('partials/event_time', ['at' => $pk['created_at'], 'words' => human_datetime($pk['created_at'])]) ?><?php if ($pk['last_used_at'] !== null): ?> · last used <?= $this->partial('partials/event_time', ['at' => $pk['last_used_at'], 'words' => human_datetime((string) $pk['last_used_at'])]) ?><?php endif; ?><?= $pk['backed_up'] ? ' · synced' : '' ?></p>
                         </div>
-                        <?php // A phone folds what changes a passkey under its name (ADR 0077). ?>
-                        <details class="phone-fold">
+                        <?php // A phone folds what changes a passkey under its name (ADR 0077). What
+                              // was turned down stands open, as it was typed. ?>
+                        <details class="phone-fold"<?= $refused !== null ? ' open' : '' ?>>
                         <summary>Edit<span class="sr-only"> passkey <?= $e($passkeyName) ?></span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
                         <form method="post" action="/settings/security/passkeys/<?= (int) $pk['id'] ?>/rename" class="stacked">
                             <?= $this->csrfField() ?>
                             <label class="field">
                                 <span>Passkey name</span>
-                                <input type="text" name="nickname" class="input input-engraved" value="<?= $e($pk['nickname']) ?>" maxlength="120">
+                                <input type="text" name="nickname" class="input input-engraved" value="<?= $e($refused['nickname'] ?? $pk['nickname']) ?>" maxlength="120">
                             </label>
                             <button type="submit" class="btn btn-secondary" aria-label="Rename passkey <?= $e($passkeyName) ?>">Rename</button>
                         </form>

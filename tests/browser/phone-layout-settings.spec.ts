@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { NAME_ROW, PHONES, SECTIONS_ROW, crushedLines, drawn, drawnWords, enlarge, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, splitWords, tapAt, type Box, type Rect } from './phone-layout-helpers';
+import { NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, drawnWords, enlarge, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, splitWords, tapAt, type Box, type Rect } from './phone-layout-helpers';
 
 /**
  * The settings pages in the phone layout (ADR 0077).
@@ -233,6 +233,8 @@ test.describe('a list of what a member has', () => {
           expect(row.end.right, `${where}: its words end at the margin`).toBeLessThanOrEqual(width - MARGIN + 8.5);
           expect(row.end.right, where).toBeGreaterThanOrEqual(width - MARGIN - 1);
           if (route !== '/settings/connections') { expect([row.end.height >= 44, row.end.width >= 44], where).toEqual([true, true]); }
+          const link = page.locator(ROW).nth(i).locator('a.account-row-name');
+          if (await link.count()) { await link.scrollIntoViewIfNeeded(); expect((await answers(link)).height, `${where}: its name opens it`).toBeGreaterThanOrEqual(43); }
           expect(row.end.weight, `${where}: quieter than the name`).toBeLessThan(600);
         }
         const rules = await page.locator(ROW).evaluateAll((all) => all.map((el) => getComputedStyle(el).borderBottomWidth));

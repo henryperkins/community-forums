@@ -17,7 +17,8 @@ export async function openTopicDetails(form: Locator) {
 
 /**
  * A board's New topic. The header's New control is the only one a phone prints
- * (ADR 0077); at computer width the board has its own button too.
+ * (ADR 0077); it starts in the board and lets another be chosen. At computer
+ * width the board has its own button too, which fixes the topic there.
  */
 export async function boardTopicLink(page: Page): Promise<Locator> {
   const own = page.locator('[data-board-new-topic]').first();
@@ -30,10 +31,16 @@ export async function boardTopicLink(page: Page): Promise<Locator> {
   return page.locator('a[data-create-trigger]');
 }
 
+/**
+ * A new topic whose board is fixed, as the board's own button opens it. A phone
+ * doesn't draw that button, so its link is followed there; what a phone presses
+ * instead is `boardTopicLink`.
+ */
 export async function openBoardTopic(page: Page) {
-  const link = await boardTopicLink(page);
-  await expect(link).toHaveAttribute('href', /\/compose\?.*origin=board/);
-  await link.click();
+  const own = page.locator('[data-board-new-topic]').first();
+  await expect(own).toHaveAttribute('href', /\/compose\?.*origin=board/);
+  if (await own.isVisible()) await own.click();
+  else await page.goto((await own.getAttribute('href'))!);
   const form = page.locator('#compose-topic-form');
   await expect(form).toBeVisible();
   await expect(form).toHaveAttribute('data-compose-fixed-board', /^\d+$/);

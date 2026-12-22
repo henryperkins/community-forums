@@ -134,10 +134,10 @@ final class AppMemberShellTest extends TestCase
         $this->actingAs($user);
 
         self::assertStringContainsString('href="/compose"', $this->topbar($this->get('/')->body()));
-        foreach (['/c/harbour-watch' => '&amp;origin=board', '/t/' . $thread['thread_id'] . '-' . $thread['slug'] => ''] as $path => $origin) {
+        foreach (['/c/harbour-watch', '/t/' . $thread['thread_id'] . '-' . $thread['slug']] as $path) {
             $response = $this->get($path);
             $this->assertStatus(200, $response);
-            self::assertStringContainsString('href="/compose?board=harbour-watch' . $origin . '&amp;return=' . rawurlencode($path) . '"', $this->topbar($response->body()), $path);
+            self::assertStringContainsString('href="/compose?board=harbour-watch&amp;return=' . rawurlencode($path) . '"', $this->topbar($response->body()), $path);
         }
 
         $denied = $this->get('/c/' . $private['slug']);

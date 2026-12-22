@@ -297,7 +297,7 @@ test('a long board name leaves New topic in reach on a phone, and nothing is pin
   await expectExposed(create);
   await create.tap();
   await page.locator('.forum-bar [data-create-menu]').getByRole('link', { name: 'New topic' }).tap();
-  await expect(page).toHaveURL(/\/compose\?board=general&origin=board/);
+  await expect(page).toHaveURL(/\/compose\?board=general&/);
 });
 
 // ---- 5. The signed-in desktop bar under enlarged text ---------------------------

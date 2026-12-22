@@ -3,12 +3,15 @@
 $this->layout('layout');
 $feedHeading = isset($saved_feed) ? (string) $saved_feed['name'] : (($feed_view ?? 'following') === 'latest' ? 'Latest' : 'Following');
 $this->section('title', $feedHeading);
+// Following a "Show avatars" preference that is off, a phone's rows have no face
+// and no column for one (ADR 0077).
+$showFaces = is_callable($rail_avatars ?? null) ? ($rail_avatars)() : true;
 // Between two views the lit one names the page on a phone (ADR 0077).
 $hasViews = !isset($saved_feed) && !empty($expanded_feeds);
 $this->start('feed_view_controls');
 ?>
     <?php if (isset($saved_feed)): ?>
-        <a href="/settings/boards">Manage<span class="wide-word"> saved feeds</span></a>
+        <a href="/settings/boards"><span>Manage<span class="wide-word"> saved feeds</span></span></a>
     <?php else: ?>
     <nav class="inbox-tabs feed-tabs" aria-label="Feed views">
         <a class="inbox-tab<?= ($feed_view ?? 'following') === 'following' ? ' is-active' : '' ?>" href="/feed?view=following"<?= ($feed_view ?? 'following') === 'following' ? ' aria-current="page"' : '' ?>>Following</a>
@@ -76,11 +79,11 @@ $this->start('feed_view_controls');
             <p class="muted empty"><?= isset($saved_feed) ? (!empty($unavailable) ? 'This saved feed is unavailable. Update its filter in board settings.' : 'No visible activity in this saved feed.') : (!empty($expanded_feeds) ? 'Nothing here yet. Follow people, boards, or tags to shape this feed.' : 'Nothing here yet. Follow people to shape this feed.') ?></p>
         <?php endif; ?>
     <?php else: ?>
-        <ul class="feed-list">
+        <ul class="feed-list<?= $showFaces ? '' : ' is-flat' ?>">
             <?php foreach ($items as $it): ?>
                 <?php $author = ($it['author_display_name'] ?? '') !== '' ? $it['author_display_name'] : $it['author_username']; ?>
                 <li class="feed-item">
-                    <div class="feed-face phone-only"><?= $this->partial('partials/monogram', ['name' => $author, 'username' => $it['author_username'], 'avatar_path' => $it['author_avatar_path']]) ?></div>
+                    <?php if ($showFaces): ?><div class="feed-face phone-only"><?= $this->partial('partials/monogram', ['name' => $author, 'username' => $it['author_username'], 'avatar_path' => $it['author_avatar_path']]) ?></div><?php endif; ?>
                     <div class="feed-meta">
                         <span class="feed-who">
                             <a class="post-author" href="/u/<?= $e($it['author_username']) ?>"><?= $e($author) ?></a>

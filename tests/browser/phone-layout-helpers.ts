@@ -84,8 +84,8 @@ export async function header(page: Page) {
 
 /** The board whose topics hold every fact a row can print, and its reader's conversations. */
 export type Fixture = { board: string; topics: number; locked: string; solved: string; mine: string; wiki: string; saved: string; talk: string; group: string; long: string };
-export function fixture(command: 'setup' | 'cleanup' | 'announce' | 'quiet'): Fixture {
-  const said = execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command], { encoding: 'utf8' });
+export function fixture(command: 'setup' | 'cleanup' | 'announce' | 'quiet', words: string[] = []): Fixture {
+  const said = execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command, ...words], { encoding: 'utf8' });
   return JSON.parse(command === 'setup' ? said : '{}') as Fixture;
 }
 
@@ -254,6 +254,41 @@ export const zoomedFields = (page: Page) => page.evaluate(() => {
   return { fields: fields.length, small: Array.from(found) };
 });
 
+/** How much of a control a finger can use: what stands around its middle with nothing over it, across and down. */
+export const answers = (control: Locator) => control.first().evaluate((el) => {
+  const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const run = (across: number, down: number) => {
+    let far = 0;
+    while (far < 400 && el.contains(document.elementFromPoint(x + across * (far + 1), y + down * (far + 1)))) { far++; }
+    return far;
+  };
+  return { width: run(-1, 0) + run(1, 0) + 1, height: run(0, -1) + run(0, 1) + 1 };
+});
+
+/** What an open menu shows but a finger can't press: a control whose middle is off the screen or under something else. */
+export const outOfReach = (panel: Locator) => panel.evaluate((el) => {
+  const room = el.getBoundingClientRect();
+  return Array.from(el.querySelectorAll('a[href], button, input, select, textarea')).filter((control) => {
+    const box = control.getBoundingClientRect(), y = box.top + box.height / 2;
+    // What a long menu still has to scroll to isn't shown yet.
+    return box.width > 1 && box.height > 1 && y > room.top && y < room.bottom && !control.contains(document.elementFromPoint(box.left + box.width / 2, y));
+  }).map((control) => control.textContent!.trim().replace(/\s+/g, ' ') || control.getAttribute('name')!);
+});
+
+/** The words around a note that it is drawn over, with the ring it has while it holds the focus. */
+export const printedUnder = (note: Locator) => note.evaluate((el) => {
+  const { left, right, top, bottom } = el.getBoundingClientRect(), style = getComputedStyle(el), under: string[] = [];
+  const ring = style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+  for (const walk = document.createTreeWalker(document.querySelector('.main')!, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+    const text = walk.currentNode, around = text.parentElement!, box = around.getBoundingClientRect(), range = document.createRange();
+    // What is only read out is cut to a pixel.
+    if (el.contains(text) || text.textContent!.trim() === '' || box.width <= 1 || box.height <= 1 || !around.checkVisibility({ visibilityProperty: true })) { continue; }
+    range.selectNodeContents(text);
+    if (Array.from(range.getClientRects()).some((line) => line.right > left - ring && line.left < right + ring && line.bottom > top - ring && line.top < bottom + ring)) { under.push(text.textContent!.trim().slice(0, 40)); }
+  }
+  return under;
+});
+
 /** The buttons at the foot of a writing form, as they are drawn, line by line. */
 export const writerButtons = (page: Page, form: string) => page.locator(`${form} .composer-actions-bar`).evaluate((bar) => Array.from(bar.querySelectorAll('button')).flatMap((el) => {
   const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
@@ -275,7 +310,6 @@ export const wordsStart = (page: Page, control: string) => page.locator(control)
   return range.getBoundingClientRect().left;
 });
 
-/** Text at twice its size, as a phone's own text setting makes it. */
 /** Keep the forum's own scripts back until the function this returns is called; `never` drops them instead. */
 export async function holdScripts(page: Page, never = false) {
   let release!: () => void;
@@ -288,4 +322,5 @@ export async function holdScripts(page: Page, never = false) {
   return release;
 }
 
+/** Text at twice its size, as a phone's own text setting makes it. */
 export const enlarge = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });

@@ -366,16 +366,18 @@ test('board identity reaches the fixed topic form by pointer and keyboard and re
   await expect(condensed).toBeHidden();
   await expect(condensed).toHaveAttribute('tabindex', '-1');
 
-  // On a phone the header's New menu starts the topic, in this board (ADR 0077).
+  // On a phone the header's New menu starts the topic in this board and lets
+  // another be chosen; the board's own button fixes it here (ADR 0077).
   const opener = info.project.name === 'mobile' ? page.locator('[data-create-menu] a[href^="/compose"]') : promoted;
   if (info.project.name === 'mobile') await menu.click();
-  await expect(opener).toHaveAttribute('href', /\/compose\?board=general&origin=board/);
+  await expect(opener).toHaveAttribute('href', info.project.name === 'mobile' ? /\/compose\?board=general&return=/ : /\/compose\?board=general&origin=board/);
   await expect(opener).toBeVisible();
   await opener.click();
 
   const form = page.locator('#compose-topic-form');
   await expect(form.getByRole('textbox', { name: 'Title', exact: true })).toBeVisible();
-  await expect(form.locator('[name=origin]')).toHaveValue('board');
+  if (info.project.name === 'mobile') { await expect(form.locator('[name=board_id] option:checked')).toHaveText('General'); }
+  else { await expect(form.locator('[name=origin]')).toHaveValue('board'); }
   await page.locator('[data-compose-cancel]').click();
   await expect(page).toHaveURL(/\/c\/general$/);
 
@@ -388,7 +390,7 @@ test('board identity reaches the fixed topic form by pointer and keyboard and re
     await expect(opener).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(form).toBeVisible();
-    await expect(form.locator('[name=origin]')).toHaveValue('board');
+    await expect(form.locator('[name=board_id] option:checked')).toHaveText('General');
     await page.goBack();
     await expect(identity.locator('h1')).toBeVisible();
   } else {
@@ -588,10 +590,11 @@ test('no-JavaScript board composer and canonical thread remain usable', async ({
     await expect(page.locator('html')).not.toHaveClass(/has-js/);
     await expect(page.locator('.board-identity-sticky')).toBeHidden();
     const entry = await boardTopicLink(page);
-    await expect(entry).toHaveAttribute('href', /\/compose\?board=general&origin=board/);
+    await expect(entry).toHaveAttribute('href', info.project.name === 'mobile' ? /\/compose\?board=general&return=/ : /\/compose\?board=general&origin=board/);
     await entry.click();
     await expect(page.locator('form[action="/threads"]')).toBeVisible();
-    await expect(page.locator('input[name=origin]')).toHaveValue('board');
+    if (info.project.name === 'mobile') { await expect(page.locator('[name=board_id] option:checked')).toHaveText('General'); }
+    else { await expect(page.locator('input[name=origin]')).toHaveValue('board'); }
     await page.locator('[data-compose-cancel]').click();
     await expect(page).toHaveURL(/\/c\/general$/);
     await page.getByRole('link', { name: 'Share your favourite keyboard shortcuts' }).click();

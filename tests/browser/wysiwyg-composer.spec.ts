@@ -734,9 +734,9 @@ test('wysiwyg Enter preserves list authoring blockquote and code editing before 
   await loadRichMarkdown('> quoted', 'blockquote p');
   await editor.press('Enter');
   await expect(editor.locator('blockquote')).toBeVisible();
-  await expect(page).toHaveURL(/\/compose\?board=general&origin=board/);
+  await expect(page).toHaveURL(/\/compose\?board=general&/);
   await editor.press('Enter');
-  await expect(page).toHaveURL(/\/compose\?board=general&origin=board/);
+  await expect(page).toHaveURL(/\/compose\?board=general&/);
   await expect(editor).toContainText('quoted');
 
   await loadRichMarkdown('```\ncode block\n```', 'pre code');

@@ -177,7 +177,10 @@
        from it, while one of its menus is open, while the product tour points at
        a control in it, and while a keyboard reader is on its first row. After a
        tap some browsers draw focus that a script restores, as when the drawer
-       closes, as if the keyboard had moved it; app.js marks real Tab use. */
+       closes, as if the keyboard had moved it; app.js marks real Tab use.
+       Each letter typed restyles everything inside an element that a rule has
+       asked `:has()` about on the way to another. So the header asks for itself,
+       and only on Messages or where the menu opens without a script. */
     :is(body.nav-open, body:has(.board-rail:target, .dm-shell.rail-open, .dm-inforail:target)) > .forum-bar,
     .forum-bar:has(details[open], .tour-highlight),
     :is(html:not(.has-js), html[data-tab-used]) .forum-bar:has(> .nav-toggle:focus-visible, > :not(.forum-bar-surfaces) :focus-visible) { inset-block-start: 0; }
@@ -211,7 +214,7 @@
    Its words start at the page's margin and keep to the forum's label size. */
 @media (max-width: 860px) {
     .site-announcement { gap: 0; padding: 0 0 0 var(--gutter); }
-    .site-announcement-message { padding-block: var(--space-2); font-size: .9375rem; line-height: 1.4; }
+    .site-announcement-message { min-inline-size: 0; padding-block: var(--space-2); font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
     .site-announcement-message:last-child { padding-inline-end: var(--gutter); }
     .site-announcement-dismiss { display: grid; place-items: center; flex: none; min-inline-size: 44px; min-block-size: 44px; padding: 0; }
 }
@@ -303,12 +306,13 @@
     .forum-subheader { min-block-size: 48px; padding: 0 var(--gutter); border-block-end: 0; }
     .forum-page-title { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
     /* The lit section already names Discussions, and a board or a topic starts
-       with its own way back, so those title rows leave the screen. */
-    .forum-subheader[data-phone="read"] {
+       with its own way back, so those title rows leave the screen. So does the
+       Inbox's while a topic is open in it. */
+    .forum-subheader[data-phone="read"], .main:has(.inbox-reading.is-open) > .forum-subheader {
         position: absolute; inline-size: 1px; block-size: 1px; min-block-size: 0; margin: 0; padding: 0;
         overflow: hidden; clip-path: inset(50%); border: 0;
     }
-    .forum-subheader[data-phone="read"] .page-toolbar-controls { display: none; }
+    .forum-subheader[data-phone="read"] .page-toolbar-controls, .main:has(.inbox-reading.is-open) .inbox-toolbar > :not(.inbox-title-line) { display: none; }
     .forum-subheader[data-phone="none"] { display: none; }
     .main:has(> .forum-subheader[data-phone="none"]) { --subheader-h: 0px; }
     /* Its tools go under the name, all of them, when the line has no room. */
@@ -638,7 +642,7 @@
     .board-view .board-topics-order { white-space: normal; }
     .board-view .board-topics-heading.has-unread .board-topics-order { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .board-view .board-topics-unread { color: var(--accent); font-weight: var(--weight-semibold); }
-    .board-view .board-topics-markread { min-block-size: 44px; margin: -4px; padding: 0 var(--space-1); color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; }
+    .board-view .board-topics-markread { position: relative; z-index: 1; min-block-size: 44px; margin: -4px; padding: 0 var(--space-1); color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; }
     /* Without a height of its own, the mark stands over the end of the count's
        line, which keeps room for it. */
     .board-details { position: relative; z-index: 3; order: 6; block-size: 0; max-inline-size: none; }
@@ -669,7 +673,7 @@
     :is(.tag-toolbar, .tag-view) { --name-size: min(var(--text-display-sm), 11.5vw); --name-line: calc(24px + 1.25 * var(--name-size)); }
     .tag-toolbar { align-items: flex-start; }
     .tag-toolbar > .page-toolbar-title-stack { flex: 1 1 min(7.5rem, calc(100% - 44px)); margin-inline-start: calc(-7px - var(--space-2)); }
-    :is(.tag-toolbar, .tag-view) .phone-back { flex: none; min-block-size: var(--name-line); }
+    :is(.tag-toolbar, .tag-view) .phone-back { position: relative; z-index: 1; flex: none; min-block-size: var(--name-line); }
     :is(.tag-toolbar, .tag-view) .subject-title {
         display: flex; align-items: baseline; gap: min(.5em, 8px); margin: 0; padding-block: 12px;
         font-size: var(--name-size); font-weight: 700; line-height: 1.25;
@@ -855,7 +859,8 @@
     .main .thread-row-inbox { padding-inline: calc(var(--gutter) + var(--select-room)) calc(var(--gutter) + 36px); }
     .main .thread-row-inbox .thread-row-menu { position: absolute; inset-inline-end: 2px; inset-block-start: calc(50% - 22px); inline-size: 44px; margin: 0; }
     .main .thread-row-inbox .thread-row-menu:not([open]) { z-index: 2; }
-    .main .thread-row-inbox .thread-row-menu[open] { z-index: 3; }
+    /* An open one may reach up over the header, as every menu may. */
+    .main .thread-row-inbox .thread-row-menu[open] { z-index: calc(var(--z-chrome) + 2); }
     .main .thread-row-inbox .thread-row-menu > summary { inline-size: 44px; block-size: 44px; border: 0; }
     .main .thread-row-inbox .thread-row-select { position: absolute; z-index: 2; inset-inline-start: 2px; inset-block-start: calc(50% - 22px); inline-size: 44px; block-size: 44px; }
     :is(.thread-row-inbox .thread-row-select, .inbox-select-all) input { inline-size: 20px; block-size: 20px; }
@@ -869,11 +874,12 @@
     html:not(.has-js) .main .thread-row-inbox .thread-row-menu[open] { position: static; order: 11; flex: 0 0 100%; inline-size: auto; }
     html:not(.has-js) .main .thread-row-inbox .thread-row-menu[open] > summary { position: absolute; z-index: 2; inset-inline-end: 2px; inset-block-start: 0; }
 
-    /* A subject is drawn before the board it is printed after. The other rows are
-       printed in the order they are drawn, and must not take this rule: Chromium
-       leaves a menu that is itself an item of such a box out of the Tab order. */
+    /* A subject is drawn before the board it is printed after, and a Search
+       result's title before its board. The other rows are printed in the order
+       they are drawn, and must not take this rule: Chromium leaves a menu that is
+       itself an item of such a box out of the Tab order. */
     @supports (reading-flow: flex-visual) {
-        .main .discussion-row { reading-flow: flex-visual; }
+        .main .discussion-row, .search-result { reading-flow: flex-visual; }
     }
 }
 @media (max-width: 860px) and (forced-colors: active) {
@@ -910,7 +916,6 @@
     .inbox-list, .inbox-reading { overflow: visible; background: var(--surface-page); scrollbar-gutter: auto; }
     .inbox-reading.is-open { padding: 0; }
     :is(.inbox-feedback.is-active, .inbox-sweep) { inset-block-start: var(--topbar-pinned-h); }
-    .main:has(.inbox-reading.is-open) > .forum-subheader { display: none; }
     .has-js .inbox-reading.is-open .inbox-mobile-back {
         position: static; gap: 2px; min-inline-size: 44px; margin: 0; margin-inline-start: calc(var(--gutter) - min(14px, var(--gutter))); padding: 0;
         background: none; color: var(--text-body); font-size: .9375rem; line-height: 1.3; letter-spacing: normal;
@@ -918,8 +923,9 @@
     .inbox-mobile-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
     .inbox-reading > [data-inbox-reading-content] { min-block-size: 0; margin: 0; padding: 0 var(--gutter) var(--space-6); }
     .inbox-preview-author { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; }
-    /* What is selected stands on the selected rows' own blue; its edge was green. */
-    .inbox-sweep { border-color: transparent; }
+    /* What is selected stands on the selected rows' own blue; its edge was green.
+       The rows pass under it, so it is as wide as they are. */
+    .inbox-sweep { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter) calc(var(--gutter) - var(--mark-outset)); border-color: transparent; border-inline: 0; border-radius: 0; }
     .inbox-sweep > button { font-size: var(--text-floor); }
     /* A topic on its way is said in a note over the list, which stays where it is. */
     .inbox-feedback.is-active:has(> .inbox-recovery[hidden]) { display: flow-root; block-size: 0; margin: 0; padding: 0; border: 0; background: none; }
@@ -1003,6 +1009,9 @@
     }
     .thread-head > :is(.thread-lock-notice, .thread-position, [data-thread-feedback]) { order: 8; flex: 0 0 100%; margin: var(--space-1) 0 0; font-size: var(--text-floor); line-height: 1.5; }
     .thread-head > .thread-position { gap: 0 var(--space-3); margin-block: 0 -10px; }
+    /* What was just done is said between two lines, and takes the focus, so it
+       keeps room for the ring around it. */
+    .thread-head > [data-thread-feedback], .post > .post-main > [data-thread-feedback], .post-stream > .flash { margin-block: 10px; }
     .thread-scroll > .joinbar { margin: 0; padding: 0 0 10px; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
     @supports (reading-flow: flex-visual) {
         .thread-study-head { reading-flow: flex-visual; }
@@ -1133,6 +1142,9 @@
 }
 @media (max-width: 860px) {
     .writing-form .writing-context-line .composer-minimize { min-inline-size: 44px; }
+    /* Discard is a whole target in every box, and gives way to a keyboard. */
+    :is(.composer-meta-row, .writing-status) .composer-discard { min-block-size: 44px; }
+    html[data-keyboard-open] :is(.composer-meta-row, .writing-status) .composer-discard { min-block-size: 2rem; }
 }
 @media (max-width: 860px) and (scripting: enabled) {
     .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }
@@ -1325,8 +1337,6 @@
     .writing-form[data-writing-layout="page"] .composer-draft-sync:not([hidden], .is-conflict) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); min-block-size: 44px; padding-block: 0; border-color: var(--border-soft); background: none; }
     .writing-form[data-writing-layout="page"] .writing-status { order: 2; gap: 0 var(--space-3); min-block-size: calc(28px - var(--writing-tight)); padding: 0 var(--gutter); border: 0; border-radius: 0; background: none; }
     .writing-form[data-writing-layout="page"] .writing-status:not(:has(> :not([hidden], .composer-meta-count), .composer-count:not([hidden]))) { display: none; }
-    .writing-form[data-writing-layout="page"] .writing-status .composer-discard { min-block-size: 44px; }
-    html[data-keyboard-open] .writing-form[data-writing-layout="page"] .writing-status .composer-discard { min-block-size: 2rem; }
     .writing-form[data-writing-layout="page"] .composer-actions-bar { order: 2; min-block-size: 48px; padding: 0 8px env(safe-area-inset-bottom, 0px); border: 0; border-radius: 0; background: none; }
     html[data-keyboard-open] .writing-form[data-writing-layout="page"] .composer-actions-bar { min-block-size: 44px; padding-block-end: 0; }
     /* The formatting row, once asked for, has a line of its own. */
@@ -1437,6 +1447,9 @@
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; -webkit-line-clamp: calc(4 + 2 * sign(1rem - 24px)); order: 0; flex: 1 0 100%;
         font-size: var(--text-title); font-weight: 700; line-height: 1.25; white-space: normal; overflow-wrap: break-word;
     }
+    /* The picture, the name and what is under it all open the profile. */
+    .dm-thread-head:not(.dm-thread-head-compose) .dm-thread-id { position: relative; min-block-size: 44px; }
+    .dm-thread-title > a::after { content: ""; position: absolute; inset: 0; }
     .dm-thread-head:not(.dm-thread-head-compose) .dm-thread-eyebrow { order: 1; flex: none; gap: 0; margin: 0 4px 0 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.3; }
     .dm-thread-eyebrow > .icon { block-size: 1.3em; color: inherit; }
     .dm-thread-head .dm-thread-sub { order: 2; flex: 1 1 0; margin: 0; font-size: var(--text-floor); line-height: 1.3; overflow-wrap: break-word; }
@@ -1637,6 +1650,9 @@
         border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none; box-shadow: none;
     }
     .feed-item > * { grid-column: 2; min-inline-size: 0; }
+    /* For a member who turned pictures off, the words have the whole row. */
+    .feed-list.is-flat > .feed-item { grid-template-columns: minmax(0, 1fr); }
+    .feed-list.is-flat > .feed-item > * { grid-column: 1; }
     .feed-item > .feed-face { grid-area: 1 / 1 / span 2; }
     .feed-face > .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; margin-block-start: 2px; font-size: min(var(--text-floor), 20px); }
     .feed-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: start; margin: 0; font-size: .9375rem; line-height: 1.4; }
@@ -2133,6 +2149,9 @@
     .settings-pane .account-ruled-row:has(.session-agent-details[open]) { align-items: flex-start; }
     .settings-pane :is(.account-row-main, .passkey-row-main) { display: flex; flex-flow: row wrap; align-items: baseline; flex: 1 1 min(9rem, 100%); gap: 0 6px; min-inline-size: 0; }
     .settings-pane .account-row-name, .passkey-row strong { display: flex; flex-flow: row wrap; align-items: center; flex: 1 0 100%; gap: 0 var(--space-2); color: var(--text-strong); font-family: inherit; font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; }
+    /* A name that leads somewhere does so from its whole side of the row. */
+    .settings-pane .account-row-main:has(> a.account-row-name) { position: relative; align-content: center; min-block-size: 44px; }
+    a.account-row-name::after { content: ""; position: absolute; inset: 0; }
     .settings-pane .account-row-meta, .settings-pane .passkey-row p { display: block; flex: 0 1 auto; margin: 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.45; }
     .settings-pane .account-ruled-row > :is(form, .btn, .muted) { flex: none; margin-inline-start: auto; }
     .settings-pane .account-ruled-row > form > .linkbtn { min-inline-size: 44px; max-inline-size: none; margin-inline-end: -8px; padding-inline: 8px; font-size: .9375rem; font-weight: var(--weight-medium); white-space: nowrap; }
@@ -2265,4 +2284,12 @@
     .settings-mobile-nav[open] { flex: 1 0 100%; }
     .settings-mobile-nav[open] > summary { inline-size: fit-content; margin-inline-start: auto; }
     .settings-mobile-nav > [data-menu-panel] { inline-size: 100%; margin-block: var(--space-1) var(--space-4); }
+}
+
+/* ── On paper ───────────────────────────────────────────────────────────────
+   A printed page is about as wide as a phone, also from a computer. Paper is
+   read later and has nothing to ask for the rest, so a time is printed whole. */
+@media print and (max-width: 860px) {
+    time > .wide-word, .dm-row > .dm-time:not(.phone-label) { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; }
+    time > .phone-label, .dm-row > .dm-time.phone-label { display: none; }
 }

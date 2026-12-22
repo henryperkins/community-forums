@@ -40,8 +40,13 @@ foreach (($composer_tags['query'] ?? []) as $tagParam => $tagVal) {
 }
 $newTopicQuery['return'] = $returnTo;
 $newTopicHref = '/compose?' . http_build_query($newTopicQuery, '', '&', PHP_QUERY_RFC3986);
-// The header's New is a phone's only one, so on a board it writes in that board (ADR 0077).
-if (!empty($can_post)) { $this->section('compose_href', $newTopicHref); }
+// The header's New is a phone's only one, so it starts in the board being read,
+// with the tag its own button brings along. The board can still be changed there,
+// except an unlisted one: no picker names it, so its own button's link stands (ADR 0077).
+if (!empty($can_post)) {
+    $listed = ($board['visibility'] ?? 'public') !== 'hidden';
+    $this->section('compose_href', $listed ? '/compose?' . http_build_query(array_diff_key($newTopicQuery, ['origin' => '']), '', '&', PHP_QUERY_RFC3986) : $newTopicHref);
+}
 // A phone's board starts with its own way back, so the title row leaves it (ADR 0077).
 $this->section('subheader_phone', 'none');
 $this->start('subheader_leading');
@@ -82,7 +87,7 @@ $this->start('subheader_leading');
                     <?php if (!empty($can_follow_board)): ?>
                         <form method="post" action="/b/<?= (int) $board['id'] ?>/follow">
                             <?= $this->csrfField() ?>
-                            <button class="btn btn-secondary<?= !empty($is_following_board) ? ' btn-on' : '' ?>" type="submit" data-follow-board aria-pressed="<?= !empty($is_following_board) ? 'true' : 'false' ?>" title="Following affects your discovery feed; it does not change this board's order."><?= !empty($is_following_board) ? 'Following' : 'Follow<span class="wide-word"> board</span>' ?></button>
+                            <button class="btn btn-secondary<?= !empty($is_following_board) ? ' btn-on' : '' ?>" type="submit" data-follow-board aria-pressed="<?= !empty($is_following_board) ? 'true' : 'false' ?>" title="Following affects your discovery feed; it does not change this board's order."><span><?= !empty($is_following_board) ? 'Following' : 'Follow<span class="wide-word"> board</span>' ?></span></button>
                         </form>
                     <?php endif; ?>
                     <?php if (!empty($can_post)): ?>

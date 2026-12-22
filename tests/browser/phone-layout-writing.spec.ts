@@ -440,6 +440,22 @@ test.describe('New topic', () => {
     await shot(page, 'writing-new-topic-title-too-long');
   });
 
+  // Return presses the first button of a form, and the side menu's boards are buttons of this one: a topic moved to the first board.
+  test('goes on to the words when Return is pressed in the title', async ({ page }) => {
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/compose?board=phone-rows');
+      await page.locator(title).fill('Wet ground');
+      await page.locator(title).press('Enter');
+      await expect(editor(page, TOPIC), `${width}px`).toBeFocused();
+      await page.keyboard.type('Which boots?');
+      await expect(editor(page, TOPIC), `${width}px`).toHaveText('Which boots?');
+      await expect(page.locator(title), `${width}px`).toHaveValue('Wet ground');
+      await expect(page.locator('[data-compose-board-select] option:checked'), `${width}px: the board stays`).toHaveAttribute('data-board-slug', 'phone-rows');
+      await forget(page);
+    }
+  });
+
   test('says how many tags it has beside the board, and the panel closes like a menu', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto('/compose?board=phone-rows');
@@ -646,5 +662,17 @@ test.describe('without scripts', () => {
       expect(await sideways(page), where).toBeLessThanOrEqual(0);
       await shot(page, `writing-new-topic-no-scripts-${width}`, true);
     }
+  });
+
+  test('Return in the title presses no board', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto('/compose?board=phone-rows');
+    await page.locator('[data-compose-title]').fill('Wet ground');
+    await page.locator('[data-compose-title]').press('Enter');
+    // The browser holds the topic back for the words it still needs.
+    await expect(page.locator('#compose-topic-form textarea[name="body"]')).toBeFocused();
+    await expect(page).toHaveURL(/\/compose\?board=phone-rows$/);
+    await expect(page.locator('[data-compose-title]')).toHaveValue('Wet ground');
+    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveAttribute('data-board-slug', 'phone-rows');
   });
 });

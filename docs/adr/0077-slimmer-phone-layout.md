@@ -33,10 +33,11 @@ What stays on screen while you scroll went from 116px to 45px. The phone rules w
 - Nothing is written smaller than 14px, the floor there was already. Page names and a topic's title are 22px, a tag's name 19px, a row's title 16px and reading text 17px on 1.5 lines. Body text and labels keep their sizes.
 - Every control has a 44px target. What is drawn inside it can be lower: buttons, choices and reactions are 30 to 32px. A link inside a row's second line keeps ADR 0072's 24px floor, now up to 860px.
 - Text starts 16px from the edge, or 5% of a very narrow window. Lists, tables of settings and posts run from margin to margin with a hairline between them, and an unread dot sits in the margin.
-- One thing stays while a page scrolls: the 45px row of sections. At a height of 480px or less that scrolls away too, and only the Inbox's selection bar and messages stay, at the top.
-- A page scrolls as a whole, and its list has no scroller of its own. Writing pages are the exception: they are one screen, and the words scroll in it.
+- One thing stays at the top while a page scrolls: the 45px row of sections. At a height of 480px or less that scrolls away too, and only the Inbox's selection bar and a confirmation stay there. A topic's reply line stays at the foot.
+- A page scrolls as a whole, and its list has no scroller of its own. A conversation and the writing pages are the exceptions: they are one screen, the messages or the words scroll in it, and the line that names them stays.
 - At twice the text size and at 320px no word is broken, nothing is drawn over anything else, and nothing is wider than the screen.
 - Every flow works without JavaScript, in both themes, in high contrast and with a keyboard. The Tab key reaches every control.
+- Paper is narrower than 861px, so a page printed from a computer has this layout too. Its times are written out there.
 - A member's icon size (ADR 0060) still sets the icons in rows. The header's marks, a topic's three marks and Board details stand without a frame, so they are 20px at both settings.
 
 A phone regroups the elements a computer prints. Where one element can't serve both, the page prints a copy for each (`.phone-only` and `.wide-only`), and only one is ever shown or read out. The menu that a phone shows as two plain choices is the common case, because no style can open a closed `<details>` in every browser.
@@ -45,7 +46,7 @@ A phone regroups the elements a computer prints. Where one element can't serve b
 
 Two rows: the menu, the forum's name, search, New, the bell and your picture (48px), then Discussions, Boards, Inbox and Messages (45px). The first row scrolls away and the sections stay.
 
-- **New** is in the header at every width, once. On a phone it was in each page's title row. In a board it starts a topic in that board. The floating button and the bar that took over from it are gone.
+- **New** is in the header at every width, once. On a phone it was in each page's title row. In a board it starts a topic there, with the tag the board is filtered by, and another board can still be chosen. An unlisted board is the exception: no list of boards names it, so the topic is fixed there, as it is for the board's own button on a computer. The floating button and the bar that took over from it are gone.
 - The page's name has a line of its own only where nothing else says it. The lit section already names Discussions, the Inbox and Messages, and a board, a tag or a topic starts with its own way back.
 - Unread counts are plain blue figures after the labels, in room their targets keep, so an update moves no label. Below about 22.5rem they go under the labels. Where doubled text leaves no room for four labels the sections pair up.
 - The whole header stands while the menu, a conversation's details, one of its own menus or the product tour uses it, and while a keyboard reader is on its first row.
@@ -83,6 +84,7 @@ New topic, a reply opened with **Expand** and a correction opened with **Expand*
 
 - **Preview** takes the words' place. It opens only when asked and is not remembered there.
 - People, boards and commands to choose from stand at the foot, over the tools, and the words end above them.
+- Return in New topic's title goes on to the words.
 - The reply box in a topic and the message box rest on one line and open when used. **Source** is in the Format menu.
 
 ## The side menu
@@ -116,26 +118,31 @@ A comparison of every button, link, menu and field on every page, for an adminis
 | On Boards, who opened each topic and each board's posts | Read out; in the topic and behind the board's info mark |
 | **Back to topics** in the Inbox, once you scroll | At the top of the topic, and the browser's Back |
 | On Members online and Connections, the sentences before the list | After the list, or read out |
-| A profile's arrows that opened a preview, its "0" counts, its second reputation figure, the marks beside its tabs | The row opens the post or topic; the figures are in the line of numbers |
+| On Top contributors, the handle and title of the first three | On their profile |
+| A profile's arrows that opened a preview, its "0" counts, its second reputation figure, the marks beside its tabs, the day someone joined | The row opens the post or topic; the figures are in the line of numbers; the month and year they joined stay |
 | On settings, repeated group names, "Connected", "IP", "last active", theme descriptions | Read out |
 | Subscriptions' and passkeys' controls | Under their row, one tap away |
 | In the side menu, Discussions, Boards and five people's names | The header; Members online |
 | **Back** as a word, "Body", and the reply's path on writing pages | A mark; read out |
 | Preview beside the words, and starting with it open | **Preview** takes the words' place when asked |
 
-Three targets fall short of 44px. The dot that marks a topic read is 28px wide and 44px high. **Discard** on a draft's line is 32px high while a phone's keyboard is open. The links to a profile's followers and following may overlap by about 12px where they wrap.
+Four targets fall short of 44px. The dot that marks a topic read is 28px wide and 44px high. **Discard** on a draft's line is 32px high while a phone's keyboard is open. An author's name and the time on a post are as high as their line, 27 and 24px, as they were. The links to a profile's followers and following may overlap by about 12px where they wrap.
 
 ## Also changed at every width
 
 These were faults, or one word for two things, and are fixed for computers too:
 
+- Pressing Return in New topic's title moved the topic to the first board in the side list without saying so. The boards there are buttons of the form, and Return presses a form's first button. It goes on to the words now.
 - Every post, message, quote and bio ended with an empty line.
+- In a member's own high-contrast colors the unread and presence dots were gone. They are drawn there now, and "away" is a ring.
+- A change to a passkey that was refused lost the name that was typed.
 - A disabled button filled with color under the pointer.
 - On touch screens the ⋯ on a post got a white disc with a shadow after a tap.
 - A long topic name was cut in the Inbox's reading pane.
 - The reply box changed height when its script ran.
 - The **New message** page, which phones now open instead of the window, began with the cursor nowhere. It begins in **To**, unless a name or words are already there.
 - Notifications and Following say "started a topic" (they said "thread"), a tag you follow says "Following", a conversation has members, Members online speaks of a dot (it said "leaf"), and the hint in the tag search is "Find a tag".
+- Profile settings say "Photo" (they said "Avatar") and "About you" ("Identity"). A person's points are "reputation" wherever they stand (Connections and a profile's connections said "regard"), with a comma in the thousands. New message says "Separate usernames with commas to start a group."
 
 On phones only, two more faults are gone: choosing an order on Boards left the page locked, and long search results lost the header near their end.
 
@@ -165,7 +172,7 @@ ADR 0060 (icons and their size), 0065 (subject colors), 0068 (what an edit may c
 
 - A new feature on a phone starts in `phone.css`, under its page's heading, and uses the tokens at its top. A style there with a literal size or a new breakpoint is a sign something is wrong.
 - A member who used a control in a row may need one more tap. The table above says which.
-- `reading-flow` puts the Tab order of a Discussions row and a topic's head in the order they are drawn. A `<details>` must never be an item of such a box: Chromium leaves its summary out of the Tab order.
+- `reading-flow` puts the Tab order of a Discussions row, a Search result and a topic's head in the order they are drawn. A browser without it moves through them in the order they are printed: every stop is reached, but inside such a row the focus can step back. A `<details>` must never be an item of such a box: Chromium leaves its summary out of the Tab order.
 - A page that is one screen tall must not cut its `body`, or the header leaves with it.
 
 ## Checks

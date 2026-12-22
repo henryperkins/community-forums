@@ -100,10 +100,11 @@ $wysiwygComposerOn = $richComposerOn && !empty($features['wysiwyg_composer'])
 <?php if (!empty($composer_completion)): ?><span hidden data-composer-completion="<?= $e(json_encode($composer_completion, JSON_THROW_ON_ERROR)) ?>"></span><?php endif; ?>
 <?php if ($showChrome): ?>
 <?php
-// New topic opens the composer on the board being read. A board the member may
-// post in hands over its own link, which fixes the destination and so works for
-// an unlisted board too. From a topic, or a board they may only read, Compose
-// re-checks posting rights and falls back to the first board that allows it.
+// New topic opens the composer on the board being read, where another board can
+// still be chosen. A board the member may post in hands over its own link, which
+// brings its tag along and works for an unlisted board too. From a topic, or a
+// board they may only read, Compose re-checks posting rights and falls back to
+// the first board that allows it.
 $chromePath = (string) ($request_path ?? '');
 $homePane = $chromePath === '/' && is_string($pane ?? null) ? $pane : null;
 $composeBoard = '';

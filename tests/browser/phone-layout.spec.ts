@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { emulateSoftwareKeyboard } from './composer-discussion-helpers';
 import {
-  NAME_ROW, OUT, PHONES, SECTIONS_ROW, crushedLines, drawn, fixture, header, middle, overlaps, pinnedInPage, scrollTo, shot, sideways, signInAs, smallestText, tapAt, writerButtons,
+  NAME_ROW, OUT, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, fixture, header, middle, outOfReach, overlaps, pinnedInPage, printedUnder, scrollTo, shot, sideways, signInAs, smallestText, tapAt, writerButtons,
   type Fixture,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -255,6 +255,15 @@ test.describe('the header', () => {
         expect(await smallestText(page, PARTS.banner), `${width}px`).toBeGreaterThanOrEqual(14);
         expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
       }
+      // An address has no place to break, and pushed the way to put it away off a narrow screen.
+      fixture('announce', ['Read https://status.example.test/2026/the-forum-moves-to-a-new-address-on-friday-evening first.']);
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 664 });
+        await page.goto('/discussions');
+        const at = await drawn(page, PARTS);
+        expect([at.close!.right <= width, at.words!.right <= at.close!.left], `${width}px: an address wraps`).toEqual([true, true]);
+        expect(await sideways(page), `${width}px: an address`).toBeLessThanOrEqual(0);
+      }
       await page.getByRole('button', { name: 'Dismiss announcement' }).tap();
       await expect(page.locator(PARTS.banner)).toBeHidden();
     } finally { fixture('quiet'); }
@@ -327,6 +336,8 @@ test.describe('a board', () => {
       for (const name of ['back', 'follow', 'info', 'read'] as const) {
         expect(at[name]!.width, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
         expect(at[name]!.height, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
+        const target = await answers(page.locator(PARTS[name]));
+        expect(Math.min(target.width, target.height), `${where}: nothing covers ${name}`).toBeGreaterThanOrEqual(43);
       }
       expect(at.back!.left, where).toBeGreaterThanOrEqual(0);
       expect(Math.abs(middle(at.back!) - middle(at.follow!)), `${where}: back and Follow share a line`).toBeLessThanOrEqual(1);
@@ -823,6 +834,12 @@ test.describe('writing', () => {
       expect(overlaps(foot), where).toEqual([]);
       expect(await sideways(page), where).toBeLessThanOrEqual(0);
       await shot(page, `topic-reply-${width}`);
+      // Once the draft is kept it can be discarded, under the words or, where that line has no room, in the Format menu.
+      const discard = page.getByRole('button', { name: 'Discard draft' });
+      if (width < 390) { await page.locator('#reply').getByRole('button', { name: 'Format', exact: true }).tap(); }
+      await expect(discard, where).toBeVisible();
+      expect((await discard.boundingBox())!.height, `${where}: Discard`).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Escape');
     }
     // The editor's mode is with the rest of the formatting, so it needs no line of its own.
     await expect(page.locator('#reply .wysiwyg-source-toggle')).toBeHidden();
@@ -878,6 +895,50 @@ test.describe('writing', () => {
       expect(Math.max(...foot.map((button) => button.bottom)), `${where}: above the keyboard`).toBeLessThanOrEqual(364);
       await shot(page, `topic-reply-keyboard-${width}`);
     }
+  });
+
+  // A note about a post stands between two of its lines, and holds the focus, which draws a ring around it.
+  test('says what it did clear of the words around it', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    const note = page.locator('[data-thread-feedback]').filter({ visible: true });
+    const clear = async (what: string) => {
+      await expect(note, what).toBeFocused();
+      await expect(note, what).toBeInViewport({ ratio: 1 });
+      expect(await printedUnder(note), what).toEqual([]);
+    };
+    await page.goto(at.mine);
+    for (const [words, what] of [['Boots, until the first dry week.', 'a reply'], ['Then shoes.', 'one that goes on from it']]) {
+      await page.locator('#reply .ProseMirror').tap();
+      await page.keyboard.type(words);
+      await page.locator('#reply').getByRole('button', { name: 'Reply', exact: true }).tap();
+      await expect(page.locator('.post-body').filter({ hasText: words })).toBeVisible();
+      await clear(what);
+      if (what === 'a reply') { await shot(page, 'topic-reply-posted'); }
+    }
+    const mine = page.locator('.post').filter({ hasText: 'Then shoes.' });
+    const choose = async (name: string) => {
+      await mine.locator('.post-menu > summary').tap();
+      await mine.locator('.post-menu').getByText(name, { exact: true }).tap();
+    };
+    await choose('Edit');
+    await mine.locator('.ProseMirror').tap();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' Dry ones.');
+    await mine.getByRole('button', { name: 'Save changes' }).tap();
+    await expect(page.locator('.post-body').filter({ hasText: 'Dry ones.' })).toBeVisible();
+    await clear('a correction');
+    await page.locator('.post').filter({ hasText: 'exactly what I was missing' }).locator('.post-menu > summary').tap();
+    await page.locator('.post').filter({ hasText: 'exactly what I was missing' }).getByRole('button', { name: 'Accept answer' }).filter({ visible: true }).tap();
+    await clear('an accepted answer');
+    await choose('Delete');
+    await mine.getByRole('button', { name: 'Delete reply' }).tap();
+    await expect(mine).toHaveCount(0);
+    await clear('a deleted reply');
+    await page.locator('.thread-watch-open').tap();
+    await page.locator('.thread-watch-panel').getByRole('button', { name: 'Daily digest' }).tap();
+    await clear('what Watch sets');
   });
 
   test('corrects a post without drawing one button over another', async ({ page }, info) => {
@@ -1129,6 +1190,7 @@ test.describe('the Inbox', () => {
       await expect(page.locator(`[data-inbox-preview="${id}"]`), where).toBeVisible();
       const { way, tools, title } = await drawn(page, { way: '[data-inbox-back]', tools: '.forum-subheader', title: '.inbox-preview-header h2' });
       expect(tools, `${where}: the list's tools leave with the list`).toBeUndefined();
+      await expect(page.getByRole('heading', { level: 1, name: 'Inbox' }), `${where}: the page keeps its name for a screen reader`).toHaveCount(1);
       expect(way!.top, `${where}: the way back stands right under the header`).toBeCloseTo((await header(page)).bottom, 0);
       expect(way!.height, where).toBeGreaterThanOrEqual(43.9);
       expect(title!.top - way!.bottom, `${where}: then the topic`).toBeGreaterThanOrEqual(0);
@@ -1142,6 +1204,21 @@ test.describe('the Inbox', () => {
       await expect(page.locator('.forum-subheader'), where).toBeVisible();
       await expect(page.locator(`[data-inbox-row][data-thread-id="${id}"] .thread-title`), where).toBeFocused();
       await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), `${where}: where the reader left the list`).toBe(from);
+    }
+  });
+
+  // The sections stay above the rows, and a menu that opens upward on a short screen went under them.
+  test('opens a topic\'s menu over the header', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    for (const [width, height] of [[844, 390], [375, 553], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      for (const at of [0, 1, 2]) {
+        await page.goto(ALL);
+        const menu = page.locator('[data-inbox-row] .thread-row-menu').nth(at);
+        await menu.locator(':scope > summary').tap();
+        await expect(menu.locator('.thread-row-menu-panel')).toBeVisible();
+        await expect.poll(() => outOfReach(menu.locator('.thread-row-menu-panel')), { message: `${width}x${height}, row ${at + 1}` }).toEqual([]);
+      }
     }
   });
 
@@ -1172,6 +1249,7 @@ test.describe('the Inbox', () => {
     await scrollTo(page, 420);
     const { sweep } = await drawn(page, { sweep: '[data-inbox-sweep]' });
     expect(sweep!.top, 'the bar of actions stands under the sections').toBeCloseTo(SECTIONS_ROW, 0);
+    expect([sweep!.left, sweep!.right], 'and covers the rows that pass under it from edge to edge').toEqual([0, 390]);
     await shot(page, 'inbox-selected');
     await page.getByRole('button', { name: 'Clear selection' }).tap();
 

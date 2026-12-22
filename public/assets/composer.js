@@ -1048,6 +1048,19 @@
         updateState();
     }
 
+    // ---- A new topic's title ----------------------------------------------
+    // Return goes on to the words. By itself it would press the form's first
+    // button and send a topic that has none yet.
+    function buildTitleReturn(form, adapter) {
+        var title = form.querySelector('[data-compose-title]');
+        if (!title) { return; }
+        listenWithCleanup(form, title, 'keydown', function (event) {
+            if (event.key !== 'Enter' || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) { return; }
+            event.preventDefault();
+            (form._rbComposerAdapter || adapter).focus();
+        });
+    }
+
     // ---- Character counter ------------------------------------------------
     function phpTrim(value) {
         return value.replace(/^[ \t\n\r\x00\x0b]+|[ \t\n\r\x00\x0b]+$/g, '');
@@ -5756,6 +5769,7 @@
         form._rbComposerFallbackAdapter = adapter;
         form._rbComposerAdapter = adapter;
         buildToolbar(form, ta);
+        buildTitleReturn(form, adapter);
         buildCounter(form, adapter);
         adapter = maybeUpgradeWysiwyg(form, ta, adapter);
         buildPreview(form, prefs, adapter, form._rbComposerFallbackAdapter);

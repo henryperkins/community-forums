@@ -242,13 +242,13 @@ test('New topic opens the composer on the board being read', async ({ page }, in
   await expect(newTopic).toHaveAttribute('href', '/compose');
 
   await page.goto('/c/general');
-  const boardCompose = '/compose?board=general&origin=board&return=%2Fc%2Fgeneral';
+  const boardCompose = '/compose?board=general&return=%2Fc%2Fgeneral';
   await expect(newTopic).toHaveAttribute('href', boardCompose);
   const topic = await page.locator('main a[href^="/t/"]').first().getAttribute('href');
   await page.locator('[data-create-trigger]:visible').click();
   await newTopic.click();
   await expect(page).toHaveURL(boardCompose);
-  await expect(page.locator('.writing-fixed-board')).toHaveText('General');
+  await expect(page.locator('select[name="board_id"] option:checked')).toHaveText('General');
   await page.screenshot({ path: shot('new-topic-from-general.png', info.project.name), clip: { x: 0, y: 0, width: 1280, height: 420 } });
 
   await page.goto(topic!);

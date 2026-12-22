@@ -185,9 +185,10 @@ final class AppPhoneLayoutTest extends TestCase
     }
 
     /**
-     * New is printed once, in the header, so on a board it has to do what the
-     * board's own button did: write in that board. An unlisted board is in no
-     * picker, and there the general form would offer another board instead.
+     * New is printed once, in the header, so on a board it writes in that board
+     * and brings along what the board's own button does. The board can still be
+     * changed there, except an unlisted one: no picker names it, so the general
+     * form would offer another board instead.
      */
     public function test_new_topic_in_the_header_writes_in_the_board_being_read(): void
     {
@@ -196,17 +197,27 @@ final class AppPhoneLayoutTest extends TestCase
         $this->makeBoard($category, ['slug' => 'reading-room', 'name' => 'Reading room']);
         $this->makeBoard($category, ['slug' => 'by-link-only', 'name' => 'By link only', 'visibility' => 'hidden']);
         $this->makeBoard($category, ['slug' => 'staff-notes', 'name' => 'Staff notes', 'post_min_role' => 'moderator']);
-        $this->actingAs($this->makeUser());
+        $member = $this->makeUser();
+        (new TagRepository($this->db))->create('atlases', 'Atlases', null, (int) $member['id']);
+        $this->actingAs($member);
+        $opens = function (string $slug, array $on = []): array {
+            $dom = $this->dom($this->get('/c/' . $slug, $on));
+            parse_str((string) parse_url($this->one($dom, '//header[@class="forum-bar"]//a[starts-with(@href,"/compose")]')->getAttribute('href'), PHP_URL_QUERY), $query);
+            parse_str((string) parse_url($this->one($dom, '//a[@data-board-new-topic]')->getAttribute('href'), PHP_URL_QUERY), $own);
+            self::assertSame(['board' => $slug, 'origin' => 'board'] + $on + ['return' => '/c/' . $slug], $own, 'the button on the board fixes it');
+            return [$query, $this->dom($this->get('/compose', $query))];
+        };
 
-        foreach (['reading-room' => 'Reading room', 'by-link-only' => 'By link only'] as $slug => $name) {
-            $dom = $this->dom($this->get('/c/' . $slug));
-            $link = $this->one($dom, '//header[@class="forum-bar"]//a[starts-with(@href,"/compose")]')->getAttribute('href');
-            self::assertSame($link, $this->one($dom, '//a[@data-board-new-topic]')->getAttribute('href'), $slug);
-            parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
-            self::assertSame(['board' => $slug, 'origin' => 'board', 'return' => '/c/' . $slug], $query);
-            $form = $this->dom($this->get('/compose', $query));
-            self::assertSame($name, trim($this->one($form, '//p[@class="writing-fixed-board"]')->textContent));
+        foreach ([[], ['tag' => 'atlases']] as $on) {
+            [$query, $form] = $opens('reading-room', $on);
+            self::assertSame(['board' => 'reading-room'] + $on + ['return' => '/c/reading-room'], $query);
+            self::assertSame('Reading room', self::words($this->one($form, '//select[@name="board_id"]/option[@selected]')));
+            self::assertSame(['First listed', 'Reading room'], array_map(self::words(...), iterator_to_array($form->query('//button[@data-compose-board-picker]/span[@class="board-rail-name"]'), false)), 'the side list still chooses the board');
         }
+
+        [$query, $form] = $opens('by-link-only');
+        self::assertSame(['board' => 'by-link-only', 'origin' => 'board', 'return' => '/c/by-link-only'], $query);
+        self::assertSame('By link only', trim($this->one($form, '//p[@class="writing-fixed-board"]')->textContent));
 
         // Where the member may not post, New still works, on a board where they may.
         $dom = $this->dom($this->get('/c/staff-notes'));
@@ -215,6 +226,29 @@ final class AppPhoneLayoutTest extends TestCase
         parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
         self::assertArrayNotHasKey('origin', $query);
         $this->assertStatus(200, $this->get('/compose', $query));
+    }
+
+    /**
+     * Return in a field presses its form's first button in the page. The boards
+     * in the side list are buttons of the new topic, and stand before it.
+     */
+    public function test_return_in_a_new_topics_title_does_not_press_a_board(): void
+    {
+        $category = $this->makeCategory();
+        foreach (['first-board', 'second-board'] as $slug) { $this->makeBoard($category, ['slug' => $slug]); }
+        $this->actingAs($this->makeUser());
+
+        $dom = $this->dom($this->get('/compose', ['board' => 'second-board']));
+        $buttons = $dom->query('//button[@type="submit"][@form="compose-topic-form" or (not(@form) and ancestor::form[@id="compose-topic-form"])]');
+        self::assertSame(2, $dom->query('//button[@data-compose-board-picker][@form="compose-topic-form"]')->length);
+        $first = $buttons->item(0);
+        self::assertInstanceOf(DOMElement::class, $first);
+        self::assertSame(['', ''], [$first->getAttribute('formaction'), $first->getAttribute('name')], 'it sends the form as it is');
+        self::assertSame(['true', '-1'], [$first->getAttribute('aria-hidden'), $first->getAttribute('tabindex')], 'nobody meets it');
+
+        // A form whose board is fixed has no boards beside it, and needs no such button.
+        $fixed = $this->dom($this->get('/compose', ['board' => 'second-board', 'origin' => 'board']));
+        self::assertSame(0, $fixed->query('//button[@form="compose-topic-form"]')->length);
     }
 
     /**
@@ -402,7 +436,7 @@ final class AppPhoneLayoutTest extends TestCase
         $page = $this->dom($this->get('/messages/new'));
         self::assertStringNotContainsString('is-expanded', $this->one($page, $form)->getAttribute('class'));
         self::assertSame('Write a message…', $this->one($page, $form . '//textarea[@name="body"]')->getAttribute('placeholder'));
-        self::assertSame('Separate names with commas to start a group.', self::words($this->one($page, $form . '//p[@class="field-hint"]')));
+        self::assertSame('Separate usernames with commas to start a group.', self::words($this->one($page, $form . '//p[@class="field-hint"]')), 'without scripts only usernames find anyone');
 
         // The page starts in the name's box, as the window it replaces on a phone does, until a name or words are there.
         $asks = fn (array $query): int => $this->dom($this->get('/messages/new', $query))->query($form . '//input[@name="to"][@autofocus]')->length;
@@ -559,6 +593,16 @@ final class AppPhoneLayoutTest extends TestCase
             $where = $this->one($dom, './span[' . self::class('feed-board') . ']', $row);
             self::assertSame('in #field-notes', self::words($this->one($dom, './span[@class="wide-label"]', $where)), $name);
             self::assertSame('Notes from the field', self::words($this->one($dom, './span[@class="phone-label"]', $where)), $name);
+        }
+
+        // A reader who hides avatars has none in a feed, and no room left for one.
+        self::assertSame(0, $dom->query('//ul[' . self::class('feed-list') . '][' . self::class('is-flat') . ']')->length);
+        $this->post('/settings/preferences', ['show_signatures' => '1', 'show_reactions' => '1']);
+        foreach ($pages as $name => [$url]) {
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $dom = $this->dom($this->get((string) parse_url($url, PHP_URL_PATH), $query));
+            $this->one($dom, '//ul[' . self::class('feed-list') . '][' . self::class('is-flat') . ']/li[@class="feed-item"]');
+            self::assertSame(0, $dom->query('//li[@class="feed-item"]//img | //li[@class="feed-item"]//*[' . self::class('monogram') . ']')->length, $name);
         }
 
         // With one view there is nothing to choose between, so the page says its name.

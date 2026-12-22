@@ -45,12 +45,8 @@ final class AppCreateMenuTest extends TestCase
             foreach ($dom->query('//*[@data-subheader]') as $row) {
                 self::assertNotSame('', trim((string) $row->textContent), $path . ' prints no empty row');
             }
-            // A board's New writes in that board; from a topic the board is only the first choice.
-            $expected = match (true) {
-                str_starts_with($path, '/c/') => '/compose?board=create-room&origin=board&return=' . rawurlencode($path),
-                str_starts_with($path, '/t/') => '/compose?board=create-room&return=' . rawurlencode($path),
-                default => '/compose',
-            };
+            $expected = str_starts_with($path, '/c/') || str_starts_with($path, '/t/')
+                ? '/compose?board=create-room&return=' . rawurlencode($path) : '/compose';
             $topicLinks = $dom->query('//header[@class="forum-bar"]//a[starts-with(@href,"/compose")]');
             $messageLinks = $dom->query('//header[@class="forum-bar"]//a[@href="/messages/new"]');
             self::assertCount(1, $topicLinks, $path);
@@ -136,7 +132,7 @@ final class AppCreateMenuTest extends TestCase
             self::assertCount(0, $dom->query('//*[@data-create-menu] | //*[@data-new-message]'), $path);
             $link = $dom->query('//a[@data-create-trigger]');
             self::assertCount(1, $link, $path);
-            self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only&origin=board&return=%2Fc%2Ftopic-only' : '/compose', $link->item(0)->getAttribute('href'));
+            self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only&return=%2Fc%2Ftopic-only' : '/compose', $link->item(0)->getAttribute('href'));
         }
         self::assertGreaterThan(0, $board['id']);
     }

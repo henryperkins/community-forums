@@ -150,9 +150,7 @@ async function contract(page: Page, route: string, width: number, theme: string,
         await expect(trigger).toBeVisible();
         await expect(page.locator('[data-create-menu]:visible')).toHaveCount(dms ? 1 : 0);
         await expect(owner.locator('a[href^="/compose"]')).toHaveAttribute('href',
-            // A board's New writes in that board; from a topic the board is only the first choice.
-            route === '/c/general' ? '/compose?board=general&origin=board&return=%2Fc%2Fgeneral'
-                : route === topic ? '/compose?board=general&return=' + encodeURIComponent(route) : '/compose');
+            route === '/c/general' || route === topic ? '/compose?board=general&return=' + encodeURIComponent(route) : '/compose');
         if (dms)
             await expect(owner.locator('[data-new-message]')).toHaveAttribute('href', '/messages/new');
         const box = (await trigger.boundingBox())!;
@@ -312,8 +310,8 @@ test('keyboard creation, shared menu dismissal and Messages focus/draft recovery
     await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL('/compose?board=general&origin=board&return=%2Fc%2Fgeneral');
-    await expect(page.locator('.writing-fixed-board')).toHaveText('General');
+    await expect(page).toHaveURL('/compose?board=general&return=%2Fc%2Fgeneral');
+    await expect(page.locator('select[name=board_id] option:checked')).toContainText('General');
     await page.goto('/inbox');
     await page.locator('[data-create-trigger]:visible').click();
     await page.locator('[data-inbox-scope-menu]:visible > summary, .inbox-compact-menu:visible > summary').focus();
@@ -400,9 +398,9 @@ for (const javaScriptEnabled of [true, false])
                 await appearance(page, 'dark', true, true);
                 await capture(page, `dms-off-board-${width}-dark-large-${javaScriptEnabled ? 'js' : 'no-js'}`, info.project.name);
                 const trigger = page.locator('a[data-create-trigger]:visible');
-                await expect(trigger).toHaveAttribute('href', '/compose?board=general&origin=board&return=%2Fc%2Fgeneral');
+                await expect(trigger).toHaveAttribute('href', '/compose?board=general&return=%2Fc%2Fgeneral');
                 await trigger.click();
-                await expect(page).toHaveURL('/compose?board=general&origin=board&return=%2Fc%2Fgeneral');
+                await expect(page).toHaveURL('/compose?board=general&return=%2Fc%2Fgeneral');
                 await page.locator('[data-compose-cancel]').click();
                 await expect(page).toHaveURL('/c/general');
             } finally {

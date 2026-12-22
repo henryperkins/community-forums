@@ -105,19 +105,21 @@ final class PasskeyController extends Controller
     {
         $user = $this->requireUser();
         $this->gate();
+        $nickname = $this->str($request, 'nickname') ?? '';
+        $refused = ['passkey_refused' => ['id' => (int) $params['id'], 'nickname' => $nickname]];
 
         try {
             $this->container->get(RateLimitService::class)->enforce('mfa_settings', $request, $user);
         } catch (HttpException $e) {
-            return $this->securityPage($user, ['passkey_errors' => ['rate_limit' => $e->getMessage()]], $e->statusCode());
+            return $this->securityPage($user, $refused + ['passkey_errors' => ['rate_limit' => $e->getMessage()]], $e->statusCode());
         }
 
         try {
-            $this->container->get(PasskeyService::class)->rename($user, (int) $params['id'], (string) ($this->str($request, 'nickname') ?? ''));
+            $this->container->get(PasskeyService::class)->rename($user, (int) $params['id'], $nickname);
         } catch (HttpException $e) {
-            return $this->securityPage($user, ['passkey_errors' => ['passkey' => $e->getMessage()]], $e->statusCode());
+            return $this->securityPage($user, $refused + ['passkey_errors' => ['passkey' => $e->getMessage()]], $e->statusCode());
         } catch (ValidationException $e) {
-            return $this->securityPage($user, ['passkey_errors' => $e->errors], 422);
+            return $this->securityPage($user, $refused + ['passkey_errors' => $e->errors], 422);
         }
 
         return $this->redirectWithFlash('/settings/security', 'Passkey renamed.');
@@ -128,11 +130,12 @@ final class PasskeyController extends Controller
     {
         $user = $this->requireUser();
         $this->gate();
+        $refused = ['passkey_refused' => ['id' => (int) $params['id']]];
 
         try {
             $this->container->get(RateLimitService::class)->enforce('mfa_settings', $request, $user);
         } catch (HttpException $e) {
-            return $this->securityPage($user, ['passkey_errors' => ['rate_limit' => $e->getMessage()]], $e->statusCode());
+            return $this->securityPage($user, $refused + ['passkey_errors' => ['rate_limit' => $e->getMessage()]], $e->statusCode());
         }
 
         try {
@@ -144,11 +147,11 @@ final class PasskeyController extends Controller
                 PasskeyService::sessionBinding($this->session()),
             );
         } catch (HttpException $e) {
-            return $this->securityPage($user, ['passkey_errors' => ['passkey' => $e->getMessage()]], $e->statusCode());
+            return $this->securityPage($user, $refused + ['passkey_errors' => ['passkey' => $e->getMessage()]], $e->statusCode());
         } catch (ValidationException $e) {
-            return $this->securityPage($user, ['passkey_errors' => $e->errors], 422);
+            return $this->securityPage($user, $refused + ['passkey_errors' => $e->errors], 422);
         } catch (WebAuthnException $e) {
-            return $this->securityPage($user, ['passkey_errors' => ['passkey' => $e->getMessage()]], 422);
+            return $this->securityPage($user, $refused + ['passkey_errors' => ['passkey' => $e->getMessage()]], 422);
         }
 
         $this->revokeOtherSessionsFor($user);

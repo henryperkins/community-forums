@@ -8,7 +8,8 @@ declare(strict_types=1);
  *
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php setup
  *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php cleanup
- *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php announce|quiet
+ *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php announce ["words"]
+ *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php quiet
  *
  * Run after tests/browser/prepare.sh. Setup is safe to repeat: it puts every
  * topic back in the state below. The board is /c/phone-rows, "Field notes", and
@@ -81,7 +82,7 @@ $db = new Database($config->get('db'));
 if ($command === 'announce' || $command === 'quiet') {
     (new SettingRepository($db))->set('site_announcement', [
         'active' => $command === 'announce', 'dismissible' => true, 'version' => time(),
-        'message' => 'The forum moves to a new address on Friday evening. Everything you wrote comes along.',
+        'message' => $argv[2] ?? 'The forum moves to a new address on Friday evening. Everything you wrote comes along.',
     ]);
     exit(0);
 }
