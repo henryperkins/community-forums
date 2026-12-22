@@ -296,8 +296,8 @@ final class AppTagTaxonomyTest extends TestCase
         self::assertSame('/tags/accessibility', $afterFollow->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]')->item(0)->getAttribute('href'));
         // Helper copy omits "adds it to Followed tags in your navigation" for Primary tags.
         $help = $afterFollow->query('//*[@data-tag-follow-help]');
-        self::assertSame(1, $help->length);
-        self::assertStringNotContainsString('Followed tags', $help->item(0)->textContent);
+        self::assertSame(2, $help->length, 'above the topics on a computer, after them on a phone');
+        foreach ($help as $place) { self::assertStringNotContainsString('Followed tags', $place->textContent); }
 
         // Single-tag Discussions view marks the same Primary rail link current (exactly one).
         $singleDisc = $this->dom($this->get('/discussions', ['tag' => 'accessibility']));

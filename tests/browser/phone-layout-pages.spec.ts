@@ -6,7 +6,7 @@ import {
 
 /**
  * The other lists in the phone layout (ADR 0077): Notifications, Search,
- * Following, Top contributors, Tags and Members online.
+ * Following, Top contributors, Tags, one tag's topics and Members online.
  *
  * Each starts with one line, its name or its choices with what it can do at the
  * end, and goes straight on to its rows. A row is words between hairlines: what
@@ -659,12 +659,12 @@ test.describe('tags', () => {
       await page.goto('/tags');
       const { name, box } = await drawn(page, { name: 'h1', box: '.tag-catalogue-filter' }) as Record<string, Rect>;
       expect([name.left, name.top < WHOLE_HEADER + 14, box.top <= WHOLE_HEADER + NAME_LINE + 2], who).toEqual([MARGIN, true, true]);
-      await field(page).fill('keyb');
+      await field(page).fill('export');
       await page.getByRole('button', { name: 'Filter', exact: true }).tap();
-      await expect(page).toHaveURL(/\/tags\?q=keyb$/);
-      await expect(field(page)).toHaveValue('keyb');
+      await expect(page).toHaveURL(/\/tags\?q=export$/);
+      await expect(field(page)).toHaveValue('export');
       const [found, ...others] = await rowsOf(page, '.tag-catalogue-list > li', PARTS);
-      expect([found.name!.text, others], who).toEqual(['Keyboard', []]);
+      expect([found.name!.text, others], who).toEqual(['Exports', []]);
       await page.goto('/tags?q=zzzz');
       const none = page.getByText('No tags match your search.');
       await expect(none).toBeVisible();
@@ -689,6 +689,156 @@ test.describe('tags', () => {
         const parts = Object.entries({ mark, name, followed, count, about }).filter(([, box]) => box !== null).map(([part, box]) => ({ name: part, ...box! }) as Box);
         expect(overlaps(parts), `${where}: ${name!.text}`).toEqual([]);
         for (const box of parts) { expect([box.left >= MARGIN - 1, box.right <= row!.right + 1], `${where}: ${name!.text}: ${box.name}`).toEqual([true, true]); }
+      }
+    }
+  });
+});
+
+test.describe('a tag', () => {
+  test.beforeAll(() => { fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+  test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });
+
+  const LINE = {
+    back: '.phone-back', chevron: '.phone-back > .icon', square: 'h1 .primary-tag-dot', name: 'h1', follow: '.header-follow > button', about: '.tag-description',
+    create: '.discussion-create', all: '.discussion-lens > a:first-child', order: '.discussion-control > summary', subjects: '.discussion-control ~ .discussion-control > summary', first: '.discussion-row',
+  };
+  const PARTS = { row: '', title: '.discussion-title', subject: '.discussion-tag' };
+  const menu = (page: Page) => page.locator('.discussion-control').filter({ has: page.locator('summary', { hasText: 'Subjects' }) });
+
+  test('starts with the way back, its name and Follow on one line, then its topics', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/tags/phone-questions');
+      const where = `${width}px`;
+      const at = await drawn(page, LINE) as Record<string, Rect>;
+      expect(Object.keys(at), `${where}: nothing else is on the first two lines`).toEqual(['back', 'chevron', 'square', 'name', 'follow', 'all', 'order', 'subjects', 'first']);
+      expect([at.chevron.left >= MARGIN - 8, at.chevron.left <= MARGIN, at.back.width >= 44, at.back.height >= 44], where).toEqual([true, true, true, true]);
+      expect(at.square.left - at.chevron.right, `${where}: the tag's color, then its name`).toBeLessThanOrEqual(12);
+      for (const part of ['chevron', 'follow'] as const) { expect(Math.abs(middle(at[part]) - middle(at.name)), `${where}: ${part} is on the name's line`).toBeLessThanOrEqual(1); }
+      expect([at.follow.right, at.follow.width >= 44, at.follow.height >= 44], where).toEqual([width - MARGIN, true, true]);
+      expect(at.name.right, where).toBeLessThanOrEqual(at.follow.left - 8);
+      expect(await page.locator('h1').evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]), where).toEqual(['19px', '700']);
+      await expect(page.locator(LINE.follow)).toHaveAccessibleName(/^Following ?\. Unfollow tag$/);
+      expect([at.all.top, at.order.top, at.subjects.top], `${where}: the list's tools are the second line`).toEqual([WHOLE_HEADER + NAME_LINE, WHOLE_HEADER + NAME_LINE, WHOLE_HEADER + NAME_LINE]);
+      expect(at.first.top, `${where}: and its topics start right under them`).toBeLessThanOrEqual(WHOLE_HEADER + NAME_LINE + 44 + 1);
+      expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
+      expect(await pinnedInPage(page), where).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      if (width === 390) { await shot(page, 'tag'); }
+    }
+    await page.locator(LINE.follow).tap();
+    await expect(page.locator(LINE.follow)).toHaveAccessibleName('Follow tag');
+    await page.locator(LINE.follow).tap();
+    await expect(page.locator(LINE.follow)).toHaveAccessibleName(/^Following/);
+    await page.locator(LINE.back).tap();
+    await expect(page).toHaveURL(/\/tags$/);
+  });
+
+  test('leaves its own tag off its rows and shows the next one', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    const subjects = async (route: string) => {
+      await page.goto(route);
+      return Object.fromEntries((await rowsOf(page, '.discussion-row', PARTS)).map(({ title, subject }) => [title!.text, subject?.text ?? null]));
+    };
+    const both = 'Read this first: how we write up a trip', many = 'Moving the weekly digest to Monday mornings';
+    expect((await subjects('/discussions'))[both]).toBe('Questions');
+    expect(await subjects('/tags/phone-questions')).toMatchObject({ [both]: 'Ideas', 'A better way to name photos': null });
+    expect((await subjects('/tags/phone-ideas'))[many]).toBe('Exports');
+    expect(await subjects('/tags/phone-exports')).toEqual({ [many]: 'Ideas', 'Exporting a season of notes': null });
+  });
+
+  test('keeps what else the list can do in its Subjects menu', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/tags/phone-questions');
+      const where = `${width}px`;
+      for (const words of ['Search within Questions', 'Save as feed', 'Related tags']) { await expect(page.getByText(words, { exact: true }).locator('visible=true'), `${where}: ${words}`).toHaveCount(0); }
+      await menu(page).locator('summary').tap();
+      const panel = menu(page).locator('.inbox-menu-panel');
+      await expect(panel).toBeVisible();
+      const box = (await panel.boundingBox())!;
+      expect([box.x >= 8, box.x + box.width <= width - 8, box.y >= 0, box.y + box.height <= 664 - 8], where).toEqual([true, true, true, true]);
+      const links = await panel.locator('a').evaluateAll((all) => all.map((el) => ({ words: el.textContent!.replace(/\s+/g, ' ').trim(), height: el.getBoundingClientRect().height, seen: el.getClientRects().length > 0 })));
+      expect(links.slice(0, 3).map(({ words }) => words), `${where}: this tag's own actions lead`).toEqual(['Search within Questions', 'Save as feed', expect.any(String)]);
+      expect(links.map(({ words }) => words), where).toEqual(expect.arrayContaining(['All tags', 'Add Ideas · 1 topic']));
+      for (const link of links) { expect([link.seen, link.height >= 44], `${where}: ${link.words}`).toEqual([true, true]); }
+      if (width === 390) { await shot(page, 'tag-subjects'); }
+    }
+    await menu(page).getByRole('link', { name: 'Search within Questions', exact: true }).tap();
+    await expect(page).toHaveURL(/\/search\?tag=phone-questions$/);
+    await page.goto('/tags/phone-questions');
+    await menu(page).locator('summary').tap();
+    await menu(page).getByRole('link', { name: 'Add Ideas' }).tap();
+    await expect(page).toHaveURL(/\/discussions\?tags=phone-ideas,phone-questions$/);
+
+    // Two tags are a filter, so each can be taken off; the rest stays in the menu.
+    await expect(page.locator('.discussion-chip')).toHaveText(['Ideas', 'Questions']);
+    const { chip, first } = await drawn(page, { chip: '.discussion-chip', first: '.discussion-row' }) as Record<string, Rect>;
+    expect(first.top - chip.bottom, 'the topics follow the filter').toBeLessThanOrEqual(1);
+    expect((await rowsOf(page, '.discussion-row', PARTS)).map(({ title, subject }) => [title!.text, subject])).toEqual([['Read this first: how we write up a trip', null]]);
+    await menu(page).locator('summary').tap();
+    await expect(menu(page).getByRole('link', { name: 'Search within Ideas, Questions', exact: true })).toBeVisible();
+  });
+
+  test('says after its topics where they turn up for a member who follows it', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    for (const [tag, words] of [['phone-questions', 'See its topics in For You. See its activity in Following.'], ['phone-exports', 'Following this tag adds it to Followed tags in your navigation. See its topics in For You. See its activity in Following.']]) {
+      await page.goto(`/tags/${tag}`);
+      const help = page.locator('[data-tag-follow-help]').locator('visible=true');
+      await expect(help).toHaveCount(1);
+      await expect(help).toHaveText(words, { useInnerText: true });
+      const at = await drawn(page, { list: '.discussion-list', help: '.discussion-list ~ [data-tag-follow-help]' }) as Record<string, Rect>;
+      expect([at.help.top >= at.list.bottom, at.help.left, at.help.right <= 390 - MARGIN], tag).toEqual([true, MARGIN, true]);
+    }
+    await page.locator('[data-tag-follow-help]').locator('visible=true').getByRole('link', { name: 'For You' }).tap();
+    await expect(page).toHaveURL(/\/inbox\?scope=for_you$/);
+  });
+
+  test('wraps a long name beside Follow and prints what the tag is for under it', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const large of [false, true]) {
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/tags/phone-access');
+        if (large) { await enlarge(page); }
+        const where = `${width}px${large ? ' with 32px text' : ''}`;
+        const at = await drawn(page, LINE) as Record<string, Rect>;
+        expect(at.about.top, where).toBeGreaterThanOrEqual(at.name.bottom - 1);
+        expect([at.about.left, at.all.top >= at.about.bottom], where).toEqual([MARGIN + (large && width === 390 ? 3.5 : 0), true]);
+        if (!large) { expect(at.name.right, where).toBeLessThanOrEqual(at.follow.left - 8); }
+        const firstLine = await page.locator('h1').evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el.lastChild!); const line = range.getClientRects()[0]; return { top: line.top, bottom: line.bottom } as DOMRect; });
+        expect([at.name.height > 60, Math.abs(middle(at.chevron) - middle(firstLine as Rect)) <= 1], `${where}: the way back stays at the name's first line`).toEqual([true, true]);
+        if (at.follow.top < firstLine.bottom) { expect(Math.abs(middle(at.follow) - middle(firstLine as Rect)), `${where}: and so does Follow`).toBeLessThanOrEqual(1); }
+        const parts = Object.entries(at).filter(([part]) => !['chevron', 'square'].includes(part)).map(([part, box]) => ({ name: part, ...box }) as Box);
+        expect(overlaps(parts).filter((pair) => pair !== 'back and name'), where).toEqual([]);
+        expect(await crushedLines(page, '.main'), where).toEqual([]);
+        expect(await sideways(page), where).toBe(0);
+      }
+    }
+  });
+
+  test('gives a visitor the same lines, with New topic before the tools', async ({ page }) => {
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/tags/phone-access');
+      const where = `${width}px`;
+      const at = await drawn(page, LINE) as Record<string, Rect>;
+      expect(Object.keys(at), where).toEqual(['back', 'chevron', 'square', 'name', 'about', 'create', 'order', 'subjects', 'first']);
+      expect([at.back.top, at.chevron.left <= MARGIN, at.about.left], where).toEqual([WHOLE_HEADER, true, MARGIN]);
+      expect([at.create.left, at.create.top - at.about.bottom <= 8, at.create.top], where).toEqual([MARGIN, true, at.order.top]);
+      expect(at.create.right, where).toBeLessThanOrEqual(at.order.left);
+      expect(await sideways(page), where).toBe(0);
+      if (width === 390) { await shot(page, 'tag-visitor'); }
+      for (const route of ['/tags/phone-access', '/discussions']) {
+        await page.goto(route);
+        await enlarge(page);
+        expect(await sideways(page), `${where} with 32px text: ${route}`).toBe(0);
+        expect(await crushedLines(page, '.main'), `${where} with 32px text: ${route}`).toEqual([]);
       }
     }
   });

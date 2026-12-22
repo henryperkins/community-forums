@@ -13,6 +13,7 @@
  *   read_toggle       bool    board presentation: the gutter marker is a read/unread form
  *   return_to         string  where the row's forms return to
  *   order             string  inbox presentation: 'commended' prints the commend count
+ *   tags_here         list    discussion presentation: slugs of the tags the list is about
  *   workflow_enabled  bool    inbox presentation: the row menu offers snooze
  *
  * Topic facts (author, title, status, pinned, locked, replies, last activity) are
@@ -103,7 +104,8 @@ if ($presentation === 'discussion'):
                 $subjectKind = \App\Support\TagTaxonomy::normalizeKind($subject['kind'] ?? null);
                 $subjectTone = \App\Support\TagTaxonomy::normalizeTone($subject['tone'] ?? null);
                 ?>
-                <a class="discussion-tag" href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>">
+                <?php /* Every row of a tag's list has that tag, so a phone, which shows one subject, shows the next (ADR 0077). */ ?>
+                <a class="discussion-tag" href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>"<?= in_array((string) $subject['slug'], $tags_here ?? [], true) ? ' data-tag-here' : '' ?>>
                     <?php if ($subjectKind === 'primary'): ?>
                         <span class="subject-pill"><span class="primary-tag-dot" aria-hidden="true"></span><span><?= $e($subject['name']) ?></span></span>
                     <?php else: ?>

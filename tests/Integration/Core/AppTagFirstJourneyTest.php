@@ -45,9 +45,13 @@ final class AppTagFirstJourneyTest extends TestCase
                     $settings->set('features', ['expanded_feeds' => $expanded, 'engagement' => $engagement, 'community' => $community]);
                     $dom = $this->dom($this->get('/tags/follow-help'));
                     self::assertCount((int) $expanded, $dom->query('//form[@action="/tags/follow-help/follow"]'));
-                    self::assertCount((int) $expanded, $dom->query('//*[@data-tag-follow-help and contains(.,"Followed tags")]'));
-                    self::assertCount((int) ($expanded && $engagement), $dom->query('//*[@data-tag-follow-help]//a[@href="/inbox?scope=for_you"]'));
-                    self::assertCount((int) ($expanded && $community), $dom->query('//*[@data-tag-follow-help]//a[@href="/feed"]'));
+                    // Above the topics on a computer, after them on a phone (ADR 0077).
+                    foreach (['wide-only', 'phone-only'] as $place) {
+                        $help = '//*[@data-tag-follow-help and contains(@class,"' . $place . '")]';
+                        self::assertCount((int) $expanded, $dom->query($help . '[contains(.,"Followed tags")]'));
+                        self::assertCount((int) ($expanded && $engagement), $dom->query($help . '//a[@href="/inbox?scope=for_you"]'));
+                        self::assertCount((int) ($expanded && $community), $dom->query($help . '//a[@href="/feed"]'));
+                    }
                 }
             }
         }

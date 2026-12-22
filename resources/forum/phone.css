@@ -254,7 +254,7 @@
     :is(.leaderboard, .read-main) > .board-header > h1, :is(.users-online-hero, .directory-light-pane) > h1 { margin: 0; padding-block: 10px; font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
     .page-tools { display: flex; align-items: center; flex: none; max-inline-size: 100%; }
     /* A list starts right under the header, with its tools or its board's name. */
-    .main > .read-pad:is(.board-view, .discussion-view:not(.tag-view), .tag-view:not(.discussion-view), :has(> .directory-light-pane)) { padding-block-start: 0; }
+    .main > .read-pad:is(.board-view, .discussion-view, .tag-view, :has(> .directory-light-pane)) { padding-block-start: 0; }
 }
 
 /* ── Tools ──────────────────────────────────────────────────────────────────
@@ -312,8 +312,9 @@
         content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-pill); background: var(--brand-subtle);
     }
 
-    /* The subjects the computer's rail lists, one tap away at the top of the
-       tag menu. */
+    /* The subjects the computer's rail lists, one tap away in the tag menu. What
+       the list itself leads to comes first, and the tags related to it last. */
+    .discussion-filter-panel > a + :not(a) { margin-block-start: var(--space-2); padding-block-start: var(--space-2); border-block-start: 1px solid var(--border-soft); }
     .subject-shortcuts { display: block; margin-block-end: var(--space-2); padding-block-end: var(--space-2); border-block-end: 1px solid var(--border-soft); }
     .subject-shortcuts h2 { margin: 0; padding: var(--space-1) var(--space-3); color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); }
     .subject-shortcuts ul { margin: 0; padding: 0; list-style: none; }
@@ -324,16 +325,18 @@
     .subject-shortcuts a:hover { background: var(--surface-sunken); }
     .subject-shortcuts a[aria-current="page"] { background: var(--brand-subtle); color: var(--on-brand-subtle); }
     .subject-shortcuts .primary-tag-dot { inline-size: 10px; block-size: 10px; border: 0; background: var(--tag-border); }
+    .subject-shortcuts a > .icon { flex: none; inline-size: 14px; block-size: 14px; margin: 0 -2px; }
     .discussion-filter-panel .discussion-filter-form { padding: 0 var(--space-3) var(--space-1); }
 
-    /* A visitor has no read filter, so New topic starts the line. */
-    .discussion-view:not(.tag-view):has(> .discussion-heading:not([data-create-only])) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-    .discussion-view:not(.tag-view) > * { grid-column: 1 / -1; min-inline-size: 0; }
-    .discussion-view:not(.tag-view) > .discussion-heading:not([data-create-only]) { grid-column: 1 / 2; }
-    .discussion-view:not(.tag-view) > .discussion-heading:not([data-create-only]) + .discussion-controls { grid-column: 2 / 3; }
-    .discussion-view:not(.tag-view) > .discussion-heading > h1 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* A visitor has no read filter, so New topic starts the line, and has one of
+       its own where enlarged text leaves no room for the menus beside it. */
+    .discussion-view:has(.discussion-create:not([data-member-create])) { display: flex; flex-flow: row wrap; align-items: center; }
+    .discussion-view:has(.discussion-create:not([data-member-create])) > * { order: 3; flex: 1 0 100%; min-inline-size: 0; }
+    .discussion-view:has(.discussion-create:not([data-member-create])) > .discussion-heading { order: 2; flex: none; }
+    .discussion-view:has(.discussion-create:not([data-member-create])) > .discussion-controls { order: 2; flex: 1 1 auto; }
+    .discussion-view > .discussion-heading > h1 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
     .discussion-heading > .discussion-create {
-        gap: var(--space-1); padding: 0; border: 0; background: none; color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold);
+        gap: var(--space-1); padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold);
     }
 
     /* The Inbox: which topics, how many, then Select and the page's actions.
@@ -501,14 +504,14 @@
     .board-view { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; max-inline-size: none; }
     .board-view :is(.board-identity, .board-identity-copy, .board-identity-aside) { display: contents; }
     .board-view :is(.board-identity .eyebrow, .board-identity-sticky, [data-board-new-topic], .board-identity-facts.is-ordinary, .board-topics:has(> .board-empty) .board-topics-order) { display: none; }
-    .board-identity .phone-back { position: relative; z-index: 1; order: 1; flex: none; min-block-size: 52px; }
+    .board-identity .phone-back { position: relative; z-index: 1; order: 1; flex: none; min-block-size: calc(24px + 1.25 * var(--text-display-lg)); }
     /* The name asks for 7.5rem; where there is less, Follow goes under it. */
     .board-view .board-identity h1 {
         order: 1; flex: 1 1 min(7.5rem, calc(100% - 44px)); min-inline-size: 0; margin: 0 var(--space-2) 0 -7px; padding-block: 12px;
         font-size: var(--text-display-lg); line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere;
     }
     .board-view .board-identity h1 .hash { font-weight: var(--weight-regular); }
-    .board-view .board-identity-actions { order: 2; flex: none; min-block-size: 52px; }
+    .board-view .board-identity-actions { order: 2; flex: none; min-block-size: calc(24px + 1.25 * var(--text-display-lg)); }
     /* Drawn 32px high in a 44px target. */
     .board-view .board-identity-actions .btn {
         position: relative; min-block-size: 44px; padding: calc(var(--drawn-inset) + 3px) var(--space-4); border: 0; background: none; box-shadow: none; isolation: isolate;
@@ -562,6 +565,42 @@
 @media (min-width: 861px) {
     /* The register beside the name says it there. */
     .board-details-access { display: none; }
+}
+
+/* ── A tag ──────────────────────────────────────────────────────────────────
+   The way back, the tag and Follow share a line as on a board, then its topics
+   have the line of tools Discussions has. The name is a size smaller than a
+   board's, so that most names leave room for Follow. A visitor's page prints the
+   same line itself, and New topic starts the tools. */
+@media (max-width: 860px) {
+    /* A long name wraps, and what is beside it stays at its first line. */
+    :is(.tag-toolbar, .tag-view) { --name-line: calc(24px + 1.25 * var(--text-display-sm)); }
+    .tag-toolbar { align-items: flex-start; }
+    .tag-toolbar > .page-toolbar-title-stack { flex: 1 1 min(7.5rem, calc(100% - 44px)); margin-inline-start: calc(-7px - var(--space-2)); }
+    :is(.tag-toolbar, .tag-view) .phone-back { flex: none; min-block-size: var(--name-line); }
+    :is(.tag-toolbar, .tag-view) .subject-title {
+        display: flex; align-items: baseline; gap: var(--space-2); margin: 0; padding-block: 12px;
+        font-size: var(--text-display-sm); font-weight: 700; line-height: 1.25; letter-spacing: -.01em;
+    }
+    /* As tall as the name's capitals, and on their line. */
+    .subject-title .primary-tag-dot { flex: none; inline-size: .74em; block-size: .74em; margin: 0; border: 0; border-radius: 3px; background: var(--tag-border); }
+    .tag-toolbar .header-follow > button {
+        display: inline-flex; align-items: center; justify-content: flex-end; min-inline-size: 44px; min-block-size: var(--name-line); padding: 0;
+        color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold); text-decoration: none;
+    }
+    .tag-view > .board-header { margin: 0; padding: 0; border: 0; }
+    .tag-description { margin: 0; font-size: .9375rem; line-height: 1.4; }
+    .tag-view > [data-tag-follow-help] { margin: 0; padding-block: 14px; font-size: var(--text-floor); line-height: 1.5; }
+
+    /* A visitor's name has a line of its own. */
+    .tag-view :is(.board-header:has(> .discussion-heading), .board-header > .discussion-heading) { display: contents; }
+    .tag-view .discussion-heading > .phone-back { align-self: flex-start; }
+    .tag-view .discussion-heading > .subject-title { flex: 1 1 calc(100% - 44px); min-inline-size: 0; margin-inline-start: -7px; }
+    .tag-view .discussion-heading + .tag-description { order: 1; flex: 0 0 100%; }
+    .tag-view .discussion-heading > .discussion-create { order: 2; }
+}
+@media (max-width: 860px) and (forced-colors: active) {
+    .subject-title .primary-tag-dot { border: 2px solid currentColor; }
 }
 
 /* ── Topic rows ─────────────────────────────────────────────────────────────
@@ -660,7 +699,7 @@
         min-inline-size: var(--row-link-min-size); min-block-size: var(--row-link-min-size);
         color: var(--text-body); font-weight: var(--weight-medium);
     }
-    .main :is(.discussion-row, .thread-row-board) :is([data-tag-kind] ~ [data-tag-kind], .discussion-more-tags) { display: none; }
+    .main :is(.discussion-row, .thread-row-board) :is([data-tag-here], [data-tag-kind]:not([data-tag-here]) ~ [data-tag-kind], .discussion-more-tags) { display: none; }
     .discussion-row .subject-pill { align-items: baseline; gap: 5px; padding: 0; border: 0; background: none; color: inherit; }
     .discussion-tag:hover .subject-pill { text-decoration: none; }
     .main :is(.discussion-row, .thread-row-board) .primary-tag-dot { inline-size: 10px; block-size: 10px; border: 0; background: var(--tag-border); }

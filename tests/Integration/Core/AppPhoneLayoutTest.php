@@ -9,6 +9,7 @@ use App\Repository\ConversationRepository;
 use App\Repository\DmMessageRepository;
 use App\Repository\FollowRepository;
 use App\Repository\SettingRepository;
+use App\Repository\TagRepository;
 use App\Repository\ThreadUserRepository;
 use App\Support\SavedFeedFilter;
 use DOMDocument;
@@ -548,6 +549,91 @@ final class AppPhoneLayoutTest extends TestCase
             self::assertSame('Everyone here0', self::words($this->one($dom, '//nav[@aria-label="Filter by presence"]/a[@aria-current="page"]')), "$who: so it does after a search");
             self::assertSame('/users-online', $this->one($dom, '//form[' . self::class('users-online-search') . ']/a[' . self::class('users-online-clear') . ']')->getAttribute('href'));
         }
+    }
+
+    /**
+     * A phone's tag page is one line, the way back, the tag and Follow, and then
+     * its topics. What else the page can do is in the Subjects menu, and where a
+     * tag's topics turn up is said after the list.
+     */
+    public function test_a_tags_page_starts_with_its_way_back_and_keeps_every_link_a_phone_moved(): void
+    {
+        (new SettingRepository($this->db))->set('features', ['tags' => true, 'search' => true, 'saved_feeds' => true, 'expanded_feeds' => true, 'engagement' => true, 'community' => true]);
+        $owner = $this->makeAdmin();
+        $tags = new TagRepository($this->db);
+        $ids = [];
+        foreach (['gates' => ['Gates', 'Every way in and out.', 'primary'], 'hinges' => ['Hinges', null, 'secondary'], 'locks' => ['Locks', null, 'secondary']] as $slug => [$name, $about, $kind]) {
+            $ids[$slug] = $tags->create($slug, $name, $about, (int) $owner['id'], $kind);
+        }
+        $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $owner, 'A gate that swings shut');
+        $tags->setForThread($topic['thread_id'], array_values($ids), (int) $owner['id']);
+        $back = './/a[' . self::class('phone-back') . '][@href="/tags"]';
+        $menu = '//details[' . self::class('discussion-control') . '][./summary//span[@class="phone-label"][normalize-space(.)="Subjects"]]';
+
+        $guest = $this->dom($this->get('/tags/gates'));
+        $heading = $this->one($guest, '//header[' . self::class('board-header') . ']/div[@class="discussion-heading"]');
+        self::assertSame('Back to Tags', self::words($this->one($guest, $back, $heading)));
+        self::assertSame('Gates', self::words($this->one($guest, './h1', $heading)));
+        $this->one($guest, './a[' . self::class('discussion-create') . ']', $heading);
+        $this->one($guest, '//header/p[@class="breadcrumb wide-only"]');
+        self::assertSame(0, $guest->query('//*[@data-tag-follow-help] | //*[normalize-space(text())="Save as feed"]')->length);
+        self::assertSame('/search?tag=gates', $this->one($guest, './div/a[' . self::class('phone-only') . ']', $this->one($guest, $menu))->getAttribute('href'));
+
+        $this->actingAs($this->makeUser());
+        $member = $this->dom($this->get('/tags/gates'));
+        $line = $this->one($member, '//*[@data-subheader]//div[' . self::class('tag-toolbar') . ']');
+        self::assertSame('Back to Tags', self::words($this->one($member, $back, $line)));
+        $this->one($member, './/nav[' . self::class('wide-only') . '][@aria-label="Breadcrumb"]', $line);
+        self::assertSame('tag', self::words($this->one($member, './/form/button[normalize-space(.)="Follow tag"]/span[@class="wide-word"]', $line)));
+
+        // The page's own tag is no filter to take off there, and a phone's rows leave it out.
+        self::assertSame('discussion-chip wide-only', $this->one($member, '//a[@aria-label="Remove Gates filter"]')->getAttribute('class'));
+        $row = $this->one($member, '//li[@data-discussion-id="' . $topic['thread_id'] . '"]');
+        self::assertSame('/tags/gates', $this->one($member, './/a[@class="discussion-tag"][@data-tag-here]', $row)->getAttribute('href'));
+        self::assertSame('/tags/hinges', $this->one($member, './/a[@class="discussion-tag"][not(@data-tag-here)]', $row)->getAttribute('href'));
+
+        $panel = $this->one($member, './div[' . self::class('discussion-filter-panel') . ']', $this->one($member, $menu));
+        foreach (['Search within Gates' => '/search?tag=gates', 'Save as feed' => '/settings/boards?tag=gates#saved-feeds-create'] as $words => $href) {
+            self::assertSame($words, self::words($this->one($member, './a[' . self::class('phone-only') . '][@href="' . $href . '"]', $panel)));
+            self::assertSame($words, self::words($this->one($member, '//div[@class="discussion-controls"]/a[@class="discussion-search wide-only"][@href="' . $href . '"]')));
+        }
+        $links = static function (string $nav) use ($member): array {
+            $found = [];
+            foreach ($member->query($nav . '//a[@data-related-tag]') as $link) { $found[$link->getAttribute('href')] = self::words($link); }
+            return $found;
+        };
+        $related = ['/discussions?tags=gates,hinges' => 'Add Hinges · 1 topic', '/discussions?tags=gates,locks' => 'Add Locks · 1 topic'];
+        self::assertSame($related, $links('//div[' . self::class('discussion-filter-panel') . ']/nav[' . self::class('phone-only') . ']'));
+        self::assertSame($related, $links('//nav[@class="discussion-related wide-only"]'));
+
+        $this->assertRedirect($this->post('/tags/gates/follow'));
+        $followed = $this->dom($this->get('/tags/gates'));
+        $button = $this->one($followed, '//form[@action="/tags/gates/follow"]/button');
+        self::assertSame('Unfollow tag', self::words($this->one($followed, './span[@class="wide-label"]', $button)));
+        $label = $this->one($followed, './span[@class="phone-label"]', $button);
+        self::assertSame('Following. Unfollow tag', self::words($label), 'the state first, then what a tap does');
+        $this->one($followed, './*[' . self::class('icon-check') . ']', $label);
+
+        foreach (['//header[' . self::class('board-header') . ']/p[' . self::class('wide-only') . ']', '//ul[@class="discussion-list"]/following-sibling::p[' . self::class('phone-only') . ']'] as $place) {
+            $help = $this->one($followed, $place . '[@data-tag-follow-help]');
+            self::assertSame('See its topics in For You. See its activity in Following.', self::words($help));
+            self::assertSame(['/inbox?scope=for_you', '/feed'], array_map(static fn (DOMElement $link): string => $link->getAttribute('href'), iterator_to_array($followed->query('./a', $help))));
+        }
+    }
+
+    /** With as many tags as a list can have there is none to add, but the menu still holds a phone's other links. */
+    public function test_a_list_with_every_tag_it_can_have_still_offers_a_phone_its_other_links(): void
+    {
+        $tags = new TagRepository($this->db);
+        $owner = (int) $this->makeAdmin()['id'];
+        foreach (['ash', 'birch', 'cedar', 'elm', 'fir', 'yew'] as $slug) { $tags->create($slug, ucfirst($slug), null, $owner, 'primary'); }
+        $dom = $this->dom($this->get('/discussions', ['tags' => 'ash,birch,cedar,elm,fir']));
+        self::assertSame(0, $dom->query('//*[@id="discussion-tag"]')->length);
+        $menu = $this->one($dom, '//details[' . self::class('discussion-control') . '][' . self::class('phone-only') . ']');
+        self::assertSame('Subjects', self::words($this->one($dom, './summary', $menu)));
+        self::assertSame('/search?tags=ash,birch,cedar,elm,fir', $this->one($dom, './/a[normalize-space(.)="Search within these 5 tags"]', $menu)->getAttribute('href'));
+        self::assertSame('/tags/yew', $this->one($dom, './/a[normalize-space(.)="Yew"]', $menu)->getAttribute('href'));
+        self::assertSame(5, $dom->query('//a[@class="discussion-chip"]')->length);
     }
 
     public function test_a_curators_empty_brief_opens_from_one_line(): void

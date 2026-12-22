@@ -263,10 +263,10 @@ final class AppDiscussionIntersectionTest extends TestCase
             foreach ($rowIds as $id) {
                 self::assertCount(1, $dom->query('//*[@data-discussion-id="' . $id . '"]'));
             }
-            self::assertCount(0, $dom->query('//a[@class="discussion-search"]'));
+            self::assertCount(0, $dom->query('//a[contains(@class,"discussion-search") or starts-with(normalize-space(.),"Search within")]'));
         }
         $empty = $this->dom($this->get('/discussions', ['tags' => 'alpha,unused']));
-        self::assertCount(0, $empty->query('//*[@data-discussion-id or @data-related-tag] | //*[@class="discussion-related"]'));
+        self::assertCount(0, $empty->query('//*[@data-discussion-id or @data-related-tag] | //*[normalize-space(text())="Related tags"]'));
         self::assertCount(2, $empty->query('//a[@class="discussion-chip"]'));
         self::assertSame('No visible topics use all of these tags yet.', $empty->evaluate('normalize-space(//section[@class="discussion-empty-recovery"]/h2)'));
         $settings->set('features', ['tags' => false]);
