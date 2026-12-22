@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, sideways, signInAs, smallestText, splitWords, zoomedFields, type Fixture } from './phone-layout-helpers';
+import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, printedOver, sideways, signInAs, smallestText, splitWords, zoomedFields, type Fixture } from './phone-layout-helpers';
 
 /**
  * What holds on every page of the forum in the phone layout (ADR 0077), whatever
  * the page is for: it starts right under the sections, which stay in sight to
  * its end, its name stands at the margin, no text is smaller than 14px, nothing
  * is wider than the screen, a reader who doubles the size of the text still gets
- * whole words, and no field is small enough for an iPhone to zoom in on it.
+ * whole words, each on ground of its own, and no field is small enough for an
+ * iPhone to zoom in on it.
  */
 
 test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
@@ -32,7 +33,7 @@ const everyone = () => [
   '/u/wren', '/u/wren?tab=threads', '/u/wren?tab=posts', '/u/bartholomew', '/u/wren/followers', '/privacy',
 ];
 const members = () => [
-  '/c/phone-attic', '/inbox', '/inbox?filter=unread', '/messages', made.talk, made.group, made.long, '/messages/new', '/notifications', '/feed', made.saved,
+  '/c/phone-attic', '/inbox', '/inbox?filter=unread', '/inbox?scope=for_you&order=commended', '/inbox?scope=needs_answer&order=commended', '/messages', made.talk, made.group, made.long, '/messages/new', '/notifications', '/feed', made.saved,
   '/u/perry', '/u/perry?tab=connections', '/?pane=connections', '/compose', `/compose?board=${made.board.split('/').pop()}`,
 ];
 
@@ -43,10 +44,11 @@ async function whole(page: Page, routes: string[]) {
   for (const route of routes) {
     expect((await page.goto(route))!.status(), route).toBe(200);
     await enlarge(page);
-    const [wide, crushed, split] = [await sideways(page), await crushedLines(page, '.main'), await splitWords(page, '.main')];
+    const [wide, crushed, split, over] = [await sideways(page), await crushedLines(page, '.main'), await splitWords(page, '.main'), await printedOver(page, '.main')];
     if (wide > 0) { broken.push(`${route}: ${wide}px wider than the screen`); }
     for (const line of crushed) { broken.push(`${route}: lines touch in ${line}`); }
     for (const word of split) { broken.push(`${route}: ${word}`); }
+    for (const pair of over) { broken.push(`${route}: ${pair} are drawn over each other`); }
   }
   return broken;
 }

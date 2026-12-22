@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { openSubjects } from './phone-layout-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const browserEngine = process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium';
@@ -57,14 +58,14 @@ async function login(page: Page, email: string): Promise<void> {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
-async function expectMinTarget(page: Page, selector: string): Promise<void> {
+async function expectMinTarget(page: Page, selector: string, height = 44): Promise<void> {
   const loc = page.locator(selector);
   const count = await loc.count();
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) {
     const box = await loc.nth(i).boundingBox();
     expect(box, `${selector}[${i}] bounding box`).not.toBeNull();
-    expect(box!.height, `${selector}[${i}] height`).toBeGreaterThanOrEqual(44);
+    expect(box!.height, `${selector}[${i}] height`).toBeGreaterThanOrEqual(height);
     expect(box!.width, `${selector}[${i}] width`).toBeGreaterThanOrEqual(44);
   }
 }
@@ -226,6 +227,7 @@ for (const cfg of [
       await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(1);
       await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveAttribute('href', '/tags/accessibility');
 
+      await openSubjects(page);
       const related = page.getByRole('navigation', { name: 'Related tags' }).getByRole('link', { name: /Keyboards/ });
       await expect(related).toHaveAttribute('href', intersection);
       await related.click();
@@ -250,10 +252,8 @@ for (const cfg of [
       await expect(page).toHaveURL(/\/discussions\?tags=accessibility,keyboards#discussion-/);
       await expectFits(page);
 
-      if (cfg.js) {
-        await page.getByLabel('Open board rail', { exact: true }).filter({ visible: true }).click();
-      }
-      await page.locator('[data-directory-link="boards"]').click();
+      // A phone's side menu leaves Boards to the header above it (ADR 0077).
+      await page.locator('[data-primary-route="boards"]').click();
       await expect(page).toHaveURL(/\/\?pane=boards$/);
       await expectFits(page);
     });
@@ -329,7 +329,8 @@ test.describe('Admin curation and 320 px Large-text dark hierarchy (JavaScript o
     await capture(page, 'catalogue-dark-large-320');
 
     await page.goto('/c/general');
-    await expectMinTarget(page, '.board-topic-tags a');
+    // The whole row opens the topic, so a link in its second line keeps the 24px floor (ADR 0077).
+    await expectMinTarget(page, '.board-topic-tags a:visible', 24);
     const longSubject = page.locator('.board-topic-tags a[href="/tags/long-navigation-subject"]');
     await expect(longSubject).toHaveAttribute('data-tag-kind', 'primary');
     await expect(longSubject).toHaveText('Navigation'.repeat(8));
@@ -366,7 +367,7 @@ test('followed Primary deduplicates in the rail and keeps one active link', asyn
   await expect(unfollow).toBeVisible();
 
   await expect(page.locator('.followed-tags')).toHaveCount(0);
-  await expect(page.locator('[data-tag-follow-help]')).not.toContainText('Followed tags');
+  await expect(page.locator('[data-tag-follow-help]').filter({ hasText: 'Followed tags' })).toHaveCount(0);
   await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(1);
   await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveAttribute('href', '/tags/accessibility');
   await capture(page, 'member-primary-followed-1440');

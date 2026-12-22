@@ -148,7 +148,7 @@ async function headerFacts(page: Page) {
 // ---- One create control for signed-in members on phones (Task 2) ----------------
 
 for (const width of [320, 390]) {
-  test(`signed-in phone at ${width} px keeps the context-row plus as its only create control`, async ({ page }) => {
+  test(`signed-in phone at ${width} px keeps the header's plus as its only create control`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await signInAs(page, data.members.default);
     for (const route of ['/discussions', `/tags/${data.subject}`]) {
@@ -156,9 +156,10 @@ for (const width of [320, 390]) {
       const direct = page.locator('.discussion-create');
       await expect(direct).toBeHidden();
       await expect(page.locator('.discussion-view > .discussion-heading')).toBeHidden();   // no empty wrapper; absent on tag pages
-      await targets(page.locator('[data-subheader] [data-create-trigger]'));
-      await expect(page.locator('[data-subheader] [data-create-menu] a').first()).toHaveAttribute('href', (await direct.getAttribute('href'))!);
-      await expect(page.locator('[data-subheader] [data-new-message]')).toHaveCount(1);
+      await expect(page.locator('[data-create-trigger]')).toHaveCount(1);
+      await targets(page.locator('.forum-bar [data-create-trigger]'));
+      await expect(page.locator('.forum-bar [data-create-menu] a').first()).toHaveAttribute('href', (await direct.getAttribute('href'))!);
+      await expect(page.locator('.forum-bar [data-new-message]')).toHaveCount(1);
     }
     await capture(page, `create-${width}`);
   });
@@ -213,8 +214,9 @@ for (const js of [true, false]) {
         for (const [a, b] of pairs(m.routes)) expect(intersects(a, b)).toBe(false);
         if (js) expect(m.token).toBe(Math.ceil(m.header.height));
         else expect(m.token).toBeGreaterThanOrEqual(m.header.height);
+        // The jump carries the first row off with the page; the title clears what stays (ADR 0077).
         await page.evaluate((id) => { location.hash = id; }, `discussion-${data.topics.new.id}`);
-        expect((await page.locator(`#discussion-${data.topics.new.id}`).boundingBox())!.y).toBeGreaterThanOrEqual(m.header.bottom);
+        expect((await page.locator(`#discussion-${data.topics.new.id}`).boundingBox())!.y).toBeGreaterThanOrEqual((await headerFacts(page)).header.bottom);
         await capture(page, `header-${c.width}-${c.member}-${js ? 'js' : 'nojs'}`);
       } finally { await context.close(); }
     });
@@ -324,8 +326,10 @@ for (const width of [320, 390, 800, 1280]) {
     const title = (topic: Topic) => row(topic).locator('.discussion-title');
     const [unreadTitle, readTitle] = [(await title(data.topics.new).boundingBox())!, (await title(data.topics.read).boundingBox())!];
     expect(Math.abs(unreadTitle.x - readTitle.x)).toBeLessThanOrEqual(1);
+    // Phone rows are denser, so a title nobody is waiting on is lighter there (ADR 0077).
+    const quiet = width <= 860 ? '500' : '600';
     await expect(title(data.topics.new)).toHaveCSS('font-weight', '700');
-    await expect(title(data.topics.read)).toHaveCSS('font-weight', '600');
+    await expect(title(data.topics.read)).toHaveCSS('font-weight', quiet);
     const dot = await row(data.topics.new).locator('.unread-dot').evaluate((el) => {
       const d = el.getBoundingClientRect();
       const t = el.parentElement!.querySelector('.discussion-title')!.getClientRects()[0];
@@ -338,43 +342,29 @@ for (const width of [320, 390, 800, 1280]) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     if (width <= 860) {
-      // A phone row's links keep the 24 px floor rather than 44 px boxes, so the
-      // row stays short; from 768 px to 860 px they keep 44 px boxes (ADR 0072).
-      const floor = width < 768 ? 24 : 44;
+      // A phone row's links keep the 24 px floor rather than 44 px boxes, so the row
+      // stays short. The title opens the first new reply, so there is no second link
+      // to it, and the page's own subject isn't repeated on its rows (ADR 0077).
+      await expect(row(data.topics.new).locator('.discussion-unread-jump')).toBeHidden();
+      const links = row(data.topics.new).locator('.discussion-board:visible, .discussion-tag:visible');
+      expect(await links.count()).toBeGreaterThanOrEqual(1);
       const boxes: Box[] = [];
-      for (const target of [row(data.topics.new).locator('.discussion-unread-jump'), row(data.topics.new).locator('.discussion-board'), row(data.topics.new).locator('.discussion-tag').first()]) {
+      for (const target of await links.all()) {
         const box = (await target.boundingBox())!;
-        expect(box.width).toBeGreaterThanOrEqual(floor);
-        expect(box.height).toBeGreaterThanOrEqual(floor);
-        if (width < 768) expect(box.height).toBeLessThan(44);
+        expect(box.width).toBeGreaterThanOrEqual(24);
+        expect(box.height).toBeGreaterThanOrEqual(24);
+        expect(box.height).toBeLessThan(44);
         boxes.push(toBox(box));
       }
       for (const [a, b] of pairs([...boxes, toBox(unreadTitle)])) expect(intersects(a, b)).toBe(false);
     }
-    if (width === 800) {
-      // From 768 px the jump link takes its own line under the count, inside the Replies column.
-      const placement = await row(data.topics.new).evaluate((li) => {
-        const cell = li.querySelector('.discussion-replies')!;
-        const jump = cell.querySelector('.discussion-unread-jump')!.getBoundingClientRect();
-        // The count is the replies mark and the number (ADR 0072); measure it, not the cell's first node.
-        const count = cell.querySelector('.row-count')!.getBoundingClientRect();
-        const box = cell.getBoundingClientRect();
-        const rowBox = li.getBoundingClientRect();
-        return { jump: { left: jump.left, right: jump.right, top: jump.top, bottom: jump.bottom }, countBottom: count.bottom,
-          cell: { left: box.left, right: box.right }, row: { bottom: rowBox.bottom } };
-      });
-      expect(placement.jump.top).toBeGreaterThanOrEqual(placement.countBottom - 1);
-      expect(placement.jump.left).toBeGreaterThanOrEqual(placement.cell.left - 0.5);
-      expect(placement.jump.right).toBeLessThanOrEqual(placement.cell.right + 0.5);
-      expect(placement.jump.bottom).toBeLessThanOrEqual(placement.row.bottom + 0.5);
-    }
     await capture(page, `rows-${width}`);
-    // A guest's titles are semibold, with no gutter or unread cue.
+    // A guest's titles carry one weight, with no gutter or unread cue.
     const guest = await browser.newPage({ baseURL, viewport: { width, height: 900 } });
     try {
       await guest.goto(`/tags/${data.subject}`);
       await expect(guest.locator('.discussion-row.has-unread-gutter')).toHaveCount(0);
-      await expect(guest.locator('.discussion-title').first()).toHaveCSS('font-weight', '600');
+      await expect(guest.locator('.discussion-title').first()).toHaveCSS('font-weight', quiet);
     } finally { await guest.close(); }
     if (ENGINE === 'chromium') {
       // Playwright emulates forced colours only in Chromium.
@@ -382,12 +372,15 @@ for (const width of [320, 390, 800, 1280]) {
       const forced = await page.evaluate((id) => {
         const li = document.querySelector(`li[data-discussion-id="${id}"]`)!;
         const dotStyle = getComputedStyle(li.querySelector('.unread-dot')!);
-        const chip = li.querySelector('.chip-new');
-        return { dot: dotStyle.backgroundColor, chipBorder: chip ? parseFloat(getComputedStyle(chip).borderTopWidth) : 0 };
+        const chip = li.querySelector('.chip-new')!;
+        const { borderTopWidth, clipPath } = getComputedStyle(chip);
+        return { dot: dotStyle.backgroundColor, chipBorder: parseFloat(borderTopWidth), chipDrawn: clipPath === 'none' };
       }, data.topics.new.id);
       expect(forced.dot).not.toBe('rgba(0, 0, 0, 0)');
       expect(forced.dot).not.toBe('transparent');
-      expect(forced.chipBorder).toBeGreaterThanOrEqual(1);
+      // A phone draws the dot and the bold title, and reads "New topic" out (ADR 0077).
+      expect(forced.chipDrawn).toBe(width > 860);
+      if (forced.chipDrawn) expect(forced.chipBorder).toBeGreaterThanOrEqual(1);
       await page.emulateMedia({ forcedColors: 'none' });
     }
   });
@@ -581,15 +574,18 @@ test('every unread cue and recovery link keeps its contrast in each appearance',
 
 // ---- The catch-up loop (Task 10). These change the fixture's reading state, so they run last. ----
 
+/** A computer says "Back to tag" above the topic; a phone names the subject beside the way back (ADR 0077). */
+const wayBack = (page: Page) => page.locator('.discussion-return:visible, .phone-back:visible');
 test('catching up on a subject returns to its unread lens after a reply', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signInAs(page, data.members.default);
   const list = `/tags/${data.subject}?unread=1`;
   const id = data.topics.replied.id;
   await page.goto(list);
-  await page.locator(`li[data-discussion-id="${id}"] .discussion-unread-jump`).click();
+  await page.locator(`li[data-discussion-id="${id}"] .discussion-title`).click();
   await expect(page).toHaveURL(/#first-unread$/);
-  const back = page.getByRole('link', { name: 'Back to tag', exact: true });
+  const back = wayBack(page);
+  await expect(back).toHaveAccessibleName(/^Back to /);
   await expect(back).toHaveAttribute('href', `${list}#discussion-${id}`);
   const form = page.locator('form.composer[data-composer-context=reply]').first();
   await form.locator('textarea.composer-input').fill('Caught up, thanks.');
@@ -604,7 +600,7 @@ test('catching up on a subject returns to its unread lens after a reply', async 
 test('returning to the All lens lands on the row below the sticky bar with focus', async ({ page }) => {
   await signInAs(page, data.members.default);
   await page.goto(`/t/${data.topics.read.id}-${data.topics.read.slug}?return=${encodeURIComponent(`/tags/${data.subject}`)}`);
-  await page.getByRole('link', { name: 'Back to tag', exact: true }).click();
+  await wayBack(page).click();
   const title = page.locator(`#discussion-${data.topics.read.id}`);
   await expect(title).toBeFocused();
   const bar = (await page.locator('header.forum-bar').boundingBox())!;

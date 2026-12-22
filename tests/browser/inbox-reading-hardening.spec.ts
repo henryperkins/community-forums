@@ -100,7 +100,7 @@ async function openLongestTopic(page: Page) {
   return href;
 }
 
-test('an open reading pane scrolls itself, never the page, and its reply box is reachable', async ({ page }, info) => {
+test('an open topic scrolls in one place, and its reply box is reachable', async ({ page }, info) => {
   const desktop = info.project.name === 'desktop';
   await page.setViewportSize(desktop ? { width: 1280, height: 520 } : { width: 390, height: 560 });
   await signIn(page);
@@ -111,6 +111,24 @@ test('an open reading pane scrolls itself, never the page, and its reply box is 
   await openLongestTopic(page);
   const reading = page.locator('[data-inbox-reading]');
   const pane = await reading.evaluate((el) => ({ overflow: getComputedStyle(el).overflowY, client: el.clientHeight, scroll: el.scrollHeight }));
+  if (!desktop) {
+    // A phone scrolls the page, so the header's first row makes room for the topic (ADR 0077).
+    expect(pane.overflow).toBe('visible');
+    expect(pane.scroll, 'the topic must not scroll a second time inside the page').toBeLessThanOrEqual(pane.client + 1);
+    await page.mouse.move(195, 300);
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.wheel(0, 400);
+      await page.waitForTimeout(40);
+    }
+    const seen = await page.evaluate(() => ({ y: window.scrollY, left: document.documentElement.scrollHeight - window.scrollY - window.innerHeight }));
+    expect(seen.y, 'the wheel must scroll the page').toBeGreaterThan(0);
+    expect(seen.left, 'and reach its end').toBeLessThanOrEqual(1);
+    const reply = (await page.locator('.inbox-preview-reply').boundingBox())!;
+    expect(reply.y).toBeGreaterThan(0);
+    expect(reply.y + reply.height).toBeLessThanOrEqual(561);
+    await capture(page, info, 'pane-scrolled-to-reply');
+    return;
+  }
   expect(pane.overflow).toBe('auto');
   expect(pane.scroll, 'precondition: the preview overflows its pane').toBeGreaterThan(pane.client);
 
@@ -284,13 +302,16 @@ test('the whole queue row opens its preview, and its controls keep their own cli
   const second = rows.nth(1);
   const id = await second.getAttribute('data-thread-id');
 
-  // A checkbox is a control: ticking it selects, it does not read.
+  // A checkbox is a control: ticking it selects, it does not read. On a phone
+  // the checkboxes wait for Select (ADR 0077).
+  if (!desktop) await page.locator('[data-inbox-select-mode]').check();
   await second.locator('.thread-row-select input').check();
   await expect(page.locator('[data-inbox-reading-content] [data-inbox-preview]')).toHaveCount(0);
   await second.locator('.thread-row-select input').uncheck();
 
   // The meta line's time is not a link, but it is the row: it opens the topic.
-  await second.locator('.thread-meta time').first().click();
+  // On a phone the title's link lies over the whole row, the time included.
+  await second.locator('.thread-meta time').first().click({ force: !desktop });
   await expect(page.locator(`[data-inbox-reading-content] [data-inbox-preview="${id}"]`)).toBeVisible();
   await expect(second).toHaveClass(/\bis-active\b/);
   if (!desktop) await expect(page.locator('[data-inbox-reading]')).toHaveClass(/\bis-open\b/);

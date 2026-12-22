@@ -62,7 +62,7 @@
     /* The name has the row's spare room to itself. The mark stands in only
        where there is none left for a readable part of the name. */
     .forum-bar-brand { min-block-size: 48px; padding-inline-start: calc(var(--gutter) - 4px); }
-    .forum-bar-wordmark { font-size: .9375rem; line-height: 1.25; letter-spacing: -.01em; }
+    .forum-bar-wordmark { font-size: .9375rem; line-height: 1.25; }
     .forum-bar-mark { display: none; }
     @container forum-lockup (width < 3.5rem) {
         .forum-bar-mark { display: block; }
@@ -292,7 +292,7 @@
     /* A page's name has a line of its own, with what the page can do at its end. */
     .main:has(> .forum-subheader), .container:has(> .forum-subheader) { --subheader-h: 48px; }
     .forum-subheader { min-block-size: 48px; padding: 0 var(--gutter); border-block-end: 0; }
-    .forum-page-title { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+    .forum-page-title { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
     /* The lit section already names Discussions, and a board or a topic starts
        with its own way back, so those title rows leave the screen. */
     .forum-subheader[data-phone="read"] {
@@ -307,7 +307,7 @@
     .page-toolbar > .forum-page-title { padding-block: 8px; }
     /* A visitor's page prints its name itself, on a line of the same height. */
     :is(.leaderboard, .read-main) > .board-header:has(> h1) { margin: 0; padding: 0; border: 0; }
-    :is(.leaderboard, .read-main) > .board-header > h1, :is(.users-online-hero, .directory-light-pane) > h1 { margin: 0; padding-block: 10px; font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+    :is(.leaderboard, .read-main) > .board-header > h1, :is(.users-online-hero, .directory-light-pane) > h1 { margin: 0; padding-block: 10px; font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
     .page-tools { display: flex; align-items: center; flex: none; max-inline-size: 100%; }
     /* What a list means, or where else it leads, is said once, after it. */
     :is(.tag-view > [data-tag-follow-help], .notification-prose, .lb-note, .profile-regard-note, .connections-note),
@@ -404,26 +404,28 @@
         gap: var(--space-1); padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold);
     }
 
-    /* The Inbox: which topics, how many, then Select and the page's actions.
+    /* The Inbox: which topics, how many, then Select and the page's actions,
+       which take a line of their own once a word leaves them no room.
        Messages has the same line: which conversations, then their search. */
     .forum-subheader:has(:is(.inbox-toolbar, .dm-listpane-head, .page-toolbar > .phone-pair)) { min-block-size: 44px; padding: 0 4px 0 var(--gutter); border-block-end: 0; }
     .forum-subheader .inbox-title-line { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-    .forum-subheader .inbox-toolbar { flex-flow: row nowrap; justify-content: flex-start; gap: 0; }
+    .forum-subheader .inbox-toolbar { flex-flow: row wrap; justify-content: flex-end; gap: 0; }
     .forum-subheader .inbox-toolbar > * { order: 0; }
-    .forum-subheader .inbox-view-bar { flex: 1 1 0; justify-content: flex-start; min-inline-size: 0; }
+    .forum-subheader .inbox-view-bar { flex: 1 1 0; justify-content: flex-start; min-inline-size: min-content; }
     .forum-subheader .inbox-view-bar > :is(.inbox-scope-menu, .inbox-sort-menu) { display: none; }
-    .forum-subheader .inbox-view-bar > .inbox-compact-menu { display: block; flex: 0 1 auto; min-inline-size: 0; }
+    .forum-subheader .inbox-view-bar > .inbox-compact-menu { display: block; flex: 0 1 auto; min-inline-size: min-content; }
     .forum-subheader .inbox-compact-menu > summary {
         display: flex; flex-flow: row wrap; align-content: center; align-items: baseline; justify-content: flex-start; gap: 0 6px;
-        min-block-size: 44px; padding: 0; border: 0; background: none; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.3; white-space: normal;
+        min-block-size: 44px; padding: 0 20px 0 0; border: 0; background: none; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.3; white-space: normal;
     }
     .forum-subheader .inbox-compact-menu .inbox-selected-scope { flex: none; max-inline-size: 100%; color: var(--text-strong); font-weight: var(--weight-semibold); overflow-wrap: break-word; }
-    .forum-subheader .inbox-compact-menu .inbox-compact-meta { display: flex; flex: none; flex-wrap: nowrap; gap: 4px; color: inherit; font-size: inherit; }
-    .forum-subheader .inbox-compact-menu .inbox-compact-meta > * { color: inherit; font-size: inherit; white-space: nowrap; }
+    .forum-subheader .inbox-compact-menu .inbox-compact-meta { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 0 4px; max-inline-size: 100%; color: inherit; font-size: inherit; }
+    .forum-subheader .inbox-compact-menu .inbox-compact-meta > * { color: inherit; font-size: inherit; white-space: normal; }
     .forum-subheader .inbox-compact-menu .inbox-compact-meta > [aria-hidden] { display: inline; }
     /* The order is said when it is not the usual one. */
     .forum-subheader .inbox-compact-menu .inbox-compact-meta > .is-usual-order { display: none; }
-    .forum-subheader .inbox-compact-menu > summary > .icon { align-self: center; inline-size: 14px; block-size: 14px; margin: 0; }
+    /* The chevron has room of its own at the end, so it follows the last word. */
+    .forum-subheader .inbox-compact-menu > summary > .icon { align-self: center; inline-size: 14px; block-size: 14px; margin: 0 -20px 0 0; }
     .forum-subheader :is(.inbox-actions, .dm-search-menu, .notification-action-menu) > summary { border: 0; background: none; }
     .page-tools > .notification-action-menu { margin-inline-end: calc(-1 * var(--mark-outset)); }
 }
@@ -574,7 +576,7 @@
     /* The name asks for 7.5rem; where there is less, Follow goes under it. */
     .board-view .board-identity h1 {
         order: 1; flex: 1 1 min(7.5rem, calc(100% - 44px)); min-inline-size: 0; margin: 0 var(--space-2) 0 -7px; padding-block: 12px;
-        font-size: var(--text-display-lg); line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere;
+        font-size: var(--text-display-lg); line-height: 1.25; overflow-wrap: anywhere;
     }
     .board-view .board-identity h1 .hash { font-weight: var(--weight-regular); }
     .board-view .board-identity-actions { order: 2; flex: none; min-block-size: calc(24px + 1.25 * var(--text-display-lg)); }
@@ -641,13 +643,13 @@
    same line itself, and New topic starts the tools. */
 @media (max-width: 860px) {
     /* A long name wraps, and what is beside it stays at its first line. */
-    :is(.tag-toolbar, .tag-view) { --name-line: calc(24px + 1.25 * var(--text-display-sm)); }
+    :is(.tag-toolbar, .tag-view) { --name-size: min(var(--text-display-sm), 11.5vw); --name-line: calc(24px + 1.25 * var(--name-size)); }
     .tag-toolbar { align-items: flex-start; }
     .tag-toolbar > .page-toolbar-title-stack { flex: 1 1 min(7.5rem, calc(100% - 44px)); margin-inline-start: calc(-7px - var(--space-2)); }
     :is(.tag-toolbar, .tag-view) .phone-back { flex: none; min-block-size: var(--name-line); }
     :is(.tag-toolbar, .tag-view) .subject-title {
         display: flex; align-items: baseline; gap: min(.5em, 8px); margin: 0; padding-block: 12px;
-        font-size: var(--text-display-sm); font-weight: 700; line-height: 1.25; letter-spacing: -.01em;
+        font-size: var(--name-size); font-weight: 700; line-height: 1.25;
     }
     /* As tall as the name's capitals, and on their line. */
     .subject-title .primary-tag-dot { flex: none; inline-size: min(.74em, 20px); block-size: min(.74em, 20px); margin: 0; border: 0; border-radius: 3px; background: var(--tag-border); }
@@ -856,6 +858,9 @@
     @media (max-width: 860px) {
         .forum-subheader .inbox-select-mode { display: inline-flex; align-items: center; flex: none; padding-inline: var(--space-3); cursor: pointer; isolation: isolate; }
         .forum-subheader .inbox-select-mode:not(:has(:checked)) { color: var(--accent); }
+        /* Select keeps the room for the menu beside it, so both wrap together. */
+        .forum-subheader .inbox-select-mode:has(+ .inbox-actions) { margin-inline-end: 44px; }
+        .forum-subheader .inbox-select-mode + .inbox-actions { margin-inline-start: -44px; }
         .inbox-select-mode > input { position: absolute; inset: 0; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; cursor: inherit; }
         .inbox-select-mode:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -4px; }
         body:not(:has(:is([data-inbox-select-mode], [data-inbox-select]):checked)) .inbox-list { --select-room: 0px; }
@@ -933,7 +938,7 @@
 
     .thread-study-head > .thread-study-title {
         order: 2; flex: 0 0 100%; max-inline-size: none; margin: 0 0 var(--space-1);
-        font-size: var(--text-display-lg); line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: pretty;
+        font-size: var(--text-display-lg); line-height: 1.25; overflow-wrap: anywhere; text-wrap: pretty;
     }
     /* A state is its mark and its word in its own ink, as on a row. An open topic
        is the ordinary case, and a locked one has a sentence that says it. */
@@ -1397,7 +1402,7 @@
     }
     .dm-thread-head .dm-thread-title {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; -webkit-line-clamp: calc(4 + 2 * sign(1rem - 24px)); order: 0; flex: 1 0 100%;
-        font-size: var(--text-title); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; white-space: normal; overflow-wrap: break-word;
+        font-size: var(--text-title); font-weight: 700; line-height: 1.25; white-space: normal; overflow-wrap: break-word;
     }
     .dm-thread-head:not(.dm-thread-head-compose) .dm-thread-eyebrow { order: 1; flex: none; gap: 0; margin: 0 4px 0 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.3; }
     .dm-thread-eyebrow > .icon { block-size: 1.3em; color: inherit; }

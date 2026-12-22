@@ -343,8 +343,13 @@ for (const action of ['row', 'bulk']) {
     await page.keyboard.press('o');
     await expect.poll(() => page.evaluate(() => (window as any).inboxNativePreviewEndpoint)).toBe(endpoint);
     await expect(page.locator('[data-inbox-reading]')).toHaveAttribute('aria-busy', 'true');
-    if (action === 'row') await row.locator('.star-toggle').click({ noWaitAfter: true });
-    else {
+    // A phone keeps a row's star in its menu, and shows the checkboxes once Select is on (ADR 0077).
+    const onPhone = page.viewportSize()!.width <= 860;
+    if (action === 'row') {
+      if (onPhone) await row.locator('[data-inbox-row-menu] > summary').click();
+      await row.locator(onPhone ? '.thread-row-menu-star button' : '.star-toggle').click({ noWaitAfter: true });
+    } else {
+      if (onPhone) await page.locator('[data-inbox-select-mode]').check();
       await row.locator('[data-inbox-select]').check();
       await page.locator('[data-inbox-sweep] > button[value="read"]').click({ noWaitAfter: true });
     }

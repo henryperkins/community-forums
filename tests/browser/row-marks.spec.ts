@@ -7,14 +7,13 @@ import path from 'node:path';
  * Marks in place of repeated words on topic rows (ADR 0072), release 1.
  *
  * Every topic row says replies, time, author, pinned, locked, status and the
- * Inbox reason with a mark where it used words, and on a phone each row ends
- * with one closing line: the author on the left, the count and the time on
- * the right. This spec measures that line, the cases most likely to break it
- * (a long name and a five-digit count on a 320 px phone), the targets beside
- * it (24 px Discussions row links, 44 px Inbox controls), a board's activity
- * column under large text, the marks' own sizes under the Larger icon setting,
- * the Inbox row menu without JavaScript, and the marks' contrast in both
- * registers.
+ * Inbox reason with a mark where it used words. On a phone each row is the title
+ * with the time at its end, then one line that ends with who opened it and the
+ * count (ADR 0077). This spec measures those lines, the cases most likely to
+ * break them (a long name and a five-digit count on a 320 px phone), the targets
+ * in them (24 px row links, 44 px Inbox controls), a board's activity column
+ * under large text, the marks' own sizes under the Larger icon setting, the
+ * Inbox row menu without JavaScript, and the marks' contrast in both registers.
  * Runs against the design's own dataset (tests/browser/forum-inbox-fixture.php).
  *
  *   DB_DATABASE=retroboards_e2e bash tests/browser/prepare.sh
@@ -127,8 +126,8 @@ async function inkContrast(locator: Locator): Promise<number> {
   });
 }
 
-test('each phone row ends with one closing line: author left, count and time right', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile', 'The closing line is the phone layout.');
+test('each phone row ends its title with the time, and its last line with the author and the count', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The two lines are the phone layout.');
   await ready(page);
   for (const surface of SURFACES) {
     await page.goto(surface.url);
@@ -136,11 +135,16 @@ test('each phone row ends with one closing line: author left, count and time rig
     const author = await box(row.locator(surface.author));
     const count = await box(row.locator(surface.count));
     const time = await box(row.locator(surface.time));
-    for (const [label, b] of [['count', count], ['time', time]] as const) {
-      expect(Math.abs(middle(b) - middle(author)), `${surface.name}: the ${label} shares the author's line`).toBeLessThanOrEqual(6);
-    }
+    const firstLine = await row.locator('.discussion-title, .thread-title').first().evaluate((el) => {
+      const r = el.getClientRects()[0];
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+    expect(Math.abs(middle(time) - middle(firstLine)), `${surface.name}: the time shares the title's first line`).toBeLessThanOrEqual(6);
+    expect(time.x, `${surface.name}: the time is right of the title`).toBeGreaterThanOrEqual(firstLine.x + firstLine.width - 0.5);
+    expect(Math.abs(middle(count) - middle(author)), `${surface.name}: the count shares the author's line`).toBeLessThanOrEqual(6);
     expect(count.x, `${surface.name}: the count is right of the author`).toBeGreaterThanOrEqual(author.x + author.width - 0.5);
-    expect(time.x, `${surface.name}: the time follows the count`).toBeGreaterThanOrEqual(count.x + count.width - 0.5);
+    expect(count.y, `${surface.name}: the count is under the time`).toBeGreaterThanOrEqual(time.y + time.height - 2);
+    expect(Math.abs(count.x + count.width - time.x - time.width), `${surface.name}: both end where the row's text does`).toBeLessThanOrEqual(1);
     // The words left sight but not the page: the count and the time read in full.
     await expect(row.locator(surface.count)).toHaveText(/^\s*\d+ repl(y|ies)\s*$/);
     await expect(row.locator(surface.time).locator('.sr-only')).toHaveText(/ago|just now|yesterday/);
@@ -148,8 +152,8 @@ test('each phone row ends with one closing line: author left, count and time rig
   }
 });
 
-test('a board byline takes the width the count and time leave, whatever the status pill above it', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile', 'The closing line is the phone layout.');
+test('a board note and its author each keep to one line, whatever the status before them', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The wrapping line is the phone layout.');
   await ready(page);
   await page.goto('/c/audit-trails');
   // A row with a status pill, an assignment and a snooze, and a row with an assignment alone.
@@ -159,17 +163,21 @@ test('a board byline takes the width the count and time leave, whatever the stat
   for (let i = 0; i < await rows.count(); i += 1) {
     const row = rows.nth(i);
     const author = await box(row.locator('.thread-meta-author'));
-    const aside = await box(row.locator('.thread-meta-aside').first());
-    const activity = await box(row.locator('.thread-row-activity'));
-    // "Lindir  assigned to @erestor" fits beside the count at 390 px; the pill's
-    // width on the line above must not narrow the byline into a column.
-    expect(Math.abs(middle(aside) - middle(author)), `row ${i}: the first aside shares the author's line`).toBeLessThanOrEqual(2);
-    expect(aside.x + aside.width, `row ${i}: the byline stops before the count`).toBeLessThanOrEqual(activity.x + 0.5);
+    const count = await box(row.locator('.thread-row-activity .row-count'));
+    // What doesn't fit goes to the next line whole: a status or a note must not
+    // narrow what follows it into a column of single words.
+    for (const [j, aside] of (await row.locator('.thread-meta-aside').all()).entries()) {
+      const note = await box(aside);
+      expect(note.height, `row ${i}: note ${j} is one line`).toBeLessThanOrEqual(26);
+      expect(note.y, `row ${i}: note ${j} stands before the author`).toBeLessThanOrEqual(author.y + 1);
+    }
+    expect(author.height, `row ${i}: the author is one line`).toBeLessThanOrEqual(26);
+    expect(author.x + author.width, `row ${i}: the author stops before the count`).toBeLessThanOrEqual(count.x + 0.5);
   }
 });
 
-test('an Inbox note never squeezes the author off the closing line', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile', 'The closing line is the phone layout.');
+test('an Inbox note never squeezes the author off the count\'s line', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The wrapping line is the phone layout.');
   await ready(page);
   // The Snoozed view gives every row a snooze date and the Assigned view an
   // assignment; the passes add the commend count, the longest note (a snooze
@@ -188,9 +196,11 @@ test('an Inbox note never squeezes the author off the closing line', async ({ pa
       const n = await rows.count();
       expect(n, `the ${scope} view lists rows with a note`).toBeGreaterThan(0);
       await page.evaluate(({ note, count }) => {
-        document.querySelectorAll('[data-inbox-row] .thread-meta').forEach((meta) => {
+        document.querySelectorAll('[data-inbox-row]').forEach((row) => {
+          const meta = row.querySelector('.thread-meta')!;
           if (note) meta.querySelectorAll('.thread-meta-aside').forEach((a) => { a.textContent = note; });
-          if (count) meta.querySelector('.row-count-n')!.textContent = count;
+          // The server marks a row whose count is over 999, which keeps more room for it.
+          if (count) { meta.querySelector('.row-count-n')!.textContent = count; row.classList.add('has-wide-count'); }
         });
       }, pass);
       for (const width of [360, 375, 390, 412, 414, 428, 430]) {
@@ -199,9 +209,9 @@ test('an Inbox note never squeezes the author off the closing line', async ({ pa
           const row = rows.nth(i);
           const where = `${scope}, ${pass.label}, ${width}px, row ${i}`;
           const a = await box(row.locator('.thread-meta-author'));
-          const activity = await box(row.locator('.thread-meta-activity'));
-          expect(Math.abs(middle(activity) - middle(a)), `${where}: the count and the time share the author's line`).toBeLessThanOrEqual(6);
-          expect(activity.x, `${where}: the count and the time are right of the author`).toBeGreaterThanOrEqual(a.x + a.width - 0.5);
+          const replies = await box(row.locator('.thread-meta .row-count'));
+          expect(Math.abs(middle(replies) - middle(a)), `${where}: the count shares the author's line`).toBeLessThanOrEqual(6);
+          expect(replies.x, `${where}: the count is right of the author`).toBeGreaterThanOrEqual(a.x + a.width - 0.5);
           // A note takes none of the author's room: the name is as wide as it
           // is with the row's notes (commends, assignment, snooze) taken away.
           const without = await row.evaluate((el) => {
@@ -220,11 +230,11 @@ test('an Inbox note never squeezes the author off the closing line', async ({ pa
   }
 });
 
-test('a Discussions board name wears its # so it is not read as the author', async ({ page }) => {
+test('a Discussions board name wears its # so it is not read as the author; a phone says who, in where', async ({ page }, info) => {
   await ready(page);
   await page.goto('/discussions');
-  // On a wide screen the board and the author share one muted line; without a
-  // visible "by" only the board's sign tells them apart.
+  // The board and the author share one muted line; without a visible "by" only
+  // the board's sign tells them apart. A phone has a word between them instead.
   const rows = page.locator('.discussion-row').filter({ has: page.locator('.discussion-board') });
   expect(await rows.count(), 'the dataset lists rows with their board').toBeGreaterThan(0);
   // The words in sight, without the ones kept for a screen reader.
@@ -236,6 +246,14 @@ test('a Discussions board name wears its # so it is not read as the author', asy
   for (let i = 0; i < Math.min(await rows.count(), 6); i++) {
     const row = rows.nth(i);
     const board = row.locator('.discussion-board');
+    if (info.project.name === 'mobile') {
+      const author = row.locator('.discussion-author');
+      await expect(board.locator('.hash'), `row ${i}: the board is its name`).toBeHidden();
+      expect(await author.evaluate((el) => getComputedStyle(el, '::after').content), `row ${i}: "in" is drawn and not read out`).toMatch(/^" in\s" \/ ""$/);
+      const [who, where] = [await box(author), await box(board)];
+      expect(where.y > who.y + 2 || where.x >= who.x + who.width - 0.5, `row ${i}: the board follows the author`).toBe(true);
+      continue;
+    }
     await expect(board.locator('.hash'), `row ${i}: the board's sign is drawn`).toBeVisible();
     expect(Math.abs(middle(await box(board.locator('.hash'))) - middle(await box(board))), `row ${i}: the sign sits on the name's line`).toBeLessThanOrEqual(2);
     expect(await inSight(board), `row ${i}: the board reads as a board`).toMatch(/^#\S/);
@@ -243,8 +261,8 @@ test('a Discussions board name wears its # so it is not read as the author', asy
   }
 });
 
-test('the count sits on the baseline of the time beside it, with or without an Unread link', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile', 'The closing line is the phone layout.');
+test('the count sits on the baseline of the author beside it, on a read row and an unread one', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The two share a line on a phone.');
   await ready(page);
   /** The bottom of a text run's glyph box: at one font size, equal bottoms are one baseline. */
   const textBottom = async (locator: Locator) => {
@@ -257,20 +275,20 @@ test('the count sits on the baseline of the time beside it, with or without an U
     return { fontSize, bottom };
   };
   const cases = [
-    // A read row on a tag page, and an unread row whose count has the Unread link beside it.
-    { label: 'discussions', url: '/tags/conduct', surface: SURFACES[0], has: false },
-    { label: 'discussions beside an Unread link', url: '/discussions', surface: SURFACES[0], has: true },
-    { label: 'board', url: SURFACES[1].url, surface: SURFACES[1], has: false },
-    { label: 'inbox', url: SURFACES[2].url, surface: SURFACES[2], has: false },
+    { label: 'a read topic', url: '/tags/conduct', surface: SURFACES[0], row: '.discussion-row:not(.is-unread)' },
+    { label: 'an unread topic', url: '/discussions', surface: SURFACES[0], row: '.discussion-row.is-unread' },
+    { label: 'board', url: SURFACES[1].url, surface: SURFACES[1], row: SURFACES[1].row },
+    { label: 'inbox', url: SURFACES[2].url, surface: SURFACES[2], row: SURFACES[2].row },
   ];
   for (const c of cases) {
     await page.goto(c.url);
-    const jump = page.locator('.discussion-unread-jump');
-    const row = page.locator(c.surface.row).filter(c.has ? { has: jump } : { hasNot: jump }).first();
+    const row = page.locator(c.row).first();
+    // The title already opens an unread topic at its first new reply.
+    await expect(row.locator('.discussion-unread-jump'), `${c.label}: no second link to it`).toBeHidden();
     const number = await textBottom(row.locator(`${c.surface.count} .row-count-n`));
-    const time = await textBottom(row.locator(`${c.surface.time} > [aria-hidden="true"]`));
-    expect(number.fontSize, `${c.label}: the count and the time are one size`).toBe(time.fontSize);
-    expect(Math.abs(number.bottom - time.bottom), `${c.label}: the count's number and the time share a baseline`).toBeLessThanOrEqual(1);
+    const author = await textBottom(row.locator(c.surface.author));
+    expect(number.fontSize, `${c.label}: the count and the author are one size`).toBe(author.fontSize);
+    expect(Math.abs(number.bottom - author.bottom), `${c.label}: the count's number and the author share a baseline`).toBeLessThanOrEqual(1);
   }
 });
 
@@ -337,6 +355,7 @@ test('a long name and a five-digit count fit a 320 px phone, a 768 px tablet and
     const author = row.querySelector(s.author)!;
     author.lastChild!.textContent = s.longName;
     row.querySelector(`${s.count} .row-count-n`)!.textContent = '12345';
+    row.classList.add('has-wide-count');
   }, { author: surface.author, count: surface.count, longName });
 
   if (info.project.name === 'mobile') {
@@ -352,9 +371,12 @@ test('a long name and a five-digit count fit a 320 px phone, a 768 px tablet and
       expect(count.x + count.width, `${surface.name}: the count stays on screen`).toBeLessThanOrEqual(320);
       expect(time.x + time.width, `${surface.name}: the time stays on screen`).toBeLessThanOrEqual(320);
       expect(rowBox.x + rowBox.width, `${surface.name}: the row is no wider than its list`).toBeLessThanOrEqual(list.x + list.width + 0.5);
-      // The name gives way: truncated on its own line, never pushing the count off.
+      // The name wraps whole in the row and keeps clear of the count.
       const author = row.locator(surface.author);
-      expect(await author.evaluate((el) => el.scrollWidth > el.clientWidth), `${surface.name}: the long name is truncated`).toBe(true);
+      const name = await box(author);
+      expect(await author.evaluate((el) => getComputedStyle(el).textOverflow), `${surface.name}: the long name is whole`).toBe('clip');
+      expect(name.x + name.width, `${surface.name}: the long name stays on screen`).toBeLessThanOrEqual(320);
+      expect(name.x + name.width <= count.x + 0.5 || count.y >= name.y + name.height - 2, `${surface.name}: the long name and the count don't touch`).toBe(true);
       await noSidewaysScroll(page, surface.name);
       // The stressed row alone; the pointer is parked so the row is not drawn hovered.
       await page.mouse.move(0, 0);
@@ -431,7 +453,7 @@ test('under large text a board row keeps its count and time in their column, cle
   }
 });
 
-test('targets beside the closing line keep their floors and do not overlap', async ({ page }, info) => {
+test('targets in a phone row keep their floors and do not overlap', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'The phone floor.');
   await ready(page);
   const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -441,8 +463,8 @@ test('targets beside the closing line keep their floors and do not overlap', asy
     expect(b.height, `${label} height`).toBeGreaterThanOrEqual(floor);
     return b;
   };
-  // A Discussions row's board, tag and Unread links keep the 24 px floor (WCAG 2.2 AA)
-  // on a phone instead of a 44 px box, so the row stays short (ADR 0072).
+  // A row's board and tag links keep the 24 px floor (WCAG 2.2 AA) on a phone
+  // instead of a 44 px box, so the row stays short (ADR 0077).
   const rowLink = async (locator: Locator, label: string) => {
     const b = await atLeast(locator, label, 24);
     expect(b.height, `${label} is as tall as its own text, not a 44 px box`).toBeLessThan(44);
@@ -450,25 +472,26 @@ test('targets beside the closing line keep their floors and do not overlap', asy
   };
 
   await page.goto('/discussions');
-  const unreadRow = page.locator('.discussion-row').filter({ has: page.locator('.discussion-unread-jump') }).first();
+  const unreadRow = page.locator('.discussion-row.is-unread').first();
   const title = await box(unreadRow.locator('.discussion-title'));
-  const jump = await rowLink(unreadRow.locator('.discussion-unread-jump'), 'Unread link');
-  const board = await rowLink(unreadRow.locator('.discussion-board'), 'board link');
-  for (const [a, b] of [[jump, board], [jump, title], [board, title]]) expect(overlaps(a, b)).toBe(false);
-  // The first page of Discussions holds the seed's untagged topics; a tag page's rows all carry a tag.
-  await page.goto('/tags/conduct');
-  const taggedRow = page.locator('.discussion-row').filter({ has: page.locator('.discussion-tag') }).first();
-  const tagged = [await rowLink(taggedRow.locator('.discussion-board'), 'board link'), await rowLink(taggedRow.locator('.discussion-tag').first(), 'tag')];
-  expect(overlaps(tagged[0], tagged[1])).toBe(false);
+  expect(overlaps(await rowLink(unreadRow.locator('.discussion-board'), 'board link'), title)).toBe(false);
+  // The dataset's tagged topic, on its board: a tag's own page doesn't repeat its tag.
+  await page.goto('/c/announcements');
+  const taggedRow = page.locator('.thread-row-board').filter({ has: page.locator('.board-topic-tags a') }).first();
+  const tag = await rowLink(taggedRow.locator('.board-topic-tags a').first(), 'tag');
+  expect(overlaps(tag, await box(taggedRow.locator('.thread-title')))).toBe(false);
 
   await page.goto('/inbox');
   const row = page.locator('[data-inbox-row]').first();
-  const star = await atLeast(row.locator('.star-toggle'), 'star', 44);
   const menu = await atLeast(row.locator('.thread-row-menu > summary'), 'row menu', 44);
-  expect(overlaps(star, menu)).toBe(false);
-  // The star and the menu stand beside the details, not on a line of their own.
-  const meta = await box(row.locator('.thread-meta'));
-  expect(star.y, 'the star sits beside the meta line').toBeLessThan(meta.y + meta.height);
+  // The menu holds the star, and its mark stands beside the row's words, clear of them.
+  await expect(row.locator('.star-toggle').first()).toBeHidden();
+  const mark = await box(row.locator('.thread-row-menu > summary .icon'));
+  const count = await box(row.locator('.thread-meta .row-count'));
+  expect(mark.x, 'the menu\'s mark is right of the count').toBeGreaterThanOrEqual(count.x + count.width);
+  await page.locator('[data-inbox-select-mode]').check();
+  const select = await atLeast(row.locator('.thread-row-select'), 'checkbox', 44);
+  expect(overlaps(select, menu)).toBe(false);
 });
 
 test('row marks keep their own size; the bell follows the icon setting', async ({ page }, info) => {
@@ -500,7 +523,7 @@ test('row marks keep their own size; the bell follows the icon setting', async (
 });
 
 test('an Inbox row menu opened without JavaScript takes its own line inside the phone', async ({ browser }, info) => {
-  test.skip(info.project.name !== 'mobile', 'The phone grid.');
+  test.skip(info.project.name !== 'mobile', 'The phone row.');
   const context = await browser.newContext({
     baseURL: info.project.use.baseURL, javaScriptEnabled: false,
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -512,10 +535,10 @@ test('an Inbox row menu opened without JavaScript takes its own line inside the 
     const row = page.locator('[data-inbox-row]').first();
     await row.locator('.thread-row-menu > summary').click();
     const panel = await box(row.locator('.thread-row-menu[open] .thread-row-menu-panel'));
-    const meta = await box(row.locator('.thread-meta'));
+    const count = await box(row.locator('.thread-meta .row-count'));
     expect(panel.x).toBeGreaterThanOrEqual(0);
     expect(panel.x + panel.width).toBeLessThanOrEqual(390);
-    expect(panel.y, 'the panel opens below the details').toBeGreaterThanOrEqual(meta.y + meta.height - 0.5);
+    expect(panel.y, 'the panel opens below the details').toBeGreaterThanOrEqual(count.y + count.height - 0.5);
     await noSidewaysScroll(page, 'inbox without JavaScript');
     await row.screenshot({ path: shot('390-inbox-menu-no-js') });
   } finally {

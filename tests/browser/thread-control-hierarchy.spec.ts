@@ -106,10 +106,10 @@ async function settle(page: Page, scripting: boolean): Promise<void> {
 type Extent = { left: number; right: number; width: number };
 
 /**
- * Where the controls row, the Watch control and its open panel lie across the page (so a sideways
- * scroll cannot hide an overflow), how far the page scrolls sideways, and the root's size.
+ * Where the head, its controls row, the Watch control and its open panel lie across the page (so a
+ * sideways scroll cannot hide an overflow), how far the page scrolls sideways, and the root's size.
  */
-async function measureHead(page: Page): Promise<{ window: number; sideways: number; scrollX: number; rem: number; row: Extent; control: Extent; panel: Extent | null }> {
+async function measureHead(page: Page): Promise<{ window: number; sideways: number; scrollX: number; rem: number; head: Extent; row: Extent; control: Extent; panel: Extent | null }> {
   return page.evaluate(() => {
     const across = (el: Element) => {
       const box = el.getBoundingClientRect();
@@ -122,6 +122,7 @@ async function measureHead(page: Page): Promise<{ window: number; sideways: numb
       sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       scrollX: window.scrollX,
       rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+      head: across(row.closest('.thread-study-head')!),
       row: across(row),
       control: across(row.querySelector('[data-thread-watch] > summary')!),
       panel: panel ? across(panel) : null,
@@ -183,11 +184,14 @@ test.describe('U1 · Star and Watch in the topic head', () => {
     expect(drawer.x + drawer.width, 'the row ends inside the viewport').toBeLessThanOrEqual(viewport.width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'the page does not scroll sideways').toBeLessThanOrEqual(0);
     if (info.project.name === 'mobile') {
-      // The phone says "Tools" and keeps the control's full name.
-      await expect(tools.locator('.topic-tools-label-short')).toBeVisible();
-      await expect(tools.locator('.topic-tools-label-short')).toHaveText('Tools');
+      // A phone draws the three as their marks and keeps the words as their names (ADR 0077).
+      for (const control of [h.star, h.watchOpen, tools]) await expect(control.locator(':scope > svg.icon').first()).toBeVisible();
+      for (const word of [h.star.locator('span'), h.watchOpen.locator('.thread-watch-state'), tools.locator('.topic-tools-label')]) {
+        expect(await word.evaluate((el) => getComputedStyle(el).clipPath)).toBe('inset(50%)');
+      }
+      for (const box of boxes) expect(box.width, 'a 44px square').toBeCloseTo(44, 0);
     } else {
-      await expect(tools.locator('.topic-tools-label-short')).toBeHidden();
+      await expect(tools.locator('.topic-tools-label')).toBeVisible();
     }
 
     // Each has this one home: the drawer repeats neither.
@@ -198,24 +202,24 @@ test.describe('U1 · Star and Watch in the topic head', () => {
     await shot(page, info, 'u1-head');
   });
 
-  test('below 360px Star and Watch keep their names and marks and share one line with Tools', async ({ page }, info) => {
+  test('at 320px the three controls keep their names and marks and share one line', async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 667 });
     const h = await openLedger(page);
     const tools = h.row.getByRole('button', { name: 'Topic tools', exact: true });
     await expect(h.star).toHaveAccessibleName('Star');
     await expect(h.watchOpen).toHaveAccessibleName('Not watching');
     // The words are clipped, not removed: they stay the names, and the marks carry the state.
-    for (const word of [h.star.locator('span'), h.watchOpen.locator('.thread-watch-state')]) {
+    for (const word of [h.star.locator('span'), h.watchOpen.locator('.thread-watch-state'), tools.locator('.topic-tools-label')]) {
       expect(await word.evaluate((el) => getComputedStyle(el).clipPath)).toBe('inset(50%)');
     }
     await expect(h.star.locator('svg.icon-commend-star.is-outline')).toBeVisible();
     await expect(h.watchOpen.locator('svg.icon-bell-off')).toBeVisible();
-    await expect(tools.locator('.topic-tools-label-short')).toHaveText('Tools');
+    await expect(tools.locator('svg.icon-settings')).toBeVisible();
 
     const boxes = [];
     for (const control of [h.star, h.watchOpen, tools]) boxes.push((await control.boundingBox())!);
-    const [star, watch] = boxes;
-    for (const box of [star, watch]) {
+    const [star] = boxes;
+    for (const box of boxes) {
       expect(box.width, 'a 44px square').toBeCloseTo(44, 0);
       expect(box.height, 'a 44px square').toBeGreaterThanOrEqual(44);
     }
@@ -252,7 +256,8 @@ test.describe('U1 · Star and Watch in the topic head', () => {
 
     await h.watchOpen.click();
     await expect(h.watch).toHaveAttribute('open', '');
-    await page.locator('.thread-study-title').click();
+    // On a phone the panel lies over the title, so the click lands on a later post's words.
+    await (info.project.name === 'mobile' ? page.locator('article[data-post]').nth(3).locator('.post-body p').first() : page.locator('.thread-study-title')).click();
     await expect(h.watch).not.toHaveAttribute('open', '');
 
     // One menu at a time: a post's menu closes it, as the page's other menus close each
@@ -407,20 +412,23 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(shown).toHaveAttribute('aria-checked', 'true');
     });
 
-    test('at larger text the Watch control and its panel stay inside the controls row', async ({ page }, info) => {
+    test('at larger text the Watch control and its panel stay inside the topic head', async ({ page }, info) => {
       // Text-only zoom, as a larger default font gives: the root grows and the window does not, so
       // a wide window keeps its wide layout. The control wraps its parts before it breaks a word,
       // and the panel narrows rather than pass the row's end, so neither pushes the page sideways.
+      // Up to 860 px the row is three marks at the end of the head's first line, so its panel has
+      // the whole head to lie in (ADR 0077).
       test.setTimeout(120_000);
-      const phone = info.project.name === 'mobile';
+      const mobile = info.project.name === 'mobile';
       const h = await openLedger(page);
       // "Watching · every reply" is the widest the control gets.
       await h.watchOpen.click();
       await h.choice('Every reply').click();
       await expectHeadFeedback(page, h, 'Watching this topic: every reply.');
 
-      for (const width of phone ? [390, 320] : [1280, 800, 769]) {
-        await page.setViewportSize({ width, height: phone ? 844 : 800 });
+      for (const width of mobile ? [390, 320] : [1280, 800, 769]) {
+        const phone = width <= 860;
+        await page.setViewportSize({ width, height: mobile ? 844 : 800 });
         for (const root of ['', '32px', '64px']) {
           const percent = root ? (parseFloat(root) / 16) * 100 : 100;
           const label = `${width} px, ${percent}% text`;
@@ -428,6 +436,7 @@ for (const javaScriptEnabled of [true, false]) {
           await setRootSize(page, root);
 
           const closed = await measureHead(page);
+          expect(closed.row.left, `${label}: the controls row starts inside the window`).toBeGreaterThanOrEqual(-0.5);
           expect(closed.row.right, `${label}: the controls row ends inside the window`).toBeLessThanOrEqual(closed.window + 0.5);
           expect(closed.control.left, `${label}: the control starts inside its row`).toBeGreaterThanOrEqual(closed.row.left - 0.5);
           expect(closed.control.right, `${label}: the control ends inside its row`).toBeLessThanOrEqual(closed.row.right + 0.5);
@@ -442,16 +451,20 @@ for (const javaScriptEnabled of [true, false]) {
           const open = await measureHead(page);
           expect(open.panel, `${label}: the panel is laid out`).not.toBeNull();
           const panel = open.panel!;
-          expect(panel.left, `${label}: the panel starts inside the row`).toBeGreaterThanOrEqual(open.row.left - 0.5);
-          expect(panel.right, `${label}: the panel ends inside the row`).toBeLessThanOrEqual(open.row.right + 0.5);
+          const lane = phone ? open.head : open.row;
+          expect(panel.left, `${label}: the panel starts inside the ${phone ? 'head' : 'row'}`).toBeGreaterThanOrEqual(lane.left - 0.5);
+          expect(panel.right, `${label}: the panel ends inside the ${phone ? 'head' : 'row'}`).toBeLessThanOrEqual(lane.right + 0.5);
           expect(open.sideways, `${label}: opening the panel adds no sideways scroll`).toBeLessThanOrEqual(closed.sideways + 0.5);
           expect(open.scrollX, `${label}: the page is not scrolled sideways to show the panel`).toBe(0);
-          // A phone hangs it from the row's start at the row's width or 22rem; a wider window hangs it
-          // from the control's start, 22rem wide or as wide as the row leaves it.
-          const start = phone ? open.row.left : open.control.left;
-          expect(Math.abs(panel.left - start), `${label}: the panel hangs from the ${phone ? 'row' : 'control'}'s start (${panel.left}, ${start})`).toBeLessThanOrEqual(0.5);
-          const room = Math.min(22 * open.rem, open.row.right - start);
-          expect(Math.abs(panel.width - room), `${label}: the panel is 22rem wide or what the row leaves (${panel.width}, ${room})`).toBeLessThanOrEqual(1);
+          // A phone hangs it from the head's end, under the marks; a wider window hangs it from the
+          // control's start. It is 22rem wide, or as wide as that leaves it.
+          if (phone) {
+            expect(Math.abs(panel.right - lane.right), `${label}: the panel hangs from the head's end (${panel.right}, ${lane.right})`).toBeLessThanOrEqual(0.5);
+          } else {
+            expect(Math.abs(panel.left - open.control.left), `${label}: the panel hangs from the control's start (${panel.left}, ${open.control.left})`).toBeLessThanOrEqual(0.5);
+          }
+          const room = Math.min(22 * open.rem, phone ? lane.width : lane.right - open.control.left);
+          expect(Math.abs(panel.width - room), `${label}: the panel is 22rem wide or what is left (${panel.width}, ${room})`).toBeLessThanOrEqual(1);
         }
       }
     });
@@ -613,8 +626,8 @@ async function visibleMenuRows(menu: Locator): Promise<string[]> {
 }
 
 /** WCAG contrast of an element's edge against its own fill and against what lies behind it. */
-async function edgeContrast(element: Locator): Promise<{ fill: number; behind: number }> {
-  return element.evaluate((el) => {
+async function edgeContrast(element: Locator, face?: '::before'): Promise<{ fill: number; behind: number }> {
+  return element.evaluate((el, drawnOn) => {
     const channels = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number);
     const luminance = ([r, g, b]: number[]) => {
       const linear = (c: number) => {
@@ -634,9 +647,12 @@ async function edgeContrast(element: Locator): Promise<{ fill: number; behind: n
       }
       return [255, 255, 255];
     };
-    const edge = channels(getComputedStyle(el).borderTopColor).slice(0, 3);
-    return { fill: ratio(edge, opaqueFill(el)), behind: ratio(edge, opaqueFill(el.parentElement)) };
-  });
+    const drawn = getComputedStyle(el, drawnOn);
+    const edge = channels(drawn.borderTopColor).slice(0, 3);
+    const ground = channels(drawn.backgroundColor);
+    const fill = ground.length === 3 || ground[3] === 1 ? ground.slice(0, 3) : opaqueFill(el);
+    return { fill: ratio(edge, fill), behind: ratio(edge, opaqueFill(el.parentElement)) };
+  }, face);
 }
 
 test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => {
@@ -772,8 +788,10 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
     await page.goto(topics.question);
     const post = page.locator(`#p${topics.answers[1]}`);
     const chip = post.locator('.reactions button.reaction[data-label="Commend"]');
+    // A phone draws the chip smaller than its 44px target, on its ::before (ADR 0077).
+    const face = info.project.name === 'mobile' ? '::before' : undefined;
     await expect(chip).toHaveAttribute('aria-pressed', 'false');
-    const resting = await edgeContrast(chip);
+    const resting = await edgeContrast(chip, face);
     expect(resting.fill, 'the edge against the chip').toBeGreaterThanOrEqual(3);
     expect(resting.behind, 'the edge against the post').toBeGreaterThanOrEqual(3);
     const before = (await chip.boundingBox())!;
@@ -781,17 +799,17 @@ test.describe('U2 · U12 · U14 · one ordered post menu, quiet at rest', () => 
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
     await expect(chip.locator('.reaction-n-val')).toHaveText('2');
-    const style = await chip.evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { shadow: s.boxShadow, weight: Number(s.fontWeight), width: s.borderTopWidth };
-    });
+    const style = await chip.evaluate((el, drawnOn) => {
+      const s = getComputedStyle(el, drawnOn);
+      return { shadow: s.boxShadow, weight: Number(getComputedStyle(el).fontWeight), width: s.borderTopWidth };
+    }, face);
     expect(style.shadow, 'a second pixel of edge drawn inside the border').toContain('inset');
     expect(style.weight).toBeGreaterThanOrEqual(600);
     expect(style.width).toBe('1px');
     const after = (await chip.boundingBox())!;
     expect(after.height).toBeCloseTo(before.height, 0);
     expect(Math.abs(after.width - before.width), 'the chip keeps its size').toBeLessThanOrEqual(2);
-    const reacted = await edgeContrast(chip);
+    const reacted = await edgeContrast(chip, face);
     expect(reacted.behind, 'the reacted edge against the post').toBeGreaterThanOrEqual(3);
     // The chip's tooltip would cover the chips beside it in the picture.
     await page.mouse.move(1, 1);
@@ -852,6 +870,7 @@ async function textContrast(element: Locator): Promise<number> {
 test.describe('U11 · the number under an author says it is reputation', () => {
   for (const root of ['', '32px'] as const) {
     test(`the word sits under the number, inside the author's column${root ? ' at 200% text' : ''}`, async ({ page }, info) => {
+      test.skip(info.project.name === 'mobile', 'a phone says it in a line under the name');
       await signIn(page);
       await page.goto(topics.question);
       await setRootSize(page, root);
@@ -877,20 +896,36 @@ test.describe('U11 · the number under an author says it is reputation', () => {
     });
   }
 
-  // Below 360px every line under the opening post's author counts: at 320 x 667
-  // its first paragraph must end above the collapsed reply dock (mobile boards
-  // plan, 6 December 2026). The word is not drawn there; the number keeps its
-  // name and tooltip.
-  test('below 360px the word is left out and the number keeps its name', async ({ page }, info) => {
+  // The number and the word stand after the author's rank, in one line under the name,
+  // so the picture's column stays free for the post's text (ADR 0077).
+  test('a phone says the number and the word in a line under the name, once', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'a phone width');
-    await page.setViewportSize({ width: 320, height: 667 });
     await signIn(page);
     await page.goto(topics.question);
-    const block = page.locator(`#p${topics.answers[0]} .regard-block`);
-    await expect(block).toHaveAttribute('title', /^[\d,]+ reputation$/);
-    await expect(block.locator('.regard-label')).toBeHidden();
-    await expect(block.locator('.sr-only')).toHaveText(/^[\d,]+ reputation$/);
-    await page.setViewportSize({ width: 360, height: 667 });
-    await expect(block.locator('.regard-label')).toBeVisible();
+    const post = page.locator(`#p${topics.answers[0]}`);
+    const standing = post.locator('.post-standing');
+    for (const width of [390, 320]) {
+      for (const root of ['', '32px']) {
+        const label = `${width} px${root ? ' at 200% text' : ''}`;
+        await page.setViewportSize({ width, height: 667 });
+        await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, root);
+        await expect(standing).toHaveText(/(^| · )[\d,]+ reputation$/);
+        await expect(standing, label).toBeVisible();
+        await expect(post.locator('.regard-block')).toBeHidden();
+        const name = (await post.locator('.post-author').boundingBox())!;
+        const line = (await standing.boundingBox())!;
+        const box = (await post.boundingBox())!;
+        expect(line.y, `${label}: under the name`).toBeGreaterThanOrEqual(name.y + name.height - 4.5);   // the name's target reaches 4px past its letters
+        expect(Math.abs(line.x - name.x), `${label}: from where the name starts`).toBeLessThanOrEqual(1);
+        expect(line.x + line.width, `${label}: inside the post`).toBeLessThanOrEqual(box.x + box.width + 0.5);
+        expect(await brokenWords(standing), label).toEqual([]);
+        expect(await textContrast(standing), label).toBeGreaterThanOrEqual(4.5);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), label).toBeLessThanOrEqual(0);
+        if (width === 390) {
+          await post.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+          await shot(page, info, `u11-reputation${root ? '-large-text' : ''}`);
+        }
+      }
+    }
   });
 });

@@ -136,6 +136,48 @@ export const splitWords = (page: Page, selector: string) => page.locator(selecto
   return [...split];
 });
 
+/** Text drawn over other text, as parts that can neither shrink nor wrap leave it when text is enlarged. What stays on the screen while the page moves under it, and an open menu, stand over the page on purpose. */
+export const printedOver = (page: Page, selector: string) => page.locator(selector).evaluateAll((roots) => {
+  type Line = { left: number; right: number; top: number; bottom: number; node: Node; held: Element | null; text: string };
+  const lines: Line[] = [];
+  for (const root of roots) {
+    for (const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+      const node = walk.currentNode as Text, el = node.parentElement!;
+      if (node.data.trim() === '' || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('select, script, style')) { continue; }
+      // What is cut off by something around it isn't drawn; what is only read out is cut to a pixel.
+      const cuts: DOMRect[] = [];
+      let held: Element | null = null;
+      for (let around: Element | null = el; around && around !== root; around = around.parentElement) {
+        const { overflowX, overflowY, clipPath, display, position, backgroundColor } = getComputedStyle(around);
+        if (position === 'sticky' || position === 'fixed' || (position === 'absolute' && !/^rgba\(.*, 0\)$/.test(backgroundColor))) { held ??= around; }
+        if (display !== 'contents' && (overflowX !== 'visible' || overflowY !== 'visible' || clipPath !== 'none')) { cuts.push(around.getBoundingClientRect()); }
+      }
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const box of Array.from(range.getClientRects())) {
+        const line = { left: Math.max(box.left, ...cuts.map((cut) => cut.left)), right: Math.min(box.right, ...cuts.map((cut) => cut.right)), top: Math.max(box.top, ...cuts.map((cut) => cut.top)), bottom: Math.min(box.bottom, ...cuts.map((cut) => cut.bottom)) };
+        if (line.right - line.left > 2 && line.bottom - line.top > 4) { lines.push({ ...line, node, held, text: node.data.trim().replace(/\s+/g, ' ').slice(0, 40) }); }
+      }
+    }
+  }
+  const over = new Set<string>();
+  lines.forEach((a, i) => lines.slice(i + 1).forEach((b) => {
+    // Lines of text may touch: a letter's box is taller than the letter.
+    if (a.node !== b.node && a.held === b.held && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6) { over.add(`"${a.text}" and "${b.text}"`); }
+  }));
+  return [...over];
+});
+
+/**
+ * Opens a list's Subjects menu on a phone. It holds the subjects, the filter and
+ * what the list leads to, all of which a computer prints in the page.
+ */
+export async function openSubjects(page: Page) {
+  if (page.viewportSize()!.width > 860) { return; }
+  const menu = page.locator('details.discussion-control').last();
+  if (!await menu.evaluate((el) => (el as HTMLDetailsElement).open)) { await menu.locator(':scope > summary').click(); }
+}
+
 /** What stays on screen while the page scrolls, besides the header. */
 export const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('.main *'))
   .filter((el) => /^(sticky|fixed)$/.test(getComputedStyle(el).position) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')

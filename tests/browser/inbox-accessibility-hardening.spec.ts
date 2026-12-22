@@ -79,7 +79,9 @@ test('character shortcuts leave member chrome alone', async ({ page }) => {
     }, true);
   });
   const boards = page.getByRole('navigation', { name: 'Primary', exact: true }).getByRole('link', { name: 'Boards', exact: true });
-  for (const control of [boards, first.locator('.star-toggle')]) {
+  // A phone keeps a row's star in its menu (ADR 0077), so the menu's button takes the star's place here.
+  const onPhone = page.viewportSize()!.width <= 860;
+  for (const control of [boards, first.locator(onPhone ? '[data-inbox-row-menu] > summary' : '.star-toggle')]) {
     await control.focus();
     for (const key of ['s', 'e', '#', 'j', 'k', 'o']) await page.keyboard.press(key);
     await expect(control).toBeFocused();
@@ -231,7 +233,9 @@ test('enlarged Inbox text keeps controls and queue content within their panes', 
             // The title can take a line of its own above the view (ADR 0073),
             // so it collides with the view only where the two share a line.
             const view = document.querySelector('.inbox-view-bar')!.getBoundingClientRect();
-            const identityOverlaps = [...document.querySelectorAll('.inbox-title-line > *')].filter(el => {
+            // On a phone the lit section names the page and this line is only read out (ADR 0077).
+            const titleLine = document.querySelector('.inbox-title-line')!;
+            const identityOverlaps = getComputedStyle(titleLine).clipPath !== 'none' ? [] : [...titleLine.children].filter(el => {
               const range = document.createRange();
               range.selectNodeContents(el);
               const text = range.getBoundingClientRect();

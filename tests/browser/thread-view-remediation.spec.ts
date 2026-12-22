@@ -149,12 +149,14 @@ test('topic facts, post metadata and cards remain readable at the Forum sizes', 
   await expect(page.locator('.thread-study-chips').getByRole('link', { name: 'View answer' })).toBeVisible();
   await expect(page.locator('script[src*="/passkeys-"]')).toHaveCount(0);
   const op = page.locator('.post-op');
+  // A phone says the reputation in a line under the name, a computer in a column under the picture (ADR 0077).
   await expect(op.locator('.regard-n')).toHaveText('3,940');
+  await expect(op.locator('.post-standing')).toHaveText(/(^| · )3,940 reputation$/);
   await page.locator('html').evaluate(el => el.setAttribute('data-type-pairing', 'book'));
   await expect(page.locator('h1')).toHaveCSS('font-weight', '700');
   await expect(page.locator('h1')).toHaveCSS('letter-spacing', 'normal');
   await expect(page.locator('h1')).toHaveCSS('font-family', /ui-serif/);
-  for (const selector of ['.post-author', '.regard-n', '.reference-card strong', '.link-preview-title']) {
+  for (const selector of ['.post-author', isMobile ? '.post-standing' : '.regard-n', '.reference-card strong', '.link-preview-title']) {
     await expect(page.locator('.post-stream').locator(selector).first()).toHaveCSS('font-family', /system-ui/);
   }
   for (const width of isMobile ? [320, 390] : [1280, 1440, 1920]) {
@@ -165,12 +167,18 @@ test('topic facts, post metadata and cards remain readable at the Forum sizes', 
       return range.getClientRects().length;
     });
     expect(dateLines, 'date at ' + width).toBe(1);
-    const overlap = await op.evaluate(post => {
-      const count = post.querySelector('.regard-n')!.getBoundingClientRect();
+    const overlap = await op.evaluate((post, phone) => {
       const head = post.querySelector('.post-head')!.getBoundingClientRect();
       const avatar = post.querySelector('.post-avatar')!.getBoundingClientRect();
+      if (phone) {
+        const line = post.querySelector('.post-standing')!.getBoundingClientRect();
+        const name = post.querySelector('.post-author')!.getBoundingClientRect();
+        // The name's target reaches 4px past its letters.
+        return line.width === 0 || line.left < avatar.right || line.top < name.bottom - 4.5 || line.right > head.right + 1;
+      }
+      const count = post.querySelector('.regard-n')!.getBoundingClientRect();
       return count.right > avatar.right + 1 || count.left < avatar.left - 1 || count.right > head.left;
-    });
+    }, isMobile);
     expect(overlap, 'reputation at ' + width).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   }
@@ -762,7 +770,10 @@ $db->transaction(function () use ($db, $argv) {
   const original = availability(true, false);
   try {
     await page.reload();
-    await expect(head.locator('.thread-study-chips .is-locked')).toBeVisible();
+    // On a phone the sentence under the head says it, without a chip that says it again (ADR 0077).
+    await expect(page.locator('.thread-lock-notice').first()).toHaveText(/This topic is locked/);
+    await expect(page.locator('.thread-lock-notice').first()).toBeVisible();
+    await expect(head.locator('.thread-study-chips .is-locked')).toBeHidden();
     await expect(page.getByRole('link', { name: 'Log in to reply' })).toHaveCount(0);
     availability(false, true);
     await page.goto('/c/the-archive');
