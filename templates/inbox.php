@@ -21,6 +21,10 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
         <?php endif; ?>
     </div>
     <?= $this->partial('partials/inbox_view_controls', compact('scope', 'order', 'scopeLabel', 'orderLabel', 'available', 'scope_counts', 'total')) ?>
+    <?php if (!empty($threads)): ?>
+        <?php /* A phone shows the rows' checkboxes while this is on; a wider screen always shows them (ADR 0077). */ ?>
+        <label class="inbox-select-mode"><input type="checkbox" data-inbox-select-mode<?= $selectedIds !== [] ? ' checked' : '' ?>><span>Select</span></label>
+    <?php endif; ?>
                 <details class="inbox-actions inbox-menu" name="inbox-controls" data-inbox-menu data-inbox-menu-align="end">
                     <summary aria-label="Inbox actions"><?= $this->partial('partials/icon', ['name' => 'more-horizontal']) ?></summary>
                     <div class="inbox-menu-panel">

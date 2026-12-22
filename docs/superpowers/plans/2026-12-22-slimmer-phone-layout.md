@@ -51,7 +51,7 @@
 ### Task 2: One topic row
 
 **Files:**
-- Modify: `resources/forum/phone.css`, `templates/partials/discussion_list.php`, `templates/partials/board_thread_row.php`, `templates/partials/inbox_row.php`
+- Modify: `resources/forum/phone.css`, `templates/partials/discussion_list.php`, `templates/partials/thread_row.php`, `templates/partials/inbox_view_controls.php`, `templates/inbox.php`, `templates/discussions.php`, `templates/partials/subheader.php`
 - Test: `tests/browser/phone-layout.spec.ts`, `tests/Integration/Core/AppPhoneLayoutTest.php`
 
 **Interfaces:**
@@ -68,7 +68,7 @@
 ### Task 3: The pages
 
 **Files:**
-- Modify: `resources/forum/phone.css`, `templates/discussions.php`, `templates/partials/discussion_list.php`, `templates/board.php`, `templates/thread.php`, `templates/partials/post.php`, `templates/inbox.php`, `templates/partials/board_index.php`, `templates/partials/dm_list.php`
+- Modify: `resources/forum/phone.css`, `templates/discussions.php`, `templates/partials/discussion_list.php`, `templates/board.php`, `templates/thread.php`, `templates/partials/post.php`, `templates/home.php`, `templates/partials/directory_board_row.php`, `templates/tags/show.php`
 - Test: `tests/browser/phone-layout.spec.ts`, `tests/Integration/Core/AppPhoneLayoutTest.php`
 
 - [ ] Discussions: one 44px line, All and Unread at the left, the order and Subjects at the right. Subjects lists every primary subject, All tags and the filter form.

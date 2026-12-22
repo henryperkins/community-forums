@@ -328,7 +328,7 @@ final class AppTagTaxonomyTest extends TestCase
         self::assertSame(0, $off->query('//*[contains(@class,"followed-tags")]')->length);
     }
 
-    public function test_phone_subject_entries_follow_public_curation_and_only_appear_on_the_first_unfiltered_list(): void
+    public function test_subject_entries_follow_public_curation_on_every_list(): void
     {
         $config = $this->config->all();
         $config['pagination']['threads_per_page'] = 1;
@@ -357,19 +357,22 @@ final class AppTagTaxonomyTest extends TestCase
         $repo->create('zulu', 'Zulu', null, $ownerId, 'primary', 'amber', 1);
         $repo->create('alpha-one', 'Alpha', null, $ownerId, 'primary', 'rose', 1);
         $repo->create('alpha-two', 'Alpha', null, $ownerId, 'primary', 'indigo', 1);
-        $links = $this->dom($this->get('/discussions'))->query($navigation . '//li/a/@href');
-        self::assertSame(['/tags/alpha-one', '/tags/alpha-two', '/tags/zulu'], array_map(
-            static fn ($node) => $node->nodeValue, iterator_to_array($links),
-        ));
+        // The tag menu opens with every subject, on whichever list it stands (ADR 0077).
+        $subjects = ['/tags/alpha-one', '/tags/alpha-two', '/tags/zulu', '/tags/only', '/tags'];
+        foreach ([['/discussions', []], ['/discussions', ['page' => '2']], ['/discussions', ['sort' => 'newest']],
+            ['/discussions', ['tags' => 'alpha-one,zulu']], ['/tags/only', []]] as [$path, $query]) {
+            $list = $this->dom($this->get($path, $query));
+            self::assertSame($subjects, array_map(
+                static fn ($node) => $node->nodeValue, iterator_to_array($list->query($navigation . '//li/a/@href')),
+            ), $path . '?' . http_build_query($query));
+            self::assertSame($path === '/tags/only' ? '/tags/only' : '', $list->evaluate("string($navigation//a[@aria-current='page']/@href)"));
+        }
         foreach ([['/tags', []], ['/', ['pane' => 'tags']]] as [$path, $query]) {
             self::assertCount(1, $this->dom($this->get($path, $query))->query($anchor . '[@href="/tags/alpha-one"]'));
             self::assertCount(0, $this->dom($this->get($path, $query + ['q' => 'Alpha']))->query($anchor));
         }
         $repo->update($one, 'only', 'Only', null, true, 'public', 'primary', 'teal', 0);
         self::assertCount(1, $this->dom($this->get('/tags'))->query($anchor . '[@href="/tags/only"]'));
-        foreach ([['page' => '2'], ['sort' => 'newest'], ['tag' => 'only'], ['tags' => 'alpha-one,zulu']] as $query) {
-            self::assertCount(0, $this->dom($this->get('/discussions', $query))->query($navigation));
-        }
         $this->actingAs($this->makeUser());
         self::assertCount(1, $this->dom($this->get('/'))->query($boardsLink));
         self::assertCount(1, $this->dom($this->get('/tags/only'))->query('//h1//span[@data-tag-tone="teal"]'));

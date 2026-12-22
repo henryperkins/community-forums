@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * One board whose topics hold every fact a topic row can print, for the phone
+ * layout spec (ADR 0077).
+ *
+ *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php setup
+ *   DB_DATABASE=retroboards_e2e php tests/browser/phone-layout-fixture.php cleanup
+ *
+ * Run after tests/browser/prepare.sh. Setup is safe to repeat: it puts every
+ * topic back in the state below. The board is /c/phone-rows, "Field notes", and
+ * its reader is perry@retro.test / password123, a member with no other role who
+ * follows the board, so its topics are in their Inbox.
+ * Cleanup removes the board, its topics and its tags, and leaves the members.
+ *
+ * The first six topics are the ones the spec names:
+ *   - pinned, locked, a decision, unread, with two subjects;
+ *   - a mention that needs an answer, unread and never opened;
+ *   - solved and starred, with three tags;
+ *   - assigned and snoozed, with only a secondary tag;
+ *   - one unbroken 90-letter word from a long-named member, with 12,345
+ *     replies and a long subject;
+ *   - archived, with no tag and no reply.
+ * They were active last, so they lead Discussions and the Inbox whatever else is
+ * seeded. The rest are plain topics, enough to fill a phone's screen.
+ */
+
+use App\Core\Config;
+use App\Core\Database;
+use App\Core\Env;
+use App\Repository\SettingRepository;
+use App\Security\PasswordHasher;
+
+$command = $argv[1] ?? '';
+if (!in_array($command, ['setup', 'cleanup'], true)) {
+    fwrite(STDERR, "Usage: php tests/browser/phone-layout-fixture.php setup|cleanup\n");
+    exit(2);
+}
+
+$root = dirname(__DIR__, 2);
+require $root . '/vendor/autoload.php';
+Env::load($root . '/.env');
+$config = Config::fromFile($root . '/config/config.php');
+if (!preg_match('/^retroboards_e2e(?:_[a-z0-9_]+)?$/D', (string) $config->get('db.database'))) {
+    fwrite(STDERR, "The phone layout fixture needs an isolated retroboards_e2e database.\n");
+    exit(1);
+}
+$db = new Database($config->get('db'));
+
+$tags = [
+    'phone-questions' => ['Questions', 'primary', 'blue'],
+    'phone-ideas' => ['Ideas', 'primary', 'amber'],
+    'phone-access' => ['Accessibility and assistive technology', 'primary', 'emerald'],
+    'phone-keyboard' => ['Keyboard', 'secondary', 'neutral'],
+    'phone-exports' => ['Exports', 'secondary', 'neutral'],
+];
+
+if ($command === 'cleanup') {
+    $boardId = $db->fetchValue("SELECT id FROM boards WHERE slug = 'phone-rows'");
+    if ($boardId !== false && $boardId !== null) {
+        $db->transaction(static function () use ($db, $boardId): void {
+            $threads = array_map('intval', array_column($db->fetchAll('SELECT id FROM threads WHERE board_id = ?', [(int) $boardId]), 'id'));
+            if ($threads !== []) {
+                $marks = implode(', ', array_fill(0, count($threads), '?'));
+                $db->run("DELETE FROM notifications WHERE thread_id IN ($marks)", $threads);
+                $db->run("DELETE FROM posts WHERE thread_id IN ($marks)", $threads);
+                $db->run("DELETE FROM threads WHERE id IN ($marks)", $threads);
+            }
+            $db->run("DELETE FROM follows WHERE target_type = 'board' AND target_id = ?", [(int) $boardId]);
+            $db->run('DELETE FROM boards WHERE id = ?', [(int) $boardId]);
+            $db->run("DELETE FROM categories WHERE name = 'Phone layout'");
+        });
+    }
+    $db->run('DELETE FROM tags WHERE slug IN (' . implode(', ', array_fill(0, count($tags), '?')) . ')', array_keys($tags));
+    exit(0);
+}
+
+$now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+$ago = static fn (int $minutes): string => $now->modify("-{$minutes} minutes")->format('Y-m-d H:i:s');
+$hash = (new PasswordHasher())->hash('password123');
+
+/** @return int the id of the row these columns name, inserted when it is missing */
+$row = static function (string $table, array $key, array $values) use ($db): int {
+    $where = implode(' AND ', array_map(static fn (string $column): string => "$column = ?", array_keys($key)));
+    $found = $db->fetchValue("SELECT id FROM $table WHERE $where LIMIT 1", array_values($key));
+    if ($found !== false && $found !== null) {
+        return (int) $found;
+    }
+    $all = $key + $values;
+
+    return $db->insert(
+        "INSERT INTO $table (" . implode(', ', array_keys($all)) . ') VALUES (' . implode(', ', array_fill(0, count($all), '?')) . ')',
+        array_values($all),
+    );
+};
+
+$people = [];
+foreach (['perry' => 'Perry', 'wren' => 'Wren', 'bartholomew' => 'Bartholomew Featherstonehaugh-Cholmondeley'] as $username => $name) {
+    $people[$username] = $row('users', ['username' => $username], [
+        'email' => $username . '@retro.test', 'password_hash' => $hash, 'display_name' => $name, 'role' => 'user',
+        'status' => 'active', 'email_verified_at' => $ago(60000), 'onboarded_at' => $ago(60000), 'created_at' => $ago(60000),
+    ]);
+}
+$reader = $people['perry'];
+
+$tagIds = [];
+foreach ($tags as $slug => [$name, $kind, $tone]) {
+    $tagIds[$slug] = $row('tags', ['slug' => $slug], [
+        'name' => $name, 'kind' => $kind, 'tone' => $tone, 'position' => 50 + count($tagIds), 'is_enabled' => 1, 'created_at' => $ago(60000),
+    ]);
+}
+
+$categoryId = $row('categories', ['name' => 'Phone layout'], ['position' => 90]);
+$boardId = $row('boards', ['slug' => 'phone-rows'], [
+    'category_id' => $categoryId, 'name' => 'Field notes', 'visibility' => 'public', 'position' => 1, 'created_at' => $ago(60000),
+    'description' => 'What we noticed out on the road, and what we would do differently next time.',
+]);
+// Unread and never-opened topics are only counted after the launch cutover.
+(new SettingRepository($db))->set('engagement_cutover_at', '2000-01-01 00:00:00');
+
+$word = str_repeat('wrapping', 11) . 'on';
+$elsewhere = $db->fetchValue('SELECT MAX(last_post_at) FROM threads WHERE board_id <> ?', [$boardId]);
+$latest = max($now, new DateTimeImmutable((string) ($elsewhere ?: 'now'), new DateTimeZone('UTC')));
+$lead = static fn (int $place): string => $latest->modify('+' . (7 - $place) . ' seconds')->format('Y-m-d H:i:s');
+// [title, author, status, pinned, locked, replies, time of the last post, tags, reader's state]
+$topics = [
+    ['Read this first: how we write up a trip', 'wren', 'decision_made', 1, 1, 42, $lead(1), ['phone-questions', 'phone-ideas'], ['unread', 'opened']],
+    ['Which night suits the most people for the winter walk?', 'wren', 'needs_answer', 0, 0, 3, $lead(2), ['phone-ideas'], ['unread', 'mention']],
+    ['Moving the weekly digest to Monday mornings', 'wren', 'solved', 0, 0, 17, $lead(3), ['phone-ideas', 'phone-keyboard', 'phone-exports'], ['starred']],
+    ['Exporting a season of notes', 'wren', 'open', 0, 0, 1, $lead(4), ['phone-exports'], ['assigned', 'snoozed']],
+    [$word, 'bartholomew', 'needs_answer', 0, 0, 12345, $lead(5), ['phone-access'], ['unread', 'starred']],
+    ['The old shelter list', 'wren', 'archived', 0, 0, 0, $lead(6), [], []],
+];
+foreach (['A better way to name photos', 'Boots or shoes for wet ground', 'Quiet carriages worth knowing', 'Notes from the coast path', 'Lost: one blue flask', 'Reading maps without a signal', 'What we pack for two nights', 'Trains that take bicycles'] as $i => $title) {
+    $topics[] = [$title, $i % 2 === 0 ? 'wren' : 'perry', 'open', 0, 0, $i, $ago(3000 + $i * 7000), $i % 3 === 0 ? ['phone-questions'] : [], $i === 1 ? ['unread', 'opened'] : []];
+}
+
+$db->transaction(static function () use ($db, $topics, $people, $reader, $boardId, $tagIds, $now, $row): void {
+    foreach ($topics as [$title, $author, $status, $pinned, $locked, $replies, $lastAt, $slugs, $state]) {
+        $authorId = $people[$author];
+        $created = (new DateTimeImmutable($lastAt))->modify('-10 hours')->format('Y-m-d H:i:s');
+        $threadId = $row('threads', ['board_id' => $boardId, 'title' => $title], [
+            'user_id' => $authorId, 'slug' => trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($title)), '-'), 'created_at' => $created,
+        ]);
+        $opening = 'We wrote this down so the next person does not have to find it out again.';
+        $openingId = $row('posts', ['thread_id' => $threadId, 'is_op' => 1], [
+            'user_id' => $authorId, 'body' => $opening, 'body_html' => '<p>' . $opening . '</p>', 'created_at' => $created,
+        ]);
+        $lastId = $openingId;
+        if ($replies > 0) {
+            $answer = 'Thank you, that is exactly what I was missing.';
+            $lastId = $row('posts', ['thread_id' => $threadId, 'is_op' => 0], [
+                'user_id' => $people['wren'], 'body' => $answer, 'body_html' => '<p>' . $answer . '</p>', 'created_at' => $lastAt,
+            ]);
+        }
+        $db->run('UPDATE posts SET created_at = ? WHERE id = ?', [$created, $openingId]);
+        $db->run('UPDATE posts SET created_at = ? WHERE id = ?', [$lastId === $openingId ? $created : $lastAt, $lastId]);
+        $db->run(
+            'UPDATE threads SET status = ?, is_pinned = ?, is_locked = ?, reply_count = ?, created_at = ?, last_post_at = ?, last_post_id = ?, last_post_user_id = ?, accepted_answer_post_id = ? WHERE id = ?',
+            [$status, $pinned, $locked, $replies, $created, $lastAt, $lastId, $lastId === $openingId ? $authorId : $people['wren'], $status === 'solved' ? $lastId : null, $threadId],
+        );
+        $db->run('DELETE FROM thread_tags WHERE thread_id = ?', [$threadId]);
+        foreach ($slugs as $slug) {
+            $db->run('INSERT INTO thread_tags (thread_id, tag_id, created_at) VALUES (?, ?, UTC_TIMESTAMP())', [$threadId, $tagIds[$slug]]);
+        }
+
+        // The reader's state: a missing cursor on a topic that was opened is unread; no row at all is never opened.
+        $db->run('DELETE FROM thread_user WHERE user_id = ? AND thread_id = ?', [$reader, $threadId]);
+        $db->run('DELETE FROM notifications WHERE user_id = ? AND thread_id = ?', [$reader, $threadId]);
+        $db->run('DELETE FROM thread_assignments WHERE thread_id = ?', [$threadId]);
+        $unread = in_array('unread', $state, true);
+        if (!$unread || array_diff($state, ['unread', 'mention']) !== []) {
+            $db->run('INSERT INTO thread_user (user_id, thread_id, last_read_post_id, is_starred, snoozed_until) VALUES (?, ?, ?, ?, ?)', [
+                $reader, $threadId, $unread ? null : $lastId, in_array('starred', $state, true) ? 1 : 0,
+                in_array('snoozed', $state, true) ? $now->modify('+3 days')->format('Y-m-d H:i:s') : null,
+            ]);
+        }
+        if (in_array('mention', $state, true)) {
+            $db->run('INSERT INTO notifications (user_id, type, actor_id, thread_id, post_id, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+                [$reader, 'mention', $authorId, $threadId, $openingId, $created]);
+        }
+        if (in_array('assigned', $state, true)) {
+            $db->run('INSERT INTO thread_assignments (thread_id, assigned_user_id, assigned_by, assigned_at) VALUES (?, ?, ?, ?)', [$threadId, $reader, $people['wren'], $created]);
+        }
+    }
+    $db->run('UPDATE boards SET thread_count = ?, post_count = ?, last_post_at = ?, last_thread_id = (SELECT MAX(id) FROM threads WHERE board_id = ?) WHERE id = ?',
+        [count($topics), count($topics) + array_sum(array_column($topics, 5)), $topics[0][6], $boardId, $boardId]);
+    $db->run("INSERT IGNORE INTO follows (user_id, target_type, target_id) VALUES (?, 'board', ?)", [$reader, $boardId]);
+    // The product tour would cover the pages being measured.
+    $db->run('UPDATE users SET onboarded_at = UTC_TIMESTAMP() WHERE onboarded_at IS NULL');
+});
+
+echo json_encode(['board' => '/c/phone-rows', 'topics' => count($topics)], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), "\n";

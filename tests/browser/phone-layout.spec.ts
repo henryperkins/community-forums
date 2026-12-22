@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -246,6 +247,199 @@ test.describe('the header', () => {
       }
       expect(at.first.at(-1)!.right).toBeLessThanOrEqual(width);
       expect(await sideways(page)).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
+/** Where each list keeps the same facts. The Inbox keeps 36px more at the end for its row menu. */
+const LISTS = {
+  discussions: { url: '/discussions', row: '.discussion-row', title: '.discussion-title', status: '.discussion-headline .chip:not(.chip-new)', subject: '.discussion-tag', author: '.discussion-author', board: '.discussion-board', end: 16 },
+  board: { url: '/c/phone-rows', row: '.thread-row-board', title: '.thread-title', status: '.thread-row-status .chip', subject: '.board-topic-tags a', author: '.thread-meta-author', board: 'none', end: 16 },
+  inbox: { url: '/inbox?scope=all&order=active', row: '.thread-row-inbox', title: '.thread-title', status: '.thread-row-chips .chip', subject: 'none', author: '.thread-meta-author', board: '.thread-meta-board', end: 52 },
+};
+
+/** Every row's parts as they are drawn, in viewport pixels. */
+async function rows(page: Page, list: keyof typeof LISTS) {
+  return page.evaluate((at) => {
+    const shown = (el: Element | null): el is HTMLElement => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const text = (el: Element) => {
+      const range = document.createRange(); range.selectNodeContents(el);
+      const rects = Array.from(range.getClientRects()).filter((r) => r.width > 1);
+      const { left, right, top, bottom } = range.getBoundingClientRect();
+      const last = rects.reduce((low, r) => (r.top > low.top ? r : low));
+      return { left, right, top, bottom, first: { left: rects[0].left, top: rects[0].top, bottom: rects[0].bottom }, last: { top: last.top } };
+    };
+    return Array.from(document.querySelectorAll(at.row)).map((row) => {
+      const box = row.getBoundingClientRect();
+      const pick = (selector: string) => (selector === 'none' ? [] : Array.from(row.querySelectorAll(selector)).filter(shown));
+      const facts = (['status', 'subject', 'author', 'board'] as const).flatMap((name) => pick(at[name]).map((el) => ({ name, el })))
+        .concat(pick('.row-count-n').map((el) => ({ name: 'count' as never, el })));
+      const small = Array.from(row.querySelectorAll('*')).filter((el) => shown(el) && Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim() !== ''))
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; });
+      return {
+        name: row.querySelector(at.title)!.textContent!.trim(),
+        left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+        title: text(row.querySelector(at.title)!),
+        time: text(pick('.row-time > [aria-hidden]')[0]),
+        facts: facts.map(({ name, el }) => {
+          const style = getComputedStyle(el), target = el.getBoundingClientRect();
+          return { name: name as string, ...text(el), link: el.tagName === 'A' ? target.height : null, boxed: style.borderTopWidth !== '0px' || style.backgroundColor !== 'rgba(0, 0, 0, 0)' };
+        }),
+        marks: Array.from(row.querySelectorAll('.thread-mark, .thread-star-mark')).filter(shown).map((el) => {
+          const icon = el.querySelector('svg')!.getBoundingClientRect();
+          return { name: el.getAttribute('aria-label')!, top: icon.top, right: icon.right };
+        }),
+        smallest: Math.min(...small.map((el) => parseFloat(getComputedStyle(el).fontSize))),
+        sideways: row.scrollWidth - row.clientWidth,
+      };
+    });
+  }, LISTS[list]);
+}
+
+/** The board whose topics hold every fact a row can print. */
+const fixture = (command: 'setup' | 'cleanup') => execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command], { stdio: 'pipe' });
+
+test.describe('topic rows', () => {
+  test.beforeAll(() => { fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+  test.beforeEach(async ({ page }) => { await signInAs(page, 'perry@retro.test'); });
+
+  test('read the same on Discussions, a board and in the Inbox', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    for (const list of ['discussions', 'board', 'inbox'] as const) {
+      await page.goto(LISTS[list].url);
+      for (const width of PHONES) {
+        await page.setViewportSize({ width, height: 844 });
+        const drawn = await rows(page, list);
+        expect(drawn.length, `${list}: has rows`).toBeGreaterThan(0);
+        for (const row of drawn) {
+          const where = `${list} ${width}px: ${row.name.slice(0, 40)}`;
+          expect(row.left, `${where}: runs edge to edge`).toBe(0);
+          expect(row.right, where).toBe(width);
+          expect(row.sideways, `${where}: nothing past the row`).toBeLessThanOrEqual(0);
+          expect(row.title.first.left, `${where}: the title starts at the gutter`).toBeCloseTo(16, 0);
+          const end = width - LISTS[list].end;
+          expect(row.time.right, `${where}: the time ends the title's line`).toBeCloseTo(end, 0);
+          expect(row.time.left, `${where}: the title stops before it`).toBeGreaterThanOrEqual(row.title.right);
+          expect(Math.abs((row.time.top + row.time.bottom) - (row.title.first.top + row.title.first.bottom)) / 2, `${where}: on one line`).toBeLessThanOrEqual(3);
+          // One order: what state it is in, what it is about, who, where, and how many replies.
+          expect(row.facts.map((fact) => fact.name).filter((name, i, all) => name !== all[i - 1]), where)
+            .toEqual(['status', 'subject', 'author', 'board', 'count'].filter((name) => row.facts.some((fact) => fact.name === name)));
+          for (const [i, fact] of row.facts.entries()) {
+            expect(fact.top, `${where}: ${fact.name} under the title`).toBeGreaterThanOrEqual(row.title.bottom - 4);
+            expect(fact.boxed, `${where}: ${fact.name} has no box`).toBe(false);
+            expect(fact.right, `${where}: ${fact.name} inside the row`).toBeLessThanOrEqual(end + 1);
+            if (fact.link !== null) { expect(fact.link, `${where}: ${fact.name} target`).toBeGreaterThanOrEqual(24); }
+            const next = row.facts[i + 1];
+            if (next) { expect(next.first.top >= fact.first.bottom - 4 || next.first.left >= fact.first.left, `${where}: ${next.name} follows ${fact.name}`).toBe(true); }
+          }
+          expect(row.facts.at(-1)!.right, `${where}: the count ends the row under the time`).toBeCloseTo(end, 0);
+          expect(row.facts.at(-1)!.top, `${where}: the count is never alone on a line`).toBeLessThan(row.facts.at(-2)!.bottom);
+          for (const mark of row.marks) { expect(mark.top, `${where}: ${mark.name} stays on the title's last line`).toBeGreaterThanOrEqual(row.title.last.top - 4); expect(mark.right, where).toBeLessThanOrEqual(row.time.left); }
+          expect(row.smallest, `${where}: no text under 14px`).toBeGreaterThanOrEqual(14);
+        }
+        expect(await sideways(page), `${list} ${width}px`).toBeLessThanOrEqual(0);
+      }
+      await page.setViewportSize({ width: 390, height: 664 });
+      await shot(page, `rows-${list}`);
+    }
+  });
+
+  // Before this layout the first title stood 491px down Discussions, and one whole topic fitted a phone's screen.
+  test('start right under the header and its line of tools', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await page.setViewportSize({ width: 390, height: 664 });
+    for (const [list, first] of [['discussions', 150], ['inbox', 150]] as const) {
+      await page.goto(LISTS[list].url);
+      const drawn = await rows(page, list);
+      expect(drawn[0].title.top, `${list}: the first title`).toBeLessThanOrEqual(first);
+      expect(drawn.filter((row) => row.bottom <= 664).length, `${list}: whole topics on the first screen`).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  test('open the topic from anywhere in the row, and keep their own links', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    const row = (title: string) => page.locator('li').filter({ has: page.getByRole('link', { name: title, exact: true }) });
+    /** Tap an empty part of the row: the end of its second line, before the count. */
+    const tapRow = async (title: string) => {
+      await row(title).scrollIntoViewIfNeeded();
+      const box = (await row(title).boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width - 90, box.y + box.height - 6);
+    };
+    const digest = 'Moving the weekly digest to Monday mornings';
+    for (const list of ['discussions', 'board'] as const) {
+      await page.goto(LISTS[list].url);
+      await tapRow(digest);
+      await expect(page.getByRole('heading', { level: 1, name: digest }), list).toBeVisible();
+      await page.goto(LISTS[list].url);
+      await row(digest).getByRole('link', { name: 'Ideas' }).tap();
+      await expect(page, `${list}: the subject`).toHaveURL(/\/tags\/phone-ideas/);
+    }
+    await page.goto(LISTS.discussions.url);
+    await row(digest).getByRole('link', { name: 'Field notes' }).tap();
+    await expect(page).toHaveURL(/\/c\/phone-rows/);
+
+    // On its board the unread dot is the control that clears it, and only an unread row has one.
+    const mention = 'Which night suits the most people for the winter walk?';
+    await page.goto(LISTS.board.url);
+    await expect(row(digest).getByRole('button')).toHaveCount(0);
+    const dot = row(mention).getByRole('button', { name: 'Unread. Mark as read.' });
+    const target = (await dot.boundingBox())!;
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    expect(target.width).toBeGreaterThanOrEqual(28);
+    await dot.tap();
+    await expect(page).toHaveURL(/\/c\/phone-rows/);
+    await expect(row(mention).getByRole('button')).toHaveCount(0);
+  });
+
+  test('keep the Inbox star in the row menu and its checkboxes behind Select', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await page.goto('/inbox?scope=all&order=active');
+    const names = page.locator('[data-inbox-row]');
+    const row = names.filter({ has: page.getByRole('link', { name: 'Read this first: how we write up a trip', exact: true }) });
+    await expect(page.getByRole('button', { name: /^Star / })).toHaveCount(0);
+    await expect(row.getByRole('img', { name: 'Starred' })).toHaveCount(0);
+    await row.getByLabel(/^More actions for/).tap();
+    await row.getByRole('button', { name: 'Star', exact: true }).tap();
+    await expect(row.getByRole('img', { name: 'Starred' })).toBeVisible();
+    await row.getByLabel(/^More actions for/).tap();
+    await row.getByRole('button', { name: 'Unstar', exact: true }).tap();
+    await expect(row.getByRole('img', { name: 'Starred' })).toHaveCount(0);
+
+    const boxes = page.locator('[data-inbox-select]');
+    const select = page.getByRole('checkbox', { name: 'Select', exact: true });
+    await expect(boxes.first()).toBeHidden();
+    const before = (await row.locator('.thread-title').boundingBox())!;
+    await select.check();
+    await expect(boxes.first()).toBeVisible();
+    const target = (await row.locator('.thread-row-select').boundingBox())!;
+    expect([target.width, target.height]).toEqual([44, 44]);
+    expect((await row.locator('.thread-title').boundingBox())!.x - before.x, 'the row makes room for its box').toBe(32);
+    await row.locator('.thread-row-select').tap();
+    await expect(page.locator('[data-inbox-selection-label]')).toHaveText('1 selected');
+    await shot(page, 'inbox-select');
+    await select.uncheck();
+    await expect(boxes.first()).toBeHidden();
+    await expect(page.locator('[data-inbox-select]:checked')).toHaveCount(0);
+    await expect(page.locator('[data-inbox-sweep]')).toBeHidden();
+  });
+
+  test('keep the star button and the checkboxes on a computer', async ({ page }) => {
+    for (const width of [861, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(LISTS.inbox.url);
+      const row = page.locator('[data-inbox-row]').filter({ has: page.getByRole('link', { name: 'Moving the weekly digest to Monday mornings', exact: true }) });
+      await expect(row.getByRole('button', { name: /^Star /, pressed: true })).toBeVisible();
+      await expect(row.getByRole('checkbox')).toBeVisible();
+      await expect(page.locator('.inbox-select-mode')).toBeHidden();
+      await expect(row.locator('.thread-star-mark')).toBeHidden();
+      await row.getByLabel(/^More actions for/).click();
+      await expect(row.getByRole('button', { name: 'Mark unread' })).toBeVisible();
+      await expect(row.locator('.thread-row-menu-star')).toBeHidden();
+      await page.goto(LISTS.discussions.url);
+      await expect(page.locator('.discussion-columns')).toBeVisible();
+      await expect(page.getByText('Filter by tag')).toBeVisible();
+      await expect(page.locator('.subject-shortcuts')).toBeHidden();
     }
   });
 });

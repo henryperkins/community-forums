@@ -1944,9 +1944,8 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
        reading pane actually runs out of room — and live with the rest of the
        surface in the member-surfaces block below. */
 
-    /* Comfortable touch targets + room for the FAB. */
     .inbox-tab { min-height: 44px; }
-    .main { padding: 16px 14px 88px; }
+    .main { padding: var(--page-gap) var(--gutter) var(--space-6); }
     .thread-title { font-size: 1.1rem; }
 }
 
@@ -10935,12 +10934,6 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-pinned-h
     .sm-grid {
         grid-template-columns: 1fr;
     }
-    .read-pad {
-        padding: 22px 18px 48px;
-    }
-    .main > .read-main {
-        margin: -24px -16px -24px;
-    }
     .tag-card {
         width: 100%;
     }
@@ -11002,100 +10995,16 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-pinned-h
     .board-view .board-identity-follow-note { text-align: left; }
     /* The row is 2-D here, so the header stops being a column ruler and becomes
        an ordinary stacked heading. */
-    /* The list goes full-bleed at this width, so the header that rules it has
-       to as well — otherwise rows scroll past its ends, 18px proud on each
-       side, and the sticky bar stops reading as the list's own head. */
     .board-view .board-topics-heading {
         display: flex;
         align-items: flex-start;
         flex-direction: column;
         gap: 5px;
-        margin-inline: -18px;
-        padding-inline: 18px;
     }
     .board-view .board-topics-heading-main,
     .board-view .board-topics-heading-aside { width: 100%; justify-content: flex-start; }
     .board-view .board-topics-order { margin: 0; }
-    /* Rows run edge to edge with their padding inside, so the whole band is the
-       tap target and the divider reads as a list rather than a stack of cards. */
-    .board-view .board-topics-list {
-        margin-inline: -18px;   /* cancels .read-pad's 18px gutter at this width */
-        border-top: 1px solid var(--border-hair);
-    }
-    /* Three lines beside the gutter and the monogram (ADR 0072): the title and
-       its marks with the star; the tags with the status pill at the right; then
-       one closing line, the author on the left and the count and the short
-       time on the right. The copy column is display: contents, so its title,
-       tags and byline place themselves and nothing is printed twice. Two
-       content-sized tracks let the middle line and the closing line split at
-       their own points: the pill spans both and the star's, the count and
-       the time the last two, and the byline the copy track and the first, so
-       a wide pill never narrows the byline. The copy absorbs the leftover, so
-       a long name truncates and never pushes the count off. */
-    .board-view .thread-row-board {
-        grid-template-columns: 10px 32px minmax(0, 1fr) auto auto 18px;
-        grid-template-areas:
-            "gutter mono title  title  title    star"
-            "gutter mono tags   status status   status"
-            "gutter mono byline byline activity activity";
-        column-gap: 11px;
-        row-gap: 0;
-        min-height: 68px;
-        padding: 11px 18px;
-    }
-    /* A topic with no tags and no status leaves the middle line empty, so the
-       lines are spaced by their own top margins, not a row gap: an empty line
-       then costs nothing. */
-    .board-view .thread-row-board .board-topic-tags,
-    .board-view .thread-row-board .thread-row-status > .chip { margin-block-start: var(--space-1); }
-    .board-view .thread-row-board > .unread-slot { grid-area: gutter; align-self: start; margin-top: 5px; }
-    .board-view .thread-row-board > .monogram { grid-area: mono; align-self: start; width: 32px; height: 32px; font-size: .6rem; }
-    .board-view .thread-row-board .thread-row-main { display: contents; }
-    .board-view .thread-row-board .thread-row-main > [data-thread-feedback] { grid-column: byline-start / -1; }
-    .board-view .thread-row-board .thread-title-line { grid-area: title; }
-    .board-view .thread-row-board .board-topic-tags { grid-area: tags; align-self: center; }
-    .board-view .thread-row-board .thread-row-status { grid-area: status; align-self: center; justify-content: flex-end; }
-    .board-view .thread-row-board .thread-row-star { grid-area: star; align-self: start; }
-    .board-view .thread-row-board .thread-meta {
-        grid-area: byline;
-        align-self: center;
-        min-width: 0;
-        margin-top: var(--space-1);
-        gap: 0 7px;
-        font-size: max(var(--text-floor), .8rem);
-    }
-    .board-view .thread-row-board .thread-meta-author { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .board-view .board-topics.is-flat .thread-row-board {
-        grid-template-columns: 10px minmax(0, 1fr) auto auto 18px;
-        grid-template-areas:
-            "gutter title  title  title    star"
-            "gutter tags   status status   status"
-            "gutter byline byline activity activity";
-        min-height: 60px;
-    }
-    .board-view .thread-row-board:active { background: var(--surface-raised); }
-    .board-view .thread-row-activity { grid-area: activity; align-self: center; margin-top: var(--space-1); }
     .pagination-board { flex-wrap: wrap; }
-}
-
-/* Beside a status pill, the tags line of the narrowest phone is too short
-   for one long tag name, so the pill takes a line of its own under the tags,
-   still at the right. */
-@media (max-width: 374px) {
-    .board-view .thread-row-board {
-        grid-template-areas:
-            "gutter mono title  title  title    star"
-            "gutter mono tags   tags   tags     tags"
-            "gutter mono status status status   status"
-            "gutter mono byline byline activity activity";
-    }
-    .board-view .board-topics.is-flat .thread-row-board {
-        grid-template-areas:
-            "gutter title  title  title    star"
-            "gutter tags   tags   tags     tags"
-            "gutter status status status   status"
-            "gutter byline byline activity activity";
-    }
 }
 
 @media (max-width: 430px) {
@@ -11106,11 +11015,6 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-pinned-h
     /* An archived board's two facts and Follow board share a row on a phone
        (release 3 follow-up). */
     .board-view .board-identity-facts > div { padding-inline: var(--space-2); }
-}
-
-@media (max-width: 860px) {
-    .board-index.read-main,
-    .board-view.read-main { margin-inline: -14px; }
 }
 
 .thread-intelligence-admin .ti-attention {
@@ -18492,11 +18396,11 @@ body:is([data-route="boards"], [data-route="search"], [data-route="compose"], [d
 .inbox-reading.is-open { height: 100%; }
 .dm-compose-panel[hidden] { display: none; }
 @media (max-width: 860px) {
-    .forum-subheader { padding-inline: var(--space-4); }
-    .main > .forum-subheader { margin: -16px -14px 16px; }
-    /* Answer the actual 14px main gutter; the older -16px cancellation made
-       board/tag pages 4px wider than the phone's content column. */
-    .main > .read-main { margin-inline: -14px; }
+    .forum-subheader { padding-inline: var(--gutter); }
+    /* A page that draws its own margin takes back the one around it. */
+    .main > .forum-subheader { margin: calc(-1 * var(--page-gap)) calc(-1 * var(--gutter)) var(--page-gap); }
+    .main > .read-main { margin: calc(-1 * var(--page-gap)) calc(-1 * var(--gutter)) calc(-1 * var(--space-6)); }
+    .read-pad { padding: var(--page-gap) var(--gutter) var(--space-6); }
     body:is([data-route="boards"], [data-route="search"], [data-route="compose"], [data-route="inbox"]) .main > .forum-subheader,
     .main:has(> .dm-shell) > .forum-subheader { margin-inline: 0; }
     .create-trigger { width: 44px; height: 44px; padding: 0; }
@@ -18745,7 +18649,7 @@ html:not(.has-js) .inbox-bulk-menu > .inbox-menu-panel { left: auto; right: 0; m
    font-relative units so larger text reaches the compact controls sooner.
    Keep gutters bounded: enlarging text need not double the space around it. */
 .thread-row-inbox .thread-meta { white-space: normal; }
-.thread-row-inbox .thread-meta > * { min-width: 0; overflow-wrap: anywhere; }
+.thread-row-inbox .thread-meta > *, .thread-row-inbox .row-who > * { min-width: 0; overflow-wrap: anywhere; }
 @container member-page-row (max-width: 47.5rem) {
     .inbox-toolbar,
     .inbox-toolbar .inbox-view-bar { gap: min(var(--space-1), 4px); }
@@ -18904,57 +18808,6 @@ html[data-dm-switch="1"] .dm-shell[data-dm-conversation] [data-dm-messages] {
     :is(.inbox-menu-panel, .thread-row-menu-panel, .create-menu-panel, .inbox-sweep, .inbox-help-dialog) { animation: none !important; }
     .inbox-switch-thumb,
     .inbox-visibility-toggle[aria-checked="true"] .inbox-switch-thumb { border: 1px solid CanvasText; background: CanvasText; forced-color-adjust: none; }
-}
-/* On a phone the row takes the reading-pane grid below (ADR 0072): the title
-   and its pills, the excerpt, then the meta line with the star and the row
-   menu beside it, so the two 44px targets spend no line of their own. */
-@media (max-width: 760px) {
-    .thread-row.thread-row-inbox {
-        display: grid;
-        grid-template-columns: 44px 7px minmax(0, 1fr) 44px 44px;
-        grid-template-areas:
-            "select dot head head head"
-            "select dot snip snip snip"
-            "select dot meta star menu";
-        gap: 0 var(--space-2);
-        align-items: start;
-    }
-    .thread-row-inbox .thread-row-main { display: contents; }
-    .thread-row-inbox .thread-row-select { grid-area: select; }
-    .thread-row-inbox .unread-slot { grid-area: dot; min-height: 44px; }
-    .thread-row-inbox .thread-title-line { grid-area: head; min-width: 0; }
-    .thread-row-inbox .thread-snippet { grid-area: snip; min-width: 0; }
-    .thread-row-inbox .thread-meta { grid-area: meta; align-self: center; min-width: 0; font-size: var(--text-fine); }
-    .thread-row-inbox .thread-row-star { grid-area: star; align-self: end; }
-    .thread-row-inbox .thread-row-menu { grid-area: menu; align-self: end; }
-    html:not(.has-js) .thread-row-menu[open] { grid-column: 1 / -1; grid-row: 4; align-self: start; }
-    /* The row ends with one closing line, as every topic list does on a phone:
-       the board takes the line above (an empty full-width item ordered after it
-       breaks the line), then the author on the left, truncated if long, and the
-       count and the time on the right. Visual order stays the reading order.
-       A row's notes (commends, an assignment, a snooze) follow on a line of
-       their own, broken the same way and only when there is one, so a note
-       never takes the author's room: beside the time a short note left the
-       name a few pixels. */
-    .thread-row-inbox .thread-meta > * { order: 2; }
-    .thread-row-inbox .thread-meta > .thread-meta-board { order: 0; }
-    .thread-row-inbox .thread-meta::after { content: ""; order: 1; flex-basis: 100%; }
-    .thread-row-inbox .thread-meta-author { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .thread-row-inbox .thread-meta:has(> .thread-meta-commends, > .thread-meta-aside)::before { content: ""; order: 3; flex-basis: 100%; }
-    .thread-row-inbox .thread-meta > :is(.thread-meta-commends, .thread-meta-aside) { order: 4; }
-}
-/* On the narrowest phones two 44px targets beside the meta line would leave
-   the board and the author a few letters, so the star and the row menu take
-   a line of their own under the closing line, at the right. */
-@media (max-width: 374px) {
-    .thread-row.thread-row-inbox {
-        grid-template-areas:
-            "select dot head head head"
-            "select dot snip snip snip"
-            "select dot meta meta meta"
-            "select dot .    star menu";
-    }
-    html:not(.has-js) .thread-row-menu[open] { grid-row: 5; }
 }
 /* Beside an open reading pane the queue is the --list-w rail (410px), where
    the desktop row's avatar and trailing star and menu left a title about 100px

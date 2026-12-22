@@ -23,6 +23,9 @@ $otherChoices = array_values(array_filter($filter_tags, static fn (array $choice
 $groupChoices = $primaryChoices !== [] && $otherChoices !== [];
 $density = ($appearance['density'] ?? 'comfortable') === 'compact' ? 'Compact' : 'Comfortable';
 $tagCounts = $tag_counts ?? [];
+// The computer's rail lists every subject. A phone's rail is behind a button, so
+// there the tag control opens with the same list and is called Subjects (ADR 0077).
+$subjects = $filter_tags !== [] && is_callable($primary_tags ?? null) ? $primary_tags() : [];
 ?>
 <div class="discussion-controls" role="group" aria-label="Discussion filters">
     <?php if ($unreadEnabled): ?>
@@ -41,30 +44,46 @@ $tagCounts = $tag_counts ?? [];
     </details>
     <?php if ($filter_tags !== []): ?>
         <details class="inbox-menu discussion-control" name="discovery-controls" data-inbox-menu>
-            <summary><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?= $active_tags === [] ? 'Filter by tag' : 'Add a tag' ?></summary>
-            <form class="inbox-menu-panel discussion-filter-form" action="/discussions" method="get">
-                <?php if ($active_tags !== []): ?><input type="hidden" name="tags" value="<?= $e(implode(',', $activeSlugs)) ?>"><?php endif; ?>
-                <?php if ($sortQuery): ?><input type="hidden" name="sort" value="<?= $e($sort) ?>"><?php endif; ?>
-                <?php if ($onlyUnread): ?><input type="hidden" name="unread" value="1"><?php endif; ?>
-                <label for="discussion-tag">Tag</label>
-                <select name="tag" id="discussion-tag"<?= $active_tags === [] ? '' : ' required' ?>>
-                    <option value=""><?= $active_tags === [] ? 'All tags' : 'Choose a tag' ?></option>
-                    <?php if ($groupChoices): ?>
-                        <?php foreach ([['Primary tags', $primaryChoices], ['More tags', $otherChoices]] as [$groupLabel, $groupTags]): ?>
-                            <optgroup label="<?= $e($groupLabel) ?>">
-                                <?php foreach ($groupTags as $choice): ?>
-                                    <option value="<?= $e($choice['slug']) ?>"><?= $e($choice['name']) ?></option>
-                                <?php endforeach; ?>
-                            </optgroup>
+            <?php $tagLabel = $active_tags === [] ? 'Filter by tag' : 'Add a tag'; ?>
+            <summary><?php if ($subjects === []): ?><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?= $tagLabel ?><?php else: ?><span class="discussion-wide-label"><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?= $tagLabel ?></span><span class="discussion-phone-label">Subjects<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></span><?php endif; ?></summary>
+            <div class="inbox-menu-panel discussion-filter-panel">
+                <?php if ($subjects !== []): ?>
+                <nav class="subject-shortcuts" aria-labelledby="discussion-subjects">
+                    <h2 id="discussion-subjects">Browse by subject</h2>
+                    <ul>
+                        <?php foreach ($subjects as $subject): ?>
+                        <li><a href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="primary" data-tag-tone="<?= $e(TagTaxonomy::normalizeTone($subject['tone'] ?? null)) ?>"<?= $activeSlugs === [$subject['slug']] ? ' aria-current="page"' : '' ?>>
+                            <span class="primary-tag-dot" aria-hidden="true"></span><span><?= $e($subject['name']) ?></span>
+                        </a></li>
                         <?php endforeach; ?>
-                    <?php else: ?>
-                        <?php foreach ($filter_tags as $choice): ?>
-                            <option value="<?= $e($choice['slug']) ?>"><?= $e($choice['name']) ?></option>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </select>
-                <button class="btn" type="submit">Apply filter</button>
-            </form>
+                        <li><a href="/tags">All tags</a></li>
+                    </ul>
+                </nav>
+                <?php endif; ?>
+                <form class="discussion-filter-form" action="/discussions" method="get">
+                    <?php if ($active_tags !== []): ?><input type="hidden" name="tags" value="<?= $e(implode(',', $activeSlugs)) ?>"><?php endif; ?>
+                    <?php if ($sortQuery): ?><input type="hidden" name="sort" value="<?= $e($sort) ?>"><?php endif; ?>
+                    <?php if ($onlyUnread): ?><input type="hidden" name="unread" value="1"><?php endif; ?>
+                    <label for="discussion-tag">Tag</label>
+                    <select name="tag" id="discussion-tag"<?= $active_tags === [] ? '' : ' required' ?>>
+                        <option value=""><?= $active_tags === [] ? 'All tags' : 'Choose a tag' ?></option>
+                        <?php if ($groupChoices): ?>
+                            <?php foreach ([['Primary tags', $primaryChoices], ['More tags', $otherChoices]] as [$groupLabel, $groupTags]): ?>
+                                <optgroup label="<?= $e($groupLabel) ?>">
+                                    <?php foreach ($groupTags as $choice): ?>
+                                        <option value="<?= $e($choice['slug']) ?>"><?= $e($choice['name']) ?></option>
+                                    <?php endforeach; ?>
+                                </optgroup>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <?php foreach ($filter_tags as $choice): ?>
+                                <option value="<?= $e($choice['slug']) ?>"><?= $e($choice['name']) ?></option>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </select>
+                    <button class="btn" type="submit">Apply filter</button>
+                </form>
+            </div>
         </details>
     <?php endif; ?>
     <?php foreach ($active_tags as $activeTag): ?>
