@@ -2095,7 +2095,7 @@ body[data-route="thread"] .thread-conversation {
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-format-slot,
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-upload-tray,
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-start,
-    :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-end > :not(.composer-send),
+    :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-end > :is([data-composer-actions-end-slot], .composer-cancel, .btn-ghost),
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-meta-row,
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) [data-composer-after-box],
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .wysiwyg-source-toggle { display: none; }
@@ -2152,7 +2152,7 @@ body[data-route="thread"] .thread-conversation {
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-format-slot,
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-upload-tray,
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-start,
-    .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-end > :not(.composer-send),
+    .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-end > :is([data-composer-actions-end-slot], .composer-cancel, .btn-ghost),
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-meta-row,
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) [data-composer-after-box],
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .wysiwyg-source-toggle { display: none; }
@@ -12369,8 +12369,8 @@ body.thread-restructure-open { overflow: hidden; }
 [data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar { box-shadow: var(--shadow-md); }
 [data-thread-enhanced="1"] .post:hover .post-toolbar > :not(.post-menu),
 [data-thread-enhanced="1"] .post:focus-within .post-toolbar > :not(.post-menu),
-[data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar > :not(.post-menu),
-[data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar > :not(.post-menu) {
+[data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar > :is(.post-toolbar-reactions, .post-toolbar-button, .post-toolbar-accept),
+[data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar > :is(.post-toolbar-reactions, .post-toolbar-button, .post-toolbar-accept) {
     width: var(--control-min-size);
     height: var(--control-min-size);
     overflow: visible;
@@ -18371,7 +18371,7 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
 :is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary):not([hidden]):has(> .label-mark) {
     display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: var(--space-2);
 }
-:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
+:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary) > .label-mark ~ :not(.label-mark) { grid-column: 2; }
 /* The switch's track and Help's chevron keep the end of their row; the
    switch's note starts under its label. Help's disclosure, without scripts,
    turns its chevron as the other menus' triggers do. */

@@ -2,6 +2,7 @@
 <?php
 $this->layout('layout');
 $this->section('title', 'New message');
+$this->section('route', 'messages');
 // Its own line has the way back to Messages.
 $this->section('subheader_phone', 'none');
 $dmNewInstance = 'dm-new-page';

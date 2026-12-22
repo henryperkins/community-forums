@@ -140,6 +140,7 @@ These were faults, or one word for two things, and are fixed for computers too:
 - On touch screens the ⋯ on a post got a white disc with a shadow after a tap.
 - A long topic name was cut in the Inbox's reading pane.
 - The reply box changed height when its script ran.
+- Each letter typed in a topic, a message or a new topic restyled about twice as much of the page as it does now.
 - The **New message** page, which phones now open instead of the window, began with the cursor nowhere. It begins in **To**, unless a name or words are already there.
 - Notifications and Following say "started a topic" (they said "thread"), a tag you follow says "Following", a conversation has members, Members online speaks of a dot (it said "leaf"), and the hint in the tag search is "Find a tag".
 - Profile settings say "Photo" (they said "Avatar") and "About you" ("Identity"). A person's points are "reputation" wherever they stand (Connections and a profile's connections said "regard"), with a comma in the thousands. New message says "Separate usernames with commas to start a group."
@@ -174,6 +175,7 @@ ADR 0060 (icons and their size), 0065 (subject colors), 0068 (what an edit may c
 - A member who used a control in a row may need one more tap. The table above says which.
 - `reading-flow` puts the Tab order of a Discussions row, a Search result and a topic's head in the order they are drawn. A browser without it moves through them in the order they are printed: every stop is reached, but inside such a row the focus can step back. A `<details>` must never be an item of such a box: Chromium leaves its summary out of the Tab order.
 - A page that is one screen tall must not cut its `body`, or the header leaves with it.
+- A style that asks `:has()` on its way to something else names what it ends in, and `phone.css` never asks it of `html` or `body`. A browser restyles everything inside the element that is asked with each letter typed, once one such style, anywhere in the forum's styles, ends in "anything" (`*`, `:not(.x)`, `:first-child`). In a long topic that is every post. Written that way, a letter costs a phone and a computer less work than before this change, although the phone layout adds about 1,250 rules. `ForumRuntimeAssetTest` holds it.
 
 ## Checks
 

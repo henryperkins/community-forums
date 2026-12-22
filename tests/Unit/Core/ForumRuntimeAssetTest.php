@@ -249,6 +249,45 @@ final class ForumRuntimeAssetTest extends TestCase
         self::assertSame([], $collisions, 'app.css re-declares a property the component layer already sets on a console class.');
     }
 
+    /**
+     * ADR 0077: a browser restyles an element that a style asked `:has()` about
+     * on the way to another whenever something in it changes, with each letter
+     * typed. One style that ends in "anything" (`*`, `:not(.x)`, `:first-child`)
+     * makes that everything inside, in a long topic every post. So a style that
+     * asks `:has()` on its way names what it ends in, and the phone layout never
+     * asks it of the whole page, which holds the header and the side menu too.
+     */
+    public function test_a_style_that_asks_has_on_its_way_names_what_it_ends_in(): void
+    {
+        $asked = 0;
+        $unnamed = [];
+        foreach (['forum-base.css', 'app.css', 'forum-theme.css'] as $file) {
+            foreach (self::styleRules((string) file_get_contents(self::ROOT . '/public/assets/' . $file)) as [$selectors]) {
+                foreach (self::selectorEnds($selectors) as [$way, $end]) {
+                    if (str_contains($way, ':has(')) {
+                        $asked++;
+                        if (!self::namesAnElement($end)) {
+                            $unnamed[] = $file . ': ' . $way . $end;
+                        }
+                    }
+                }
+            }
+        }
+
+        self::assertGreaterThan(50, $asked);
+        self::assertSame([], $unnamed);
+
+        $askedOfThePage = [];
+        foreach (self::styleRules((string) file_get_contents(self::ROOT . '/resources/forum/phone.css')) as [$selectors]) {
+            foreach (self::selectorEnds($selectors) as [$way, $end]) {
+                if (preg_match('/(?:^|[\s>+~(,])(?:html|body|:root)[^\s>+~]*:has\(/', $way) === 1) {
+                    $askedOfThePage[] = $way . $end;
+                }
+            }
+        }
+        self::assertSame([], $askedOfThePage);
+    }
+
     /** @return array<string, string> light, explicit dark and system dark token blocks */
     private static function forumRegisters(): array
     {
@@ -322,6 +361,52 @@ final class ForumRuntimeAssetTest extends TestCase
         }
 
         return $rules;
+    }
+
+    /**
+     * Every way a selector list can end, as [what leads there, the last part].
+     * A last part that is only `:is(…)` or `:where(…)` ends in each of its choices.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private static function selectorEnds(string $selectors, string $way = ''): array
+    {
+        $ends = [];
+        // Commas and combinators inside brackets belong to the part they are in.
+        $bracketed = '(?:[^\s,>+~()\[\]]|\[[^\]]*\]|(\((?:[^()]++|(?1))*\)))';
+        preg_match_all('/' . $bracketed . '+|[\s>+~]+|,/', $selectors, $parts);
+        $selector = [];
+        foreach ([...$parts[0], ','] as $part) {
+            if ($part !== ',') {
+                $selector[] = $part;
+                continue;
+            }
+            while ($selector !== [] && trim(end($selector)) === '') {
+                array_pop($selector);
+            }
+            $end = (string) array_pop($selector);
+            $lead = $way . ltrim(implode('', $selector));
+            $selector = [];
+            if (preg_match('/^:(?:is|where)\((.*)\)$/s', $end, $choices) === 1) {
+                array_push($ends, ...self::selectorEnds($choices[1], $lead));
+            } else {
+                $ends[] = [$lead, $end];
+            }
+        }
+
+        return $ends;
+    }
+
+    /** Whether one part of a selector has a class, id, attribute or element name of its own. */
+    private static function namesAnElement(string $part): bool
+    {
+        $named = preg_replace('/::?[\w-]+(\((?:[^()]++|(?1))*\))?/', '', $part);
+        if (preg_match('/[\w.#\[]/', (string) $named) === 1) {
+            return true;
+        }
+
+        return preg_match('/:(?:is|where)(\((?:[^()]++|(?1))*\))/', $part, $choices) === 1
+            && array_filter(self::selectorEnds(substr($choices[1], 1, -1)), static fn (array $end): bool => !self::namesAnElement($end[1])) === [];
     }
 
     /** @return array<string, array<string, true>> bare single-class selector => declared properties */

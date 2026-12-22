@@ -33,6 +33,7 @@ $mutedNote = empty($muted) ? '' : '<span class="dm-muted"><span class="wide-word
     . $this->partial('partials/icon', ['name' => 'bell-off']) . '</span></span>';
 $this->layout('layout');
 $this->section('title', $title);
+$this->section('route', 'messages');
 // The conversation's own line has the way back to Messages.
 $this->section('subheader_phone', 'none');
 ?>
