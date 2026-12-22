@@ -609,6 +609,9 @@
         var pSummary = presence.querySelector('[data-presence-summary]');
         var pEmpty = presence.querySelector('[data-presence-empty]');
         var pMore = presence.querySelector('[data-presence-more]');
+        // The side menu says the same in one line on a phone (ADR 0077).
+        var pWords = document.querySelector('[data-presence-words]');
+        var pFaces = document.querySelector('[data-presence-faces]');
         var pLimit = parseInt(presence.getAttribute('data-presence-limit'), 10) || 5;
 
         function presenceRow(u) {
@@ -776,6 +779,14 @@
                 var more = Math.max(0, total - members.length);
                 pMore.textContent = more > 0 ? '+' + more + ' more' : '';
                 pMore.hidden = more === 0;
+            }
+            if (pWords) { pWords.textContent = (here === 0 ? 'No one' : here + suffix) + ' online'; }
+            if (pFaces) {
+                // The pictures the rows above already have, so their colors stay.
+                pFaces.textContent = '';
+                pList.querySelectorAll('[data-presence-state="online"] .monogram').forEach(function (face) {
+                    pFaces.appendChild(face.cloneNode(true));
+                });
             }
             // Deliberately NOT hidden when empty: this widget carries the shell's
             // only link to /users-online, and with JS off it is never hidden, so
@@ -3030,11 +3041,23 @@
             }
             navOpenWidth = window.innerWidth;
             navOpenTop = window.scrollY;
+            nameInMenu();
         });
         var navLastFocused = document.activeElement;
         document.addEventListener('focusin', function (e) {
             if (e.target !== document.body) { navLastFocused = e.target; }
         });
+        var navName = sidebar.querySelector('.nav-drawer-name');
+        var headerName = document.querySelector('.forum-bar-wordmark');
+        var headerMark = document.querySelector('.forum-bar-mark');
+        // The header right above the menu names the forum. The menu does it only
+        // where the header cuts the name short, or has room for the mark alone.
+        var nameInMenu = function () {
+            if (!navName || !headerName) { return; }
+            var shown = headerName.getClientRects().length > 0;
+            var markAlone = !shown && !!headerMark && headerMark.getClientRects().length > 0;
+            navName.hidden = !markAlone && headerName.scrollWidth <= headerName.clientWidth;
+        };
         var nativeNavOpen = window.location.hash === '#' + sidebar.id;
         var navFallbackFocused = document.activeElement && document.activeElement.matches('[data-nav-fallback], [data-nav-close]');
         var setNav = function (open, restoreFocus) {
@@ -3052,6 +3075,7 @@
             navToggle.setAttribute('aria-label', open ? 'Close board rail' : 'Open board rail');
             if (navScrim) { navScrim.hidden = !open; }
             if (open && !wasOpen) {
+                nameInMenu();
                 navOpenWidth = window.innerWidth;
                 navOpenTop = window.scrollY;
                 var stops = overlayTabStops(sidebar);

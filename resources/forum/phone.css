@@ -211,6 +211,48 @@
     .site-announcement-dismiss { display: grid; place-items: center; flex: none; min-inline-size: 44px; min-block-size: 44px; padding: 0; }
 }
 
+/* ── The side menu ──────────────────────────────────────────────────────────
+   Subjects, then boards, then people, each row a mark and a name. The header
+   right above it has Discussions and Boards. Its marks share one column, so the
+   names start under one another, and it covers the page only as far as its
+   names need: a strip of the page always stays to tap. With text over 24px it
+   takes the whole width, because its words are then wider than what is left. */
+@media (max-width: 860px) {
+    .board-rail { gap: 0; padding: var(--space-1) var(--space-2) var(--space-3); overscroll-behavior: contain; }
+    .board-rail-cat { padding: 10px var(--space-2) 2px; color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.4; }
+    .board-rail-directory { margin: 0; padding: 0; border: 0; }
+    .board-rail-subjects { margin-block-end: var(--space-1); padding-block-end: var(--space-2); border-block-end: 1px solid var(--border-soft); }
+    .board-rail-people { margin-block-start: var(--space-2); padding-block-start: var(--space-2); border-block-start: 1px solid var(--border-soft); }
+    .board-rail-item { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0 var(--space-2); min-block-size: 44px; padding: max(8px, (44px - 1.4rem) / 2) var(--space-2); border: 0; }
+    .board-rail-item > .board-rail-name { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; overflow-wrap: break-word; }
+    .board-rail-item > :is(.primary-tag-dot, .presence-dot) { flex: none; inline-size: 10px; block-size: 10px; margin-block-start: calc((1lh - 10px) / 2); margin-inline: calc((var(--icon-size) - 10px) / 2); align-self: flex-start; }
+    .board-rail-item > .primary-tag-dot { border: 0; background: var(--tag-border); }
+    .board-rail-unread { margin-inline-start: auto; padding: 0; background: none; color: var(--accent); font-size: inherit; font-weight: 700; line-height: inherit; }
+    .is-active > .board-rail-unread { color: inherit; }
+    .board-rail-empty { padding: 10px var(--space-2); font-size: 1rem; }
+    /* Whole pictures only: the ones the line has no room for wrap out of it. */
+    .board-rail-item > .board-rail-name[data-presence-words] { flex: 0 1 auto; inline-size: auto; }
+    .board-rail-faces { display: flex; flex: 1 1 50px; flex-wrap: wrap; justify-content: flex-end; gap: 2px; min-inline-size: 0; block-size: 24px; margin-block: calc((1lh - 24px) / 2); overflow: hidden; }
+    .board-rail-faces > .monogram { flex: none; inline-size: 24px; block-size: 24px; font-size: 11px; }
+}
+@media (max-width: 860px) and (scripting: enabled) {
+    .app-shell > .board-rail { inline-size: max(min(max(240px, 15rem), 100vw - 56px), min((1rem - 24px) * 100, 100vw)); max-inline-size: none; }
+    /* The way out stands at the end of the first line. A forum whose name the
+       header has to cut has it there in full, and the subjects under it. */
+    .nav-drawer-heading { margin: 0; padding-inline-start: var(--space-2); font-size: .9375rem; line-height: 1.3; }
+    .nav-drawer-name { flex: 1 1 auto; min-inline-size: 0; padding-block: max(8px, (44px - 1.21875rem) / 2); overflow-wrap: break-word; }
+    .nav-close { align-self: flex-start; }
+    .nav-drawer-heading:has(> [hidden]) { position: absolute; inset-block-start: var(--space-1); inset-inline-end: var(--space-2); }
+    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + :is(.board-rail-cat, .board-rail-empty),
+    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-directory > :first-child { min-block-size: 44px; margin-inline-end: 44px; }
+    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-cat,
+    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-directory > .board-rail-cat:first-child { display: flex; align-items: center; padding-block: 0; }
+}
+@media (max-width: 860px) and (scripting: none) { .board-rail { border-inline-end: 0; } }
+@media (max-width: 860px) and (forced-colors: active) {
+    .board-rail-item > :is(.primary-tag-dot, .presence-dot) { border: 2px solid currentColor; }
+}
+
 /* ── The page ───────────────────────────────────────────────────────────────
    Which routes have a margin of their own is still said in the application
    layer; on a phone each of them uses --gutter and --page-gap. */

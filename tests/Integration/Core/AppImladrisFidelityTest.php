@@ -810,7 +810,7 @@ final class AppImladrisFidelityTest extends TestCase
         self::assertStringContainsString('class="forum-bar-search" href="/search"', $html);
         self::assertStringContainsString('<summary class="forum-bar-user"', $html);
         self::assertStringContainsString('<nav class="board-rail" id="sidebar-nav" data-sidebar aria-label="Boards"', $html);
-        self::assertStringContainsString('<div class="board-rail-foot">', $html);
+        self::assertStringContainsString('<div class="board-rail-foot wide-only">', $html);
     }
 
     public function test_member_surface_presentation_is_semantic_source_owned_and_runtime_complete(): void

@@ -278,8 +278,9 @@ final class AppMemberShellTest extends TestCase
         $rail = $this->boardRail($this->get('/inbox')->body());
         // The first stop in the drawer, before and after the enhancement: a fragment
         // link back to the content, named for what it does and drawn as the icon set's cross.
+        // The community's name stands before it, hidden until the header has to cut it (ADR 0077).
         self::assertMatchesRegularExpression(
-            '~^<nav class="board-rail"[^>]*>\s*<div class="nav-drawer-heading">\s*<span>[^<]+</span>\s*<a class="nav-close" data-nav-close href="#main" aria-label="Close board rail"><svg class="icon icon-x"[^>]*aria-hidden="true">~',
+            '~^<nav class="board-rail"[^>]*>\s*<div class="nav-drawer-heading">\s*<span class="nav-drawer-name" hidden>[^<]+</span>\s*<a class="nav-close" data-nav-close href="#main" aria-label="Close board rail"><svg class="icon icon-x"[^>]*aria-hidden="true">~',
             $rail,
         );
         self::assertSame(1, substr_count($rail, 'data-nav-close'));

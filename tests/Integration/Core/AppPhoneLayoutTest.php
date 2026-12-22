@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Core\Response;
+use App\Repository\BoardFolderRepository;
 use App\Repository\ConversationRepository;
 use App\Repository\DmMessageRepository;
 use App\Repository\FollowRepository;
+use App\Repository\SavedFeedRepository;
 use App\Repository\ServerDraftRepository;
 use App\Repository\SettingRepository;
 use App\Repository\TagRepository;
@@ -988,6 +990,89 @@ final class AppPhoneLayoutTest extends TestCase
         $line = $this->one($dom, '//li[@class="account-ruled-row"]//span[@class="account-row-meta"]');
         self::assertStringStartsWith('IP ', self::words($line));
         self::assertStringNotContainsString('last active', self::phoneWords($dom, $line), 'a device and a time say that');
+    }
+
+    public function test_the_side_menu_has_subjects_then_boards_then_people_on_a_phone(): void
+    {
+        $board = $this->makeBoard($this->makeCategory('Community'), ['slug' => 'field-notes', 'name' => 'Field notes']);
+        $reader = $this->makeUser(['username' => 'reader', 'display_name' => 'Rae Reader']);
+        $readerId = (int) $reader['id'];
+        $tags = new TagRepository($this->db);
+        $tags->create('questions', 'Questions', null, $readerId, 'primary', 'blue', 1);
+        (new FollowRepository($this->db))->followTarget($readerId, 'tag', $tags->create('keyboards', 'Keyboards', null, $readerId));
+        $folders = new BoardFolderRepository($this->db);
+        $folders->addBoard($folders->create($readerId, 'On the road'), (int) $board['id']);
+        (new SavedFeedRepository($this->db))->create($readerId, 'Only the field', SavedFeedFilter::encode([(int) $board['id']]), false);
+        $seen = fn (array $who, int $secondsAgo): mixed => $this->db->run('UPDATE users SET last_seen_at = ? WHERE id = ?', [gmdate('Y-m-d H:i:s', time() - $secondsAgo), (int) $who['id']]);
+        $ada = $this->makeUser(['username' => 'ada', 'display_name' => 'Ada Moss']);
+        $this->db->run('UPDATE users SET avatar_path = ? WHERE id = ?', ['/media/77', (int) $ada['id']]);
+        $seen($ada, 30);
+        $seen($this->makeUser(['username' => 'tam', 'display_name' => 'Tam Reed']), 9 * 60);
+        $this->actingAs($reader);
+
+        $links = function (DOMXPath $dom, string $hidden): array {
+            $drawn = [];
+            foreach ($dom->query('//*[@id="sidebar-nav"]//a[not(@data-nav-close)][not(ancestor::*[' . self::class($hidden) . '])]') as $link) {
+                self::assertInstanceOf(DOMElement::class, $link);
+                $drawn[] = [self::wordsWithout($dom, $link, ['monogram']), $link->getAttribute('href')];
+            }
+            return $drawn;
+        };
+        $dom = $this->dom($this->get('/discussions'));
+        self::assertSame([
+            ['Questions', '/tags/questions'], ['Keyboards', '/tags/keyboards'], ['All tags', '/tags'],
+            ['Field notes', '/c/field-notes'], ['Only the field', $dom->evaluate('string(//*[@id="sidebar-nav"]//a[starts-with(@href, "/feeds/saved/")]/@href)')], ['Field notes', '/c/field-notes'],
+            ['Connections', '/?pane=connections'], ['2 online', '/users-online'],
+        ], $links($dom, 'wide-only'), 'the header right above a phone\'s menu already has Discussions and Boards');
+        $computer = $links($dom, 'phone-only');
+        self::assertSame(['Discussions', 'Boards', 'Tags', 'Connections', 'Questions', 'Keyboards'], array_slice(array_column($computer, 0), 0, 6), 'a computer keeps Explore first');
+        self::assertSame([['Online', '/users-online'], ['See everyone online', '/users-online']], [$computer[array_search('Online', array_column($computer, 0), true)], $computer[array_key_last($computer)]]);
+
+        // The pictures belong to whoever is here now, and add nothing to the line's words.
+        $people = $this->one($dom, '//*[@id="sidebar-nav"]//a[@data-menu-link="online"]');
+        $faces = $this->one($dom, './span[@data-presence-faces][@aria-hidden="true"]', $people);
+        self::assertSame(['RR', '/media/77'], array_map(static fn (DOMElement $face): string => $face->nodeName === 'img' ? $face->getAttribute('src') : self::words($face), iterator_to_array($dom->query('./*', $faces), false)));
+        self::assertSame('2 online', self::words($this->one($dom, './*[@data-presence-words]', $people)));
+
+        // The menu names the forum only where the header has to cut the name (app.js).
+        self::assertTrue($this->one($dom, '//*[@id="sidebar-nav"]/div[@class="nav-drawer-heading"]/span[@class="nav-drawer-name"]')->hasAttribute('hidden'));
+
+        foreach (['/tags' => ['tags', []], '/' => ['connections', ['pane' => 'connections']], '/users-online' => ['online', []]] as $path => [$link, $query]) {
+            $dom = $this->dom($this->get($path, $query));
+            $current = iterator_to_array($dom->query('//*[@id="sidebar-nav"]//a[@aria-current="page"][not(ancestor::*[' . self::class('wide-only') . '])]'), false);
+            self::assertSame([$link], array_map(static fn (DOMElement $at): string => $at->getAttribute('data-menu-link'), $current), $path);
+            self::assertStringContainsString('is-active', $current[0]->getAttribute('class'), $path);
+        }
+    }
+
+    public function test_the_side_menu_says_nothing_about_what_the_forum_or_the_reader_turned_off(): void
+    {
+        $this->makeBoard($this->makeCategory());
+        $reader = $this->makeUser(['username' => 'reader', 'display_name' => 'Rae Reader']);
+        $this->actingAs($reader);
+        $menu = '//*[@id="sidebar-nav"]//a[@data-menu-link]';
+        $kept = static fn (DOMXPath $dom): array => array_map(static fn (DOMElement $link): string => $link->getAttribute('data-menu-link'), iterator_to_array($dom->query($menu), false));
+
+        // "Show avatars" off takes the pictures, never the count.
+        $this->post('/settings/preferences', ['show_signatures' => '1', 'show_reactions' => '1']);
+        $dom = $this->dom($this->get('/discussions'));
+        self::assertSame(['tags', 'connections', 'online'], $kept($dom));
+        self::assertSame(0, $dom->query('//*[@data-presence-faces]/*')->length);
+        self::assertSame('1 online', self::words($this->one($dom, '//*[@data-presence-words]')));
+
+        // Nobody else can see a member who keeps to themselves, so nobody is counted.
+        $this->db->run('UPDATE users SET show_presence = 0 WHERE id = ?', [(int) $reader['id']]);
+        self::assertSame('No one online', self::words($this->one($this->dom($this->get('/discussions')), '//*[@data-presence-words]')));
+
+        $settings = new SettingRepository($this->db);
+        $settings->set('features', ['tags' => false]);
+        self::assertSame(['connections', 'online'], $kept($this->dom($this->get('/discussions'))));
+        $settings->set('features', ['tags' => false, 'community' => false]);
+        self::assertSame(['online'], $kept($this->dom($this->get('/discussions'))));
+        $settings->set('features', ['tags' => false, 'community' => false, 'presence' => false]);
+        $dom = $this->dom($this->get('/discussions'));
+        self::assertSame([], $kept($dom));
+        self::assertSame(0, $dom->query('//*[@id="sidebar-nav"]//*[' . self::class('phone-only') . ']')->length, 'no empty group and no line around it');
     }
 
     public function test_a_curators_empty_brief_opens_from_one_line(): void
