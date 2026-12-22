@@ -40,29 +40,39 @@ $profileExcerpt = static function (string $html): string {
             <?php endif; ?>
         </span>
         <div class="profile-id">
-            <h1 class="profile-name">
-                <?= $e($display) ?>
-                <?php if (($title ?? '') !== ''): ?><span class="profile-tier" title="Cosmetic rank"><?= $e($title) ?></span><?php endif; ?>
-            </h1>
-            <p class="profile-handle">@<?= $e($profile['username']) ?><?php if (!empty($profile['pronouns'])): ?> · <?= $e($profile['pronouns']) ?><?php endif; ?></p>
-            <p class="profile-meta">Member since <?= $e(human_date($profile['created_at'])) ?><?php if (!empty($profile['location'])): ?> · <?= $e($profile['location']) ?><?php endif; ?></p>
-            <?php if (!empty($profile['website'])): ?>
-                <p class="profile-web"><a href="<?= $e($profile['website']) ?>" rel="nofollow noopener ugc" target="_blank"><?= $e(preg_replace('~^https?://~i', '', rtrim((string) $profile['website'], '/'))) ?><span class="sr-only"> (opens in a new tab)</span></a></p>
-            <?php endif; ?>
+            <div class="profile-who">
+                <h1 class="profile-name">
+                    <?= $e($display) ?>
+                    <?php if (($title ?? '') !== ''): ?><span class="profile-tier" title="Cosmetic rank"><?= $e($title) ?></span><?php endif; ?>
+                </h1>
+                <p class="profile-handle">@<?= $e($profile['username']) ?><?php if (!empty($profile['pronouns'])): ?> · <?= $e($profile['pronouns']) ?><?php endif; ?></p>
+                <p class="profile-meta"><span class="wide-label">Member since <?= $e(human_date($profile['created_at'])) ?></span><span class="phone-label">Joined <?= $e(human_month($profile['created_at'])) ?></span><?php if (!empty($profile['location'])): ?> · <?= $e($profile['location']) ?><?php endif; ?></p>
+                <?php if (!empty($profile['website'])): ?>
+                    <p class="profile-web"><a href="<?= $e($profile['website']) ?>" rel="nofollow noopener ugc" target="_blank"><?= $e(preg_replace('~^https?://~i', '', rtrim((string) $profile['website'], '/'))) ?><span class="sr-only"> (opens in a new tab)</span></a></p>
+                <?php endif; ?>
+            </div>
+            <?php
+            // A computer heads each number with a label; a phone reads them as a
+            // line, "2 posts, 1 follower", which the reputation joins (ADR 0077).
+            $posts = (int) $profile['post_count'];
+            $followers = (int) ($follower_count ?? 0);
+            $reputation = number_format((int) $profile['reputation']);
+            ?>
             <dl class="profile-stats">
-                <div><dt>Posts</dt><dd><?= number_format((int) $profile['post_count']) ?></dd></div>
+                <div><dt><span class="wide-label">Posts</span><span class="phone-label"><?= $posts === 1 ? 'post' : 'posts' ?></span></dt><dd><?= number_format($posts) ?></dd></div>
                 <?php if (!empty($community)): ?>
-                    <div><dt><a href="<?= $e($profileUrl) ?>?tab=connections">Followers</a></dt><dd><?= number_format((int) ($follower_count ?? 0)) ?></dd></div>
-                    <div><dt><a href="<?= $e($profileUrl) ?>?tab=connections&amp;c=following">Following</a></dt><dd><?= number_format((int) ($following_count ?? 0)) ?></dd></div>
+                    <div><dt><a href="<?= $e($profileUrl) ?>?tab=connections"><span class="wide-label">Followers</span><span class="phone-label"><?= $followers === 1 ? 'follower' : 'followers' ?></span></a></dt><dd><?= number_format($followers) ?></dd></div>
+                    <div><dt><a href="<?= $e($profileUrl) ?>?tab=connections&amp;c=following"><span class="wide-label">Following</span><span class="phone-label">following</span></a></dt><dd><?= number_format((int) ($following_count ?? 0)) ?></dd></div>
                     <?php if ((int) ($solved_count ?? 0) > 0): ?>
-                        <div><dt>Solved</dt><dd><?= number_format((int) $solved_count) ?></dd></div>
+                        <div><dt><span class="wide-label">Solved</span><span class="phone-label">solved</span></dt><dd><?= number_format((int) $solved_count) ?></dd></div>
                     <?php endif; ?>
                 <?php endif; ?>
+                <div class="phone-only"><dt>reputation</dt><dd><?= $reputation ?></dd></div>
             </dl>
         </div>
         <div class="profile-aside">
-            <div class="profile-rep">
-                <span class="profile-rep-value"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= number_format((int) $profile['reputation']) ?></span>
+            <div class="profile-rep wide-only">
+                <span class="profile-rep-value"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= $reputation ?></span>
                 <span class="profile-rep-label">Reputation</span>
             </div>
             <?php if (($current_user !== null) && empty($is_self)): ?>
@@ -77,7 +87,7 @@ $profileExcerpt = static function (string $html): string {
                         </form>
                     <?php endif; ?>
                     <?php if (!empty($can_message)): ?>
-                        <a class="btn btn-small profile-cover-action" href="/messages/new?to=<?= $e($profile['username']) ?>">Message</a>
+                        <a class="btn btn-small profile-cover-action profile-message" href="/messages/new?to=<?= $e($profile['username']) ?>">Message</a>
                     <?php endif; ?>
                     <?php if (!empty($can_block)): ?>
                         <?php // Destructive actions live behind the ··· (consolidation §5c),
@@ -134,10 +144,10 @@ $profileExcerpt = static function (string $html): string {
         <section class="profile-moderator callout" aria-label="Moderator context">
             <?= $this->partial('partials/icon', ['name' => 'shield', 'class' => 'profile-moderator-icon']) ?>
             <div class="profile-moderator-copy">
-                <strong>Moderator context</strong>
+                <strong class="wide-only">Moderator context</strong>
                 <span><?= ($profile_status ?? 'active') === 'active' ? 'No active sanctions.' : (($profile_status ?? '') === 'suspended' ? 'This member is suspended.' : 'This member has an active sanction.') ?></span>
             </div>
-            <a href="/mod/u/<?= (int) $profile['id'] ?>">Open member record</a>
+            <a href="/mod/u/<?= (int) $profile['id'] ?>"><span class="wide-label">Open member record</span><span class="phone-label">Member record</span></a>
         </section>
     <?php endif; ?>
 
@@ -175,7 +185,8 @@ $profileExcerpt = static function (string $html): string {
         return $profileUrl . '?' . http_build_query($params);
     };
     ?>
-    <?php // Each tab leads with its mark beside its label (ADR 0072). ?>
+    <?php // At a computer each tab leads with its mark beside its label (ADR 0072);
+          // a phone prints the five labels alone, on one line (ADR 0077). ?>
     <nav class="profile-tabs text-tabs is-ruled" aria-label="Profile activity">
         <a class="profile-tab text-tab<?= $activeTab === 'overview' ? ' is-active' : '' ?>"<?= $activeTab === 'overview' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>"><?= $this->partial('partials/icon', ['name' => 'user', 'class' => 'label-mark']) ?>Overview</a>
         <a class="profile-tab text-tab<?= $activeTab === 'threads' ? ' is-active' : '' ?>"<?= $activeTab === 'threads' ? ' aria-current="page"' : '' ?> href="<?= $e($profileUrl) ?>?tab=threads"><?= $this->partial('partials/icon', ['name' => 'discussions', 'class' => 'label-mark']) ?>Topics</a>
@@ -194,7 +205,7 @@ $profileExcerpt = static function (string $html): string {
             <div class="profile-overview-main">
                 <?php if (($bio_html ?? '') !== ''): ?>
                     <section class="profile-bio">
-                        <h2>About</h2>
+                        <h2 class="wide-word">About</h2>
                         <?php // formatted-content is the shared prose contract — a bio is rendered
                               // through the same Markdown pipeline as a post, so it must be styled
                               // by the same rules (lists, code, quotes, tables) rather than UA defaults. ?>
@@ -221,7 +232,7 @@ $profileExcerpt = static function (string $html): string {
                                 <h2>Most active in</h2>
                                 <ul class="profile-active-boards">
                                     <?php foreach ($board_activity as $board): ?>
-                                        <li><a href="/c/<?= $e($board['slug']) ?>">#<?= $e($board['slug']) ?></a><span><?= number_format((int) $board['post_count']) ?><span class="sr-only"> <?= (int) $board['post_count'] === 1 ? 'post' : 'posts' ?></span></span></li>
+                                        <li><a href="/c/<?= $e($board['slug']) ?>"><span class="wide-label">#<?= $e($board['slug']) ?></span><span class="phone-label"><?= $e($board['name']) ?></span></a><span><?= number_format((int) $board['post_count']) ?><span class="sr-only"> <?= (int) $board['post_count'] === 1 ? 'post' : 'posts' ?></span></span></li>
                                     <?php endforeach; ?>
                                 </ul>
                             </section>
@@ -236,13 +247,15 @@ $profileExcerpt = static function (string $html): string {
             <form class="profile-list-tools" method="get" action="<?= $e($profileUrl) ?>">
                 <input type="hidden" name="tab" value="<?= $e($activeTab) ?>">
                 <?php if ($activeSort !== 'newest'): ?><input type="hidden" name="sort" value="<?= $e($activeSort) ?>"><?php endif; ?>
-                <label class="profile-search input-affix">
-                    <span class="input-affix-icon" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span>
-                    <input class="input input-pill" type="search" enterkeyhint="search" name="q" value="<?= $e($q) ?>" placeholder="Search this member's activity" aria-label="Search this member's activity">
-                </label>
-                <button class="btn btn-small" type="submit">Search</button>
+                <div class="profile-find phone-field">
+                    <label class="profile-search input-affix">
+                        <span class="input-affix-icon" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span>
+                        <input class="input input-pill" type="search" enterkeyhint="search" name="q" value="<?= $e($q) ?>" placeholder="Search this member's activity" aria-label="Search this member's activity">
+                    </label>
+                    <button class="btn btn-small" type="submit"><span class="wide-word">Search</span><span class="phone-mark"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span></button>
+                </div>
                 <span class="profile-list-count"><span class="profile-number"><?= number_format($listTotal) ?></span> <?= $listTotal === 1 ? 'entry' : 'entries' ?></span>
-                <nav class="profile-sort segmented" aria-label="Order">
+                <nav class="profile-sort segmented phone-pair" aria-label="Order">
                     <a class="profile-sort-opt segmented-item<?= $activeSort === 'newest' ? ' is-on is-active' : '' ?>"<?= $activeSort === 'newest' ? ' aria-current="page"' : '' ?> href="<?= $e($listUrl(['sort' => 'newest', 'page' => 1])) ?>">Newest</a>
                     <a class="profile-sort-opt segmented-item<?= $activeSort === 'commends' ? ' is-on is-active' : '' ?>"<?= $activeSort === 'commends' ? ' aria-current="page"' : '' ?> href="<?= $e($listUrl(['sort' => 'commends', 'page' => 1])) ?>">Most commended</a>
                 </nav>
@@ -263,9 +276,10 @@ $profileExcerpt = static function (string $html): string {
                             <div class="profile-row-body">
                                 <a class="profile-row-title" href="<?= $e($rowUrl) ?>"><?= $e($rowTitle) ?></a>
                                 <?php if ($rowBody !== ''): ?><p class="profile-row-excerpt"><?= $e($rowBody) ?></p><?php endif; ?>
-                                <p class="profile-row-meta"><span>#<?= $e($row['board_slug']) ?></span><time datetime="<?= $e(iso_datetime($row['created_at'])) ?>" title="<?= $e(human_datetime($row['created_at'])) ?>"><?= $e(relative_datetime($row['created_at'])) ?></time></p>
+                                <p class="profile-row-meta"><span class="profile-row-board"><span class="wide-label">#<?= $e($row['board_slug']) ?></span><span class="phone-label"><?= $e($row['board_name']) ?></span></span><?= $this->partial('partials/event_time', ['at' => (string) $row['created_at']]) ?></p>
                             </div>
-                            <span class="profile-row-commends"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= number_format((int) ($row['commend_count'] ?? 0)) ?></span>
+                            <?php $commends = (int) ($row['commend_count'] ?? 0); ?>
+                            <span class="profile-row-commends<?= $commends === 0 ? ' wide-only' : '' ?>"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= number_format($commends) ?><span class="sr-only"> <?= $commends === 1 ? 'commend' : 'commends' ?></span></span>
                         </li>
                     <?php endforeach; ?>
                 </ul>
@@ -294,8 +308,8 @@ $profileExcerpt = static function (string $html): string {
     <?php elseif ($activeTab === 'commends'): ?>
         <div class="profile-commends">
             <section class="profile-regard-card">
-                <span class="profile-regard-value"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= number_format((int) $profile['reputation']) ?></span>
-                <p class="profile-regard-label">Reputation</p>
+                <span class="profile-regard-value wide-only"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= $reputation ?></span>
+                <p class="profile-regard-label wide-only">Reputation</p>
                 <p class="profile-regard-note">Reputation recognises contribution; it does not grant permissions.</p>
             </section>
             <section class="profile-commend-list">
@@ -304,7 +318,7 @@ $profileExcerpt = static function (string $html): string {
                     <ul class="profile-commend-rows">
                         <?php foreach ($top_commended as $post): ?>
                             <li>
-                                <span class="profile-commend-count"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= number_format((int) $post['commend_count']) ?></span>
+                                <span class="profile-commend-count"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= number_format((int) $post['commend_count']) ?><span class="sr-only"> <?= (int) $post['commend_count'] === 1 ? 'commend' : 'commends' ?></span></span>
                                 <span class="profile-commend-body"><a href="/t/<?= (int) $post['thread_id'] ?>-<?= $e($post['thread_slug']) ?>#p<?= (int) $post['id'] ?>"><?= $e($post['thread_title']) ?></a></span>
                             </li>
                         <?php endforeach; ?>
@@ -321,18 +335,18 @@ $profileExcerpt = static function (string $html): string {
     <?php elseif ($activeTab === 'connections'): ?>
         <div class="profile-connections">
             <div class="profile-conn-tools">
-                <nav class="profile-seg segmented" aria-label="Connections">
-                    <a class="profile-seg-opt segmented-item<?= $connMode === 'followers' ? ' is-on is-active' : '' ?>"<?= $connMode === 'followers' ? ' aria-current="page"' : '' ?> href="<?= $e($connUrl(['c' => 'followers', 'cq' => '', 'page' => 1])) ?>">Followers · <span class="profile-number"><?= number_format((int) ($follower_count ?? 0)) ?></span></a>
-                    <a class="profile-seg-opt segmented-item<?= $connMode === 'following' ? ' is-on is-active' : '' ?>"<?= $connMode === 'following' ? ' aria-current="page"' : '' ?> href="<?= $e($connUrl(['c' => 'following', 'cq' => '', 'page' => 1])) ?>">Following · <span class="profile-number"><?= number_format((int) ($following_count ?? 0)) ?></span></a>
+                <nav class="profile-seg segmented phone-pair" aria-label="Connections">
+                    <a class="profile-seg-opt segmented-item<?= $connMode === 'followers' ? ' is-on is-active' : '' ?>"<?= $connMode === 'followers' ? ' aria-current="page"' : '' ?> href="<?= $e($connUrl(['c' => 'followers', 'cq' => '', 'page' => 1])) ?>">Followers <span class="wide-label">· </span><span class="profile-number"><?= number_format($followers) ?></span></a>
+                    <a class="profile-seg-opt segmented-item<?= $connMode === 'following' ? ' is-on is-active' : '' ?>"<?= $connMode === 'following' ? ' aria-current="page"' : '' ?> href="<?= $e($connUrl(['c' => 'following', 'cq' => '', 'page' => 1])) ?>">Following <span class="wide-label">· </span><span class="profile-number"><?= number_format((int) ($following_count ?? 0)) ?></span></a>
                 </nav>
-                <form class="profile-conn-search" method="get" action="<?= $e($profileUrl) ?>">
+                <form class="profile-conn-search phone-field" method="get" action="<?= $e($profileUrl) ?>">
                     <input type="hidden" name="tab" value="connections">
                     <input type="hidden" name="c" value="<?= $e($connMode) ?>">
                     <label class="profile-search input-affix">
                         <span class="input-affix-icon" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span>
                         <input class="input input-pill" type="search" enterkeyhint="search" name="cq" value="<?= $e($connQ) ?>" placeholder="Find a member" aria-label="Find a member">
                     </label>
-                    <button class="btn btn-small" type="submit">Search</button>
+                    <button class="btn btn-small" type="submit"><span class="wide-word">Search</span><span class="phone-mark"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span></button>
                 </form>
             </div>
             <?php if (!empty($conn_list)): ?>
@@ -343,13 +357,13 @@ $profileExcerpt = static function (string $html): string {
                             <?= $this->partial('partials/monogram', ['name' => $personDisplay, 'username' => $person['username'], 'avatar_path' => $person['avatar_path'] ?? null]) ?>
                             <span class="profile-conn-id">
                                 <a href="/u/<?= $e($person['username']) ?>"><?= $e($personDisplay) ?></a>
-                                <span class="profile-conn-meta">@<?= $e($person['username']) ?> · <span class="profile-number"><?= number_format((int) ($person['reputation'] ?? 0)) ?></span> regard</span>
+                                <span class="profile-conn-meta">@<?= $e($person['username']) ?> · <span class="profile-number"><?= number_format((int) ($person['reputation'] ?? 0)) ?></span> reputation</span>
                             </span>
                             <?php if (!empty($can_remove_followers) && $connMode === 'followers'): ?>
                                 <form class="inline" method="post" action="<?= $e($profileUrl) ?>/followers/<?= (int) $person['id'] ?>/remove">
                                     <?= $this->csrfField() ?>
                                     <input type="hidden" name="return" value="<?= $e($connUrl()) ?>">
-                                    <button class="linkbtn danger" type="submit">Remove follower<span class="sr-only"> <?= $e($personDisplay) ?> (@<?= $e($person['username']) ?>)</span></button>
+                                    <button class="linkbtn danger" type="submit">Remove<span class="wide-label"> follower</span><span class="sr-only"> <?= $e($personDisplay) ?> (@<?= $e($person['username']) ?>)</span></button>
                                 </form>
                             <?php endif; ?>
                         </li>

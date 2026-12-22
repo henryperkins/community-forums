@@ -15,8 +15,8 @@ declare(strict_types=1);
  * its reader is perry@retro.test / password123, a member with no other role who
  * follows the board, so its topics are in their Inbox. They are also a member of
  * /c/phone-attic, "The attic", which is private, archived and empty.
- * Cleanup removes the boards, their topics, the tags and the reader's
- * conversations and notifications, and leaves the members.
+ * Cleanup removes the boards, their topics, the tags, the reader's conversations
+ * and notifications, and what the profiles say. It leaves the members.
  *
  * The first six topics are the ones the spec names:
  *   - pinned, locked, a decision, unread, with two subjects;
@@ -42,6 +42,10 @@ declare(strict_types=1);
  * is the 90-letter word. They follow the first subject and the board, and have
  * one saved feed: that board's topics with that subject. Four members have
  * reputation, all of it from this week except Oona's.
+ *
+ * Wren's profile says everything one can: pronouns, a place, a website, a few
+ * words, two details and three badges. Three members follow the reader, Wren
+ * and the long-named one among them, and the reader follows Tam.
  *
  * "announce" shows the forum's announcement on every page, and "quiet" ends it.
  */
@@ -101,13 +105,24 @@ $clearReputation = static function () use ($db, $people): void {
     $db->run("UPDATE users SET reputation = 0 WHERE username IN ($marks)", array_keys($people));
 };
 
+// What their profiles say, and who follows whom among them.
+$clearProfiles = static function () use ($db, $people): void {
+    $marks = implode(', ', array_fill(0, count($people), '?'));
+    $theirs = "IN (SELECT id FROM users WHERE username IN ($marks))";
+    $db->run("DELETE FROM follows WHERE target_type = 'user' AND (user_id $theirs OR target_id $theirs)", [...array_keys($people), ...array_keys($people)]);
+    $db->run("DELETE FROM user_badges WHERE user_id $theirs", array_keys($people));
+    $db->run("DELETE FROM user_profile_fields WHERE user_id $theirs", array_keys($people));
+    $db->run("UPDATE users SET bio = NULL, location = NULL, website = NULL, pronouns = NULL WHERE username IN ($marks)", array_keys($people));
+};
+
 // Who is here, who stepped away and who keeps it to themselves: [minutes ago, shown].
 $presence = ['wren' => [0, 1], 'oona' => [0, 1], 'bartholomew' => [8, 1], 'tam' => [0, 0]];
 
 if ($command === 'cleanup') {
-    $db->transaction(static function () use ($db, $clearReader, $clearReputation, $presence): void {
+    $db->transaction(static function () use ($db, $clearReader, $clearReputation, $clearProfiles, $presence): void {
         $clearReader();
         $clearReputation();
+        $clearProfiles();
         foreach (array_keys($presence) as $username) {
             $db->run('UPDATE users SET last_seen_at = NULL, show_presence = 1 WHERE username = ?', [$username]);
         }
@@ -346,6 +361,21 @@ $db->transaction(static function () use ($db, $notices, $people, $reader, $board
         $db->run("INSERT INTO reputation_events (user_id, board_id, source_type, logical_key, delta, applied_delta, event_at) VALUES (?, ?, 'phone-layout', ?, ?, ?, ?)",
             [$people[$who], $boardId, 'phone-layout:' . $who, $points, $points, $ago($minutes)]);
         $db->run('UPDATE users SET reputation = ? WHERE id = ?', [$points, $people[$who]]);
+    }
+});
+
+$db->transaction(static function () use ($db, $people, $clearProfiles): void {
+    $clearProfiles();
+    $db->run('UPDATE users SET pronouns = ?, location = ?, website = ?, bio = ? WHERE id = ?', [
+        'they/them', 'Robin Hood\'s Bay', 'https://wren.example/coast',
+        'Walks the coast in every season and writes down what the maps leave out.', $people['wren'],
+    ]);
+    foreach ([['Ask me about', 'Tides, buses and wet boots'], ['Time zone', 'UTC']] as $place => [$label, $value]) {
+        $db->run('INSERT INTO user_profile_fields (user_id, label, value, position) VALUES (?, ?, ?, ?)', [$people['wren'], $label, $value, $place]);
+    }
+    $db->run("INSERT INTO user_badges (user_id, badge_id, awarded_at) SELECT ?, id, UTC_TIMESTAMP() FROM badges WHERE slug IN ('first-post', 'problem-solver', 'conversation-starter')", [$people['wren']]);
+    foreach ([['bartholomew', 'perry'], ['wren', 'perry'], ['oona', 'perry'], ['perry', 'tam'], ['oona', 'wren'], ['bartholomew', 'wren']] as [$who, $whom]) {
+        $db->run("INSERT INTO follows (user_id, target_type, target_id) VALUES (?, 'user', ?)", [$people[$who], $people[$whom]]);
     }
 });
 

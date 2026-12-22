@@ -67,6 +67,18 @@ final class AppPhoneLayoutTest extends TestCase
         return trim((string) preg_replace('/\s+/', ' ', $element->textContent));
     }
 
+    /** What a phone draws of this element: its words without the ones only a computer has. */
+    private static function phoneWords(DOMXPath $dom, DOMElement $element): string
+    {
+        $drawn = $element->cloneNode(true);
+        self::assertInstanceOf(DOMElement::class, $drawn);
+        $hidden = implode(' or ', array_map(self::class(...), ['wide-label', 'wide-only', 'wide-word', 'sr-only']));
+        foreach (iterator_to_array($dom->query('.//*[' . $hidden . ']', $drawn), false) as $part) {
+            $part->parentNode?->removeChild($part);
+        }
+        return self::words($drawn);
+    }
+
     public function test_an_inbox_row_marks_a_starred_title_and_offers_the_star_in_its_menu(): void
     {
         $board = $this->makeBoard($this->makeCategory());
@@ -634,6 +646,171 @@ final class AppPhoneLayoutTest extends TestCase
         self::assertSame('/search?tags=ash,birch,cedar,elm,fir', $this->one($dom, './/a[normalize-space(.)="Search within these 5 tags"]', $menu)->getAttribute('href'));
         self::assertSame('/tags/yew', $this->one($dom, './/a[normalize-space(.)="Yew"]', $menu)->getAttribute('href'));
         self::assertSame(5, $dom->query('//a[@class="discussion-chip"]')->length);
+    }
+
+    /** @return array{0:array<string,mixed>,1:array<string,mixed>,2:array<string,mixed>} the board, a member who wrote in it, and their follower */
+    private function profileOfAda(): array
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'field-notes', 'name' => 'Notes from the field']);
+        $ada = $this->makeUser(['username' => 'ada', 'display_name' => 'Ada Moss']);
+        $this->db->run("UPDATE users SET created_at = '2026-06-18 09:00:00', location = 'Kendal', pronouns = 'she/her', bio = 'Walks, then writes it down.' WHERE id = ?", [(int) $ada['id']]);
+        $topic = $this->makeThread($board, $ada, 'A question of maps', 'Which sheet covers the coast?');
+        $when = gmdate('Y-m-d H:i:s', time() - 2 * 3600 - 60);
+        $this->db->run('UPDATE threads SET created_at = ? WHERE id = ?', [$when, (int) $topic['thread_id']]);
+        $this->db->run('UPDATE posts SET created_at = ? WHERE id = ?', [$when, (int) $topic['post_id']]);
+        $fan = $this->makeUser(['username' => 'bel', 'display_name' => 'Bel Hart']);
+        (new FollowRepository($this->db))->follow((int) $fan['id'], (int) $ada['id']);
+
+        return [$board, $ada, $fan];
+    }
+
+    public function test_a_profile_says_who_it_is_in_a_few_words_on_a_phone(): void
+    {
+        [, $ada, $fan] = $this->profileOfAda();
+        $this->db->run('UPDATE users SET reputation = 1204 WHERE id = ?', [(int) $ada['id']]);
+        $this->actingAs($fan);
+
+        $dom = $this->dom($this->get('/u/ada'));
+        $head = $this->one($dom, '//header[@class="profile-cover"]');
+        $who = $this->one($dom, './div[@class="profile-id"]/div[@class="profile-who"]', $head);
+        self::assertSame('Ada Moss Legend', self::words($this->one($dom, './h1', $who)));
+        self::assertSame('@ada · she/her', self::words($this->one($dom, './p[@class="profile-handle"]', $who)));
+        $since = $this->one($dom, './p[@class="profile-meta"]', $who);
+        self::assertSame('Member since Jun 18, 2026', self::words($this->one($dom, './span[@class="wide-label"]', $since)));
+        self::assertSame('Joined Jun 2026 · Kendal', self::phoneWords($dom, $since));
+
+        // Each number is said with its own word, one or many.
+        $stats = iterator_to_array($dom->query('.//dl[@class="profile-stats"]/div', $head), false);
+        self::assertSame(['Posts 1', 'Followers 1', 'Following 0'], array_map(
+            fn (DOMElement $stat): string => self::words($this->one($dom, './dt//span[@class="wide-label"]', $stat)) . ' ' . self::words($this->one($dom, './dd', $stat)),
+            array_slice($stats, 0, 3),
+        ));
+        $onPhone = fn (DOMXPath $page, DOMElement $stat): string => self::words($this->one($page, './dd', $stat)) . ' ' . self::phoneWords($page, $this->one($page, './dt', $stat));
+        self::assertSame(['1 post', '1 follower', '0 following', '1,204 reputation'], array_map(static fn (DOMElement $stat): string => $onPhone($dom, $stat), $stats));
+        self::assertSame(['', '', '', 'phone-only'], array_map(static fn (DOMElement $stat): string => $stat->getAttribute('class'), $stats), 'a computer has a box for the last one');
+        self::assertSame('1,204 Reputation', self::words($this->one($dom, './/div[@class="profile-rep wide-only"]', $head)));
+
+        $this->makeThread($this->boards()->findBySlug('field-notes'), $ada, 'And the tides', 'Which table is right?');
+        $dom = $this->dom($this->get('/u/ada'));
+        self::assertSame('2 posts', $onPhone($dom, $this->one($dom, '//dl[@class="profile-stats"]/div[1]')));
+
+        // What can be done keeps its place for scripts, screen readers and tests.
+        $this->one($dom, '//div[@class="profile-actions"]/form[@data-follow]/button');
+        $this->one($dom, '//div[@class="profile-actions"]/a[' . self::class('profile-message') . '][@href="/messages/new?to=ada"]');
+        $this->one($dom, '//div[@class="profile-actions"]/details[@class="dm-menu"]/summary[@aria-label="More actions"]');
+
+        $this->actingAs($this->makeAdmin());
+        $dom = $this->dom($this->get('/u/ada'));
+        $context = $this->one($dom, '//section[@aria-label="Moderator context"]');
+        self::assertSame('No active sanctions. Member record', self::phoneWords($dom, $context));
+        self::assertSame('Open member record', self::words($this->one($dom, './a/span[@class="wide-label"]', $context)));
+    }
+
+    public function test_a_profile_says_what_where_and_when_in_its_rows(): void
+    {
+        [$board, $ada, $fan] = $this->profileOfAda();
+        $this->actingAs($fan);
+        $time = function (DOMXPath $dom, DOMElement $row): void {
+            $when = $this->one($dom, './/time', $row);
+            self::assertSame('2 hours ago', self::words($this->one($dom, './span[@class="wide-word"]', $when)));
+            self::assertSame('2h', self::words($this->one($dom, './span[@class="phone-label"][@aria-hidden="true"]', $when)));
+        };
+
+        $overview = $this->dom($this->get('/u/ada'));
+        self::assertSame('About', self::words($this->one($overview, '//section[@class="profile-bio"]/h2[@class="wide-word"]')));
+        self::assertSame(['All', 'Topics', 'Replies'], array_map(self::words(...), iterator_to_array($overview->query('//section[@id="recent-activity"]//nav[' . self::class('phone-pair') . ']/a'), false)));
+        $row = $this->one($overview, '//li[@class="profile-activity-row"]');
+        self::assertSame('Topic in Notes from the field', self::phoneWords($overview, $this->one($overview, './/span[@class="profile-activity-kind"]', $row)));
+        self::assertSame('in Notes from the field', self::words($this->one($overview, './/span[@class="profile-activity-kind"]/span[@class="phone-only"]', $row)), 'a computer says it in the part that opens');
+        $time($overview, $row);
+        // The topic's own words are one tap away, so a phone needs no preview of them.
+        $this->one($overview, './/button[@data-activity-toggle][' . self::class('wide-only') . ']', $row);
+        $this->one($overview, './div[' . self::class('profile-activity-detail') . '][' . self::class('wide-only') . '][@hidden]', $row);
+        $busy = $this->one($overview, '//ul[@class="profile-active-boards"]/li/a[@href="/c/field-notes"]');
+        self::assertSame('Notes from the field', self::phoneWords($overview, $busy));
+        self::assertSame('#field-notes', self::words($this->one($overview, './span[@class="wide-label"]', $busy)));
+
+        foreach (['threads', 'posts'] as $tab) {
+            $dom = $this->dom($this->get('/u/ada', ['tab' => $tab]));
+            $form = $this->one($dom, '//form[@class="profile-list-tools"]');
+            $field = $this->one($dom, './div[' . self::class('phone-field') . ']', $form);
+            $this->one($dom, './label/input[@name="q"]', $field);
+            $this->assertSearchMark($dom, $field, 'Search');
+            self::assertSame(['Newest', 'Most commended'], array_map(self::words(...), iterator_to_array($dom->query('./nav[' . self::class('phone-pair') . ']/a', $form), false)), $tab);
+            $row = $this->one($dom, '//li[@class="profile-row"]');
+            $where = $this->one($dom, './/span[@class="profile-row-board"]', $row);
+            self::assertSame('#field-notes', self::words($this->one($dom, './span[@class="wide-label"]', $where)), $tab);
+            self::assertSame('Notes from the field', self::phoneWords($dom, $where), $tab);
+            $time($dom, $row);
+            self::assertSame('0 commends', self::words($this->one($dom, './span[' . self::class('profile-row-commends') . '][' . self::class('wide-only') . ']', $row)), 'none is worth no words on a phone');
+        }
+
+        $post = (int) $this->db->fetchValue('SELECT p.id FROM posts p JOIN threads t ON t.id = p.thread_id WHERE t.board_id = ?', [(int) $board['id']]);
+        $this->db->run('INSERT INTO reactions (post_id, user_id, emoji, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())', [$post, (int) $fan['id'], '👍']);
+        $dom = $this->dom($this->get('/u/ada', ['tab' => 'posts']));
+        self::assertSame('1 commend', self::words($this->one($dom, '//li[@class="profile-row"]/span[@class="profile-row-commends"]')));
+
+        // The head has said the reputation, so only what it means is left to say.
+        $commends = $this->dom($this->get('/u/ada', ['tab' => 'commends']));
+        self::assertSame('Reputation recognises contribution; it does not grant permissions.', self::phoneWords($commends, $this->one($commends, '//section[@class="profile-regard-card"]')));
+        self::assertSame('A question of maps', self::words($this->one($commends, '//ul[@class="profile-commend-rows"]/li//a')));
+    }
+
+    public function test_a_profiles_people_are_found_in_one_box_and_have_reputation_like_everyone_else(): void
+    {
+        [, $ada, $fan] = $this->profileOfAda();
+        $this->db->run('UPDATE users SET reputation = 27 WHERE id = ?', [(int) $fan['id']]);
+        $this->actingAs($ada);
+
+        $dom = $this->dom($this->get('/u/ada', ['tab' => 'connections']));
+        $views = iterator_to_array($dom->query('//nav[' . self::class('phone-pair') . '][@aria-label="Connections"]/a'), false);
+        self::assertSame(['Followers · 1', 'Following · 0'], array_map(self::words(...), $views));
+        self::assertSame(['Followers 1', 'Following 0'], array_map(static fn (DOMElement $view): string => self::phoneWords($dom, $view), $views));
+        $form = $this->one($dom, '//form[' . self::class('profile-conn-search') . '][' . self::class('phone-field') . ']');
+        $this->one($dom, './label/input[@name="cq"]', $form);
+        $this->assertSearchMark($dom, $form, 'Search');
+        $person = $this->one($dom, '//li[@class="profile-conn-card"]');
+        self::assertSame('@bel · 27 reputation', self::words($this->one($dom, './/span[@class="profile-conn-meta"]', $person)));
+        $remove = $this->one($dom, './form/button', $person);
+        self::assertSame('Remove follower Bel Hart (@bel)', self::words($remove));
+        self::assertSame('Remove', self::phoneWords($dom, $remove));
+
+        $followers = $this->dom($this->get('/u/ada/followers'));
+        $name = $this->one($followers, '//*[@data-subheader]//h1');
+        self::assertSame('Followers · @ada', self::words($name));
+        self::assertSame('Followers @ada', self::phoneWords($followers, $name));
+        $this->one($followers, './span/a[@href="/u/ada"]', $name);
+        $person = $this->one($followers, '//li[@class="person-row"]');
+        self::assertSame('@bel · 27 reputation', self::words($this->one($followers, './span[@class="person-id"]/span[@class="person-facts"]', $person)));
+    }
+
+    public function test_connections_lists_people_the_way_a_profile_does(): void
+    {
+        [, $ada, $fan] = $this->profileOfAda();
+        $this->db->run('UPDATE users SET reputation = 38 WHERE id = ?', [(int) $fan['id']]);
+        $this->actingAs($ada);
+
+        $dom = $this->dom($this->get('/', ['pane' => 'connections']));
+        $name = $this->one($dom, '//h1[@class="forum-page-title"]');
+        self::assertSame('Connections · @ada', self::words($name));
+        self::assertSame('Connections @ada', self::phoneWords($dom, $name));
+
+        $page = $this->one($dom, '//section[@data-connection-mode="followers"]');
+        $lists = $this->one($dom, './nav[@aria-label="Connection lists"]', $page);
+        self::assertStringContainsString('phone-pair', $lists->getAttribute('class'));
+        self::assertSame(['Followers 1', 'People you follow 0'], array_map(self::words(...), iterator_to_array($dom->query('./a', $lists), false)));
+
+        $row = $this->one($dom, './ul/li', $page);
+        self::assertSame('Bel Hart', self::words($this->one($dom, './span/a[@href="/u/bel"]', $row)));
+        self::assertSame('@bel · 38 reputation', self::words($this->one($dom, './span/span', $row)));
+        self::assertSame('Remove Bel Hart (@bel)', self::words($this->one($dom, './form//button', $row)), 'which one is said, not only shown');
+
+        // Where the topics of these people are is said once at each width: before the list, or after it.
+        foreach (['wide-only' => 'following-sibling::nav', 'phone-only' => 'preceding-sibling::ul'] as $width => $list) {
+            $where = $this->one($dom, './p[contains(., "Read new topics")][' . self::class($width) . ']', $page);
+            self::assertSame('Following feed', self::words($this->one($dom, './a[@href="/feed"]', $where)));
+            self::assertSame(1, $dom->query($list, $where)->length);
+        }
     }
 
     public function test_a_curators_empty_brief_opens_from_one_line(): void

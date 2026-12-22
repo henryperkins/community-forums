@@ -75,11 +75,12 @@ a:hover { text-decoration-color: currentColor; }
 .forum-bar-signin, .forum-bar-signup, .admin-tab, .content-category-delete,
 :is(.directory-viewbar__choices, .directory-viewbar__peek, .search-scope-options, .search-order-options) :is(a, button) { align-content: center; }
 .btn, .btn-primary { background: var(--accent); color: var(--accent-contrast); }
-.btn:hover, .btn-primary:hover { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--brand-primary-hover-contrast, var(--accent-contrast)); }
+/* A disabled button keeps its fill under the pointer. */
+.btn:hover:where(:not(:disabled)), .btn-primary:hover:where(:not(:disabled)) { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--brand-primary-hover-contrast, var(--accent-contrast)); }
 .btn-secondary, .btn-ghost, .btn.btn-ghost, .btn.secondary, .star-btn,
 .topic-tools-open, .thread-watch-open, .create-trigger { background: var(--surface-raised); color: var(--accent); border: 1px solid var(--border-strong); }
 .btn-danger, .btn.btn-danger, .btn.danger { background: var(--danger); color: var(--danger-contrast); border-color: var(--danger); }
-.btn-danger:hover, .btn.btn-danger:hover, .btn.danger:hover { background: color-mix(in srgb, var(--danger) 82%, #000); color: var(--danger-contrast); }
+.btn-danger:hover:where(:not(:disabled)), .btn.btn-danger:hover:where(:not(:disabled)), .btn.danger:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--danger) 82%, #000); color: var(--danger-contrast); }
 .input, .input-engraved, .textarea-engraved, select, textarea.input {
     border: 1px solid var(--field-rule); border-radius: var(--radius-md);
     background: var(--surface-raised); color: var(--text); font-size: var(--text-field);

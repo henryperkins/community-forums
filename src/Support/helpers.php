@@ -251,6 +251,15 @@ if (!function_exists('human_date')) {
     }
 }
 
+if (!function_exists('human_month')) {
+    /** The month alone, where the day would add nothing: "Jun 2026". */
+    function human_month(?string $utcDateTime): string
+    {
+        $ts = $utcDateTime === null || $utcDateTime === '' ? false : strtotime($utcDateTime . ' UTC');
+        return $ts === false ? '' : gmdate('M Y', $ts);
+    }
+}
+
 if (!function_exists('field_error')) {
     /**
      * Accessible field-error line (round-2 audit finding 11): renders the

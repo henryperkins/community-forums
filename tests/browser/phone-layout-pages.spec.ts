@@ -6,7 +6,8 @@ import {
 
 /**
  * The other lists in the phone layout (ADR 0077): Notifications, Search,
- * Following, Top contributors, Tags, one tag's topics and Members online.
+ * Following, Top contributors, Tags, one tag's topics, Members online, a
+ * profile and Connections.
  *
  * Each starts with one line, its name or its choices with what it can do at the
  * end, and goes straight on to its rows. A row is words between hairlines: what
@@ -469,7 +470,7 @@ test.describe('following', () => {
     await shot(page, 'saved-feed');
 
     await page.context().clearCookies();
-    await signInAs(page, 'oona@retro.test');
+    await signInAs(page, 'tam@retro.test');
     await page.goto('/feed');
     const nothing = page.getByText('Nothing here yet. Follow people, boards, or tags to shape this feed.');
     expect((await nothing.boundingBox())!.x).toBe(MARGIN);
@@ -533,7 +534,9 @@ test.describe('top contributors', () => {
         expect([star !== null, handle], `${what}: handles are on profiles`).toEqual([true, null]);
         for (const part of [rank, face, points]) { expect(Math.abs(middle(part!) - middle(row!)), what).toBeLessThanOrEqual(1.5); }
       }
-      expect(rows.slice(0, 2).map(({ name: person, points }) => [person!.text, points!.text]), where).toEqual([['Wren', '12,345'], ['Bartholomew Featherstonehaugh-Cholmondeley', '64']]);
+      // Whoever else is seeded, the fixture's own members keep their order.
+      const ours = rows.map(({ name: person, points }) => [person!.text, points!.text]).filter(([person]) => /^(Wren|Bartholomew .+|Perry)$/.test(person));
+      expect(ours, where).toEqual([['Wren', '12,345'], ['Bartholomew Featherstonehaugh-Cholmondeley', '64'], ['Perry', '38']]);
       expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
       expect(await pinnedInPage(page), where).toEqual([]);
       expect(await sideways(page), where).toBe(0);
@@ -945,6 +948,207 @@ test.describe('members online', () => {
         const parts = Object.entries({ face, name, you, state }).filter(([, box]) => box !== null).map(([part, box]) => ({ name: part, ...box! }) as Box);
         expect(overlaps(parts), `${where}: ${name!.text}`).toEqual([]);
         for (const box of parts) { expect([box.left >= MARGIN - 1, box.right <= row!.right + 1], `${where}: ${name!.text}: ${box.name}`).toEqual([true, true]); }
+      }
+    }
+  });
+});
+
+test.describe('a profile', () => {
+  test.beforeAll(() => { fixture('setup'); });
+  test.afterAll(() => { fixture('cleanup'); });
+  test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });
+
+  const HEAD = {
+    face: '.profile-avatar .monogram', name: '.profile-name', facts: '.profile-who', numbers: '.profile-stats',
+    follow: '[data-follow] > .btn', message: '.profile-message', more: '.profile-actions .dm-menu > summary', tabs: '.profile-tabs', card: '.profile-rep',
+  };
+  const PEOPLE = { row: '', face: '.monogram', name: 'a', facts: '.profile-conn-meta, .person-facts, a + span', remove: 'form > button' };
+  /** The same people, on the reader's profile, on Connections and on the page a removal goes back to. */
+  const LISTS: Array<[string, string]> = [['/u/perry?tab=connections', '.profile-conn-card'], ['/?pane=connections', '.directory-people-list > li'], ['/u/perry/followers', '.person-row']];
+
+  test('starts with who it is, their numbers and what you can do, on the page itself', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/u/wren');
+      const where = `${width}px`;
+      const head = await drawn(page, HEAD) as Record<keyof typeof HEAD, Rect>;
+      expect(Object.keys(head), `${where}: the reputation is one of the numbers`).toEqual(['face', 'name', 'facts', 'numbers', 'follow', 'message', 'more', 'tabs']);
+      expect([head.face.left, head.face.width, head.face.height, head.face.top - WHOLE_HEADER], where).toEqual([MARGIN, 56, 56, 12]);
+      expect(await page.locator(HEAD.name).evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]), where).toEqual(['22px', '700']);
+      expect(head.name.left, where).toBe(MARGIN + 56 + 12);
+
+      const numbers = await rowsOf(page, '.profile-stats > div:not(.wide-only)', { row: '', link: 'a' });
+      expect(numbers.map((number) => number.row!.text.replace(/[\d,]+/, '')), where).toEqual(['posts', 'followers', 'following', 'reputation']);
+      expect(numbers.filter((number) => number.link).length, `${where}: followers and following lead to the lists`).toBe(2);
+      for (const { row } of numbers) { expect([row!.left >= MARGIN, row!.right <= width - MARGIN], where).toEqual([true, true]); }
+      if (width >= 390) { expect(new Set(numbers.map(({ row }) => row!.top)).size, `${where}: the numbers are one line`).toBe(1); }
+
+      for (const [what, box] of Object.entries({ follow: head.follow, message: head.message, more: head.more })) {
+        expect([box.top, box.height, box.width >= 44], `${where}: ${what}`).toEqual([head.follow.top, 44, true]);
+      }
+      expect(Math.abs(head.follow.width - head.message.width), `${where}: Follow and Message are as wide`).toBeLessThanOrEqual(1);
+      expect([head.follow.left, head.more.right], `${where}: from one margin to the other`).toEqual([MARGIN, width - MARGIN + 12]);
+
+      const tabs = await rowsOf(page, '.profile-tab', { row: '' });
+      expect(tabs.map(({ row }) => row!.text), where).toEqual(['Overview', 'Topics', 'Posts', 'Commends', 'Connections']);
+      for (const { row } of tabs) { expect([row!.height, row!.lines], `${where}: ${row!.text}`).toEqual([44, 1]); }
+      if (width >= 360) { expect(new Set(tabs.map(({ row }) => row!.top)).size, `${where}: the tabs are one line`).toBe(1); }
+      expect(Math.abs(await wordsStart(page, '.profile-tab') - MARGIN), where).toBeLessThanOrEqual(1);
+      await expect(page.locator('.profile-tab[aria-current="page"]')).toHaveText('Overview');
+
+      expect(await page.locator('.profile-cover').evaluate((el) => getComputedStyle(el).backgroundColor), `${where}: no card`).toBe('rgba(0, 0, 0, 0)');
+      expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
+      expect(await pinnedInPage(page), where).toEqual([]);
+      expect(await sideways(page), where).toBe(0);
+      if (width === 390) {
+        const [bio, first] = [(await page.locator('.profile-bio').boundingBox())!, (await page.locator('.profile-activity-row').first().boundingBox())!];
+        expect([bio.y < 430, first.y + first.height < 664], 'who they are and what they last wrote are on the first screen').toEqual([true, true]);
+        await shot(page, 'profile');
+      }
+    }
+  });
+
+  test('opens a topic, a post or a board from anywhere on its row', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    for (const [route, row, title, where] of [
+      ['/u/wren', '.profile-activity-row', '.profile-activity-title', /\/t\/\d+-/],
+      ['/u/wren?tab=threads', '.profile-row', '.profile-row-title', /\/t\/\d+-/],
+      ['/u/wren?tab=posts', '.profile-row', '.profile-row-title', /\/t\/\d+-.*#p\d+$/],
+      ['/u/wren?tab=commends', '.profile-commend-rows > li', 'a', /\/t\/\d+-.*#p\d+$/],
+      ['/u/wren', '.profile-active-boards > li', 'a', /\/c\/phone-rows$/],
+    ] as Array<[string, string, string, RegExp]>) {
+      await page.goto(route);
+      const first = page.locator(row).first();
+      const { height, width } = (await first.boundingBox())!;
+      expect(height, route).toBeGreaterThanOrEqual(44);
+      expect((await first.locator(title).evaluate((el) => [getComputedStyle(el).fontSize])), route).toEqual(['16px']);
+      await expect(first.locator('button:visible'), `${route}: the row has no second step`).toHaveCount(0);
+      // The far corner, where the words have ended.
+      await first.tap({ position: { x: width - 4, y: height - 6 } });
+      await expect(page, route).toHaveURL(where);
+    }
+    // A row says what it was, where and when, in one form each.
+    await page.goto('/u/wren?activity=posts');
+    const [row] = await rowsOf(page, '.profile-activity-row', { title: '.profile-activity-title', kind: '.profile-activity-kind', time: 'time' });
+    expect([row.kind!.text, row.kind!.size, row.time!.size, row.time!.left > row.title!.right], 'what, where and when').toEqual(['Reply in Field notes', 14, 14, true]);
+  });
+
+  test('searches and orders what someone wrote in two lines', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of PHONES) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/u/wren?tab=threads');
+      const where = `${width}px`;
+      const line = await drawn(page, { box: '.profile-find', button: '.profile-find > button', newest: '.profile-sort > a:nth-child(1)', most: '.profile-sort > a:nth-child(2)', count: '.profile-list-count', first: '.profile-row' }) as Record<string, Rect>;
+      expect([line.box.left, line.box.right, line.box.height, line.button.width, line.button.height], where).toEqual([MARGIN, width - MARGIN, 46, 44, 44]);
+      expect([line.newest.height, line.most.height, line.most.top], where).toEqual([44, 44, line.newest.top]);
+      expect(Math.abs(await wordsStart(page, '.profile-sort > a') - MARGIN), where).toBeLessThanOrEqual(1);
+      expect([line.count.right, Math.abs(middle(line.count) - middle(line.newest)) <= 1], `${where}: how many there are ends that line`).toEqual([width - MARGIN, true]);
+      expect(line.first.top - line.newest.bottom, where).toBeLessThanOrEqual(4);
+      expect(await sideways(page), where).toBe(0);
+    }
+    await page.locator('.profile-sort > a:nth-child(2)').tap();
+    await expect(page).toHaveURL(/sort=commends/);
+    await expect(page.locator('.profile-row-title').first()).toHaveText('Moving the weekly digest to Monday mornings');
+    await expect(page.locator('.profile-row').first().locator('.profile-row-commends'), 'a row that was commended says how often').toBeVisible();
+    await expect(page.locator('.profile-row').last().locator('.profile-row-commends'), 'the others say nothing').toBeHidden();
+    await page.getByRole('searchbox').fill('shelter');
+    await page.locator('.profile-find > button').tap();
+    await expect(page).toHaveURL(/q=shelter/);
+    await expect(page.locator('.profile-row-title')).toHaveText(['The old shelter list']);
+    await expect(page.locator('.profile-list-count')).toHaveText('1 entry');
+  });
+
+  test('lists people the same way on a profile, on Connections and on a followers page', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const [route, list] of LISTS) {
+      for (const width of PHONES) {
+        await page.setViewportSize({ width, height: 664 });
+        await page.goto(route);
+        const where = `${route} at ${width}px`;
+        const rows = await rowsOf(page, list, PEOPLE);
+        expect(rows.map((row) => row.name!.text).sort(), where).toEqual(['Bartholomew Featherstonehaugh-Cholmondeley', 'Oona Hale', 'Wren']);
+        for (const { row, face, name, facts, remove } of rows) {
+          const what = `${where}: ${name!.text}`;
+          expect([row!.left, row!.right, row!.height >= 56], what).toEqual([MARGIN, width - MARGIN, true]);
+          expect([face!.left, face!.width, face!.height], what).toEqual([MARGIN, 40, 40]);
+          expect([name!.left, name!.size, facts!.left, facts!.size], what).toEqual([MARGIN + 52, 16, MARGIN + 52, 14]);
+          expect(facts!.text, what).toMatch(/^@[a-z]+ · [\d,]+ reputation$/);
+          expect([facts!.top - name!.bottom <= 1, name!.right <= remove!.left], `${what}: the words are whole beside Remove`).toEqual([true, true]);
+          expect([remove!.right, remove!.width >= 44, remove!.height >= 44, remove!.lines], `${what}: Remove`).toEqual([width - MARGIN, true, true, 1]);
+          expect(Math.abs(middle(remove!) - middle(row!)), what).toBeLessThanOrEqual(1);
+        }
+        expect(rows.find((row) => row.name!.text === 'Wren')!.facts!.text, where).toBe('@wren · 12,345 reputation');
+        expect(await smallestText(page, '.main'), where).toBeGreaterThanOrEqual(14);
+        expect(await sideways(page), where).toBe(0);
+        if (width === 390) { await shot(page, `people-${LISTS.findIndex(([at]) => at === route) + 1}`); }
+      }
+      await expect(page.getByRole('button', { name: /^Remove Oona Hale \(@oona\)$/ }), `${route}: each Remove says whom`).toHaveCount(1);
+      // The rest of the row is the way to the profile.
+      const oona = page.locator(list, { hasText: 'Oona Hale' });
+      await oona.tap({ position: { x: 20, y: 10 } });
+      await expect(page).toHaveURL(/\/u\/oona$/);
+    }
+
+    // Whom the reader follows has nothing to remove, and each page leads to the other list.
+    await page.goto('/?pane=connections');
+    await page.locator('.directory-connection-tabs > a').nth(1).tap();
+    await expect(page).toHaveURL(/connection=following/);
+    await expect(page.locator('.directory-people-list > li')).toHaveCount(1);
+    await expect(page.locator('.directory-people-list button')).toHaveCount(0);
+    await expect(page.locator('.connections-note a'), 'what the list is for follows it').toHaveAttribute('href', '/feed');
+    await page.locator('.forum-page-title a').tap();
+    await expect(page).toHaveURL(/\/u\/perry$/);
+  });
+
+  test('is the same for a visitor, who is told how to follow or write', async ({ page }) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto('/u/wren');
+      const where = `${width}px`;
+      const head = await drawn(page, { ...HEAD, note: '.profile-cover-note' }) as Record<string, Rect>;
+      expect(Object.keys(head), where).toEqual(['face', 'name', 'facts', 'numbers', 'tabs', 'note']);
+      expect([head.face.left, head.face.width, head.note.left, head.note.right <= width - MARGIN + 1], where).toEqual([MARGIN, 56, MARGIN, true]);
+      await expect(page.locator('.profile-cover-note')).toHaveText('Log in to follow Wren or send a message.');
+      await expect(page.locator('.profile-cover-note a')).toHaveAttribute('href', '/login?next=/u/wren');
+      expect(await sideways(page), where).toBe(0);
+      await page.goto('/u/wren?tab=connections');
+      await expect(page.locator('.profile-conn-card')).toHaveCount(2);
+      await expect(page.locator('.profile-conn-card button')).toHaveCount(0);
+      expect(await sideways(page), where).toBe(0);
+    }
+  });
+
+  test('lets enlarged text wrap instead of cutting it', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const route of ['/u/wren', '/u/wren?tab=threads', '/u/wren?tab=posts', '/u/wren?tab=commends', '/u/wren?tab=connections']) {
+        await page.goto(route);
+        await enlarge(page);
+        const where = `${route} at ${width}px with 32px text`;
+        expect(await crushedLines(page, '.main'), where).toEqual([]);
+        expect(await sideways(page), where).toBe(0);
+        // The name is the first line of the facts.
+        const parts = Object.entries(await drawn(page, HEAD)).filter(([name]) => name !== 'name').map(([name, box]) => ({ name, ...box! }) as Box);
+        expect(overlaps(parts), where).toEqual([]);
+        // A tab, a choice and an action keep their words inside themselves.
+        const spilled = await page.locator('.profile-tab, .phone-pair > a, .profile-message, [data-follow] > .btn').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent!.trim()));
+        expect(spilled, where).toEqual([]);
+      }
+      for (const [route, list] of LISTS) {
+        await page.goto(route);
+        await enlarge(page);
+        const where = `${route} at ${width}px with 32px text`;
+        expect(await crushedLines(page, '.main'), where).toEqual([]);
+        expect(await sideways(page), where).toBe(0);
+        for (const { row, face, name, facts, remove } of await rowsOf(page, list, PEOPLE)) {
+          const boxes = Object.entries({ face, name, facts, remove }).map(([part, box]) => ({ name: part, ...box! }) as Box);
+          expect(overlaps(boxes), `${where}: ${name!.text}`).toEqual([]);
+          expect([remove!.top >= facts!.bottom - 1, remove!.right <= row!.right + 1], `${where}: Remove goes under the words`).toEqual([true, true]);
+        }
       }
     }
   });

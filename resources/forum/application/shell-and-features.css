@@ -2572,9 +2572,8 @@ body[data-route="thread"] .thread-conversation {
 .profile-active-boards { list-style: none; display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; }
 .profile-active-boards li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .profile-active-boards a { font-size: .93rem; color: var(--text-body); text-decoration: none; }
-.profile-active-boards a::first-letter { color: var(--gold-ink); }
 .profile-active-boards a:hover { color: var(--accent); }
-.profile-active-boards span { font-family: var(--font-meta); font-size: max(var(--text-floor), .76rem); color: var(--text-faint); }
+.profile-active-boards li > span { font-family: var(--font-meta); font-size: max(var(--text-floor), .76rem); color: var(--text-faint); }
 
 .profile-rows,
 .profile-commend-rows,
@@ -2618,12 +2617,14 @@ body[data-route="thread"] .thread-conversation {
 
 .profile-list { padding-top: 22px; }
 .profile-list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 4px; }
+/* A phone sets each of these pairs in one box or on one line (phone.css). */
+.profile-find, .person-id, .person-facts { display: contents; }
 .profile-search { flex: 1 1 240px; min-width: 0; max-width: 380px; }
 /* Generic .input and its focus rule are unlayered; return these properties to
    Input pill + affix, including its inset focus ring, without copying values. */
 .profile-search .input { padding: revert-layer; border-radius: revert-layer; background: revert-layer; }
 .profile-search .input:focus { box-shadow: revert-layer; }
-.profile-list-tools > .btn,
+.profile-find > .btn,
 .profile-conn-search > .btn { flex: 0 0 auto; align-self: stretch; }
 .profile-list-count { flex: 0 0 auto; font-family: var(--font-label); font-size: max(var(--text-floor), .74rem); letter-spacing: .04em; color: var(--text-faint); }
 .profile-sort { margin-left: auto; }

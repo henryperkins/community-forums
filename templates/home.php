@@ -56,7 +56,7 @@ $viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, '
         <?php elseif ($pane === 'tags'): ?>
             <h1 class="forum-page-title">Tags</h1>
         <?php else: ?>
-            <h1 class="forum-page-title">Connections <span class="directory-identity">· <a href="/u/<?= $e($current_user->username()) ?>">@<?= $e($current_user->username()) ?></a></span></h1>
+            <h1 class="forum-page-title">Connections <span class="directory-identity"><span class="wide-label">· </span><a href="/u/<?= $e($current_user->username()) ?>">@<?= $e($current_user->username()) ?></a></span></h1>
         <?php endif; ?>
     </div>
 <?php $this->stop(); endif; ?>
@@ -151,11 +151,11 @@ $viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, '
     <?php else: ?>
         <section class="directory-light-pane directory-connections-pane" data-connection-mode="<?= $e((string) ($connection_mode ?? 'followers')) ?>">
             <?php if ($current_user === null): ?><h1>Connections</h1><?php endif; ?>
-            <p>Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
+            <p class="wide-only">Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
             <?php if ($current_user === null): ?>
                 <p class="directory-signin-state"><a href="/login?next=%2F%3Fpane%3Dconnections">Log in</a> to see your followers and the people you follow.</p>
             <?php else: ?>
-                <nav class="directory-connection-tabs" aria-label="Connection lists">
+                <nav class="directory-connection-tabs phone-pair" aria-label="Connection lists">
                     <a href="/?pane=connections&amp;connection=followers"<?= ($connection_mode ?? 'followers') === 'followers' ? ' aria-current="page"' : '' ?>>Followers <?= (int) ($follower_count ?? 0) ?></a>
                     <a href="/?pane=connections&amp;connection=following"<?= ($connection_mode ?? 'followers') === 'following' ? ' aria-current="page"' : '' ?>>People you follow <?= (int) ($following_count ?? 0) ?></a>
                 </nav>
@@ -167,11 +167,11 @@ $viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, '
                             <?php $display = ($person['display_name'] ?? '') !== '' ? (string) $person['display_name'] : (string) $person['username']; ?>
                             <li>
                                 <?= $this->partial('partials/monogram', ['name' => $display, 'username' => (string) $person['username'], 'avatar_path' => $person['avatar_path'] ?? null]) ?>
-                                <span><a href="/u/<?= $e((string) $person['username']) ?>"><?= $e($display) ?></a><span>@<?= $e((string) $person['username']) ?> · <?= (int) ($person['reputation'] ?? 0) ?> reputation</span></span>
+                                <span><a href="/u/<?= $e((string) $person['username']) ?>"><?= $e($display) ?></a><span>@<?= $e((string) $person['username']) ?> · <?= number_format((int) ($person['reputation'] ?? 0)) ?> reputation</span></span>
                                 <?php if (($connection_mode ?? 'followers') === 'followers'): ?>
                                     <form method="post" action="/u/<?= $e($current_user->username()) ?>/followers/<?= (int) $person['id'] ?>/remove">
                                         <?= $this->csrfField() ?>
-                                        <button class="linkbtn danger" type="submit">Remove</button>
+                                        <button class="linkbtn danger" type="submit">Remove<span class="sr-only"> <?= $e($display) ?> (@<?= $e((string) $person['username']) ?>)</span></button>
                                     </form>
                                 <?php endif; ?>
                             </li>
@@ -179,6 +179,7 @@ $viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, '
                     </ul>
                 <?php endif; ?>
             <?php endif; ?>
+            <p class="connections-note phone-only">Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
         </section>
     <?php endif; ?>
 </div>

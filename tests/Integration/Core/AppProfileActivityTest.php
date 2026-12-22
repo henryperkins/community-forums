@@ -68,7 +68,7 @@ final class AppProfileActivityTest extends TestCase
             $filtered = $this->get('/u/galadriel', ['activity' => $filter]);
             $filteredXpath = $this->xpath($filtered);
             self::assertSame(6, $filteredXpath->query('//section[@id="recent-activity"]//li')->length);
-            self::assertSame(6, $filteredXpath->query('//section[@id="recent-activity"]//span[normalize-space()="' . $kind . '"]')->length);
+            self::assertSame(6, $filteredXpath->query('//section[@id="recent-activity"]//span[@class="profile-activity-kind" and normalize-space(text())="' . $kind . '"]')->length);
             self::assertSame(1, $filteredXpath->query('//nav[@aria-label="Show"]/a[@aria-current="page" and @href="/u/galadriel?activity=' . $filter . '#recent-activity"]')->length);
             $this->assertSeeText($filtered, $kind === 'Topic' ? 'Topic excerpt 2' : 'Reply excerpt 2');
             $this->assertDontSeeText($filtered, $kind === 'Topic' ? 'Reply excerpt' : 'Topic excerpt');
@@ -347,7 +347,8 @@ final class AppProfileActivityTest extends TestCase
         self::assertStringContainsString('Following · 1', strip_tags(($followers)->body()));
         $this->assertSeeText($followers, 'Lindir');
         $this->assertSeeText($followers, '/u/galadriel/followers/' . (int) $follower['id'] . '/remove');
-        $this->assertSeeText($followers, 'Remove follower');
+        // A phone's button says "Remove"; every reader hears whom.
+        self::assertSame(1, $this->xpath($followers)->query('//button[normalize-space()="Remove follower Lindir (@lindir)"]')->length);
 
         $following = $this->get('/u/galadriel', ['tab' => 'connections', 'c' => 'following', 'cq' => 'cele']);
         $this->assertStatus(200, $following);
@@ -510,8 +511,10 @@ final class AppProfileActivityTest extends TestCase
 
         // The unit is visually hidden, so only a screen reader hears it: one post is not "1 posts".
         $boards = $this->xpath($this->get('/u/galadriel'));
-        self::assertSame('#hearth2 posts', $boards->evaluate('normalize-space(//ul[contains(@class,"profile-active-boards")]/li[1])'));
-        self::assertSame('#counsel1 post', $boards->evaluate('normalize-space(//ul[contains(@class,"profile-active-boards")]/li[2])'));
+        foreach (['#hearth' => '2 posts', '#counsel' => '1 post'] as $slug => $count) {
+            $row = '//ul[contains(@class,"profile-active-boards")]/li[a/span[@class="wide-label" and .="' . $slug . '"]]';
+            self::assertSame($count, $boards->evaluate('normalize-space(' . $row . '/span)'));
+        }
     }
 
     /** @return array<string,string> row title => the commend figure rendered beside it */
@@ -578,13 +581,13 @@ final class AppProfileActivityTest extends TestCase
             $this->db->run('INSERT INTO reactions (post_id, user_id, emoji, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())', [$op, $reactor, $emoji]);
         }
 
-        self::assertSame(['Counted topic' => '2'], $this->rowCommends($this->get('/u/galadriel', ['tab' => 'threads'])));
-        self::assertSame(['Counted topic' => '2'], $this->rowCommends($this->get('/u/galadriel', ['tab' => 'posts', 'sort' => 'commends'])));
+        self::assertSame(['Counted topic' => '2 commends'], $this->rowCommends($this->get('/u/galadriel', ['tab' => 'threads'])));
+        self::assertSame(['Counted topic' => '2 commends'], $this->rowCommends($this->get('/u/galadriel', ['tab' => 'posts', 'sort' => 'commends'])));
         // The overview counts replies beside a Topic; it no longer lists the
         // same opening post a second time to display its commend count.
         self::assertStringContainsString('0 replies', strip_tags($this->get('/u/galadriel')->body()));
         $commends = $this->xpath($this->get('/u/galadriel', ['tab' => 'commends']));
-        self::assertSame('2', trim($commends->query('//span[contains(@class,"profile-commend-count")]')->item(0)->textContent));
+        self::assertSame('2 commends', trim($commends->query('//span[contains(@class,"profile-commend-count")]')->item(0)->textContent));
     }
 
     public function test_commends_empty_state_sits_under_its_section_heading(): void
@@ -677,7 +680,7 @@ final class AppProfileActivityTest extends TestCase
         $legacy = $this->get('/u/galadriel/followers', ['page' => '2']);
         self::assertStringContainsString('Page 2 of 2', strip_tags(($legacy)->body()));
         $this->assertSeeText($legacy, 'Followers Fan 01');
-        self::assertSame('0 regard', $this->xpath($legacy)->evaluate('normalize-space(//span[contains(@class,"person-rep")])'));
+        self::assertSame('0 reputation', $this->xpath($legacy)->evaluate('normalize-space(//span[contains(@class,"person-rep")])'));
         $this->assertSeeText($legacy, 'name="return" value="/u/galadriel/followers?page=2"');
         self::assertMatchesRegularExpression('#<link rel="canonical" href="[^"]*/u/galadriel">#', $legacy->body());
 
