@@ -130,9 +130,8 @@ final class AppThreadNavigationTest extends TestCase
             self::assertSame('post-heading-' . $postId, $dom->evaluate('string(//article[@id="p' . $postId . '"]/@aria-labelledby)'));
         }
         self::assertStringNotContainsString('Rhea Replier', $this->text($dom, '//article[@id="p' . $masked . '"]/h2'));
-        // The rail's "Online" label is not a heading, so the title leads the outline.
-        self::assertSame('presence-title', $dom->evaluate('string(//section[@data-presence]/@aria-labelledby)'));
-        self::assertSame('p', $dom->query('//*[@id="presence-title"]')->item(0)?->nodeName);
+        // The side list comes before the topic and has no heading of its own, so the title leads the outline.
+        self::assertSame(0, $dom->query('//nav[@id="sidebar-nav"]//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6]')->length);
     }
 
     public function test_skip_to_reply_leads_to_the_reply_box_only_when_the_reader_can_reply(): void

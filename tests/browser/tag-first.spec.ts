@@ -63,20 +63,21 @@ async function inspect(page: Page, name?: string, enhanced = true) {
     await audit.close();
   }
 }
-async function targets(page: Page, selector: string) {
+/** Every control has room for a finger; with a mouse the header's New is drawn 36px high (ADR 0078). */
+async function targets(page: Page, selector: string, height = 44) {
   const boxes = page.locator(selector);
   expect(await boxes.count()).toBeGreaterThan(0);
   for (const target of await boxes.all()) {
     const box = await target.boundingBox();
     expect(box!.width).toBeGreaterThanOrEqual(44);
-    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(height);
   }
 }
 const onPhone = (page: Page) => page.viewportSize()!.width <= 860;
 async function openDiscussions(page: Page) {
   await page.goto('/');
-  // A phone's side menu leaves Discussions to the header above it (ADR 0077).
-  await page.locator(onPhone(page) ? '[data-primary-route="discussions"]' : '[data-directory-link="discussions"]').click();
+  // The side list leaves Discussions to the header above it (ADRs 0077, 0078).
+  await page.locator('[data-primary-route="discussions"]').click();
   await expect(page.getByRole('heading', { name: 'Discussions', exact: true })).toBeVisible();
 }
 async function filter(page: Page) {
@@ -179,7 +180,8 @@ async function checkMemberDiscussionActions(page: Page, heading = 'Discussions')
     await targets(page, '.forum-bar [data-create-trigger]');
     return;
   }
-  await targets(page, '.discussion-create, [data-create-trigger]:visible');
+  await targets(page, '.discussion-create');
+  await targets(page, '[data-create-trigger]:visible', 36);
   const toolbarBox = (await toolbar.boundingBox())!;
   expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
 }

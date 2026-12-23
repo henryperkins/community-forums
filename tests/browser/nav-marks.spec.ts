@@ -222,7 +222,7 @@ async function viewMenu(page: Page): Promise<{ menu: Locator; combined: boolean 
 
 const ICON_SIZES = [['standard', 16], ['large', 20]] as const;
 
-test('every rail row leads with its mark at either icon size and keeps its 44 px row', async ({ page }, info) => {
+test('every rail row leads with its mark at either icon size and keeps its row', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
   for (const [setting, size] of ICON_SIZES) {
@@ -240,26 +240,25 @@ test('every rail row leads with its mark at either icon size and keeps its 44 px
         mark: svg ? svg.getBoundingClientRect().width : 0,
       };
     }));
-    // Explore, a primary tag or two, the followed tag, the folder, the feed and the categories. A phone's
-    // drawer leaves Discussions and Boards to the header and ends with who is online (ADR 0077).
-    expect(rows.length).toBeGreaterThan(isPhone(info) ? 13 : 15);
+    // A primary tag or two, the followed tag, the folder, the feed, the categories and who is online.
+    // The rail leaves Discussions and Boards to the header (ADRs 0077, 0078).
+    expect(rows.length).toBeGreaterThan(13);
     for (const row of rows) {
       expect(row.lead, `"${row.text}" leads with its mark`).toBe(true);
-      expect(row.height, `"${row.text}" keeps its row at ${setting} icons`).toBeGreaterThanOrEqual(43.5);
+      // A mouse needs less than a finger.
+      expect(row.height, `"${row.text}" keeps its row at ${setting} icons`).toBeGreaterThanOrEqual(isPhone(info) ? 43.5 : 33.5);
       if (!row.dot) expect(row.mark, `"${row.text}" draws its mark at ${setting} icons`).toBe(size);
     }
     // The folder and the category each list the private board; only the folder lists the hidden one.
     await expect(rail.getByRole('img', { name: 'Private', exact: true })).toHaveCount(2);
     await expect(rail.getByRole('img', { name: 'Hidden', exact: true })).toHaveCount(1);
     await expect(rail.getByText(/^(private|hidden)$/i)).toHaveCount(0);
-    const links = [['discussions', 'discussions'], ['boards', 'boards'], ['tags', 'tag'], ['connections', 'users']];
-    for (const [link, icon] of isPhone(info) ? links.slice(2) : links) {
-      const row = rail.locator(isPhone(info) ? `[data-menu-link="${link}"]` : `[data-directory-link="${link}"]`);
+    for (const [link, icon] of [['tags', 'tag'], ['connections', 'users']]) {
+      const row = rail.locator(`[data-menu-link="${link}"]`);
       await expect(row, link).toBeVisible();
       const lead = await leadOf(row);
       expect([lead.lead, lead.icon], link).toEqual([true, `icon-${icon}`]);
     }
-    for (const link of isPhone(info) ? ['discussions', 'boards'] : []) await expect(rail.locator(`[data-directory-link="${link}"]`)).toBeHidden();
     const feed = await leadOf(rail.locator('.board-rail-item', { hasText: contract.feed }));
     expect([feed.lead, feed.icon]).toEqual([true, 'icon-saved-feed']);
     await noSidewaysScroll(page, `the rail at ${px} px with ${setting} icons`);

@@ -785,7 +785,7 @@ final class AppImladrisFidelityTest extends TestCase
         $runtime = (string) file_get_contents($root . '/public/assets/forum-base.css');
         $application = (string) file_get_contents($root . '/public/assets/app.css');
 
-        foreach (['.forum-bar {', '.forum-bar-surface {', '.forum-bar-search {', '.forum-bar-railtoggle {', '.board-rail {', '.board-rail-item {', '.board-rail-foot {', '.presence-widget {'] as $rule) {
+        foreach (['.forum-bar {', '.forum-bar-surface {', '.forum-bar-search {', '.forum-bar-railtoggle {', '.board-rail {', '.board-rail-item {'] as $rule) {
             self::assertStringContainsString($rule, $runtime, 'Generated runtime missing ' . $rule);
         }
         foreach (['.topbar-primary', '.topbar-search-entry', '.topbar-inner', '.nav-boards', '.nav-cat', '.sidebar {', '.sidebar-home', '.presence-list a {'] as $retired) {
@@ -810,7 +810,7 @@ final class AppImladrisFidelityTest extends TestCase
         self::assertStringContainsString('class="forum-bar-search" href="/search"', $html);
         self::assertStringContainsString('<summary class="forum-bar-user"', $html);
         self::assertStringContainsString('<nav class="board-rail" id="sidebar-nav" data-sidebar aria-label="Boards"', $html);
-        self::assertStringContainsString('<div class="board-rail-foot wide-only">', $html);
+        self::assertStringContainsString('<div class="board-rail-people">', $html);
     }
 
     public function test_member_surface_presentation_is_semantic_source_owned_and_runtime_complete(): void

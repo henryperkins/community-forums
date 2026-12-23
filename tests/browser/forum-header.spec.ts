@@ -249,7 +249,6 @@ for (const touch of [false, true]) {
         await page.context().clearCookies();
         await signIn(page, size);
         await widest(page);
-        await page.locator('.forum-bar-username').evaluate(el => { el.textContent = 'Long display name '.repeat(4); });
         const opener = page.locator('.identity-menu > summary');
         for (const width of [1081, 861, 1023, 1024, 1080, 1100, 1120, 1180, 1280, 1440]) {
           await page.setViewportSize({ width, height: 810 });

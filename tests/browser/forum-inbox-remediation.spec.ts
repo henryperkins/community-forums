@@ -138,14 +138,14 @@ test('the unread count is a sentence, not a shout', async ({ page }) => {
   await expect(pill).toHaveText(/^\d+ unread$/);
 });
 
-/** One hairline separates the consolidated context row from its topics. */
-test('the shared Inbox context carries one rule, beneath it', async ({ page }) => {
+/** The page's line has no rule of its own (ADR 0078): the queue under it draws the hairline over its rows. */
+test('the shared Inbox context carries no rule', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
   await page.goto('/inbox?scope=for_you&order=active');
   const row = page.locator('[data-subheader]');
   await expect(row).toHaveCSS('border-top-width', '0px');
-  await expect(row).toHaveCSS('border-bottom-width', '1px');
+  await expect(row).toHaveCSS('border-bottom-width', '0px');
   await expect(row.locator('.inbox-view-bar')).toHaveCSS('border-bottom-width', '0px');
   await expect(page.locator('[data-inbox] .inbox-view-bar')).toHaveCount(0);
 

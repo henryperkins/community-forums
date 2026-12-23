@@ -125,7 +125,6 @@ if (($current_user ?? null) !== null) {
 <?= $this->partial('partials/topbar', [
     'create_control' => $createControl,
     'has_board_rail' => $variant === 'app',
-    'has_reading_pane' => $variant === 'app' && $this->block('route', '') === 'inbox',
     'request_return_url' => $returnUrl,
     'login_return' => isset($login_return) ? $this->block('page_url', $login_return) : null,
     'home_pane' => $homePane,

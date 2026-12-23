@@ -11,8 +11,8 @@ import path from 'node:path';
  * second row respects the Forum text floor, and the reading and focus order
  * follow the rows. A bar with a single route keeps one row. The community's
  * name shortens instead of vanishing, and drops whole rather than to a stub.
- * The divider stands only beside a pane toggle. The drawer has its own close
- * control. Without JavaScript the phone rail scrolls away instead of covering
+ * The side list's switch stands only where there is a side list (ADR 0078). The
+ * drawer has its own close control. Without JavaScript the phone rail scrolls away instead of covering
  * the page. Touch screens above the breakpoint keep the same 44px floor, and
  * from 1180px the name and the search share the room.
  */
@@ -155,16 +155,16 @@ test('the reading and focus order follow the rows', async ({ page }, info) => {
   // Keep the lockup in the reading order on both sides of the breakpoint.
   const order = () => page.evaluate(() => Array.from(document.querySelector('.forum-bar')!.children)
     .filter((el) => getComputedStyle(el).display !== 'none')
-    .map((el) => el.classList[0]));
+    .map((el) => Array.from(el.classList).find((name) => /^(forum-bar-|nav-toggle)/.test(name))));
   if (info.project.name === 'desktop') {
-    // Above the drawer breakpoint the routes sit beside the lockup, as drawn.
+    // Above the drawer breakpoint the side list's switch comes first and the routes sit beside the lockup, as drawn.
     await page.goto('/inbox');
-    expect(await order()).toEqual(['forum-bar-lockup', 'forum-bar-surfaces', 'forum-bar-searchwrap', 'forum-bar-right']);
+    expect(await order()).toEqual(['forum-bar-panel-form', 'forum-bar-lockup', 'forum-bar-surfaces', 'forum-bar-searchwrap', 'forum-bar-right']);
     // Crossing the breakpoint moves them with the layout, and back.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(order).toEqual(['nav-toggle', 'forum-bar-lockup', 'forum-bar-searchwrap', 'forum-bar-right', 'forum-bar-surfaces']);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect.poll(order).toEqual(['forum-bar-lockup', 'forum-bar-surfaces', 'forum-bar-searchwrap', 'forum-bar-right']);
+    await expect.poll(order).toEqual(['forum-bar-panel-form', 'forum-bar-lockup', 'forum-bar-surfaces', 'forum-bar-searchwrap', 'forum-bar-right']);
     return;
   }
   await page.goto('/inbox');
@@ -198,7 +198,7 @@ test('a guest\'s phone bar shows Discussions and Boards on its second row', asyn
   if (info.project.name === 'desktop') {
     // Wide bars keep the routes beside the search.
     await expect(page.getByRole('navigation', { name: 'Primary', exact: true })).toBeVisible();
-    expect((await bar(page)).height).toBe(72);
+    expect((await bar(page)).height).toBe(56);
     return;
   }
   const m = await bar(page);
@@ -258,7 +258,7 @@ test('the community\'s name shortens, and drops whole rather than to a stub', as
       expect(lockup.whole, `${where}: the name is whole`).toBe(true);
       const search = (await page.locator('.forum-bar-search').boundingBox())!;
       expect(search.width).toBeGreaterThanOrEqual(180);
-      await page.screenshot({ path: shot('lockup-1180.png', info.project.name), clip: { x: 0, y: 0, width, height: 72 } });
+      await page.screenshot({ path: shot('lockup-1180.png', info.project.name), clip: { x: 0, y: 0, width, height: 56 } });
     }
     if (width === 900 || width === 860 || width === 430) {
       await page.screenshot({ path: shot(`lockup-${width}.png`, info.project.name), clip: { x: 0, y: 0, width, height: Math.ceil((await bar(page)).height) } });
@@ -267,27 +267,28 @@ test('the community\'s name shortens, and drops whole rather than to a stub', as
   fs.writeFileSync(shot('lockup-widths.txt', info.project.name), seen.join('\n') + '\n');
 });
 
-test('the divider stands only beside a pane toggle', async ({ page }, info) => {
+test('the side list\'s switch stands only where there is a side list', async ({ page }, info) => {
+  const list = page.locator('.forum-bar [data-panel-form="rail"] button');
   await signInAs(page, 'alice@retro.test');
   if (info.project.name === 'mobile') {
-    // 721–860px: the toggles give way to the drawer, and the divider with them.
+    // 721–860px: the switch gives way to the drawer.
     await page.setViewportSize({ width: 800, height: 844 });
     await page.goto('/inbox');
-    await expect(page.locator('.forum-bar-divider')).toBeHidden();
+    await expect(list).toBeHidden();
+    await expect(page.locator('button[data-nav-toggle]')).toBeVisible();
     await expect(page.locator('[data-create-trigger]:visible .create-label')).toBeHidden();
-    await page.screenshot({ path: shot('divider-800.png', info.project.name), clip: { x: 0, y: 0, width: 800, height: 93 } });
+    await page.screenshot({ path: shot('switch-800.png', info.project.name), clip: { x: 0, y: 0, width: 800, height: 93 } });
     return;
   }
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.goto('/c/general');
-  await expect(page.locator('[data-panel-form="rail"] button')).toBeVisible();
-  await expect(page.locator('.forum-bar-divider')).toBeVisible();
-  // A page without the member shell (the plain error page) has no toggle to divide.
+  await expect(list).toBeVisible();
+  // A page without the member shell (the plain error page) has no side list to close.
   const missing = await page.goto('/no-such-page-header-phone-rows');
   expect(missing!.status()).toBe(404);
   await expect(page.locator('.forum-bar')).toBeVisible();
-  await expect(page.locator('.forum-bar-divider')).toHaveCount(0);
-  await page.screenshot({ path: shot('divider-404.png', info.project.name), clip: { x: 0, y: 0, width: 1024, height: 72 } });
+  await expect(list).toHaveCount(0);
+  await page.screenshot({ path: shot('switch-404.png', info.project.name), clip: { x: 0, y: 0, width: 1024, height: 56 } });
 });
 
 test('the drawer closes from inside itself', async ({ page }, info) => {
@@ -370,7 +371,7 @@ test('touch screens above the drawer breakpoint keep the 44px floor', async ({ b
     await page.goto('/inbox');
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
     const m = await bar(page);
-    expect(m.height).toBe(72);
+    expect(m.height).toBe(56);
     expect(m.overflow).toBeLessThanOrEqual(0);
     for (const box of m.row) expect(box.height, box.name).toBeGreaterThanOrEqual(44);
     for (const selector of ['.forum-bar-surface', '[data-panel-form="rail"] button']) {
@@ -385,7 +386,7 @@ test('touch screens above the drawer breakpoint keep the 44px floor', async ({ b
       return { above: text.top - button.top, below: button.bottom - text.bottom };
     });
     expect(Math.abs(label.above - label.below), 'Creation stays centred in its taller target').toBeLessThanOrEqual(2);
-    await page.screenshot({ path: shot('touch-1024.png', info.project.name), clip: { x: 0, y: 0, width: 1024, height: 72 } });
+    await page.screenshot({ path: shot('touch-1024.png', info.project.name), clip: { x: 0, y: 0, width: 1024, height: 56 } });
   } finally {
     await context.close();
   }

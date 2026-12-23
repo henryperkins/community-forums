@@ -512,7 +512,7 @@
    Sticky AND flex-none: the shell templates mount this as the first child of a
    100vh flex column, Thread view in ordinary flow. It has to hold its height in
    the first and stay put in the second. */
-.forum-bar { position: sticky; top: 0; z-index: 20; flex: 0 0 var(--topbar-h); display: flex; align-items: center; gap: 18px; height: var(--topbar-h); padding: 0 22px; box-sizing: border-box; background: color-mix(in srgb, var(--surface-raised) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-hair); }
+.forum-bar { position: sticky; top: 0; z-index: 20; flex: 0 0 var(--topbar-h); display: flex; align-items: center; height: var(--topbar-h); box-sizing: border-box; background: color-mix(in srgb, var(--surface-raised) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-hair); }
 .forum-bar-brand { flex: none; display: inline-flex; align-items: center; gap: 10px; color: var(--accent); text-decoration: none; }
 .forum-bar-brand > svg { flex: none; }
 .forum-bar-wordmark { font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: 1.25rem; color: var(--text-strong); letter-spacing: .01em; white-space: nowrap; }
@@ -535,22 +535,17 @@
 .forum-bar-search > .icon { flex: none; width: 13px; height: 13px; }
 .forum-bar-search-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-label); font-size: max(var(--text-floor), .76rem); color: var(--text-faint); }
 .forum-bar-kbd { margin-left: auto; font-family: var(--font-meta); font-size: max(var(--text-floor), .64rem); color: var(--text-faint); }
-.forum-bar-right { margin-left: auto; min-width: 0; display: inline-flex; align-items: center; gap: 14px; }
+.forum-bar-right { flex-shrink: 0; margin-left: auto; min-width: 0; display: inline-flex; align-items: center; }
 .forum-bar-railtoggle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-faint); cursor: pointer; }
 .forum-bar-railtoggle.is-on { background: var(--brand-subtle); color: var(--on-brand-subtle); }
 .forum-bar-railtoggle:hover { background: var(--surface-sunken); color: var(--text-body); }
-.forum-bar-divider { flex: none; width: 1px; height: 22px; background: var(--border-hair); }
-.forum-bar-compose { flex: none; white-space: nowrap; }
 /* ForumNav's bell (.forum-bar-bell, .forum-bar-bell-count) is not styled in
    this layer: production draws its bell from app.css's ADR 0032 adaptation (a
    40px target, its own badge anchor), and the upstream hover wash would land on
    it as a hybrid. Held — LOCAL_RECONCILIATION.md, 2026-10-06. */
-/* The seat shrinks and only the name clips: a 40-character display name must
-   not push the cluster off the viewport (raised downstream, 2026-09-12). */
-.forum-bar-user { flex: 0 1 auto; min-width: 0; max-width: 100%; display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text-body); }
+.forum-bar-user { flex: 0 1 auto; min-width: 0; max-width: 100%; display: inline-flex; align-items: center; text-decoration: none; color: var(--text-body); }
 .forum-bar-user > .avatar-wrap, .forum-bar-user > .monogram { flex: none; }
 .forum-bar-user:hover { color: var(--accent); }
-.forum-bar-username { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-label); font-size: max(var(--text-floor), .8rem); white-space: nowrap; }
 .forum-bar-signin { flex: none; padding: 7px 16px; border-radius: var(--radius-md); background: var(--accent); color: var(--accent-contrast); font-family: var(--font-label); font-size: max(var(--text-floor), .76rem); letter-spacing: .04em; text-decoration: none; white-space: nowrap; }
 /* Same discipline as the admin bar: shed labels before the row wraps. The
    wordmark goes first (the mark still identifies the house), then the surface
@@ -558,22 +553,13 @@
 /* The base a:hover underline is for prose. A pill, the seat, the bell or a rail
    row is a control and does not underline — downstream had to suppress this
    itself (ADR 0032 #3), which is the sign it belonged here. */
-.forum-bar a:hover, .board-rail-item:hover, .board-rail-route:hover, .presence-all:hover { text-decoration: none; }
-@media (max-width: 1179px) {
-    .forum-bar { gap: 12px; padding: 0 16px; }
-}
-@media (max-width: 1279px) {
-    .forum-bar-username { display: none; }
-    /* With the name hidden the icon cluster cannot shrink; the search field yields. */
-    .forum-bar-right { flex-shrink: 0; }
-}
+.forum-bar a:hover, .board-rail-item:hover, .board-rail-route:hover { text-decoration: none; }
 @media (max-width: 900px) {
     .forum-bar-wordmark, .forum-bar-search-label, .forum-bar-kbd { display: none; }
     .forum-bar-searchwrap { flex: 0 0 44px; min-width: 44px; }
     .forum-bar-search { justify-content: center; padding: 0; }
 }
 @media (max-width: 720px) {
-    .forum-bar-compose, .forum-bar-divider { display: none; }
     .forum-bar-surface { min-height: 44px; padding: 0 10px; }
     .forum-bar-railtoggle { width: 44px; height: 44px; }
 }
@@ -582,10 +568,10 @@
    with the active board marked the same way on every surface that has one.
    --sidebar-w, not a per-template number: Leaderboard had picked 232px, which
    is a 40px jump the moment you arrive there from anywhere else. */
-.board-rail { flex: 0 0 var(--sidebar-w); display: flex; flex-direction: column; gap: 2px; padding: 20px 12px 32px; overflow-y: auto; box-sizing: border-box; background: var(--surface-sunken); border-right: 1px solid var(--border-hair); }
+.board-rail { flex: 0 0 var(--sidebar-w); display: flex; flex-direction: column; overflow-y: auto; box-sizing: border-box; background: var(--surface-page); border-right: 1px solid var(--border-hair); }
 .board-rail-routes { display: flex; flex-direction: column; gap: 2px; }
 .board-rail-route { display: flex; align-items: center; gap: 9px; padding: 8px 12px; box-sizing: border-box; border-left: 2px solid transparent; border-radius: 0 var(--radius-md) var(--radius-md) 0; color: var(--text-muted); text-decoration: none; }
-.board-rail-route:hover { background: var(--surface-page); color: var(--text-body); }
+.board-rail-route:hover { background: var(--surface-sunken); color: var(--text-body); }
 .board-rail-route.is-active { border-left-color: var(--accent-2); background: var(--brand-subtle); color: var(--on-brand-subtle); cursor: default; }
 .board-rail-route > svg { flex: none; }
 .board-rail-route-text { display: grid; gap: 1px; min-width: 0; }
@@ -594,7 +580,7 @@
 .board-rail-route.is-active .board-rail-route-sub { color: inherit; opacity: .7; }
 .board-rail-cat { display: block; padding: 16px 0 6px 12px; font-family: var(--font-label); font-size: max(var(--text-floor), .62rem); letter-spacing: .18em; text-transform: uppercase; color: var(--text-faint); }
 .board-rail-item { display: flex; align-items: center; gap: 8px; padding: 7px 12px; box-sizing: border-box; border-left: 2px solid transparent; border-radius: 0 var(--radius-md) var(--radius-md) 0; background: transparent; color: var(--text-muted); font-family: var(--font-label); font-size: max(var(--text-floor), .84rem); letter-spacing: .02em; text-decoration: none; }
-.board-rail-item:hover { background: var(--surface-page); color: var(--text-body); }
+.board-rail-item:hover { background: var(--surface-sunken); color: var(--text-body); }
 /* The active board keeps its href too: the row is also the way back to the board's first page. */
 .board-rail-item.is-active { border-left-color: var(--accent-2); background: var(--brand-subtle); color: var(--on-brand-subtle); }
 .board-rail-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -602,11 +588,6 @@
 .board-rail-item.is-locked { color: var(--text-faint); cursor: default; }
 .board-rail-lock { flex: none; width: 11px; height: 11px; }
 .board-rail-note { flex: none; font-family: var(--font-meta); font-size: max(var(--text-floor), .62rem); }
-.board-rail-foot { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-hair); }
-@media (max-width: 900px) {
-    .board-rail { flex-basis: 208px; padding: 14px 8px 24px; }
-    .board-rail-item { min-height: 44px; }
-}
 
 /* ── Identity decorations — tier pill, regard stat, author byline ─────────────
    The person is a first-class object in the council: every byline pairs a
@@ -1268,27 +1249,9 @@
 .participant-stack .avatar-wrap, .participant-stack .monogram { box-shadow: 0 0 0 2px var(--surface-page); border-radius: 50%; }
 .participant-more { margin-left: 7px; font-family: var(--font-label); font-size: max(var(--text-floor), .72rem); letter-spacing: .03em; color: var(--text-muted); }
 
-/* ── Presence widget ("Online") ───────────────────────────────────────────── */
-.presence-widget { display: block; }
-/* display:block beat the user-agent [hidden] rule, so the attribute was
-   decorative and a "hidden" widget went on painting its roster. The widget
-   itself is never hidden any more (it holds the shell's only route to the roll),
-   but the rows and affordances the poller toggles genuinely rely on it.
-   Local form (LOCAL_RECONCILIATION.md, 2026-09-12): the authoring bundle marks
-   this rule important (the `!` flag), but inside the layer the attribute
-   selector already outranks the block rule above, so the flag would add
-   nothing. */
-.presence-widget[hidden], .presence-row[hidden], .presence-more[hidden], .presence-empty[hidden] { display: none; }
-.presence-title {
-    display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
-    font-family: var(--font-label); font-size: max(var(--text-floor), .68rem); letter-spacing: .16em;
-    text-transform: uppercase; font-weight: var(--weight-regular); color: var(--text-faint);
-}
-.presence-count {
-    display: inline-flex; align-items: center; justify-content: center; min-width: 20px;
-    padding: 1px 6px; border-radius: var(--radius-pill); background: var(--surface-done);
-    color: var(--on-done); font-family: var(--font-meta); font-size: max(var(--text-floor), .66rem); letter-spacing: 0;
-}
+/* ── Who is online: the rows of the page and the dots beside a picture ────── */
+/* A rule that lays a row out beats the browser's own [hidden] rule. */
+.presence-row[hidden] { display: none; }
 .presence-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 .presence-row { margin: 0; }
 .presence-person {
@@ -1301,11 +1264,7 @@ a.presence-person:hover { background: var(--surface-sunken); color: var(--text-s
    with no size class, so the size rule has to bind to the base class to hold. */
 .presence-person .monogram { width: 24px; height: 24px; font-size: .62rem; }
 .presence-person .avatar-wrap .presence-dot { width: 8px; height: 8px; right: -1px; bottom: -1px; }
-/* The rail sits on --surface-sunken, so the ring the dot is punched out of has
-   to match that ground; the base rule paints --surface-raised. */
-.board-rail .presence-person .avatar-wrap .presence-dot, .sidebar .presence-person .avatar-wrap .presence-dot { box-shadow: 0 0 0 2px var(--surface-sunken); }
-/* Compact density shrinks every other avatar in the shell; the presence row
-   would otherwise be the tallest thing in the rail. */
+/* Compact density shrinks every other avatar in the shell, so these too. */
 [data-density="compact"] .presence-person { padding: 3px 8px; }
 [data-density="compact"] .presence-person .monogram { width: 21px; height: 21px; }
 .presence-person-id { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -1324,9 +1283,7 @@ a.presence-person:hover { background: var(--surface-sunken); color: var(--text-s
     background: var(--surface-staff); color: var(--on-staff);
     font-family: var(--font-label); font-size: max(var(--text-floor), .56rem); letter-spacing: .1em; text-transform: uppercase;
 }
-/* The viewer is on their own roster, so both counts can be honest. An outline,
-   not a --surface-sunken fill: that IS the rail's ground, so a filled chip read
-   as plain text there while looking like a chip on the roll. */
+/* The viewer is on their own roster, so the count can be honest. */
 .presence-you {
     flex: 0 0 auto; padding: 0 5px; border-radius: var(--radius-sm);
     border: 1px solid var(--border-soft); color: var(--text-faint);
@@ -1338,16 +1295,6 @@ a.presence-person:hover { background: var(--surface-sunken); color: var(--text-s
 }
 /* No '#' prefix: the place reads as a name, not a tag. */
 .presence-where { color: var(--gold-ink); }
-.presence-empty, .presence-more {
-    margin: 6px 0 0; padding: 0 8px;
-    font-size: max(var(--text-floor), .78rem); line-height: 1.4; color: var(--text-faint); text-wrap: pretty;
-}
-.presence-more { font-family: var(--font-label); letter-spacing: .03em; }
-.presence-foot { margin-top: 10px; padding: 0 8px; }
-/* The widget's one route to the roll. It is never hidden, JS or no JS: on an
-   empty roster it is the only way left to go and look. */
-.presence-all { font-family: var(--font-label); font-size: max(var(--text-floor), .74rem); letter-spacing: .04em; color: var(--text-muted); text-decoration: none; }
-.presence-all:hover { color: var(--accent); }
 .presence-row.is-loading .presence-person { pointer-events: none; }
 .presence-skeleton-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-sunken); animation: presencePulse 1.6s var(--ease-calm) infinite; }
 .presence-skeleton-bar { height: 9px; border-radius: var(--radius-pill); background: var(--surface-sunken); animation: presencePulse 1.6s var(--ease-calm) infinite; }
@@ -1444,9 +1391,9 @@ body[data-route="inbox"] .main {
     overflow-y: auto;
 }
 body[data-route="inbox"] .main { overflow: hidden; }
-/* `.main > .read-main` carries `margin: -24px` to cancel `.main`'s own 24px
+/* `.main > .read-main` has a negative margin that cancels `.main`'s own
    padding. The rule above zeroes that padding on these routes, which left the
-   negative margin uncompensated: it dragged the reading column 24px left and,
+   negative margin uncompensated: it dragged the reading column to the left and,
    being a shorthand at higher specificity, also overrode `.board-index`'s own
    `margin: 0 auto` — so the one member surface that asks to be centred never
    could. Zero it wherever the padding it answers to has been zeroed. */

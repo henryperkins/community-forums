@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Core;
+
+use App\Core\Response;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
+use Tests\Support\TestCase;
+
+/**
+ * What a computer's layout needs from the server (ADR 0078): one line for the
+ * header, one for each page's name and tools, and a place that works without
+ * scripts for every control that moved. How it looks is pinned by
+ * tests/browser/desk-layout.spec.ts.
+ */
+final class AppDeskLayoutTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->makeAdmin(['username' => 'desk_layout_admin']);
+    }
+
+    private function dom(Response $response, int $status = 200): DOMXPath
+    {
+        $this->assertStatus($status, $response);
+        $document = new DOMDocument();
+        self::assertTrue($document->loadHTML('<?xml encoding="UTF-8">' . $response->body(), LIBXML_NOERROR | LIBXML_NOWARNING));
+        return new DOMXPath($document);
+    }
+
+    private static function class(string $name): string
+    {
+        return 'contains(concat(" ", normalize-space(@class), " "), " ' . $name . ' ")';
+    }
+
+    private function one(DOMXPath $dom, string $query, ?DOMElement $context = null): DOMElement
+    {
+        $nodes = $dom->query($query, $context);
+        self::assertNotFalse($nodes, $query);
+        self::assertSame(1, $nodes->length, $query);
+        $node = $nodes->item(0);
+        self::assertInstanceOf(DOMElement::class, $node, $query);
+        return $node;
+    }
+
+    private static function words(DOMElement $element): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', $element->textContent));
+    }
+
+    /**
+     * The elements right inside this one, each by the pane it switches or by its first class.
+     *
+     * @return list<string>
+     */
+    private static function parts(DOMElement $element): array
+    {
+        $parts = [];
+        foreach ($element->childNodes as $child) {
+            if ($child instanceof DOMElement) {
+                $parts[] = $child->getAttribute('data-panel-form') ?: explode(' ', $child->getAttribute('class'))[0];
+            }
+        }
+        return $parts;
+    }
+
+    public function test_the_header_reads_from_the_side_lists_switch_to_your_picture(): void
+    {
+        $this->makeBoard($this->makeCategory());
+        $this->actingAs($this->makeUser(['username' => 'reader', 'display_name' => 'Rae Reader']));
+
+        $dom = $this->dom($this->get('/discussions'));
+        $bar = $this->one($dom, '//header[@class="forum-bar"]');
+        self::assertSame(['nav-toggle', 'nav-toggle', 'rail', 'forum-bar-lockup', 'forum-bar-surfaces', 'forum-bar-searchwrap', 'forum-bar-right'], self::parts($bar));
+        self::assertSame(['create-menu', 'forum-bar-bell', 'identity-menu'], self::parts($this->one($dom, './span[@class="forum-bar-right"]', $bar)));
+
+        // The box says what it is for; its name still says what it searches.
+        $search = $this->one($dom, './/a[@class="forum-bar-search"]', $bar);
+        self::assertSame('Search forums', $search->getAttribute('aria-label'));
+        self::assertSame('Search', self::words($this->one($dom, './span[@class="forum-bar-search-label"]', $search)));
+
+        // Your picture says who you are to those who can't see it.
+        $you = $this->one($dom, './/summary[@class="forum-bar-user"]', $bar);
+        self::assertSame('Account menu for Rae Reader', $you->getAttribute('aria-label'));
+        self::assertSame(['avatar-wrap'], self::parts($you));
+    }
+
+    public function test_a_visitors_header_has_no_switch_and_ends_with_the_ways_in(): void
+    {
+        $this->makeBoard($this->makeCategory());
+        $dom = $this->dom($this->get('/discussions'));
+        $bar = $this->one($dom, '//header[@class="forum-bar"]');
+        self::assertSame(['nav-toggle', 'nav-toggle', 'forum-bar-lockup', 'forum-bar-surfaces', 'forum-bar-searchwrap', 'forum-bar-right'], self::parts($bar));
+        self::assertSame(['forum-bar-signup', 'forum-bar-signin'], self::parts($this->one($dom, './span[@class="forum-bar-right"]', $bar)));
+    }
+
+    public function test_the_reading_panes_switch_is_the_last_of_the_inboxs_tools(): void
+    {
+        $this->actingAs($this->makeUser(['username' => 'reader']));
+
+        $dom = $this->dom($this->get('/inbox', ['scope' => 'watching', 'order' => 'newest']));
+        $tools = $this->one($dom, '//main//div[@data-subheader]//div[' . self::class('inbox-toolbar') . ']');
+        $parts = self::parts($tools);
+        self::assertSame(['inbox-actions', 'reading'], array_slice($parts, -2), implode(', ', $parts));
+        $switch = $this->one($dom, './form[@data-panel-form="reading"]', $tools);
+        self::assertSame('/inbox?scope=watching&order=newest', $dom->evaluate('string(./input[@name="return"]/@value)', $switch));
+        self::assertSame('Reading pane', $this->one($dom, './button', $switch)->getAttribute('aria-label'));
+        self::assertSame(1, $dom->query('//form[@data-panel-form="reading"]')->length, 'printed once');
+
+        self::assertSame(0, $this->dom($this->get('/discussions'))->query('//form[@data-panel-form="reading"]')->length);
+    }
+
+    public function test_the_side_list_has_one_line_of_people_with_the_names_behind_their_pictures(): void
+    {
+        $this->makeBoard($this->makeCategory());
+        $seen = fn (string $username, string $name, int $secondsAgo): mixed => $this->db->run(
+            'UPDATE users SET last_seen_at = ? WHERE id = ?',
+            [gmdate('Y-m-d H:i:s', time() - $secondsAgo), (int) $this->makeUser(['username' => $username, 'display_name' => $name])['id']],
+        );
+        $seen('gone_quiet', 'Gone Quiet', 9 * 60);
+        foreach (['Ada Moss', 'Ben Low', 'Cleo Dane', 'Dov Ames', 'Eli Hart', 'Fay Noor'] as $i => $name) {
+            $seen(strtolower(strtok($name, ' ')), $name, 10 + $i);
+        }
+
+        $dom = $this->dom($this->get('/discussions'));
+        $line = $this->one($dom, '//nav[@id="sidebar-nav"]//a[@data-presence]');
+        self::assertSame('/users-online', $line->getAttribute('href'));
+        self::assertSame(['5', '1'], [$line->getAttribute('data-presence-limit'), $line->getAttribute('data-presence-avatars')]);
+        self::assertSame('6 online', self::words($this->one($dom, './span[@data-presence-words]', $line)));
+        $faces = [];
+        foreach ($dom->query('./span[@data-presence-faces][@aria-hidden="true"]/*', $line) as $face) {
+            self::assertInstanceOf(DOMElement::class, $face);
+            $faces[$face->getAttribute('data-presence-face')] = $face->getAttribute('title');
+        }
+        self::assertSame(['ada' => 'Ada Moss', 'ben' => 'Ben Low', 'cleo' => 'Cleo Dane', 'dov' => 'Dov Ames', 'eli' => 'Eli Hart'], $faces);
+        self::assertSame(0, $dom->query('//nav[@id="sidebar-nav"]//*[@data-presence-list or ' . self::class('presence-widget') . ']')->length, 'the names are on the page this line opens');
+    }
+}

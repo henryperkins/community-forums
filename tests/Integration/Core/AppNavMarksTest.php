@@ -63,7 +63,9 @@ final class AppNavMarksTest extends TestCase
         self::assertInstanceOf(DOMElement::class, $rail);
 
         $rows = $dom->query('.//*[contains(concat(" ", normalize-space(@class), " "), " board-rail-item ")]', $rail);
-        self::assertGreaterThan(10, $rows->length);
+        // The followed tag and All tags, the folder's three boards, the saved
+        // feed, the two boards listed for this member, Connections and who is online.
+        self::assertSame(10, $rows->length);
         foreach ($rows as $row) {
             self::assertInstanceOf(DOMElement::class, $row);
             $first = $row->firstElementChild;
@@ -74,8 +76,8 @@ final class AppNavMarksTest extends TestCase
             );
         }
 
-        foreach (['discussions' => 'discussions', 'boards' => 'boards', 'tags' => 'tag', 'connections' => 'users'] as $link => $icon) {
-            $first = $this->firstChild($dom, '//*[@data-directory-link="' . $link . '"]');
+        foreach (['tags' => 'tag', 'connections' => 'users'] as $link => $icon) {
+            $first = $this->firstChild($dom, '//*[@data-menu-link="' . $link . '"]');
             self::assertSame('svg', $first->nodeName, $link);
             self::assertTrue(self::hasClass($first, 'icon-' . $icon), $link . ' draws ' . $icon);
         }

@@ -25,28 +25,32 @@
 }
 
 /* ── The header ─────────────────────────────────────────────────────────────
-   The name and the actions share one 48px row over the 44px row of sections.
-   Only the sections stay on screen: the header sticks one row above the edge.
-   --topbar-h is still the whole header, which a room that fills the screen
-   subtracts and app.js measures. --topbar-pinned-h is what stays, for whatever
-   scrolls or sticks under it. */
-:root { --topbar-pinned-h: var(--topbar-h); }
+   A computer has one 56px line: the side list's switch above the list's own
+   marks, the name, the sections, search, New, the bell and your picture. New is
+   the only filled control.
+
+   On a phone the name and the actions share one 48px row over the 44px row of
+   sections. Only the sections stay on screen: the header sticks one row above
+   the edge. --topbar-h is still the whole header, which a room that fills the
+   screen subtracts and app.js measures. --topbar-pinned-h is what stays, for
+   whatever scrolls or sticks under it. */
+:root { --topbar-pinned-h: var(--topbar-h); --gutter: 32px; --page-gap: var(--space-3); --page-measure: 1000px; }
+@media (width < 1024px) { :root { --gutter: var(--space-5); } }
+.forum-bar { container: forum-bar / inline-size; gap: 0; border-block-end-color: var(--border-soft); }
 @media (max-width: 860px) {
-    :root { --gutter: min(1rem, 5vw); --page-gap: var(--space-3); --drawn-inset: 6px; --mark-outset: min(12px, var(--gutter)); }
+    :root { --gutter: min(1rem, 5vw); --drawn-inset: 6px; --mark-outset: min(12px, var(--gutter)); }
     :root:has(.forum-bar-surface + .forum-bar-surface) {
         --bar-row: 48px;
         --topbar-h: 93px;
         --member-bar-min-h: 93px;
     }
     .forum-bar {
-        container: forum-bar / inline-size;
-        flex: 0 0 auto; flex-wrap: wrap; align-content: start; gap: 0;
+        flex: 0 0 auto; flex-wrap: wrap; align-content: start;
         block-size: auto; min-block-size: var(--member-bar-min-h, 48px);
         padding: 0 4px;
-        border-block-end-color: var(--border-soft);
     }
     /* The drawer replaces the saved rail and reading-pane toggles. */
-    .forum-bar-panel-form, .forum-bar-divider { display: none; }
+    .forum-bar-panel-form { display: none; }
     /* Five targets sit edge to edge, so their marks are 24px apart and the name
        keeps the rest of the row. */
     .forum-bar > .nav-toggle, .forum-bar-search, .forum-bar .create-trigger,
@@ -92,62 +96,146 @@
     .forum-bar-signin:hover::before { background: var(--brand-primary-hover, var(--brand-hover)); }
     .forum-bar-signin:active::before { background: var(--brand-primary-press, var(--brand-hover)); }
 
-    /* The sections. Each label starts its own target, so the first one lines up
-       with the page's text, and the spare room falls between them, up to
-       --sections-max; past that it stays at the end of the row. A count is
-       written past its label without taking width, in room its target keeps for
-       it, so a poll never moves a label or a target (ADR 0071). */
+    /* One route is where the name already leads. */
+    .forum-bar-surfaces:not(:has(.forum-bar-surface + .forum-bar-surface)) { display: none; }
+}
+/* The sections. A count is written past its label without taking width, in room
+   its target keeps for it, so a poll never moves a label or a target (ADR 0071). */
+.forum-bar-surfaces { --section-pad: 12px; --section-count: 1.6875rem; gap: 0; }
+.forum-bar-surfaces .forum-bar-surface {
+    position: relative; display: grid; grid-template-columns: max-content; grid-auto-flow: column;
+    justify-content: start; justify-items: start; align-items: center; gap: 0;
+    min-inline-size: 44px; min-block-size: 44px; padding: 0 var(--section-pad);
+    border-radius: 0; line-height: 1.2; color: var(--text-muted);
+    font-size: clamp(var(--text-floor), calc(var(--text-floor) + (100cqw - 22rem) / 30), .9375rem);
+}
+.forum-bar-surfaces .forum-bar-surface[data-count-name] { padding-inline-end: calc(4px + var(--section-count)); }
+.forum-bar-surfaces .forum-bar-surface:hover { background: none; color: var(--text-strong); }
+.forum-bar-surfaces .forum-bar-surface.is-active { color: var(--accent); }
+/* The rule sits on the header's edge, exactly as wide as the label. */
+.forum-bar-surfaces .forum-bar-surface.is-active::after {
+    grid-column: 1 / 2; inset-inline: 0; inset-block: auto -1px;
+    block-size: 2px; border: 0; border-radius: 0; background: var(--accent);
+}
+.forum-bar .forum-bar-count, .forum-bar .forum-bar-count[data-inbox-unread-count] {
+    display: block; inline-size: 0; min-inline-size: 0; margin-inline: 4px -4px; padding: 0;
+    background: none; color: var(--accent); font-size: var(--text-floor); font-weight: 700; line-height: 1.2;
+    text-align: start; white-space: nowrap;
+}
+.forum-bar .forum-bar-count[data-inbox-unread-count]::before { content: none; }
+.forum-bar .forum-bar-count[hidden] { display: none; }
+.forum-bar .forum-bar-surface:focus-visible { outline-offset: -3px; }
+
+/* The bell's count rides its top corner: from the middle of the bell for one
+   digit, and never more than 1px past the target for "99+". */
+.forum-bar [data-bell] { --bell-w: 44px; position: relative; }
+.forum-bar [data-bell] > .bell-count {
+    position: absolute; inset-block-start: 0; inset-inline: calc(var(--bell-w) + 1px) auto; translate: min(-100%, (2px - var(--bell-w)) / 2);
+    min-inline-size: 1.125rem; min-block-size: 1.125rem; padding: 0 4px; border-radius: var(--radius-pill);
+    background: var(--accent); color: var(--accent-contrast); font-weight: 700; line-height: 1.125rem;
+    box-shadow: 0 0 0 2px var(--surface-raised);
+}
+.forum-bar [data-bell].is-active { background: none; color: var(--accent); }
+.forum-bar [data-bell].is-active::after { inset-inline: 10px; inset-block: auto 4px; }
+
+@media (width > 860px) {
+    /* The switch stands above the side list's marks, and the picture as far from
+       the other end. A visitor has no switch, so the forum's mark stands there. */
+    .forum-bar { --bar-end: max(0px, (100% - var(--maxw)) / 2); min-block-size: 56px; padding-inline: calc(var(--bar-end) + 6px) calc(var(--bar-end) + 10px); }
+    .has-js .forum-bar { block-size: auto; flex-basis: auto; }
+    /* app.js reads the sections last where they have a line of their own, and
+       measures this one line first, so their place in it is stated. */
+    .forum-bar > .forum-bar-panel-form { order: -3; display: flex; flex: none; }
+    .forum-bar > .forum-bar-lockup { order: -2; }
+    .forum-bar > .forum-bar-surfaces { order: -1; }
+    .forum-bar-railtoggle { inline-size: 40px; block-size: 40px; border-radius: var(--radius-md); background: none; color: var(--text-body); }
+    .forum-bar-railtoggle.is-on:not(:hover) { background: none; color: var(--text-body); }
+    .forum-bar-railtoggle > .icon { inline-size: 20px; block-size: 20px; }
+
+    /* Search gives way first and the name last. Under 7rem the name says nothing,
+       so the sections take a line of their own before it comes to that. */
+    .forum-bar-lockup { flex: 0 1 auto; container: none; padding-inline-start: 8px; }
+    @container forum-bar (width < 60rem) { .forum-bar-lockup { min-inline-size: 7rem; } }
+    .forum-bar-brand { gap: 8px; }
+    .forum-bar-mark { inline-size: 24px; block-size: 24px; }
+    .forum-bar-wordmark { font-size: 1.0625rem; line-height: 1.25; }
+
+    /* With room to spare every section keeps as much as one with a count, so the
+       labels stand evenly. */
+    .forum-bar-surfaces { align-self: stretch; align-items: stretch; margin-inline-start: 20px; }
+    @container forum-bar (width >= 64rem) { .forum-bar-surfaces .forum-bar-surface { padding-inline-end: calc(4px + var(--section-count)); } }
+    @container forum-bar (width < 64rem) { .forum-bar-surfaces { --section-pad: 8px; margin-inline-start: 12px; } }
+
+    .forum-bar-searchwrap { container: forum-search / inline-size; flex: 0 999 13.75rem; min-inline-size: 6rem; max-inline-size: none; margin-inline: auto 12px; }
+    .forum-bar-search { block-size: auto; min-block-size: 36px; padding: 0 10px; border-color: transparent; background: var(--surface-sunken); color: var(--text-muted); }
+    .forum-bar-search:hover { border-color: var(--border-strong); }
+    .forum-bar-search > .icon { inline-size: 16px; block-size: 16px; }
+    .forum-bar-search-label { color: inherit; font-size: .9375rem; }
+    .forum-bar-kbd { flex: none; color: inherit; white-space: nowrap; }
+    @container forum-search (width < 10rem) { .forum-bar-kbd { display: none; } }
+    @container forum-bar (width < 64rem) {
+        .forum-bar-searchwrap { flex: none; inline-size: 44px; min-inline-size: 44px; margin-inline-end: 4px; }
+        .forum-bar-search { justify-content: center; min-block-size: 44px; padding: 0; background: none; color: var(--text-body); }
+        .forum-bar-search:hover { border-color: transparent; background: var(--surface-sunken); }
+        .forum-bar-search > .icon { inline-size: 20px; block-size: 20px; }
+        .forum-bar-search-label, .forum-bar-kbd { display: none; }
+    }
+
+    .forum-bar-right { flex: none; gap: 8px; margin: 0; }
+    /* Search leaves the header on its own page. */
+    :not(.forum-bar-searchwrap) + .forum-bar-right { margin-inline-start: auto; }
+    .forum-bar .create-trigger { min-block-size: 36px; gap: 6px; padding: 4px 14px 4px 11px; border-color: transparent; background: var(--accent); color: var(--accent-contrast); font-size: .9375rem; font-weight: var(--weight-semibold); }
+    .forum-bar .create-trigger:hover { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--accent-contrast); }
+    .forum-bar .create-trigger > .icon:last-child:not(:first-child) { inline-size: 14px; block-size: 14px; }
+    .forum-bar [data-bell] { --bell-w: 40px; inline-size: 40px; min-inline-size: 40px; block-size: 40px; min-block-size: 40px; padding: 0; color: var(--text-body); }
+    .forum-bar [data-bell] > .icon { inline-size: 20px; block-size: 20px; }
+    /* Enlarged, the count would hide the bell, so it stands beside it. */
+    @container forum-bar (width < 52rem) {
+        .forum-bar [data-bell]:has(> .bell-count:not([hidden])) { inline-size: auto; }
+        .forum-bar [data-bell] > .bell-count { position: static; translate: none; }
+    }
+    .forum-bar-user { display: flex; inline-size: 44px; padding: 0; }
+    .forum-bar-user .monogram { inline-size: min(2rem, 40px); block-size: min(2rem, 40px); font-size: min(var(--text-floor), 20px); }
+    .forum-bar-signup { min-block-size: 44px; padding-inline: 12px; color: var(--accent); font-weight: var(--weight-semibold); }
+    .forum-bar-signin { display: inline-flex; align-items: center; min-block-size: 36px; margin-inline-end: 6px; padding: 0 var(--space-4); font-weight: var(--weight-semibold); }
+
+    /* Where even that is not enough, as at twice the text size, app.js marks the
+       header and the sections take a second line. Without scripts nothing measures
+       it, so it stays one line. */
+    .forum-bar[data-bar-stacked] { display: grid; grid-template: minmax(56px, auto) auto / auto minmax(var(--control-min-size), 1fr) auto auto; }
+    .forum-bar[data-bar-stacked] > .forum-bar-panel-form { grid-area: 1 / 1; }
+    .forum-bar[data-bar-stacked] > .forum-bar-lockup { grid-area: 1 / 2; min-inline-size: 0; }
+    .forum-bar[data-bar-stacked] > .forum-bar-searchwrap { grid-area: 1 / 3; }
+    .forum-bar[data-bar-stacked] > .forum-bar-right { grid-area: 1 / 4; }
+    .forum-bar[data-bar-stacked] > .forum-bar-surfaces { grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; min-inline-size: 0; margin: 0; }
+}
+/* A finger's targets, on a tablet or a laptop's touch screen. */
+@media (width > 860px) and (pointer: coarse) {
+    .forum-bar > .forum-bar-panel-form { margin-inline-start: -2px; }
+    .forum-bar-railtoggle, .forum-bar [data-bell] { --bell-w: 44px; inline-size: 44px; min-inline-size: 44px; block-size: 44px; min-block-size: 44px; }
+    .forum-bar-search, .forum-bar .create-trigger, .forum-bar-signin { min-block-size: 44px; }
+}
+@media (max-width: 860px) {
+    /* Each label starts its own target, so the first one lines up with the page's
+       text, and the spare room falls between them, up to --sections-max; past
+       that it stays at the end of the row. */
     .forum-bar-surfaces {
-        --section-count: 1.25rem; --sections-max: 10.5rem;
+        --section-pad: 4px; --section-count: 1.25rem; --sections-max: 10.5rem;
         order: 1; flex: 0 0 100%; min-inline-size: 0;
-        flex-wrap: nowrap; justify-content: flex-start; gap: 0;
+        flex-wrap: nowrap; justify-content: flex-start;
         padding-block: 0; padding-inline: 8px max(8px, calc(100% - var(--sections-max)));
     }
     .forum-bar-surfaces:has(> :nth-child(3)) { --sections-max: 23rem; }
     .forum-bar-surfaces:has(> :nth-child(4)) { --sections-max: 30rem; }
-    /* One route is where the name already leads. */
-    .forum-bar-surfaces:not(:has(.forum-bar-surface + .forum-bar-surface)) { display: none; }
-    .forum-bar-surfaces .forum-bar-surface {
-        position: relative; display: grid; grid-template-columns: max-content; grid-auto-flow: column;
-        justify-content: start; justify-items: start; align-items: center; gap: 0;
-        flex: 1 0 auto; min-inline-size: 44px; min-block-size: 44px; padding: 0 4px;
-        border-radius: 0; line-height: 1.2; color: var(--text-muted);
-        font-size: clamp(var(--text-floor), calc(var(--text-floor) + (100cqw - 22rem) / 30), .9375rem);
-    }
-    .forum-bar-surfaces .forum-bar-surface[data-count-name] { padding-inline-end: calc(4px + var(--section-count)); }
-    .forum-bar-surfaces .forum-bar-surface:hover { background: none; color: var(--text-strong); }
-    .forum-bar-surfaces .forum-bar-surface.is-active { color: var(--accent); }
-    /* The rule sits on the header's edge, exactly as wide as the label. */
-    .forum-bar-surfaces .forum-bar-surface.is-active::after {
-        grid-column: 1 / 2; inset-inline: 0; inset-block: auto -1px;
-        block-size: 2px; border: 0; border-radius: 0; background: var(--accent);
-    }
-    .forum-bar .forum-bar-count, .forum-bar .forum-bar-count[data-inbox-unread-count] {
-        display: block; inline-size: 0; min-inline-size: 0; margin-inline: 4px -4px; padding: 0;
-        background: none; color: var(--accent); font-size: var(--text-floor); font-weight: 700; line-height: 1.2;
-        text-align: start; white-space: nowrap;
-    }
-    .forum-bar .forum-bar-count[data-inbox-unread-count]::before { content: none; }
-    .forum-bar .forum-bar-count[hidden] { display: none; }
-
-    /* The bell's count rides its top corner: from the middle of the bell for one
-       digit, and never more than 1px past the target for "99+". */
-    .forum-bar [data-bell] { position: relative; }
-    .forum-bar [data-bell] > .bell-count {
-        position: absolute; inset-block-start: 3px; inset-inline: 45px auto; translate: min(-100%, -21px);
-        min-inline-size: 1.125rem; min-block-size: 1.125rem; padding: 0 4px; border-radius: var(--radius-pill);
-        background: var(--accent); color: var(--accent-contrast); font-weight: 700; line-height: 1.125rem;
-        box-shadow: 0 0 0 2px var(--surface-raised);
-    }
-    .forum-bar [data-bell].is-active { background: none; color: var(--accent); }
-    .forum-bar [data-bell].is-active::after { inset-inline: 10px; inset-block: auto 6px; }
+    .forum-bar-surfaces .forum-bar-surface { flex: 1 0 auto; }
+    .forum-bar [data-bell] > .bell-count { inset-block-start: 3px; }
+    .forum-bar [data-bell].is-active::after { inset-block: auto 6px; }
 
     /* The targets touch, so a focus ring is drawn inside its own. */
     .forum-bar .nav-toggle:focus-visible, .forum-bar .forum-bar-brand:focus-visible,
     .forum-bar .forum-bar-search:focus-visible, .forum-bar .create-trigger:focus-visible,
     .forum-bar [data-bell]:focus-visible, .forum-bar .forum-bar-user:focus-visible,
-    .forum-bar .forum-bar-signup:focus-visible, .forum-bar .forum-bar-signin:focus-visible,
-    .forum-bar .forum-bar-surface:focus-visible { outline-offset: -3px; }
+    .forum-bar .forum-bar-signup:focus-visible, .forum-bar .forum-bar-signin:focus-visible { outline-offset: -3px; }
 
     /* Below 22.5rem the counts go under the labels, whose place never depends
        on whether a count shows. */
@@ -208,45 +296,62 @@
 @media (max-width: 20.47rem) {
     :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) { --topbar-h: 137px; }
 }
-@media (max-width: 860px) and (forced-colors: active) {
+@media (forced-colors: active) {
     /* The current section has the outline every current route has here. */
     .forum-bar-surfaces .forum-bar-surface.is-active::after { display: none; }
-    .forum-bar-signin::before { border: 1px solid ButtonText; }
     .forum-bar [data-bell] > .bell-count { border: 1px solid ButtonText; }
+}
+@media (max-width: 860px) and (forced-colors: active) {
+    .forum-bar-signin::before { border: 1px solid ButtonText; }
 }
 
 /* ── An announcement ────────────────────────────────────────────────────────
    Its words start at the page's margin and keep to the forum's label size. */
-@media (max-width: 860px) {
-    .site-announcement { gap: 0; padding: 0 0 0 var(--gutter); }
-    .site-announcement-message { min-inline-size: 0; padding-block: var(--space-2); font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
-    .site-announcement-message:last-child { padding-inline-end: var(--gutter); }
-    .site-announcement-dismiss { display: grid; place-items: center; flex: none; min-inline-size: 44px; min-block-size: 44px; padding: 0; }
-}
+.site-announcement { gap: 0; padding: 0 0 0 var(--gutter); }
+.site-announcement-message { min-inline-size: 0; padding-block: var(--space-2); font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
+.site-announcement-message:last-child { padding-inline-end: var(--gutter); }
+.site-announcement-dismiss { display: grid; place-items: center; flex: none; min-inline-size: 44px; min-block-size: 44px; padding: 0; }
 
-/* ── The side menu ──────────────────────────────────────────────────────────
+/* ── The side list ──────────────────────────────────────────────────────────
    Subjects, then boards, then people, each row a mark and a name. The header
    right above it has Discussions and Boards. Its marks share one column, so the
-   names start under one another, and it covers the page only as far as its
-   names need: a strip of the page always stays to tap. With text over 24px it
-   takes the whole width, because its words are then wider than what is left. */
+   names start under one another. A computer keeps it beside the page, in rows a
+   mouse needs no more of; a phone opens it as its side menu. */
+.board-rail, .brand-preview-rail { --rail-row: 34px; --rail-row-pad: 4px; --rail-pad: 10px; }
+.board-rail { gap: 0; overscroll-behavior: contain; }
+.board-rail-cat { padding: 10px var(--rail-pad) 2px; color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.4; }
+.board-rail-directory { margin: 0; padding: 0; border: 0; }
+.board-rail-subjects { margin-block-end: var(--space-1); padding-block-end: var(--space-2); border-block-end: 1px solid var(--border-soft); }
+.board-rail-people { margin-block-start: var(--space-2); padding-block-start: var(--space-2); border-block-start: 1px solid var(--border-soft); }
+.board-rail-item { display: flex; align-items: flex-start; align-content: center; flex-wrap: wrap; gap: 0 var(--rail-pad); min-block-size: var(--rail-row); padding: var(--rail-row-pad) var(--rail-pad); border: 0; }
+.board-rail-item > .board-rail-name { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; overflow-wrap: break-word; }
+.board-rail-item > .primary-tag-dot, .board-rail-item > .presence-dot { flex: none; inline-size: 10px; block-size: 10px; margin-block-start: calc((1lh - 10px) / 2); margin-inline: calc((var(--icon-size) - 10px) / 2); align-self: flex-start; }
+.board-rail-item > .primary-tag-dot { border: 0; background: var(--tag-border); }
+.board-rail-unread { margin-inline-start: auto; padding: 0; background: none; color: var(--accent); font-size: inherit; font-weight: 700; line-height: inherit; }
+.is-active > .board-rail-unread { color: inherit; }
+.board-rail-empty { padding: 10px var(--rail-pad); font-size: 1rem; }
+/* On New topic the boards are buttons, and the one that gets the topic says so
+   on a line under its name, so a name never makes room for the note. */
+.compose-board-picker > .board-rail-note { --name-at: calc(var(--icon-size) + var(--rail-pad)); flex: 1 0 calc(100% - var(--name-at)); margin-inline-start: var(--name-at); font-size: var(--text-floor); }
+/* Whole pictures only: the ones the line has no room for wrap out of it. */
+.board-rail-item > .board-rail-name[data-presence-words] { flex: 0 1 auto; inline-size: auto; }
+.board-rail-faces { display: flex; flex: 1 1 50px; flex-wrap: wrap; justify-content: flex-end; gap: 2px; min-inline-size: 0; block-size: 24px; margin-block: calc((1lh - 24px) / 2); overflow: hidden; }
+.board-rail-faces > span { flex: none; inline-size: 24px; block-size: 24px; }
+.board-rail-faces .monogram { inline-size: 24px; block-size: 24px; font-size: 11px; }
+@media (width > 860px) {
+    .board-rail { padding: 10px var(--space-2) var(--space-5); border-inline-end: 1px solid var(--border-soft); scrollbar-gutter: auto; scrollbar-width: thin; }
+    .board-rail-item { font-size: .9375rem; line-height: 1.3; }
+    .board-rail-empty { font-size: .9375rem; }
+}
+@media (width > 860px) and (pointer: coarse) {
+    .board-rail, .brand-preview-rail { --rail-row: 44px; --rail-row-pad: 8px; }
+}
 @media (max-width: 860px) {
-    .board-rail { gap: 0; padding: var(--space-1) var(--space-2) var(--space-3); overscroll-behavior: contain; }
-    .board-rail-cat { padding: 10px var(--space-2) 2px; color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.4; }
-    .board-rail-directory { margin: 0; padding: 0; border: 0; }
-    .board-rail-subjects { margin-block-end: var(--space-1); padding-block-end: var(--space-2); border-block-end: 1px solid var(--border-soft); }
-    .board-rail-people { margin-block-start: var(--space-2); padding-block-start: var(--space-2); border-block-start: 1px solid var(--border-soft); }
-    .board-rail-item { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0 var(--space-2); min-block-size: 44px; padding: max(8px, (44px - 1.4rem) / 2) var(--space-2); border: 0; }
-    .board-rail-item > .board-rail-name { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; overflow-wrap: break-word; }
-    .board-rail-item > .primary-tag-dot, .board-rail-item > .presence-dot { flex: none; inline-size: 10px; block-size: 10px; margin-block-start: calc((1lh - 10px) / 2); margin-inline: calc((var(--icon-size) - 10px) / 2); align-self: flex-start; }
-    .board-rail-item > .primary-tag-dot { border: 0; background: var(--tag-border); }
-    .board-rail-unread { margin-inline-start: auto; padding: 0; background: none; color: var(--accent); font-size: inherit; font-weight: 700; line-height: inherit; }
-    .is-active > .board-rail-unread { color: inherit; }
-    .board-rail-empty { padding: 10px var(--space-2); font-size: 1rem; }
-    /* Whole pictures only: the ones the line has no room for wrap out of it. */
-    .board-rail-item > .board-rail-name[data-presence-words] { flex: 0 1 auto; inline-size: auto; }
-    .board-rail-faces { display: flex; flex: 1 1 50px; flex-wrap: wrap; justify-content: flex-end; gap: 2px; min-inline-size: 0; block-size: 24px; margin-block: calc((1lh - 24px) / 2); overflow: hidden; }
-    .board-rail-faces > .monogram { flex: none; inline-size: 24px; block-size: 24px; font-size: 11px; }
+    /* The menu covers the page only as far as its names need: a strip of the page
+       always stays to tap. With text over 24px it takes the whole width, because
+       its words are then wider than what is left. */
+    .board-rail { padding: var(--space-1) var(--space-2) var(--space-3); }
+    .board-rail, .brand-preview-rail { --rail-row: 44px; --rail-row-pad: max(8px, (44px - 1.4rem) / 2); --rail-pad: var(--space-2); }
 }
 @media (max-width: 860px) and (scripting: enabled) {
     .app-shell > .board-rail { inline-size: max(min(max(240px, 15rem), 100vw - 56px), min((1rem - 24px) * 100, 100vw)); max-inline-size: none; }
@@ -256,24 +361,33 @@
     .nav-drawer-name { flex: 1 1 auto; min-inline-size: 0; padding-block: max(8px, (44px - 1.21875rem) / 2); overflow-wrap: break-word; }
     .nav-close { align-self: flex-start; }
     .nav-drawer-heading:has(> [hidden]) { position: absolute; inset-block-start: var(--space-1); inset-inline-end: var(--space-2); }
-    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-cat,
-    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-empty,
-    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-directory > :is(.board-rail-cat, .board-rail-item):first-child { min-block-size: 44px; margin-inline-end: 44px; }
-    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-cat,
-    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-directory > .board-rail-cat:first-child { display: flex; align-items: center; padding-block: 0; }
+    .nav-drawer-heading:has(> [hidden]) + .board-rail-cat,
+    .nav-drawer-heading:has(> [hidden]) + .board-rail-empty,
+    .nav-drawer-heading:has(> [hidden]) + .board-rail-directory > :is(.board-rail-cat, .board-rail-item):first-child { min-block-size: 44px; margin-inline-end: 44px; }
+    .nav-drawer-heading:has(> [hidden]) + .board-rail-cat,
+    .nav-drawer-heading:has(> [hidden]) + .board-rail-directory > .board-rail-cat:first-child { display: flex; align-items: center; padding-block: 0; }
 }
 @media (max-width: 860px) and (scripting: none) {
     .board-rail { border-inline-end: 0; }
     /* The menu stands above the page. What a short page leaves empty is under the page. */
     .app-shell { grid-template-rows: auto 1fr; }
 }
-@media (max-width: 860px) and (forced-colors: active) {
+@media (forced-colors: active) {
     .board-rail-item > .primary-tag-dot, .board-rail-item > .presence-dot { border: 2px solid currentColor; }
 }
 
 /* ── The page ───────────────────────────────────────────────────────────────
-   Which routes have a margin of their own is still said in the application
-   layer; on a phone each of them uses --gutter and --page-gap. */
+   A page's name has a line of its own, with what the page can do at its end:
+   --page-line high, 56px on a computer and 48px on a phone. The line and what
+   follows it share one margin, --gutter, and on a computer one measure. Which
+   routes draw a margin of their own is still said in the application layer. */
+:root { --page-line: 56px; }
+.main:has(> .forum-subheader), .container:has(> .forum-subheader) { --subheader-h: var(--page-line); }
+.forum-subheader { min-block-size: var(--page-line); padding: 0 var(--gutter); border-block-end: 0; }
+.forum-page-title { font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+@media (width > 860px) {
+    .forum-subheader { max-inline-size: calc(var(--page-measure) + 2 * var(--gutter)); }
+}
 /* A control may say less on a phone: .wide-label is the computer's label and
    .phone-label the phone's. Where a .phone-mark stands for the words, a phone
    only reads out the .wide-word. A whole part of a page that only one of them
@@ -307,10 +421,8 @@
     /* The header stays as long as the body it stands in, so no list is cut to one
        screen: Search and the Inbox are as long as what they hold. */
     body:is([data-route="search"], [data-route="inbox"]) .app-shell { block-size: auto; min-block-size: calc(100dvh - var(--topbar-h)); }
-    /* A page's name has a line of its own, with what the page can do at its end. */
-    .main:has(> .forum-subheader), .container:has(> .forum-subheader) { --subheader-h: 48px; }
-    .forum-subheader { min-block-size: 48px; padding: 0 var(--gutter); border-block-end: 0; }
-    .forum-page-title { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
+    :root { --page-line: 48px; }
+    .forum-page-title { font-size: var(--text-display-lg); }
     /* The lit section already names Discussions, and a board or a topic starts
        with its own way back, so those title rows leave the screen. So does the
        Inbox's while a topic is open in it. */

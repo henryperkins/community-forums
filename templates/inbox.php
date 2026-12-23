@@ -63,6 +63,7 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
                         <button type="button" class="inbox-help-open" data-inbox-help-open hidden><?= $this->partial('partials/icon', ['name' => 'info', 'class' => 'label-mark']) ?><span>Help</span><?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?></button>
                     </div>
                 </details>
+    <?= $this->partial('partials/pane_switch', ['pane' => 'reading', 'return' => $request_return_url]) ?>
 </div>
 <?php $this->stop(); ?>
 <div class="inbox-shell" data-inbox data-inbox-url="<?= $e($currentUrl) ?>" data-inbox-scope="<?= $e($scope) ?>" data-inbox-order="<?= $e($order) ?>">

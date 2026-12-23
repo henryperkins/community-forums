@@ -346,7 +346,6 @@ final class AppThemePackageTest extends TestCase
         // Safe mode suppresses the package: the preset resumes in full.
         $this->themeState()->setSafeMode($this->adminEntity(), true);
         $html = $this->htmlTag($this->get('/')->body());
-        self::assertStringContainsString('data-rail="flush"', $html);
         self::assertStringContainsString('data-type-pairing="book"', $html);
         self::assertStringNotContainsString('data-corners="crisp"', $html);
     }

@@ -29,7 +29,7 @@ p { text-wrap-style: pretty; }
 a { text-underline-offset: .18em; text-decoration-thickness: .08em; text-decoration-color: currentColor; }
 a:hover { text-decoration-color: currentColor; }
 :where(.prose, .post-body, .formatted-content, .page-content, .callout, .field-help, .form-help, .muted) a,
-:is(.forum-directory__hero, .forum-directory__about) a, .forum-directory__peek a, .presence-all { text-decoration: underline; }
+:is(.forum-directory__hero, .forum-directory__about) a, .forum-directory__peek a { text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
 /* Your own reaction keeps its 2px edge (U14) while it has focus. */
 .reaction-on:focus-visible { box-shadow: 0 0 0 2px var(--focus-contrast), inset 0 0 0 1px var(--accent-2); }
@@ -47,7 +47,7 @@ a:hover { text-decoration-color: currentColor; }
 :where(td, th, time, .reaction-n, .regard-n, [class*="-count"], [class*="-number"], [class*="-num"]) { font-variant-numeric: tabular-nums; }
 ::placeholder { color: var(--text-faint); opacity: 1; }
 .eyebrow, [class$="-eyebrow"], .chip, .state,
-.board-rail-cat, .forum-directory__group h2, .presence-title, .directory-viewbar__label,
+.board-rail-cat, .forum-directory__group h2, .directory-viewbar__label,
 .admin-pane label, .account-pane label, .auth-form .field > span:first-child {
     font-family: var(--font-label); font-size: var(--text-fine); font-weight: 600;
     letter-spacing: normal; text-transform: none; font-variant-caps: normal;
@@ -107,40 +107,20 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     gap: var(--space-2); min-block-size: 44px; overflow-wrap: anywhere; cursor: pointer;
 }
 
-/* Member navigation retains route semantics, account state and mobile drawer. */
-.forum-bar { min-height: 72px; background: var(--surface-raised); backdrop-filter: none; column-gap: 1rem; }
-.forum-bar-wordmark { font-size: 1.125rem; font-weight: 700; letter-spacing: -.015em; }
-.forum-bar-brand { min-height: 44px; }
+/* Member navigation retains route semantics, account state and mobile drawer.
+   Its measures, for a computer and a phone, are at the end of this file. */
+.forum-bar { background: var(--surface-raised); backdrop-filter: none; }
+.forum-bar-wordmark { font-weight: 700; letter-spacing: -.015em; }
 .forum-bar-mark { color: var(--text); }
-.forum-bar-surface { min-height: 44px; padding: .625rem .75rem; font-size: 1rem; font-weight: 500; letter-spacing: normal; }
+.forum-bar-surface { min-height: 44px; padding: .625rem .75rem; font-size: .9375rem; font-weight: 500; letter-spacing: normal; }
 .forum-bar-surface.is-active { color: var(--accent); background: transparent; font-weight: 600; }
-.forum-bar-surface.is-active::after { background: var(--accent); height: 3px; }
-/* Spend optional spacing before sacrificing a name or a control. */
-@media (min-width: 861px) and (max-width: 1359px) {
-    .forum-bar, .forum-bar-right { column-gap: var(--space-2); }
-}
-@media (min-width: 861px) and (max-width: 1023px) {
-    .forum-bar { padding-inline: var(--space-3); }
-    .forum-bar-wordmark { font-size: 1rem; }
-    .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface { font-size: var(--text-floor); padding-inline: 6px; }
-}
-.forum-bar-search { min-height: 44px; height: auto; border: 1px solid var(--field-rule); border-radius: var(--radius-md); font-size: .9375rem; background: var(--surface-raised); }
+.forum-bar-surface.is-active::after { background: var(--accent); height: 2px; }
+.forum-bar-search { border: 1px solid var(--field-rule); border-radius: var(--radius-md); }
 .forum-bar-kbd { font-size: .875rem; }
-.forum-bar-signin, .forum-bar-signup, .forum-bar-user { min-height: 44px; font-size: .9375rem; letter-spacing: normal; }
-.forum-bar-railtoggle, .forum-bar-bell, .forum-bar [data-bell] { min-width: 44px; min-height: 44px; }
+.forum-bar-signin, .forum-bar-signup { font-size: .9375rem; letter-spacing: normal; }
 .forum-bar-count, .bell-count, .notification-count { font-size: .875rem; line-height: 1.5; }
-/* A poll or a read action can change any count while someone is pointing
-   at a neighboring control. Keep slots for 99+ even when no badge exists. */
-.forum-bar [data-bell] { min-width: calc(26px + 2.5rem); padding-inline: 0; }
-.forum-bar .bell-count { height: auto; min-height: 16px; line-height: 1.15; }
-.forum-bar-surface[data-count-name] {
-    display: inline-grid;
-    grid-template-columns: max-content 2.5rem;
-    justify-items: center;
-}
-.board-rail { background: var(--rail-ground, var(--surface-soft)); padding-inline: .75rem; border-inline-end: 1px solid var(--border-hair); }
-.board-rail-cat { padding-block: 1.25rem .375rem; font-size: .875rem; color: var(--text-body); }
-.board-rail-item, .board-rail-route { min-height: 44px; padding: .625rem .75rem; color: var(--text-body); font-size: 1rem; line-height: 1.4; letter-spacing: normal; border-radius: var(--radius-md); }
+.board-rail { background: var(--rail-ground, var(--surface-page)); }
+.board-rail-item, .board-rail-route { color: var(--text-body); font-size: 1rem; line-height: 1.4; letter-spacing: normal; border-radius: var(--radius-md); }
 .board-rail-route-label { font-size: 1rem; letter-spacing: normal; }
 .board-rail-name { white-space: normal; overflow-wrap: break-word; min-width: 0; }
 /* Do not remap writer aliases here: that would override complete brand and
@@ -195,17 +175,9 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .compose-topic-form:not([data-compose-fixed-board]):not(:has(option:checked[data-board-tags-enabled="1"])) .composer-tags-controls { display: none; }
 .compose-board-switch-native[hidden] { display: none; }
 
-/* The composer's board picker states its choice beneath the name, so a name
-   never breaks mid-word to make room for the note. The board's mark leads the
-   name in a column of its own (ADR 0072). */
-.compose-board-picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; justify-items: start; gap: .125rem var(--space-2); }
-.compose-board-picker > :not(.label-mark) { grid-column: 2; }
-.compose-board-picker .board-rail-name { flex: none; max-width: 100%; }
-.board-rail-item.is-active, .board-rail-route.is-active { border-inline-start-color: var(--accent); background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: 600; }
-.board-rail-route-sub, .board-rail-count, .presence-count, .presence-note,
-.presence-person-meta, .presence-person-name, .presence-all, .presence-sub, .presence-staff, .presence-you, .presence-empty, .presence-more { font-size: .875rem; }
-.presence-title { color: var(--text-strong); font-size: 1rem; }
-.presence-title a { color: var(--accent); }
+.board-rail-item.is-active, .board-rail-route.is-active { background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: 600; }
+.board-rail-route-sub, .board-rail-count, .presence-note,
+.presence-person-meta, .presence-person-name, .presence-sub, .presence-staff, .presence-you { font-size: .875rem; }
 /* The name gives way to an ellipsis; the You and Staff tags stay whole. */
 .presence-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .monogram { font-family: var(--font-ui); font-weight: 600; background: var(--brand-subtle); color: var(--on-brand-subtle); box-shadow: none; }

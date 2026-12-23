@@ -154,7 +154,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
         if (dms)
             await expect(owner.locator('[data-new-message]')).toHaveAttribute('href', '/messages/new');
         const box = (await trigger.boundingBox())!;
-        expect(box.height, route).toBeGreaterThanOrEqual(44);
+        // A computer's is drawn for a mouse, and full-size on a touch screen (ADR 0078).
+        expect(box.height, route).toBeGreaterThanOrEqual(phone ? 44 : 36);
         expect(box.width, route).toBeGreaterThanOrEqual(44);
         if (phone) {
             expect(box.width, route).toBe(44);
@@ -186,7 +187,7 @@ async function contract(page: Page, route: string, width: number, theme: string,
             }
         } else {
             await expect(trigger.locator('.create-label')).toBeVisible();
-            const next = page.locator('.forum-bar :is([data-panel-form] button, [data-bell], .identity-menu > summary):visible').first();
+            const next = page.locator('.forum-bar :is([data-bell], .identity-menu > summary):visible').first();
             const nextBox = (await next.boundingBox())!;
             expect(box.x + box.width, route).toBeLessThanOrEqual(nextBox.x + 1);
             expect(box.y, route).toBeLessThan(nextBox.y + nextBox.height);
@@ -200,13 +201,13 @@ async function contract(page: Page, route: string, width: number, theme: string,
     }
     else
         await expect(page.locator('[data-create-trigger]')).toHaveCount(0);
-    const expectedHeaderHeight = phone ? 93 : 72;
+    const expectedHeaderHeight = phone ? 93 : 56;
     const header = page.locator('header.forum-bar');
     // Four member routes pair up on narrow phones rather than shrinking below
     // the text floor (ADR 0077). A wrapped bar is taller than 93px, and
     // --topbar-h still covers it; otherwise the bar keeps 93px.
     // From 861px a bar whose one row would overflow puts its routes on a
-    // second row instead (ADR 0073), held to the same rule against 72px.
+    // second row instead (ADR 0073), held to the same rule against 56px.
     await expect.poll(async () => header.evaluate((el, expected) => {
         const height = el.getBoundingClientRect().height;
         const lines = new Set(Array.from(el.querySelectorAll('.forum-bar-surfaces > .forum-bar-surface'))
@@ -257,8 +258,7 @@ async function contract(page: Page, route: string, width: number, theme: string,
         if (route === '/') {
             await expect(row.locator('h1')).toHaveText('Community boards');
             await expect(row.locator('[data-directory-context]')).toHaveCount(0);
-            await expect(page.locator('[data-sidebar] [data-directory-nav]')).toHaveCount(1);
-            await expect(row.locator('[data-directory-nav]')).toHaveCount(0);
+            await expect(page.locator('[data-directory-nav]')).toHaveCount(0);
         } else if (phone) {
             // One way back stands in for the path above a board or a topic.
             await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);

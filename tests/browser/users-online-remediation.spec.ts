@@ -37,9 +37,10 @@ function shot(name: string, project: string) {
   return path.join(dir, name);
 }
 
-/** Who is online beside every page: a computer's rail lists five people, a phone's menu counts them on one row (ADR 0077). */
 const onPhone = () => test.info().project.name === 'mobile';
-const onlinePart = (page: Page) => page.locator(onPhone() ? '[data-menu-link="online"]' : '[data-presence]');
+
+/** Who is online beside every page: one row, with how many and the first few pictures (ADR 0078). */
+const onlinePart = (page: Page) => page.locator('[data-menu-link="online"]');
 
 /**
  * Below the rail's breakpoint the sidebar is translated off-canvas behind the
@@ -208,26 +209,7 @@ test('away members render a different dot from here-now members, in both registe
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
 });
 
-// ── The [hidden] trap ───────────────────────────────────────────────────────
-
-test('[hidden] genuinely hides a presence element now', async ({ page }) => {
-  test.skip(onPhone(), 'a phone\'s menu has one row for this, and nothing hides it');
-  await page.goto('/');
-
-  await openRailIfOffCanvas(page);
-  const widget = page.locator('[data-presence]');
-  await expect(widget).toBeVisible();
-
-  // `.presence-widget { display: block }` beat the UA [hidden] rule, so the
-  // element reported hidden=true and went on painting 90px of roster.
-  const hiddenDisplay = await widget.evaluate((el) => {
-    (el as HTMLElement).hidden = true;
-    const d = getComputedStyle(el).display;
-    (el as HTMLElement).hidden = false;
-    return d;
-  });
-  expect(hiddenDisplay).toBe('none');
-});
+// ── The one row ─────────────────────────────────────────────────────────────
 
 test('the widget survives an empty roster, because it holds the only link to the roll', async ({ page }) => {
   await page.goto('/');
@@ -238,7 +220,7 @@ test('the widget survives an empty roster, because it holds the only link to the
   await pollNow(page);
   const widget = onlinePart(page);
   await expect(widget).toBeVisible();
-  await expect(onPhone() ? widget : widget.locator('.presence-all')).toHaveAttribute('href', '/users-online');
+  await expect(widget).toHaveAttribute('href', '/users-online');
 });
 
 // ── Server / poller parity: the reflow ──────────────────────────────────────
@@ -251,100 +233,63 @@ test('the rail does not reflow when the poll lands', async ({ page }, testInfo) 
   const limit = Number(await page.locator('[data-presence]').getAttribute('data-presence-limit'));
   expect(limit).toBeGreaterThan(0);
 
-  // A phone shows pictures of those of the same people who are here now.
-  const people = widget.locator(onPhone() ? '[data-presence-faces] > .monogram' : '[data-presence-row]');
-  const rowsBefore = await people.count();
+  const people = widget.locator('[data-presence-faces] > [data-presence-face]');
+  const facesBefore = await people.count();
   const boxBefore = (await widget.boundingBox())!;
-  if (onPhone()) { expect(rowsBefore).toBeGreaterThan(0); expect(rowsBefore).toBeLessThanOrEqual(limit); }
-  else expect(rowsBefore).toBe(limit);
+  expect(facesBefore).toBeGreaterThan(0);
+  expect(facesBefore).toBeLessThanOrEqual(limit);
+  await people.first().evaluate((el) => el.setAttribute('data-probe', 'server'));
 
   await pollNow(page);
 
-  // The server rendered 6 and the poller rendered 20, so about a second after
-  // load the rail grew from 264px to 595px under the reader.
-  const rowsAfter = await people.count();
+  // The server once rendered 6 rows and the poller 20, so about a second after
+  // load the rail grew under the reader. Now a poll that brings nothing new
+  // leaves every picture alone, the server's color included.
   const boxAfter = (await widget.boundingBox())!;
-  expect(rowsAfter).toBe(rowsBefore);
+  expect(await people.count()).toBe(facesBefore);
+  await expect(people.first()).toHaveAttribute('data-probe', 'server');
   expect(Math.abs(boxAfter.height - boxBefore.height)).toBeLessThan(2);
 
   await settled(page);
   await page.screenshot({ path: shot('03-rail-after-poll.png', testInfo.project.name), fullPage: false });
 });
 
-test('an unchanged row keeps its node, so the live region stays quiet', async ({ page }) => {
-  test.skip(onPhone(), 'the rows and the live region are a computer\'s');
-  await page.goto('/');
-
-  await openRailIfOffCanvas(page);
-  const first = page.locator('[data-presence-row]').first();
-  await first.evaluate((el) => el.setAttribute('data-probe', 'original'));
-
-  await pollNow(page);
-
-  // The poller used to do `pList.innerHTML = ''` inside an aria-live region, so
-  // a screen reader re-announced the whole roster every cycle. Rows carry a
-  // signature now and an unchanged row is left alone.
-  await expect(page.locator('[data-presence-row]').first()).toHaveAttribute('data-probe', 'original');
-
-  // Exactly one live region, and it is the summary — not the list.
-  await expect(page.locator('[data-presence] [aria-live]')).toHaveCount(1);
-  await expect(page.locator('[data-presence-summary]')).toHaveAttribute('aria-live', 'polite');
-});
-
-test('a member whose state changes replaces their row instead of duplicating it', async ({ page }) => {
-  test.skip(onPhone(), 'the rows are a computer\'s');
-  // The two poll tests above both poll an UNCHANGED roster, so they exercise
-  // only the signature-match branch — and passed happily while the replace
-  // branch leaked a row on every cycle. This one flips a signature.
-  let flip = false;
+test('a member who comes online joins the pictures, and one who steps away leaves them', async ({ page }) => {
+  let gone: string | null = null;
   await page.route('**/presence?format=json', async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    if (flip && body.online && body.online.length) {
-      body.online[0].state = body.online[0].state === 'away' ? 'online' : 'away';
-    }
+    for (const member of body.online ?? []) { if (member.username === gone) { member.state = 'away'; } }
     await route.fulfill({ response, json: body });
   });
-
   await page.goto('/');
   await openRailIfOffCanvas(page);
+  const faces = page.locator('[data-presence-face]');
+  const first = (await faces.first().getAttribute('data-presence-face'))!;
 
-  const widget = page.locator('[data-presence]');
-  const limit = Number(await widget.getAttribute('data-presence-limit'));
-  const first = await page.locator('[data-presence-row]').first().getAttribute('data-presence-row');
-
+  gone = first;
   await pollNow(page);
-  expect(await page.locator('[data-presence-row]').count()).toBe(limit);
+  await expect(page.locator(`[data-presence-face="${first}"]`)).toHaveCount(0);
 
-  flip = true;
+  // The superseded node used to stay in the list, which then grew by one for
+  // every member who changed, on every poll.
+  gone = null;
   await pollNow(page);
-
-  // The superseded <li> used to be removed from the reconcile map but left in
-  // the DOM, so the list grew by one row per changed member per poll, forever —
-  // while the count badge and the sr-only summary stayed correct, silently
-  // contradicting what was on screen.
-  expect(await page.locator(`[data-presence-row="${first}"]`).count()).toBe(1);
-  expect(await page.locator('[data-presence-row]').count()).toBe(limit);
-
+  await expect(page.locator(`[data-presence-face="${first}"]`)).toHaveCount(1);
+  const names = await faces.evaluateAll((all) => all.map((face) => face.getAttribute('data-presence-face')));
+  expect(new Set(names).size).toBe(names.length);
   await pollNow(page);
-  expect(await page.locator('[data-presence-row]').count()).toBe(limit);
+  await expect(faces).toHaveCount(names.length);
 });
 
-test('the rail states how many members it is not showing', async ({ page }) => {
+test('the rail says how many are here in all, whoever it pictures', async ({ page }) => {
+  // The page itself counts the same people on its own filter.
   await page.goto('/users-online');
   await openRailIfOffCanvas(page);
-
-  if (onPhone()) {
-    // The one row says how many are here in all, so it leaves no one out.
-    const all = await page.locator('[data-presence-count]').textContent();
-    await expect(onlinePart(page).locator('[data-presence-words]')).toHaveText(`${all} online`);
-    return;
-  }
-  const more = page.locator('[data-presence-more]');
-  // Server-rendered, so it is right with JavaScript off — where the badge used
-  // to read "9" above six names with no affordance at all.
-  await expect(more).toBeVisible();
-  await expect(more).toContainText('more');
+  const said = await onlinePart(page).locator('[data-presence-words]').textContent();
+  expect(said).toMatch(/^\d+\+? online$/);
+  const pictured = await onlinePart(page).locator('[data-presence-face]').count();
+  expect(parseInt(said!, 10)).toBeGreaterThanOrEqual(pictured);
 });
 
 // ── Filters, search, paging — all without JavaScript ────────────────────────

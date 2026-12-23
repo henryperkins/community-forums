@@ -122,7 +122,7 @@ async function checkPage(page: Page, preset: string, mode: Mode, label: string) 
   const expectAttr = async (name: string, value: string, fallback: string) => value === fallback
     ? expect(html).not.toHaveAttribute(name, /.+/)
     : expect(html).toHaveAttribute(name, value);
-  await expectAttr('data-rail', parts.rail, 'sunken');
+  await expectAttr('data-rail', parts.rail, 'flush');
   await expectAttr('data-type-pairing', parts.type, 'imladris');
   await expectAttr('data-corners', parts.corners, 'imladris');
   const rail = page.locator('.board-rail').first();

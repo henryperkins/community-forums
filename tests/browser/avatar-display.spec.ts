@@ -107,13 +107,8 @@ async function pollNow(page: Page) {
   await page.waitForTimeout(400);
 }
 
-/** Mark Alice's rail row stale so the next poll rebuilds it in app.js. */
-async function staleAliceRow(page: Page) {
-  await page.locator('[data-presence-row="alice"]').evaluate((row) => {
-    row.setAttribute('data-presence-sig', 'stale');
-    row.setAttribute('data-probe', 'server');
-  });
-}
+/** Take Alice's picture off the rail, so the next poll draws it again in app.js. */
+const dropAlice = (page: Page) => page.locator('[data-presence-face="alice"]').evaluateAll((faces) => faces.forEach((face) => face.remove()));
 
 async function setShowAvatars(page: Page, on: boolean) {
   await page.goto('/settings/preferences');
@@ -192,20 +187,18 @@ test('an uploaded avatar replaces the monogram wherever the member is drawn', as
   await expectAvatar(inboxRow.locator(`img.avatar-img[src="${src}"]`));
   await capture(page, info, '04-inbox-row', inboxRow);
 
-  // The presence rail, as the server drew it: her row beside Galadriel's monogram.
+  // The rail's last row, as the server drew it: her picture beside Galadriel's monogram.
   await page.goto('/');
   await openRailIfOffCanvas(page);
-  const railAlice = page.locator(`[data-presence-row="alice"] .avatar-wrap > img.avatar-img[src="${src}"]`);
+  const railAlice = page.locator(`[data-presence-face="alice"] > img.avatar-img[src="${src}"]`);
   await expectAvatar(railAlice);
   await capture(page, info, '05-presence-rail', page.locator('[data-presence]'));
 
-  // …and as the poll rebuilds a changed row in app.js.
-  await staleAliceRow(page);
+  // …and as the poll draws someone who has just arrived in app.js.
+  await dropAlice(page);
+  await expect(railAlice).toHaveCount(0);
   await pollNow(page);
-  const rebuilt = page.locator('[data-presence-row="alice"]');
-  await expect(rebuilt).toHaveCount(1);
-  await expect(rebuilt).not.toHaveAttribute('data-probe', 'server');
-  await expectAvatar(rebuilt.locator(`.avatar-wrap > img.avatar-img[src="${src}"]`));
+  await expectAvatar(railAlice);
 
   // Messages: the list row, the letter head, the letter and the details rail.
   await page.goto('/messages');
@@ -217,19 +210,17 @@ test('an uploaded avatar replaces the monogram wherever the member is drawn', as
   await expectAvatar(page.locator(`.dm-rail-id > img.avatar-img[src="${src}"]`));
   await capture(page, info, '06-direct-message', page.locator('.dm-thread-id'));
 
-  // "Show avatars" off: hidden wherever monograms were, the rail's bare dot
-  // included — even for a row the poll rebuilds.
+  // "Show avatars" off: hidden wherever monograms were, the rail included —
+  // even after a poll.
   await setShowAvatars(page, false);
   await page.goto(topicPath);
   await expect(page.locator(`article.post img.avatar-img[src="${src}"]`)).toHaveCount(0);
   await page.goto('/');
   await openRailIfOffCanvas(page);
   await expect(page.locator('[data-presence]')).toHaveAttribute('data-presence-avatars', '0');
-  await staleAliceRow(page);
   await pollNow(page);
-  await expect(page.locator('[data-presence-row="alice"]')).not.toHaveAttribute('data-probe', 'server');
-  await expect(page.locator('[data-presence-row="alice"] .presence-dot-bare')).toHaveCount(1);
-  await expect(page.locator('[data-presence] img, [data-presence] .avatar-wrap')).toHaveCount(0);
+  await expect(page.locator('[data-presence-words]')).toHaveText(/ online$/);
+  await expect(page.locator('[data-presence] :is(img, .monogram)')).toHaveCount(0);
   await setShowAvatars(page, true);
 
   // Removal puts the monogram back in the same response.

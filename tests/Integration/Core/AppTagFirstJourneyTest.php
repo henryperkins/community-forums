@@ -99,8 +99,8 @@ final class AppTagFirstJourneyTest extends TestCase
         }
         foreach ([[], ['tag' => 'accessibility-reviews']] as $query) {
             $dom = $this->dom($this->get('/discussions', $query));
-            self::assertCount(1, $dom->query($currentRail . '[@data-directory-link="discussions"]'));
-            self::assertCount(1, $dom->query($currentRail));
+            self::assertCount(0, $dom->query($currentRail));
+            self::assertCount(1, $dom->query('//header//a[@data-primary-route="discussions" and @aria-current="page"]'));
         }
         $this->assertSeeText($this->get('/inbox', ['scope' => 'for_you']), 'Because you follow Accessibility');
         $this->assertSeeText($this->get('/tags'), 'class="tag-followed">Following');

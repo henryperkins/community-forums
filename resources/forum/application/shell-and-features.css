@@ -111,8 +111,8 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 }
 .hash { color: var(--text-muted); }
 
-.main, .container { min-inline-size: 0; padding: 24px; }
-.container { max-width: 760px; margin: 0 auto; }
+.main { min-inline-size: 0; padding: var(--page-gap) var(--gutter) var(--space-6); }
+.container { min-inline-size: 0; max-width: 760px; margin: 0 auto; padding: 24px; }
 
 /* Generic */
 .muted { color: var(--text-muted); }
@@ -845,8 +845,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
     .profile-stats { gap: 14px; }
     .profile-stats dd { font-size: 1.05rem; }
     .feed-meta { font-size: max(var(--text-floor), .8rem); }
-    /* Floating "back to top / compose" affordance room. */
-    .main { padding-bottom: 72px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1714,7 +1712,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 
 .hash { color: var(--gold-ink); font-weight: var(--weight-medium); width: 11px; text-align: center; display: inline-block; }
 
-.presence-title { font-family: var(--font-label); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--text-muted); }
 
 /* ══════════════════════════════════════════════════════════════════════════
    Imladris — Phase 2: thread list, conversation & composer.
@@ -1933,7 +1930,6 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
        surface in the member-surfaces block below. */
 
     .inbox-tab { min-height: 44px; }
-    .main { padding: var(--page-gap) var(--gutter) var(--space-6); }
     .thread-title { font-size: 1.1rem; }
 }
 
@@ -9769,14 +9765,7 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
    and profile connections.
 */
 
-.main > .read-main {
-    margin: -24px;
-    min-width: 0;
-}
-.read-pad {
-    max-width: 880px;
-    padding: 28px 34px 64px;
-}
+.main > .read-main { min-width: 0; }
 .board-header { margin-bottom: 18px; }
 .board-header h1 { font-size: 1.95rem; margin: 0 0 4px; line-height: 1.1; }
 .board-header > .muted { margin: 0; max-width: 70ch; line-height: 1.5; }
@@ -9809,11 +9798,6 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 .board-view .board-topics.is-flat {
     --board-row-cols: 10px minmax(0, 1fr) 128px 104px 18px;
 }
-/* The row grew three right-hand tracks (status · activity · star). The column
-   widens by roughly their width so the TITLE keeps the measure the density
-   pass settled on, rather than being squeezed by its own furniture. */
-.board-view.read-pad { max-width: 1080px; }
-
 .board-view .board-identity-breadcrumb {
     display: flex;
     align-items: center;
@@ -16145,9 +16129,9 @@ body[data-route="inbox"] .main {
 }
 /* Let the page reach the Inbox's minimum height under tall headers (ADR 0073). */
 body[data-route="inbox"] .main { overflow: visible; }
-/* `.main > .read-main` carries `margin: -24px` to cancel `.main`'s own 24px
+/* `.main > .read-main` has a negative margin that cancels `.main`'s own
    padding. The rule above zeroes that padding on these routes, which left the
-   negative margin uncompensated: it dragged the reading column 24px left and,
+   negative margin uncompensated: it dragged the reading column to the left and,
    being a shorthand at higher specificity, also overrode `.board-index`'s own
    `margin: 0 auto` — so the one member surface that asks to be centred never
    could. Zero it wherever the padding it answers to has been zeroed. */
@@ -17777,19 +17761,14 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
    ADR 0032. The topbar and the rail are the design system's ForumNav and
    BoardRail (docs/design-system/imladris/components/forum/), rendered by
    partials/topbar.php and partials/sidebar.php in the design's own class
-   vocabulary and styled by the layered /assets/imladris.css; the presence
-   widget in the rail's footer is its PresenceList. The 2026-08-27 transfer
-   copies of that chrome (.topbar*, .sidebar, .nav-*, .presence-list a) are gone
-   from the bridge above. What follows is only what the layer does not carry:
-   the --maxw centring, the sticky desktop rail and the phone drawer, the
-   persisted rail-closed state, the account menu, the operator's logo, the
-   seat's monogram size, the touch floors, and the two controls production
-   keeps where the design draws none.                                          */
+   vocabulary and styled by the layered /assets/imladris.css. The 2026-08-27
+   transfer copies of that chrome (.topbar*, .sidebar, .nav-*, .presence-list a)
+   are gone from the bridge above. What follows is only what the layer does not
+   carry: the sticky desktop rail and the phone drawer, the persisted rail-closed
+   state, the account menu, the operator's logo, and the two controls production
+   keeps where the design draws none. Sizes, spacing and what gives way first are
+   in resources/forum/phone.css, for a phone and a computer (ADRs 0077, 0078).  */
 
-/* The bar spans the viewport, as the design's does; its contents sit inside the
-   --maxw column the shell below is centred on. The design's 22px gutter is the
-   floor before the compact desktop step. */
-.forum-bar { padding-inline: max(22px, calc((100% - var(--maxw)) / 2)); }
 /* The layer stacks the bar at 20, which the design's own shell never contests;
    ours carries page controls at 30 (the post toolbar, the phone directory bar),
    and they painted over the bar and over its account menu, taking the taps
@@ -17811,14 +17790,6 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
    This lockup already yields, so the name stays and shortens instead: a guest
    arriving from search on a phone still learns whose community this is. */
 .forum-bar-wordmark { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Above the compact step the lockup and the search share the room the routes
-   and account controls leave: the search grows to its 300px, the lockup to its
-   name. With the search holding 300px first, the default name was clipped at
-   1180px while the search kept its full width. */
-@media (min-width: 1180px) {
-    .forum-bar-searchwrap { flex: 1 1 0; max-width: 300px; }
-    .forum-bar-kbd { flex: none; white-space: nowrap; }
-}
 /* The operator's uploaded logo replaces the lockup (Administration → Branding). */
 .brand-logo { display: block; flex: 0 1 auto; min-width: 0; height: 28px; width: auto; object-fit: contain; object-position: left center; }
 /* Community logo wrappers (partials/brand_logo, ADR 0054). A <picture> or a
@@ -17836,14 +17807,7 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
     :root[data-theme="system"] .brand-when-light,
     .brand-preview[data-brand-theme="system"] .brand-when-light { display: none; }
 }
-/* The design's Monogram sizes itself (30px on the seat); the monogram partial
-   emits the base class, which this file sizes at 36px. */
-.forum-bar-user .monogram { width: 30px; height: 30px; font-size: .74rem; }
-/* The seat opens the account menu — a <details> the design's bare profile link
-   does not have. The chevron is its cue. */
-.forum-bar-user > .icon { width: 14px; height: 14px; flex: 0 0 auto; color: var(--text-faint); }
-/* Let the native disclosure shrink with ForumNav's account name, while its
-   absolutely positioned menu and the summary's focus ring remain unclipped. */
+/* The seat opens the account menu, a <details>. */
 .identity-menu { position: relative; min-width: 44px; }
 .identity-menu > summary { list-style: none; cursor: pointer; min-width: 44px; min-height: 44px; justify-content: center; }
 .identity-menu > summary::-webkit-details-marker { display: none; }
@@ -17944,11 +17908,7 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
    `revert-layer` hands exactly those properties back to the layer, which is
    where the chrome's values live. */
 .forum-bar-brand, .forum-bar-surface, .forum-bar-search, .forum-bar-signin,
-.board-rail-item, a.presence-person, .presence-title a, .presence-all { color: revert-layer; }
-/* The roster's label is a paragraph, so the page's own title leads the
-   heading outline (thread-view audit U6). It keeps the line height the heading
-   had; nothing else of the heading's reached it. */
-.presence-title { line-height: 1.25; }
+.board-rail-item, a.presence-person { color: revert-layer; }
 /* Hover. This file's own unlayered `a:hover { text-decoration: underline }`
    reaches every link in the chrome and beats the layer's rules regardless of
    specificity, so a pill, a rail row and a roster row would underline in gold
@@ -17986,12 +17946,8 @@ a.presence-person:hover { text-decoration: none; }
     min-width: 0;
     max-height: calc(100vh - var(--topbar-h));
     max-height: calc(100dvh - var(--topbar-h));
-    scrollbar-gutter: stable;
 }
-.board-rail-empty { margin: 0; padding: 8px 12px; font-size: .9rem; }
-/* Directory routes lead the rail; personal and board groups follow (ADR 0046). */
-.board-rail-directory { margin-bottom: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-hair); }
-.board-rail-directory .board-rail-item { min-height: 44px; }
+.board-rail-empty { margin: 0; }
 .board-rail-directory .board-rail-name { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 /* A rail row never shrinks below its content. The rail is capped at the
    viewport, and a row's 44px minimum would otherwise let the column squeeze a
@@ -18016,53 +17972,6 @@ span.label-mark { display: inline-flex; }
     body.is-rail-closed .app-shell { grid-template-columns: minmax(0, 1fr); }
     body.is-rail-closed .board-rail { display: none; }
 }
-@media (max-width: 1279px) {
-    .forum-bar-user > .icon { display: none; }
-}
-@media (max-width: 1179px) {
-    .forum-bar { padding-inline: 16px; }
-    /* Leave room for primary routes and unread counts on narrow desktops. */
-    .forum-bar-search-label, .forum-bar-kbd { display: none; }
-    .forum-bar-searchwrap { flex: 0 0 44px; min-width: 44px; }
-    .forum-bar-search { width: 44px; padding-inline: 0; justify-content: center; }
-    /* With its label gone the glyph is the control, so it is drawn at the
-       icon size rather than as the field's 13px adornment. */
-    .forum-bar-search > .icon { width: var(--icon-size); height: var(--icon-size); }
-}
-/* From 861px the bar keeps one row while it fits and takes its content's
-   height, so enlarged text grows the row instead of spilling out of it; the
-   theme's 72px minimum is the standard bar's height. Where the row would still
-   run past the window once the name and search have yielded (at 200% text it
-   ran 254px past a 1440px window), app.js marks the bar stacked and the
-   primary routes take a row of their own under the lockup, search and account
-   controls, as the phone bar's do (ADR 0071). On a desktop the row starts at
-   the lockup's edge, where the routes began, rather than centring as on a
-   phone. app.js moves the routes last in the reading order too and measures
-   the taller bar for the sticky offsets. Without JavaScript nothing measures
-   it, so the bar keeps its single row at the stylesheet's height. That row
-   draws the routes beside the lockup wherever they sit in the document, so
-   app.js measures the row it would show. */
-@media (min-width: 861px) {
-    .has-js .forum-bar { height: auto; flex-basis: auto; }
-    .forum-bar > .forum-bar-lockup { order: -2; }
-    .forum-bar > .forum-bar-surfaces { order: -1; }
-    /* Flex wrapping decides the line before a long name can shrink. Keep
-       the controls together and let the existing name ellipsis take over. */
-    .forum-bar[data-bar-stacked] {
-        display: grid;
-        grid-template-columns: minmax(var(--control-min-size), 1fr) auto minmax(0, max-content);
-        row-gap: 0;
-        padding-block: 5px;
-    }
-    .forum-bar[data-bar-stacked] > .forum-bar-right { grid-area: 1 / 3; margin-left: 0; justify-content: flex-end; }
-    .forum-bar[data-bar-stacked] > .forum-bar-surfaces {
-        grid-area: 2 / 1 / auto / -1;
-        min-width: 0;
-        flex-wrap: wrap;
-        justify-content: flex-start;
-        padding-block: 4px;
-    }
-}
 /* Without scripting there is no drawer, so on a phone the rail stacks above
    the content. It stayed sticky: once the page scrolled it held its place
    under the bar, covering the content and taking its taps. It scrolls away
@@ -18076,16 +17985,6 @@ span.label-mark { display: inline-flex; }
         overflow-y: auto;
         border-bottom: 1px solid var(--border-hair);
     }
-}
-/* Touch above the drawer breakpoint (a tablet, a phone held sideways): the
-   single-row bar's controls keep the same 44px floor as the phone rows. */
-@media (min-width: 861px) and (pointer: coarse) {
-    .forum-bar-brand, .forum-bar-surface { min-height: 44px; }
-    .forum-bar-search { height: 44px; }
-    .forum-bar-railtoggle { width: 44px; height: 44px; }
-    .forum-bar-user { min-width: 44px; min-height: 44px; justify-content: center; }
-    .forum-bar-signup, .forum-bar-signin { display: inline-flex; align-items: center; min-height: 44px; }
-    .forum-bar-signup { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .board-rail { transition: none; }
@@ -18108,7 +18007,7 @@ span.label-mark { display: inline-flex; }
     border-bottom: 1px solid var(--border-hair);
     background: var(--surface-page);
 }
-.main > .forum-subheader, .container > .forum-subheader { margin: -24px -24px 24px; }
+.container > .forum-subheader { margin: -24px -24px 24px; }
 .forum-subheader-leading { flex: 1 1 auto; min-width: 0; }
 .forum-subheader .breadcrumb { margin: 0; font-size: var(--text-fine); overflow-wrap: anywhere; }
 .forum-subheader .breadcrumb a { color: var(--text-muted); }
@@ -18202,14 +18101,11 @@ body:is([data-route="boards"], [data-route="search"], [data-route="compose"], [d
 .main > .inbox-shell { height: calc(100vh - var(--topbar-h) - var(--subheader-h)); height: calc(100dvh - var(--topbar-h) - var(--subheader-h)); }
 .inbox-reading.is-open { height: 100%; }
 .dm-compose-panel[hidden] { display: none; }
+/* A page that draws its own margin takes back the one around it. */
+.main > .forum-subheader { margin: calc(-1 * var(--page-gap)) calc(-1 * var(--gutter)) var(--page-gap); }
+.main > .read-main { margin: calc(-1 * var(--page-gap)) calc(-1 * var(--gutter)) calc(-1 * var(--space-6)); }
+.read-pad { max-width: calc(var(--page-measure) + 2 * var(--gutter)); padding: var(--page-gap) var(--gutter) var(--space-6); }
 @media (max-width: 860px) {
-    .forum-subheader { padding-inline: var(--gutter); }
-    /* A page that draws its own margin takes back the one around it. */
-    .main > .forum-subheader { margin: calc(-1 * var(--page-gap)) calc(-1 * var(--gutter)) var(--page-gap); }
-    .main > .read-main { margin: calc(-1 * var(--page-gap)) calc(-1 * var(--gutter)) calc(-1 * var(--space-6)); }
-    .read-pad { padding: var(--page-gap) var(--gutter) var(--space-6); }
-    body:is([data-route="boards"], [data-route="search"], [data-route="compose"], [data-route="inbox"]) .main > .forum-subheader,
-    .main:has(> .dm-shell) > .forum-subheader { margin-inline: 0; }
     .create-trigger { width: 44px; height: 44px; padding: 0; }
     .create-label, .create-trigger > .icon:last-child:not(:first-child) { display: none; }
 }

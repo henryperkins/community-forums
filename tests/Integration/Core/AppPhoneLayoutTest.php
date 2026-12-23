@@ -1057,7 +1057,7 @@ final class AppPhoneLayoutTest extends TestCase
         self::assertStringNotContainsString('last active', self::phoneWords($dom, $line), 'a device and a time say that');
     }
 
-    public function test_the_side_menu_has_subjects_then_boards_then_people_on_a_phone(): void
+    public function test_the_side_list_has_subjects_then_boards_then_people(): void
     {
         $board = $this->makeBoard($this->makeCategory('Community'), ['slug' => 'field-notes', 'name' => 'Field notes']);
         $reader = $this->makeUser(['username' => 'reader', 'display_name' => 'Rae Reader']);
@@ -1075,9 +1075,9 @@ final class AppPhoneLayoutTest extends TestCase
         $seen($this->makeUser(['username' => 'tam', 'display_name' => 'Tam Reed']), 9 * 60);
         $this->actingAs($reader);
 
-        $links = function (DOMXPath $dom, string $hidden): array {
+        $links = function (DOMXPath $dom): array {
             $drawn = [];
-            foreach ($dom->query('//*[@id="sidebar-nav"]//a[not(@data-nav-close)][not(ancestor::*[' . self::class($hidden) . '])]') as $link) {
+            foreach ($dom->query('//*[@id="sidebar-nav"]//a[not(@data-nav-close)]') as $link) {
                 self::assertInstanceOf(DOMElement::class, $link);
                 $drawn[] = [self::wordsWithout($dom, $link, ['monogram']), $link->getAttribute('href')];
             }
@@ -1088,15 +1088,14 @@ final class AppPhoneLayoutTest extends TestCase
             ['Questions', '/tags/questions'], ['Keyboards', '/tags/keyboards'], ['All tags', '/tags'],
             ['Field notes', '/c/field-notes'], ['Only the field', $dom->evaluate('string(//*[@id="sidebar-nav"]//a[starts-with(@href, "/feeds/saved/")]/@href)')], ['Field notes', '/c/field-notes'],
             ['Connections', '/?pane=connections'], ['2 online', '/users-online'],
-        ], $links($dom, 'wide-only'), 'the header right above a phone\'s menu already has Discussions and Boards');
-        $computer = $links($dom, 'phone-only');
-        self::assertSame(['Discussions', 'Boards', 'Tags', 'Connections', 'Questions', 'Keyboards'], array_slice(array_column($computer, 0), 0, 6), 'a computer keeps Explore first');
-        self::assertSame([['Online', '/users-online'], ['See everyone online', '/users-online']], [$computer[array_search('Online', array_column($computer, 0), true)], $computer[array_key_last($computer)]]);
+        ], $links($dom), 'the header above it already has Discussions and Boards');
+        // One list serves a phone's menu and a computer's side list alike (ADR 0078).
+        self::assertSame(0, $dom->query('//*[@id="sidebar-nav"]//*[' . self::class('wide-only') . ' or ' . self::class('phone-only') . ']')->length);
 
         // The pictures belong to whoever is here now, and add nothing to the line's words.
         $people = $this->one($dom, '//*[@id="sidebar-nav"]//a[@data-menu-link="online"]');
         $faces = $this->one($dom, './span[@data-presence-faces][@aria-hidden="true"]', $people);
-        self::assertSame(['RR', '/media/77'], array_map(static fn (DOMElement $face): string => $face->nodeName === 'img' ? $face->getAttribute('src') : self::words($face), iterator_to_array($dom->query('./*', $faces), false)));
+        self::assertSame(['RR', '/media/77'], array_map(static fn (DOMElement $face): string => $face->nodeName === 'img' ? $face->getAttribute('src') : self::words($face), iterator_to_array($dom->query('./*[@data-presence-face]/*', $faces), false)));
         self::assertSame('2 online', self::words($this->one($dom, './*[@data-presence-words]', $people)));
 
         // The menu names the forum only where the header has to cut the name (app.js).
@@ -1104,7 +1103,7 @@ final class AppPhoneLayoutTest extends TestCase
 
         foreach (['/tags' => ['tags', []], '/' => ['connections', ['pane' => 'connections']], '/users-online' => ['online', []]] as $path => [$link, $query]) {
             $dom = $this->dom($this->get($path, $query));
-            $current = iterator_to_array($dom->query('//*[@id="sidebar-nav"]//a[@aria-current="page"][not(ancestor::*[' . self::class('wide-only') . '])]'), false);
+            $current = iterator_to_array($dom->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]'), false);
             self::assertSame([$link], array_map(static fn (DOMElement $at): string => $at->getAttribute('data-menu-link'), $current), $path);
             self::assertStringContainsString('is-active', $current[0]->getAttribute('class'), $path);
         }
@@ -1137,7 +1136,7 @@ final class AppPhoneLayoutTest extends TestCase
         $settings->set('features', ['tags' => false, 'community' => false, 'presence' => false]);
         $dom = $this->dom($this->get('/discussions'));
         self::assertSame([], $kept($dom));
-        self::assertSame(0, $dom->query('//*[@id="sidebar-nav"]//*[' . self::class('phone-only') . ']')->length, 'no empty group and no line around it');
+        self::assertSame(0, $dom->query('//*[@id="sidebar-nav"]//*[' . self::class('board-rail-people') . ']')->length, 'no empty group and no line around it');
     }
 
     public function test_a_curators_empty_brief_opens_from_one_line(): void

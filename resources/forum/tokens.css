@@ -203,11 +203,12 @@
     --dur-base: 160ms;
     --dur-slow: 200ms;
     --maxw: 1440px;
-    --sidebar-w: 240px;
+    /* Wider with larger text, up to about a quarter of the window. */
+    --sidebar-w: clamp(232px, 14.5rem, 26vw);
     --list-w: 410px;
     --pane-w: 320px;
     --pane-min: 260px;
-    --topbar-h: 72px;
+    --topbar-h: 56px;
 }
 
 [data-theme="dark"] {

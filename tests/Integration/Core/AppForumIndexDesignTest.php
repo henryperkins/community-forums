@@ -34,7 +34,7 @@ final class AppForumIndexDesignTest extends TestCase
         self::assertStringContainsString('Follow your topics in the', $body);
         self::assertStringContainsString('href="/inbox"', $body);
         self::assertStringContainsString('href="/?pane=boards"', $body);
-        self::assertStringContainsString('href="/?pane=tags"', $body);
+        self::assertStringContainsString('href="/tags"', $body);
         self::assertStringNotContainsString('href="/?pane=notices"', $body);
         self::assertStringContainsString('href="/?pane=connections"', $body);
         self::assertStringContainsString('data-forum-total="boards">1 board', $body);
@@ -48,10 +48,9 @@ final class AppForumIndexDesignTest extends TestCase
         $document = new DOMDocument();
         @$document->loadHTML($body);
         $dom = new DOMXPath($document);
-        self::assertSame(1, $dom->query('//*[@id="sidebar-nav"]//*[@data-directory-nav]')->length);
-        self::assertSame(4, $dom->query('//*[@data-directory-nav]//a[@data-directory-link]')->length);
-        self::assertSame('/discussions', $dom->query('//*[@data-directory-nav]//a')->item(0)->getAttribute('href'));
-        self::assertSame(0, $dom->query('//main//*[@data-directory-nav] | //*[@data-subheader]')->length, 'Guest navigation belongs to the rail and adds no empty creation row.');
+        self::assertSame('/discussions', $dom->evaluate('string(//header//nav[@aria-label="Primary"]/a[1]/@href)'));
+        self::assertSame(3, $dom->query('//*[@id="sidebar-nav"]//a[@data-menu-link]')->length, 'All tags, Connections and who is online');
+        self::assertSame(0, $dom->query('//main//a[@data-menu-link] | //*[@data-subheader]')->length, 'Guest navigation belongs to the rail and adds no empty creation row.');
     }
 
     public function test_signed_in_shared_navigation_places_and_marks_each_primary_route(): void

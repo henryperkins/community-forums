@@ -325,8 +325,9 @@ test('desktop pane shortcuts keep focus visible and preserve focus outside the p
   await expect(rail).toHaveAttribute('aria-pressed', 'false');
   await expectVisibleFocus(rail);
   await page.screenshot({ path: info.outputPath('focus-after-rail-close.png') });
+  // The switch stands first in the header, over the list it closes (ADR 0078).
   await page.keyboard.press('Tab');
-  await expectVisibleFocus(reading);
+  await expectVisibleFocus(page.locator('.forum-bar-brand'));
 
   const search = page.getByRole('link', { name: 'Search forums', exact: true });
   await search.focus();
@@ -369,9 +370,12 @@ test('directory and feed tabs identify the actual destination', async ({ page },
   await visit(page, '/');
   const rail = page.getByRole('button', { name: 'Board rail', exact: true });
   if (await rail.getAttribute('aria-pressed') === 'false') await rail.click();
-  for (const [pane, title] of [['boards', 'Boards'], ['tags', 'Tags'], ['connections', 'Connections']]) {
-    await page.locator(`[data-directory-link="${pane}"]`).click();
-    await expect(page).toHaveURL('/?pane=' + pane);
+  // The header leads to Boards, the side list to the other two (ADR 0078).
+  for (const [link, url, title] of [
+    ['[data-primary-route="boards"]', '/?pane=boards', 'Boards'], ['[data-menu-link="tags"]', '/tags', 'Tags'], ['[data-menu-link="connections"]', '/?pane=connections', 'Connections'],
+  ]) {
+    await page.locator(link).click();
+    await expect(page).toHaveURL(url);
     await expect(page).toHaveTitle(title + ' · RetroBoards');
   }
   await page.locator('details.identity-menu > summary').click();

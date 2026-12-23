@@ -175,8 +175,8 @@ final class AppAvatarDisplayTest extends TestCase
         $this->actingAs($bob);
 
         $xp = $this->xpath($this->get('/'));
-        self::assertSame(1, $xp->query('//section[@data-presence and @data-presence-avatars="1"]')->length);
-        self::assertSame(1, $xp->query('//li[@data-presence-row="rail_alice"]//span[@class="avatar-wrap"]/' . self::avatar('/media/9005'))->length);
+        self::assertSame(1, $xp->query('//nav[@id="sidebar-nav"]//a[@data-presence and @data-presence-avatars="1"]')->length);
+        self::assertSame(1, $xp->query('//a[@data-presence]//span[@data-presence-face="rail_alice"]/' . self::avatar('/media/9005'))->length);
 
         $poll = $this->get('/presence');
         $this->assertStatus(200, $poll);
@@ -184,12 +184,12 @@ final class AppAvatarDisplayTest extends TestCase
         self::assertSame('/media/9005', $members['rail_alice']['avatar_path'], 'The poller rebuilds a row from this payload.');
         self::assertNull($members['rail_bob']['avatar_path']);
 
-        // Avatars off: the rail draws bare dots, and says so to the poller.
+        // Avatars off: the rail keeps its count, draws no face, and says so to the poller.
         $this->post('/settings/preferences', ['show_signatures' => '1', 'show_reactions' => '1']);
         $xp = $this->xpath($this->get('/'));
-        self::assertSame(1, $xp->query('//section[@data-presence and @data-presence-avatars="0"]')->length);
-        self::assertSame(0, $xp->query('//section[@data-presence]//img')->length);
-        self::assertSame(1, $xp->query('//li[@data-presence-row="rail_alice"]//span[contains(@class, "presence-dot-bare")]')->length);
+        self::assertSame(1, $xp->query('//a[@data-presence and @data-presence-avatars="0"]')->length);
+        self::assertSame(0, $xp->query('//a[@data-presence]//img | //a[@data-presence]//*[@data-presence-face]')->length);
+        self::assertSame('2 online', trim($xp->evaluate('string(//a[@data-presence]/span[@data-presence-words])')));
     }
 
     public function test_show_avatars_off_hides_uploaded_avatars_where_it_hid_monograms(): void

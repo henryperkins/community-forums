@@ -233,8 +233,9 @@ for (const cfg of [
       await related.click();
       await expect(page).toHaveURL(new RegExp('/discussions\\?tags=accessibility,keyboards$'));
       await expectFits(page);
-      await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(1);
-      await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveAttribute('data-directory-link', 'discussions');
+      // Two subjects at once are Discussions, which the header names (ADR 0078).
+      await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(0);
+      await expect(page.locator('[data-primary-route="discussions"]')).toHaveAttribute('aria-current', 'page');
 
       const rowLink = page.locator('.discussion-title', { hasText: topic });
       await expect(rowLink).toBeVisible();
@@ -356,7 +357,7 @@ test.describe('Admin curation and 320 px Large-text dark hierarchy (JavaScript o
   });
 });
 
-test('followed Primary deduplicates in the rail and keeps one active link', async ({ page }) => {
+test('followed Primary deduplicates in the rail and keeps at most one active link', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, 'tagreader@retro.test');
 
@@ -377,8 +378,8 @@ test('followed Primary deduplicates in the rail and keeps one active link', asyn
   await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveAttribute('href', '/tags/accessibility');
 
   await page.goto(intersection);
-  await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(1);
-  await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveAttribute('data-directory-link', 'discussions');
+  await expect(page.locator('#sidebar-nav a[aria-current="page"]')).toHaveCount(0);
+  await expect(page.locator('[data-primary-route="discussions"]')).toHaveAttribute('aria-current', 'page');
 
   // Keyboard focus check on Primary rail link.
   const firstPrimary = page.locator('[data-primary-tags] a[data-primary-tag]').first();

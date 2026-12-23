@@ -124,7 +124,7 @@ test('every member route, the inbox included, shares one centred shell frame', a
     const row = document.querySelector<HTMLElement>('.forum-subheader');
     return {
       shell: box('.app-shell'), rail: box('[data-sidebar]'), main: box('#main'),
-      subheader: row?.offsetWidth ? box('.forum-subheader') : box('#main'), lockup: box('.forum-bar-brand')[0],
+      subheader: row?.offsetWidth ? box('.forum-subheader') : null, header: box('.forum-bar [data-panel-form="rail"]')[0],
     };
   });
   for (const width of [1280, 1440, 1920]) {
@@ -134,11 +134,11 @@ test('every member route, the inbox included, shares one centred shell frame', a
       expect((await page.goto(route))!.status()).toBe(200);
       const measured = await frame();
       reference ??= measured;
-      expect(measured, `${route} at ${width}px`).toEqual(reference);
+      expect(measured, `${route} at ${width}px`).toEqual({ ...reference, subheader: measured.subheader && reference.subheader });
     }
-    expect(reference!.shell[1]).toBeLessThanOrEqual(1280);
-    // Once the window clears --maxw and the bar's 22px gutters, the rail starts under the lockup.
-    if (width >= 1440) expect(reference!.rail[0]).toBe(reference!.lockup);
+    expect(reference!.shell[1]).toBeLessThanOrEqual(1440);
+    // The header starts where the rail does, with the switch over the rail's marks (ADR 0078).
+    expect(reference!.header - reference!.rail[0]).toBe(6);
     await noOverflow(page);
   }
   for (const route of ['/', '/inbox']) {

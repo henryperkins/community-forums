@@ -113,14 +113,15 @@ async function compareMode(page: Page, browser: Browser, info: TestInfo, mode: '
   const guest = await context(browser, info, { colorScheme: mode, reducedMotion: 'reduce' });
   try {
     const gp = await guest.newPage();
-    await gp.goto('/');
     // The public header marks its current route with accent ink and an
     // underline on a transparent background, so it never draws the preview's
-    // filled selected state. The current rail row does: compare that, then
-    // the route's ink and underline with the link colour (ADR 0066).
-    const selected = gp.locator('[data-directory-nav] a[aria-current="page"]');
+    // filled selected state. The rail row a reader is on does: compare that,
+    // then the route's ink and underline with the link colour (ADR 0066).
+    await gp.goto('/users-online');
+    const selected = gp.locator('[data-sidebar] a[aria-current="page"]');
     near(await paint(selected, 'backgroundColor'), sample.selected, `${mode} selected`);
     near(await paint(selected, 'color'), sample.selectedInk, `${mode} selected ink`);
+    await gp.goto('/');
     const route = gp.locator('.forum-bar-surface.is-active').first();
     near(await paint(route, 'color'), sample.link, `${mode} current route ink`);
     near(await paintPseudo(route, '::after', 'backgroundColor'), sample.link, `${mode} current route underline`);

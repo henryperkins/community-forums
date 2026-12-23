@@ -213,7 +213,8 @@ final class AppDiscussionIntersectionTest extends TestCase
         self::assertSame('/discussions?tag=beta&sort=newest', $dom->evaluate('string(//a[@aria-label="Remove Alpha filter"]/@href)'));
         self::assertSame('/discussions?tag=alpha&sort=newest', $dom->evaluate('string(//a[@aria-label="Remove Beta filter"]/@href)'));
         self::assertSame('/search?tags=alpha,beta', $dom->evaluate('string(//a[.="Search within Alpha, Beta"]/@href)'));
-        self::assertCount(1, $dom->query('//*[@id="sidebar-nav"]//a[@aria-current="page" and @data-directory-link="discussions"]'));
+        self::assertCount(0, $dom->query('//*[@id="sidebar-nav"]//a[@aria-current="page"]'));
+        self::assertCount(1, $dom->query('//header//a[@aria-current="page" and @data-primary-route="discussions"]'));
         $expectedCounts = ['winner' => 2] + array_fill_keys(array_slice($manySlugs, 0, 7), 1);
         self::assertSame($expectedCounts, $this->relatedCounts($dom));
         // A related tag adds itself with Add from the set, not a typed plus,

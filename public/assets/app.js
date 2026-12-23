@@ -591,206 +591,63 @@
         });
     }
 
-    // Presence roster (P2-11, ADR 0031). The server owns the whole visibility
-    // ladder — feature flag, banned, show_presence, profile_visibility, the
-    // window, blocks both ways — so the client only renders what it is handed.
-    //
-    // Two rules this used to break. It rendered TWENTY rows where the server
-    // rendered six, so the rail silently reflowed from 264px to 595px about a
-    // second after load; the cap is now the server's own, read off the element.
-    // And it replaced the list's innerHTML wholesale every cycle inside an
-    // aria-live region, so a screen reader re-read the entire roster once a
-    // minute whether or not anything had changed; rows now carry a signature and
-    // an unchanged row is left alone, with a short summary as the only live text.
+    // Who is online, on the side list's last line (P2-11, ADRs 0031, 0078). The
+    // server owns the whole visibility ladder — feature flag, banned,
+    // show_presence, profile_visibility, the window, blocks both ways — so the
+    // client only renders what it is handed: how many are here now, and a picture
+    // of the first few. Someone who is still here keeps the picture the server
+    // drew, so its color stays and nothing moves.
     var presence = document.querySelector('[data-presence]');
     if (presence) {
-        var pList = presence.querySelector('[data-presence-list]');
-        var pCount = presence.querySelector('[data-presence-count]');
-        var pSummary = presence.querySelector('[data-presence-summary]');
-        var pEmpty = presence.querySelector('[data-presence-empty]');
-        var pMore = presence.querySelector('[data-presence-more]');
-        // The side menu says the same in one line on a phone (ADR 0077).
-        var pWords = document.querySelector('[data-presence-words]');
-        var pFaces = document.querySelector('[data-presence-faces]');
-        var pLimit = parseInt(presence.getAttribute('data-presence-limit'), 10) || 5;
+        var presenceWords = presence.querySelector('[data-presence-words]');
+        var presenceFaces = presence.querySelector('[data-presence-faces]');
+        var presenceLimit = presence.getAttribute('data-presence-avatars') === '0' ? 0
+            : parseInt(presence.getAttribute('data-presence-limit'), 10) || 5;
 
-        function presenceRow(u) {
-            var state = u.state === 'away' ? 'away' : 'online';
+        function presenceFace(u) {
             var name = u.display_name || u.username;
-
-            var li = document.createElement('li');
-            li.className = 'presence-row';
-            li.setAttribute('data-presence-row', u.username);
-            li.setAttribute(
-                'data-presence-sig',
-                u.username + ':' + state + ':' + (u.is_staff ? 's' : '-') + ':' + (u.is_self ? 'y' : '-')
-            );
-
-            var a = document.createElement('a');
-            a.className = 'presence-person';
-            a.href = '/u/' + encodeURIComponent(u.username);
-            a.setAttribute('data-presence-state', state);
-            if (u.is_self) { a.setAttribute('data-presence-self', '1'); }
-
-            var dot = document.createElement('span');
-            dot.setAttribute('aria-hidden', 'true');
-            // Mirror presence_person.php: with the reader's "Show avatars" off
-            // the dot stands alone, exactly as the server drew the row.
-            var lead = dot;
-            if (presence.getAttribute('data-presence-avatars') === '0') {
-                dot.className = 'presence-dot presence-dot-bare' + (state === 'away' ? ' is-away' : '');
+            var picture;
+            if (typeof u.avatar_path === 'string' && u.avatar_path !== '') {
+                // An uploaded avatar, drawn as partials/monogram.php draws it.
+                picture = document.createElement('img');
+                picture.className = 'monogram avatar-img';
+                picture.src = u.avatar_path;
+                picture.alt = '';
+                picture.decoding = 'async';
             } else {
-                dot.className = 'presence-dot' + (state === 'away' ? ' is-away' : '');
-                var mono;
-                if (typeof u.avatar_path === 'string' && u.avatar_path !== '') {
-                    // An uploaded avatar, drawn as partials/monogram.php draws it.
-                    mono = document.createElement('img');
-                    mono.className = 'monogram avatar-img';
-                    mono.src = u.avatar_path;
-                    mono.alt = '';
-                    mono.loading = 'lazy';
-                    mono.decoding = 'async';
-                } else {
-                    mono = document.createElement('span');
-                    // monogram_class()/monogram_initials() are server-side; the poll
-                    // cannot reproduce the palette hash, so a refreshed row uses the
-                    // neutral variant rather than guessing at a different colour.
-                    mono.className = 'monogram';
-                    // Mirror Str::initials(): up to two initials, splitting on the same
-                    // separators, one CODE POINT each (Array.from, so an astral first
-                    // character is not sliced into half a surrogate pair). The palette
-                    // class is a server-side md5 hash and genuinely cannot be reproduced
-                    // here, so a row rebuilt by the poll is the neutral variant — that
-                    // half is a recorded deferral; the initials had no such excuse.
-                    mono.textContent = (function (raw) {
-                        var parts = raw.trim().split(/[\s_\-.]+/);
-                        var letters = [];
-                        for (var p = 0; p < parts.length && letters.length < 2; p++) {
-                            var first = Array.from(parts[p])[0];
-                            if (first) { letters.push(first); }
-                        }
-                        return letters.length ? letters.join('').toUpperCase() : '?';
-                    })(name);
-                }
-                mono.setAttribute('aria-hidden', 'true');
-                var wrap = document.createElement('span');
-                wrap.className = 'avatar-wrap';
-                wrap.appendChild(mono);
-                wrap.appendChild(dot);
-                lead = wrap;
+                // The palette class is a server-side hash, so someone who came
+                // online since the page loaded has the neutral color. The initials
+                // follow Str::initials(): the first character of two words, or the
+                // first two of one. Array.from counts code points, so none is half
+                // a surrogate pair.
+                var words = name.trim().split(/[\s_\-.]+/).filter(Boolean);
+                picture = document.createElement('span');
+                picture.className = 'monogram';
+                picture.textContent = (words.length > 1 ? Array.from(words[0])[0] + Array.from(words[1])[0]
+                    : Array.from(name.trim()).slice(0, 2).join('')).toUpperCase() || '?';
             }
-
-            var id = document.createElement('span');
-            id.className = 'presence-person-id';
-            var nameEl = document.createElement('span');
-            nameEl.className = 'presence-name';
-            // Mirror partials/presence_person.php: the name sits in its own
-            // span so a long name truncates while the You/Staff tags stay whole.
-            var nameText = document.createElement('span');
-            nameText.className = 'presence-name-text';
-            nameText.textContent = name;
-            nameEl.appendChild(nameText);
-            if (u.is_self) {
-                var you = document.createElement('span');
-                you.className = 'presence-you';
-                you.textContent = 'You';
-                nameEl.appendChild(you);
-            }
-            if (u.is_staff) {
-                var staff = document.createElement('span');
-                staff.className = 'presence-staff';
-                staff.textContent = 'Staff';
-                nameEl.appendChild(staff);
-            }
-            var sub = document.createElement('span');
-            sub.className = 'presence-sub';
-            sub.textContent = '@' + u.username + ' · ' + (state === 'away' ? 'Away' : 'Here now');
-            id.appendChild(nameEl);
-            id.appendChild(sub);
-
-            a.appendChild(lead);
-            a.appendChild(id);
-            li.appendChild(a);
-            return li;
+            var face = document.createElement('span');
+            face.setAttribute('data-presence-face', u.username);
+            face.title = name;
+            face.appendChild(picture);
+            return face;
         }
 
         shortPoll('/presence?format=json', 60000, function (data) {
-            if (!pList) { return; }
-            var members = (data.online || []).slice(0, pLimit);
             var here = typeof data.here === 'number' ? data.here : (data.count || 0);
-            var total = typeof data.total === 'number' ? data.total : members.length;
-            var suffix = data.capped ? '+' : '';
+            var words = (here === 0 ? 'No one' : here + (data.capped ? '+' : '')) + ' online';
+            if (presenceWords && presenceWords.textContent !== words) { presenceWords.textContent = words; }
+            if (!presenceFaces) { return; }
 
-            // Reconcile by signature: an unchanged row keeps its node, so the
-            // server-rendered monogram palette survives and nothing reflows.
             // Object.create(null) because "constructor", "toString" and
             // "valueOf" are all legal usernames.
-            var existing = Object.create(null);
-            var i;
-            var rows = pList.querySelectorAll('[data-presence-row]');
-            for (i = 0; i < rows.length; i++) {
-                existing[rows[i].getAttribute('data-presence-row')] = rows[i];
+            var drawn = Object.create(null);
+            Array.from(presenceFaces.children).forEach(function (face) { drawn[face.getAttribute('data-presence-face')] = face; });
+            var faces = (data.online || []).filter(function (u) { return u.state !== 'away'; }).slice(0, presenceLimit)
+                .map(function (u) { return drawn[u.username] || presenceFace(u); });
+            if (faces.length !== presenceFaces.children.length || faces.some(function (face, i) { return presenceFaces.children[i] !== face; })) {
+                presenceFaces.replaceChildren.apply(presenceFaces, faces);
             }
-            var wanted = [];
-            for (i = 0; i < members.length; i++) {
-                var m = members[i];
-                var sig = m.username + ':' + (m.state === 'away' ? 'away' : 'online')
-                    + ':' + (m.is_staff ? 's' : '-') + ':' + (m.is_self ? 'y' : '-');
-                var node = existing[m.username];
-                if (node && node.getAttribute('data-presence-sig') === sig) {
-                    delete existing[m.username];
-                } else {
-                    // The superseded node has to leave the DOM, not just the map.
-                    // The removal loop below only visits what is still in
-                    // `existing`, and insertBefore puts the fresh node BESIDE the
-                    // stale one rather than replacing it — so merely deleting the
-                    // map entry left both in the list, and the rail grew by one
-                    // row per changed member per poll, forever.
-                    if (node) { node.remove(); delete existing[m.username]; }
-                    node = presenceRow(m);
-                }
-                wanted.push(node);
-            }
-            for (var gone in existing) { existing[gone].remove(); }
-            for (i = 0; i < wanted.length; i++) {
-                if (pList.children[i] !== wanted[i]) {
-                    pList.insertBefore(wanted[i], pList.children[i] || null);
-                }
-            }
-            // Belt and braces: nothing should be left past the wanted list, and
-            // an unbounded list is the one failure mode worth spending three
-            // lines to make structurally impossible.
-            // A second, independent guard against the same failure: nothing may
-            // survive past the wanted list. Either this or the node.remove()
-            // above is sufficient on its own (verified by reverting each), and
-            // both are kept deliberately — an unbounded, compounding list is the
-            // one failure mode here worth making structurally impossible.
-            while (pList.children.length > wanted.length) {
-                pList.removeChild(pList.lastChild);
-            }
-
-            if (pCount) { pCount.textContent = here + suffix; }
-            if (pSummary) {
-                pSummary.textContent = here + ' member' + (here === 1 ? '' : 's') + ' here now'
-                    + (total > here ? ', ' + (total - here) + ' away' : '') + '.';
-            }
-            if (pEmpty) { pEmpty.hidden = total !== 0; }
-            if (pMore) {
-                var more = Math.max(0, total - members.length);
-                pMore.textContent = more > 0 ? '+' + more + ' more' : '';
-                pMore.hidden = more === 0;
-            }
-            if (pWords) { pWords.textContent = (here === 0 ? 'No one' : here + suffix) + ' online'; }
-            if (pFaces) {
-                // The pictures the rows above already have, so their colors stay.
-                pFaces.textContent = '';
-                pList.querySelectorAll('[data-presence-state="online"] .monogram').forEach(function (face) {
-                    pFaces.appendChild(face.cloneNode(true));
-                });
-            }
-            // Deliberately NOT hidden when empty: this widget carries the shell's
-            // only link to /users-online, and with JS off it is never hidden, so
-            // hiding it here would be a progressive-enhancement divergence.
         });
     }
 
