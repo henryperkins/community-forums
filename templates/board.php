@@ -87,7 +87,7 @@ $this->start('subheader_leading');
                     <?php if (!empty($can_follow_board)): ?>
                         <form method="post" action="/b/<?= (int) $board['id'] ?>/follow">
                             <?= $this->csrfField() ?>
-                            <button class="btn btn-secondary<?= !empty($is_following_board) ? ' btn-on' : '' ?>" type="submit" data-follow-board aria-pressed="<?= !empty($is_following_board) ? 'true' : 'false' ?>" title="Following affects your discovery feed; it does not change this board's order."><span><?= !empty($is_following_board) ? 'Following' : 'Follow<span class="wide-word"> board</span>' ?></span></button>
+                            <button class="btn btn-secondary<?= !empty($is_following_board) ? ' btn-on' : '' ?>" type="submit" data-follow-board aria-pressed="<?= !empty($is_following_board) ? 'true' : 'false' ?>" title="Following affects your discovery feed; it does not change this board's order."><?= !empty($is_following_board) ? 'Following' : '<span>Follow<span class="wide-word"> board</span></span>' ?></button>
                         </form>
                     <?php endif; ?>
                     <?php if (!empty($can_post)): ?>

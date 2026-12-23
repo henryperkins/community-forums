@@ -473,7 +473,8 @@ test('P1-2 short screens: the letters keep a readable floor, the phone dock rest
           await Promise.all([page.waitForEvent('load'), page.locator('.dm-composer').evaluate(form => { (form as HTMLFormElement).noValidate = true; (form as HTMLFormElement).submit(); })]);
           await expect(page.locator('.dm-composer .field-error')).toBeVisible();
           await expect.soft(page.locator('.dm-composer'), '422 arrives open').toHaveClass(/is-expanded/);
-          await page.locator('.dm-thread-head').tap({ position: { x: 200, y: 8 } });
+          // On a day's line, which nothing opens: the whole line above the letters is the member's name, a link to their profile (ADR 0077).
+          await page.locator('.dm-day').last().tap();
           await settle(page, 300);
           await expect.soft(page.locator('.dm-composer'), '422 stays open after a tap outside').toHaveClass(/is-expanded/);
           await expect.soft(page.locator('.dm-composer .field-error')).toBeVisible();

@@ -674,8 +674,10 @@ test('A5 chooser supports keyboard, narrow and 200 percent reflow with every lin
               const rail = page.getByRole('navigation', { name: 'Boards', exact: true });
               await rail.focus();
               await expect(rail).toBeFocused();
-              await rail.locator('a').last().focus();
-              const last = await rail.locator('a').last().boundingBox();
+              // On a phone the count of who is online ends the menu (ADR 0077).
+              const end = rail.locator('a').filter({ visible: true }).last();
+              await end.focus();
+              const last = await end.boundingBox();
               const bounds = await rail.boundingBox();
               expect(last!.y).toBeGreaterThanOrEqual(bounds!.y);
               expect(last!.y + last!.height).toBeLessThanOrEqual(bounds!.y + bounds!.height);

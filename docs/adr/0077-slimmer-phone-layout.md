@@ -7,7 +7,7 @@ Proposed on December 22, 2026; accepted when it merges. On December 21, 2026 the
 On a 390 × 664 phone the first topic on Discussions started 491px down the page, and one whole topic fit under it. Four things took the room:
 
 - **Bars.** A 116px header stayed on screen on every page. Under it came a title row, a row of tools and, on Discussions, a box of subjects.
-- **Boxes.** Filters, tags, states, cards and fields each had a frame or a ground of their own. The first screen of Discussions held nine, a topic's thirteen.
+- **Boxes.** Filters, tags, states, cards and fields each had a frame or a ground of their own. The first screen of Discussions held ten, a topic's fourteen.
 - **Rows that said everything.** A topic's row held a picture, a star, its state, every tag, its board, its author, its counts and a jump link, on five or six lines.
 - **A computer's sizes.** Headings, reading text and gaps were those of a wide screen.
 

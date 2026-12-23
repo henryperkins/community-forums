@@ -73,6 +73,22 @@ test('is subjects, then boards, then people, in one column of names', async ({ p
   }
 });
 
+// A forum may have no primary tags, and its reader may follow none.
+test('leaves the end of its first line to the way out, whatever comes first', async ({ page }) => {
+  await signInAs(page, 'perry@retro.test');
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/discussions');
+  await open(page);
+  for (const gone of [null, '.primary-tags', '.followed-tags']) {
+    if (gone) { await page.locator(`${MENU} ${gone}`).evaluateAll((groups) => { for (const group of groups) { group.remove(); } }); }
+    const { close, first } = await drawn(page, { close: `${MENU} .nav-close`, first: `${MENU} .board-rail-directory:not(.wide-only) > :first-child` });
+    const where = gone ? `without ${gone}` : 'with every group';
+    expect(first!.right, where).toBeLessThanOrEqual(close!.left);
+    expect(first!.height, where).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(middle(close!) - middle(first!)), `${where}: on one line`).toBeLessThan(1);
+  }
+});
+
 test('takes no more room than its rows and headings need', async ({ page }) => {
   await signInAs(page, 'alice@retro.test');
   await page.setViewportSize({ width: 390, height: 664 });

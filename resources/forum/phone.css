@@ -258,7 +258,7 @@
     .nav-drawer-heading:has(> [hidden]) { position: absolute; inset-block-start: var(--space-1); inset-inline-end: var(--space-2); }
     .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-cat,
     .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-empty,
-    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-directory > .board-rail-cat:first-child { min-block-size: 44px; margin-inline-end: 44px; }
+    .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-directory > :is(.board-rail-cat, .board-rail-item):first-child { min-block-size: 44px; margin-inline-end: 44px; }
     .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-cat,
     .nav-drawer-heading:has(> [hidden]) + [data-directory-nav] + .board-rail-directory > .board-rail-cat:first-child { display: flex; align-items: center; padding-block: 0; }
 }
@@ -1406,7 +1406,7 @@
     .post-edit:has([data-writing-layout="page"]) .post-edit-dirty-message { margin: 0 0 8px; }
     /* A correction resumed from a conflict has its page to itself: the review
        waits behind the way back. */
-    .post-edit:has([data-writing-layout="page"]) .post-edit-conflict > :is(.post-edit-conflict-banner, .post-edit-conflict-grid, .post-edit-conflict-actions, .post-edit-conflict-note),
+    .post-edit:has([data-writing-layout="page"]) .post-edit-conflict > :is(.writing-review-heading, .post-edit-conflict-banner, .post-edit-conflict-grid, .post-edit-conflict-actions, .post-edit-conflict-note),
     .post-edit:has([data-writing-layout="page"]) .post-edit-reconcile > summary { display: none; }
     .post-edit:has([data-writing-layout="page"]) .post-edit-conflict,
     .post-edit:has([data-writing-layout="page"]) .post-edit-reconcile,
@@ -1668,7 +1668,8 @@
         position: relative; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: start; align-content: center; gap: 0 12px;
         padding: 10px 0 11px; border-radius: 0; background: none;
     }
-    .notification-icon { inline-size: 20px; block-size: 1.3125rem; border: 0; background: none; }
+    /* Its mark starts at the margin at either size a member can choose. */
+    .notification-icon { justify-content: flex-start; inline-size: 20px; block-size: 1.3125rem; border: 0; background: none; }
     .notification-row.is-unread .notification-icon { background: none; color: var(--accent); }
     .notification-body { display: contents; }
     .notification-message { grid-area: 1 / 2; min-inline-size: 0; font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
