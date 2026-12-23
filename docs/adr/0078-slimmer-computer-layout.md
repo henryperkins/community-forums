@@ -111,6 +111,7 @@ A phone's pages stay as [ADR 0077](0077-slimmer-phone-layout.md) describes them.
 - Every star on Top contributors stands beside its number, a visitor's privacy page starts like a member's, and the dots on Members online are as large as elsewhere.
 - The choice that is not in use is written in the page's ink. A theme package that lightens only quiet text had left it at 1.35:1.
 - **Remove preview**, a post's short time and the related topics under a Living Brief answer a finger as widely as every other control. A long related topic wraps instead of being cut.
+- A row whose title carries a pin or a lock is as tall as its neighbors, 4px less. The box of a removed post is 8px less, and some role labels, marks and lines moved by a pixel or two.
 
 And at every width:
 

@@ -558,15 +558,16 @@ test('draft counter preview and long text stay inside the shell', async ({ page,
   await expect(preview.locator('strong')).toHaveText('preview shell', { timeout: 5000 });
   await expect(preview.locator('pre code')).toContainText('preview code block');
 
-  // A computer shows it under the words, over the same width, and a phone in their place.
+  // A computer shows it under the words and a phone in their place. Its words
+  // break where the typed ones do; code has the whole column, as in a post.
   const lines = (part: Locator) => part.evaluate((element) => {
     const box = element.getBoundingClientRect(), style = getComputedStyle(element);
-    return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
+    return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)].map(Math.round);
   });
   const [shell, shown] = [await lines(form.locator('.composer-box')), await lines(preview)];
   expect(shown[0], 'the preview stays inside the shell').toBeGreaterThanOrEqual(shell[0] - 1);
   expect(shown[1], 'the preview stays inside the shell').toBeLessThanOrEqual(shell[1] + 1);
-  if (!isMobile) { expect(shown).toEqual(await lines(textarea)); }
+  if (!isMobile) { expect(await lines(preview.locator('p').first())).toEqual(await lines(textarea)); }
 
   for (const theme of ['light', 'dark'] as const) {
     await page.locator('html').evaluate((element, nextTheme) => element.setAttribute('data-theme', nextTheme), theme);

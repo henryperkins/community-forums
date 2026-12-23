@@ -1630,7 +1630,7 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 :is(.catch-up-summary, .thread-related-chip)::after { content: ""; position: absolute; inset: -6px 0; }
 .catch-up-summary::after { inset-block: -2px; }
 .thread-related { row-gap: 12px; }
-.thread-related-chip { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.thread-related-chip { align-items: baseline; border-radius: min(var(--radius-pill), 1rem); overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 
 @media (width > 860px) {
     /* The picture, the text's column, and at the end of its first line what can
