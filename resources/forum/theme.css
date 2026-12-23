@@ -176,10 +176,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .compose-board-switch-native[hidden] { display: none; }
 
 .board-rail-item.is-active, .board-rail-route.is-active { background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: 600; }
-.board-rail-route-sub, .board-rail-count, .presence-note,
-.presence-person-meta, .presence-person-name, .presence-sub, .presence-staff, .presence-you { font-size: .875rem; }
-/* The name gives way to an ellipsis; the You and Staff tags stay whole. */
-.presence-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.board-rail-route-sub, .board-rail-count { font-size: .875rem; }
 .monogram { font-family: var(--font-ui); font-weight: 600; background: var(--brand-subtle); color: var(--on-brand-subtle); box-shadow: none; }
 .monogram--gilt { box-shadow: none; }
 .identity-menu-panel { border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); }

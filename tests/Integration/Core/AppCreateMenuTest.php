@@ -62,9 +62,9 @@ final class AppCreateMenuTest extends TestCase
     {
         $board = $this->makeBoard($this->makeCategory());
         $topic = $this->makeThread($board, $this->makeUser());
-        // Boards has its name and its tools on one line for a visitor too. A board and a topic say in their own first line
+        // A list has its name and its tools on one line for a visitor too. A board and a topic say in their own first line
         // where the reader is, so neither needs a trail above it (ADR 0078).
-        foreach (['/' => 1, '/c/' . $board['slug'] => 0, '/t/' . $topic['thread_id'] . '-' . $topic['slug'] => 0, '/tags' => 0, '/search' => 0, '/missing-create-page' => 0] as $path => $rows) {
+        foreach (['/' => 1, '/c/' . $board['slug'] => 0, '/t/' . $topic['thread_id'] . '-' . $topic['slug'] => 0, '/tags' => 1, '/search' => 1, '/missing-create-page' => 0] as $path => $rows) {
             $response = $this->get($path);
             self::assertNotSame('', $response->body(), $path . ' status ' . $response->status());
             $dom = $this->dom($response->body());
@@ -116,11 +116,11 @@ final class AppCreateMenuTest extends TestCase
         }
 
         $this->logoutClient();
-        foreach (['boards' => 1, 'tags' => 0, 'connections' => 0] as $pane => $rows) {
+        foreach (['boards', 'tags', 'connections', 'notices'] as $pane) {
             $response = $this->get('/', ['pane' => $pane]);
             $this->assertStatus(200, $response);
             $dom = $this->dom($response->body());
-            self::assertSame($rows, $dom->query('//*[@data-subheader]//h1')->length, $pane . ' has its name on its line.');
+            self::assertSame(1, $dom->query('//*[@data-subheader]//h1')->length, $pane . ' has its name on its line.');
             self::assertSame(0, $dom->query('//*[@data-create-menu] | //*[@data-create-trigger]')->length, $pane . ' offers a visitor nothing to create.');
             self::assertSame(1, $dom->query('//main//h1')->length, $pane . ' keeps its content heading.');
         }

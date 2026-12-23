@@ -381,8 +381,7 @@ test('directory and feed tabs identify the actual destination', async ({ page },
   await page.locator('details.identity-menu > summary').click();
   await page.locator('details.identity-menu').getByRole('link', { name: 'Following feed', exact: true }).click();
   await expect(page).toHaveTitle('Following · RetroBoards');
-  await page.locator('.feed-view-menu > summary').click();
-  await page.getByRole('link', { name: 'Latest', exact: true }).click();
+  await page.locator('[data-subheader]').getByRole('link', { name: 'Latest', exact: true }).click();
   await expect(page).toHaveURL('/feed?view=latest');
   await expect(page.getByRole('heading', { name: 'Latest', exact: true })).toBeVisible();
   await expect(page).toHaveTitle('Latest · RetroBoards');

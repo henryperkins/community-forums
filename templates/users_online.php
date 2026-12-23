@@ -11,10 +11,11 @@
  * deferrals are recorded in the ADR, not left as a silent gap.
  *
  * Every control is a GET form or a plain link. Filters, search and paging all
- * work with JavaScript off; the poll only refreshes the rail widget, never this
- * page. The one control the design does not draw is the Search button: the
- * prototype filters as you type, and a GET form with no submit still submits on
- * Enter, but a button is what a mouse finds without JavaScript.
+ * work with JavaScript off; the poll only refreshes the side list, never this
+ * page. The prototype filters as you type and draws no Search button; a GET form
+ * without one still submits on Enter, but a button is what a mouse finds without
+ * JavaScript, so the field ends in one. The page is laid out as every list is
+ * (ADRs 0077 and 0078): its choices and its field on its line, then the people.
  */
 $this->layout('layout');
 $this->section('title', 'Members online');
@@ -46,43 +47,33 @@ $queryFor = static function (array $over) use ($filter, $search): string {
     return $q === [] ? '/users-online' : '/users-online?' . http_build_query($q);
 };
 ?>
+<?php $this->start('subheader_leading'); ?>
+<div class="page-toolbar users-online-toolbar">
+    <h1 class="forum-page-title">Who is online</h1>
+    <nav class="users-online-filters phone-pair" aria-label="Filter by presence">
+        <?php foreach ($tabs as $tab): ?>
+            <a class="users-online-filter" href="<?= $e($queryFor(['filter' => $tab['value'], 'page' => ''])) ?>"<?= $filter === $tab['value'] ? ' aria-current="page"' : '' ?>><?= $e($tab['label']) ?><span class="users-online-filter-count"><?= (int) $tab['count'] ?><?= $e($suffix) ?></span></a>
+        <?php endforeach; ?>
+    </nav>
+
+    <?php // GET, so a search never mutates state and the result is linkable. ?>
+    <form class="users-online-search phone-field" method="get" action="/users-online" role="search">
+        <?php if ($filter !== ''): ?><input type="hidden" name="filter" value="<?= $e($filter) ?>"><?php endif; ?>
+        <label class="users-online-field">
+            <input id="presence-q" name="q" type="search" value="<?= $e($search) ?>" placeholder="Find a member" aria-label="Find a member" autocomplete="off">
+        </label>
+        <?php if ($search !== ''): ?>
+            <a class="users-online-clear" href="<?= $e($queryFor(['q' => '', 'page' => ''])) ?>">Clear</a>
+        <?php endif; ?>
+        <button type="submit"><span class="sr-only">Search</span><?= $this->partial('partials/icon', ['name' => 'search']) ?></button>
+    </form>
+
+    <?php // The lit choice carries the same number, so the tally is only read out. ?>
+    <span class="users-online-result sr-only" aria-live="polite" data-users-online-count><?= $shown === 1 ? '1 member' : $shown . $e($suffix) . ' members' ?></span>
+</div>
+<?php $this->stop(); ?>
 <div class="read-main users-online" data-users-online>
     <div class="users-online-column">
-        <header class="users-online-hero">
-            <?php if ($current_user === null): ?><p class="eyebrow wide-only">Presence</p><?php endif; ?>
-            <?= $this->partial('partials/page_heading', ['heading' => 'Who is online']) ?>
-            <p class="users-online-lede wide-only">Members who chose to show their presence and have been here recently. A green dot means here now; amber means stepped away.</p>
-        </header>
-
-        <?php // Controls: filters with counts, a search that echoes its term, the tally. ?>
-        <div class="users-online-controls">
-            <nav class="users-online-filters phone-pair" aria-label="Filter by presence">
-                <?php foreach ($tabs as $tab): ?>
-                    <?php $isOn = $filter === $tab['value']; ?>
-                    <?php if ($isOn): ?>
-                        <a class="users-online-filter is-active" href="<?= $e($queryFor(['filter' => $tab['value'], 'page' => ''])) ?>" aria-current="page"><?= $e($tab['label']) ?><span class="users-online-filter-count"><?= (int) $tab['count'] ?><?= $e($suffix) ?></span></a>
-                    <?php else: ?>
-                        <a class="users-online-filter" href="<?= $e($queryFor(['filter' => $tab['value'], 'page' => ''])) ?>"><?= $e($tab['label']) ?><span class="users-online-filter-count"><?= (int) $tab['count'] ?><?= $e($suffix) ?></span></a>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </nav>
-
-            <?php // GET, so a search never mutates state and the result is linkable. ?>
-            <form class="users-online-search phone-field" method="get" action="/users-online" role="search">
-                <?php if ($filter !== ''): ?><input type="hidden" name="filter" value="<?= $e($filter) ?>"><?php endif; ?>
-                <label class="users-online-field">
-                    <input id="presence-q" name="q" type="search" value="<?= $e($search) ?>" placeholder="Find a member" aria-label="Find a member" autocomplete="off">
-                </label>
-                <?php if ($search !== ''): ?>
-                    <a class="users-online-clear" href="<?= $e($queryFor(['q' => '', 'page' => ''])) ?>">Clear</a>
-                <?php endif; ?>
-                <button type="submit"><span class="sr-only">Search</span><?= $this->partial('partials/icon', ['name' => 'search']) ?></button>
-            </form>
-
-            <?php // The lit filter carries the same number, so a phone only reads the tally out. ?>
-            <span class="users-online-result wide-word" aria-live="polite" data-users-online-count><?= $shown === 1 ? '1 member' : $shown . $e($suffix) . ' members' ?></span>
-        </div>
-
         <?php if ($members === []): ?>
             <?php // Nobody on this page of the roll — one sentence, which one depends on why. ?>
             <p class="users-online-empty">
@@ -97,7 +88,6 @@ $queryFor = static function (array $over) use ($filter, $search): string {
                 <?php endif; ?>
             </p>
         <?php else: ?>
-            <?php // The roll — the same row the rail renders, laid out wide. ?>
             <div class="users-online-roll">
                 <ul class="presence-list presence-grid">
                     <?php foreach ($members as $member): ?>
@@ -123,7 +113,7 @@ $queryFor = static function (array $over) use ($filter, $search): string {
             </nav>
         <?php endif; ?>
 
-        <?php // Guidance strip — what each dot means, and what the roll cannot tell you. The dots here are decorative too: the label beside each is the state. ?>
+        <?php // What each dot means, and what the roll cannot tell you. The dots are decorative here too: the label beside each is the state. ?>
         <div class="presence-guidance">
             <div class="presence-guidance-card">
                 <span class="presence-guidance-label"><span class="presence-guidance-dot" aria-hidden="true"></span>Here now</span>

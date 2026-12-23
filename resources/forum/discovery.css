@@ -1,6 +1,5 @@
 /* Cross-board discovery. Subject links and factual state have separate visual roles. */
 .subject-entry { color: var(--accent); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: .16em; }
-.tag-catalogue-filter { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 .discussion-create, .discussion-chip, .discussion-control > summary, .discussion-lens a {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: 44px;
 }
@@ -33,31 +32,18 @@
 .search-form .chip-row a > .icon { flex: none; }
 .discussion-related-count { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .discussion-filter-form { display: grid; gap: var(--space-2); }
-.discussion-filter-form :is(select, button), .tag-catalogue-filter :is(input, button) { min-block-size: 44px; min-inline-size: 0; }
+.discussion-filter-form :is(select, button) { min-block-size: 44px; min-inline-size: 0; }
 .discussion-filter-form select { inline-size: 100%; }
 .discussion-chip { max-inline-size: 100%; color: var(--on-brand-subtle); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .discussion-chip > span { min-inline-size: 0; }
 .discussion-chip > .icon { flex: none; }
-.discussion-list, .tag-catalogue-list { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--border-hair); }
+.discussion-list { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--border-hair); }
 .discussion-title { text-decoration: none; }
-.discussion-title:hover, .tag-catalogue-list a:hover strong { text-decoration: underline; }
+.discussion-title:hover { text-decoration: underline; }
 .discussion-title:target { scroll-margin-block-start: calc(var(--topbar-pinned-h) + var(--space-3)); }
 .followed-tags .board-rail-item {
     display: flex; align-items: center; gap: var(--space-1);
 }
-.tag-catalogue-filter { margin-block: var(--space-3); }
-.tag-catalogue-filter label { font-weight: var(--weight-semibold); }
-.tag-catalogue-filter input { flex: 1 1 10rem; max-inline-size: 28rem; }
-.tag-catalogue-list li { border-block-end: 1px solid var(--border-hair); }
-.tag-catalogue-list a {
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2);
-    min-block-size: 44px; padding: var(--space-3) var(--space-1); text-decoration: none;
-}
-.tag-catalogue-list a > .icon { margin-block-start: .2em; }
-.tag-card-copy, .tag-card-facts { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
-.tag-card-facts, .tag-card-copy .tag-desc { color: var(--text-muted); font-size: max(var(--text-floor), var(--text-meta)); }
-.tag-card-facts { justify-items: end; font-variant-numeric: tabular-nums; }
-.tag-followed { color: var(--on-brand-subtle); background: var(--brand-subtle); padding-inline: var(--space-2); border-radius: var(--radius-sm); }
 .followed-tags .board-rail-item { gap: var(--space-2); }
 @media (max-width: 860px) and (scripting: none) {
     .discussion-control[open] { flex-basis: 100%; }
@@ -113,20 +99,6 @@
     border-radius: var(--tag-dot-radius);
     background: var(--tag-ink);
     border: var(--tag-dot-stroke) solid var(--tag-fill);
-}
-.tag-catalogue-group { margin-block-start: var(--space-4); }
-.tag-catalogue-group > h2 {
-    margin: 0 0 var(--space-2); color: var(--text-strong);
-    font-size: var(--text-title); font-weight: var(--weight-semibold);
-}
-.tag-catalogue-list a[data-tag-kind="primary"] > .primary-tag-dot { margin-block-start: .45em; }
-.tag-catalogue-list a[data-tag-kind="primary"] .tag-card-copy > strong {
-    justify-self: start; max-inline-size: 100%; padding: var(--tag-pill-inset);
-    border: 1px solid var(--tag-border); border-radius: var(--radius-sm);
-    background: var(--tag-fill); color: var(--tag-ink); font-weight: var(--weight-semibold);
-}
-.tag-catalogue-list a[data-tag-kind="primary"]:hover .tag-card-copy > strong {
-    border-color: var(--tag-ink);
 }
 .admin-console .admin-content .content-tag-create-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -186,15 +158,14 @@
 }
 @media (forced-colors: active) {
     .subject-entry { color: LinkText; }
-    .discussion-chip, .tag-followed, .discussion-create { border: 1px solid ButtonText; }
+    .discussion-chip, .discussion-create { border: 1px solid ButtonText; }
     .discussion-row .unread-dot { forced-color-adjust: none; background: Highlight; border: 1px solid Highlight; }
     .chip-new { border: 1px solid ButtonText; }
     .discussion-title:focus-visible { outline: 3px solid Highlight; }
     .discussion-lens { border-color: ButtonText; }
     .discussion-lens a[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
     .primary-tag-dot { background: Canvas; border: 2px solid currentColor; forced-color-adjust: auto; }
-    .tag[data-tag-kind="primary"],
-    .tag-catalogue-list a[data-tag-kind="primary"] .tag-card-copy > strong {
+    .tag[data-tag-kind="primary"] {
         border: 1px solid LinkText; background: Canvas; color: LinkText;
     }
 }

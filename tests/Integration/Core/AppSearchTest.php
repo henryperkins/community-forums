@@ -291,19 +291,19 @@ final class AppSearchTest extends TestCase
         $this->assertStatus(200, $r);
         $this->assertSeeText($r, 'Search forums');
         $this->assertSeeText($r, 'Hyperloop velocity tests');
-        $this->assertSeeText($r, '2 results for “Hyperloop” · newest first');
-        self::assertStringContainsString('<span>Topic</span>', $r->body());
-        self::assertStringContainsString('<span>Reply</span>', $r->body());
+        self::assertStringContainsString('<span class="search-count">2 results</span>', $r->body());
+        self::assertStringContainsString('<span>Topic in</span><a href="/c/' . $board['slug'] . '">Orbital Mechanics</a>', $r->body());
+        self::assertStringContainsString('<span>Reply in</span><a href="/c/' . $board['slug'] . '">Orbital Mechanics</a>', $r->body());
         self::assertSame(2, substr_count($r->body(), '>Orbital Mechanics</a>'));
-        // Read out as "Topic Orbital Mechanics"; a phone draws "Topic in Orbital Mechanics".
-        self::assertSame(2, substr_count($r->body(), '<span aria-hidden="true"><span class="wide-label">·</span><span class="phone-label">in</span></span><a href="/c/'));
         self::assertStringContainsString('class="search-query-well"', $r->body());
         self::assertStringContainsString('name="q" value="Hyperloop"', $r->body());
         self::assertStringContainsString('minlength="3"', $r->body());
         self::assertStringContainsString('data-search-scope="everything"', $r->body());
         self::assertStringContainsString('data-search-order="newest"', $r->body());
-        self::assertStringContainsString('/search?q=Hyperloop&amp;scope=topics&amp;order=newest', $r->body());
-        self::assertStringContainsString('/search?q=Hyperloop&amp;scope=everything&amp;order=relevance', $r->body());
+        // Every choice is a button of the search form, so words typed and not searched for yet go along (ADRs 0077, 0078).
+        foreach (['name="scope" value="topics"', 'name="scope" value="everything" aria-current="true"', 'name="order" value="relevance"', 'name="order" value="newest" aria-current="true"'] as $choice) {
+            self::assertSame(1, substr_count($r->body(), '<button type="submit" ' . $choice . '>'), $choice);
+        }
 
         $invalid = $this->get('/search', ['q' => 'ab', 'scope' => 'topics', 'order' => 'relevance']);
         $this->assertStatus(200, $invalid);

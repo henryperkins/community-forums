@@ -469,7 +469,12 @@ final class AppPhoneLayoutTest extends TestCase
         return $this->one(new DOMXPath($document), $form)->getAttribute('class');
     }
 
-    public function test_notifications_offer_a_phone_their_filters_help_and_older_pages_where_it_reads_them(): void
+    /**
+     * The filters stand beside the page's name, and what follows the list is the
+     * way to older ones and where else to look, on the page and in the home
+     * page's pane alike (ADRs 0077, 0078).
+     */
+    public function test_notifications_have_their_filters_on_the_pages_line_and_the_older_ones_after_the_list(): void
     {
         $reader = $this->makeUser();
         $actor = $this->makeUser(['display_name' => 'Ada']);
@@ -482,41 +487,43 @@ final class AppPhoneLayoutTest extends TestCase
         }
         $this->actingAs($reader);
 
-        $dom = $this->dom($this->get('/notifications'));
-        $pair = $this->one($dom, '//*[@data-subheader]//nav[' . self::class('phone-pair') . '][' . self::class('phone-only') . '][@aria-label="Notification history"]');
-        $links = iterator_to_array($dom->query('./a', $pair), false);
-        self::assertSame(['All', 'Unread 29'], array_map(self::words(...), $links));
-        self::assertSame(['page', ''], array_map(static fn (DOMElement $link): string => $link->getAttribute('aria-current'), $links));
-        self::assertSame('/notifications?filter=unread', $links[1]->getAttribute('href'));
-        // The count is the one the bell's poll keeps up to date.
-        self::assertSame(1, $dom->query('.//span[@data-notification-count]', $links[1])->length);
+        foreach (['/notifications' => [], '/' => ['pane' => 'notices']] as $path => $query) {
+            $dom = $this->dom($this->get($path, $query));
+            $line = $this->one($dom, '//*[@data-subheader]//div[' . self::class('notification-toolbar') . ']');
+            $name = $this->one($dom, './h1', $line);
+            self::assertSame(['Notifications', 'Notifications, 29 unread'], [self::words($name), $name->getAttribute('aria-label')], $path);
+            $pair = $this->one($dom, './/nav[' . self::class('phone-pair') . '][@aria-label="Notification history"]', $line);
+            $links = iterator_to_array($dom->query('./a', $pair), false);
+            self::assertSame(['All', 'Unread 29'], array_map(self::words(...), $links), $path);
+            self::assertSame(['page', ''], array_map(static fn (DOMElement $link): string => $link->getAttribute('aria-current'), $links), $path);
+            self::assertSame($path === '/' ? '/?pane=notices&filter=unread' : '/notifications?filter=unread', $links[1]->getAttribute('href'));
+            // The count is the one the bell's poll keeps up to date.
+            self::assertSame(1, $dom->query('.//span[@data-notification-count]', $links[1])->length, $path);
 
-        $panel = $this->one($dom, '//section[@class="notification-panel"]');
-        $after = $dom->query('./ul[@data-notification-list]/following-sibling::*[' . self::class('phone-only') . ']', $panel);
-        self::assertSame(['nav', 'p'], array_map(static fn (DOMElement $node): string => $node->tagName, iterator_to_array($after, false)));
-        self::assertSame(['Next'], array_map(self::words(...), iterator_to_array($dom->query('./a[@rel="next"]', $after->item(0)), false)));
-        self::assertSame('Topics you follow are in your inbox. Notification settings', self::words($after->item(1)));
-        $before = $this->one($dom, './ul[@data-notification-list]/preceding-sibling::p[' . self::class('wide-only') . ']', $panel);
-        self::assertStringStartsWith('Activity involving your account.', self::words($before));
+            $panel = $this->one($dom, '//section[@class="notification-panel"]');
+            $after = iterator_to_array($dom->query('./ul[@data-notification-list]/following-sibling::*', $panel), false);
+            self::assertSame(['nav', 'p'], array_map(static fn (DOMElement $node): string => $node->tagName, $after), $path);
+            self::assertSame(['Next'], array_map(self::words(...), iterator_to_array($dom->query('./a', $after[0]), false)), $path);
+            self::assertSame('Topics you follow are in your inbox. Notification settings', self::words($after[1]), $path);
+            self::assertSame(0, $dom->query('./ul[@data-notification-list]/preceding-sibling::*', $panel)->length, $path . ': the list comes first');
 
-        $row = $dom->query('//li[' . self::class('notification-row') . ']')->item(0);
-        self::assertSame('Ada started a topic', self::words($this->one($dom, './/span[@class="notification-message"]', $row)));
-        $context = $this->one($dom, './/span[@class="notification-context"]', $row);
-        self::assertSame('“A question of maps”', self::words($context));
-        self::assertSame(['“', '”'], array_map(self::words(...), iterator_to_array($dom->query('./span[@class="wide-label"]', $context), false)));
-        $this->assertShortTime($dom, $this->one($dom, './/time', $row), '2h', '2 hours ago');
+            $row = $dom->query('//li[' . self::class('notification-row') . ']')->item(0);
+            self::assertSame('Ada started a topic', self::words($this->one($dom, './/span[@class="notification-message"]', $row)), $path);
+            self::assertSame('A question of maps', self::words($this->one($dom, './/span[@class="notification-context"]', $row)), $path);
+            $this->assertShortTime($dom, $this->one($dom, './/time', $row), '2h', '2 hours ago', $path);
 
-        $older = $this->dom($this->get('/notifications', ['before' => preg_replace('/\D/', '', $dom->evaluate('string((//li[' . self::class('notification-row') . '])[last()]//form/@action)'))]));
-        $foot = $this->one($older, '//nav[' . self::class('phone-only') . '][' . self::class('pager') . ']');
-        self::assertSame(['Latest'], array_map(self::words(...), iterator_to_array($older->query('./a', $foot), false)));
+            $last = preg_replace('/\D/', '', $dom->evaluate('string((//li[' . self::class('notification-row') . '])[last()]//form/@action)'));
+            $older = $this->dom($this->get($path, $query + ['before' => $last]));
+            self::assertSame(['Latest'], array_map(self::words(...), iterator_to_array($older->query('//nav[' . self::class('pager') . ']/a'), false)), $path);
+        }
     }
 
     /**
-     * A phone's choices are buttons of the search form, after its other fields,
+     * The choices of a search are buttons of its form, after its other fields,
      * so words that have been typed and not searched for yet go along with them
      * and the button that was pressed has the last word.
      */
-    public function test_search_offers_a_phone_its_choices_inside_the_form(): void
+    public function test_search_has_its_field_and_its_choices_in_one_form_on_the_pages_line(): void
     {
         $reader = $this->makeUser();
         foreach ([['soundings', 'Soundings', 'secondary', 0], ['tides', 'Tides', 'primary', 2], ['stars', 'Stars', 'primary', 1]] as [$slug, $name, $kind, $position]) {
@@ -527,10 +534,13 @@ final class AppPhoneLayoutTest extends TestCase
             if ($user !== null) { $this->actingAs($user); }
             $dom = $this->dom($this->get('/search', ['q' => 'Compass', 'scope' => 'topics']));
             self::assertSame('Search forums', self::words($this->one($dom, '//h1')), $who);
-            $form = $this->one($dom, '//form[@role="search"][' . self::class('search-form') . ']');
-            $tools = $this->one($dom, './div[' . self::class('search-tools') . '][' . self::class('phone-only') . ']', $form);
+            $form = $this->one($dom, '//*[@data-subheader]//form[@role="search"][' . self::class('search-form') . ']');
+            $tools = $this->one($dom, './div[' . self::class('search-tools') . ']', $form);
+            self::assertSame(1, $dom->query('//*[@name="q"]')->length, $who . ': one field at every width');
             self::assertSame('0 results', self::words($this->one($dom, './span[@class="search-count"]', $tools)), $who);
-            self::assertSame(['Topics', 'Subjects', 'Relevance'], array_map(self::words(...), iterator_to_array($dom->query('./div/details/summary', $tools), false)), $who);
+            // Each menu says what is on, and stands in a box of its own: where the reading order follows the eye,
+            // Chromium leaves out the summary of a menu that stands in the form itself (ADR 0077).
+            self::assertSame(['Topics', 'Subjects', 'Relevance'], array_map(self::words(...), iterator_to_array($dom->query('./div[@class="search-menus"]/details/summary', $tools), false)), $who);
             $offers = static fn (string $name): array => array_map(
                 static fn (DOMElement $button): string => $button->getAttribute('value') . ($button->getAttribute('aria-current') === 'true' ? '*' : ''),
                 iterator_to_array($dom->query('.//button[@type="submit"][@name="' . $name . '"]', $tools), false),
@@ -553,7 +563,7 @@ final class AppPhoneLayoutTest extends TestCase
             ($off = $this->dom($this->get('/search', ['q' => 'Compass'])))->query('//div[' . self::class('search-tools') . ']/div/details/summary'), false)));
     }
 
-    public function test_following_offers_a_phone_its_views_and_says_who_where_and_when_in_its_rows(): void
+    public function test_following_has_its_views_on_the_pages_line_and_says_who_where_and_when_in_its_rows(): void
     {
         $board = $this->makeBoard($this->makeCategory(), ['slug' => 'field-notes', 'name' => 'Notes from the field']);
         $author = $this->makeUser(['username' => 'ada', 'display_name' => 'Ada Moss']);
@@ -576,31 +586,29 @@ final class AppPhoneLayoutTest extends TestCase
             $line = $this->one($dom, '//*[@data-subheader]//div[' . self::class('feed-toolbar') . ']');
             $title = $this->one($dom, './h1', $line);
             self::assertSame($name, self::words($title));
-            $introduction = $this->one($dom, '//div[' . self::class('feed') . ']/header');
+            $introductions = $dom->query('//div[' . self::class('feed') . ']/header')->length;
             if ($current === null) {
                 self::assertSame('forum-page-title', $title->getAttribute('class'), 'a saved feed has only its name to go by');
                 self::assertSame(0, $dom->query('//nav[' . self::class('phone-pair') . ']')->length);
-                self::assertSame('Manage saved feeds', self::words($this->one($dom, './/a[@href="/settings/boards"][not(ancestor::*[' . self::class('wide-only') . '])]', $line)));
-                self::assertSame('board-header', $introduction->getAttribute('class'));
+                self::assertSame('Manage saved feeds', self::words($this->one($dom, './/a[@href="/settings/boards"]', $line)));
+                self::assertSame(1, $introductions, 'a saved feed says what it gathers');
             } else {
-                self::assertSame('forum-page-title wide-word', $title->getAttribute('class'), 'the lit view already says which one this is');
-                $pair = $this->one($dom, './nav[' . self::class('phone-pair') . '][' . self::class('phone-only') . '][@aria-label="Feed views"]', $line);
+                self::assertSame('forum-page-title sr-only', $title->getAttribute('class'), 'the lit view already says which one this is');
+                $pair = $this->one($dom, './nav[' . self::class('phone-pair') . '][@aria-label="Feed views"]', $line);
                 $views = iterator_to_array($dom->query('./a', $pair), false);
                 self::assertSame(['Following', 'Latest'], array_map(self::words(...), $views), $name);
                 self::assertSame(['/feed?view=following', '/feed?view=latest'], array_map(static fn (DOMElement $view): string => $view->getAttribute('href'), $views), $name);
                 self::assertSame($current, array_map(static fn (DOMElement $view): string => $view->getAttribute('aria-current'), $views), $name);
-                $this->one($dom, './/details[' . self::class('feed-view-menu') . '][ancestor-or-self::*[' . self::class('wide-only') . ']]', $line);
-                self::assertSame('board-header wide-only', $introduction->getAttribute('class'));
+                self::assertSame(0, $introductions, $name);
             }
 
             $row = $this->one($dom, '//li[@class="feed-item"]');
-            self::assertSame('/media/77', $this->one($dom, './div[' . self::class('phone-only') . ']/img', $row)->getAttribute('src'), $name);
+            self::assertSame('/media/77', $this->one($dom, './div[@class="feed-face"]/img', $row)->getAttribute('src'), $name);
             self::assertSame('Ada Moss started a topic', self::words($this->one($dom, './div[@class="feed-meta"]/span[@class="feed-who"]', $row)), $name);
             $time = $this->one($dom, './div[@class="feed-meta"]/time[@class="post-time"]', $row);
             $this->assertShortTime($dom, $time, '2h', $time->getAttribute('title'), $name);
             $where = $this->one($dom, './span[' . self::class('feed-board') . ']', $row);
-            self::assertSame('in #field-notes', self::words($this->one($dom, './span[@class="wide-label"]', $where)), $name);
-            self::assertSame('Notes from the field', self::words($this->one($dom, './span[@class="phone-label"]', $where)), $name);
+            self::assertSame(['in Notes from the field', 'Notes from the field'], [self::wideWords($dom, $where), self::phoneWords($dom, $where)], $name);
         }
 
         // A reader who hides avatars has none in a feed, and no room left for one.
@@ -617,11 +625,10 @@ final class AppPhoneLayoutTest extends TestCase
         (new SettingRepository($this->db))->set('features', ['expanded_feeds' => false]);
         $dom = $this->dom($this->get('/feed'));
         self::assertSame('forum-page-title', $this->one($dom, '//*[@data-subheader]//h1')->getAttribute('class'));
-        self::assertSame(0, $dom->query('//nav[' . self::class('phone-pair') . ']')->length);
-        $this->one($dom, '//*[@data-subheader]//details[ancestor-or-self::*[' . self::class('wide-only') . ']]');
+        self::assertSame(0, $dom->query('//nav[' . self::class('phone-pair') . '] | //*[@data-subheader]//details')->length);
     }
 
-    public function test_top_contributors_have_plain_ranks_on_a_phone_and_what_the_list_means_after_it(): void
+    public function test_top_contributors_have_plain_ranks_and_what_the_list_means_after_it(): void
     {
         foreach (['Ada Moss' => 1200, 'Ben Ode' => 90, 'Cy Finch' => 30, 'Di Lund' => 4] as $name => $points) {
             $this->db->run('UPDATE users SET reputation = ? WHERE id = ?', [$points, (int) $this->makeUser(['username' => strtolower(strtok($name, ' ')), 'display_name' => $name])['id']]);
@@ -636,52 +643,41 @@ final class AppPhoneLayoutTest extends TestCase
             $choices = $this->one($dom, '//nav[@aria-label="Leaderboard windows"]');
             self::assertSame(['Week', 'Month', 'All time'], array_map(self::words(...), iterator_to_array($dom->query('./a', $choices), false)), $who);
             self::assertSame('All time', self::words($this->one($dom, './a[@aria-current="page"]', $choices)), $who);
-            if ($user === null) {
-                self::assertStringContainsString('phone-pair', $choices->getAttribute('class'), 'a visitor chooses under the name');
-                self::assertSame(['p', 'p'], array_map(static fn (DOMElement $node): string => $node->tagName, iterator_to_array($dom->query('./header/*[' . self::class('wide-only') . ']', $page), false)));
-            } else {
-                $this->one($dom, '//*[@data-subheader]//details[' . self::class('phone-menu') . ']//nav[@aria-label="Leaderboard windows"]');
-                self::assertSame('board-header wide-only', $this->one($dom, './header', $page)->getAttribute('class'));
-            }
+            // Both choose on the page's line: a visitor sees that there is more than one list, a member opens a menu.
+            $home = '//*[@data-subheader]//' . ($user === null ? 'nav[' . self::class('phone-pair') . ']' : 'details[' . self::class('phone-menu') . ']//nav');
+            $this->one($dom, $home . '[@aria-label="Leaderboard windows"]');
+            self::assertSame(0, $dom->query('./*[not(self::ol or self::p)]', $page)->length, $who . ': the list, then its note');
 
             $rows = iterator_to_array($dom->query('.//li[' . self::class('leaderboard-row') . ']', $page), false);
             self::assertCount(4, $rows, $who);
-            foreach (['I', 'II', 'III'] as $place => $roman) {
-                $rank = $this->one($dom, './span[' . self::class('lb-rank') . ']', $rows[$place]);
-                self::assertSame($roman, self::words($this->one($dom, './span[@class="wide-label"]', $rank)), $who);
-                self::assertSame((string) ($place + 1), self::words($this->one($dom, './span[@class="phone-label"]', $rank)), $who);
-                $this->one($dom, './/span[' . self::class('lb-handle') . '][' . self::class('wide-only') . ']', $rows[$place]);
+            foreach (['@ada', '@ben', '@cy', '@di'] as $place => $handle) {
+                self::assertSame((string) ($place + 1), self::words($this->one($dom, './span[@class="lb-rank"]', $rows[$place])), $who);
+                self::assertStringStartsWith($handle, self::words($this->one($dom, './/span[' . self::class('lb-handle') . '][' . self::class('wide-only') . ']', $rows[$place])), $who);
             }
-            self::assertSame('4', self::words($this->one($dom, './span[@class="lb-rank"]', $rows[3])), $who);
-
-            $after = iterator_to_array($dom->query('./ol/following-sibling::p', $page), false);
-            self::assertSame(['lb-note wide-only', 'lb-note phone-only'], array_map(static fn (DOMElement $note): string => $note->getAttribute('class'), $after), $who);
-            self::assertSame($meaning, self::words($after[1]), $who);
+            self::assertSame($meaning, self::words($this->one($dom, './ol/following-sibling::p[@class="lb-note"]', $page)), $who);
         }
     }
 
-    public function test_a_phone_finds_a_tag_or_a_member_in_one_box(): void
+    public function test_a_tag_or_a_member_is_found_in_one_box_on_the_pages_line(): void
     {
         foreach (['a visitor' => null, 'a member' => $this->makeUser()] as $who => $user) {
             if ($user !== null) { $this->actingAs($user); }
 
             $dom = $this->dom($this->get('/tags'));
-            $form = $this->one($dom, '//form[' . self::class('tag-catalogue-filter') . '][' . self::class('phone-field') . '][@role="search"]');
+            $form = $this->one($dom, '//*[@data-subheader]//form[' . self::class('tag-catalogue-filter') . '][' . self::class('phone-field') . '][@role="search"]');
             self::assertSame('sr-only', $this->one($dom, './label[@for="tag-query"]', $form)->getAttribute('class'), "$who: the label is read out");
             self::assertSame('Find a tag', $this->one($dom, './input[@id="tag-query"]', $form)->getAttribute('placeholder'), $who);
             $this->assertSearchMark($dom, $form, 'Filter');
-            self::assertSame($user === null ? 'board-header' : 'board-header wide-only', $this->one($dom, '//div[' . self::class('tag-view') . ']/header')->getAttribute('class'), "$who: an empty header takes no room");
 
             $dom = $this->dom($this->get('/users-online'));
-            $page = $this->one($dom, '//*[@data-users-online]');
-            self::assertSame('Who is online', self::words($this->one($dom, '//h1')), $who);
-            $this->one($dom, './/header/p[' . self::class('users-online-lede') . '][' . self::class('wide-only') . ']', $page);
-            self::assertSame($user === null ? 1 : 0, $dom->query('.//header/p[' . self::class('eyebrow') . '][' . self::class('wide-only') . ']', $page)->length, $who);
-            $choices = $this->one($dom, './/nav[' . self::class('phone-pair') . '][@aria-label="Filter by presence"]', $page);
+            $line = $this->one($dom, '//*[@data-subheader]//div[' . self::class('users-online-toolbar') . ']');
+            self::assertSame('Who is online', self::words($this->one($dom, './h1', $line)), $who);
+            $choices = $this->one($dom, './nav[' . self::class('phone-pair') . '][@aria-label="Filter by presence"]', $line);
             self::assertSame(3, $dom->query('./a/span[' . self::class('users-online-filter-count') . ']', $choices)->length, $who);
-            $form = $this->one($dom, './/form[' . self::class('users-online-search') . '][' . self::class('phone-field') . ']', $page);
+            $form = $this->one($dom, './form[' . self::class('users-online-search') . '][' . self::class('phone-field') . ']', $line);
             $this->assertSearchMark($dom, $form, 'Search');
-            self::assertStringContainsString('wide-word', $this->one($dom, './/*[@data-users-online-count][@aria-live]', $page)->getAttribute('class'), "$who: the lit choice has the number");
+            self::assertStringContainsString('sr-only', $this->one($dom, './*[@data-users-online-count][@aria-live]', $line)->getAttribute('class'), "$who: the lit choice has the number");
+            self::assertSame(0, $dom->query('//*[@data-users-online]//header')->length, "$who: nothing stands before the people");
 
             $dom = $this->dom($this->get('/users-online', ['q' => 'nobody']));
             self::assertSame('Everyone here0', self::words($this->one($dom, '//nav[@aria-label="Filter by presence"]/a[@aria-current="page"]')), "$who: so it does after a search");
@@ -902,25 +898,19 @@ final class AppPhoneLayoutTest extends TestCase
 
         $dom = $this->dom($this->get('/', ['pane' => 'connections']));
         $name = $this->one($dom, '//h1[@class="forum-page-title"]');
-        self::assertSame('Connections · @ada', self::words($name));
-        self::assertSame('Connections @ada', self::phoneWords($dom, $name));
-
-        $page = $this->one($dom, '//section[@data-connection-mode="followers"]');
-        $lists = $this->one($dom, './nav[@aria-label="Connection lists"]', $page);
-        self::assertStringContainsString('phone-pair', $lists->getAttribute('class'));
+        self::assertSame('Connections @ada', self::words($name));
+        $lists = $this->one($dom, '//*[@data-subheader]//nav[' . self::class('phone-pair') . '][@aria-label="Connection lists"]');
         self::assertSame(['Followers 1', 'People you follow 0'], array_map(self::words(...), iterator_to_array($dom->query('./a', $lists), false)));
 
+        $page = $this->one($dom, '//section[@data-connection-mode="followers"]');
         $row = $this->one($dom, './ul/li', $page);
         self::assertSame('Bel Hart', self::words($this->one($dom, './span/a[@href="/u/bel"]', $row)));
         self::assertSame('@bel · 38 reputation', self::words($this->one($dom, './span/span', $row)));
         self::assertSame('Remove Bel Hart (@bel)', self::words($this->one($dom, './form//button', $row)), 'which one is said, not only shown');
 
-        // Where the topics of these people are is said once at each width: before the list, or after it.
-        foreach (['wide-only' => 'following-sibling::nav', 'phone-only' => 'preceding-sibling::ul'] as $width => $list) {
-            $where = $this->one($dom, './p[contains(., "Read new topics")][' . self::class($width) . ']', $page);
-            self::assertSame('Following feed', self::words($this->one($dom, './a[@href="/feed"]', $where)));
-            self::assertSame(1, $dom->query($list, $where)->length);
-        }
+        // Where the topics of these people are is said once, after the list.
+        $where = $this->one($dom, './ul/following-sibling::p[@class="connections-note"]', $page);
+        self::assertSame('Following feed', self::words($this->one($dom, './a[@href="/feed"]', $where)));
     }
 
     public function test_a_settings_page_names_itself_with_every_other_section_beside_its_name(): void

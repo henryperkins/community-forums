@@ -8,12 +8,11 @@ use App\Support\IconSet;
 use Tests\Support\TestCase;
 
 /**
- * Top-contributors (leaderboard) visual-fidelity pass against the Imladris UI kit
- * (ui_kits/retroboards Leaderboard). Asserts observable render behaviour:
- *  - regard uses the supplied Imladris Commend Star path, never a text symbol;
- *  - the header carries the "Community" eyebrow and a sentence-case title;
- *  - the top three render as identity cards with a "@handle · title" sub-line;
- *  - lower ranks render as compact rows with the smaller mono regard.
+ * How Top contributors draws its list (ADR 0078):
+ *  - regard uses the drawn star, never a text symbol;
+ *  - the page has one sentence-case name and no line above it;
+ *  - the first three have the same row as everyone after them: a plain rank, the
+ *    name, "@handle · title" and the regard.
  */
 final class AppLeaderboardFidelityTest extends TestCase
 {
@@ -23,7 +22,7 @@ final class AppLeaderboardFidelityTest extends TestCase
         $this->makeAdmin();
     }
 
-    /** Seed four ranked members (rep desc) so there are 3 top cards + ≥1 compact row. */
+    /** Four ranked members, so that one stands after the first three. */
     private function seedRankedCouncil(): void
     {
         foreach ([
@@ -49,33 +48,25 @@ final class AppLeaderboardFidelityTest extends TestCase
         $this->assertDontSeeText($res, '★');
     }
 
-    public function test_header_has_the_council_eyebrow_and_a_sentence_case_title(): void
+    public function test_the_page_has_one_sentence_case_name_and_no_line_above_it(): void
     {
         $this->seedRankedCouncil();
         $res = $this->get('/leaderboard');
         $this->assertStatus(200, $res);
-        $this->assertSeeText($res, 'eyebrow');
-        $this->assertSeeText($res, 'Community');
-        $this->assertSeeText($res, 'Top contributors');
+        self::assertSame(1, substr_count($res->body(), '<h1 class="forum-page-title">Top contributors</h1>'));
         $this->assertDontSeeText($res, 'Top Contributors');
+        $this->assertDontSeeText($res, 'eyebrow');
     }
 
-    public function test_top_three_render_as_identity_cards_with_a_handle_subline(): void
+    public function test_the_first_three_have_the_same_row_as_everyone_after_them(): void
     {
         $this->seedRankedCouncil();
         $res = $this->get('/leaderboard');
         $this->assertStatus(200, $res);
-        // Galadriel (highest regard) is a top-3 card with the @handle · title sub-line.
-        $this->assertSeeText($res, 'lb-handle');
-        $this->assertSeeText($res, '@galadriel');
-    }
-
-    public function test_lower_ranks_render_as_compact_rows(): void
-    {
-        $this->seedRankedCouncil();
-        $res = $this->get('/leaderboard');
-        $this->assertStatus(200, $res);
-        // The fourth-ranked member (Glorfindel) uses the compact-row regard class.
-        $this->assertSeeText($res, 'lb-row-rep');
+        self::assertSame(4, substr_count($res->body(), '<li class="leaderboard-row">'));
+        foreach (['galadriel', 'elrond', 'cirdan', 'glorfindel'] as $place => $username) {
+            $this->assertSeeText($res, '<span class="lb-rank">' . ($place + 1) . '</span>');
+            $this->assertSeeText($res, '<span class="lb-handle wide-only">@' . $username);
+        }
     }
 }

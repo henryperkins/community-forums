@@ -43,22 +43,16 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
 $peekLabels = [0 => 'Off', 3 => '3', 5 => '5'];
 $view = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, 'peek' => $peek, 'view_url' => $viewUrl];
 ?>
-<?php if ($pane === 'boards' || ($current_user !== null && $pane !== 'notices')): $this->start('subheader_leading'); ?>
+<?php if ($pane === 'boards'): $this->start('subheader_leading'); ?>
     <div class="page-toolbar directory-toolbar">
-        <?php if ($pane === 'boards'): ?>
-            <div class="directory-heading">
-                <?php if ($welcomeTagline !== ''): ?>
-                <p class="forum-directory__tagline"><?= $e($welcomeTagline) ?></p>
-                <?php endif; ?>
-                <h1 class="forum-page-title"><?= $e($welcomeHeading) ?></h1>
-            </div>
-            <?= $this->partial('partials/directory_view_sheet', $view) ?>
-            <?= $this->partial('partials/directory_view_menus', $view + ['note' => $orderNotes[$sort] ?? $orderNotes['category']]) ?>
-        <?php elseif ($pane === 'tags'): ?>
-            <h1 class="forum-page-title">Tags</h1>
-        <?php else: ?>
-            <h1 class="forum-page-title">Connections <span class="directory-identity"><span class="wide-label">· </span><a href="/u/<?= $e($current_user->username()) ?>">@<?= $e($current_user->username()) ?></a></span></h1>
-        <?php endif; ?>
+        <div class="directory-heading">
+            <?php if ($welcomeTagline !== ''): ?>
+            <p class="forum-directory__tagline"><?= $e($welcomeTagline) ?></p>
+            <?php endif; ?>
+            <h1 class="forum-page-title"><?= $e($welcomeHeading) ?></h1>
+        </div>
+        <?= $this->partial('partials/directory_view_sheet', $view) ?>
+        <?= $this->partial('partials/directory_view_menus', $view + ['note' => $orderNotes[$sort] ?? $orderNotes['category']]) ?>
     </div>
 <?php $this->stop(); endif; ?>
 <div class="read-main read-pad board-index" data-directory-pane="<?= $e($pane) ?>">
@@ -105,31 +99,35 @@ $view = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, 'peek'
         </section>
     <?php elseif ($pane === 'tags'): ?>
         <section class="directory-light-pane directory-tags-pane">
-            <?php if ($current_user === null): ?><h1>Tags</h1><?php endif; ?>
             <?= $this->partial('partials/tag_catalogue', ['tags' => $tags, 'q' => $tag_query, 'embedded' => true]) ?>
         </section>
     <?php elseif ($pane === 'notices'): ?>
         <section class="directory-light-pane directory-notices-pane">
             <?php if ($current_user === null): ?>
-                <h1>Notifications</h1>
+                <?= $this->partial('partials/page_heading', ['heading' => 'Notifications']) ?>
                 <p class="directory-signin-state"><a href="/login?next=%2F%3Fpane%3Dnotices">Log in</a> to see notifications about your account.</p>
             <?php else: ?>
                 <?= $this->partial('partials/notification_list', ['page' => $notification_page, 'base_path' => '/', 'return_path' => $notification_return]) ?>
             <?php endif; ?>
         </section>
     <?php else: ?>
-        <section class="directory-light-pane directory-connections-pane" data-connection-mode="<?= $e((string) ($connection_mode ?? 'followers')) ?>">
-            <?php if ($current_user === null): ?><h1>Connections</h1><?php endif; ?>
-            <p class="wide-only">Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
+        <?php $mode = (string) ($connection_mode ?? 'followers'); ?>
+        <section class="directory-light-pane directory-connections-pane" data-connection-mode="<?= $e($mode) ?>">
             <?php if ($current_user === null): ?>
+                <?= $this->partial('partials/page_heading', ['heading' => 'Connections']) ?>
                 <p class="directory-signin-state"><a href="/login?next=%2F%3Fpane%3Dconnections">Log in</a> to see your followers and the people you follow.</p>
             <?php else: ?>
-                <nav class="directory-connection-tabs phone-pair" aria-label="Connection lists">
-                    <a href="/?pane=connections&amp;connection=followers"<?= ($connection_mode ?? 'followers') === 'followers' ? ' aria-current="page"' : '' ?>>Followers <?= (int) ($follower_count ?? 0) ?></a>
-                    <a href="/?pane=connections&amp;connection=following"<?= ($connection_mode ?? 'followers') === 'following' ? ' aria-current="page"' : '' ?>>People you follow <?= (int) ($following_count ?? 0) ?></a>
-                </nav>
+                <?php $this->start('subheader_leading'); ?>
+                <div class="page-toolbar directory-toolbar">
+                    <h1 class="forum-page-title">Connections <span class="directory-identity"><a href="/u/<?= $e($current_user->username()) ?>">@<?= $e($current_user->username()) ?></a></span></h1>
+                    <nav class="directory-connection-tabs phone-pair" aria-label="Connection lists">
+                        <a href="/?pane=connections&amp;connection=followers"<?= $mode === 'followers' ? ' aria-current="page"' : '' ?>>Followers <?= (int) ($follower_count ?? 0) ?></a>
+                        <a href="/?pane=connections&amp;connection=following"<?= $mode === 'following' ? ' aria-current="page"' : '' ?>>People you follow <?= (int) ($following_count ?? 0) ?></a>
+                    </nav>
+                </div>
+                <?php $this->stop(); ?>
                 <?php if (empty($connections)): ?>
-                    <p class="muted empty"><?= ($connection_mode ?? 'followers') === 'followers' ? 'No followers yet.' : 'Not following anyone yet.' ?></p>
+                    <p class="muted empty"><?= $mode === 'followers' ? 'No followers yet.' : 'Not following anyone yet.' ?></p>
                 <?php else: ?>
                     <ul class="directory-people-list">
                         <?php foreach ($connections as $person): ?>
@@ -137,7 +135,7 @@ $view = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, 'peek'
                             <li>
                                 <?= $this->partial('partials/monogram', ['name' => $display, 'username' => (string) $person['username'], 'avatar_path' => $person['avatar_path'] ?? null]) ?>
                                 <span><a href="/u/<?= $e((string) $person['username']) ?>"><?= $e($display) ?></a><span>@<?= $e((string) $person['username']) ?> · <?= number_format((int) ($person['reputation'] ?? 0)) ?> reputation</span></span>
-                                <?php if (($connection_mode ?? 'followers') === 'followers'): ?>
+                                <?php if ($mode === 'followers'): ?>
                                     <form method="post" action="/u/<?= $e($current_user->username()) ?>/followers/<?= (int) $person['id'] ?>/remove">
                                         <?= $this->csrfField() ?>
                                         <button class="linkbtn danger" type="submit">Remove<span class="sr-only"> <?= $e($display) ?> (@<?= $e((string) $person['username']) ?>)</span></button>
@@ -148,7 +146,7 @@ $view = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, 'peek'
                     </ul>
                 <?php endif; ?>
             <?php endif; ?>
-            <p class="connections-note phone-only">Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
+            <p class="connections-note">Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
         </section>
     <?php endif; ?>
 </div>

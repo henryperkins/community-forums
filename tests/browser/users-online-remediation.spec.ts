@@ -135,11 +135,11 @@ test('the directory is a styled grid, not a default bulleted list', async ({ pag
   await expect(grid).toBeVisible();
 
   // `.users-online-list` used to be the class here and it had zero rules, so the
-  // browser fell back to list-item layout with a bullet. A phone has one column
-  // of rows with a line between them (ADR 0077).
+  // browser fell back to list-item layout with a bullet. The rows have a line
+  // between them, in one column on a phone (ADRs 0077, 0078).
   const display = await grid.evaluate((el) => getComputedStyle(el).display);
   expect(display).toBe(onPhone() ? 'block' : 'grid');
-  await expect(grid.locator('.presence-row').nth(1)).toHaveCSS('border-top-width', onPhone() ? '1px' : '0px');
+  await expect(grid.locator('.presence-row').nth(1)).toHaveCSS('border-top-width', '1px');
   const marker = await grid.evaluate((el) => getComputedStyle(el).listStyleType);
   expect(marker).toBe('none');
 

@@ -387,7 +387,7 @@ test.describe('with a keyboard', () => {
 test('draws the line above a closing note from margin to margin on a tablet', async ({ page }) => {
   await signInAs(page, 'perry@retro.test');
   await page.setViewportSize({ width: 768, height: 1024 });
-  for (const [route, note] of [['/leaderboard', '.lb-note.phone-only'], ['/notifications', '.notification-prose.phone-only'], ['/?pane=connections', '.connections-note'], ['/tags/phone-questions', '[data-tag-follow-help]'], ['/settings/blocks', '.settings-pane .is-list > p.muted']]) {
+  for (const [route, note] of [['/leaderboard', '.lb-note'], ['/notifications', '.notification-prose'], ['/?pane=connections', '.connections-note'], ['/tags/phone-questions', '[data-tag-follow-help]'], ['/settings/blocks', '.settings-pane .is-list > p.muted']]) {
     await page.goto(route);
     const at = await drawn(page, { note });
     expect([at.note?.left, at.note?.right], route).toEqual([MARGIN, 768 - MARGIN]);

@@ -1,7 +1,7 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php
 /**
- * A phone's line of search choices (ADR 0077): how many answers there are, then
+ * The choices of a search (ADRs 0077, 0078): how many answers there are, then
  * what to look in, which subjects and which order.
  *
  * They are buttons of the search form, printed after its other fields, so words
@@ -34,7 +34,7 @@ $menu = function (string $name, string $summary, string $group, array $options, 
     </details>
 <?php };
 ?>
-<div class="search-tools phone-only" role="group" aria-label="Search view">
+<div class="search-tools" role="group" aria-label="Search view">
     <?php if (($count ?? null) !== null): ?><span class="search-count"><?= $e($count) ?></span><?php endif; ?>
     <div class="search-menus">
     <?php $menu('scope', 'Show', 'Scope', $scopes, $scope); ?>

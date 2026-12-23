@@ -1173,63 +1173,6 @@
 .participant-stack .avatar-wrap, .participant-stack .monogram { box-shadow: 0 0 0 2px var(--surface-page); border-radius: 50%; }
 .participant-more { margin-left: 7px; font-family: var(--font-label); font-size: max(var(--text-floor), .72rem); letter-spacing: .03em; color: var(--text-muted); }
 
-/* ── Who is online: the rows of the page and the dots beside a picture ────── */
-/* A rule that lays a row out beats the browser's own [hidden] rule. */
-.presence-row[hidden] { display: none; }
-.presence-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-.presence-row { margin: 0; }
-.presence-person {
-    display: flex; align-items: center; gap: 9px; padding: 5px 8px; min-width: 0;
-    border-radius: var(--radius-md); color: var(--text-body); text-decoration: none;
-    transition: background var(--dur-fast) var(--ease-calm), color var(--dur-fast) var(--ease-calm);
-}
-a.presence-person:hover { background: var(--surface-sunken); color: var(--text-strong); text-decoration: none; }
-/* .monogram, not .monogram-sm: the app's monogram partial emits `monogram mono-N`
-   with no size class, so the size rule has to bind to the base class to hold. */
-.presence-person .monogram { width: 24px; height: 24px; font-size: .62rem; }
-.presence-person .avatar-wrap .presence-dot { width: 8px; height: 8px; right: -1px; bottom: -1px; }
-/* Compact density shrinks every other avatar in the shell, so these too. */
-[data-density="compact"] .presence-person { padding: 3px 8px; }
-[data-density="compact"] .presence-person .monogram { width: 21px; height: 21px; }
-.presence-person-id { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.presence-name {
-    display: flex; align-items: center; gap: 6px; min-width: 0;
-    font-size: max(var(--text-floor), .86rem); line-height: 1.25; color: inherit;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-/* Local correction, same grounds as .badge-staff above (LOCAL_RECONCILIATION.md):
-   the authoring bundle paints this from the numbered ramp (--gold-700 on
-   --gold-100), which measures 3.55:1 against a 4.5:1 requirement and never flips,
-   because the twilight register remaps only the semantic gold tokens. The
-   semantic pair clears AA in both registers and flips. Raised upstream. */
-.presence-staff {
-    flex: 0 0 auto; padding: 0 5px; border-radius: var(--radius-sm);
-    background: var(--surface-staff); color: var(--on-staff);
-    font-family: var(--font-label); font-size: max(var(--text-floor), .56rem); letter-spacing: .1em; text-transform: uppercase;
-}
-/* The viewer is on their own roster, so the count can be honest. */
-.presence-you {
-    flex: 0 0 auto; padding: 0 5px; border-radius: var(--radius-sm);
-    border: 1px solid var(--border-soft); color: var(--text-faint);
-    font-family: var(--font-label); font-size: max(var(--text-floor), .56rem); letter-spacing: .1em; text-transform: uppercase;
-}
-.presence-sub {
-    font-family: var(--font-label); font-size: max(var(--text-floor), .7rem); letter-spacing: .02em; color: var(--text-faint);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-/* No '#' prefix: the place reads as a name, not a tag. */
-.presence-where { color: var(--gold-ink); }
-.presence-row.is-loading .presence-person { pointer-events: none; }
-.presence-skeleton-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-sunken); animation: presencePulse 1.6s var(--ease-calm) infinite; }
-.presence-skeleton-bar { height: 9px; border-radius: var(--radius-pill); background: var(--surface-sunken); animation: presencePulse 1.6s var(--ease-calm) infinite; }
-@keyframes presencePulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-
-/* Directory grid — the same rows, laid out wide (members page). */
-.presence-grid {
-    list-style: none; margin: 0; padding: 0;
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 2px 10px;
-}
-
 /* ── Shared bits ──────────────────────────────────────────────────────────── */
 .hash { color: var(--gold-ink); font-weight: var(--weight-medium); }
 .muted { color: var(--text-muted); }

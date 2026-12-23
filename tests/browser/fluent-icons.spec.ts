@@ -111,8 +111,8 @@ test('Appearance offers standard and larger icons, each previewed at its own siz
   if (railVisible) {
     expect(await iconBox(rail)).toMatchObject({ width: 16, viewBox: '0 0 16 16' });
   }
-  // On a phone the settings lie straight on the page (ADR 0077).
-  const settings = page.locator(info.project.name === 'mobile' ? '#main' : '.settings');
+  // The settings lie straight on the page (ADRs 0077, 0078).
+  const settings = page.locator('#main');
   await settings.screenshot({ path: shot(info.project.name, 'appearance-standard') });
 
   await setIconSize(page, 'large');
@@ -163,7 +163,8 @@ test('larger icons grow menus, toolbars and buttons but not row marks', async ({
   expect(large.menu).toMatchObject({ width: 20, viewBox: '0 0 20 20' });
   expect(large.toolbar).toMatchObject({ width: 20, viewBox: '0 0 20 20' });
   expect(large.bell.width).toBe(20);
-  expect(large.star.width).toBe(18);
+  // An Inbox row's star is a button at the row's end, so it follows the setting too (ADR 0078).
+  expect(large.star.width).toBe(20);
   if (large.chip) expect(large.chip.width).toBe(large.chip.font);
   await page.locator('[data-post-menu] > summary').first().screenshot({ path: shot(info.project.name, 'post-toolbar-larger') });
 
@@ -173,7 +174,7 @@ test('larger icons grow menus, toolbars and buttons but not row marks', async ({
   expect(standard.toolbar).toMatchObject({ width: 16, viewBox: '0 0 16 16' });
   // The bell alone is its control, so it keeps 20px at either size (ADR 0078).
   expect(standard.bell.width).toBe(20);
-  expect(standard.star.width).toBe(18);
+  expect(standard.star.width).toBe(16);
   if (standard.chip) expect(standard.chip.width).toBe(standard.chip.font);
   if (large.chip && standard.chip) expect(large.chip.width).toBe(standard.chip.width);
   await page.locator('[data-post-menu] > summary').first().screenshot({ path: shot(info.project.name, 'post-toolbar-standard') });

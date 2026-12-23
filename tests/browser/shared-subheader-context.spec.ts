@@ -198,11 +198,8 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/search?q=keyboard&scope=everything&order=relevance');
       await expectSharedRow(page);
       for (const [name, parameter, value] of [['Replies', 'scope', 'replies'], ['Newest', 'order', 'newest']] as const) {
-        // A phone prints the choices under the search box, as buttons of its form (ADR 0077).
-        const phone = page.viewportSize()!.width <= 860;
-        const choice = phone
-          ? page.locator('.search-tools').getByRole('button', { name, exact: true, includeHidden: true })
-          : page.locator('[data-subheader]').getByRole('link', { name, exact: true, includeHidden: true });
+        // The choices are buttons of the search's own form (ADRs 0077, 0078).
+        const choice = page.locator('[data-subheader] .search-tools').getByRole('button', { name, exact: true, includeHidden: true });
         const menu = choice.locator('xpath=ancestor::details[1]');
         await expect(menu).toHaveCount(1);
         await menu.locator(':scope > summary').click();
@@ -232,15 +229,11 @@ for (const javaScriptEnabled of [true, false]) {
       ] as const) {
         await page.goto(route);
         await expectSharedRow(page);
-        // A phone prints Following and Latest beside each other (ADR 0077).
-        const pair = page.locator('[data-subheader] .phone-pair:visible');
-        const inMenu = await pair.count() === 0;
-        const link = (inMenu ? page.locator('[data-subheader] .page-toolbar-controls') : pair).getByRole('link', { name, exact: true, includeHidden: true });
-        if (inMenu) {
-          const menu = link.locator('xpath=ancestor::details[1]');
-          await expect(menu).toHaveCount(1);
-          await menu.locator(':scope > summary').click();
-        }
+        // Following and Latest stand beside each other, the periods in a menu (ADRs 0077, 0078).
+        const link = page.locator('[data-subheader]').getByRole('link', { name, exact: true, includeHidden: true });
+        const menu = link.locator('xpath=ancestor::details[1]');
+        await expect(menu).toHaveCount(parameter === 'window' ? 1 : 0);
+        if (parameter === 'window') { await menu.locator(':scope > summary').click(); }
         await expect(link).toBeVisible();
         await link.click();
         await expect.poll(() => new URL(page.url()).searchParams.get(parameter)).toBe(value);

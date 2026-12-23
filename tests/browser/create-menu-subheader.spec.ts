@@ -118,8 +118,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
     await page.goto(route);
     await appearance(page, theme, large, signedIn);
     const hasHeader = await page.locator('header.forum-bar').count() > 0;
-    const leading = route === '/';
-    // Only a page that gives a heading or tools of its own has a title row. A board's and a topic's are part of their page (ADR 0078).
+    // A list has its line for a visitor too. A board's and a topic's name and tools are part of their page (ADR 0078).
+    const leading = ['/', '/tags', '/search'].includes(route);
     const emptyRow = ['/compose', '/c/general', topic, '/u/menu_member', '/missing-create-menu-page'].includes(route) || (!dms && route.startsWith('/messages'));
     const hasRow = leading || (signedIn && !emptyRow);
     const row = page.locator('[data-subheader]');
@@ -253,7 +253,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
             expect(g.sendVisibleIntersection, `${route}: Send visibly docked`).toBeGreaterThanOrEqual(0.99);
         }
     }
-    if (leading) {
+    if (leading) await expect(row.locator('h1')).toHaveCount(1);
+    if (route === '/') {
         await expect(row.locator('h1')).toHaveText('Community boards');
         await expect(row.locator('[data-directory-context]')).toHaveCount(0);
         await expect(page.locator('[data-directory-nav]')).toHaveCount(0);

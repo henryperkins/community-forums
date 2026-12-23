@@ -164,13 +164,11 @@ final class AppSharedSubheaderTest extends TestCase
             $response = $this->get('/feed', ['view' => 'latest']);
             $this->assertStatus(200, $response);
             $dom = $this->dom($response->body());
-            // A computer has the views in a menu and a phone in its line (ADR 0077). One view needs no line.
-            self::assertSame($expanded ? 2 : 1, $dom->query('//nav[@aria-label="Feed views"]')->length);
-            foreach (['ancestor::*[contains(@class, "wide-only")]' => 1, 'contains(@class, "phone-only")' => $expanded ? 1 : 0] as $home => $count) {
-                $nav = '//*[@data-subheader]//nav[@aria-label="Feed views"][' . $home . ']';
-                self::assertSame($count, $dom->query($nav)->length, $home);
-                self::assertSame($count, $dom->query($nav . '//a[@href="/feed?view=following"]')->length, $home);
-                self::assertSame($expanded ? 1 : 0, $dom->query($nav . '//a[@href="/feed?view=latest"]')->length, $home);
+            // The views stand on the page's line at every width, and one view alone needs no choice (ADR 0078).
+            $count = $expanded ? 1 : 0;
+            self::assertSame($count, $dom->query('//nav[@aria-label="Feed views"]')->length);
+            foreach (['following', 'latest'] as $view) {
+                self::assertSame($count, $dom->query('//*[@data-subheader]//nav[@aria-label="Feed views"]/a[@href="/feed?view=' . $view . '"]')->length, $view);
             }
             self::assertSame($expanded ? 'Latest' : 'Following', trim($dom->query('//*[@data-subheader]//h1')->item(0)->textContent));
         }

@@ -182,7 +182,7 @@ test.describe('search', () => {
       await page.goto('/search?q=missing');
       const where = `${width}px`;
       await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Search forums');
-      expect(await drawn(page, { name: 'h1', controls: '[data-subheader] details' }), `${where}: the field says what the page is`).toEqual({});
+      expect(await drawn(page, { name: 'h1' }), `${where}: the field says what the page is`).toEqual({});
 
       const { field, words, go } = await drawn(page, { field: '.search-input-row', words: FIELD, go: GO }) as Record<string, Rect>;
       expect([field.left, field.right], `${where}: the field runs from margin to margin`).toEqual([MARGIN, width - MARGIN]);
@@ -627,7 +627,7 @@ test.describe('top contributors', () => {
   test('is the same for a visitor, with the periods in sight', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto('/leaderboard?window=month');
-    const line = await drawn(page, { name: 'h1', week: '.leaderboard nav > a:nth-child(1)', month: '.leaderboard nav > a:nth-child(2)', all: '.leaderboard nav > a:nth-child(3)', eyebrow: '.leaderboard .eyebrow' }) as Record<string, Rect>;
+    const line = await drawn(page, { name: 'h1', week: '.leaderboard-toolbar nav > a:nth-child(1)', month: '.leaderboard-toolbar nav > a:nth-child(2)', all: '.leaderboard-toolbar nav > a:nth-child(3)', eyebrow: '.leaderboard .eyebrow' }) as Record<string, Rect>;
     expect(Object.keys(line)).toEqual(['name', 'week', 'month', 'all']);
     expect(await page.locator('h1').evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight])).toEqual(['22px', '700']);
     expect([line.name.left, line.name.top <= WHOLE_HEADER + 12]).toEqual([MARGIN, true]);
@@ -635,8 +635,8 @@ test.describe('top contributors', () => {
       expect([period.width >= 44, period.height >= 44, period.top]).toEqual([true, true, line.week.top]);
     }
     expect(line.week.top - line.name.bottom, 'the periods follow the name').toBeLessThanOrEqual(1);
-    expect(Math.abs(await wordsStart(page, '.leaderboard nav > a') - MARGIN), 'and start where it does').toBeLessThanOrEqual(1);
-    await expect(page.locator('.leaderboard nav a[aria-current="page"]')).toHaveText('Month');
+    expect(Math.abs(await wordsStart(page, '.leaderboard-toolbar nav > a') - MARGIN), 'and start where it does').toBeLessThanOrEqual(1);
+    await expect(page.locator('.leaderboard-toolbar nav a[aria-current="page"]')).toHaveText('Month');
     const rows = await rowsOf(page, '.leaderboard-row', PARTS);
     expect(rows[0].row!.top - line.week.bottom).toBeLessThanOrEqual(4);
     expect(rows[0]).toMatchObject({ rank: { text: '1' }, name: { text: 'Wren' }, handle: null });
