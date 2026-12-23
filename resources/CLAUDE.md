@@ -1,0 +1,9 @@
+# resources/ — Forum styles and icon artwork
+
+Loaded when working under `resources/`. The rules that apply everywhere (state the intended rules before editing styles, token-first styling, browser evidence, no hand-edited generated files, no Imladris) live in `AGENTS.md` §Views & progressive enhancement (imported by the root `CLAUDE.md`). `DESIGN.md` is authoritative on visual decisions.
+
+**CSS.** The Forum builder owns all three runtime stylesheets. Edit the ordered files in `resources/forum/application/` for feature layout and the unlayered `resources/forum/discovery.css` for subject presentation. Run `composer build:forum` before `npm run build`. Active CSS loads in this order: `forum-base.css` (compatibility components in `forum.components`), `app.css` (feature/layout rules in `application`), then `forum-theme.css` (unlayered active tokens and presentation), followed by editor, package and branding overrides. Operator branding is a separate generated `/brand.css` overriding `--accent` tokens.
+
+**Type.** In the retained layers, metadata uses `--font-meta`, code and identifiers `--font-mono`, small sizes are written `max(var(--text-floor), …)`, and the Forum layer resets capitals and tracking, so labels are written in sentence case at the source (`label_text()` for stored values); `ForumRuntimeAssetTest` and `tests/browser/forum-refinement.spec.ts` pin that contract.
+
+**Icons** are Fluent System Icons drawn by `partials/icon` from the generated `src/Support/IconSet.php`: edit `resources/icons/` and run `composer build:icons`, then `composer build:icon-catalogue`, which rewrites the icon catalogue in `docs/design-system/` and is also rerun when a file starts or stops drawing an icon (ADR 0060); the partial takes `filled` for a selected state, and the member's Appearance icon size (`data-icon-size`, token `--icon-size`) picks 16px or 20px artwork.
