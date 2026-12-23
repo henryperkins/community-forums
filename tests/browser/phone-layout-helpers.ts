@@ -204,32 +204,35 @@ export const inOrder = (parts: Part[], where: string) => parts.forEach((part, i)
 export const style = (part: Locator, of: string) => part.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), of);
 
 /** The named parts of every row, in order. A part that is hidden, clipped or absent is null, and '' names the row itself. */
-export const rowsOf = <Name extends string>(page: Page, row: string, parts: Record<Name, string>) => page.locator(row).evaluateAll((items, all) => {
-  const seen = (el: Element) => { const box = el.getBoundingClientRect(); return box.width > 1 && box.height > 1; };
-  const read = (el: Element) => {
-    // A link in a line of text is measured by its words: its target may reach past them.
-    const style = getComputedStyle(el), inside = document.createRange();
-    inside.selectNodeContents(el);
-    const { left, right, top, bottom, width, height } = (style.display === 'inline' ? inside : el).getBoundingClientRect();
-    const words: string[] = [], lines = new Set<number>();
-    let end = left;
-    for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
-      const node = walk.currentNode, range = document.createRange();
-      if (!seen(node.parentElement!) && getComputedStyle(node.parentElement!).display !== 'contents') { continue; }
-      range.selectNodeContents(node);
-      words.push(node.textContent!);
-      Array.from(range.getClientRects()).filter((box) => box.width > 1).forEach((box) => { lines.add(Math.round(box.bottom)); end = Math.max(end, box.right); });
-    }
-    return {
-      left, right, top, bottom, width, height, end, color: style.color, size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
-      lines: lines.size, text: words.join('').replace(/\s+/g, ' ').trim(),
+export const rowsOf = async <Name extends string>(page: Page, row: string, parts: Record<Name, string>) => {
+  // A color on its way to another is neither.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((one) => one instanceof CSSTransition).map((one) => one.finished)));
+  return await page.locator(row).evaluateAll((items, all) => {
+    const seen = (el: Element) => { const box = el.getBoundingClientRect(); return box.width > 1 && box.height > 1; };
+    const read = (el: Element) => {
+      const style = getComputedStyle(el), words: string[] = [], drawn: DOMRect[] = [];
+      for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+        const node = walk.currentNode, range = document.createRange();
+        if (!seen(node.parentElement!) && getComputedStyle(node.parentElement!).display !== 'contents') { continue; }
+        range.selectNodeContents(node);
+        words.push(node.textContent!);
+        drawn.push(...Array.from(range.getClientRects()).filter((box) => box.width > 1));
+      }
+      // A link in a line of text is measured by the words it draws: its target may reach past them.
+      const own = el.getBoundingClientRect(), inline = style.display === 'inline' && drawn.length > 0;
+      const edge = (side: 'left' | 'right' | 'top' | 'bottom', furthest: (...all: number[]) => number) => inline ? furthest(...drawn.map((box) => box[side])) : own[side];
+      const left = edge('left', Math.min), right = edge('right', Math.max), top = edge('top', Math.min), bottom = edge('bottom', Math.max);
+      return {
+        left, right, top, bottom, width: right - left, height: bottom - top, end: Math.max(left, ...drawn.map((box) => box.right)), color: style.color, size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
+        lines: new Set(drawn.map((box) => Math.round(box.bottom))).size, text: words.join('').replace(/\s+/g, ' ').trim(),
+      };
     };
-  };
-  return items.map((item) => Object.fromEntries(Object.entries(all).map(([name, selector]) => {
-    const el = selector === '' ? item : Array.from(item.querySelectorAll(selector as string)).find(seen);
-    return [name, el ? read(el) : null];
-  })));
-}, parts) as Promise<Array<Record<Name, Part | null>>>;
+    return items.map((item) => Object.fromEntries(Object.entries(all).map(([name, selector]) => {
+      const el = selector === '' ? item : Array.from(item.querySelectorAll(selector as string)).find(seen);
+      return [name, el ? read(el) : null];
+    })));
+  }, parts) as Array<Record<Name, Part | null>>;
+};
 
 /** The words a part draws, without the ones that are only read out. */
 export const drawnWords = (part: Locator) => part.evaluate((el) => {

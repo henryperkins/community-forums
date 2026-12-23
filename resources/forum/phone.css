@@ -2810,8 +2810,13 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 }
 
 /* ── On paper ───────────────────────────────────────────────────────────────
-   A printed page is about as wide as a phone, also from a computer. Paper is
-   read later and has nothing to ask for the rest, so a time is printed whole. */
+   Paper is read later and has nothing to ask for the rest, so a time that a
+   screen draws short is printed whole. A printed page is often about as wide as
+   a phone, also from a computer. */
+@media print {
+    .post-time > .sr-only { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
+    .post-time > [aria-hidden] { display: none; }
+}
 @media print and (max-width: 860px) {
     time > .wide-word, .dm-row > .dm-time:not(.phone-label) { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; }
     time > .phone-label, .dm-row > .dm-time.phone-label { display: none; }

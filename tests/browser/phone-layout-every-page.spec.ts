@@ -105,20 +105,22 @@ test('leaves one space before every word that a computer adds', async ({ page })
   expect(apart).toEqual([]);
 });
 
-// Paper is narrower than 860px, and what a phone shortens has nothing to spell it out there.
-test('prints a time that a phone shortens as a computer does', async ({ page }) => {
+// Paper is read later and has nothing to ask for the rest, so a time that is drawn short is printed whole, upright or on its side.
+test('prints a time whole that a screen shortens', async ({ page }) => {
   await signInAs(page, 'perry@retro.test');
   await page.emulateMedia({ media: 'print' });
-  await page.setViewportSize({ width: 718, height: 1000 });
-  for (const route of [made.solved, '/messages', '/notifications', '/feed', '/u/wren', '/settings/blocks']) {
-    await page.goto(route);
-    const times = await page.locator('.main').evaluate((main) => Array.from(main.querySelectorAll('time .phone-label, time.phone-label')).map((short) => {
-      const full = short.matches('time') ? short.previousElementSibling! : short.parentElement!.querySelector('.wide-word')!;
-      const drawn = (el: Element) => el.getBoundingClientRect().width > 1;
-      return { words: full.textContent!.trim(), full: drawn(full), short: drawn(short) };
-    }));
-    expect(times.length, route).toBeGreaterThan(0);
-    for (const time of times) { expect(time, route).toMatchObject({ full: true, short: false }); }
+  for (const [width, height] of [[718, 1000], [1000, 718]]) {
+    await page.setViewportSize({ width, height });
+    for (const route of [made.solved, '/messages', '/notifications', '/feed', '/u/wren', '/settings/blocks']) {
+      await page.goto(route);
+      const times = await page.locator('.main').evaluate((main) => Array.from(main.querySelectorAll('time:not(.row-time) > [aria-hidden="true"], time.phone-label')).map((short) => {
+        const full = short.matches('time') ? short.previousElementSibling! : short.parentElement!.querySelector('.wide-word, .sr-only')!;
+        const drawn = (el: Element) => el.getBoundingClientRect().width > 1;
+        return { words: full.textContent!.trim(), full: drawn(full), short: drawn(short) };
+      }));
+      expect(times.length, `${route} at ${width}px`).toBeGreaterThan(0);
+      for (const time of times) { expect(time, `${route} at ${width}px`).toMatchObject({ full: true, short: false }); }
+    }
   }
 });
 
