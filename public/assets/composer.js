@@ -1048,19 +1048,6 @@
         updateState();
     }
 
-    // ---- A new topic's title ----------------------------------------------
-    // Return goes on to the words. By itself it would press the form's first
-    // button and send a topic that has none yet.
-    function buildTitleReturn(form, adapter) {
-        var title = form.querySelector('[data-compose-title]');
-        if (!title) { return; }
-        listenWithCleanup(form, title, 'keydown', function (event) {
-            if (event.key !== 'Enter' || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) { return; }
-            event.preventDefault();
-            (form._rbComposerAdapter || adapter).focus();
-        });
-    }
-
     // ---- Character counter ------------------------------------------------
     function phpTrim(value) {
         return value.replace(/^[ \t\n\r\x00\x0b]+|[ \t\n\r\x00\x0b]+$/g, '');
@@ -1469,6 +1456,20 @@
     function sameLocalRecords(a, b) {
         return a.readable && b.readable && a.body === b.body && a.state === b.state;
     }
+    function sameDeviceWrite(a, b) {
+        if (sameLocalRecords(a,b)) { return true; }
+        if (!a.readable || !b.readable || a.body !== b.body) { return false; }
+        try {
+            var before = JSON.parse(a.state), after = JSON.parse(b.state);
+            if (!before || !after || before.version !== 1 || typeof before.device_write !== 'string'
+                || !before.device_write || before.device_write !== after.device_write) { return false; }
+            // A save acknowledgement (even in another tab) can add or change
+            // the account base of this exact device write without editing it.
+            delete before.account_base;
+            delete after.account_base;
+            return JSON.stringify(before) === JSON.stringify(after);
+        } catch (e) { return false; }
+    }
     function replaceLocalRecords(key, before, after) {
         var companion = draftStateKey(key);
         if (!sameLocalRecords(storedDraft(key), before)) { return false; }
@@ -1531,19 +1532,24 @@
     }
     function writeLocalDraft(key, state, base, before, fresh) {
         before = before || storedDraft(key);
-        if (!draftHasContent(state) && !state.cleared) { return removeLocalDraft(key, before); }
+        if (!draftHasContent(state) && !state.cleared) {
+            return removeLocalDraft(key, before) ? { readable:true, body:null, state:null } : null;
+        }
         var value = {version:1, body:state.body, fields:state.fields};
         var previous = parseDraftState(before.state);
         value.device_write = !fresh && previous && previous.device_write && sameDraftState(previous,state) && before.body === (previous.body || null)
             ? previous.device_write : draftWriteToken();
         if (state.cleared) { value.cleared = true; }
         if (base) { value.account_base = base; }
-        return replaceLocalRecords(key, before, {readable:true, body:state.body || null, state:JSON.stringify(value)});
+        // Return exactly what this writer stored. A later read could belong to another tab.
+        var written = {readable:true, body:state.body || null, state:JSON.stringify(value)};
+        return replaceLocalRecords(key, before, written) ? written : null;
     }
     function writeFormDraft(form, key, state, base, before, fresh) {
         var doneBefore = doneClearedDeviceWriteSeqs(key);
-        if (!writeLocalDraft(key,state,base,before,fresh)) { return; }
-        form._rbLastDeviceWrite = storedDraft(key);
+        var written = writeLocalDraft(key,state,base,before,fresh);
+        if (!written) { return; }
+        form._rbLastDeviceWrite = written;
         form._rbClearedDoneBeforeWrite = doneBefore;
     }
     function localConfirms(key, snapshot) {
@@ -2580,8 +2586,8 @@
             var restoreFocus = !departing && document.activeElement === undo;
             // Another tab can replace this browser's saved copy during Undo.
             var stored = storedDraft(key);
-            if (pending.local && sameLocalRecords(stored, pending.local)) {
-                removeLocalDraft(key, pending.local);
+            if (pending.local && sameDeviceWrite(stored, pending.local)) {
+                removeLocalDraft(key, stored);
             }
             if (serverDrafts) { serverDrafts.discard(departing); }
             updateDiscard();
@@ -2645,7 +2651,7 @@
                 var active = form._rbComposerAdapter || adapter;
                 var snapshot = draftSnapshot(form, active.getMarkdown());
                 var stored = storedDraft(key);
-                var local = form._rbLastDeviceWrite && sameLocalRecords(stored, form._rbLastDeviceWrite)
+                var local = form._rbLastDeviceWrite && sameDeviceWrite(stored, form._rbLastDeviceWrite)
                     && sameDraftState(decodeLocalDraft(stored), snapshot, true) ? stored : null;
                 pendingDiscard = { snapshot: snapshot, local: local, timer: null, remaining: 10000, deadline: 0, hovered: false };
                 if (serverDrafts) { serverDrafts.holdDiscard(snapshot); }
@@ -5779,7 +5785,6 @@
         form._rbComposerFallbackAdapter = adapter;
         form._rbComposerAdapter = adapter;
         buildToolbar(form, ta);
-        buildTitleReturn(form, adapter);
         buildCounter(form, adapter);
         adapter = maybeUpgradeWysiwyg(form, ta, adapter);
         buildPreview(form, prefs, adapter, form._rbComposerFallbackAdapter);

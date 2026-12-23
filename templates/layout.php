@@ -137,6 +137,11 @@ if (($current_user ?? null) !== null) {
 <?= $this->partial('partials/announcement_banner') ?>
 <?php endif; ?>
 <?php if ($variant === 'app'): ?>
+    <?php if ($this->block('route', '') === 'compose'): ?>
+        <?php // Enter activates the first submit button in document order, even outside
+              // the form. Keep it disabled ahead of both the board pickers and Create topic. ?>
+        <button type="submit" form="compose-topic-form" hidden disabled></button>
+    <?php endif; ?>
     <div class="app-shell">
         <div class="nav-scrim" data-nav-scrim hidden></div>
         <?= $this->partial('partials/sidebar', [

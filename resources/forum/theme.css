@@ -538,6 +538,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 }
 
 .thread-facts .thread-participants-rule { display: block; }
+.thread-head .thread-disclosure-wrap { display: contents; }
 .thread-participants-rule summary { min-block-size: 44px; align-content: center; cursor: pointer; }
 /* The header disclosures end with the set's chevron in place of the browser's
    triangle and turn it down when open, as Topic tools' rows do (ADR 0072, release 3). */
@@ -548,9 +549,9 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
 /* A guest's Status history, in the same header, ends with the set's chevron too:
    no triangle before its words, and the chevron turns down when open (ADR 0072,
    release 4). Topic tools' copy keeps its own row rules. */
-.thread-head > .thread-status-history > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
-.thread-head > .thread-status-history > summary::-webkit-details-marker { display: none; }
-.thread-head > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
+.thread-head > .thread-disclosure-wrap > .thread-status-history > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
+.thread-head > .thread-disclosure-wrap > .thread-status-history > summary::-webkit-details-marker { display: none; }
+.thread-head > .thread-disclosure-wrap > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
 .participant-name { display: none; }
 .thread-guest-reply .btn { min-block-size: 44px; }
 @media (min-width: 861px) and (scripting: enabled) {

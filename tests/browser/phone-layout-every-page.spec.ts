@@ -347,9 +347,12 @@ test.describe('with a keyboard', () => {
       document.addEventListener('focusin', (event) => left.delete(event.target as HTMLElement));
       return left.size;
     });
-    // A page may start at its search box, so the walk goes past the end and on from the top.
-    await Promise.all(Array.from({ length: stops + 6 }, () => page.keyboard.down('Tab')));
-    await page.keyboard.up('Tab');
+    // Visit each stop with an ordinary Tab press. Focusing the reply box or
+    // a disclosure can expose more controls, so allow a second pass.
+    for (let step = 0; step < stops * 2 + 20; step++) {
+      await page.keyboard.press('Tab');
+      if (await page.evaluate(() => (window as unknown as { left: Set<HTMLElement> }).left.size === 0)) break;
+    }
     const missed = await page.evaluate(() => Array.from((window as unknown as { left: Set<HTMLElement> }).left,
       (el) => `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || el.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`));
     return { stops, missed };

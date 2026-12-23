@@ -228,27 +228,22 @@ final class AppPhoneLayoutTest extends TestCase
         $this->assertStatus(200, $this->get('/compose', $query));
     }
 
-    /**
-     * Return in a field presses its form's first button in the page. The boards
-     * in the side list are buttons of the new topic, and stand before it.
-     */
-    public function test_return_in_a_new_topics_title_does_not_press_a_board(): void
+    public function test_new_topic_has_no_implicit_publish_or_board_change(): void
     {
         $category = $this->makeCategory();
         foreach (['first-board', 'second-board'] as $slug) { $this->makeBoard($category, ['slug' => $slug]); }
         $this->actingAs($this->makeUser());
 
-        $dom = $this->dom($this->get('/compose', ['board' => 'second-board']));
-        $buttons = $dom->query('//button[@type="submit"][@form="compose-topic-form" or (not(@form) and ancestor::form[@id="compose-topic-form"])]');
-        self::assertSame(2, $dom->query('//button[@data-compose-board-picker][@form="compose-topic-form"]')->length);
-        $first = $buttons->item(0);
-        self::assertInstanceOf(DOMElement::class, $first);
-        self::assertSame(['', ''], [$first->getAttribute('formaction'), $first->getAttribute('name')], 'it sends the form as it is');
-        self::assertSame(['true', '-1'], [$first->getAttribute('aria-hidden'), $first->getAttribute('tabindex')], 'nobody meets it');
-
-        // A form whose board is fixed has no boards beside it, and needs no such button.
-        $fixed = $this->dom($this->get('/compose', ['board' => 'second-board', 'origin' => 'board']));
-        self::assertSame(0, $fixed->query('//button[@form="compose-topic-form"]')->length);
+        foreach ([[], ['origin' => 'board']] as $origin) {
+            $dom = $this->dom($this->get('/compose', ['board' => 'second-board'] + $origin));
+            $buttons = $dom->query('//button[@type="submit"][@form="compose-topic-form" or (not(@form) and ancestor::form[@id="compose-topic-form"])]');
+            $first = $buttons->item(0);
+            self::assertInstanceOf(DOMElement::class, $first);
+            self::assertTrue($first->hasAttribute('disabled'), 'Return must never activate a board or publish a topic');
+            self::assertTrue($first->hasAttribute('hidden'));
+            self::assertSame($origin === [] ? 2 : 0, $dom->query('//button[@data-compose-board-picker][@form="compose-topic-form"][not(@disabled)]')->length);
+            $this->one($dom, '//form[@id="compose-topic-form"][@action="/threads"]//button[@type="submit"][not(@disabled)][' . self::class('composer-send') . ']');
+        }
     }
 
     /**

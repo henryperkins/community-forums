@@ -346,6 +346,11 @@ test.describe('the profile', () => {
   });
 
   const PANEL = '[data-photo-panel]';
+  // The new status can appear before the stylesheets and deferred script load.
+  const photoReady = async (page: Page) => {
+    await expect(page.locator(PANEL)).toHaveAttribute('data-photo', 'ready');
+    expect(await sideways(page), 'the native file control stays inside the viewport').toBeLessThanOrEqual(0);
+  };
   const PARTS = { panel: PANEL, picture: `${PANEL} .monogram`, name: `${PANEL} h2`, about: `${PANEL} [data-photo-file]`, remove: `${PANEL} button[formaction$="/remove"]`, change: `${PANEL} .photo-field > span`, upload: `${PANEL} button[formaction="/settings/avatar"]`, help: `${PANEL} .photo-help`, said: `${PANEL} [role="status"], ${PANEL} .field-error` };
 
   for (const width of [390, 320]) {
@@ -363,6 +368,7 @@ test.describe('the profile', () => {
         expect(second.right, `${where}: clear of the button`).toBeLessThanOrEqual(change.left - 8);
       };
 
+      await photoReady(page);
       const rest = await drawn(page, PARTS);
       await inOneLine(rest, 'about', 'no picture yet');
       expect(await drawnWords(page.locator(PARTS.about))).toBe('PNG, JPG, GIF or WebP');
@@ -374,6 +380,7 @@ test.describe('the profile', () => {
 
       const photo = PHOTO();
       await page.locator('[name="avatar"]').setInputFiles(photo);
+      expect(await sideways(page), 'a selected photo stays inside the viewport').toBeLessThanOrEqual(0);
       const chosen = await drawn(page, PARTS);
       await inOneLine(chosen, 'about', 'a file chosen');
       expect(await drawnWords(page.locator(PARTS.about))).toBe(photo.name);
@@ -385,6 +392,7 @@ test.describe('the profile', () => {
       await page.locator(PARTS.upload).tap();
       await expect(page.getByText('Photo updated. Other profile edits are not saved.')).toBeVisible();
       await expect(page.locator('[name="display_name"]'), 'what was typed stays').toHaveValue('Perry the walker');
+      await photoReady(page);
       const updated = await drawn(page, PARTS);
       await expect(page.locator(`${PANEL} img.monogram`)).toHaveCount(1);
       await inOneLine(updated, 'remove', 'with a picture');
@@ -398,6 +406,7 @@ test.describe('the profile', () => {
       expect((await drawn(page, PARTS)).remove, 'the name of the new file takes that place').toBeUndefined();
       await page.locator(PARTS.upload).tap();
       await expect(page.locator(`${PANEL} .field-error`)).toBeVisible();
+      await photoReady(page);
       const refused = await drawn(page, PARTS);
       await inOneLine(refused, 'remove', 'a file that is no picture');
       expect(refused.said!.top, 'why not is said under the line').toBeGreaterThanOrEqual(refused.picture!.bottom);
@@ -405,6 +414,7 @@ test.describe('the profile', () => {
 
       await page.locator(PARTS.remove).tap();
       await expect(page.getByText('Photo removed. Other profile edits are not saved.')).toBeVisible();
+      await photoReady(page);
       await inOneLine(await drawn(page, PARTS), 'about', 'without it again');
     });
 

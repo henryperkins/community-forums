@@ -781,8 +781,9 @@ $db->transaction(function () use ($db, $argv) {
     await expect(page.locator('[data-board-new-topic]:visible, .fab:visible')).toHaveCount(0);
     await signIn(page, 'elladan@retro.test');
     await page.goto(topicPath);
-    await expect(page.getByText('This board is archived and is not accepting replies.')).toBeVisible();
+    await expect(page.getByText('This board is archived. You can still read this topic.', { exact: true })).toBeVisible();
     await expect(page.locator('#reply')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Log in to reply' })).toHaveCount(0);
   } finally {
     availability(...original);
   }

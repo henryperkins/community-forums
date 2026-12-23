@@ -98,7 +98,7 @@
        written past its label without taking width, in room its target keeps for
        it, so a poll never moves a label or a target (ADR 0071). */
     .forum-bar-surfaces {
-        --section-count: 1.25rem; --sections-max: 11.25rem;
+        --section-count: 1.25rem; --sections-max: 10.5rem;
         order: 1; flex: 0 0 100%; min-inline-size: 0;
         flex-wrap: nowrap; justify-content: flex-start; gap: 0;
         padding-block: 0; padding-inline: 8px max(8px, calc(100% - var(--sections-max)));
@@ -154,24 +154,24 @@
     @container forum-bar (width < 21.2rem) {
         .forum-bar-surfaces { --section-count: 0rem; }
         .forum-bar-surfaces .forum-bar-surface { grid-auto-flow: row; align-content: center; }
-        .forum-bar-surfaces:has([data-count-name]) .forum-bar-surface { grid-template-rows: 1.2em 1em; }
+        .forum-bar-surfaces:has([data-count-name]) .forum-bar-surface { grid-template-rows: 1.2em 1em; row-gap: var(--space-1); }
         .forum-bar .forum-bar-count, .forum-bar .forum-bar-count[data-inbox-unread-count] { margin-inline: 0; line-height: 1; }
     }
-    /* Enlarged text can leave no room for four labels: they pair up in source
-       order, with the counts beside them again. */
+    /* Either Inbox or Messages can be off. Three and four links both need
+       a second line at large text sizes, with counts beside the labels. */
     @container forum-bar (width < 17.75rem) {
         /* A count this large would hide the bell, so it stands beside it. */
         .forum-bar [data-bell]:has(> .bell-count:not([hidden])) { inline-size: auto; padding-inline: 10px 4px; }
         .forum-bar [data-bell] > .bell-count { position: static; translate: none; }
-        .forum-bar-surfaces:has(> :nth-child(4)) { display: grid; grid-template-columns: max-content minmax(0, 1fr); --section-count: 2.25rem; }
-        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface { grid-auto-flow: column; grid-template-rows: auto; }
-        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-count { margin-inline: 4px -4px; }
+        .forum-bar-surfaces:has(> :nth-child(3)) { display: grid; grid-template-columns: max-content minmax(0, 1fr); --section-count: 2.25rem; }
+        .forum-bar-surfaces:has(> :nth-child(3)) .forum-bar-surface { grid-auto-flow: column; grid-template-rows: auto; }
+        .forum-bar-surfaces:has(> :nth-child(3)) .forum-bar-count { margin-inline: 4px -4px; }
     }
     /* At double text size two equal columns would split a label, so the labels
        run on and wrap whole. */
     @container forum-bar (width < 14rem) {
-        .forum-bar-surfaces:has(> :nth-child(4)) { display: flex; flex-wrap: wrap; --section-count: 1.5rem; }
-        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface { flex: 0 1 auto; }
+        .forum-bar-surfaces:has(> :nth-child(3)) { display: flex; flex-wrap: wrap; --section-count: 1.5rem; }
+        .forum-bar-surfaces:has(> :nth-child(3)) .forum-bar-surface { flex: 0 1 auto; }
     }
 }
 @media (max-width: 860px) and (height > 480px) {
@@ -203,10 +203,10 @@
    header's 8px of padding; a media query's rem is the browser's own text size,
    and the member's Large text adds an eighth. */
 @media (max-width: 18.25rem) {
-    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 137px; }
+    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) { --topbar-h: 137px; }
 }
 @media (max-width: 20.47rem) {
-    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 137px; }
+    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) { --topbar-h: 137px; }
 }
 @media (max-width: 860px) and (forced-colors: active) {
     /* The current section has the outline every current route has here. */
@@ -1020,20 +1020,24 @@
     .thread-byline-board > a { display: inline-block; min-inline-size: var(--row-link-min-size); color: inherit; text-underline-offset: .15em; }
     .thread-study-head .row-count > .icon { inline-size: 14px; block-size: 14px; }
 
-    .thread-facts .thread-participants-rule, .thread-head > .thread-status-history { order: 6; flex: none; margin: 0; padding: 0; border: 0; }
-    :is(.thread-facts .thread-participants-rule, .thread-head > .thread-status-history)[open] { flex-basis: 100%; }
-    :is(.thread-facts .thread-participants-rule, .thread-head > .thread-status-history) > summary {
+    /* Reorder the wrapper, keeping the native details in normal layout so
+       its summary remains in keyboard navigation. */
+    .thread-head .thread-disclosure-wrap { display: flow-root; order: 6; flex: none; max-inline-size: 100%; }
+    .thread-head .thread-disclosure-wrap:has(> details[open]) { flex-basis: 100%; }
+    .thread-head .thread-disclosure-wrap > details { display: block; margin: 0; padding: 0; border: 0; }
+    .thread-head .thread-disclosure-wrap > details > summary {
         position: relative; z-index: 1; min-inline-size: 44px; min-block-size: 44px; margin: min(0px, (1.5rem - 44px) / 2) 10px min(0px, (1.5rem - 44px) / 2) 0; padding: 0; color: inherit; font-size: inherit; font-weight: var(--weight-regular);
+    }
+    /* Give a focused or open disclosure its own full target height. Its
+       focus ring stays inside that box and clear of the byline. */
+    .thread-head .thread-disclosure-wrap > details[open] > summary,
+    .thread-head .thread-disclosure-wrap > details > summary:focus-visible { margin-block: 0; }
+    .thread-head .thread-disclosure-wrap > details > summary:focus-visible {
+        padding-inline: var(--space-2); outline-offset: -3px; box-shadow: inset 0 0 0 2px var(--focus-contrast);
     }
     .thread-participants-rule .thread-participants { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0; padding-block: var(--space-2); }
     .thread-participants .participant { align-items: center; gap: var(--space-1); margin: 0; }
     .participant-name { display: inline; overflow-wrap: anywhere; }
-    @supports selector(::details-content) {
-        .thread-facts .thread-participants-rule, .thread-head > .thread-status-history { display: contents; }
-        :is(.thread-facts .thread-participants-rule, .thread-head > .thread-status-history) > summary { order: 6; }
-        .thread-facts .thread-participants-rule::details-content,
-        .thread-head > .thread-status-history::details-content { order: 7; flex: 0 0 100%; min-inline-size: 0; }
-    }
     .thread-head > .thread-lock-notice, .thread-head > .thread-position, .thread-head > [data-thread-feedback] { order: 8; flex: 0 0 100%; margin: var(--space-1) 0 0; font-size: var(--text-floor); line-height: 1.5; }
     .thread-head > .thread-position { gap: 0 var(--space-3); margin-block: 0 -10px; }
     /* What was just done is said between two lines, and takes the focus, so it
@@ -2173,7 +2177,8 @@
             display: flex; align-items: center; gap: .25em; min-block-size: 44px; margin: 0; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
             background: var(--surface-raised); color: var(--accent); font-size: .9375rem; font-weight: var(--weight-semibold); cursor: pointer;
         }
-        .profile-media-panel[data-photo-panel] .photo-field > input { position: absolute; inset: 50% auto auto 50%; inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; border: 0; opacity: 0; }
+        /* Contain WebKit's native file button inside the input. The label owns the focus ring. */
+        .profile-media-panel[data-photo-panel] .photo-field > input { position: absolute; inset: 50% auto auto 50%; inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; border: 0; overflow: hidden; opacity: 0; }
         .photo-field:has(input:focus-visible) > span { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
         .photo-field:has([aria-invalid="true"]) > span { border-color: var(--danger); }
         .profile-media-panel[data-photo-panel] [data-photo-file],

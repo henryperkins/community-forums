@@ -2,7 +2,7 @@
 
 [Decision](../../adr/0077-slimmer-phone-layout.md) · [Plan](../../superpowers/plans/2026-12-22-slimmer-phone-layout.md)
 
-Every picture is a real page. In each pair the left side is `main` (`22bc490f`) and the right side is this branch, on the same database, signed in as the same administrator. The window is an emulated phone's, 390 × 664, which is what a browser's own bars leave of a 390 × 844 screen, at device scale 2. The people and topics are samples.
+Every picture is a real page. In the original before-and-after pairs the left side is `main` (`22bc490f`) and the right side is the submitted PR #130 (`59e1c43a`), on the same database, signed in as the same administrator. The window is an emulated phone's, 390 × 664, which is what a browser's own bars leave of a 390 × 844 screen, at device scale 2. The people and topics are samples. Follow-up review evidence appears below.
 
 ## Pages, before and after
 
@@ -104,14 +104,14 @@ The phone layout adds 21 KB of styles. A browser loads them once and keeps them,
 
 Every button, link, menu, field and form was listed on `main` and on this branch and compared: 91 lists (53 pages as an administrator, 21 as a member, 17 as a visitor) and 96 more of less common pages, for eight people, such as private, archived and hidden boards, polls, held and deleted posts, a published brief, pictures, link previews, a suspended member and a group's owner. About 18,000 controls were compared at phone width and as many at 1280px. What is no longer in the same place at phone width is in the [decision's table](../../adr/0077-slimmer-phone-layout.md#what-leaves-a-phones-page), with where it went. At 1280px every control is where it was, and in a board that isn't listed the header's **New** now starts a topic there.
 
-## Checks
+## Original checks at `59e1c43a`
 
-Everything ran on Linux with PHP 8.3.6, MariaDB 10.11.14, PHPUnit 11.5.56, Playwright 1.61.1 and Chrome for Testing 159.0.8154.112.
+The original submission recorded checks on Linux with PHP 8.3.6, MariaDB 10.11.14, PHPUnit 11.5.56, Playwright 1.61.1 and Chrome for Testing 159.0.8154.112.
 
-- **PHPUnit, the whole suite, on the final sources:** 4,200 tests and 77,784 assertions, 1 skipped, none failed. It ran in three parts side by side, each on its own database.
+- **PHPUnit, the whole suite, on the originally submitted sources:** 4,200 tests and 77,784 assertions, 1 skipped, none failed. It ran in three parts side by side, each on its own database.
 - **Built files:** `composer check:forum` and `npm run check:assets` say they are current, and the 35 checks of `npm run test:assets` pass.
 - **This change's own browser checks:** `tests/browser/phone-layout*.spec.ts`, seven files. At phone width 213 pass and 3 are skipped by design. At 1280px the 10 that apply there pass.
-- **The forum's older browser checks:** every file that opens a page changed here ran at phone width and at 1280px, on this branch and on `main`, each on its own fresh data. Nothing fails on this branch alone. Where the phone layout is meant to differ, the older check now says what the phone shows.
+- **The forum's older browser checks:** every file that opens a page changed here ran at phone width and at 1280px, on this branch and on `main`, each on its own fresh data. The original report found no additional failures in those runs. The subsequent review reproduced failures described below. Where the phone layout is meant to differ, the older check now says what the phone shows.
 
 ### Fail on `main` too
 
@@ -159,8 +159,44 @@ The numbers are lines in the files on `main`. "×2" fails at both widths.
 - At 861px without JavaScript a page is 866px wide.
 - The links in a brief's list of sources can be 6 to 10px wide.
 
+## PR #130 review follow-up (2026-12-23)
+
+Review against `59e1c43a` reproduced an unintended topic POST when Return was pressed in a valid title field, including with scripts disabled. The fixed and selectable forms now put a disabled default submitter ahead of their other submit controls. The title's enhancement moves focus into the editor even when the rich module has not loaded. Explicit Create topic and board-change actions continue to work.
+
+- Three links, as well as four, now wrap at enlarged text sizes. Counts have room of their own, and the normal 320px guest header and 99+ counts pass the existing geometry assertions.
+- WebKit's native photo file input is contained in the input's own box, keeping the visible Change control and its focus indicator. Photo tests wait for the form to finish enhancing after each response.
+- Writing tests wait for the rich editor before tapping it. The delayed editor proof holds the module on the network, fills the native body, and presses Return. Related navigation tests wait for their resulting page.
+- The browser draft discard follows the original device write even when an autosave acknowledgement updates its account metadata. The resolved server row and revision remain independently checked. Controlled tests hold the save response, open the draft from a sibling tab, exercise Undo, and preserve an independent identical edit. An independent review checked the exact state and identity comparisons.
+- A native participant or status-history disclosure stays in a normal layout box to preserve keyboard navigation. Its full target height is reserved while focused or open, including space for an inset focus ring and its text.
+- The broader tests now exercise the actual draft identity that is cleared and the independent open tab that restores its own copy. The archive assertion checks the existing page copy and absence of reply controls. The byline test requires wrapping at enlarged text and keeps the count whole at both sizes. The keyboard walk uses successive Tab presses and allows newly exposed controls to be visited.
+
+### Verification
+
+The follow-up used disposable fixtures, separate databases and evidence directories. The full PHP suite ran on Linux PHP 8.3.33 with MariaDB 11.4.12 and PHPUnit 11.5.56. Browser runs used PHP 8.3.38 on Windows and Playwright 1.61.1 (Chromium 149.0.7827.55, WebKit 26.5 and Firefox 151.0).
+
+| Check | Result |
+| --- | --- |
+| Full Linux `composer test -- --display-skipped` on the final application files | 4,200 tests, 77,793 assertions, zero failures, one deliberate skip for the dedicated-database migration down/up rehearsal |
+| All seven `phone-layout*.spec.ts` files in Chromium before the final focus-ring styling refinement | Mobile 220 passed, 3 design skips. Desktop 11 passed, 212 design skips |
+| Affected Chromium checks after that refinement | 28 other cases passed in the affected run, then all 3 header-mark cases and all 3 whole-page keyboard walks passed in focused reruns. One case from the affected selection is desktop-only |
+| Topic draft recovery (`composer-phase3-drafts.spec.ts`) and Undo (`thread-member-safety.spec.ts`, D2) | 30 passed and 31 passed respectively, with one D2 design skip. The latter includes the interrupted-response and independent same-word revision checks |
+| Related header marks, member board switching and archived-topic behavior | 9 passed, 1 design skip. The changed disclosure geometry and keyboard assertions also passed in the final header-mark rerun |
+| Focused phone-layout WebKit checks on final assets | 15 passed, including both new-topic forms during editor load and without scripts, the photo flow at 320px and 390px, and keyboard disclosure activation |
+| Separate real HTTP publication and feature-flag probes on final assets across Chromium, WebKit and Firefox | 12 passed, covering actual valid drafts on selectable and fixed boards with scripts off, native board updates retaining both fields, explicit creation after Return, ready-editor creation and three-link layouts using operator feature flags |
+| `composer check:forum`, `composer check:icon-catalogue`, `npm run check:assets`, `npm run test:assets` | All current, all 35 Worker checks passed |
+
+The generated application assets under test are `app-27ed70bf26cb186d.js`, `composer-1156ed24a0276b18.js` and `forum-theme-style-BXh11Nbz.css`. The original broad browser evidence above is retained as a record of the submission. This follow-up reran the affected and related cases, including regressions the original run missed.
+
+### Captures after review
+
+- [99+ counts at 320px in Chromium](review-130/header-counts-320-chromium.png)
+- [Engagement off, three links at 320px and doubled text in Chromium](review-130/header-three-links-engagement-off-chromium.png)
+- [Messages off, three links at 320px and doubled text in Firefox](review-130/header-three-links-dms-off-firefox.png)
+- [Selected photo on the 320px settings page in WebKit](review-130/photo-selected-320-webkit.png)
+- [Status history reached and opened by keyboard in Chromium at 390px](review-130/status-history-keyboard-390-chromium.png)
+
 ## Not verified
 
-- An iPhone, Safari or Firefox. Everything here ran in Chromium with a phone emulated.
+- A physical iPhone or the installed Safari browser. The follow-up ran automated WebKit and Firefox checks.
 - A real on-screen keyboard. The checks shrink the window's visible part as a keyboard does.
 - The order in which a screen reader's swipes move through a row. The Tab order was checked.

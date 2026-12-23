@@ -39,6 +39,7 @@ const TOPIC: Writer = {
   open: async (page) => {
     await page.goto(`/compose?board=phone-rows&origin=board&return=${encodeURIComponent(at.board)}`);
     await expect(page.locator(TOPIC.form)).toHaveAttribute('data-writing-layout', 'page');
+    await expect(editor(page, TOPIC)).toBeVisible();
   },
 };
 
@@ -49,6 +50,8 @@ const REPLY: Writer = {
   tools: ['Bold', 'Italic', 'Format', 'Insert', 'Preview'],
   open: async (page) => {
     await page.goto(at.mine);
+    // Focusing the native field during the import intentionally keeps it in source mode.
+    await expect(editor(page, REPLY)).toBeVisible();
     await page.locator('#reply .composer-box').tap();
     await expect(page.locator('#reply')).toHaveClass(/is-expanded/);
     await page.locator(REPLY.back).tap();
@@ -63,6 +66,8 @@ const EDIT: Writer = {
   tools: ['Format', 'Insert', 'Preview', 'Cancel'],
   open: async (page) => {
     await page.goto(at.mine);
+    // The editor initializes inside the closed disclosure.
+    await expect(page.locator('.post-op .post-edit .ProseMirror')).toBeAttached();
     await page.locator('.post-op .post-menu > summary').tap();
     await page.locator('.post-op .post-menu').getByRole('button', { name: 'Edit', exact: true }).tap();
     await page.locator(EDIT.back).tap();
@@ -383,6 +388,21 @@ test.describe('above a keyboard', () => {
   });
 });
 
+const topicBoards = [
+  ['selectable', '/compose?board=phone-rows'],
+  ['fixed', '/compose?board=phone-rows&origin=board'],
+] as const;
+
+/** Catch both possible implicit submit actions without publishing a test member's draft. */
+async function watchTopicActions(page: Page) {
+  const posts: string[] = [];
+  await page.route(/\/(threads|compose\/switch-board)$/, (route) => {
+    posts.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 204 });
+  });
+  return posts;
+}
+
 test.describe('New topic', () => {
   test.beforeEach(async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
@@ -440,21 +460,57 @@ test.describe('New topic', () => {
     await shot(page, 'writing-new-topic-title-too-long');
   });
 
-  // Return presses the first button of a form, and the side menu's boards are buttons of this one: a topic moved to the first board.
-  test('goes on to the words when Return is pressed in the title', async ({ page }) => {
-    for (const width of [390, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto('/compose?board=phone-rows');
-      await page.locator(title).fill('Wet ground');
-      await page.locator(title).press('Enter');
-      await expect(editor(page, TOPIC), `${width}px`).toBeFocused();
-      await page.keyboard.type('Which boots?');
-      await expect(editor(page, TOPIC), `${width}px`).toHaveText('Which boots?');
-      await expect(page.locator(title), `${width}px`).toHaveValue('Wet ground');
-      await expect(page.locator('[data-compose-board-select] option:checked'), `${width}px: the board stays`).toHaveAttribute('data-board-slug', 'phone-rows');
-      await forget(page);
-    }
-  });
+  for (const [board, url] of topicBoards) {
+    test(`Return in the title goes on to the words on a ${board} board`, async ({ page }) => {
+      const posts = await watchTopicActions(page);
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(url);
+        await expect(editor(page, TOPIC)).toBeVisible();
+        await page.locator(title).fill('Wet ground');
+        await page.locator(title).press('Enter');
+        await expect(editor(page, TOPIC), `${width}px`).toBeFocused();
+        await page.keyboard.type('Which boots?');
+        await expect(editor(page, TOPIC), `${width}px`).toHaveText('Which boots?');
+        if (width === 390) {
+          await page.locator(`${TOPIC.form} .composer-preview-toggle`).tap();
+          await expect(editor(page, TOPIC)).toBeHidden();
+        }
+        await page.locator(title).press('Enter');
+        await expect(editor(page, TOPIC), `${width}px: the title still leads to a filled body`).toBeFocused();
+        await expect(page.locator(title), `${width}px`).toHaveValue('Wet ground');
+        await expect(page.locator('[data-compose]')).toHaveAttribute('data-compose-selected-board', 'phone-rows');
+        await expect(editor(page, TOPIC)).toHaveText('Which boots?');
+        expect(posts).toEqual([]);
+        await forget(page);
+      }
+    });
+
+    test(`Return keeps a filled draft on a ${board} board while the rich editor loads`, async ({ page }) => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      const module = '**/milkdown-adapter-*.js';
+      await page.route(module, async (route) => { await held; await route.continue(); });
+      const loading = page.waitForRequest(module);
+      const body = page.locator('#compose-topic-form textarea[name="body"]');
+      const posts = await watchTopicActions(page);
+      try {
+        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await loading;
+        await body.fill('Which boots?');
+        await page.locator(title).fill('Wet ground');
+        await page.locator(title).press('Enter');
+        await expect(body).toBeFocused();
+      } finally {
+        release();
+      }
+      await expect(editor(page, TOPIC)).toBeAttached();
+      await expect(body).toBeFocused();
+      await expect(body).toHaveValue('Which boots?');
+      await expect(page.locator('[data-compose]')).toHaveAttribute('data-compose-selected-board', 'phone-rows');
+      expect(posts).toEqual([]);
+    });
+  }
 
   test('says how many tags it has beside the board, and the panel closes like a menu', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 });
@@ -616,6 +672,7 @@ test.describe('now and then', () => {
     await page.locator('[data-compose-title]').fill('Which socks?');
     await editor(page, TOPIC).tap();
     await page.keyboard.type('Wool, always.');
+    await expect(editor(page, TOPIC)).toHaveText('Wool, always.');
     await expect(page.locator(STATUS(TOPIC))).toContainText('Saved to your account');
     await page.goto('/compose?board=feedback&origin=board');
     await expect(page.locator(TOPIC.form)).toHaveAttribute('data-writing-layout', 'page');
@@ -688,15 +745,30 @@ test.describe('without scripts', () => {
     }
   });
 
-  test('Return in the title presses no board', async ({ page }) => {
-    await signInAs(page, 'perry@retro.test');
-    await page.goto('/compose?board=phone-rows');
-    await page.locator('[data-compose-title]').fill('Wet ground');
-    await page.locator('[data-compose-title]').press('Enter');
-    // The browser holds the topic back for the words it still needs.
-    await expect(page.locator('#compose-topic-form textarea[name="body"]')).toBeFocused();
-    await expect(page).toHaveURL(/\/compose\?board=phone-rows$/);
-    await expect(page.locator('[data-compose-title]')).toHaveValue('Wet ground');
-    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveAttribute('data-board-slug', 'phone-rows');
-  });
+  for (const [board, url] of topicBoards) {
+    test(`Return in the title neither posts nor switches boards on a ${board} board`, async ({ page }) => {
+      await signInAs(page, 'perry@retro.test');
+      await forget(page);
+      const posts = await watchTopicActions(page);
+      await page.goto(url);
+      const title = page.locator('[data-compose-title]');
+      const body = page.locator('#compose-topic-form textarea[name="body"]');
+      await title.fill('Wet ground');
+      await title.press('Enter');
+      // An empty required field alone would hide an accidental publish.
+      await body.fill('Which boots?');
+      await title.press('Enter');
+      await expect(title).toBeFocused();
+      await expect(title).toHaveValue('Wet ground');
+      await expect(body).toHaveValue('Which boots?');
+      await expect(page.locator('[data-compose]')).toHaveAttribute('data-compose-selected-board', 'phone-rows');
+      expect(posts).toEqual([]);
+
+      // The visible action still submits a valid draft. Intercept it so the fixture stays intact.
+      const submitted = page.waitForResponse('**/threads');
+      await page.locator(TOPIC.action).click();
+      expect((await submitted).request().method()).toBe('POST');
+      expect(posts).toEqual(['/threads']);
+    });
+  }
 });

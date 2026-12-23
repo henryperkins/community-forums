@@ -137,18 +137,20 @@ $this->start('subheader_leading');
               // summary, like the byline's reply count, is a mark and a number, and it ends with the
               // set's chevron in place of the browser's triangle, turned down when open (ADR 0072). ?>
         <?php if (($participant_count ?? 0) >= 2 && !empty($participants)): ?>
-            <details class="thread-participants-rule">
-                <summary><?= $this->partial('partials/row_count', ['icon' => 'users', 'count' => (int) $participant_count, 'noun' => 'participants']) ?><?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'disclosure-chevron']) ?></summary>
-                <ul class="thread-participants" aria-label="Participants">
-                    <?php foreach ($participants as $pp): ?>
-                        <?php $pa = mask_author($pp['author_display_name'] ?? null, $pp['author_username'] ?? null, $pp['author_role'] ?? 'user', false, $pp['author_avatar_path'] ?? null); ?>
-                        <li class="participant" title="<?= $e($pa['label']) ?>"><?= $this->partial('partials/monogram', ['name' => $pa['mono_name'], 'username' => $pa['mono_seed'], 'avatar_path' => $pa['avatar_path']]) ?><span class="participant-name"><?= $e($pa['label']) ?></span></li>
-                    <?php endforeach; ?>
-                    <?php $shownParticipants = count($participants); if ((int) ($participant_count ?? 0) > $shownParticipants): ?>
-                        <li class="participant-more">+<?= (int) $participant_count - $shownParticipants ?></li>
-                    <?php endif; ?>
-                </ul>
-            </details>
+            <div class="thread-disclosure-wrap">
+                <details class="thread-participants-rule">
+                    <summary><?= $this->partial('partials/row_count', ['icon' => 'users', 'count' => (int) $participant_count, 'noun' => 'participants']) ?><?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'disclosure-chevron']) ?></summary>
+                    <ul class="thread-participants" aria-label="Participants">
+                        <?php foreach ($participants as $pp): ?>
+                            <?php $pa = mask_author($pp['author_display_name'] ?? null, $pp['author_username'] ?? null, $pp['author_role'] ?? 'user', false, $pp['author_avatar_path'] ?? null); ?>
+                            <li class="participant" title="<?= $e($pa['label']) ?>"><?= $this->partial('partials/monogram', ['name' => $pa['mono_name'], 'username' => $pa['mono_seed'], 'avatar_path' => $pa['avatar_path']]) ?><span class="participant-name"><?= $e($pa['label']) ?></span></li>
+                        <?php endforeach; ?>
+                        <?php $shownParticipants = count($participants); if ((int) ($participant_count ?? 0) > $shownParticipants): ?>
+                            <li class="participant-more">+<?= (int) $participant_count - $shownParticipants ?></li>
+                        <?php endif; ?>
+                    </ul>
+                </details>
+            </div>
         <?php endif; ?>
         </div>
         <?php /* One row, one order, at every width: Star, Watch, Topic tools
@@ -206,7 +208,9 @@ $this->start('subheader_leading');
         <?php if ((int) $pages > 1 && ((int) $page > 1 || $jumpToUnread !== null)): ?>
             <p class="thread-position"><span>Page <?= (int) $page ?> of <?= (int) $pages ?></span><?php if ($jumpToUnread !== null): ?><a class="thread-position-jump" href="<?= $e($jumpToUnread) ?>">Jump to first unread</a><?php endif; ?></p>
         <?php endif; ?>
-        <?php if ($current_user === null): ?><?= $this->partial('partials/thread_status_history', compact('status_history', 'status_labels')) ?><?php endif; ?>
+        <?php if ($current_user === null && !empty($status_history)): ?>
+            <div class="thread-disclosure-wrap"><?= $this->partial('partials/thread_status_history', compact('status_history', 'status_labels')) ?></div>
+        <?php endif; ?>
     </header>
     <?php if (!empty($thread['board_is_archived'])): ?>
         <p class="joinbar">This board is archived. You can still read this topic.</p>

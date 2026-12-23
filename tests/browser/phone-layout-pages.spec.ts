@@ -133,6 +133,7 @@ test.describe('notifications', () => {
 
     await tapAt(page, LINE.unread);
     await expect(page).toHaveURL(/filter=unread/);
+    await page.waitForLoadState('load');
     await expect(pair.locator('a[aria-current="page"]')).toHaveText(/^Unread/);
     await expect(page.locator('.notification-row')).toHaveCount(2);
     await tapAt(page, LINE.more);

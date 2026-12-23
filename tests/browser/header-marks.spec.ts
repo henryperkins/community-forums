@@ -351,39 +351,45 @@ test('the byline counts replies with the comment mark and keeps the noun for scr
   await expect(page.locator('.thread-byline')).not.toContainText('42 replies 42');
 });
 
-test('a long byline wraps as text and keeps 1234 beside its mark on a 320 px phone', async ({ page }, info) => {
+test('a byline keeps 1234 beside its mark and wraps whole words at enlarged text on a 320 px phone', async ({ page }, info) => {
   test.skip(!isPhone(info), 'A 320 px phone.');
   await ready(page);
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto(contract.tally.path);
   const byline = page.locator('.thread-byline');
   await expect(byline).toContainText('Until');
-  const m = await byline.evaluate((el) => {
-    const count = el.querySelector(':scope > .row-count')!;
-    const mark = count.querySelector(':scope > svg')!.getBoundingClientRect();
-    const n = count.querySelector(':scope > .row-count-n')!;
-    const range = document.createRange();
-    range.selectNodeContents(n);
-    const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
-    const style = getComputedStyle(el);
-    return {
-      text: n.textContent, height: el.getBoundingClientRect().height,
-      lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5,
-      numberLines: lines.length, number: lines[0].toJSON() as DOMRect, mark: mark.toJSON() as DOMRect,
-    };
-  });
-  expect(m.text).toBe('1234');
-  expect(m.height, 'the byline wraps').toBeGreaterThan(m.lineHeight * 1.5);
-  expect(m.numberLines, 'the count stays whole').toBe(1);
-  expect(m.mark.right, 'the mark stands before the count').toBeLessThanOrEqual(m.number.left + 0.5);
-  expect(m.number.left - m.mark.right, 'the mark stands beside the count').toBeLessThanOrEqual(8);
-  const middle = m.mark.top + m.mark.height / 2;
-  expect(middle, 'the mark sits on the count\'s line').toBeGreaterThanOrEqual(m.number.top);
-  expect(middle, 'the mark sits on the count\'s line').toBeLessThanOrEqual(m.number.bottom);
-  const summary = await box(page.locator('.thread-participants-rule > summary'));
-  expect(summary.height, 'the participants summary keeps a 44 px target').toBeGreaterThanOrEqual(43.5);
-  await noSidewaysScroll(page, 'the tally at 320 px');
-  await page.locator('.thread-study-head').screenshot({ path: shot('320-tally-header') });
+  // A compact date may let the normal-size byline fit on one line. Enlarge the
+  // text to exercise wrapping without depending on the host's font metrics.
+  for (const root of [16, 32]) {
+    await page.evaluate(px => { document.documentElement.style.fontSize = `${px}px`; }, root);
+    const m = await byline.evaluate((el) => {
+      const count = el.querySelector(':scope > .row-count')!;
+      const mark = count.querySelector(':scope > svg')!.getBoundingClientRect();
+      const n = count.querySelector(':scope > .row-count-n')!;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+      const style = getComputedStyle(el);
+      return {
+        text: n.textContent, height: el.getBoundingClientRect().height,
+        lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5,
+        numberLines: lines.length, number: lines[0].toJSON() as DOMRect, mark: mark.toJSON() as DOMRect,
+      };
+    });
+    expect(m.text).toBe('1234');
+    if (root === 32) expect(m.height, 'enlarged text wraps').toBeGreaterThan(m.lineHeight * 1.5);
+    expect(m.numberLines, 'the count stays whole').toBe(1);
+    expect(m.mark.right, 'the mark stands before the count').toBeLessThanOrEqual(m.number.left + 0.5);
+    expect(m.number.left - m.mark.right, 'the mark stands beside the count').toBeLessThanOrEqual(8);
+    const middle = m.mark.top + m.mark.height / 2;
+    expect(middle, 'the mark sits on the count\'s line').toBeGreaterThanOrEqual(m.number.top);
+    expect(middle, 'the mark sits on the count\'s line').toBeLessThanOrEqual(m.number.bottom);
+    const summary = await box(page.locator('.thread-participants-rule > summary'));
+    expect(summary.height, 'the participants summary keeps a 44 px target').toBeGreaterThanOrEqual(43.5);
+    expect(await byline.evaluate(el => el.scrollWidth - el.clientWidth), 'the byline stays inside its measure').toBeLessThanOrEqual(1);
+    await noSidewaysScroll(page, `the tally at 320 px with ${root}px root text`);
+    await page.locator('.thread-study-head').screenshot({ path: shot(root === 32 ? '320-tally-header-large-text' : '320-tally-header') });
+  }
 });
 
 test('the head\'s Watch and Topic tools\' Status lead with their marks, and the Watch panel starts Snooze and the switch together', async ({ page }, info) => {
@@ -795,7 +801,7 @@ test('a guest\'s status history draws the chevron alone and turns it when open',
   const context = await contextFor(browser, info, true);
   const page = await context.newPage();
   await page.goto(contract.tally.path);
-  const summary = page.locator('.thread-head > .thread-status-history > summary');
+  const summary = page.locator('.thread-head > .thread-disclosure-wrap > .thread-status-history > summary');
   const closed = await statusHistoryOf(summary);
   expect(closed.open, `${px} px: Status history starts closed`).toBe(false);
   expect(closed.display, `${px} px: Status history draws no triangle`).not.toBe('list-item');
@@ -808,11 +814,24 @@ test('a guest\'s status history draws the chevron alone and turns it when open',
     await page.emulateMedia({ colorScheme: scheme });
     await page.locator('.thread-study-head').screenshot({ path: path.join(RELEASE_4, `${px}-guest-status-history-closed-${scheme}.png`) });
   }
-  await summary.click();
+  const stops = await page.locator('a[href]:visible, button:visible, input:visible, select:visible, textarea:visible, summary:visible, [tabindex]:visible').count();
+  for (let step = 0; step <= stops + 6; step++) {
+    await page.keyboard.press('Tab');
+    if (await summary.evaluate(el => el === document.activeElement)) break;
+  }
+  await expect(summary).toBeFocused();
+  await page.keyboard.press('Enter');
   const open = await statusHistoryOf(summary);
   expect(open.open, `${px} px: Status history opens`).toBe(true);
   expect(open.transform, `${px} px: the chevron turns down when open`).toBe(ROTATED);
   await expect(page.locator('.thread-head .thread-status-history-list')).toBeVisible();
+  if (isPhone(info)) {
+    const participantLine = await page.locator('.thread-head .thread-byline').boundingBox();
+    const target = await summary.boundingBox();
+    expect(target!.y, 'the opened target clears the byline').toBeGreaterThanOrEqual(participantLine!.y + participantLine!.height - 1);
+    expect(await summary.evaluate(el => parseFloat(getComputedStyle(el).outlineOffset))).toBeLessThanOrEqual(-3);
+    expect(await summary.evaluate(el => parseFloat(getComputedStyle(el).paddingInlineStart))).toBeGreaterThanOrEqual(6);
+  }
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.locator('.thread-study-head').screenshot({ path: path.join(RELEASE_4, `${px}-guest-status-history-open-${scheme}.png`) });

@@ -132,9 +132,6 @@ $unreadPill = static function (int $unread) use ($e): string {
     <?php if (empty($nav)): ?>
         <p class="muted board-rail-empty">No boards yet.</p>
     <?php else: ?>
-        <?php // Return in a field presses its form's first button in the page. The boards
-              // below are buttons of the new topic, so the one it should press is first. ?>
-        <?php if ($composeMode): ?><button class="sr-only" type="submit" form="compose-topic-form" tabindex="-1" aria-hidden="true">Create topic</button><?php endif; ?>
         <?php foreach ($nav as $section): ?>
             <span class="board-rail-cat"><?= $e($section['category']['name']) ?></span>
             <?php foreach ($section['boards'] as $board): ?>

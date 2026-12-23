@@ -2937,6 +2937,22 @@
     if (composeSurface && window.history) {
         var composeSelect = composeSurface.querySelector('[data-compose-board-select]');
         var composeForm = composeSurface.querySelector('[data-composer-context="new_thread"]');
+        // The native body is usable before the optional editor finishes loading.
+        // Resolve the active editor at the keypress so an upgrade keeps working too.
+        var composeTitle = composeForm && composeForm.querySelector('[data-compose-title]');
+        if (composeTitle) {
+            composeTitle.addEventListener('keydown', function (event) {
+                if (event.key !== 'Enter' || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) { return; }
+                event.preventDefault();
+                if (composeForm.hasAttribute('data-writing-preview-open') && window.matchMedia('(max-width: 860px)').matches) {
+                    composeForm.querySelector('.composer-preview-toggle').click();
+                } else if (composeForm._rbComposerAdapter) {
+                    composeForm._rbComposerAdapter.focus();
+                } else {
+                    composeForm.elements.body.focus();
+                }
+            });
+        }
         var composeReturn = composeForm && composeForm.querySelector('input[name="return"]');
         var composeName = composeSurface.querySelector('[data-compose-board-name]');
         var composeDestination = composeSurface.querySelector('[data-compose-details-dest]');

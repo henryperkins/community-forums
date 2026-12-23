@@ -48,7 +48,7 @@ Two rows: the menu, the forum's name, search, New, the bell and your picture (48
 
 - **New** is in the header at every width, once. On a phone it was in each page's title row. In a board it starts a topic there, with the tag the board is filtered by, and another board can still be chosen. An unlisted board is the exception: no list of boards names it, so the topic is fixed there, as it is for the board's own button on a computer. The floating button and the bar that took over from it are gone.
 - The page's name has a line of its own only where nothing else says it. The lit section already names Discussions, the Inbox and Messages, and a board, a tag or a topic starts with its own way back.
-- Unread counts are plain blue figures after the labels, in room their targets keep, so an update moves no label. Below about 22.5rem they go under the labels. Where doubled text leaves no room for four labels the sections pair up.
+- Unread counts are plain blue figures after the labels, in room their targets keep, so an update moves no label. Below about 22.5rem they go under the labels. Three or four sections pair up or wrap whole where enlarged text leaves too little room.
 - The whole header stands while the menu, a conversation's details, one of its own menus or the product tour uses it, and while a keyboard reader is on its first row.
 - Before scripts run and without them its height is stated in the styles: 93px, or 137px where the sections pair up.
 
@@ -68,7 +68,7 @@ Discussions, a tag, a board and the Inbox print one row. The title comes first w
 | Discussions | All and Unread, then the order (with the row size) and **Subjects**, which lists every Primary subject, the page's own actions, related tags and the tag filter |
 | A board | The way back, the name and Follow on one line; the description; how many topics and unread, **Mark all read**, and an info mark for the board's access, posts and what following does. A private or archived board says so under its name |
 | A tag | The same line; what the tag is for; the tools of Discussions. Where followed tags turn up is said after the list |
-| A topic | The way back with Star, Watch and Topic tools as marks; the title; its state and answer; who opened it. Posts have no frame. Rank and reputation are one line under the name |
+| A topic | The way back with Star, Watch and Topic tools as marks, then the title, state and answer, and who opened it. The participants and guest status-history disclosures reserve their full target height when focused or open, with a focus ring inside the target. Posts have no frame. Rank and reputation are one line under the name |
 | Inbox | Which topics and how many, Select, and the page's menu. A topic opened in place is read on the page itself, and the list keeps its place |
 | Boards | The name and the order; each board with the one fact its order is about, and its latest topics on one line each. A visitor still meets the introduction first |
 | Messages | Conversations as rows. A conversation shows one line saying who it is with, the messages, and a box that rests on one line. **New message** is a page, not a window |
@@ -84,7 +84,7 @@ New topic, a reply opened with **Expand** and a correction opened with **Expand*
 
 - **Preview** takes the words' place. It opens only when asked and is not remembered there.
 - People, boards and commands to choose from stand at the foot, over the tools, and the words end above them.
-- Return in New topic's title goes on to the words.
+- With scripts enabled, Return in New topic's title moves focus to the body, including while the editor starts and while the phone preview is open. With scripts off, it leaves focus on the title. The explicit Create topic and board-change buttons still work.
 - A new member's welcome tour doesn't start on New topic there. The page has no header for the tour to point at, and its card would lie over the tools at the foot. It starts on the next page.
 - The reply box in a topic and the message box rest on one line and open when used. **Source** is in the Format menu.
 
@@ -133,7 +133,7 @@ Four targets fall short of 44px. The dot that marks a topic read is 28px wide an
 
 These were faults, or one word for two things, and are fixed for computers too:
 
-- Pressing Return in New topic's title moved the topic to the first board in the side list without saying so. The boards there are buttons of the form, and Return presses a form's first button. It goes on to the words now.
+- Enter in a topic title could activate a board-change button or publish a valid draft. Both the selectable and fixed-board forms now have a disabled default submitter. An explicit board choice or Create topic remains available.
 - Every post, message, quote and bio ended with an empty line.
 - In a member's own high-contrast colors the unread and presence dots were gone. They are drawn there now, and "away" is a ring.
 - A change to a passkey that was refused lost the name that was typed.
@@ -169,7 +169,7 @@ ADR 0060 (icons and their size), 0065 (subject colors), 0068 (what an edit may c
 - **Computers.** 861px and wider keeps its layout, apart from the fixes above. It gets the same rules next: header, side list, topic controls and each page.
 - Administration, moderation, log in and sign up weren't redrawn. On a phone only their headings are smaller.
 - Tables whose cells break inside words on a phone, which PR #123 rebuilds.
-- WebKit. The checks ran in Chromium; no iPhone was at hand.
+- Physical iPhone and installed Safari checks. The original checks ran in Chromium, with focused WebKit and Firefox automation added after review.
 
 ## Consequences
 

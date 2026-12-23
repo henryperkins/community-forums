@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { emulateSoftwareKeyboard } from './composer-discussion-helpers';
 import {
-  NAME_ROW, OUT, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, fixture, header, middle, outOfReach, overlaps, pinnedInPage, printedUnder, scrollTo, shot, sideways, signInAs, smallestText, tapAt, writerButtons,
+  NAME_ROW, OUT, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, enlarge, fixture, header, middle, outOfReach, overlaps, pinnedInPage, printedUnder, scrollTo, shot, sideways, signInAs, smallestText, tapAt, writerButtons,
   type Fixture,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -98,6 +98,34 @@ test.describe('the header', () => {
         }
       }
       await page.screenshot({ path: path.join(OUT, `header-counts-${width}.png`), clip: { x: 0, y: 0, width, height: NAME_ROW + SECTIONS_ROW } });
+    }
+  });
+
+  test('keeps three sections and their counts in reach at double text size', async ({ page }) => {
+    await signInAs(page, 'alice@retro.test');
+    for (const missing of ['inbox', 'messages']) {
+      await page.goto('/discussions');
+      // Match the markup when the operator turns off engagement or direct messages.
+      await page.locator(`[data-primary-route="${missing}"]`).evaluate((link) => link.remove());
+      await enlarge(page);
+      const remaining = page.locator('.forum-bar-surfaces [data-count-name]');
+      await remaining.locator('.forum-bar-count').evaluateAll((counts) => counts.forEach((el) => el.remove()));
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 664 });
+        const where = `without ${missing} at ${width}px`;
+        const before = await header(page);
+        expect(before.sections, where).toHaveLength(3);
+        expect(await sideways(page), where).toBeLessThanOrEqual(0);
+        await remaining.evaluate((link) => link.append(Object.assign(document.createElement('span'), { className: 'forum-bar-count', textContent: '99+' })));
+        const after = await header(page);
+        expect(after.sections, where).toEqual(before.sections);
+        for (const target of after.sections) {
+          expect(Math.min(target.width, target.height), where).toBeGreaterThanOrEqual(44);
+          expect(target.right, where).toBeLessThanOrEqual(width);
+        }
+        expect(await sideways(page), where).toBeLessThanOrEqual(0);
+        await remaining.locator('.forum-bar-count').evaluate((el) => el.remove());
+      }
     }
   });
 
@@ -525,6 +553,41 @@ test.describe('a topic', () => {
       return flag!.top >= SECTIONS_ROW && flag!.bottom <= dock!.top;
     }).toBe(true);
   });
+
+  for (const javaScriptEnabled of [true, false]) {
+    test(`the participant disclosure opens and closes by keyboard ${javaScriptEnabled ? 'with scripts' : 'without scripts'}`, async ({ browser, baseURL }, info) => {
+      test.skip(info.project.name !== 'mobile', 'the phone layout');
+      const context = await browser.newContext({
+        baseURL, javaScriptEnabled, viewport: { width: 390, height: 664 }, hasTouch: true,
+      });
+      try {
+        const page = await context.newPage();
+        await signInAs(page, 'perry@retro.test');
+        await page.goto(at.solved);
+        const summary = page.locator(PARTS.people);
+        const details = page.locator('.thread-participants-rule');
+        await expect(summary).toBeVisible();
+        const controls = await page.locator('a[href]:visible, button:visible, input:visible, select:visible, textarea:visible, summary:visible, [tabindex]:visible').count();
+        for (let step = 0; step <= controls + 6; step++) {
+          await page.keyboard.press('Tab');
+          if (await summary.evaluate(el => el === document.activeElement)) break;
+        }
+        await expect(summary).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(details).toHaveAttribute('open', '');
+        await expect(details.locator('.thread-participants')).toBeVisible();
+        const open = await drawn(page, { people: PARTS.people, byline: PARTS.byline });
+        expect(open.people!.top, 'the opened target clears the byline').toBeGreaterThanOrEqual(open.byline!.bottom - 1);
+        expect(await summary.evaluate(el => parseFloat(getComputedStyle(el).outlineOffset))).toBeLessThanOrEqual(-3);
+        expect(await summary.evaluate(el => parseFloat(getComputedStyle(el).paddingInlineStart))).toBeGreaterThanOrEqual(6);
+        await page.keyboard.press('Space');
+        await expect(details).not.toHaveAttribute('open', '');
+        await expect(details.locator('.thread-participants')).toBeHidden();
+      } finally {
+        await context.close();
+      }
+    });
+  }
 
   test('prints a post across the page, under two quiet lines about its author', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');

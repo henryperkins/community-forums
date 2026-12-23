@@ -287,6 +287,9 @@ test.describe('a conversation', () => {
     for (const [choice, muted] of [['Mute conversation', true], ['Unmute conversation', false]] as const) {
       await tapAt(page, '.dm-menu > summary');
       await page.locator('.dm-menu-pop').getByRole('button', { name: choice }).tap();
+      // A missing mark alone can match an empty document during the redirect.
+      await expect(page.locator('.dm-menu-pop').getByText(muted ? 'Unmute conversation' : 'Mute conversation', { exact: true })).toBeAttached();
+      await page.waitForLoadState('load');
       await expect(page.locator('.dm-muted')).toHaveCount(muted ? 1 : 0);
       const { head, bell } = await drawn(page, { head: '.dm-thread-head', bell: '.dm-muted .icon' });
       expect(head!.height, choice).toBe(plain);
