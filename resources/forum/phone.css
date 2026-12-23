@@ -539,6 +539,23 @@
 /* What a menu holds beside its choices stands under a line of its own. */
 .inbox-menu-panel > .menu-setting { position: relative; margin-block-start: 9px; }
 .inbox-menu-panel > .menu-setting::before { content: ""; position: absolute; inset: -5px 0 auto; border-block-start: 1px solid var(--border-soft); }
+@media (width > 860px) {
+    /* What a menu offers is as large as the words that open it, in every menu,
+       and a sentence beside the choices is smaller. */
+    :is(
+        .inbox-menu-panel > :is(a, button):not(.menu-setting), .inbox-menu-panel > form > button, .notification-actions .linkbtn, .inbox-mark-all button, .inbox-help-open, .inbox-help > summary, .subject-shortcuts a,
+        .create-menu-panel > a, .identity-menu-panel :is(a, button), .thread-row-menu-panel button,
+        .post-menu-pop > :is(a, button), .post-menu-pop > form > button, .post-menu-touch > button, .post-menu-touch > form > button, :is(.post-delete-confirm, .post-menu-confirm) > summary,
+        .thread-watch-panel :is(.watch-choice, .snooze-choice, .inbox-visibility-toggle), .thread-watch-channels > summary,
+        .dm-menu-item, .dm-report-form .dm-copy
+    ) { font-size: .9375rem; font-weight: var(--weight-regular); }
+    .composer-tool-panel .composer-tool-action, .writing-identity-panel .composer-anonymous-chip, .main .reaction, .reaction-menu-fallback, :is(.post-delete-question, .post-confirm-question) { font-size: .9375rem; }
+    .notification-actions .linkbtn:not(.danger), .dm-report-form .dm-copy { color: var(--text-body); }
+    .post-menu-note, .thread-watch-note { font-size: var(--text-fine); }
+    .post-menu-pop { inline-size: max-content; max-inline-size: 16rem; }
+    /* A button's words are as large as the tools beside it, whatever it does. */
+    .main :is(.btn, .post-toolbar-labelled) { font-size: .9375rem; font-weight: var(--weight-semibold); }
+}
 /* A visitor has no read filter, so New topic starts the line. */
 .discussion-create {
     gap: var(--space-1); margin-inline-end: auto; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: var(--tool-size); font-weight: var(--weight-semibold);

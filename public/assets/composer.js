@@ -1219,9 +1219,12 @@
                     if (reveal === true) { feedback.scrollIntoView({ block: 'nearest' }); }
                 });
         }
+        // On a phone's page the preview takes the text's place, so there the
+        // button leads back to it. On a computer the text stays beside the
+        // preview, and the button only puts the preview away.
         function updateLabel() {
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            toggle.textContent = open ? 'Write' : 'Preview';
+            toggle.textContent = !open ? 'Preview' : phone.matches ? 'Write' : 'Hide preview';
             toggle.setAttribute('aria-label', toggle.textContent);
             if (form.classList.contains('writing-form')) {
                 toggle.prepend(actionIcon('eye'));
@@ -1290,6 +1293,7 @@
                 selection = { mode: activeAdapter().isSourceMode(), mark: activeAdapter().rememberSelection() };
             }
         });
+        listenWithCleanup(form, phone, 'change', updateLabel);
         listenWithCleanup(form, form, 'select', rememberEditorSelection);
         listenWithCleanup(form, form, 'retroboards:composer-modechange', function () { selection = null; changed(); });
         listenWithCleanup(form, form, 'input', changed);

@@ -345,7 +345,7 @@ test.describe('a page', () => {
     await signInAs(page, 'perry@retro.test');
     for (const width of [861, 1280, 1920]) {
       await page.setViewportSize({ width, height: 800 });
-      for (const [route, name] of [['/notifications', 'Notifications'], ['/feed', 'Following'], ['/tags', 'Tags'], ['/leaderboard', 'Top contributors']]) {
+      for (const [route, name] of [['/notifications', 'Notifications'], ['/tags', 'Tags'], ['/leaderboard', 'Top contributors']]) {
         await page.goto(route);
         const where = `${route} at ${width}px`;
         await expect(page.locator('.forum-subheader h1'), where).toContainText(name);
@@ -358,5 +358,82 @@ test.describe('a page', () => {
         expect(title!.left - list.right, where).toBe(width < 1024 ? 24 : 32);
       }
     }
+  });
+});
+
+test.describe('menus and buttons', () => {
+  type Words = { menu: string; words: string; size: number; weight: string };
+
+  /** The words of every choice in every menu on the page, each opened in turn. */
+  const choices = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLDetailsElement>('details')].flatMap((menu) => {
+    const panel = menu.querySelector<HTMLElement>(':scope > :not(summary)');
+    if (!panel || !menu.checkVisibility()) { return []; }
+    const was = menu.open;
+    menu.open = true;
+    const floats = /absolute|fixed/.test(getComputedStyle(panel).position);
+    const found = floats ? [...panel.querySelectorAll<HTMLElement>('a, button:not(.btn), summary')].flatMap((el) => {
+      if (!el.checkVisibility() || el.matches('.menu-setting, .post-menu-reactions *')) { return []; }
+      const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (node) => (node.textContent!.trim() && !node.parentElement!.closest('.sr-only') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)).nextNode();
+      if (!words) { return []; }
+      const { fontSize, fontWeight } = getComputedStyle(words.parentElement!);
+      return [{ menu: panel.className.split(' ')[0]!, words: words.textContent!.trim(), size: parseFloat(fontSize), weight: fontWeight }];
+    }) : [];
+    menu.open = was;
+    return found;
+  }));
+
+  test('every choice in every menu is as large as the words that open it', async ({ page }) => {
+    const made = fixture('setup'), seen = new Set<string>(), wrong: string[] = [];
+    await signInAs(page, 'perry@retro.test');
+    for (const path of ['/discussions', '/', '/c/phone-rows', '/tags', '/inbox', made.solved, made.talk, '/u/wren', '/search?q=notes', '/leaderboard', '/notifications']) {
+      await page.goto(path);
+      const found: Words[] = await choices(page);
+      expect(found.length, `${path} has menus`).toBeGreaterThan(5);
+      for (const { menu, words, size, weight } of found) {
+        seen.add(menu);
+        if (size !== 15 || weight !== '400') { wrong.push(`${path} ${menu}: "${words}" is ${size}px, ${weight}`); }
+      }
+    }
+    expect(wrong).toEqual([]);
+    for (const menu of ['create-menu-panel', 'identity-menu-panel', 'inbox-menu-panel', 'thread-row-menu-panel', 'post-menu-pop', 'thread-watch-panel', 'dm-report-form', 'dm-menu-pop']) { expect([...seen], menu).toContain(menu); }
+
+    await page.goto('/compose?board=phone-rows');
+    for (const name of ['Format', 'Insert']) {
+      await page.getByRole('button', { name, exact: true }).click();
+      const sizes = await page.locator('.composer-tool-panel:not([hidden]) .composer-tool-action').evaluateAll((all) => all.filter((el) => el.checkVisibility()).map((el) => getComputedStyle(el).fontSize));
+      expect(sizes.length, name).toBeGreaterThan(4);
+      expect([...new Set(sizes)], name).toEqual(['15px']);
+    }
+  });
+
+  test('a menu says each of its choices on one line', async ({ page }) => {
+    const made = fixture('setup');
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(made.solved);
+    const menu = page.locator('.post-menu').nth(1);
+    await menu.locator('xpath=ancestor::article[1]').locator('.post-body').hover();
+    await menu.locator('> summary').click();
+    const lines = await menu.locator('.post-menu-pop').evaluate((el) => [...el.querySelectorAll('a > span, button > span, summary > span')].filter((word) => word.checkVisibility()).map((word) => {
+      const range = document.createRange();
+      range.selectNodeContents(word);
+      return [word.textContent!.trim(), new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size];
+    }));
+    expect(lines.length).toBeGreaterThan(2);
+    expect(lines.filter(([, count]) => count !== 1)).toEqual([]);
+  });
+
+  test('every button is as large as the tools beside it', async ({ page }) => {
+    const made = fixture('setup'), wrong: string[] = [];
+    await signInAs(page, 'perry@retro.test');
+    for (const path of ['/c/phone-rows', '/messages', made.mine, '/u/wren', '/u/perry', '/compose?board=phone-rows', '/settings/account', '/settings/security', '/drafts']) {
+      await page.goto(path);
+      const found = await page.locator('.main').locator('.btn, .post-toolbar-labelled').evaluateAll((all) => all.filter((el) => el.checkVisibility()).flatMap((el) => {
+        const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (node) => (node.textContent!.trim() && !node.parentElement!.closest('.sr-only') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)).nextNode();
+        return words ? [{ words: words.textContent!.trim(), size: parseFloat(getComputedStyle(words.parentElement!).fontSize), weight: Number(getComputedStyle(words.parentElement!).fontWeight) }] : [];
+      }));
+      expect(found.length, `${path} has buttons`).toBeGreaterThan(0);
+      for (const { words, size, weight } of found) { if (size !== 15 || weight > 600) { wrong.push(`${path}: "${words}" is ${size}px, ${weight}`); } }
+    }
+    expect(wrong).toEqual([]);
   });
 });

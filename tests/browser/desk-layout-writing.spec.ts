@@ -207,7 +207,7 @@ test.describe('a page to write on', () => {
       await page.keyboard.press('Control+End');
       await page.keyboard.insertText(' Wool, always.');
       await toggle.click();
-      await expect(toggle).toHaveText('Write');
+      await expect(toggle, 'the words are still there, so it only puts the preview away').toHaveText('Hide preview');
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await expect(page.locator(`${writer.form} .composer-preview`)).toContainText('Wool, always.');
       let on = await parts(page, writer), shown = (await drawn(page, { shown: pane })).shown!;
