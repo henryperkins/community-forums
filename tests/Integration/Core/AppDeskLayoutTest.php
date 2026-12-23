@@ -204,6 +204,66 @@ final class AppDeskLayoutTest extends TestCase
         self::assertSame(0, $dom->query('.//*[' . self::class('avatar') . ' or ' . self::class('avatar-wrap') . ']', $row)->length);
     }
 
+    /**
+     * What the boards are ordered by and how many topics each one shows are two
+     * menus on the page's line. They say the choices in use, and work as forms
+     * for a member and as links for a visitor.
+     */
+    public function test_the_boards_page_has_two_menus_on_its_line_that_say_the_choices_in_use(): void
+    {
+        $this->makeBoard($this->makeCategory('Harbour'), ['slug' => 'tide-tables', 'name' => 'Tide tables']);
+        $menus = '//*[@data-subheader]//h1/parent::*/following-sibling::*[' . self::class('wide-only') . ']//details[@data-directory-menu]';
+
+        $guest = $this->dom($this->get('/', ['sort' => 'top', 'peek' => '0']));
+        $order = $this->one($guest, $menus . '[@data-directory-menu="sort"]');
+        self::assertSame('Order: Top first', self::words($this->one($guest, './summary', $order)));
+        self::assertSame('Ranked by most-commended topic', $this->one($guest, './summary/span[@title]', $order)->getAttribute('title'));
+        self::assertSame('Topic previews: Boards only', self::words($this->one($guest, $menus . '[@data-directory-menu="peek"]/summary')));
+        self::assertSame('Top first', self::words($this->one($guest, './/a[@aria-current="true"]', $order)));
+        self::assertSame('/?pane=boards&sort=newest&peek=0', $this->one($guest, './/a[normalize-space(.)="Newest first"]', $order)->getAttribute('href'));
+        self::assertSame('/login?next=%2F', $this->one($guest, './/a[@class="menu-setting"][normalize-space(.)="Log in to save this view"]', $order)->getAttribute('href'));
+        self::assertSame(0, $guest->query('//*[@data-subheader]//form')->length, 'a visitor has nothing to save');
+
+        $this->actingAs($this->makeUser());
+        $member = $this->dom($this->get('/', ['sort' => 'category', 'peek' => '5']));
+        foreach ([
+            'sort' => ['Order: By category', ['By category', 'Active first', 'Newest first', 'Unanswered first', 'Top first', 'Solved first'], 'By category'],
+            'peek' => ['Topic previews: 5 topics each', ['Boards only', '3 topics each', '5 topics each'], '5 topics each'],
+        ] as $axis => [$says, $choices, $current]) {
+            $menu = $this->one($member, $menus . '[@data-directory-menu="' . $axis . '"]');
+            self::assertSame('directory-view', $menu->getAttribute('name'), 'one of them is open at a time, without scripts too');
+            self::assertSame($says, self::words($this->one($member, './summary', $menu)));
+            self::assertSame($choices, array_map(self::words(...), iterator_to_array($member->query('.//form[@method="post"][@action="/settings/member-surfaces"]/button', $menu), false)));
+            self::assertSame($current, self::words($this->one($member, './/button[@aria-pressed="true"]', $menu)));
+        }
+        self::assertSame('Row size: Comfortable', self::words($this->one($member, $menus . '//a[@class="menu-setting"][@href="/settings/appearance"]')));
+        self::assertSame(0, $member->query('//*[' . self::class('directory-viewbar') . ']')->length, 'the bar of buttons is gone');
+    }
+
+    /** A board's whole line is one link, and what a time says exactly is one point away. */
+    public function test_a_board_and_its_topics_take_one_line_each_on_boards(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'tide-tables', 'name' => 'Tide tables', 'description' => 'When the water turns.']);
+        $topic = $this->makeThread($board, $this->makeUser(['display_name' => 'Ada']), 'Which table do you trust?');
+        $dom = $this->dom($this->get('/', ['sort' => 'active', 'peek' => '3']));
+        $row = $this->one($dom, '//*[@data-directory-board="tide-tables"]');
+        $link = $this->one($dom, './div/a', $row);
+        self::assertSame('/c/tide-tables', $link->getAttribute('href'));
+        self::assertSame(['forum-directory__board-head', 'forum-directory__board-facts'], self::parts($link));
+        self::assertSame('Tide tables When the water turns.', self::words($this->one($dom, './span[1]', $link)));
+        // The board's latest time is its first topic's, so with topics under it that one is drawn.
+        $this->one($dom, './/span[' . self::class('forum-directory__board-signal') . '][' . self::class('sr-only') . ']', $link);
+
+        $line = $this->one($dom, './/li[@data-directory-topic]', $row);
+        self::assertStringStartsWith('/t/' . $topic['thread_id'] . '-', $this->one($dom, './a', $line)->getAttribute('href'));
+        self::assertSame('Ada', self::words($this->one($dom, './/span[' . self::class('forum-directory__peek-who') . ']', $line)));
+        self::assertMatchesRegularExpression('/^[A-Z][a-z]{2} \d+, \d{4} at \d\d:\d\d UTC$/', $this->one($dom, './/time[@class="row-time"]', $line)->getAttribute('title'));
+
+        $alone = $this->dom($this->get('/', ['sort' => 'active', 'peek' => '0']));
+        self::assertSame(0, $alone->query('//li[@data-directory-topic]')->length);
+        $this->one($alone, '//*[@data-directory-board="tide-tables"]//span[@class="forum-directory__board-signal"]');
+    }
+
     public function test_a_topics_head_is_printed_in_the_order_it_is_read(): void
     {
         $board = $this->makeBoard($this->makeCategory(), ['slug' => 'desk-topic', 'name' => 'Repairs']);

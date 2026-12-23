@@ -50,7 +50,11 @@ final class AppForumIndexDesignTest extends TestCase
         $dom = new DOMXPath($document);
         self::assertSame('/discussions', $dom->evaluate('string(//header//nav[@aria-label="Primary"]/a[1]/@href)'));
         self::assertSame(3, $dom->query('//*[@id="sidebar-nav"]//a[@data-menu-link]')->length, 'All tags, Connections and who is online');
-        self::assertSame(0, $dom->query('//main//a[@data-menu-link] | //*[@data-subheader]')->length, 'Guest navigation belongs to the rail and adds no empty creation row.');
+        self::assertSame(0, $dom->query('//main//a[@data-menu-link]')->length, 'Guest navigation belongs to the rail.');
+        $line = $dom->query('//main//*[@data-subheader]');
+        self::assertSame(1, $line->length);
+        self::assertSame('Community boards', $dom->evaluate('string(.//h1)', $line->item(0)));
+        self::assertSame(0, $dom->query('.//a[starts-with(@href, "/compose")]', $line->item(0))->length, 'The page\'s line has nothing a guest can\'t do.');
     }
 
     public function test_signed_in_shared_navigation_places_and_marks_each_primary_route(): void

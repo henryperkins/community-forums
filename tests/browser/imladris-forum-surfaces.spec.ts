@@ -280,7 +280,7 @@ test('forum index, board, and canonical thread satisfy production visual and acc
   await captureSurface(page, project, 'inbox', 'dark', () => expectInboxContent(page, project));
 
   await visit(page, '/');
-  await expect(page.locator('.forum-directory__hero')).toBeVisible();
+  await expect(page.locator('.forum-directory__about')).toBeVisible();
   await expect(page.getByText('Your own cross-board queue')).toBeVisible();
   await expect(page.locator('[data-board-identity]')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);

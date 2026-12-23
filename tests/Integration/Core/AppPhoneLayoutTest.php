@@ -76,6 +76,12 @@ final class AppPhoneLayoutTest extends TestCase
         return self::wordsWithout($dom, $element, ['wide-label', 'wide-only', 'wide-word', 'sr-only']);
     }
 
+    /** What is read out of it. */
+    private static function spokenWords(DOMXPath $dom, DOMElement $element): string
+    {
+        return self::wordsBut($dom, $element, '@aria-hidden="true"');
+    }
+
     /** What a computer draws of it. */
     private static function wideWords(DOMXPath $dom, DOMElement $element): string
     {
@@ -85,10 +91,14 @@ final class AppPhoneLayoutTest extends TestCase
     /** @param list<string> $classes */
     private static function wordsWithout(DOMXPath $dom, DOMElement $element, array $classes): string
     {
+        return self::wordsBut($dom, $element, implode(' or ', array_map(self::class(...), $classes)));
+    }
+
+    private static function wordsBut(DOMXPath $dom, DOMElement $element, string $left): string
+    {
         $drawn = $element->cloneNode(true);
         self::assertInstanceOf(DOMElement::class, $drawn);
-        $hidden = implode(' or ', array_map(self::class(...), $classes));
-        foreach (iterator_to_array($dom->query('.//*[' . $hidden . ']', $drawn), false) as $part) {
+        foreach (iterator_to_array($dom->query('.//*[' . $left . ']', $drawn), false) as $part) {
             $part->parentNode?->removeChild($part);
         }
         return self::words($drawn);
@@ -1140,31 +1150,31 @@ final class AppPhoneLayoutTest extends TestCase
     }
 
     /**
-     * A phone's Boards page starts with its name and what the list is ordered
-     * by. A member has read the introduction, so it comes after the boards; a
-     * visitor has not.
+     * The Boards page starts with its name and what the list is ordered by. A
+     * member has read the introduction, so it comes after the boards; a visitor
+     * has not.
      */
     public function test_the_boards_page_offers_its_order_beside_its_name_and_says_the_introduction_where_it_helps(): void
     {
         $this->makeBoard($this->makeCategory('Harbour'), ['slug' => 'tide-tables', 'name' => 'Tide tables']);
         $control = '//*[@data-directory-view-shell]//summary';
 
+        $line = '//*[@data-subheader]//h1/parent::*/following-sibling::*[1][@data-directory-view-shell]';
+        $boards = '*[' . self::class('forum-directory__groups') . ']';
+
         $guest = $this->dom($this->get('/', ['sort' => 'active', 'peek' => '0']));
-        $hero = $this->one($guest, '//header[@class="forum-directory__hero"]');
         self::assertSame('Viewing Active · no previews', self::words($this->one($guest, $control)));
-        $this->one($guest, './h1/following-sibling::*[1][@data-directory-view-shell]', $hero);
+        $this->one($guest, $line);
+        $hero = $this->one($guest, '//' . $boards . '/preceding-sibling::header[@class="forum-directory__hero"]');
         self::assertSame(0, $guest->query('//*[' . self::class('forum-directory__about') . ']')->length);
 
         $this->actingAs($this->makeUser());
         $member = $this->dom($this->get('/', ['sort' => 'category', 'peek' => '3']));
         self::assertSame('Viewing By category · 3 previews', self::words($this->one($member, $control)));
-        $this->one($member, '//*[@data-subheader]//h1/parent::*/following-sibling::*[1][@data-directory-view-shell]');
-        $about = $this->one($member, '//*[' . self::class('forum-directory__groups') . ']/following-sibling::*[' . self::class('forum-directory__about') . ']');
-        self::assertSame(
-            self::words($this->one($member, '//header[@class="forum-directory__hero"]')),
-            self::words($about),
-            'the same words, so whichever one is in sight says everything',
-        );
+        $this->one($member, $line);
+        $about = $this->one($member, '//' . $boards . '/following-sibling::*[' . self::class('forum-directory__about') . ']');
+        self::assertSame(0, $member->query('//*[' . self::class('forum-directory__hero') . ']')->length, 'said once');
+        self::assertSame(self::words($hero), self::words($about), 'in the same words for both');
         self::assertStringContainsString('Follow your topics in the inbox.', self::words($about));
         self::assertStringContainsString('1 board', self::words($about));
     }
@@ -1193,15 +1203,15 @@ final class AppPhoneLayoutTest extends TestCase
             self::assertStringEndsWith('1 topic · 1 post', self::words($facts), $order);
 
             $meta = $this->one($dom, '//*[@data-directory-topic]/span[last()]');
-            self::assertSame($whole, self::words($this->one($dom, './span[@class="wide-word"]', $meta)), $order);
-            self::assertSame($topicShort, self::words($this->one($dom, './span[' . self::class('phone-label') . '][@aria-hidden="true"]', $meta)), $order);
+            self::assertSame($whole, self::spokenWords($dom, $meta), $order);
+            self::assertStringStartsWith($topicShort, self::phoneWords($dom, $meta), $order);
         }
 
         $this->db->run("UPDATE threads SET status = 'solved', status_changed_at = ? WHERE id = ?", [$hour, (int) $topic['thread_id']]);
         $dom = $this->dom($this->get('/', ['sort' => 'solved', 'peek' => '3']));
         $meta = $this->one($dom, '//*[@data-directory-topic]/span[last()]');
-        self::assertSame('Ada · solved · 2 hours ago', self::words($this->one($dom, './span[@class="wide-word"]', $meta)));
-        self::assertSame('2h', self::words($this->one($dom, './span[' . self::class('phone-label') . ']', $meta)));
+        self::assertSame('Ada · solved · 2 hours ago', self::spokenWords($dom, $meta));
+        self::assertSame('2h', self::phoneWords($dom, $meta));
     }
 
     public function test_a_board_row_marks_a_starred_title(): void

@@ -1,9 +1,10 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php
 /**
- * One board on Boards, with its topic previews. A computer prints every fact
- * whole. A phone reads the same words out and prints the one that matters in
- * the order in use, in a few characters at the end of the line (ADR 0077).
+ * One board on Boards, with its topic previews: a line for the board and one for
+ * each topic. The words are whole for whoever hears them; the eye gets the fact
+ * that matters in the order in use, in a few characters at the end of the line
+ * (ADRs 0077, 0078).
  */
 $sort = (string) ($directory_sort ?? 'category');
 $peek = (int) ($directory_peek ?? 3);
@@ -32,10 +33,10 @@ $emptyLabel = match ($sort) {
 <article class="forum-directory__board" data-directory-board="<?= $e((string) $board['slug']) ?>">
     <div class="forum-directory__board-row" data-brow>
         <a href="/c/<?= $e((string) $board['slug']) ?>">
-            <span class="forum-directory__board-name"><?= $e((string) $board['name']) ?></span>
-            <?php if (!empty($board['description'])): ?><span class="forum-directory__board-description"><?= $e((string) $board['description']) ?></span><?php endif; ?>
+            <span class="forum-directory__board-head"><span class="forum-directory__board-name"><?= $e((string) $board['name']) ?></span>
+            <?php if (!empty($board['description'])): ?><span class="forum-directory__board-description"><?= $e((string) $board['description']) ?></span><?php endif; ?></span>
             <span class="forum-directory__board-facts">
-                <?php if ($signal !== ''): ?><span class="forum-directory__board-signal"><?= $e(label_text($signal)) ?></span><?php endif; ?>
+                <?php if ($signal !== ''): ?><span class="forum-directory__board-signal<?= $signalAt !== '' && $topics !== [] ? ' sr-only' : '' ?>"><?= $e(label_text($signal)) ?></span><?php endif; ?>
                 <?php if ($signalAt !== ''): ?><span class="phone-label" aria-hidden="true"><?= $e(short_datetime($signalAt, $now)) ?></span><?php endif; ?>
                 <span class="forum-directory__board-counts"><?= $e($count((int) $board['thread_count'], 'topic')) ?><span class="wide-word"> · <?= $e($count((int) $board['post_count'], 'post')) ?></span></span>
             </span>
@@ -56,20 +57,20 @@ $emptyLabel = match ($sort) {
                     'solved' => $topic['status_changed_at'] ?? $topic['last_post_at'],
                     default => $topic['last_post_at'],
                 };
-                $when = relative_datetime($at, $now);
-                $commends = (int) ($topic['commend_count'] ?? 0);
-                $meta = $author['label'] . ' · ' . match ($sort) {
-                    'top' => $count($commends, 'commend'),
-                    'unanswered' => 'opened ' . $when . ' · no answer',
-                    'solved' => ((string) $topic['status'] === 'decision_made' ? 'decision' : 'solved') . ' · ' . $when,
-                    'newest' => 'opened ' . $when,
-                    default => $when,
+                $settled = $sort === 'solved' ? (string) $topic['status'] : '';
+                $before = match (true) {
+                    $sort === 'newest', $sort === 'unanswered' => 'opened ',
+                    $settled !== '' => ($settled === 'decision_made' ? 'decision' : 'solved') . ' · ',
+                    default => '',
                 };
+                $commends = (int) ($topic['commend_count'] ?? 0);
+                $fact = $sort === 'top'
+                    ? $this->partial('partials/row_count', ['icon' => 'commend-star', 'count' => $commends, 'noun' => $commends === 1 ? 'commend' : 'commends'])
+                    : ($settled === '' ? '' : $this->partial('partials/topic_status_mark', ['status' => $settled])) . $this->partial('partials/row_time', ['at' => $at]);
                 ?>
                 <li data-directory-topic="<?= $e((string) $topic['title']) ?>">
-                    <span aria-hidden="true"></span>
                     <a href="/t/<?= (int) $topic['thread_id'] ?>-<?= $e((string) $topic['slug']) ?>"><?= $e((string) $topic['title']) ?></a>
-                    <span><span class="wide-word"><?= $e($meta) ?></span><span class="phone-label" aria-hidden="true"><?php if ($sort === 'top'): ?><?= $this->partial('partials/icon', ['name' => 'commend-star']) ?><?= $commends ?><?php else: ?><?php if ($sort === 'solved'): ?><?= $this->partial('partials/topic_status_mark', ['status' => (string) $topic['status']]) ?><?php endif; ?><?= $e(short_datetime($at, $now)) ?><?php endif; ?></span></span>
+                    <span class="forum-directory__peek-facts"><span class="forum-directory__peek-who wide-word"><?= $e($author['label']) ?></span><span class="sr-only"> · <?= $before ?></span><?= $fact ?><?php if ($sort === 'unanswered'): ?><span class="sr-only"> · no answer</span><?php endif; ?></span>
                 </li>
             <?php endforeach; ?>
             <?php if ($topics === []): ?><li class="forum-directory__peek-empty"><?= $e($emptyLabel) ?></li><?php endif; ?>

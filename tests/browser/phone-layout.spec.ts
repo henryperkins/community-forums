@@ -1382,7 +1382,9 @@ test.describe('the Inbox', () => {
 /** Each board of the directory as it is drawn, with the words that are in sight. */
 const directory = (page: Page) => page.evaluate(() => {
   const box = (el: Element) => { const { left, right, top, bottom, width, height } = el.getBoundingClientRect(); return { left, right, top, bottom, width, height }; };
-  const clipped = (el: Element | null): boolean => !!el && el !== document.body && ((el.getBoundingClientRect().width <= 1 && el.getBoundingClientRect().height <= 1) || clipped(el.parentElement));
+  /** An element that draws no box of its own (`display: contents`) hides nothing. */
+  const boxless = (el: Element) => getComputedStyle(el).display === 'contents';
+  const clipped = (el: Element | null): boolean => !!el && el !== document.body && ((!boxless(el) && el.getBoundingClientRect().width <= 1 && el.getBoundingClientRect().height <= 1) || clipped(el.parentElement));
   /** The text in sight, and the box around it. */
   const seen = (el: Element | null) => {
     if (!el) { return null; }
@@ -1432,7 +1434,7 @@ test.describe('the Boards page', () => {
     for (const width of [860, 768, ...PHONES]) {
       await page.setViewportSize({ width, height: 844 });
       const where = `${width}px`;
-      const at = await drawn(page, { name: 'h1', control, category: '.forum-directory__group > h2', welcome: '.forum-directory__hero', bar: '.directory-viewbar', about: '.forum-directory__about' });
+      const at = await drawn(page, { name: 'h1', control, category: '.forum-directory__group > h2', welcome: '.forum-directory__hero', bar: '[data-viewbar="wide"]', about: '.forum-directory__about' });
       expect([at.welcome, at.bar], `${where}: neither the introduction nor the computer's controls come first`).toEqual([undefined, undefined]);
       expect(at.name!.left, where).toBeCloseTo(16, 0);
       expect(at.name!.top, `${where}: right under the header`).toBeLessThanOrEqual(NAME_ROW + SECTIONS_ROW + 12);
@@ -1619,24 +1621,6 @@ test.describe('the Boards page', () => {
     expect(await page.locator('.forum-directory__peek a').evaluateAll((links) => links.filter((link) => link.scrollWidth > link.clientWidth + 1).map((link) => link.textContent))).toEqual([]);
     expect(await crushedLines(page, '.main'), 'lines that touch').toEqual([]);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
-  });
-
-  test('keeps its own layout on a computer', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the computer layout');
-    await signInAs(page, 'perry@retro.test');
-    for (const width of [861, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(HOME);
-      const at = await drawn(page, { control, welcome: '.forum-directory__hero', bar: '.directory-viewbar', about: '.forum-directory__about', subjects: '.subject-entry' });
-      expect(Object.keys(at).sort(), `${width}px`).toEqual(['bar', 'welcome']);
-      const general = (await directory(page)).find((board) => board.name === 'general')!;
-      expect(general.facts.text).toMatch(/^\d+ topics · \d+ posts$/);
-      expect(general.topics[0].aside!.text).toMatch(/^\S.* · .*(ago|now|yesterday)$/i);
-      await page.locator('.directory-viewbar').getByRole('button', { name: 'Active', exact: true }).click();
-      await expect(page.locator('[data-directory-sort]')).toHaveAttribute('data-directory-sort', 'active');
-      await expect(page.locator('.directory-viewbar').getByRole('button', { name: 'Active', exact: true }), 'the choice keeps the focus').toBeFocused();
-    }
-    await page.goto(HOME);
   });
 });
 

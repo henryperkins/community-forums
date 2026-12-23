@@ -1894,9 +1894,6 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
     }
 }
 @media (max-width: 860px) {
-    /* The directory also scrolls with the document on phones. */
-    :root body[data-route="boards"] .app-shell { height: auto; min-height: calc(100dvh - var(--topbar-h)); }
-
     /* The inbox's own phone rules now collapse at 1279px, not 860 — where the
        reading pane actually runs out of room — and live with the rest of the
        surface in the member-surfaces block below. */
@@ -16825,26 +16822,6 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
     .reply-composer .composer-actions-end { margin-left: auto; }
 }
 
-/* Operator welcome copy (ADR 0054), kept outside the generated bridge above:
-   an optional tagline line over the directory heading, and room between
-   introduction paragraphs. Operator text can be one long word, so it wraps
-   instead of widening the column. */
-.board-index .forum-directory__hero > p.forum-directory__tagline {
-    max-width: 60ch;
-    margin: 0 0 8px;
-    color: var(--gold-ink);
-    font-family: var(--font-label);
-    font-size: .95rem;
-    letter-spacing: .03em;
-    line-height: 1.4;
-}
-.board-index .forum-directory__hero > p:not(.forum-directory__stats, .forum-directory__tagline) + p:not(.forum-directory__stats) {
-    margin-top: .6em;
-}
-.board-index .forum-directory__hero > :is(h1, p) {
-    overflow-wrap: break-word;
-}
-
 /* ── Type floor: member-surface labels at --text-chip (audit follow-up) ───
    The transfer above sets these labels at .56–.6rem, below the scale floor
    DESIGN.md records for new work. The transfer stays verbatim (the fidelity
@@ -17104,8 +17081,6 @@ span.label-mark { display: inline-flex; }
 }
 .container > .forum-subheader { margin: -24px -24px 24px; }
 .forum-subheader-leading { flex: 1 1 auto; min-width: 0; }
-.forum-subheader .forum-directory__tabs { margin: 0; gap: var(--space-4); border: 0; }
-.forum-subheader .forum-directory__tabs a { display: inline-flex; align-items: center; min-height: 44px; padding-block: var(--space-2); }
 .create-menu { position: relative; flex: none; }
 .create-trigger {
     display: inline-flex;
@@ -17170,6 +17145,8 @@ span.label-mark { display: inline-flex; }
 /* Routes that already own their gutter keep this row inside the same column. */
 body:is([data-route="boards"], [data-route="search"], [data-route="compose"], [data-route="inbox"]) .main > .forum-subheader,
 .main:has(> .dm-shell) > .forum-subheader { margin: 0; }
+/* Boards scrolls with the document. */
+:root body[data-route="boards"] .app-shell { height: auto; min-height: calc(100dvh - var(--topbar-h)); }
 /* The row takes height from a room, not from the sticky header. Conversation
    min-content growth on short/zoomed screens stays governed by the room. */
 .main:has(> .dm-shell) { padding: 0; }
@@ -17299,8 +17276,8 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
 .directory-identity a { color: inherit; }
 .inbox-menu > summary { border-radius: var(--radius-md); font-size: var(--text-fine); }
 .inbox-menu-panel { top: calc(100% + var(--space-2)); width: 20rem; max-width: calc(100vw - var(--space-4)); padding: var(--space-2); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
-.inbox-menu-panel > a, .inbox-menu-panel > button, .inbox-mark-all button, .inbox-help-open, .inbox-help > summary { min-height: 44px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-body); font-family: var(--font-label); font-size: var(--text-fine); line-height: 1.4; text-align: left; text-decoration: none; cursor: pointer; }
-.inbox-menu-panel > button:hover, .inbox-help-open:hover { background: var(--surface-sunken); }
+.inbox-menu-panel > a, .inbox-menu-panel > button, .inbox-menu-panel > form > button, .inbox-mark-all button, .inbox-help-open, .inbox-help > summary { min-height: 44px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-body); font-family: var(--font-label); font-size: var(--text-fine); line-height: 1.4; text-align: left; text-decoration: none; cursor: pointer; }
+.inbox-menu-panel > button:hover, .inbox-menu-panel > form > button:hover, .inbox-help-open:hover { background: var(--surface-sunken); }
 .inbox-scope-menu-panel a > .inbox-choice-state { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-muted); font-family: var(--font-meta); font-size: var(--text-chip); }
 .inbox-choice-state .icon, .inbox-menu-panel > a > .icon { width: 14px; height: 14px; flex: none; }
 /* A view leads with its mark beside its label (ADR 0072); sort choices stay
@@ -17341,7 +17318,7 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
 
 .inbox-menu-divider { margin: var(--space-1) var(--space-2); border-top: 1px solid var(--border-hair); }
 .inbox-menu-note { display: block; margin: 0; color: var(--text-muted); font-family: var(--font-body); font-size: var(--text-fine); line-height: 1.45; }
-.inbox-menu-panel > button { width: 100%; }
+.inbox-menu-panel > button, .inbox-menu-panel > form > button { width: 100%; }
 .inbox-menu-panel > button .inbox-menu-note { margin-top: var(--space-1); }
 .inbox-help-open { display: flex; align-items: center; justify-content: space-between; width: 100%; }
 .inbox-help-open .icon { width: var(--icon-size); height: var(--icon-size); }

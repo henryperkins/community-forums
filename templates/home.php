@@ -41,9 +41,9 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
     ], $changes));
 };
 $peekLabels = [0 => 'Off', 3 => '3', 5 => '5'];
-$viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, 'peek' => $peek, 'view_url' => $viewUrl];
+$view = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, 'peek' => $peek, 'view_url' => $viewUrl];
 ?>
-<?php if ($current_user !== null && $pane !== 'notices'): $this->start('subheader_leading'); ?>
+<?php if ($pane === 'boards' || ($current_user !== null && $pane !== 'notices')): $this->start('subheader_leading'); ?>
     <div class="page-toolbar directory-toolbar">
         <?php if ($pane === 'boards'): ?>
             <div class="directory-heading">
@@ -52,7 +52,8 @@ $viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, '
                 <?php endif; ?>
                 <h1 class="forum-page-title"><?= $e($welcomeHeading) ?></h1>
             </div>
-            <?= $this->partial('partials/directory_view_sheet', $viewSheet) ?>
+            <?= $this->partial('partials/directory_view_sheet', $view) ?>
+            <?= $this->partial('partials/directory_view_menus', $view + ['note' => $orderNotes[$sort] ?? $orderNotes['category']]) ?>
         <?php elseif ($pane === 'tags'): ?>
             <h1 class="forum-page-title">Tags</h1>
         <?php else: ?>
@@ -65,45 +66,17 @@ $viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, '
         <section class="forum-directory" data-directory-sort="<?= $e($sort) ?>" data-directory-peek="<?= $peek ?>">
             <?php
             // Operator welcome copy (ADR 0054), plain text with built-in defaults.
-            // On a phone a member meets the boards first and these words after
-            // them; a visitor meets the words first (ADR 0077).
-            $welcomeCopy = [
+            // A visitor meets these words before the boards. A member has read
+            // them and meets the boards first (ADRs 0077, 0078).
+            $about = $this->partial('partials/directory_welcome', [
                 'intro' => is_array($welcome['directory_intro'] ?? null) && $welcome['directory_intro'] !== []
                     ? array_values($welcome['directory_intro'])
                     : \App\Support\BrandIdentity::paragraphs(''),
                 'totals' => $totals,
-            ];
+            ]);
             ?>
-            <header class="forum-directory__hero">
-                <?php if ($current_user === null): ?>
-                    <?php if ($welcomeTagline !== ''): ?>
-                    <p class="forum-directory__tagline"><?= $e($welcomeTagline) ?></p>
-                    <?php endif; ?>
-                    <h1><?= $e($welcomeHeading) ?></h1>
-                    <?= $this->partial('partials/directory_view_sheet', $viewSheet) ?>
-                <?php endif; ?>
-                <?= $this->partial('partials/directory_welcome', $welcomeCopy + ['on_phone' => $current_user === null]) ?>
-            </header>
-
-            <div class="directory-viewbar" data-viewbar="wide">
-                <div class="directory-viewbar__choices" role="group" aria-label="Order">
-                    <?= $this->partial('partials/directory_view_options', ['axis' => 'sort', 'options' => $sortLabels, 'current' => $sort, 'view_url' => $viewUrl]) ?>
-                </div>
-                <div class="directory-viewbar__peek" role="group" aria-label="Topic previews">
-                    <span>Topic previews</span>
-                    <?= $this->partial('partials/directory_view_options', ['axis' => 'peek', 'options' => $peekLabels, 'current' => $peek, 'view_url' => $viewUrl]) ?>
-                </div>
-            </div>
-
-            <div class="directory-viewbar__meta">
-                <span class="directory-viewbar__density"><?= ($appearance['density'] ?? 'comfortable') === 'compact' ? 'Compact' : 'Comfortable' ?> rows <a href="/settings/appearance">Change</a></span>
-                <?php if ($sort !== 'category'): ?>
-                    <p class="directory-order-note"><?= $e($orderNotes[$sort] ?? $orderNotes['category']) ?></p>
-                <?php endif; ?>
-            </div>
-            <?php if ($current_user === null): ?>
-                <p class="directory-guest-note">You can change the order and topic previews as a guest. <a href="/login?next=%2F">Log in</a> to save this view and follow topics in your inbox.</p>
-            <?php endif; ?>
+            <?php if ($current_user === null): ?><header class="forum-directory__hero"><?= $about ?></header><?php endif; ?>
+            <?php if ($sort !== 'category'): ?><p class="directory-order-note"><?= $e($orderNotes[$sort] ?? $orderNotes['category']) ?></p><?php endif; ?>
 
             <?php if ((int) $totals['boards'] === 0): ?>
                 <p class="muted empty">No boards have been created yet.<?php if ($current_user !== null && $current_user->isAdmin()): ?> <a href="/admin/structure">Create one in the admin console.</a><?php endif; ?></p>
@@ -113,7 +86,7 @@ $viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, '
                         <?php if (empty($group['boards'])) { continue; } ?>
                         <section class="forum-directory__group"<?php if (!empty($group['show_heading'])): ?> data-directory-category="<?= $e((string) $group['category']['name']) ?>"<?php endif; ?>>
                             <?php if (!empty($group['show_heading'])): ?>
-                                <h2><span><?= $e((string) $group['category']['name']) ?></span><span aria-hidden="true"></span></h2>
+                                <h2><?= $e((string) $group['category']['name']) ?></h2>
                             <?php endif; ?>
                             <div class="forum-directory__boards">
                                 <?php foreach ($group['boards'] as $board): ?>
@@ -128,11 +101,7 @@ $viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, '
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
-            <?php if ($current_user !== null): ?>
-                <section class="forum-directory__about" aria-label="About these boards">
-                    <?= $this->partial('partials/directory_welcome', $welcomeCopy + ['on_phone' => true]) ?>
-                </section>
-            <?php endif; ?>
+            <?php if ($current_user !== null): ?><section class="forum-directory__about" aria-label="About these boards"><?= $about ?></section><?php endif; ?>
         </section>
     <?php elseif ($pane === 'tags'): ?>
         <section class="directory-light-pane directory-tags-pane">

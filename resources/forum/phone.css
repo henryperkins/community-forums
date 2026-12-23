@@ -591,9 +591,10 @@
     .page-toolbar > .forum-page-title:has(+ .discussion-controls) { flex: none; margin-inline-end: auto; }
     .forum-page-title + .discussion-controls .discussion-lens { margin-inline-start: 0; }
     /* A few short words need no wide menu, and one that opens without scripts
-       ends where its control does. */
+       does so under its control and ends where it does. */
     .discussion-control > .inbox-menu-panel:not(.discussion-filter-panel) { inline-size: max-content; min-inline-size: 12rem; }
-    html:not(.has-js) .tag-view .discussion-control > .inbox-menu-panel { inset-inline: auto 0; }
+    html:not(.has-js) :is(.page-toolbar, .tag-view) .discussion-control { position: relative; }
+    html:not(.has-js) :is(.page-toolbar, .tag-view) .discussion-control > .inbox-menu-panel { inset: calc(100% + 8px) 0 auto auto; max-inline-size: none; }
 }
 
 /* Every subject is one tap away in its menu. What the list itself leads to comes
@@ -675,35 +676,55 @@
 .profile-panel-empty { border: 0; border-radius: 0; background: none; }
 
 /* ── Boards ─────────────────────────────────────────────────────────────────
-   The page's name and its order share a line. Then each board: its name with the
-   one fact that matters in that order at the end of the line, what it is for,
-   and its latest topics, one line each. A member has read the introduction, so
-   it follows the boards; a visitor meets it first. */
+   The page's name, what the boards are ordered by and how many topics each one
+   shows share a line; a phone has both choices in one sheet. Then each board: its
+   name, what it is for, the one fact that matters in that order at the end of the
+   line, and its latest topics, one line each. A computer has the room to say what
+   a board is for beside its name, and who wrote. A member has read the
+   introduction, so it follows the boards; a visitor meets it first. */
+.board-index[data-directory-pane="boards"] { inline-size: auto; margin: 0; padding: 0 var(--gutter) var(--space-6); }
+.directory-heading { min-inline-size: 0; overflow-wrap: anywhere; }
+.directory-heading > .forum-directory__tagline { margin: 0 0 var(--space-1); color: var(--text-muted); font-size: var(--text-floor); }
+.forum-directory__hero, .forum-directory__about { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); max-inline-size: none; }
+.forum-directory__about { margin-block-start: var(--space-4); padding-block-start: var(--space-4); border-block-start: 1px solid var(--border-soft); }
+:is(.forum-directory__hero, .forum-directory__about) > p:not(.forum-directory__stats) { flex: 0 0 100%; min-inline-size: 0; max-inline-size: 70ch; margin: 0; color: var(--text-muted); font-size: .9375rem; line-height: 1.5; overflow-wrap: break-word; }
+:is(.forum-directory__hero, .forum-directory__about) > p + p:not(.forum-directory__stats) { margin-block-start: var(--space-2); }
+/* The totals and the way to the subjects share a line where both fit. */
+.forum-directory__stats { flex: 1 0 auto; max-inline-size: 100%; gap: 0 var(--space-1); margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--text-floor); font-variant-numeric: tabular-nums; }
+.forum-directory__stats span + span::before { margin-inline-end: var(--space-1); color: inherit; }
+:is(.forum-directory__hero, .forum-directory__about) > .subject-entry { flex: none; font-size: var(--text-floor); }
+.directory-order-note { margin: 0; padding-block-end: var(--space-2); color: var(--text-muted); font-size: var(--text-floor); line-height: calc(20 / 14); }
+
+.forum-directory__groups { display: block; container: board-list / inline-size; margin: 0; }
+.forum-directory__group h2 { display: block; margin: 0; padding: 10px 0 4px; color: var(--text-muted); font-size: var(--text-floor); line-height: calc(20 / 14); }
+.forum-directory__group:first-child h2 { padding-block-start: 0; }
+.forum-directory__boards { display: block; }
+.forum-directory__board { border-block: 1px solid var(--border-soft); border-block-end: 0; }
+.forum-directory__board-row { padding: 0; }
+.forum-directory__board-row > a { display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 0 var(--space-3); color: var(--text-muted); }
+.forum-directory__board-row > a:hover { color: var(--text-muted); transform: none; }
+.forum-directory__board-name { min-inline-size: 0; overflow: visible; color: var(--text-strong); font-size: 1.0625rem; overflow-wrap: anywhere; white-space: normal; }
+.forum-directory__board-description { overflow: visible; color: inherit; font-size: inherit; overflow-wrap: anywhere; white-space: normal; }
+.forum-directory__board-facts { flex: 0 1 auto; flex-wrap: wrap; min-inline-size: 0; max-inline-size: 100%; margin-inline-start: auto; color: inherit; font-size: var(--text-floor); line-height: 1.35; overflow-wrap: anywhere; text-align: end; white-space: normal; }
+.forum-directory__board-signal { color: inherit; font-size: inherit; }
+
+/* The whole line opens the topic. */
+.forum-directory__peek { display: block; margin: 0; padding: 0; }
+.forum-directory__peek li { position: relative; }
+.forum-directory__peek a { overflow-wrap: anywhere; text-decoration: none; white-space: normal; }
+.forum-directory__peek a::after { content: ""; position: absolute; inset: 0; }
+.forum-directory__peek a:hover { text-decoration: underline; }
+.forum-directory__peek-facts, .forum-directory__peek-empty { color: var(--text-muted); font-size: var(--text-floor); font-style: normal; line-height: calc(20 / 14); }
+.forum-directory__peek-facts { display: flex; }
+.forum-directory__peek-facts .icon { flex: none; inline-size: 14px; block-size: 14px; }
+
 @media (max-width: 860px) {
-    .board-index[data-directory-pane="boards"] { padding: 0 var(--gutter) var(--space-6); }
-    .forum-directory .directory-viewbar, .forum-directory .directory-viewbar__density,
-    .forum-directory > .directory-guest-note,
-    .forum-directory:has(> .forum-directory__about) > .forum-directory__hero,
-    .forum-directory[data-directory-sort="category"] > .directory-viewbar__meta { display: none; }
     /* An older Safari holds what opens over the page inside a size container. */
     .forum-subheader:has([data-directory-view-shell]) { container: none; }
     .directory-toolbar { flex-wrap: wrap; gap: 0 var(--space-3); }
     .directory-heading { flex: 1 1 min(9rem, 100%); padding-block: 10px; }
     /* It keeps its place in the line while it is open as a sheet. */
     [data-directory-view-shell] { flex: none; min-inline-size: 44px; max-inline-size: 100%; min-block-size: 44px; margin-inline-start: auto; }
-
-    .forum-directory__hero, .forum-directory__about { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); max-inline-size: none; }
-    .forum-directory__hero > p.forum-directory__tagline { margin: 10px 0 -6px; font-size: var(--text-floor); }
-    .board-index .forum-directory__hero > h1 { flex: 1 1 min(9rem, 100%); margin: 0; padding-block: 10px; font-size: var(--text-display-lg); }
-    :is(.forum-directory__hero, .forum-directory__about) > p:not(.forum-directory__stats) { flex: 0 0 100%; max-inline-size: 70ch; margin: 0; color: var(--text-muted); font-size: .9375rem; line-height: 1.5; }
-    :is(.forum-directory__hero, .forum-directory__about) > p:not(.forum-directory__tagline) + p:not(.forum-directory__stats) { margin-block-start: var(--space-2); }
-    /* The totals and the way to the subjects share a line where both fit. */
-    :is(.forum-directory__hero, .forum-directory__about) > .forum-directory__stats { flex: 1 0 auto; max-inline-size: 100%; gap: 0 var(--space-1); margin: var(--space-1) 0 0; font-size: var(--text-floor); }
-    :is(.forum-directory__hero, .forum-directory__about) > .subject-entry { flex: none; font-size: var(--text-floor); }
-    .forum-directory__stats span + span::before { margin-inline-end: var(--space-1); color: inherit; }
-    .forum-directory__about { margin-block-start: var(--space-4); padding-block-start: var(--space-4); border-block-start: 1px solid var(--border-soft); }
-    .forum-directory > .directory-viewbar__meta { margin: 0; }
-    .forum-directory .directory-order-note { margin: 0; padding-block-end: var(--space-2); color: var(--text-muted); font-size: var(--text-floor); line-height: calc(20 / 14); }
 
     /* What the boards are ordered by. Its words are the whole choice when it is
        read out or open. */
@@ -745,48 +766,77 @@
         padding-block-end: max(var(--space-3), env(safe-area-inset-bottom)); border-radius: 0; box-shadow: none;
     }
 
-    .forum-directory .forum-directory__groups { container: board-list / inline-size; gap: 0; margin: 0; }
-    .forum-directory .forum-directory__group h2 { display: block; padding: 10px 0 4px; border: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: calc(20 / 14); }
-    .forum-directory .forum-directory__group:first-child h2 { padding-block-start: 0; }
-    .forum-directory .forum-directory__group h2 > [aria-hidden] { display: none; }
-    .forum-directory__board { border-block: 1px solid var(--border-soft); border-block-end: 0; }
-    .forum-directory .forum-directory__board-row { padding: 0; }
-    .forum-directory .forum-directory__board-row > a {
-        display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 0 var(--space-3); min-block-size: 44px; padding-block: 10px 0; color: var(--text-muted);
-    }
-    .forum-directory .forum-directory__board-row:last-child > a { padding-block-end: 10px; }
-    .forum-directory__board-row > a:hover { transform: none; }
-    .forum-directory .forum-directory__board-name { flex: 1 1 min(9rem, 100%); color: var(--text-strong); font-size: var(--text-title); line-height: 1.35; }
-    .forum-directory .forum-directory__board-facts { order: 1; flex: 0 1 auto; align-self: baseline; margin-inline-start: auto; padding: 0; gap: 0 4px; font-size: var(--text-floor); line-height: 1.35; text-align: end; }
-    .forum-directory .forum-directory__board-signal { color: inherit; font-size: inherit; letter-spacing: normal; }
+
+    .forum-directory__board-row > a { min-block-size: 44px; padding-block: 10px 0; }
+    .forum-directory__board-row:last-child > a { padding-block-end: 10px; }
+    .forum-directory__board-head { display: contents; }
+    .forum-directory__board-name { flex: 1 1 min(9rem, 100%); font-weight: var(--weight-semibold); line-height: 1.35; }
+    .forum-directory__board-facts { order: 1; align-self: baseline; gap: 0 4px; }
     /* One fact: the short form of what the boards are ranked by, or the count. */
     .forum-directory__board-signal:has(+ .phone-label),
     .forum-directory__board-signal ~ .forum-directory__board-counts { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .forum-directory .forum-directory__board-description { order: 2; flex: 0 0 100%; color: inherit; font-size: var(--text-floor); line-height: calc(20 / 14); }
+    .forum-directory__board-description { order: 2; flex: 0 0 100%; font-size: var(--text-floor); line-height: calc(20 / 14); }
 
-    /* The whole line opens the topic. */
-    .forum-directory .forum-directory__peek { display: block; margin: 0; padding: 0; }
-    .forum-directory .forum-directory__peek li { position: relative; display: flex; align-items: center; gap: 0 var(--space-3); }
-    .forum-directory .forum-directory__peek li > span:first-child:not(:last-child) { display: none; }
-    .forum-directory .forum-directory__peek a {
+    .forum-directory__peek li { display: flex; align-items: center; gap: 0 var(--space-3); }
+    .forum-directory__peek a {
         flex: 1 1 0; min-inline-size: 0; min-block-size: 44px; padding-block: max(0px, calc((44px - 1lh) / 2)); overflow: hidden;
-        color: var(--accent); font-size: .9375rem; line-height: 1.4; text-decoration: none; text-overflow: ellipsis; white-space: nowrap;
+        color: var(--accent); font-size: .9375rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap;
     }
-    .forum-directory__peek a::after { content: ""; position: absolute; inset: 0; }
-    .forum-directory__peek a:hover { text-decoration: underline; }
-    .forum-directory .forum-directory__peek li > span:last-child { flex: none; font-variant-numeric: tabular-nums; }
-    .forum-directory__peek .phone-label > .icon { inline-size: 14px; block-size: 14px; }
-    .forum-directory .forum-directory__peek .forum-directory__peek-empty { padding-block: var(--space-1) 10px; font-size: var(--text-floor); line-height: calc(20 / 14); }
-    [data-density="compact"] .forum-directory .forum-directory__board-row > a { padding-block-start: 6px; }
-    [data-density="compact"] .forum-directory .forum-directory__board-row:last-child > a { padding-block-end: 6px; }
+    .forum-directory__peek-facts { flex: none; align-items: center; gap: 3px; }
+    .forum-directory__peek-facts > .row-count { gap: 3px; }
+    .forum-directory__peek .forum-directory__peek-empty { padding-block: var(--space-1) 10px; }
+    [data-density="compact"] .forum-directory__board-row > a { padding-block-start: 6px; }
+    [data-density="compact"] .forum-directory__board-row:last-child > a { padding-block-end: 6px; }
     /* Enlarged text leaves a line no room for a title, so it wraps whole. */
     @container board-list (width < 17rem) {
-        .forum-directory .forum-directory__peek a { overflow: visible; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
+        .forum-directory__peek a { overflow: visible; text-overflow: clip; white-space: normal; }
     }
 }
-@media (min-width: 861px) {
-    /* The introduction stands over the boards there. */
-    .forum-directory__about { display: none; }
+@media (width > 860px) {
+    /* The page scrolls as any other. */
+    body[data-route="boards"] .main { overflow: visible; }
+    .directory-heading { flex: 1 1 min(16rem, 100%); padding-block: 8px; }
+    /* Its words above the name fit the line too. */
+    .directory-heading:has(> .forum-directory__tagline) { padding-block: 3px; }
+    .directory-heading > .forum-directory__tagline { margin: 0; line-height: calc(18 / 14); }
+    .forum-directory__hero { padding-block-end: 14px; }
+    /* The totals end the introduction's line, or start the next one. */
+    .forum-directory__hero, .forum-directory__about { align-items: baseline; }
+    :is(.forum-directory__hero, .forum-directory__about) > p:not(.forum-directory__stats) { margin-inline-end: auto; }
+    .forum-directory__stats { flex: none; margin: 0; }
+    /* The order's menu says it to whoever points at it. */
+    .directory-order-note { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    .forum-directory { --board-pad: 12px; --board-end: 14px; --topic-pad: 5px; }
+    [data-density="compact"] .forum-directory { --board-pad: 8px; --board-end: 10px; --topic-pad: 3px; }
+    .forum-directory__group h2 { padding-block-start: 18px; }
+    .forum-directory__board-row > a { column-gap: var(--space-4); padding-block: var(--board-pad) 4px; }
+    .forum-directory__board-row:last-child > a, .forum-directory__peek { padding-block-end: var(--board-end); }
+    .forum-directory__board-row > a:hover .forum-directory__board-name { text-decoration: underline; }
+    /* What a board is for follows its name as one text, and goes on under it. */
+    .forum-directory__board-head { flex: 1 1 min(16rem, 100%); min-inline-size: 0; font-size: .9375rem; line-height: 1.6; }
+    .forum-directory__board-name { padding-inline-end: 8px; font-weight: 700; line-height: 1.4; }
+    .forum-directory__board-facts { gap: 0 12px; }
+    .forum-directory__board-signal { color: var(--text-body); }
+
+    .forum-directory__peek li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(40%); align-content: center; align-items: baseline; gap: 0 var(--space-4); padding-block: var(--topic-pad); }
+    .forum-directory__peek a { justify-self: start; color: var(--text-body); font-size: 1rem; line-height: 1.5; }
+    .forum-directory__peek-facts { align-items: baseline; justify-content: flex-end; gap: 0 var(--space-4); }
+    .forum-directory__peek-facts > .icon { align-self: center; }
+    .forum-directory__peek-who { min-inline-size: 0; overflow-wrap: anywhere; text-align: end; white-space: normal; }
+    .forum-directory__peek-facts > :is(.row-time, .row-count) { flex: none; justify-content: flex-end; min-inline-size: 2.5rem; text-align: end; }
+    .forum-directory__peek .forum-directory__peek-empty { display: block; padding-block: 7px; }
+    /* Enlarged text leaves who and when no room beside a title. */
+    @container board-list (width < 30rem) {
+        .forum-directory__peek li { grid-template-columns: minmax(0, 1fr); }
+        .forum-directory__peek-facts { justify-content: flex-start; }
+        .forum-directory__peek-who { text-align: start; }
+        .forum-directory__peek-facts > :is(.row-time, .row-count) { min-inline-size: 0; }
+    }
+}
+@media (width > 860px) and (pointer: coarse) {
+    .forum-directory__board-row > a, .forum-directory__peek li { min-block-size: 44px; }
+    .forum-directory__board-row > a { align-content: center; }
 }
 
 /* ── A board ────────────────────────────────────────────────────────────────
@@ -1007,8 +1057,8 @@
 /* So does what says the rest of itself when it is pointed at, such as a time.
    A click there still opens the topic (app.js). */
 @media (hover: hover) {
-    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is(.unread-dot, .thread-mark, .thread-star-mark, .thread-meta-commends, .row-count, .row-time)[title] { z-index: 2; cursor: pointer; }
-    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is(.thread-meta-commends, .row-count, .row-time)[title] { position: relative; }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox, [data-directory-topic]) :is(.unread-dot, .thread-mark, .thread-star-mark, .thread-meta-commends, .row-count, .row-time)[title] { z-index: 2; cursor: pointer; }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox, [data-directory-topic]) :is(.thread-meta-commends, .row-count, .row-time)[title] { position: relative; }
 }
 
 :is(.discussion-activity, .thread-row-board .row-time, .thread-row-inbox .row-time) {

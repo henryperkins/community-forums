@@ -373,7 +373,7 @@ test('board viewing changes replace the current URL, redraw, and persist without
   await page.evaluate(() => { (window as Window & { memberSurfaceSentinel?: boolean }).memberSurfaceSentinel = true; });
 
   const viewbar = page.locator(`[data-viewbar="${info.project.name === 'mobile' ? 'narrow' : 'wide'}"]`);
-  if (info.project.name === 'mobile') await viewbar.locator('summary').click();
+  await viewbar.locator('summary').first().click();
   await viewbar.locator('[data-directory-sort-option="newest"]').click();
   await expect(page).toHaveURL(/\?pane=boards&sort=newest&peek=3$/);
   await expect(page.locator('[data-directory-sort="newest"]')).toBeVisible();
@@ -392,6 +392,7 @@ test('member surfaces keep their no-JavaScript routes and forms', async ({ brows
   const newestForm = newest.locator('xpath=ancestor::form');
   await expect(newestForm).toHaveAttribute('action', '/settings/member-surfaces');
   await expect(newestForm.locator('input[name="return"]')).toHaveValue(/sort=newest/);
+  await nojs.locator('[data-directory-menu="sort"] > summary').click();
   await newest.click();
   await expect(nojs).toHaveURL(/sort=newest/);
 

@@ -2,8 +2,9 @@
 <?php
 /**
  * The Boards view on a phone (ADR 0077): what the list is ordered by, beside the
- * page's name, opening the same choices the computer's bar prints. It is a
- * native disclosure; app.js opens it as a sheet from the bottom of the screen.
+ * page's name, opening the choices a computer has in two menus
+ * (directory_view_menus). It is a native disclosure; app.js opens it as a sheet
+ * from the bottom of the screen.
  *
  *   sorts     array<string, string>    order => label
  *   peeks     array<int, string>       previews per board => label
@@ -12,7 +13,7 @@
  *   view_url  callable(array): string  the page's address with one axis changed
  */
 ?>
-<div data-directory-view-shell>
+<div class="phone-only" data-directory-view-shell>
 <details class="directory-viewbar-mobile" data-viewbar="narrow" data-directory-view-sheet>
     <summary><span class="wide-word">Viewing </span><strong><?= $e($sorts[$sort] ?? $sorts['category']) ?></strong><span class="wide-word"><?= $peek > 0 ? ' · ' . $peek . ' previews' : ' · no previews' ?></span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
     <div class="directory-viewbar-mobile-panel">

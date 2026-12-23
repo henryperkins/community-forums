@@ -29,7 +29,7 @@ p { text-wrap-style: pretty; }
 a { text-underline-offset: .18em; text-decoration-thickness: .08em; text-decoration-color: currentColor; }
 a:hover { text-decoration-color: currentColor; }
 :where(.prose, .post-body, .formatted-content, .page-content, .callout, .field-help, .form-help, .muted) a,
-:is(.forum-directory__hero, .forum-directory__about) a, .forum-directory__peek a { text-decoration: underline; }
+:is(.forum-directory__hero, .forum-directory__about) a { text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
 /* Your own reaction keeps its 2px edge (U14) while it has focus. */
 .reaction-on:focus-visible { box-shadow: 0 0 0 2px var(--focus-contrast), inset 0 0 0 1px var(--accent-2); }
@@ -220,44 +220,18 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .main > .inbox-shell,
 .main > .dm-shell:not([data-dm-conversation]):has(.dm-list, .dm-compose) { min-height: 8rem; }
 
-/* Board directory: labels above descriptions, with quiet topic previews. */
-.board-index[data-directory-pane="boards"] { width: 100%; max-width: none; padding: 1.5rem 2rem 3rem; }
-.forum-directory { max-inline-size: 1120px; margin-inline: auto; }
-.forum-directory__hero h1 { font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
-.directory-heading { min-inline-size: 0; overflow-wrap: anywhere; }
-.directory-heading .forum-directory__tagline { margin: 0 0 var(--space-1); color: var(--text-muted); font-size: var(--text-floor); }
-.forum-directory__hero > p:not(.forum-directory__stats) { max-inline-size: 70ch; font-size: 1.0625rem; line-height: 1.6; }
-.forum-directory__stats, .forum-directory__board-facts { font-family: var(--font-label); font-size: .875rem; color: var(--text-muted); }
-.forum-directory .directory-viewbar { padding-block: .75rem; border-block: 0; gap: .75rem; }
-.directory-viewbar__choices { flex: 1 1 auto; gap: .375rem; }
-.directory-viewbar__peek { gap: .375rem; }
-:is(.directory-viewbar, .directory-viewbar-mobile-panel) :is(.directory-viewbar__choices, .directory-viewbar__peek) :is(a, button) {
+/* Boards: the choices in the phone's sheet. The page itself is in phone.css. */
+.directory-viewbar-mobile-panel :is(.directory-viewbar__choices, .directory-viewbar__peek) :is(a, button) {
     min-height: 44px; min-width: 44px; padding: .5rem .625rem;
     border: 1px solid var(--border-strong); border-radius: var(--radius-md);
     background: var(--surface-raised); color: var(--text-body);
     font-family: var(--font-label); font-size: .875rem; line-height: 1.4;
 }
-:is(.directory-viewbar, .directory-viewbar-mobile-panel) :is(.directory-viewbar__choices, .directory-viewbar__peek) :is([aria-pressed="true"], [aria-current="true"]) {
+.directory-viewbar-mobile-panel :is(.directory-viewbar__choices, .directory-viewbar__peek) :is([aria-pressed="true"], [aria-current="true"]) {
     background: var(--accent); color: var(--accent-contrast); border-color: var(--accent);
     font-weight: 600; box-shadow: none;
 }
-.directory-viewbar__peek > span { font-size: .875rem; }
-.directory-viewbar__density { font-size: .875rem; }
-.directory-viewbar__density a { text-decoration: underline; }
 :is(.forum-directory__hero, .forum-directory__about) > p a, .directory-guest-note a { display: inline-block; padding-block: .125rem; }
-.forum-directory__groups { gap: 1.75rem; margin-top: 1.25rem; }
-.forum-directory__group h2 { font-size: 1.125rem; font-weight: 600; color: var(--text); margin: 0; padding-block: .5rem; border-bottom: 1px solid var(--border-hair); }
-.forum-directory__group h2::after { content: none; }
-.forum-directory__board { border-bottom: 1px solid var(--border-hair); }
-.forum-directory__board-row { display: block; padding-block: 1rem .5rem; }
-.forum-directory__board-row > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1.5rem; }
-.forum-directory__board-name { grid-column: 1; color: var(--accent); font-family: var(--font-label); font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
-.forum-directory__board-description { grid-column: 1; grid-row: 2; font-size: 1rem; line-height: 1.6; color: var(--text-body); }
-.forum-directory__board-facts { grid-column: 2; grid-row: 1 / span 2; align-self: start; padding-block-start: .125rem; white-space: normal; }
-.forum-directory__peek { padding: .25rem 1rem 1rem; margin-block: 0; }
-.forum-directory__peek li { line-height: 1.5; }
-.forum-directory__peek a { font-size: 1rem; }
-.forum-directory__peek li > span:last-child, .forum-directory__peek-empty { color: var(--text-muted); font-family: var(--font-label); font-size: .875rem; font-style: normal; }
 .directory-viewbar-mobile-panel .directory-viewbar__peek { border: 0; background: transparent; padding: 0; }
 .directory-viewbar-mobile-settings { color: var(--accent); text-decoration: underline; font-family: var(--font-label); font-size: var(--text-fine); }
 
@@ -441,7 +415,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .switch { appearance: auto; width: 24px; height: 24px; border: 1px solid ButtonText; }
     .switch::before { display: none; }
     .btn, .create-trigger, .input, .input-engraved, select, textarea,
-    :is(.directory-viewbar, .directory-viewbar-mobile-panel) :is(a, button), .chip, .state { border: 1px solid ButtonText; }
+    .directory-viewbar-mobile-panel :is(a, button), .chip, .state { border: 1px solid ButtonText; }
     .forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active, .inbox-menu-panel > :is(.is-active, [aria-current="true"]),
     [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .prose a, .post-body a, .formatted-content a { text-decoration: underline; }

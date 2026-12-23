@@ -127,9 +127,14 @@ async function labelOffsets(page: Page, selector: string): Promise<{ name: strin
     for (let node: Element | null = element; node; node = node.parentElement) {
       if (getComputedStyle(node).display === 'none') return [];
     }
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const rects = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0);
+    // The words in sight: "Order: " before a menu's choice is only read out.
+    const words = document.createTreeWalker(element, NodeFilter.SHOW_TEXT), rects: DOMRect[] = [];
+    for (let node = words.nextNode(); node; node = words.nextNode()) {
+      if (node.parentElement!.closest('.sr-only')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      rects.push(...[...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0));
+    }
     if (!rects.length) return [];
     const top = Math.min(...rects.map(rect => rect.top));
     const bottom = Math.max(...rects.map(rect => rect.bottom));
@@ -202,15 +207,16 @@ test('member, moderation and operator routes keep the same contract', async ({ p
 
 test('link-style controls centre their labels', async ({ page }, info) => {
   await visit(page, '/');
-  // Phones choose the order and previews in a bottom sheet.
+  // Phones choose the order and previews in a bottom sheet, computers in two menus.
   if (info.project.name === 'mobile') {
     await page.locator('details.directory-viewbar-mobile > summary').click();
     await expect(page.locator('details.directory-viewbar-mobile')).toHaveAttribute('open', '');
   }
   await expectCentred(page, {
     'sign-in': '.forum-bar-signin, .forum-bar-signup',
-    order: '.directory-viewbar__choices a',
-    previews: '.directory-viewbar__peek a',
+    ...(info.project.name === 'mobile'
+      ? { order: '.directory-viewbar__choices a', previews: '.directory-viewbar__peek a' }
+      : { 'order and previews': '[data-directory-menu] > summary' }),
   });
   await visit(page, '/search?q=welcome');
   if (info.project.name === 'mobile') {

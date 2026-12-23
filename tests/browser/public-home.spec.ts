@@ -84,7 +84,7 @@ for (const [width, js, scheme] of [[320, false, 'dark'], [390, true, 'light']] a
         await expect(index).toHaveAttribute('href', boards);
         await index.click();
         await expect(guest).toHaveURL(boards);
-        await capture(guest, guest.locator(directory).getByRole('heading', { level: 1 }), `guest-${width}-boards.png`);
+        await capture(guest, guest.getByRole('heading', { name: 'Community boards', level: 1 }), `guest-${width}-boards.png`);
 
         await member.reload();
         await expect(member).toHaveURL('/');
