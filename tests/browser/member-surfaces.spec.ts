@@ -157,7 +157,9 @@ test('member shell shortcuts persist panels and suppress while typing', async ({
     await page.reload();
     await expect(body).toHaveClass(/is-reading-closed/);
   } else {
-    await expect(page.locator('.forum-bar')).toHaveCSS('height', '93px');
+    // A phone's writing page has a row of its own in place of the header (ADR 0077).
+    await expect(page.locator('.forum-bar')).toBeHidden();
+    await expect(page.locator('.writing-page-heading')).toBeVisible();
     await expectNoOverflow(page);
   }
 });

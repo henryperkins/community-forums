@@ -302,7 +302,7 @@ final class AppSearchTest extends TestCase
         self::assertStringContainsString('data-search-order="newest"', $r->body());
         // Every choice is a button of the search form, so words typed and not searched for yet go along (ADRs 0077, 0078).
         foreach (['name="scope" value="topics"', 'name="scope" value="everything" aria-current="true"', 'name="order" value="relevance"', 'name="order" value="newest" aria-current="true"'] as $choice) {
-            self::assertSame(1, substr_count($r->body(), '<button type="submit" ' . $choice . '>'), $choice);
+            self::assertSame(1, substr_count($r->body(), '<button type="submit" formnovalidate ' . $choice . '>'), $choice);
         }
 
         $invalid = $this->get('/search', ['q' => 'ab', 'scope' => 'topics', 'order' => 'relevance']);
@@ -322,16 +322,17 @@ final class AppSearchTest extends TestCase
     }
 
     /**
-     * A computer's links and a phone's buttons send the words along with every
-     * choice, so before anything is typed they ask for q= with nothing in it.
-     * That is a choice, not a search that went wrong.
+     * Every choice sends the words along, so before anything is typed it asks
+     * for q= with nothing in it. That is a choice, not a search that went wrong.
+     * The form's own scope goes first and the pressed button's last, and the last
+     * is the one that is read.
      */
     public function testAChoiceMadeBeforeTypingIsNotAFailedSearch(): void
     {
-        self::assertSame(1, preg_match('~<a href="([^"]+)">Topics</a>~', $this->get('/search')->body(), $link));
-        parse_str((string) parse_url(html_entity_decode($link[1]), PHP_URL_QUERY), $asked);
+        self::assertSame(1, substr_count($this->get('/search')->body(), '<button type="submit" formnovalidate name="scope" value="topics">Topics</button>'));
+        parse_str('q=&scope=everything&order=relevance&scope=topics', $pressed);
 
-        foreach (['a link' => $asked, 'a button' => ['q' => '', 'scope' => 'topics', 'order' => 'newest'], 'only spaces' => ['q' => '   ', 'scope' => 'topics']] as $how => $query) {
+        foreach (['a button' => $pressed, 'an address kept from before' => ['q' => '', 'scope' => 'topics', 'order' => 'newest'], 'only spaces' => ['q' => '   ', 'scope' => 'topics']] as $how => $query) {
             $page = $this->get('/search', $query);
             $this->assertStatus(200, $page);
             self::assertStringContainsString('data-search-scope="topics"', $page->body(), $how);
