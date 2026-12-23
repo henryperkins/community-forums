@@ -848,6 +848,36 @@ test.describe('writing', () => {
     await expect(page.locator('#reply textarea.composer-input')).toHaveValue('See you on Monday.');
   });
 
+  test('waits for a tap to land before an empty box folds', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    const box = page.locator('#reply');
+    const opened = async () => {
+      await page.goto(at.mine);
+      await page.locator('#reply .composer-box').tap();
+      await expect(box).toHaveClass(/is-expanded/);
+    };
+    // A finger lifts before its tap arrives, and a busy phone makes that moment longer.
+    const finger = (selector: string, ends: 'pointerup' | 'pointercancel') => page.locator(selector).first().evaluate((el, last) => {
+      for (const type of ['pointerdown', last]) { el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true })); }
+    }, ends);
+
+    await opened();
+    await finger(WRITER.expand, 'pointerup');
+    await page.waitForTimeout(100);
+    await expect(page.locator(WRITER.expand), 'Expand is still there for the tap').toBeVisible({ timeout: 1 });
+    await page.locator(WRITER.expand).evaluate((mark: HTMLElement) => mark.click());
+    await expect(box).toHaveAttribute('data-writing-layout', 'page');
+
+    // Safari sends no click for a tap on plain words, and the start of a scroll never ends in one.
+    for (const ends of ['pointerup', 'pointercancel'] as const) {
+      await opened();
+      await finger('.post-op .post-body', ends);
+      await expect(box, `${ends} on the words above`).not.toHaveClass(/is-expanded/);
+    }
+  });
+
   test('keeps a long name on that line, and gives it a line of its own under large text', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
     await signInAs(page, 'bartholomew@retro.test');

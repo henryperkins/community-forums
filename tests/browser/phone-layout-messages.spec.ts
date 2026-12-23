@@ -262,6 +262,24 @@ test.describe('a conversation', () => {
     expect((await drawn(page, { box: '.dm-composer' })).box!.bottom).toBe(664);
   });
 
+  test('leaves the dot that joins a status to a handle on the first line', async ({ page }) => {
+    for (const [width, handle, lines] of [[390, '@wren', 1], [390, '@wren_of_the_meadow', 2], [320, '@wren_the_elder', 2]] as const) {
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(at.talk);
+      const { ends, dot, status } = await page.locator('.dm-thread-sub').evaluate((line, name) => {
+        const words = Array.from(line.childNodes).find((node) => node.nodeValue?.includes('@')) as Text;
+        words.nodeValue = name;
+        const middleOf = (node: Node, from: number, to: number) => { const range = document.createRange(); range.setStart(node, from); range.setEnd(node, to); const box = range.getBoundingClientRect(); return (box.top + box.bottom) / 2; };
+        const presence = line.querySelector('.dm-presence') as HTMLElement, joins = presence.firstElementChild!.firstChild as Text, label = presence.querySelector('[data-dm-presence-label]')!.firstChild as Text;
+        const at = joins.data.indexOf('·');
+        return { ends: middleOf(words, name.length - 1, name.length), dot: middleOf(joins, at, at + 1), status: middleOf(label, 0, label.data.length) };
+      }, handle);
+      const where = `${handle} at ${width}px`;
+      expect(Math.abs(dot - ends), `${where}: the dot follows the handle`).toBeLessThanOrEqual(1);
+      expect(status - ends > 10 ? 2 : 1, `${where}: lines`).toBe(lines);
+    }
+  });
+
   test('says that it is muted with the mark its menu uses', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto(at.talk);

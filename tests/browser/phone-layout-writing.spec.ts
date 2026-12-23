@@ -660,6 +660,8 @@ test.describe('without scripts', () => {
       await expect(page.getByText('Body', { exact: true })).toBeVisible();
       expect(on.send.height, where).toBeGreaterThanOrEqual(44);
       expect(await sideways(page), where).toBeLessThanOrEqual(0);
+      const cut = await page.locator('.app-shell, .main').evaluateAll((boxes) => boxes.filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.className));
+      expect(cut, `${where}: the page scrolls as one, to its last line`).toEqual([]);
       await shot(page, `writing-new-topic-no-scripts-${width}`, true);
     }
   });

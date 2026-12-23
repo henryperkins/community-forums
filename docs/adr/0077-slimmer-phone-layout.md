@@ -140,6 +140,7 @@ These were faults, or one word for two things, and are fixed for computers too:
 - On touch screens the ⋯ on a post got a white disc with a shadow after a tap.
 - A long topic name was cut in the Inbox's reading pane.
 - The reply box changed height when its script ran.
+- On touch screens a tap on **Expand** with nothing written could fold the box instead. An empty box folds when someone taps outside it, and it did so as soon as the finger lifted, before the tap itself arrived: what stood behind the box got the tap. It waits for the tap now. A mouse's click arrives before that moment, so nothing changes there.
 - Each letter typed in a topic, a message or a new topic restyled about twice as much of the page as it does now.
 - The **New message** page, which phones now open instead of the window, began with the cursor nowhere. It begins in **To**, unless a name or words are already there.
 - Notifications and Following say "started a topic" (they said "thread"), a tag you follow says "Following", a conversation has members, Members online speaks of a dot (it said "leaf"), and the hint in the tag search is "Find a tag".
@@ -165,7 +166,7 @@ ADR 0060 (icons and their size), 0065 (subject colors), 0068 (what an edit may c
 ## Not in this change
 
 - **Computers.** 861px and wider keeps its layout, apart from the fixes above. It gets the same rules next: header, side list, topic controls and each page.
-- Administration, moderation, log in and sign up weren't redrawn. On a phone they get the header and the smaller headings.
+- Administration, moderation, log in and sign up weren't redrawn. On a phone only their headings are smaller.
 - Tables whose cells break inside words on a phone, which PR #123 rebuilds.
 - WebKit. The checks ran in Chromium; no iPhone was at hand.
 

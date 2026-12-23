@@ -5031,7 +5031,7 @@
         // the click target is settled: shrinking a sticky dock on pointerdown
         // can clamp document scrolling and move the pressed post action before
         // pointerup. Capture keeps an unrelated stopPropagation from hiding it.
-        var pressedDock = null;
+        var pressedDock = null, tapSettles = 0;
         function collapseOutside(target, origin) {
             // Only wireExpansion stamps data-composer-dock, so it alone names a dock.
             var open = document.querySelectorAll('.is-expanded[data-composer-dock="1"]');
@@ -5042,12 +5042,14 @@
             }
         }
         document.addEventListener('pointerdown', function (event) {
+            window.clearTimeout(tapSettles);
             dockPointerActive = true;
             // Focusing the resting editor can expand it under the pointer before release.
             pressedDock = event.target.closest('[data-composer-dock]');
             if (pressedDock && !inDock(pressedDock, event.target)) { pressedDock = null; }
         }, true);
         document.addEventListener('click', function (event) {
+            window.clearTimeout(tapSettles);
             dockPointerActive = false;
             collapseOutside(event.target, event.detail ? pressedDock : null);
             pressedDock = null;
@@ -5055,12 +5057,20 @@
         function releasePointer(event) {
             var origin = pressedDock;
             if (event.type === 'pointercancel') { pressedDock = null; }
-            // A drag or cancelled gesture may produce no click. Native click
-            // dispatch completes before this task; Quote has then filled its dock.
-            window.setTimeout(function () {
+            function settle() {
                 dockPointerActive = false;
                 collapseOutside(event.target, origin);
-            }, 0);
+            }
+            // A finger's click comes after the finger has lifted, in a task of
+            // its own. Folding before it would put something else under the tap,
+            // so the click settles the dock; this is for a tap that brings none.
+            if (event.type === 'pointerup' && (event.pointerType === 'touch' || event.pointerType === 'pen')) {
+                tapSettles = window.setTimeout(settle, 400);
+                return;
+            }
+            // A drag or cancelled gesture may produce no click. Native click
+            // dispatch completes before this task; Quote has then filled its dock.
+            window.setTimeout(settle, 0);
         }
         document.addEventListener('pointerup', releasePointer, true);
         document.addEventListener('pointercancel', releasePointer, true);

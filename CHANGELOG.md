@@ -19,7 +19,7 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 - Pressing Return in a new topic's title goes on to the words, at every width. It used to move the topic to the first board in the side list without saying so. [Decision](docs/adr/0077-slimmer-phone-layout.md#also-changed-at-every-width)
 - At every width: posts, messages, quotes and bios no longer end with an empty line; unread and presence dots show in your own high-contrast colors; a refused change to a passkey keeps the name you typed; a disabled button no longer fills with color under the pointer; long topic names wrap in the Inbox's reading pane; and the reply box keeps its height when its script starts. [Decision](docs/adr/0077-slimmer-phone-layout.md#also-changed-at-every-width)
 - Typing in a topic, a message or a new topic asks less of a phone or a computer: each letter restyles about half as much of the page as before. [Decision](docs/adr/0077-slimmer-phone-layout.md#consequences)
-- On phones, choosing an order on Boards no longer locks the page, and long search results keep the header to their end.
+- On phones, choosing an order on Boards no longer locks the page, long search results keep the header to their end, and a tap on **Expand** above an empty reply box opens it in full: the box could fold away under your finger before the tap arrived.
 - Following and Notifications say "started a topic", a tag you follow says **Following**, a conversation has members, and Members online speaks of a dot. Profile settings say **Photo** and **About you**, and a person's points are called reputation everywhere.
 
 ## [Unreleased] - Lighter topic pages
