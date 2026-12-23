@@ -310,8 +310,9 @@ test('the whole queue row opens its preview, and its controls keep their own cli
   await second.locator('.thread-row-select input').uncheck();
 
   // The meta line's time is not a link, but it is the row: it opens the topic.
-  // The title's link lies over the whole row, the time included.
-  await second.locator('.thread-meta time').first().click();
+  // On a phone the title's link lies over it. With a mouse the time stands over
+  // the link for its tooltip, and hands the click on.
+  await second.locator('.thread-meta time').first().click({ force: !desktop });
   await expect(page.locator(`[data-inbox-reading-content] [data-inbox-preview="${id}"]`)).toBeVisible();
   await expect(second).toHaveClass(/\bis-active\b/);
   if (!desktop) await expect(page.locator('[data-inbox-reading]')).toHaveClass(/\bis-open\b/);

@@ -627,8 +627,12 @@ test.describe('desktop', () => {
     await signIn(page, 'elrond@retro.test');
     await page.goto('/settings/notifications');
     const subscription = page.locator('.account-subscription-row').filter({ has: page.getByRole('link', { name: /Where should ratified decisions live/ }) });
+    // What a subscription sends opens under its row.
+    await subscription.locator('summary').click();
     await subscription.getByRole('switch', { name: 'Email notifications' }).uncheck();
     await subscription.getByRole('button', { name: /^Save subscription for / }).click();
+    await page.waitForLoadState();
+    await subscription.locator('summary').click();
     await expect(subscription.getByRole('switch', { name: 'Email notifications' })).not.toBeChecked();
     await page.goto(topicPath);
     // The watch is set from the topic head (thread-view audit U1), and its

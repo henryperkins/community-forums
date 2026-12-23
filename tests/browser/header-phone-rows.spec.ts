@@ -343,7 +343,7 @@ test.describe('without JavaScript', () => {
     const before = (await rail.boundingBox())!.y;
     const scrolled = await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); return window.scrollY; });
     await page.waitForTimeout(150);
-    expect(scrolled, 'the board page scrolls').toBeGreaterThan(60);
+    expect(scrolled, 'the board page scrolls').toBeGreaterThan(40);
     // It moves with the page: a sticky rail would have stayed under the bar.
     expect((await rail.boundingBox())!.y).toBeCloseTo(before - scrolled, 0);
     const hit = await page.evaluate(() => {

@@ -1,0 +1,156 @@
+# ADR 0078 · A slimmer computer layout
+
+Proposed on December 23, 2026; accepted when it merges. On December 21, 2026 the owner wrote: "The forums design and layout seem crowded and awkward, and a bit too large on mobile." [ADR 0077](0077-slimmer-phone-layout.md) answered that for phones and small tablets. This record does the same at 861px and wider, so that the forum has one layout. The owner was shown drawings of eight computer pages first, asked whether the sidebar, the header and a topic's controls were part of it (they are) and whether every feature was accounted for. The answer was a list of where each control goes and what leaves, and this change keeps to it. [Plan](../superpowers/plans/2026-12-23-slimmer-computer-layout.md) · [Evidence](../evidence/slimmer-computer-layout/README.md)
+
+## What was crowded
+
+In a window of 1280 × 800 the first topic on Discussions started 359px down the page, and five fit under it. The causes were the phone's:
+
+- **Bars.** Under a 72px header came a row with the page's name and a second **New topic**, a row of tools, a box of subjects, a row of column headings and a line about row size.
+- **Boxes.** The first screen of Discussions held 21 parts with a frame or a ground of their own, a topic's 26.
+- **The same thing twice.** Discussions and Boards stood in the header and in the side list, a board's name in the path and in the heading, and each settings group's name above fields that said it again.
+- **A column beside every post.** It held a picture, a rank and a reputation, so a reply of one line was 187px tall (100px now).
+
+| Page, same data, 1280 × 800 | First item starts at | Whole items on the first screen |
+| --- | --- | --- |
+| Discussions | 359 → 121px | 5 → 9 |
+| A board | 485 → 147px | 3 → 6, which is all of them |
+| A topic's first words | 453 → 258px | 0 → 2 above the reply box |
+| A solved topic's first words | 435 → 226px | 1 → 4, which is all of them |
+| The Inbox | 213 → 121px | 3 → 6, which is all of them |
+| Boards, the first topic | 469 → 160px | 5 → 6, which is all of them |
+| A conversation | | 2 → 6 above the message box, which is all of them |
+| Search results | 530 → 217px | 2 → 4 |
+| Following | 233 → 132px | 3 → 7 |
+| Top contributors | 237 → 125px | 8 → 10 |
+| A tag | 521 → 165px | 3 → 3 |
+| A profile's activity | 576 → 288px | |
+| Profile settings, the first field | 644 → 269px | 1 → 7 |
+
+## One layout
+
+`resources/forum/layout.css` holds the forum's layout. It was `phone.css`; most of its rules lost their condition and now hold at every width, and what only a computer or only a phone does stands beside the rule it belongs to. The class names that serve both widths lost their `phone-` (`.plain-choices`, `.plain-menu`, `.list-search`, `.page-back`, `.row-fold`). The older rules that these replace were deleted where they stood, about 2,900 lines.
+
+- **The header** is one 56px line: the side list's switch, the forum's mark and name, the sections, search, **New**, the bell and your picture. New is the only filled control in it. Below 1024px search is a mark. When enlarged text no longer fits, the sections take a second line and the header is 101px high.
+- **The side list** holds what the header doesn't: Primary tags, the tags you follow, **All tags**, folders, saved feeds, boards, Connections and who is online. It has no Discussions and Boards, no ground of its own and no roster: one line says how many are online, with as many of their faces as fit, and leads to Members online. On the sample forum it was 1,100px tall and is now under 500px, so it needs no scrolling.
+- **The page's line** comes next, 56px high and in the same place on every page, for visitors too. It has the page's name, the choice that changes what the list shows beside it, and every other tool at its end. A page says what its list means once, after the list.
+- **Widths.** Lists are at most 1000px wide and a topic, a conversation and a page to write on at most 780px, so a wide window gets margins, not longer lines. A post keeps its lines of at most 65ch, about 80 characters, and what you write on a page breaks where the post will; code and tables have the whole column. Text starts 32px from the side list (24px below 1024px), and an unread dot sits in that margin.
+- **Sizes.** Nothing is written smaller than 14px. A page's name is 24px (a topic's 26px), a row's title 16px, a post 17px on 1.55 lines, the words you write 17px too, and a message 16px on 1.5. A menu's choices are as large as the words that open it, 15px, and so are the words on every button.
+- **Targets.** By touch every control has a 44px target, also at 1024px on a tablet held sideways. With a mouse the tools on a page's line keep it, and the rest is as small as it is drawn: a row of the side list is 34px, fields and a form's buttons are 36px, a post's tools 32px, and a topic's star and ⋯ in the Inbox 28 by 32px. WCAG 2.2 asks for 24.
+- **Pointing at something** says the rest: the exact time, the number of replies in words, why a topic is pinned. Those words are read out, and paper prints the times whole.
+- Every flow works without JavaScript, in both themes, in high contrast, at twice the text size and with a keyboard, from 861px up. Nothing is pinned in a window 480px high or less.
+
+## Pages
+
+| Page | How it starts, and what is particular |
+| --- | --- |
+| Discussions | The name with **All** and **Unread**, then the order (with the row size) and **Subjects**. A topic is two lines: its title with the replies and the time in columns at the end, then its state, tags, author and board |
+| A board | The name with **Follow** and **Board details**; under it what the board is for, how many topics and unread, and **Mark all read**. Pointing at a topic shows the ring that marks it read or unread |
+| A tag | The same line, then the tools of Discussions |
+| A topic | The way back with **Star**, **Watch** and **Tools** on one line; the title; one line with the state, tags, author, day, replies and who took part. A post is a picture beside its words, and rank and reputation follow the author's name. React, quote, edit and accept appear when you point at a post, and its ⋯ is always there. The reply box rests on one 44px line |
+| Inbox | From 1280px the list is 408px wide and the topic opens beside it; below that it takes the list's place. The view, its order, **Select**, the page's menu and the reading pane's switch share one line. A row gives the title, why the topic is there and its state, then who and where with the replies, the star and ⋯ |
+| Boards | The order and how many topics to show are two menus. A board is one line with its description and counts, and each of its topics is one line. What Boards is for comes before the list for a visitor and after it for a member |
+| Messages | From 901px the conversations, the conversation and its details stand side by side on one ground. A conversation starts with one line saying who it is with. The message box is one line until you use it. Pointing at a message shows its ⋯ |
+| Notifications, Following, Top contributors, Tags, Members online, Connections | The line, then plain rows. Tags and people stand in two columns, and a tag is its colored square and its name |
+| Search | The field, how many results and up to three menus on the line. The page scrolls like any other |
+| A profile | Who they are on the page's own ground, what you can do beside the name, the numbers on one line, five tabs in words, then activity with **Most active in** beside it |
+| Settings | The list of sections is the page's first column, beside every section at every computer width. A group is its name, its fields and its button between hairlines. Labels stand over their fields, two to a line where they fit. What changes a session, a passkey or a subscription opens under its row |
+
+## Pages to write on
+
+New topic, a full-screen reply and a full-screen correction are one 780px column, read straight down: what it is and what it does on the first line, then where it goes and who is writing, the title, the tags, the tools and the words. They are as tall as the window, and only the words scroll. In a window that is too low for that, the page scrolls as a whole.
+
+- The **Write**, **Preview** and **Source** tabs leave. **Preview** stands on the first line. On a computer it opens under your words, follows them as you type and is remembered, as before; its button then says **Hide preview**. A phone still swaps the two. **Source** is the last of the tools.
+- Which board and which tags were a column of their own, **Topic details**. They are two lines above the words now, and the note about who can post stands beside the board.
+- A full-screen reply names its topic on its second line. Choosing it shows the topic's context, beside the column from 1152px.
+- The tag list, the emoji box and the menus open over the page, so the words never move.
+- Until its scripts have arranged it, for a second at most, New topic is not drawn, so nothing jumps. Without scripts it is a plain form in the same column.
+- In a window 480px high or less a full-screen reply or correction starts at the window's top edge, over the header.
+
+## What leaves a computer's page
+
+Every button, link, menu and field was compared with `main` on 145 pages for an administrator, two members and a visitor, at 1280 and 861px, on 96 less common pages for eight kinds of reader, and in 39 opened menus and boxes. Nothing is lost beyond this list.
+
+| What | Where it is now |
+| --- | --- |
+| A page's own **New topic** on Discussions, a tag and a board | **New** in the header, which starts a topic in the board or with the tag you are in. An empty or unlisted board keeps its button |
+| Discussions and Boards in the side list; five people and what each is doing | The header; Members online |
+| **Browse by subject**, and **Filter by tag** on Search | **Subjects** |
+| The column headings on Discussions, and the line about row size | The row size is the last line of the order menu |
+| The path above a board or a topic, **Forum index** in it, and the second way back beside it | One way back, which names where you came from. A topic names its board on the line under its title when the way back leads elsewhere |
+| The bar and the **Topics** heading that followed you down a board | **New** in the header starts a topic in that board; **Follow** is at the top of the page |
+| A board's category, and **Public** on a public board | Board details. A private or archived board says so on its page |
+| The author's picture in rows of topics, and the first words of a post in the Inbox | In the topic. The setting that hides pictures no longer changes a board |
+| **Unread →** on a row | The title opens the first new reply |
+| "Showing 6 of 6 topics" under a list of one page | The count beside the tools |
+| A topic's **Open** and **Locked** labels | An open topic is the ordinary case. A locked one says so under its title, and again where the reply box would be |
+| The time of day and the year in lists and on posts | The short time; point at it for the rest |
+| A curator's empty Living Brief | One line that opens |
+| Checkboxes in the Inbox | After **Select** |
+| "Because", "Show:", "Sort:" and "unread" in the Inbox | The menus and the count say it without them, and they are read out |
+| Six buttons for the order on Boards, three for how many topics to show, and the note about how it is ranked | Two menus; the order's tooltip has the note |
+| "Messages", "Private conversation", who you write as, the size limit and the open row of formats in Messages | Read out, or behind **Format** |
+| **Topic details**, **Posting as**, and the tabs over the words | The lines above the words |
+| A profile's arrows that opened a preview, its "0" counts, its second reputation figure, the marks on its tabs, the day someone joined | The row opens the post or topic; the month and year stay |
+| **All** as a menu on Notifications and **View:** on Following | The two choices themselves |
+| The sentence before a list on Following, Members online and Connections | After the list, or read out |
+| The first three cards and the roman numerals on Top contributors | Every row has its number, name, handle and rank |
+| "Account settings" and its introduction, the **Settings:** menu in narrower windows, the red edge of deleting an account | The section's own name, with the list of sections beside it at every width. The button is still red |
+| Subscriptions', passkeys' and sessions' forms | Under their row, one click away |
+
+## Also changed on phones
+
+A phone's pages stay as [ADR 0077](0077-slimmer-phone-layout.md) describes them. Where one element now serves both widths, a few details moved there too:
+
+- The side menu is white like the page, not pale grey. **Sunken** is still a choice in Branding.
+- In the Inbox "Because you follow Plugins" reads "You follow Plugins", and a list of one page doesn't count itself.
+- A menu marks the choice in use, also for the order of topics.
+- A list filtered by tags leaves those tags out of its rows.
+- Your **Compact** setting draws a topic's posts closer again, which ADR 0077's layout had lost.
+- From 679 to 860px a topic's column is as wide as on a computer.
+- Every star on Top contributors stands beside its number, a visitor's privacy page starts like a member's, and the dots on Members online are as large as elsewhere.
+- The choice that is not in use is written in the page's ink. A theme package that lightens only quiet text had left it at 1.35:1.
+
+And at every width:
+
+- A theme package can lay a picture behind the page. It no longer runs under topic lists or the words you are typing: those stand on the page's own color, which `BrandPalette` now pairs with the text there.
+- **Escape** with a menu open in the header closes that menu, not the correction behind it, and it closes the **New message** window from its message box.
+- An unread dot, a pin, a reply count and a time keep their tooltips although the whole row is one link.
+
+## What this amends
+
+- **ADR 0027, 0043, 0063 and 0069:** the board's sticky bar, the row that existed for the create control, and a computer's in-page **New topic** are gone. The header's **New** is the one place, at every width.
+- **ADR 0028 and 0048:** Boards has two menus instead of a panel of buttons, small category names, and its introduction and totals once.
+- **ADR 0029, 0042 and 0044:** the Inbox's list is 408px, its rows have no opening words and no picture, and a list without the pane is as wide as every other list. "Controls and menu commands have a 44px minimum target" holds for touch; with a mouse a row's star and ⋯ are 28 by 32px.
+- **ADR 0032 and 0046:** the side list has no Explore group and no roster.
+- **ADR 0030, 0074, 0075 and 0076:** a topic has one way back and no path, rank and reputation in the author's line, no **Open** or **Locked** chip, and one line for an empty brief, as on a phone.
+- **ADR 0036:** the star in a row of topics follows the title when it is on. The control is in the topic, and in the Inbox's rows.
+- **ADR 0040 and 0072:** a profile has no dark card, and its tabs are words. A board is named without "#" in rows of topics, because the row says "in".
+- **ADR 0054:** the sidebar's default is **Flush with the page**. The saved value is printed on the page only when it is another one. `--surface-page` joins the colors that a theme package has to pair for the writing pages.
+- **ADR 0066:** Search has the Subjects menu instead of a select, and Discussions has no box of subjects.
+- **ADR 0070:** choosing a board and tags works as decided there; the two stand above the words instead of beside them.
+- **ADR 0071 and 0073:** a computer's header is 56px high instead of 72px at the least. It still stacks where enlarged text needs it.
+- **ADR 0077:** `phone.css` is now `layout.css`, and the points under "Also changed on phones".
+
+ADR 0060 (icons and their size) and 0065 (subject colors) stand as they are. The set of icons lost two that nothing draws any more, the globe and the pair of comments.
+
+## Not in this change
+
+- Administration, moderation, log in and sign up weren't redrawn. Their buttons, headings and menus keep their sizes.
+- A theme package's picture still runs under posts, Boards and the other pages, and a package that sets `--surface` but not `--surface-page` still leaves those pages white.
+- Tables whose cells break inside words in a narrow post, which PR #123 rebuilds.
+- Paper still prints the header and the side list.
+- Installed Safari and Firefox. The checks ran in Chromium.
+
+## Consequences
+
+- A new page starts with the page's line (`partials/page_heading`) and uses the rows, choices and menus that exist. A second button that repeats the header's **New**, a box around a list and a heading that repeats the page's name are signs that something is wrong.
+- One copy of each part serves both widths. `.phone-only` and `.wide-only` remain where one can't, and only one is ever shown or read out.
+- `resources/forum/layout.css` comes last and is unlayered, so it decides over the older rules. Change what a page looks like there; an older rule that it replaces should be deleted, not overridden again.
+- `body` says `is-reading-open` on every page. A rule for the Inbox beside its pane names the Inbox as well.
+- A control that only appears on pointing must also appear on keyboard focus, stand still by touch, and be reachable without scripts. The layout checks press Tab through each page and compare the order with the drawing.
+- A reader who used a control in a row may need one more click. The table above says which.
+
+## Checks
+
+`tests/Integration/Core/AppDeskLayoutTest.php` and `AppPhoneLayoutTest.php` hold what the pages print. `tests/browser/desk-layout*.spec.ts` hold the layout at 861, 1024, 1280 and 1920px, with a mouse and by touch, at doubled text, without scripts, in high contrast and on paper; `phone-layout*.spec.ts` hold the phone's. The older specs' expectations follow this record. Measurements, pictures and what fails on `main` too are in the [evidence](../evidence/slimmer-computer-layout/README.md).

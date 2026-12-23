@@ -855,12 +855,14 @@ test('post menu rows stack full-width with no user-agent chrome', async ({ page 
   expect(menu.rows.length).toBeGreaterThan(1);
   // One row per line: no two share a top edge.
   expect(new Set(menu.rows.map((row) => row.top)).size).toBe(menu.rows.length);
+  // On a computer a menu's choices are as large as the words that open one, 15px of 16 (ADR 0078).
+  const menuSize = `${parseFloat(menu.bodySize) * (page.viewportSize()!.width > 860 ? 0.9375 : 1)}px`;
   for (const row of menu.rows) {
     expect(row.width, `${row.label} fills the menu`).toBe(Math.round(menu.inner));
     // The rule above Report or Delete is an <hr> of its own, not a row's border.
     expect(row.borderTop, `${row.label} carries no user-agent button border`).toBeLessThanOrEqual(1);
     expect(row.fontFamily, `${row.label} uses the label face`).toBe(menu.interfaceFont);
-    expect(row.fontSize, `${row.label} uses the interface text size`).toBe(menu.bodySize);
+    expect(row.fontSize, `${row.label} uses the menus' text size`).toBe(menuSize);
   }
 
   // On a coarse pointer this menu is not a convenience — it is where the four

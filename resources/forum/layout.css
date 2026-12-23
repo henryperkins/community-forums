@@ -24,7 +24,7 @@
 @media (max-width: 860px) {
     :root {
         --text-display-xl: 1.625rem; --text-display-lg: 1.375rem; --text-display-md: 1.25rem; --text-display-sm: 1.1875rem;
-        --text-title: 1.0625rem; --text-prose: 1.0625rem;
+        --text-title: 1.0625rem;
     }
     .prose, .post-body, .formatted-content, .living-brief-body, .composer-preview { line-height: 1.5; }
 }
@@ -1391,7 +1391,7 @@
     .inbox-preview-tier { padding: 0; background: none; font-size: var(--text-floor); }
     .inbox-preview-count { font-size: var(--text-floor); }
     .inbox-preview-byline > time { order: 1; margin-inline-start: auto; font-size: var(--text-floor); }
-    :is(.inbox-preview-lede, .inbox-preview-posts .formatted-content) { margin-block: 2px 0; font-size: 1.0625rem; line-height: 1.55; }
+    :is(.inbox-preview-lede, .inbox-preview-posts .formatted-content) { margin-block: 2px 0; font-size: var(--text-prose); line-height: 1.55; }
     .inbox-empty { padding: 0 var(--space-5); }
     .inbox-empty-star.icon { inline-size: 28px; block-size: 28px; }
     .inbox-empty .inbox-empty-title { margin: 6px 0 4px; font-size: 1.0625rem; font-weight: var(--weight-semibold); }
@@ -1642,7 +1642,10 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     /* An open menu or picker covers the posts under it and the reply box. */
     .post-toolbar details[open] { z-index: calc(var(--z-chrome, 40) + 2); }
 
-    .post > .post-main > .post-body { max-inline-size: none; margin: 2px 0 0; font-size: 1.0625rem; line-height: 1.55; }
+    /* Lines stay at a length that reads well. Code and tables have the whole
+       column, so a line of 80 characters of code fits. */
+    .post > .post-main > .post-body { max-inline-size: none; margin: 2px 0 0; }
+    .post > .post-main > .post-body > :not(pre, table) { max-inline-size: var(--measure-prose); }
     /* A day's name stands in the space the posts already keep. */
     .post-day-divider { margin: 0; }
 }
@@ -1721,6 +1724,8 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 }
 @media (width > 860px) {
     .thread-dock { --dock-end-space: max(12px, env(safe-area-inset-bottom)); padding-block-start: 10px; background: var(--surface-raised); }
+    /* The words in an open box stand as far apart as on a page to write on. */
+    .writing-form :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { line-height: 1.5; }
 }
 @media (scripting: enabled) {
     .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }
@@ -2101,6 +2106,9 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .writing-form[data-writing-layout="page"][data-writing-preview-open] .composer-input-wrap { display: none; }
 }
 @media (width > 860px) {
+    /* The words and their preview break where the post will break them. */
+    .writing-form[data-writing-layout="page"] :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline-end: max(12px, 100% - var(--measure-prose)); }
+    .writing-form[data-writing-layout="page"] .composer-preview > :not(pre, table) { max-inline-size: var(--measure-prose); }
     .writing-form[data-writing-layout="page"][data-writing-preview-open] [data-composer-after-box]::before {
         content: "Preview"; position: sticky; z-index: 1; inset-block-start: 0; display: block; padding-block: 10px 2px; background: var(--surface-page); color: var(--text-muted); font: var(--weight-medium) var(--text-floor)/1.4 var(--font-ui);
     }

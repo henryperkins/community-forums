@@ -2,6 +2,23 @@
 
 All notable changes to RetroBoards are recorded here. Dates are UTC.
 
+## [Unreleased] - A slimmer computer layout
+
+- On a computer, from 861px, pages start with what you came for. In a window of 1280 × 800 the first topic on Discussions starts 121px down the page instead of 359px and nine fit where five did; a topic's first words start at 258px instead of 453px, and a solved topic of four posts fits whole. Nothing is written under 14px, and every control keeps a 44px target by touch. [Decision](docs/adr/0078-slimmer-computer-layout.md) · [Evidence](docs/evidence/slimmer-computer-layout/README.md)
+- The header is one 56px line for everyone, and **New** is the only filled button in it. It starts a topic in the board or with the tag you are in, so pages have no second **New topic**. An empty or unlisted board keeps its button. [Decision](docs/adr/0078-slimmer-computer-layout.md#one-layout)
+- The side list is less than half as tall: subjects, the tags you follow, **All tags**, folders, saved feeds, boards, **Connections**, and one line that says who is online. Discussions and Boards are in the header.
+- Each page's name, its choices and its tools share one line. Discussions and subjects have two menus: the order, which also holds your row size, and **Subjects**. Boards has two menus where nine buttons stood.
+- Topics, notifications, search results and people are plain rows with a line between them. A topic is two lines, with its replies and time in columns, and choosing the title opens the first new reply. Point at a time, a count or a pin to see the rest. In a board, pointing at a topic shows the ring that marks it read or unread.
+- A topic has one way back, with **Star**, **Watch** and **Tools** beside it, and one line under its title. Pictures stand beside the words instead of in a column of their own, and rank and reputation follow the name, so words have a wider column and a short reply takes half the room. The reply box rests on one line. [Decision](docs/adr/0078-slimmer-computer-layout.md#pages)
+- The Inbox shows twice as many topics on one screen, with the open one beside them from 1280px. Star and ⋯ are in every row, and checkboxes appear after you choose **Select**.
+- In Messages the conversations, the conversation and its details stand side by side, and the box is one line until you use it. **New message** is a smaller window, and Escape closes it from its message box too.
+- New topic, a full-screen reply and a full-screen correction are one column read straight down: what you are doing, the board, the title, the tags, the tools and your words. **Preview** opens under your words and follows them; its button then says **Hide preview**. The Write, Preview and Source tabs are gone, and **Source** is the last of the tools. [Decision](docs/adr/0078-slimmer-computer-layout.md#pages-to-write-on)
+- A profile starts with the person on the page's own ground, and activity begins at 288px instead of 576px.
+- Settings have the list of sections beside them at every computer width, two fields to a line where they fit, and no boxes around groups. A session, a passkey or a subscription opens under its row. The photo's upload button appears once you have chosen a file.
+- What leaves a computer's page, and where each control is now, is one table. [Decision](docs/adr/0078-slimmer-computer-layout.md#what-leaves-a-computers-page)
+- At every width: the choice in use is marked in every menu, a list filtered by tags leaves those tags out of its rows, "Because you follow Plugins" reads "You follow Plugins", a list of one page no longer counts itself, and your **Compact** setting draws a topic's posts closer again. A theme's background picture no longer runs under topic lists or the words you are typing. [Decision](docs/adr/0078-slimmer-computer-layout.md#also-changed-on-phones)
+- For operators: the sidebar's default style is **Flush with the page**. **Sunken** and **Raised panel** are still choices in Branding.
+
 ## [Unreleased] - A slimmer phone layout
 
 - On phones and small tablets, 860px and narrower, pages start with what you came for. The first topic on Discussions starts 148px down the screen instead of 491px and four fit where one did; a topic's first words start at 317px instead of 571px. Headings and reading text are a step smaller, nothing is under 14px, and every control keeps a full-size target. [Decision](docs/adr/0077-slimmer-phone-layout.md) · [Evidence](docs/evidence/slimmer-phone-layout/README.md)

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseInsert, openPostingIdentity } from './composer-discussion-helpers';
 import {
-  crushedLines, drawn, drawnWords, enlarge, fixture, holdScripts, inOrder, level, middle, outOfReach, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  crushedLines, drawn, drawnWords, enlarge, fixture, holdScripts, inOrder, level, middle, outOfReach, printedOver, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -211,6 +211,9 @@ test.describe('a page to write on', () => {
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await expect(page.locator(`${writer.form} .composer-preview`)).toContainText('Wool, always.');
       let on = await parts(page, writer), shown = (await drawn(page, { shown: pane })).shown!;
+      const lines = await page.locator(writer.form).evaluate((form) => ['.ProseMirror > p', '.composer-preview > p'].map((said) => form.querySelector(said)!.getBoundingClientRect().width));
+      const measure = await readingMeasure(page.locator(`${writer.form} .composer-preview`));
+      expect(lines, 'both break their lines where the post will').toEqual([expect.closeTo(measure, 0), expect.closeTo(measure, 0)]);
       expect([shown.left, shown.right], 'as wide as the column').toEqual([on.words.left, on.words.right]);
       expect(shown.top).toBeCloseTo(on.words.bottom, 0);
       expect(shown.bottom).toBeCloseTo(on.foot.top, 0);

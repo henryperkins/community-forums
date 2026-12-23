@@ -160,7 +160,7 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
-    test('an engraved field keeps a 3:1 edge on every surface that uses one', async ({ page }, info) => {
+    test('an engraved field keeps a 3:1 edge on every surface that uses one', async ({ page }) => {
       await page.goto('/login');
       await settle(page);
       const login = await frameOf(page, 'input[name="password"]');
@@ -171,8 +171,8 @@ for (const scheme of ['light', 'dark'] as const) {
       for (const [name, url, selector] of [
         ['settings', '/settings/account', 'input[name="display_name"]'],
         ['appeals', '/appeals', 'textarea.textarea-engraved'],
-        // On a phone To is a line of the page, not a box; the message has one (ADR 0077).
-        ['messages', '/messages/new', info.project.name === 'mobile' ? '.dm-letter .composer-box' : '.dm-to-field.input-engraved'],
+        // To is a line of the page, not a box; the message has one (ADRs 0077, 0078).
+        ['messages', '/messages/new', '.dm-letter .composer-box'],
       ] as const) {
         await page.goto(url);
         await settle(page);

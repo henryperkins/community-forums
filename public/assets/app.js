@@ -317,10 +317,9 @@
                     var focused = canRestoreReactionFocus() && chip === initiatingButton;
                     chip.remove();
                     if (focused) {
-                        var add = post.querySelector('.reaction-add');
-                        var menu = post.querySelector(add && window.getComputedStyle(add).display !== 'none'
-                            ? '.reaction-add > summary' : '.post-menu > summary');
-                        if (menu) { menu.focus({ preventScroll: true }); }
+                        var add = post.querySelector('.reaction-add > summary');
+                        var next = add && add.getClientRects().length > 0 ? add : post.querySelector('.post-menu > summary');
+                        if (next) { next.focus({ preventScroll: true }); }
                     }
                 }
             } else {

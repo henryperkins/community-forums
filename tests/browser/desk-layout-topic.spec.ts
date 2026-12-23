@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 
@@ -174,6 +174,29 @@ test.describe('a topic\'s head', () => {
 });
 
 test.describe('a post', () => {
+  test('keeps its lines at a length that reads well, and gives code and tables the whole column', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.solved);
+    const body = page.locator('.post-stream > .post .post-body').first();
+    await body.evaluate((el) => {
+      const words = 'Two pairs of dry socks and one coat that keeps the rain out while you wait. '.repeat(8);
+      const cells = ['Wool', 'Cotton', 'Leather'].map((name) => `<td>${name}: ${words.slice(0, 75)}</td>`).join('');
+      el.innerHTML = `<p>${words}</p><ul><li>${words}</li></ul><blockquote><p>${words}</p></blockquote>`
+        + `<pre><code>${'0123456789'.repeat(8)}</code></pre><table><tbody><tr>${cells}</tr></tbody></table>`;
+    });
+    for (const width of [1280, 1024, 861, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      const measure = await readingMeasure(body), where = `at ${width}px`;
+      const on = await body.evaluate((el) => {
+        const wide = (selector: string) => el.querySelector(selector)!.getBoundingClientRect().width, code = el.querySelector('pre')!;
+        return { column: el.getBoundingClientRect().width, text: ['p', 'ul', 'blockquote'].map(wide), code: wide('pre'), table: wide('table'), cut: code.scrollWidth - code.clientWidth };
+      });
+      expect(on.text, `${where}: about 80 characters to a line`).toEqual(on.text.map(() => expect.closeTo(Math.min(measure, on.column), 0)));
+      expect([on.code, on.table], `${where}: code and a table`).toEqual([on.column, on.column]);
+      if (width === 1280) { expect(on.cut, 'a line of 80 characters of code fits').toBeLessThanOrEqual(0); }
+    }
+  });
+
   test('is a picture, one line about who wrote it and when, and the text beside the picture', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at.solved);
@@ -181,7 +204,7 @@ test.describe('a post', () => {
     expect(all).toHaveLength(4);
     for (const [i, { post, picture, name, badge, standing, edited, time, menu, body }] of all.entries()) {
       const which = `post ${i + 1}`;
-      expect([body!.left, body!.right, body!.size], `${which}: the text is as wide as the column leaves it`).toEqual([TEXT, RIGHT, 17]);
+      expect([body!.left, body!.right, body!.size], `${which}: the text has what the column leaves it`).toEqual([TEXT, RIGHT, 17]);
       expect(time!.right, `${which}: the time ends beside the menu`).toBeCloseTo(RIGHT - 36, 0);
       expect((menu!.left + menu!.right) / 2, which).toBeCloseTo(RIGHT - 14, 0);
       level(menu!, time!, `${which}: and level with it`);
@@ -374,6 +397,8 @@ test.describe('the reply box', () => {
     expect([open.dock!.left, open.dock!.right, Math.round(open.dock!.bottom)]).toEqual([LIST, PAGE, 800]);
     expect(open.dock!.height, 'and most of the window is left to the topic').toBeLessThanOrEqual(368);
     expect([open.expand, open.format, open.send].every((part) => part !== undefined), 'with its tools').toBe(true);
+    const words = page.locator('.thread-dock :is(.ProseMirror, textarea.composer-input):visible');
+    expect(await style(words, 'font-size'), 'its words are as large as they will be in the topic').toBe(await style(page.locator('.post-op .post-body'), 'font-size'));
     expect(await printedOver(page, '.thread-dock')).toEqual([]);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await page.locator('.thread-dock').getByRole('button', { name: 'Discard draft' }).click();

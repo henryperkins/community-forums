@@ -362,6 +362,15 @@ export const wordsOf = (control: Locator): Promise<Rect> => control.first().eval
   return { ...at, width: at.right - at.left, height: at.bottom - at.top };
 });
 
+/** How wide the forum's reading measure (65ch) is in a part's own type. Not for an editor: it would see the probe. */
+export const readingMeasure = (part: Locator): Promise<number> => part.first().evaluate((el) => {
+  const probe = el.appendChild(document.createElement('div'));
+  probe.style.inlineSize = '65ch';
+  const wide = probe.getBoundingClientRect().width;
+  probe.remove();
+  return wide;
+});
+
 /** The messages that are wholly between the line above them and the box below. */
 export const wholeMessages = (page: Page) => page.evaluate(() => {
   const top = document.querySelector('.dm-thread-head')!.getBoundingClientRect().bottom;

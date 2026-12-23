@@ -155,7 +155,8 @@ test('Reading, composing and forced-color switches use the shared accessible con
   await inspect(page, info, new URL(page.url()).pathname, 'conversation');
   const body = page.locator('.dm-body.formatted-content').first();
   await expect(body).toBeVisible();
-  expect(await body.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(info.project.name === 'mobile' ? 16 : 18);
+  // A message is 16px at every width (ADRs 0077, 0078).
+  expect(await body.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(16);
   const spoiler = page.locator('.dm-body .spoiler').last();
   for (const theme of ['light', 'dark']) {
     await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
