@@ -1913,6 +1913,20 @@
             titles[event.key === 'j' ? Math.min(titles.length - 1, index + 1) : Math.max(0, index - 1)].focus();
         });
     }
+    // What says the rest of itself in a topic row when it is pointed at (a time,
+    // a count, a mark) lies over the row's link for that. A click on it is the
+    // link's. The Inbox's list has already answered a plain one.
+    document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || !event.target.closest) { return; }
+        var fact = event.target.closest('.unread-dot, .thread-mark, .thread-star-mark, .thread-meta-commends, .row-count, .row-time');
+        var row = fact && !fact.closest('a, button') && fact.closest('.discussion-row, .thread-row');
+        var link = row && row.querySelector('.discussion-title, .thread-title');
+        if (!link) { return; }
+        link.dispatchEvent(new MouseEvent('click', {
+            bubbles: true, cancelable: true, view: window,
+            ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, altKey: event.altKey
+        }));
+    });
     var panelField = function (kind) { return kind === 'reading' ? 'inbox_reading_open' : 'rail_open'; };
     var panelIsOpen = function (kind) { return document.body.classList.contains(kind === 'reading' ? 'is-reading-open' : 'is-rail-open'); };
     var renderPanelState = function (kind, open) {

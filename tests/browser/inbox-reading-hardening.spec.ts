@@ -311,7 +311,7 @@ test('the whole queue row opens its preview, and its controls keep their own cli
 
   // The meta line's time is not a link, but it is the row: it opens the topic.
   // The title's link lies over the whole row, the time included.
-  await second.locator('.thread-meta time').first().click({ force: true });
+  await second.locator('.thread-meta time').first().click();
   await expect(page.locator(`[data-inbox-reading-content] [data-inbox-preview="${id}"]`)).toBeVisible();
   await expect(second).toHaveClass(/\bis-active\b/);
   if (!desktop) await expect(page.locator('[data-inbox-reading]')).toHaveClass(/\bis-open\b/);

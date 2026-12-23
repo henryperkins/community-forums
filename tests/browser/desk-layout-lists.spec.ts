@@ -124,6 +124,24 @@ test.describe('Discussions', () => {
     await expect(page).toHaveURL(/\/t\/\d+-which-night/);
   });
 
+  test('says the rest of a mark, a count and a time when you point at them, and opens the topic from there too', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const [list, row] of [['/discussions', '.discussion-row'], ['/c/phone-rows', '.thread-row-board']] as const) {
+      await page.goto(list);
+      const topic = page.locator(row, { hasText: 'Read this first: how we write up a trip' });
+      const facts = topic.locator(':is(.thread-mark, .row-count, .row-time)[title]');
+      expect(await facts.evaluateAll((all) => all.map((el) => {
+        const box = el.getBoundingClientRect(), found = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+        return found?.closest('[title]')?.getAttribute('title');
+      })), list).toEqual(['Pinned', 'Locked', '42 replies', expect.stringMatching(/^[A-Z][a-z]{2} \d+, \d{4} at \d\d:\d\d UTC$/)]);
+      for (const fact of ['.row-time', '.is-locked']) {
+        await page.goto(list);
+        await topic.locator(fact).click();
+        await expect(page, `${list}: a click on ${fact}`).toHaveURL(/\/t\/\d+-read-this-first/);
+      }
+    }
+  });
+
   test('is read by key in the order it is drawn', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto('/discussions');
@@ -149,6 +167,13 @@ test.describe('Discussions', () => {
     await order.click();
     const orders = page.locator('.discussion-control[open] .inbox-menu-panel');
     await expect(orders.getByRole('link')).toHaveText([/^Latest activity/, /^Newest/, /^Unanswered/, /^Solved/, /^Row size: Comfortable$/]);
+    await page.mouse.move(400, 700);
+    await expect(orders.getByRole('link', { name: 'Latest activity' }), 'the one in use is marked').toHaveCSS('background-color', 'rgb(232, 239, 255)');
+    await expect(orders.getByRole('link', { name: 'Newest' })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(orders.getByRole('link', { name: 'Latest activity' }), 'also where colors are chosen by the system').toHaveCSS('outline-style', 'solid');
+    await expect(orders.getByRole('link', { name: 'Newest' })).toHaveCSS('outline-style', 'none');
+    await page.emulateMedia({ forcedColors: 'none' });
     expect(await outOfReach(orders)).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(order).toBeFocused();

@@ -442,10 +442,10 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     .switch::before { display: none; }
     .btn, .create-trigger, .input, .input-engraved, select, textarea,
     :is(.directory-viewbar, .directory-viewbar-mobile-panel) :is(a, button), .chip, .state { border: 1px solid ButtonText; }
-    .forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active,
+    .forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active, .inbox-menu-panel > :is(.is-active, [aria-current="true"]),
     [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .prose a, .post-body a, .formatted-content a { text-decoration: underline; }
-    :is(.forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active, [aria-pressed="true"]):focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
+    :is(.forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active, .inbox-menu-panel > :is(.is-active, [aria-current="true"]), [aria-pressed="true"]):focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
     /* A dot is nothing but its color, which is not drawn here, so its edge draws
        it: a disc for unread or here now, a ring for away. */
     .unread-dot, .dm-unread-dot, .notification-unread-dot { box-sizing: border-box; border: 5px solid Highlight; }

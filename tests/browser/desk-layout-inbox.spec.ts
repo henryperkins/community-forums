@@ -288,6 +288,21 @@ test.describe('a topic in the Inbox', () => {
     }
   });
 
+  test('says the rest of its dot, its replies and its time when you point at them, and opens from there too', async ({ page }) => {
+    await page.goto('/inbox?scope=unread&order=active');
+    const row = page.locator('[data-inbox-row]', { has: page.locator('.row-count') }).first();
+    expect(await row.locator(':is(.unread-dot, .row-count, .row-time)[title]').evaluateAll((all) => all.map((el) => {
+      const box = el.getBoundingClientRect(), found = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+      return found?.closest('[title]')?.getAttribute('title');
+    }))).toEqual(['Unread', expect.stringMatching(/^\d+ repl(y|ies)$/), expect.stringMatching(/^[A-Z][a-z]{2} \d+, \d{4} at \d\d:\d\d UTC$/)]);
+    const title = await row.locator('.thread-title').innerText();
+    await row.locator('.row-time').click();
+    await expect(page.locator('[data-inbox-preview]').getByRole('heading', { name: title, exact: true })).toBeVisible();
+    const tab = page.context().waitForEvent('page');
+    await row.locator('.row-count').click({ modifiers: ['ControlOrMeta'] });
+    await expect(await tab, 'in a tab of its own too, as its title does').toHaveURL(/\/t\/\d+-/);
+  });
+
   test('says who has it, until when it sleeps and how it was commended on its second line', async ({ page }) => {
     await page.goto('/inbox?scope=snoozed&order=commended');
     const [row] = await topics(page);

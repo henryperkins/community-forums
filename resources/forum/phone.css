@@ -519,7 +519,7 @@
 :is(.discussion-control, .phone-menu, .phone-fold) > summary .icon { inline-size: 14px; block-size: 14px; }
 :is(.discussion-control, .phone-menu, .phone-fold):last-of-type > summary { margin-inline-end: calc(-1 * var(--menu-pad)); }
 :is(.discussion-control, .phone-menu) > summary:hover { background: none; color: var(--text-strong); }
-.phone-menu > .inbox-menu-panel > [aria-current="true"] { background: var(--brand-subtle); color: var(--on-brand-subtle); }
+.inbox-menu-panel > [aria-current="true"], .inbox-menu-panel > form > [aria-pressed="true"] { background: var(--brand-subtle); color: var(--on-brand-subtle); }
 /* What a menu holds beside its choices stands under a line of its own. */
 .inbox-menu-panel > .menu-setting { position: relative; margin-block-start: 9px; }
 .inbox-menu-panel > .menu-setting::before { content: ""; position: absolute; inset: -5px 0 auto; border-block-start: 1px solid var(--border-soft); }
@@ -1004,6 +1004,12 @@
 .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) .discussion-board,
 .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) .thread-meta-board,
 .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) [data-thread-feedback] { position: relative; z-index: 2; }
+/* So does what says the rest of itself when it is pointed at, such as a time.
+   A click there still opens the topic (app.js). */
+@media (hover: hover) {
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is(.unread-dot, .thread-mark, .thread-star-mark, .thread-meta-commends, .row-count, .row-time)[title] { z-index: 2; cursor: pointer; }
+    .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is(.thread-meta-commends, .row-count, .row-time)[title] { position: relative; }
+}
 
 :is(.discussion-activity, .thread-row-board .row-time, .thread-row-inbox .row-time) {
     order: 1; flex: none; align-self: baseline; min-inline-size: var(--row-aside); margin-inline-start: auto; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: end;
