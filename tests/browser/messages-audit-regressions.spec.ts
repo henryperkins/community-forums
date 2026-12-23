@@ -619,25 +619,32 @@ test('P1-5 the ··· menu is a plain disclosure: no role="menu", no axe violati
   await context.close();
 });
 
-test('P1-6 filter pills: the selected pill differs from the unselected one by 3:1 in day and carries aria-current', async ({ browser, baseURL }) => {
+test('P1-6 filter pills: the selected pill has a ground of its own, bolder words and aria-current', async ({ browser, baseURL }) => {
   const { context, page, errors } = await member(browser, baseURL!, 'alice', { viewport: DESKTOP, colorScheme: 'light' });
-  const pills = async () => page.locator('.dm-listpane-filters').evaluate(box => {
+  // One look for every pair above a list (ADR 0078): a pale ground says it too faintly by itself, so the weight and the color of the words say it as well.
+  const pills = () => page.locator('.dm-listpane-filters').evaluate(box => {
     const C = (window as any).__rbColor;
-    const active = box.querySelector('.pill.is-active')!, other = box.querySelector('.pill:not(.is-active)')!;
-    const a = C.backdrop(active), o = C.backdrop(other), pane = C.backdrop(box);
-    const r = (n: number) => Math.round(n * 100) / 100;
-    return { active: active.textContent!.trim(), current: active.getAttribute('aria-current'), otherCurrent: other.getAttribute('aria-current'), vsOther: r(C.contrast(a, o)), vsPane: r(C.contrast(a, pane)) };
+    const read = (pill: Element) => {
+      const style = getComputedStyle(pill), ground = getComputedStyle(pill, '::before');
+      return {
+        label: pill.textContent!.trim(), current: pill.getAttribute('aria-current'), weight: Number(style.fontWeight),
+        ground: ground.content === 'none' ? null : ground.backgroundColor, words: Math.round(C.contrast(C.over(C.rgba(style.color), C.backdrop(pill)), C.backdrop(pill)) * 100) / 100,
+      };
+    };
+    return { active: read(box.querySelector('.pill.is-active')!), other: read(box.querySelector('.pill:not(.is-active)')!) };
   });
   for (const [route, label] of [['/messages', 'All'], ['/messages?filter=unread', 'Unread']] as const) {
     await page.goto(route);
     await settle(page);
-    const m = await pills();
-    measure(`${route} pills`, m);
-    expect(m.active.startsWith(label), `${route} selected pill "${m.active}"`).toBe(true);
-    expect.soft(m, `${route} aria-current`).toMatchObject({ current: 'page', otherCurrent: null });
-    // 027d878: 1.05:1 against the unselected pill, 1.01:1 against the pane.
-    expect.soft(m.vsOther, `${route} selected vs unselected`).toBeGreaterThanOrEqual(3);
-    expect.soft(m.vsPane, `${route} selected vs pane`).toBeGreaterThanOrEqual(3);
+    const { active, other } = await pills();
+    measure(`${route} pills`, { active, other });
+    expect(active.label.startsWith(label), `${route} selected pill "${active.label}"`).toBe(true);
+    expect.soft([active.current, other.current], `${route} aria-current`).toEqual(['page', null]);
+    expect.soft(active.ground, `${route} selected pill's ground`).not.toBeNull();
+    expect.soft(active.ground, `${route} selected pill's ground`).not.toBe('rgba(0, 0, 0, 0)');
+    expect.soft(other.ground, `${route} the other has none`).toBeNull();
+    expect.soft(active.weight - other.weight, `${route} selected words are bolder`).toBeGreaterThanOrEqual(100);
+    expect.soft(Math.min(active.words, other.words), `${route} both can be read`).toBeGreaterThanOrEqual(4.5);
     if (label === 'All') {
       fs.mkdirSync(evidence, { recursive: true });
       await page.locator('.dm-listpane-head').screenshot({ path: path.join(evidence, 'filter-pills-1440-day.png') });

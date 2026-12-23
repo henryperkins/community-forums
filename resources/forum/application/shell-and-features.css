@@ -8301,7 +8301,7 @@ textarea.textarea-engraved {
        value and the three-column .has-rail one below paint only where neither
        side of a 900/901px or 1399/1400px pair matches: a fractional viewport
        width at a non-100% zoom. */
-    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    grid-template-columns: var(--dm-list-w) minmax(0, 1fr);
     /* The room is height-bounded: the stream scrolls inside it and the composer
        docks at the bottom, which is also what lets the new-messages pill work. */
     height: calc(100dvh - var(--topbar-h));
@@ -8309,7 +8309,7 @@ textarea.textarea-engraved {
     background: var(--dm-raised);
 }
 .dm-shell.has-rail {
-    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(260px, 320px);
+    grid-template-columns: var(--dm-list-w) minmax(0, 1fr) minmax(260px, 320px);
 }
 /* ── Zoom and short screens: the viewport height is a floor, not a lock ── */
 /* Locked to the viewport, the letters were whatever the header and composer
@@ -9298,19 +9298,19 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
    anchor (#dm-rail :target) share the same open state; a closed rail leaves
    the focus order entirely. */
 @media (min-width: 901px) {
-    .dm-shell { grid-template-columns: minmax(272px, 312px) minmax(0, 1fr); }
+    .dm-shell { grid-template-columns: var(--dm-list-w) minmax(0, 1fr); }
     .dm-list-empty-first .dm-empty-actions, .dm-list-empty-first .dm-empty-note { display: none; }
 }
 @media (min-width: 1400px) {
-    .dm-shell.has-rail { grid-template-columns: minmax(272px, 312px) minmax(0, 1fr); }
+    .dm-shell.has-rail { grid-template-columns: var(--dm-list-w) minmax(0, 1fr); }
     .dm-shell.has-rail.rail-open,
-    .dm-shell.has-rail:has(.dm-inforail:target) { grid-template-columns: minmax(272px, 300px) minmax(0, 1fr) minmax(264px, 300px); }
+    .dm-shell.has-rail:has(.dm-inforail:target) { grid-template-columns: var(--dm-list-w) minmax(0, 1fr) minmax(264px, 300px); }
 }
 /* With the board rail open there is no room for a third column until ~1700px:
    the rail stays a drawer over the conversation, as it is below 1400px. */
 @media (min-width: 1400px) and (max-width: 1699px) {
     .is-rail-open .dm-shell.has-rail.rail-open,
-    .is-rail-open .dm-shell.has-rail:has(.dm-inforail:target) { grid-template-columns: minmax(272px, 312px) minmax(0, 1fr); }
+    .is-rail-open .dm-shell.has-rail:has(.dm-inforail:target) { grid-template-columns: var(--dm-list-w) minmax(0, 1fr); }
     .is-rail-open .dm-shell.has-rail.rail-open .dm-inforail,
     .is-rail-open .dm-shell.has-rail:has(.dm-inforail:target) .dm-inforail {
         position: fixed; top: var(--topbar-h); right: 0; bottom: 0; width: min(340px, 92vw); z-index: 55;
@@ -9325,7 +9325,7 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
        third column. No-JS: the header's details toggle (#dm-rail) opens it via
        :target and the scrim (an anchor to #) closes it; app.js adds the toggle
        button + Escape on top. */
-    .dm-shell.has-rail { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
+    .dm-shell.has-rail { grid-template-columns: var(--dm-list-w) minmax(0, 1fr); }
     .dm-inforail {
         position: fixed;
         top: var(--topbar-h);

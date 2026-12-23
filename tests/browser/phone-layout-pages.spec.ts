@@ -15,7 +15,7 @@ import { setFeature } from './thread-member-safety-helpers';
  * it leads to in 16px, when it happened at the end of its first line.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const WHOLE_HEADER = NAME_ROW + SECTIONS_ROW;
 const NAME_LINE = 48;

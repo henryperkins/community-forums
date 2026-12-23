@@ -10,7 +10,7 @@ import {
  * opens and closes the menu, and where focus goes, is kept by the header specs.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const HEADER = NAME_ROW + SECTIONS_ROW;
 const MENU = '#sidebar-nav';

@@ -16,7 +16,7 @@ import { setWysiwygComposer } from './thread-member-safety-helpers';
  * no-JavaScript heights and the drawer's focus order.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 test.describe('the header', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });

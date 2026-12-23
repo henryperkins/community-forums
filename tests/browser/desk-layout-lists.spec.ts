@@ -10,7 +10,7 @@ import {
  * with the replies and the time, then what it is about, who opened it and where.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const LIST = 232;
 const GUTTER = 32;

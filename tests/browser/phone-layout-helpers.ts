@@ -342,6 +342,13 @@ export const wordsOf = (control: Locator): Promise<Rect> => control.first().eval
   return { ...at, width: at.right - at.left, height: at.bottom - at.top };
 });
 
+/** The messages that are wholly between the line above them and the box below. */
+export const wholeMessages = (page: Page) => page.evaluate(() => {
+  const top = document.querySelector('.dm-thread-head')!.getBoundingClientRect().bottom;
+  const bottom = Math.min(document.querySelector('.dm-composer')!.getBoundingClientRect().top, window.innerHeight);
+  return Array.from(document.querySelectorAll('.dm-line .dm-body')).map((el) => el.getBoundingClientRect()).filter((box) => box.top >= top - .5 && box.bottom <= bottom + .5).length;
+});
+
 /** Keep the forum's own scripts back until the function this returns is called; `never` drops them instead. */
 export async function holdScripts(page: Page, never = false) {
   let release!: () => void;

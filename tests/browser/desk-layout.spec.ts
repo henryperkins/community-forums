@@ -10,7 +10,7 @@ import {
  * name and its tools on one line. Everything is measured where it is drawn.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const HEADER = 56;
 const LIST = 232;

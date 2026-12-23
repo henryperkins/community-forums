@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, fixture, header, middle, overlaps, scrollTo, shot, sideways, signInAs, smallestText, tapAt,
+  NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, fixture, header, middle, overlaps, scrollTo, shot, sideways, signInAs, smallestText, tapAt, wholeMessages,
   type Fixture, type Rect,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -14,7 +14,7 @@ import { setWysiwygComposer } from './thread-member-safety-helpers';
  * the words are for, the words, and one line to write on.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const WHOLE_HEADER = NAME_ROW + SECTIONS_ROW;
 const TOOLS = 44;
@@ -34,13 +34,6 @@ const conversations = (page: Page) => page.locator('.dm-list > li').evaluateAll(
   };
   return { row: part('.dm-row')!, picture: part('.monogram')!, name: part('.dm-other')!, time: part('.dm-time')!, preview: part('.dm-preview')!, dot: part('.dm-unread-dot') };
 })) as Promise<Array<{ row: Part; picture: Part; name: Part; time: Part; preview: Part; dot: Part | null }>>;
-
-/** The messages that are wholly between the line above them and the box below. */
-const wholeMessages = (page: Page) => page.evaluate(() => {
-  const top = document.querySelector('.dm-thread-head')!.getBoundingClientRect().bottom;
-  const bottom = Math.min(document.querySelector('.dm-composer')!.getBoundingClientRect().top, window.innerHeight);
-  return Array.from(document.querySelectorAll('.dm-line .dm-body')).map((el) => el.getBoundingClientRect()).filter((box) => box.top >= top - .5 && box.bottom <= bottom + .5).length;
-});
 
 test.describe('the conversations', () => {
   test.beforeAll(() => { fixture('setup'); });
@@ -416,7 +409,7 @@ test.describe('writing a message', () => {
       await page.setViewportSize({ width, height: 664 });
       await page.goto('/messages');
       await tapAt(page, '[data-create-trigger]');
-      await tapAt(page, '[data-new-message]');
+      await tapAt(page, '.create-menu-panel [data-new-message]');
       const where = `${width}px`;
       await expect(page, `${where}: a page of its own`).toHaveURL(/\/messages\/new$/);
       await expect.poll(async () => (await header(page)).top, { message: `${where}: only the sections stay` }).toBe(-NAME_ROW);
@@ -498,7 +491,7 @@ test.describe('writing a message', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/messages');
     await page.locator('[data-create-trigger]').click();
-    await page.locator('[data-new-message]').click();
+    await page.locator('.create-menu-panel [data-new-message]').click();
     await expect(page.locator('.dm-dialog')).toBeVisible();
     await expect(page).toHaveURL(/\/messages$/);
   });

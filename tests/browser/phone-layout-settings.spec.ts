@@ -12,7 +12,7 @@ import { NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, drawnWord
  * what can be done about each at the row's end.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const TOP = NAME_ROW + SECTIONS_ROW;
 const NAME_LINE = 48;

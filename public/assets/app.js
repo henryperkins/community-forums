@@ -3924,16 +3924,20 @@
             else { dmDialogEl.removeAttribute('aria-modal'); }
         };
         markComposeModal();
+        var dmComposeOpener = null;
         var closeCompose = function (event) {
             if (event) { event.preventDefault(); }
             if (dmCompose.hidden) { return; }
             dmCompose.hidden = true;
             markComposeModal();
-            // Validation may have loaded a new document, or the viewport may
-            // have crossed the drawer breakpoint while the dialog was open.
-            var trigger = Array.from(document.querySelectorAll('[data-create-trigger]')).find(function (el) {
-                return el.getClientRects().length > 0;
-            });
+            // Focus goes back to the link that opened the window, or to the New
+            // button that is in view: the link in its menu is away with the menu,
+            // validation may have loaded a new document, and the viewport may
+            // have crossed the drawer breakpoint.
+            var shown = function (el) { return el && el.getClientRects().length > 0; };
+            var trigger = shown(dmComposeOpener) ? dmComposeOpener
+                : Array.from(document.querySelectorAll('[data-create-trigger]')).find(shown);
+            dmComposeOpener = null;
             if (trigger) { trigger.focus(); }
         };
         document.addEventListener('click', function (event) {
@@ -3944,6 +3948,7 @@
             if (window.matchMedia('(max-width: 860px)').matches) { return; }
             event.preventDefault();
             closeInboxMenus(false);
+            dmComposeOpener = link.closest('[data-create-menu]') ? null : link;
             dmCompose.hidden = false;
             markComposeModal();
             var toField = dmCompose.querySelector('.dm-to-input') || dmCompose.querySelector('input[name="to"]');

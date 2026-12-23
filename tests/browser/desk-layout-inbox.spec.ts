@@ -12,7 +12,7 @@ import {
  * it and where, and ends with its replies, its star and its menu.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const ALL = '/inbox?scope=for_you&order=active';
 /** The side list ends here, and the list of topics starts. */

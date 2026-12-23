@@ -10,7 +10,7 @@ import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, holdScri
  * iPhone to zoom in on it.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 // Most of these open every page, some at four sizes.
 test.describe.configure({ timeout: 120_000 });

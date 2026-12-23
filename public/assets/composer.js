@@ -999,10 +999,9 @@
                 formatToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                 formatToggle.setAttribute('data-tip', isOpen ? 'Hide formatting toolbar' : 'Show formatting toolbar');
             }
-            var stored = storageRead('rb-composer:format-row');
-            // A phone's message box opens with one row of buttons.
-            var phoneDock = form.closest('.thread-dock, .dm-threadpane') && window.matchMedia('(max-width: 860px)').matches;
-            var open = stored === 'open' || (stored !== 'closed' && !phoneDock);
+            // The box opens with one row of buttons. The formatting row joins them
+            // when it is asked for, and stays from then on.
+            var open = storageRead('rb-composer:format-row') === 'open';
             bar.hidden = !open;
             syncFormatToggle(open);
             formatToggle.addEventListener('click', function () {

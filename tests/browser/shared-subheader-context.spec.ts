@@ -57,19 +57,22 @@ async function expectSharedRow(page: Page, inbox = false) {
   await expect(row).toHaveCount(1);
   await expect(page.locator('main h1')).toHaveCount(1);
   const compact = inbox && await page.locator('.inbox-compact-menu').isVisible();
+  const messages = new URL(page.url()).pathname === '/messages', wide = page.viewportSize()!.width > 860;
   // A phone's header already names the page's section, so there that heading is
-  // only read out, and so is the Inbox's, whose view stands for its name. New
-  // stands in the header at every width (ADRs 0077, 0078).
+  // only read out. So are the Inbox's, whose view stands for its name, and the
+  // one of Messages, whose list is one of two panes. New stands in the header at
+  // every width (ADRs 0077, 0078).
   const named = await row.locator('h1').evaluate(heading => {
     for (let part: Element | null = heading; part; part = part.parentElement) if (getComputedStyle(part).clipPath !== 'none') return false;
     return true;
   });
-  if (page.viewportSize()!.width > 860) expect(named).toBe(!inbox);
+  if (wide) expect(named).toBe(!inbox && !messages);
   await expect(page.locator('[data-create-trigger]')).toHaveCount(1);
   await expect(page.locator('.forum-bar [data-create-trigger]')).toBeVisible();
   const selectors = [
     ...(named ? ['h1'] : []),
     ...(inbox ? [...(compact ? ['.inbox-compact-menu > summary'] : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary']), '.inbox-actions > summary'] : []),
+    ...(messages && wide ? ['.dm-listpane-filters', '.dm-search-menu > summary', '[data-new-message]'] : []),
   ];
   for (const selector of selectors) {
     await expect(row.locator(selector), selector).toHaveCount(1);

@@ -206,6 +206,8 @@
     --sidebar-w: clamp(232px, 14.5rem, 26vw);
     /* The Inbox's list beside its reading pane. Larger text widens it too. */
     --list-w: clamp(408px, 25.5rem, 36vw);
+    /* The list of conversations beside the one that is open, and its line. */
+    --dm-list-w: clamp(272px, 21rem, 26.25vw);
     --pane-w: 320px;
     --pane-min: 260px;
     --topbar-h: 56px;

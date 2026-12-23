@@ -5,5 +5,5 @@ export async function openNewMessage(page: Page) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await page.locator('[data-create-trigger]:visible').click();
-  await page.locator('[data-new-message]:visible').click();
+  await page.locator('.create-menu-panel [data-new-message]').click();
 }

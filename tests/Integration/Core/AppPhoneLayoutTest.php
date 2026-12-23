@@ -421,10 +421,10 @@ final class AppPhoneLayoutTest extends TestCase
             $page = $this->dom($this->get($route));
             self::assertSame('none', $this->one($page, '//*[@data-subheader]')->getAttribute('data-phone'), $route);
             $this->one($page, '//header[' . self::class('dm-thread-head') . ']/a[@class="dm-back"][@href="/messages"]');
-            self::assertSame($words, self::words($this->one($page, '//span[@class="dm-thread-eyebrow"]/span[@class="wide-word"]')), $route);
+            self::assertSame($words, self::words($this->one($page, '//span[@class="dm-thread-eyebrow"]/span[@class="sr-only"]')), $route);
         }
         $group = $conversations->createGroup((int) $reader['id'], 'Winter walk', [(int) $wren['id'], (int) $this->makeUser()['id']]);
-        self::assertSame('Private group', self::words($this->one($this->dom($this->get('/messages/' . $group)), '//span[@class="dm-thread-eyebrow"]/span[@class="wide-word"]')));
+        self::assertSame('Private group', self::words($this->one($this->dom($this->get('/messages/' . $group)), '//span[@class="dm-thread-eyebrow"]/span[@class="sr-only"]')));
     }
 
     /** New message on a phone rests on one line under the names it is for. */

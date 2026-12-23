@@ -192,17 +192,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     .forum-subheader .dm-listpane-title { font-size: var(--text-thread); }
 }
 
-/* Native rooms share the viewport with the actual heading, including wrapped
-   Messages text. The conversation keeps its readable message-history floor. */
-@media (width > 860px) and (scripting: none) {
-    .main:has(> .dm-shell) {
-        display: flex;
-        flex-direction: column;
-        height: calc(100dvh - var(--topbar-h));
-    }
-    .main > .dm-shell { flex: 1; height: auto; min-height: 0; }
-    .main > .dm-shell[data-dm-conversation] { flex: 1 0 auto; min-height: 0; }
-}
+/* Without scripts a phone's rooms share the window with the rail over them. The
+   conversation keeps its readable message-history floor. */
 @media (max-width: 860px) and (scripting: none) {
     /* Contain the rail's screen-reader labels inside its scroll area. Let it
        give up height when the conversation composer needs an additional line. */

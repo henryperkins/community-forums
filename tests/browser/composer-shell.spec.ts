@@ -1792,7 +1792,7 @@ async function quotePost(post: Locator, mobile: boolean): Promise<void> {
     await opener.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await opener.click();
   } else {
-    const head = post.locator('.post-head');
+    const head = post.locator('.post-byline');
     await head.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await head.hover();
   }

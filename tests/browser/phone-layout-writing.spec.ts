@@ -16,7 +16,7 @@ import { setWysiwygComposer } from './thread-member-safety-helpers';
  * themselves, and have no box.
  */
 
-test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
 
 const LINE = 44;
 /** A line of the form keeps its rule under it, and the first one a rule over it too. */

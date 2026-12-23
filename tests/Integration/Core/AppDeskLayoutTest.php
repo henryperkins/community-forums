@@ -264,6 +264,35 @@ final class AppDeskLayoutTest extends TestCase
         $this->one($alone, '//*[@data-directory-board="tide-tables"]//span[@class="forum-directory__board-signal"]');
     }
 
+    /** The line over the conversations holds their tools, and the header's New stays the page's only filled button. */
+    public function test_messages_has_its_tools_on_the_lists_line_and_a_quiet_way_to_start_beside_it(): void
+    {
+        $this->makeUser(['username' => 'wren', 'display_name' => 'Wren Vale']);
+        $reader = $this->makeUser(['username' => 'reader']);
+        $this->actingAs($reader);
+        $buttons = fn (): array => array_map(
+            static fn (DOMElement $link): array => [self::words($link), $link->getAttribute('class')],
+            iterator_to_array($this->dom($this->get('/messages'))->query('//section[' . self::class('dm-threadpane') . ']//div[@class="dm-empty-actions"]/a'), false),
+        );
+        self::assertSame([['Write your first post', 'btn btn-secondary'], ['New message', 'btn btn-ghost']], $buttons(), 'a newcomer');
+        $this->db->run('UPDATE users SET post_count = 1 WHERE id = ?', [(int) $reader['id']]);
+        self::assertSame([['New message', 'btn btn-secondary']], $buttons(), 'before the first conversation');
+
+        $sent = $this->post('/messages', ['to' => 'wren', 'body' => 'Are the keys with you?']);
+        $this->assertStatus(303, $sent);
+        foreach (['/messages', '/messages/new', (string) $sent->getHeader('location')] as $route) {
+            $dom = $this->dom($this->get($route));
+            $line = $this->one($dom, '//*[@data-subheader]//header[' . self::class('dm-listpane-head') . ']');
+            self::assertSame(['dm-listpane-top', 'dm-listpane-filters', 'dm-listpane-tools'], self::parts($line), $route);
+            $tools = $this->one($dom, './div[@class="dm-listpane-tools"]', $line);
+            self::assertSame(['dm-search-menu', 'dm-write'], self::parts($tools), $route);
+            self::assertSame('Search conversations', $this->one($dom, './details/summary', $tools)->getAttribute('aria-label'), $route);
+            $write = $this->one($dom, './a[@data-new-message]', $tools);
+            self::assertSame(['/messages/new', 'New message', 'New message'], [$write->getAttribute('href'), $write->getAttribute('title'), $write->getAttribute('aria-label')], $route);
+        }
+        self::assertSame([['New message', 'btn btn-secondary']], $buttons(), 'beside the list');
+    }
+
     public function test_a_topics_head_is_printed_in_the_order_it_is_read(): void
     {
         $board = $this->makeBoard($this->makeCategory(), ['slug' => 'desk-topic', 'name' => 'Repairs']);

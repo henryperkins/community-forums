@@ -118,7 +118,7 @@ async function contract(page: Page, route: string, width: number, theme: string,
     await page.goto(route);
     await appearance(page, theme, large, signedIn);
     const hasHeader = await page.locator('header.forum-bar').count() > 0;
-    const leading = route === '/' && signedIn;
+    const leading = route === '/';
     // Only a page that gives a heading or tools of its own has a title row. A board's and a topic's are part of their page (ADR 0078).
     const emptyRow = ['/compose', '/c/general', topic, '/u/menu_member', '/missing-create-menu-page'].includes(route) || (!dms && route.startsWith('/messages'));
     const hasRow = leading || (signedIn && !emptyRow);
@@ -224,9 +224,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
             : undefined;
         return { w: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, h: innerHeight,
         bar: document.querySelector('.forum-bar')!.getBoundingClientRect().height, first: document.querySelector('main')?.firstElementChild?.hasAttribute('data-subheader'),
-        // The Inbox's own wrapper draws no box beside the reading pane: its list is the room.
-        room: document.querySelector('.dm-shell,.inbox-list')?.getBoundingClientRect().top,
-        roomBottom: document.querySelector('.dm-shell,.inbox-list')?.getBoundingClientRect().bottom,
+        // The Inbox's own wrapper draws no box beside the reading pane: its list is the room. A conversation has a line of its own beside the list's (ADR 0078).
+        ...(room => ({ room: room?.top, roomBottom: room?.bottom }))(Array.from(document.querySelectorAll('.inbox-list, .dm-listpane, .dm-threadpane')).find(pane => pane.getClientRects().length > 0)?.getBoundingClientRect()),
         row: document.querySelector('[data-subheader]')?.getBoundingClientRect().bottom,
         rowHeight: document.querySelector('[data-subheader]')?.getBoundingClientRect().height,
         rowPhone: document.querySelector('[data-subheader]')?.getAttribute('data-phone'),
@@ -238,8 +237,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
         expect(await page.locator('#main').evaluate(el => getComputedStyle(el).getPropertyValue('--subheader-h').trim()), route).toBe('0px');
     } else {
         expect(g.first, `${route}: skip destination starts at row`).toBe(true);
-        // On a phone the page may start with its own way back, or its title may only be read out.
-        if (phone && g.rowPhone) expect(g.rowHeight, route).toBe(g.rowPhone === 'read' ? 1 : 0);
+        // On a phone the page may start with its own way back, or its title may only be read out. A conversation starts with it wherever it has no list beside it.
+        if ((phone && g.rowPhone) || (width <= 900 && g.rowPhone === 'none')) expect(g.rowHeight, route).toBe(g.rowPhone === 'read' ? 1 : 0);
         else expect(g.rowHeight, route).toBeGreaterThanOrEqual(44);
     }
     let noPageScroll = true;
