@@ -1,0 +1,9 @@
+# templates/ — writing views and the JS that decorates them
+
+Loaded when working under `templates/`. The rules that apply everywhere (escaping, CSRF, render-time anonymity masking, progressive enhancement, no hand-edited generated files) live in `AGENTS.md` §Views & progressive enhancement (imported by the root `CLAUDE.md`). For styles, type and icon artwork read `resources/CLAUDE.md`.
+
+**Views.** Plain-PHP templates rendered with `$this` bound to the `View`; globals + per-render data are `extract()`ed. **Single-level layout**: a leaf template calls `$this->layout('layout')` + `$this->section(...)`; `templates/layout.php` is the one shell (three-pane `variant=app` vs centered `variant=plain` for auth/setup/errors). The member chrome — `partials/topbar.php` and `partials/sidebar.php` — keeps the established `.forum-bar*`, `.board-rail*` and `.presence-*` class vocabulary. Global template helpers (`mask_author`, `human_datetime`, `monogram_*`, `label_text`) are autoloaded functions in `src/Support/helpers.php`.
+
+**Labels and icons.** The Forum layer resets capitals and tracking, so labels are written in sentence case at the source (`label_text()` for stored values). Icons are drawn by `partials/icon`; the partial takes `filled` for a selected state, and the member's Appearance icon size (`data-icon-size`, token `--icon-size`) picks 16px or 20px artwork. Rerun `composer build:icon-catalogue` when a file starts or stops drawing an icon (ADR 0060).
+
+**JS** (`app.js`, `composer.js`, `tour.js`) only decorates via specific JSON endpoints (`/composer/preview`, `/notifications/bell`, `/presence`, `/upload`, `/onboarding/*`) and hooks via `data-*` attributes. Live composer preview re-uses the **exact same server render pipeline** (no client Markdown engine). Theming is flash-free (server stamps `data-theme/density/...` on `<html>`).
