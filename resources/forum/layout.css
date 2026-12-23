@@ -168,7 +168,10 @@
     /* With room to spare every section keeps as much as one with a count, so the
        labels stand evenly. */
     .forum-bar-surfaces { --section-count: 1.75rem; align-self: stretch; align-items: stretch; margin-inline-start: 20px; }
-    @container forum-bar (width >= 64rem) { .forum-bar-surfaces .forum-bar-surface { padding-inline-end: calc(4px + var(--section-count)); } }
+    @container forum-bar (width >= 64rem) {
+        .forum-bar-surfaces { margin-inline-end: 12px; }
+        .forum-bar-surfaces .forum-bar-surface { padding-inline-end: calc(4px + var(--section-count)); }
+    }
     @container forum-bar (width < 64rem) { .forum-bar-surfaces { --section-pad: 8px; margin-inline-start: 12px; } }
 
     .forum-bar-searchwrap { container: forum-search / inline-size; flex: 0 999 13.75rem; min-inline-size: 6rem; max-inline-size: none; margin-inline: auto 12px; }
@@ -1592,8 +1595,12 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 .post-actions > .inline-form > select { flex: 1 1 0; min-inline-size: 6rem; }
 /* Taking a preview away is a line under it, and so is what that does. */
 .link-preview-actions { gap: 0; margin: 0; }
+.link-preview-action { position: relative; }
 .link-preview-action .linkbtn { font-size: var(--text-floor); }
 .link-preview-hint { flex: 0 0 100%; margin-block-start: -8px; }
+
+/* A short time ("3d") is still wide enough to tap, beside the menu. */
+.post-time-link { justify-content: flex-end; min-inline-size: 24px; }
 
 /* A reaction is drawn 32px high in its 44px target, and with a mouse the box
    itself is 30px high. */
@@ -1617,6 +1624,13 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 .post-stream > .post-deleted { margin-block: 10px; }
 .thread-memory-slot { margin: var(--space-2) 0 var(--space-3); }
 .thread-memory-slot:has(> .living-brief-empty) { margin: 0; border-block-start: 1px solid var(--border-soft); }
+/* What you missed and the related topics are drawn lower than a finger needs, and
+   answer past their edges. */
+:is(.catch-up-summary, .thread-related-chip) { position: relative; }
+:is(.catch-up-summary, .thread-related-chip)::after { content: ""; position: absolute; inset: -6px 0; }
+.catch-up-summary::after { inset-block: -2px; }
+.thread-related { row-gap: 12px; }
+.thread-related-chip { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 
 @media (width > 860px) {
     /* The picture, the text's column, and at the end of its first line what can
@@ -1648,6 +1662,15 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     .post > .post-main > .post-body > :not(pre, table) { max-inline-size: var(--measure-prose); }
     /* A day's name stands in the space the posts already keep. */
     .post-day-divider { margin: 0; }
+
+    /* What a curator can do with a brief stands on one line. What opens goes under
+       it, as wide as the brief. */
+    @supports selector(::details-content) {
+        .living-brief-curator { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
+        .living-brief-curator :is(.living-brief-curator-row, .lb-amend, .lb-more) { display: contents; }
+        .lb-more > summary { align-items: center; margin-inline-start: auto; }
+        :is(.lb-amend, .lb-more)::details-content, .living-brief-curator-note { order: 1; flex: 1 0 100%; min-inline-size: 0; }
+    }
 }
 /* What a mouse can do with a post is drawn when the post is pointed at, holds the
    focus, or has a menu open. It lies over the end of the author's line, so a line

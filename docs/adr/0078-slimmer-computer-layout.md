@@ -36,7 +36,7 @@ In a window of 1280 × 800 the first topic on Discussions started 359px down the
 - **The page's line** comes next, 56px high and in the same place on every page, for visitors too. It has the page's name, the choice that changes what the list shows beside it, and every other tool at its end. A page says what its list means once, after the list.
 - **Widths.** Lists are at most 1000px wide and a topic, a conversation and a page to write on at most 780px, so a wide window gets margins, not longer lines. A post keeps its lines of at most 65ch, about 80 characters, and what you write on a page breaks where the post will; code and tables have the whole column. Text starts 32px from the side list (24px below 1024px), and an unread dot sits in that margin.
 - **Sizes.** Nothing is written smaller than 14px. A page's name is 24px (a topic's 26px), a row's title 16px, a post 17px on 1.55 lines, the words you write 17px too, and a message 16px on 1.5. A menu's choices are as large as the words that open it, 15px, and so are the words on every button.
-- **Targets.** By touch every control has a 44px target, also at 1024px on a tablet held sideways. With a mouse the tools on a page's line keep it, and the rest is as small as it is drawn: a row of the side list is 34px, fields and a form's buttons are 36px, a post's tools 32px, and a topic's star and ⋯ in the Inbox 28 by 32px. WCAG 2.2 asks for 24.
+- **Targets.** By touch every control has a 44px target, also at 1024px on a tablet held sideways. Links inside a line of words are at least 24px high, and the ring that marks a topic read is as wide as the margin it stands in, 32px. With a mouse the tools on a page's line keep it, and the rest is as small as it is drawn: a row of the side list is 34px, fields and a form's buttons are 36px, a post's tools 32px, and a topic's star and ⋯ in the Inbox 28 by 32px. WCAG 2.2 asks for 24.
 - **Pointing at something** says the rest: the exact time, the number of replies in words, why a topic is pinned. Those words are read out, and paper prints the times whole.
 - Every flow works without JavaScript, in both themes, in high contrast, at twice the text size and with a keyboard, from 861px up. Nothing is pinned in a window 480px high or less.
 
@@ -47,7 +47,7 @@ In a window of 1280 × 800 the first topic on Discussions started 359px down the
 | Discussions | The name with **All** and **Unread**, then the order (with the row size) and **Subjects**. A topic is two lines: its title with the replies and the time in columns at the end, then its state, tags, author and board |
 | A board | The name with **Follow** and **Board details**; under it what the board is for, how many topics and unread, and **Mark all read**. Pointing at a topic shows the ring that marks it read or unread |
 | A tag | The same line, then the tools of Discussions |
-| A topic | The way back with **Star**, **Watch** and **Tools** on one line; the title; one line with the state, tags, author, day, replies and who took part. A post is a picture beside its words, and rank and reputation follow the author's name. React, quote, edit and accept appear when you point at a post, and its ⋯ is always there. The reply box rests on one 44px line |
+| A topic | The way back with **Star**, **Watch** and **Tools** on one line; the title; one line with the state, tags, author, day, replies and who took part. A post is a picture beside its words, and rank and reputation follow the author's name. React, quote, edit and accept appear when you point at a post, and its ⋯ is always there. What a curator can do with a published Living Brief is one line under it. The reply box rests on one 44px line |
 | Inbox | From 1280px the list is 408px wide and the topic opens beside it; below that it takes the list's place. The view, its order, **Select**, the page's menu and the reading pane's switch share one line. A row gives the title, why the topic is there and its state, then who and where with the replies, the star and ⋯ |
 | Boards | The order and how many topics to show are two menus. A board is one line with its description and counts, and each of its topics is one line. What Boards is for comes before the list for a visitor and after it for a member |
 | Messages | From 901px the conversations, the conversation and its details stand side by side on one ground. A conversation starts with one line saying who it is with. The message box is one line until you use it. Pointing at a message shows its ⋯ |
@@ -110,6 +110,7 @@ A phone's pages stay as [ADR 0077](0077-slimmer-phone-layout.md) describes them.
 - From 679 to 860px a topic's column is as wide as on a computer.
 - Every star on Top contributors stands beside its number, a visitor's privacy page starts like a member's, and the dots on Members online are as large as elsewhere.
 - The choice that is not in use is written in the page's ink. A theme package that lightens only quiet text had left it at 1.35:1.
+- **Remove preview**, a post's short time and the related topics under a Living Brief answer a finger as widely as every other control. A long related topic wraps instead of being cut.
 
 And at every width:
 

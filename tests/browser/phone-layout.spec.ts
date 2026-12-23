@@ -796,6 +796,8 @@ test.describe('a topic', () => {
       const on = await drawn(page, PARTS), where = `${width}px`;
       expect(on.wiki!.height, `${where}: the wiki's own line`).toBeLessThanOrEqual(48);
       for (const name of ['edit', 'version', 'revert', 'remove'] as const) { expect(on[name]!.height, `${where}: ${name}`).toBeGreaterThanOrEqual(44); }
+      await page.locator(PARTS.remove).scrollIntoViewIfNeeded();
+      expect((await answers(page.locator(PARTS.remove))).height, `${where}: nothing lies over it`).toBeGreaterThanOrEqual(44);
       expect(on.edit!.right, where).toBeLessThanOrEqual(on.version!.left);
       expect(on.version!.width, `${where}: enough of the version to know it by`).toBeGreaterThanOrEqual(96);
       expect(on.version!.right, where).toBeLessThanOrEqual(on.revert!.left);

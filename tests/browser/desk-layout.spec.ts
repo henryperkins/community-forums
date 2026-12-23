@@ -163,6 +163,8 @@ test.describe('the header', () => {
       expect(Object.keys(at)).toEqual(Object.keys(CONTROLS));
       expect(at.you!.right, `${width}px`).toBeLessThanOrEqual(width - 12);
       expect(at.name!.right, `${width}px`).toBeLessThanOrEqual(at.discussions!.left);
+      // The search is a field at 1280px, and a mark in the middle of its target in the narrower windows.
+      expect(at.search!.left - at.messages!.right, `${width}px: the last count is clear of the search`).toBeGreaterThanOrEqual(width === 1280 ? 12 : 0);
     }
   });
 

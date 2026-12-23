@@ -49,6 +49,17 @@ test.beforeAll(() => { at = fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
 test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); });
 
+/** A curator writes a topic's first brief. */
+async function writeBrief(page: Page, topic: string, brief: string) {
+  await page.goto(at.board);
+  await page.getByRole('link', { name: topic }).first().click();
+  await page.locator('.living-brief-empty > summary').click();
+  await page.getByText('Write the first summary').click();
+  await page.getByLabel('Summary', { exact: true }).fill(brief);
+  await page.getByRole('button', { name: 'Publish summary' }).click();
+  await expect(page.locator('.living-brief')).toContainText(brief);
+}
+
 test.describe('a topic\'s head', () => {
   test('has the way back and three tools on one line, then the title and one line of facts', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
@@ -372,6 +383,37 @@ test.describe('a post', () => {
     expect(on.wiki!.height).toBeLessThanOrEqual(48);
     expect([on.edit!.right <= on.version!.left, on.version!.right <= on.revert!.left, on.revert!.right <= RIGHT]).toEqual([true, true, true]);
   });
+
+  test('keeps what a curator can do with a published brief on one line', async ({ page }) => {
+    await signInAs(page, 'admin@retro.test');
+    await writeBrief(page, 'Quiet carriages worth knowing', 'The last carriage is the quiet one on the coast line, and the first one inland.');
+
+    const CURATOR = { brief: '.living-brief', refresh: '.living-brief-curator-row > form button', amend: '.lb-amend > summary', more: '.lb-more > summary', note: '.living-brief-curator-note', form: '.lb-amend > form', panel: '.lb-more-body' };
+    for (const width of [1280, 861]) {
+      await page.setViewportSize({ width, height: 800 });
+      const rest = await drawn(page, CURATOR), end = rest.brief!.right - (rest.refresh!.left - rest.brief!.left);
+      level(rest.amend!, rest.refresh!, `${width}px: Amend`, 1);
+      level(rest.more!, rest.refresh!, `${width}px: More`, 1);
+      expect([rest.refresh!.right <= rest.amend!.left, rest.amend!.right <= rest.more!.left], `${width}px: in the order they are read`).toEqual([true, true]);
+      const more = await wordsOf(page.locator('.lb-more-shut'));
+      expect(Math.abs(more.right - end), `${width}px: More ends where the brief does`).toBeLessThanOrEqual(1);
+      expect(Math.abs(middle(more) - middle(rest.refresh!)), `${width}px: and its word is on the line`).toBeLessThanOrEqual(1);
+      expect(rest.brief!.bottom - (rest.note ?? rest.refresh!).bottom, `${width}px: nothing is left empty under it`).toBeLessThanOrEqual(18);
+
+      // What opens goes under the line, as wide as the brief, and the line stays.
+      for (const [name, part] of [['amend', 'form'], ['more', 'panel']] as const) {
+        await page.locator(CURATOR[name]).click();
+        const open = await drawn(page, CURATOR), where = `${width}px: ${name}`;
+        expect([open.refresh!.top, open.amend!.left, open.more!.right], `${where}: the line`).toEqual([rest.refresh!.top, rest.amend!.left, rest.more!.right]);
+        level(open.amend!, open.refresh!, where, 1);
+        level(open.more!, open.refresh!, where, 1);
+        expect(open[part]!.top, where).toBeGreaterThanOrEqual(open.refresh!.bottom);
+        expect([open[part]!.left, open[part]!.right], where).toEqual([rest.refresh!.left, end]);
+        expect(await printedOver(page, '.living-brief'), where).toEqual([]);
+        await page.locator(CURATOR[name]).click();
+      }
+    }
+  });
 });
 
 test.describe('the reply box', () => {
@@ -553,6 +595,42 @@ test.describe('for everyone', () => {
       const chip = page.locator('.post-op .reactions button.reaction').first();
       expect((await answers(chip)).height).toBeGreaterThanOrEqual(44);
       expect(await sideways(page)).toBeLessThanOrEqual(0);
+    });
+
+    test('has whole targets for what stands between and after the posts', async ({ page }) => {
+      await signInAs(page, 'admin@retro.test');
+      await page.goto(at.wiki);
+      expect.soft((await answers(page.locator('.link-preview-action .linkbtn'))).height, 'Remove preview').toBeGreaterThanOrEqual(44);
+
+      // A short time beside the menu, and a few related topics after the last post.
+      await writeBrief(page, 'Notes from the coast path', 'The path is open from the harbour to the light.');
+      const topic = page.url(), chips = page.locator('.thread-related-chip');
+      for (const time of await page.locator('.post-stream .post-time-link').all()) {
+        await time.locator('time').evaluate((el) => { el.textContent = '3d'; });
+        await time.scrollIntoViewIfNeeded();
+        expect.soft((await answers(time)).width, 'when a post was written').toBeGreaterThanOrEqual(24);
+      }
+      for (const [i, related] of [at.solved, at.mine, at.wiki].entries()) {
+        await page.locator('.lb-more > summary').tap();
+        await page.getByLabel('Related topic ID').fill(related.match(/\d+/)![0]);
+        await page.getByRole('button', { name: 'Add related topic' }).tap();
+        await expect(chips).toHaveCount(i + 1);
+      }
+      for (const chip of await chips.all()) {
+        await chip.scrollIntoViewIfNeeded();
+        expect.soft((await answers(chip)).height, 'a related topic').toBeGreaterThanOrEqual(44);
+        expect.soft((await chip.boundingBox())!.height, 'drawn as before').toBeLessThanOrEqual(34);
+      }
+
+      // Someone who was here before finds one line about what they missed.
+      await page.locator('.thread-dock :is(.ProseMirror, textarea.composer-input):visible').tap();
+      await page.keyboard.type('The path is open again.');
+      await page.locator('.thread-dock .composer-send').tap();
+      await expect(page.locator('.post-stream > .post').last()).toContainText('The path is open again.');
+      await page.context().clearCookies();
+      await signInAs(page, 'perry@retro.test');
+      await page.goto(topic);
+      expect.soft((await answers(page.locator('.catch-up-summary'))).height, 'what you missed').toBeGreaterThanOrEqual(44);
     });
   });
 });
