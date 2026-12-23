@@ -114,6 +114,34 @@ test.describe('the conversations', () => {
     expect(own).toEqual([true, true, 'none', 'normal']);
   });
 
+  test.describe('in New York', () => {
+    test.use({ timezoneId: 'America/New_York' });
+
+    test('are as long ago to the eye as to a screen reader, on both sides of midnight', async ({ page }) => {
+      let sent: string[] = [];
+      // Each row prints its instant twice: in words, then in the few letters that are drawn.
+      await page.route('**/messages', async (route) => {
+        const response = await route.fetch();
+        let printed = 0;
+        const body = (await response.text()).replace(/(<time class="dm-time[^>]*? datetime=")[^"]*/g, (_all, lead: string) => lead + sent[Math.floor(printed++ / 2)]);
+        await route.fulfill({ response, body });
+      });
+      const said = async (now: string, instants: string[]) => {
+        sent = instants;
+        await page.clock.setFixedTime(now);
+        await page.goto('/messages');
+        return page.locator('.dm-list .dm-row').evaluateAll((rows) => rows.map((row) => Array.from(row.querySelectorAll('.dm-time'), (time) => time.textContent)));
+      };
+      const day = '2026-12-22T';
+      expect(await said('2026-12-23T00:30:00-05:00', [`${day}23:30:00-05:00`, `${day}08:30:00-05:00`, `${day}00:30:01-05:00`, `${day}00:30:00-05:00`, '2026-12-21T23:30:00-05:00'])).toEqual([
+        ['1 hour ago', '1h'], ['16 hours ago', '16h'], ['23 hours ago', '23h'], ['yesterday', '1d'], ['2 days ago', '2d'],
+      ]);
+      // The clocks go back on November 1, so that day is 25 hours long and ends more than 24 after it began.
+      const long = '2026-11-01T00:10:00-04:00';
+      expect((await said('2026-11-01T23:40:00-05:00', [long, long, long, long, long]))[0]).toEqual(['24 hours ago', '24h']);
+    });
+  });
+
   test('keep their page name for a screen reader, and search one tap away', async ({ page }) => {
     await page.goto('/messages');
     await expect(page.getByRole('heading', { level: 1, name: 'Messages' })).toBeAttached();

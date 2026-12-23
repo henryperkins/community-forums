@@ -526,6 +526,7 @@ final class AppPhoneLayoutTest extends TestCase
             self::assertSame(['relevance*', 'newest'], $offers('order'), $who);
             // Primary subjects come first, in the order the rail lists them.
             self::assertSame(['stars', 'tides', 'soundings'], array_values(array_intersect($offers('tag'), ['stars', 'tides', 'soundings'])), $who);
+            self::assertSame(0, $dom->query('.//button[not(@formnovalidate)]', $tools)->length, $who . ': a choice does not wait for words that are ready');
             self::assertSame(0, $dom->query('./following::*[self::input or self::select][@name="scope" or @name="order" or @name="tag" or @name="tags"][ancestor::form[@role="search"]]', $tools)->length, $who);
         }
 

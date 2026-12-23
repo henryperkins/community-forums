@@ -255,7 +255,8 @@ final class ForumRuntimeAssetTest extends TestCase
      * typed. One style that ends in "anything" (`*`, `:not(.x)`, `:first-child`)
      * makes that everything inside, in a long topic every post. So a style that
      * asks `:has()` on its way names what it ends in, and the phone layout never
-     * asks it of the whole page, which holds the header and the side menu too.
+     * asks it of the whole page on the way to something in it: the page holds the
+     * header and the side menu too.
      */
     public function test_a_style_that_asks_has_on_its_way_names_what_it_ends_in(): void
     {
@@ -279,13 +280,30 @@ final class ForumRuntimeAssetTest extends TestCase
 
         $askedOfThePage = [];
         foreach (self::styleRules((string) file_get_contents(self::ROOT . '/resources/forum/phone.css')) as [$selectors]) {
-            foreach (self::selectorEnds($selectors) as [$way, $end]) {
-                if (preg_match('/(?:^|[\s>+~(,])(?:html|body|:root)[^\s>+~]*:has\(/', $way) === 1) {
-                    $askedOfThePage[] = $way . $end;
-                }
-            }
+            array_push($askedOfThePage, ...self::askedOfThePageOnTheWay($selectors));
         }
         self::assertSame([], $askedOfThePage);
+    }
+
+    /**
+     * What the rule above leaves alone: a style of the page itself. The header's
+     * height before scripts run is one (`:root:has(…)`), and a letter typed
+     * restyles as much with those styles as without them.
+     */
+    public function test_the_page_may_be_asked_has_about_itself_but_not_on_the_way_to_something_in_it(): void
+    {
+        foreach ([
+            ':root:has(.a + .b)' => false,
+            'html:has(.a :focus)' => false,
+            'body[data-route="compose"]:has([data-b])' => false,
+            'html .a:has(.b) .c' => false,
+            'html:has(.a) .b' => true,
+            ':root[data-c]:has(.a) > *' => true,
+            'body:has(.a, .b) .c .d' => true,
+            ':is(html:has(.a), .b) .c' => true,
+        ] as $style => $onTheWay) {
+            self::assertSame($onTheWay ? [$style] : [], self::askedOfThePageOnTheWay($style), $style);
+        }
     }
 
     /** @return array<string, string> light, explicit dark and system dark token blocks */
@@ -395,6 +413,19 @@ final class ForumRuntimeAssetTest extends TestCase
         }
 
         return $ends;
+    }
+
+    /** @return list<string> the styles in a selector list that ask `:has()` of the whole page on the way to something in it */
+    private static function askedOfThePageOnTheWay(string $selectors): array
+    {
+        $asked = [];
+        foreach (self::selectorEnds($selectors) as [$way, $end]) {
+            if (preg_match('/(?:^|[\s>+~(,])(?:html|body|:root)[^\s>+~]*:has\(/', $way) === 1) {
+                $asked[] = $way . $end;
+            }
+        }
+
+        return $asked;
     }
 
     /** Whether one part of a selector has a class, id, attribute or element name of its own. */

@@ -10,7 +10,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * DmTime's short form: when a conversation last moved, in the few characters a
  * phone's row has room for ("54m"). The long form beside it is what a screen
- * reader hears, so past the first day both count the same calendar days.
+ * reader hears, so both name the same unit (ADR 0072): hours for the first day,
+ * then the same calendar days.
  */
 final class DmTimeTest extends TestCase
 {
@@ -33,6 +34,22 @@ final class DmTimeTest extends TestCase
         self::assertSame('59m', DmTime::label(self::ago(3590), 'short'));
         self::assertSame('1h', DmTime::label(self::ago(3610), 'short'));
         self::assertSame('23h', DmTime::label(self::ago(86390), 'short'));
+    }
+
+    /** Midnight falls between most evenings' messages and the morning they are read. */
+    public function test_the_first_day_is_the_same_time_in_both_forms_across_midnight(): void
+    {
+        $now = strtotime('2026-12-23 00:30:00 UTC');
+        foreach ([
+            ['2026-12-22 23:45:00', '45m', '45 minutes ago'],
+            ['2026-12-22 23:30:00', '1h', '1 hour ago'],
+            ['2026-12-22 08:30:00', '16h', '16 hours ago'],
+            ['2026-12-22 00:30:01', '23h', '23 hours ago'],
+            ['2026-12-22 00:30:00', '1d', 'yesterday'],
+            ['2026-12-21 23:30:00', '2d', '2 days ago'],
+        ] as [$at, $short, $long]) {
+            self::assertSame([$short, $long], [DmTime::label($at, 'short', $now), DmTime::label($at, 'relative', $now)], $at);
+        }
     }
 
     public function test_the_first_week_counts_the_days_the_long_form_names(): void

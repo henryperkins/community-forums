@@ -31,7 +31,11 @@ export async function signInAs(page: Page, email: string) {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
   await page.goto('/');
   const skip = page.getByRole('button', { name: 'Skip' });
-  if (await skip.count()) { await skip.first().click(); await expect(skip.first()).toBeHidden(); }
+  if (await skip.count()) {
+    // The welcome tour holds the header open, and starts again on the next page until the forum knows it was skipped.
+    await Promise.all([page.waitForResponse((response) => new URL(response.url()).pathname === '/onboarding/complete'), skip.first().click()]);
+    await expect(skip.first()).toBeHidden();
+  }
   sessions.set(email, await page.context().cookies());
 }
 

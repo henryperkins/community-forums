@@ -36,8 +36,8 @@ export function seed(): Safety {
   return { study, ...safety } as Safety;
 }
 
-/** The browser seed pins the WYSIWYG composer off; production has it on. */
-export function setWysiwygComposer(enabled: boolean): void {
+/** Turns one of the forum's features on or off; null leaves it at its default again. */
+export function setFeature(name: string, enabled: boolean | null): void {
   const php = `
 require 'vendor/autoload.php';
 \\App\\Core\\Env::load(getcwd() . '/.env');
@@ -46,11 +46,14 @@ $db = new \\App\\Core\\Database($config->get('db'));
 $settings = new \\App\\Repository\\SettingRepository($db);
 $features = $settings->get('features', []);
 if (!is_array($features)) { $features = []; }
-$features['wysiwyg_composer'] = ${enabled ? 'true' : 'false'};
+${enabled === null ? `unset($features['${name}']);` : `$features['${name}'] = ${enabled};`}
 $settings->set('features', $features);
 `;
   execFileSync('php', ['-r', php], { cwd: repoRoot, env: { ...process.env, DB_DATABASE: database } });
 }
+
+/** The browser seed pins the WYSIWYG composer off; production has it on. */
+export const setWysiwygComposer = (enabled: boolean): void => setFeature('wysiwyg_composer', enabled);
 
 export async function signIn(page: Page, username = 'elladan'): Promise<void> {
   await page.goto('/login');

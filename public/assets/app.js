@@ -3065,6 +3065,12 @@
             var pinned = memberBar && getComputedStyle(memberBar).position === 'sticky';
             var target = rect.height && (pinned || (rect.top >= 0 && rect.bottom <= window.innerHeight)) ? navToggle : navMain;
             if (target) { target.focus({ preventScroll: true }); }
+            // After a tap that row stays away. The sections beside it are on
+            // screen, and from there the next Tab leaves the page where it is.
+            if (target === navToggle && navToggle.getBoundingClientRect().bottom < 1) {
+                var section = memberBar.querySelector('.forum-bar-surface.is-active') || memberBar.querySelector('.forum-bar-surface');
+                if (section) { section.focus({ preventScroll: true }); }
+            }
         };
         window.addEventListener('resize', function () {
             // Some mobile browsers reset the document to the top on rotation.
@@ -3414,16 +3420,19 @@
             return date.toLocaleTimeString(undefined, { hour: dmHour12 ? 'numeric' : '2-digit', minute: '2-digit' });
         }
         var age = Math.max(0, now - date), n;
-        // What a phone's row draws beside the words a screen reader is read.
+        // Both forms change units at the same moments, so what a phone's row
+        // draws is the time a screen reader is read beside it (ADR 0072). Hours
+        // last 24, or to the end of the 25-hour day when the clocks go back.
+        var inHours = age < 86400000 || days === 0;
         if (mode === 'short') {
             if (age < 60000) { return 'now'; }
             if (age < 3600000) { return Math.floor(age / 60000) + 'm'; }
-            if (age < 86400000) { return Math.floor(age / 3600000) + 'h'; }
+            if (inHours) { return Math.floor(age / 3600000) + 'h'; }
             return days < 7 ? days + 'd' : dayLabel;
         }
         if (age < 60000) { return 'just now'; }
         if (age < 3600000) { n = Math.floor(age / 60000); return n + ' minute' + (n === 1 ? '' : 's') + ' ago'; }
-        if (days === 0) { n = Math.floor(age / 3600000); return n + ' hour' + (n === 1 ? '' : 's') + ' ago'; }
+        if (inHours) { n = Math.floor(age / 3600000); return n + ' hour' + (n === 1 ? '' : 's') + ' ago'; }
         if (days === 1) { return 'yesterday'; }
         if (days < 7) { return days + ' days ago'; }
         return dayLabel;

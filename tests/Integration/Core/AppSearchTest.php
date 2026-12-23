@@ -321,6 +321,26 @@ final class AppSearchTest extends TestCase
         $this->assertDontSeeText($initial, 'Nothing matches that.');
     }
 
+    /**
+     * A computer's links and a phone's buttons send the words along with every
+     * choice, so before anything is typed they ask for q= with nothing in it.
+     * That is a choice, not a search that went wrong.
+     */
+    public function testAChoiceMadeBeforeTypingIsNotAFailedSearch(): void
+    {
+        self::assertSame(1, preg_match('~<a href="([^"]+)">Topics</a>~', $this->get('/search')->body(), $link));
+        parse_str((string) parse_url(html_entity_decode($link[1]), PHP_URL_QUERY), $asked);
+
+        foreach (['a link' => $asked, 'a button' => ['q' => '', 'scope' => 'topics', 'order' => 'newest'], 'only spaces' => ['q' => '   ', 'scope' => 'topics']] as $how => $query) {
+            $page = $this->get('/search', $query);
+            $this->assertStatus(200, $page);
+            self::assertStringContainsString('data-search-scope="topics"', $page->body(), $how);
+            self::assertStringNotContainsString('id="search-query-error"', $page->body(), $how);
+            self::assertStringNotContainsString('aria-invalid', $page->body(), $how);
+            $this->assertSeeText($page, 'Search topic titles and replies across every board you can read.');
+        }
+    }
+
     public function testShortQueriesReturnNoServiceResults(): void
     {
         self::assertSame([], $this->search('ab'));

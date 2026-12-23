@@ -181,6 +181,38 @@ test.describe('the header', () => {
     await expect.poll(async () => (await header(page)).top).toBe(0);
   });
 
+  test('leaves focus on the screen when a tap closes the drawer over a page that has moved', async ({ page }) => {
+    await signInAs(page, 'alice@retro.test');
+    const opener = page.locator('[data-nav-toggle]'), focused = page.locator(':focus');
+    const ways = { 'its own button': () => tapAt(page, '[data-nav-close]'), 'a tap beside it': () => page.touchscreen.tap(380, 500) };
+    // The page still scrolls behind the open drawer, so a finger gets here too. A page of settings lights no section.
+    for (const [url, section] of [['/discussions', 'discussions'], ['/settings/account', 'discussions']]) {
+      for (const [way, close] of Object.entries(ways)) {
+        for (const by of ['a finger', 'the keyboard']) {
+          const where = `${url}, opened by ${by}, closed by ${way}`;
+          await page.goto(url);
+          if (by === 'a finger') { await tapAt(page, '[data-nav-toggle]'); }
+          await scrollTo(page, 300);
+          if (by === 'the keyboard') {
+            await page.locator('.forum-bar-surface').first().focus();
+            for (let i = 0; i < 12 && !(await opener.evaluate((el) => el === document.activeElement)); i++) { await page.keyboard.press('Shift+Tab'); }
+            await page.keyboard.press('Enter');
+          }
+          await expect(page.locator('body'), where).toHaveClass(/nav-open/);
+          await expect.poll(() => page.locator('.app-shell > .board-rail').evaluate((rail) => Math.round(rail.getBoundingClientRect().left)), `${where}: the drawer is all the way in`).toBe(0);
+          await close();
+          await expect(page.locator('body'), where).not.toHaveClass(/nav-open/);
+          await expect.poll(async () => (await header(page)).top, `${where}: the opener's row is away`).toBe(-NAME_ROW);
+          await expect(focused, where).toHaveAttribute('data-primary-route', section);
+          await expect(focused, where).toBeInViewport({ ratio: 1 });
+          await page.keyboard.press('Tab');
+          await expect(focused, `${where}: the next stop`).toBeInViewport({ ratio: 1 });
+          expect(await page.evaluate(() => window.scrollY), `${where}: the reader keeps their place`).toBe(300);
+        }
+      }
+    }
+  });
+
   test('stands while the tour points at it', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
     await signInAs(page, 'bob@retro.test');

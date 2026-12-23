@@ -50,6 +50,7 @@ Two rows: the menu, the forum's name, search, New, the bell and your picture (48
 - The page's name has a line of its own only where nothing else says it. The lit section already names Discussions, the Inbox and Messages, and a board, a tag or a topic starts with its own way back.
 - Unread counts are plain blue figures after the labels, in room their targets keep, so an update moves no label. Below about 22.5rem they go under the labels. Three or four sections pair up or wrap whole where enlarged text leaves too little room.
 - The whole header stands while the menu, a conversation's details, one of its own menus or the product tour uses it, and while a keyboard reader is on its first row.
+- The page still scrolls behind the open menu. When a tap closes the menu and its button has gone with the first row, the focus goes to the lit section, or to the first one where none is lit. It's on screen, and the next Tab leaves the page where it is.
 - Before scripts run and without them its height is stated in the styles: 93px, or 137px where the sections pair up.
 
 ## Rows
@@ -143,6 +144,8 @@ These were faults, or one word for two things, and are fixed for computers too:
 - The reply box changed height when its script ran.
 - On touch screens a tap on **Expand** with nothing written could fold the box instead. An empty box folds when someone taps outside it, and it did so as soon as the finger lifted, before the tap itself arrived: what stood behind the box got the tap. It waits for the tap now. A mouse's click arrives before that moment, so nothing changes there.
 - Each letter typed in a topic, a message or a new topic restyled about twice as much of the page as it does now.
+- Search answered a choice of where to look, or of the order, with "Enter a search phrase." when nothing had been typed yet. It keeps the choice now, and **Search** with nothing typed shows the page as it starts.
+- Messages said "yesterday" for a conversation that last moved the day before but less than 24 hours ago. It says "16 hours ago", the same time as the "16h" a phone draws beside it.
 - The **New message** page, which phones now open instead of the window, began with the cursor nowhere. It begins in **To**, unless a name or words are already there.
 - Notifications and Following say "started a topic" (they said "thread"), a tag you follow says "Following", a conversation has members, Members online speaks of a dot (it said "leaf"), and the hint in the tag search is "Find a tag".
 - Profile settings say "Photo" (they said "Avatar") and "About you" ("Identity"). A person's points are "reputation" wherever they stand (Connections and a profile's connections said "regard"), with a comma in the thousands. New message says "Separate usernames with commas to start a group."
@@ -177,7 +180,7 @@ ADR 0060 (icons and their size), 0065 (subject colors), 0068 (what an edit may c
 - A member who used a control in a row may need one more tap. The table above says which.
 - `reading-flow` puts the Tab order of a Discussions row, a Search result and a topic's head in the order they are drawn. A browser without it moves through them in the order they are printed: every stop is reached, but inside such a row the focus can step back. A `<details>` must never be an item of such a box: Chromium leaves its summary out of the Tab order.
 - A page that is one screen tall must not cut its `body`, or the header leaves with it.
-- A style that asks `:has()` on its way to something else names what it ends in, and `phone.css` never asks it of `html` or `body`. A browser restyles everything inside the element that is asked with each letter typed, once one such style, anywhere in the forum's styles, ends in "anything" (`*`, `:not(.x)`, `:first-child`). In a long topic that is every post. Written that way, a letter costs a phone and a computer less work than before this change, although the phone layout adds about 1,250 rules. `ForumRuntimeAssetTest` holds it.
+- A style that asks `:has()` on its way to something else names what it ends in, and `phone.css` never asks it of `html` or `body` on the way to something in them. A style of the page itself may ask, as the header's height does before scripts run (`:root:has(…)`): typing costs the same with those styles as without them. A browser restyles everything inside the element that is asked with each letter typed, once one such style, anywhere in the forum's styles, ends in "anything" (`*`, `:not(.x)`, `:first-child`). In a long topic that is every post. Written that way, a letter costs a phone and a computer less work than before this change, although the phone layout adds about 1,250 rules. `ForumRuntimeAssetTest` holds it.
 
 ## Checks
 

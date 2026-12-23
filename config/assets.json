@@ -1,11 +1,11 @@
 {
-  "version": "2cec97dc7366fff3",
+  "version": "e33d7818a8c06cb2",
   "urls": {
     "forum-base.css": "/assets/dist/forum-base-style-BsSNlRAU.css",
     "app.css": "/assets/dist/app-style-DmPqKRWa.css",
     "forum-theme.css": "/assets/dist/forum-theme-style-BXh11Nbz.css",
     "conversation-entry.js": "/assets/dist/conversation-entry-74964ff3b56c482d.js",
-    "app.js": "/assets/dist/app-27ed70bf26cb186d.js",
+    "app.js": "/assets/dist/app-ec59067143cef357.js",
     "composer.js": "/assets/dist/composer-1156ed24a0276b18.js",
     "passkeys.js": "/assets/dist/passkeys-abc14d1e680e3beb.js",
     "tour.js": "/assets/dist/tour-a7ff315f30ae37aa.js",
@@ -18,7 +18,7 @@
       "immutable": false
     },
     "/assets/app.js": {
-      "sha256": "e3db78b3e4656a3e9d8e51562293e825bdcc27e44ff5ff96772ecdb8d2f38258",
+      "sha256": "4ae1aefb43feda63f24a40fde31886e9f6d2e3494a8f474dff53f853befe6dae",
       "immutable": false
     },
     "/assets/composer.js": {
@@ -33,16 +33,16 @@
       "sha256": "10ae6bdd16c5f07f6e6b95ec7fc52ca40554db1b923b55bff91f3269fa33d87d",
       "immutable": true
     },
-    "/assets/dist/app-27ed70bf26cb186d.js": {
-      "sha256": "27ed70bf26cb186d8ffe1af67668e45e57e1701bd88d6df7534fdde747f4f29e",
-      "immutable": true
-    },
     "/assets/dist/app-9045b6f6aca4f01b.js": {
       "sha256": "9045b6f6aca4f01b3fb3403ea9ff6daa58faf4f957889ee426e59fab77e5052f",
       "immutable": true
     },
     "/assets/dist/app-ea59841fe7d00c90.js": {
       "sha256": "ea59841fe7d00c90075cc7bb10193957e293e1c4a76c906de4242f5eb8726444",
+      "immutable": true
+    },
+    "/assets/dist/app-ec59067143cef357.js": {
+      "sha256": "ec59067143cef357122e1bb874f2a8df7ee3a83f8da1a31933333744254ff183",
       "immutable": true
     },
     "/assets/dist/app-style-BSPFYpcv.css": {
@@ -140,9 +140,9 @@
   },
   "releases": [
     {
-      "version": "2cec97dc7366fff3",
+      "version": "e33d7818a8c06cb2",
       "files": [
-        "/assets/dist/app-27ed70bf26cb186d.js",
+        "/assets/dist/app-ec59067143cef357.js",
         "/assets/dist/app-style-DmPqKRWa.css",
         "/assets/dist/composer-1156ed24a0276b18.js",
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",

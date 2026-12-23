@@ -3,6 +3,7 @@ import {
   NAME_ROW, PHONES, SECTIONS_ROW, answers, crushedLines, drawn, enlarge, fixture, middle, overlaps, pinnedInPage, rowsOf, shot, sideways, signInAs, smallestText, splitWords, tapAt, wordsStart,
   type Box, type Part, type Rect,
 } from './phone-layout-helpers';
+import { setFeature } from './thread-member-safety-helpers';
 
 /**
  * The other lists in the phone layout (ADR 0077): Notifications, Search,
@@ -280,6 +281,42 @@ test.describe('search', () => {
     const ours = page.locator('.search-result-title').filter({ hasText: /a season of notes|the coast path/ });
     await expect(ours, 'without the subject there is one more, the newest first').toHaveText(['Exporting a season of notes', 'Notes from the coast path']);
     await expect(page.locator(LINE.order)).toHaveText('Newest');
+  });
+
+  test('lets a choice be made before the words are ready', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 390, height: 664 });
+    const wrong = page.getByRole('alert');
+    const choose = async (menu: string, name: string) => {
+      await tapAt(page, menu);
+      await page.locator('.search-menus > details[open]').getByRole('button', { name, exact: true }).tap();
+    };
+
+    await page.goto('/search');
+    await choose(LINE.scope, 'Topics');
+    await expect(page.locator(LINE.scope)).toHaveText('Topics');
+    await choose(LINE.order, 'Newest');
+    await expect(page.locator(LINE.order)).toHaveText('Newest');
+    await expect(page.locator(LINE.scope), 'a choice keeps the others').toHaveText('Topics');
+    await expect(wrong, 'nothing was searched for, so nothing is wrong').toHaveCount(0);
+    await expect(page.locator(FIELD)).not.toHaveAttribute('aria-invalid', 'true');
+
+    // Two letters are too few to search for. The choice is made all the same, and the page says so under them.
+    await page.locator(FIELD).pressSequentially('ab');
+    await choose(LINE.scope, 'Replies');
+    await expect(page.locator(LINE.scope)).toHaveText('Replies');
+    await expect(page.locator(FIELD)).toHaveValue('ab');
+    await expect(wrong).toHaveText('Search phrases must be at least 3 characters.');
+
+    // Where there is no subject to look in, the field has to be filled in before it is searched.
+    setFeature('tags', false);
+    try {
+      await page.goto('/search');
+      await expect(page.locator(FIELD)).toHaveJSProperty('required', true);
+      await choose(LINE.scope, 'Topics');
+      await expect(page.locator(LINE.scope)).toHaveText('Topics');
+      await expect(wrong).toHaveCount(0);
+    } finally { setFeature('tags', null); }
   });
 
   test('says what it can find, what is wrong and what it did not find', async ({ page }) => {

@@ -22,6 +22,8 @@ All notable changes to RetroBoards are recorded here. Dates are UTC.
 - At every width: posts, messages, quotes and bios no longer end with an empty line; unread and presence dots show in your own high-contrast colors; a refused change to a passkey keeps the name you typed; a disabled button no longer fills with color under the pointer; long topic names wrap in the Inbox's reading pane; and the reply box keeps its height when its script starts. [Decision](docs/adr/0077-slimmer-phone-layout.md#also-changed-at-every-width)
 - Typing in a topic, a message or a new topic asks less of a phone or a computer: each letter restyles about half as much of the page as before. [Decision](docs/adr/0077-slimmer-phone-layout.md#consequences)
 - On phones, choosing an order on Boards no longer locks the page, long search results keep the header to their end, and a tap on **Expand** above an empty reply box opens it in full: the box could fold away under your finger before the tap arrived.
+- You can choose where Search looks, a subject or the order before you type. At every width the choice is kept; it used to answer "Enter a search phrase." [Decision](docs/adr/0077-slimmer-phone-layout.md#also-changed-at-every-width)
+- Messages says "16 hours ago" for a conversation that last moved the day before but less than 24 hours ago. It said "yesterday".
 - Following and Notifications say "started a topic", a tag you follow says **Following**, a conversation has members, and Members online speaks of a dot. Profile settings say **Photo** and **About you**, and a person's points are called reputation everywhere.
 
 ## [Unreleased] - Lighter topic pages

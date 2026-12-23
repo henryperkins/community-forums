@@ -154,7 +154,6 @@ The numbers are lines in the files on `main`. "×2" fails at both widths.
 
 - `.env.example` sets `UPLOADS_PATH=` to nothing, and an empty value is used as it stands, so a new installation writes uploads under `/2026/12` at the root of the disk (`src/Core/Env.php`, `config/config.php`).
 - Marking a topic read from a board returns to the top of the board.
-- Search says "Enter a search phrase." to someone who changes a choice before typing.
 - The initials in the smallest pictures are 8 to 9px.
 - At 861px without JavaScript a page is 866px wide.
 - The links in a brief's list of sources can be 6 to 10px wide.
