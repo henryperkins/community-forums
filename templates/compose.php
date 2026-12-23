@@ -128,7 +128,7 @@ $composeWrapper = function () use (
                 <p class="field-hint compose-board-helper" id="compose-board-helper" data-compose-board-helper<?= $draft_board_missing ? ' hidden' : '' ?>><?= $e(\App\Support\BoardAccessHint::for($composeSelectedBoard)) ?></p>
                 <?= field_error($errors, 'board_id') ?>
                 <?= $this->partial('partials/composer_tags', ['tags' => $composer_tags, 'fixed_disabled' => false, 'errors' => $errors]) ?>
-                <?php if ($draft_board_missing): ?><p class="field-hint" role="status">The original board was not saved. Choose a board before posting.</p><?php endif; ?>
+                <?php if ($draft_board_missing): ?><p class="field-hint" role="status" data-draft-board-unavailable>The original board was not saved. Choose a board before posting.</p><?php endif; ?>
             </div>
         </details>
     <?php endif; ?>

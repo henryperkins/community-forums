@@ -288,6 +288,38 @@ test.describe('enhanced picker', () => {
     await expect(form.getByRole('option', { name: name(4), exact: true })).toHaveAttribute('aria-disabled', 'true');
   });
 
+  // A tap outside closes the panel like a menu on a phone, and took the reason with it.
+  test('on a phone the panel stays open until refused tags are put right', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    const { form } = await picker(page);
+    const seven = [...data.primary, ...data.facets].slice(0, 7);
+    expect(seven).toHaveLength(7);
+    await form.locator(seven.map((tag) => `[data-tag-slug="${tag.slug}"] input`).join(', ')).evaluateAll((boxes) => boxes.forEach((box) => { (box as HTMLInputElement).checked = true; }));
+    await form.locator('[name=title]').fill('Bench seven subjects ' + Date.now());
+    await form.getByRole('textbox', { name: 'Topic body' }).fill('Keep every subject after the rejection.');
+    await form.getByRole('button', { name: 'Create topic', exact: true }).click();
+    const details = form.locator('details[data-compose-details]'), error = form.locator('#err-tag_ids'), chips = form.locator('.composer-tag-chips button');
+    const outside = () => page.locator('.writing-page-heading h1').tap();
+    await expect(error).toHaveText('Remove 2 tags to create this topic.');
+    for (const left of [7, 6]) {
+      await expect(chips).toHaveCount(left);
+      await outside();
+      await expect(details, `${left} tags`).toHaveJSProperty('open', true);
+      await expect(error, `${left} tags`).toBeVisible();
+      await chips.first().tap();
+    }
+    await expect(chips).toHaveCount(5);
+    await outside();
+    await expect(details, 'five tags are allowed').toHaveJSProperty('open', false);
+
+    // It is still the member's to put away before that.
+    await details.locator(':scope > summary').tap();
+    await expect(details).toHaveJSProperty('open', true);
+    await page.locator('.composer-tag-chips button').first().focus();
+    await page.keyboard.press('Escape');
+    await expect(details).toHaveJSProperty('open', false);
+  });
+
   test('aliases match, selected matches are distinct from a miss, and Enter stays editorial', async ({ page }) => {
     const { form, search } = await picker(page);
     await search.fill(data.alias.slug);

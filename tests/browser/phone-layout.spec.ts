@@ -1332,6 +1332,34 @@ test.describe('the Inbox', () => {
     }
   });
 
+  // The browser puts the page back where the list was, also when the topic stays because its reply isn't kept anywhere.
+  test('keeps the reader\'s place in a topic that an unsaved reply holds open', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await page.addInitScript(() => {
+      const keep = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key.startsWith('rb-draft')) { throw new DOMException('Full', 'QuotaExceededError'); }
+        keep.call(this, key, value);
+      };
+    });
+    await page.route('**/api/drafts/**', (route) => route.request().method() === 'POST' ? route.fulfill({ status: 503, json: { error: 'unavailable' } }) : route.continue());
+    const settled = () => page.evaluate(() => new Promise<number>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(Math.round(window.scrollY))))); }));
+    for (const place of [40, 0]) {
+      await page.goto(ALL);
+      await scrollTo(page, 260);
+      await page.locator('[data-inbox-row]').nth(5).locator('.thread-title').tap();
+      const words = page.locator('[data-inbox-preview] [data-reply-stage] textarea[name="body"]');
+      await words.fill('Not kept anywhere.');
+      await expect(page.locator('[data-inbox-preview] [data-composer-draft-message]')).toHaveText('Unsaved in this tab');
+      await scrollTo(page, place);
+      await page.goBack();
+      await expect(page.locator('[data-inbox-feedback]')).toContainText('Unsaved in this tab');
+      expect(await settled(), `at ${place}px`).toBe(place);
+      await expect(words).toHaveValue('Not kept anywhere.');
+      await expect(page.locator(LIST)).toBeHidden();
+    }
+  });
+
   // The sections stay above the rows, and a menu that opens upward on a short screen went under them.
   test('opens a topic\'s menu over the header', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');

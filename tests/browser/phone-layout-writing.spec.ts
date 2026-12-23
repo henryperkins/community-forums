@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { chooseInsert, emulateSoftwareKeyboard, openPostingIdentity } from './composer-discussion-helpers';
+import { chooseInsert, emulateSoftwareKeyboard, openPostingIdentity, switchEditorMode } from './composer-discussion-helpers';
 import {
   NAME_ROW, PHONES, crushedLines, drawn, drawnWords, enlarge, fixture, middle, overlaps, shot, sideways, signInAs, smallestText, splitWords, writerButtons, zoomedFields,
   type Fixture, type Rect,
@@ -373,6 +373,40 @@ test.describe('above a keyboard', () => {
     });
   }
 
+  // Typing brings the line back into view by itself. In Safari a tap and an arrow key don't, and the room of the last list was still set.
+  for (const mode of ['Rich text', 'Source'] as const) {
+    test(`${mode}: the line being typed stays in view however the list opens again`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 664 });
+      await TOPIC.open(page);
+      const form = page.locator(TOPIC.form), menu = form.locator('.composer-slash-menu');
+      if (mode === 'Source') { await switchEditorMode(form); }
+      const field = mode === 'Source' ? form.locator('textarea[name="body"]') : editor(page, TOPIC);
+      await field.tap();
+      await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+      for (let i = 1; i <= 9; i++) { await page.keyboard.type(`Line ${i} of what I packed.`); await page.keyboard.press('Enter'); }
+      /** The list belongs to the last line, so less than a line of the field may be left under what is shown. */
+      const inView = async (how: string) => {
+        await expect(menu.getByRole('option').nth(1), how).toBeVisible();
+        const { height, under } = await field.evaluate((el) => ({ height: el.clientHeight, under: el.scrollHeight - el.clientHeight - el.scrollTop }));
+        expect(height, `${how}: the words end above the list`).toBeLessThan(100);
+        expect(under, `${how}: the line is in view`).toBeLessThan(20);
+      };
+      const tapLine = async (fromFoot: number) => { const box = (await field.boundingBox())!; await page.touchscreen.tap(box.x + 250, box.y + box.height - fromFoot); };
+      await page.keyboard.type('/');
+      await inView('typed');
+
+      await tapLine(55);
+      await expect(menu).toBeHidden();
+      await tapLine(22);
+      await inView('tapped');
+
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await page.keyboard.press('ArrowDown');
+      await inView('with an arrow key');
+    });
+  }
+
   test('Safari moves what it shows, and the page follows', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 });
     await TOPIC.open(page);
@@ -511,6 +545,57 @@ test.describe('New topic', () => {
       expect(posts).toEqual([]);
     });
   }
+
+  // Safari ends the composition before it reports the Return that accepted the word, so only the key code tells the two apart.
+  test('Return that accepts a suggested word stays in the title', async ({ page }) => {
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await TOPIC.open(page);
+      await page.locator(title).fill('濡れた地面');
+      await page.locator(title).focus();
+      const taken = await page.locator(title).evaluate((input) => !input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 229, bubbles: true, cancelable: true })));
+      expect(taken, `${width}px: the key is left to the input method`).toBe(false);
+      await expect(page.locator(title), `${width}px`).toBeFocused();
+      await page.locator(title).press('Enter');
+      await expect(editor(page, TOPIC), `${width}px: the next Return goes on to the words`).toBeFocused();
+    }
+  });
+
+  test('keeps the panel open until a board is chosen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/drafts');
+    const token = await page.locator('[name=_token]').first().inputValue();
+    const saved = await page.request.post('/api/drafts/~2Fthreads', { form: {
+      _token: token, revision: '0', draft_id: '0', title: 'Wet ground', body: 'Which boots?',
+      metadata: JSON.stringify({ submission: '', state: { version: 1, fields: {} } }),
+    } });
+    expect(saved.ok()).toBe(true);
+    await page.goto(`/compose?draft=${(await saved.json()).draft.id}`);
+    await expect(editor(page, TOPIC)).toHaveText('Which boots?');
+    const details = page.locator('[data-compose-details]'), board = page.locator('[data-compose-board-select]');
+    await expect(details).toHaveJSProperty('open', true);
+    await page.locator(title).fill('Wet ground');
+    await page.locator(TOPIC.name).tap();
+    await expect(details, 'a tap outside leaves the reason in sight').toHaveJSProperty('open', true);
+    const reason = page.getByText('The original board was not saved. Choose a board before posting.');
+    await expect(reason, 'said once').toHaveCount(1);
+    await expect(reason).toBeVisible();
+    await shot(page, 'writing-new-topic-board-missing');
+
+    // The member can still put it away. Sending from the keyboard then brings the question back.
+    await page.locator(TOPIC.where).tap();
+    await expect(details).toHaveJSProperty('open', false);
+    await editor(page, TOPIC).focus();
+    await page.keyboard.press('Control+Enter');
+    await expect(details).toHaveJSProperty('open', true);
+    await expect(board).toBeFocused();
+
+    await board.selectOption({ label: 'Field notes' });
+    await expect(reason, 'gone once it is answered').toHaveCount(0);
+    await page.locator(TOPIC.name).tap();
+    await expect(details, 'with a board it closes like a menu again').toHaveJSProperty('open', false);
+    await expect(page.locator(TOPIC.action)).toBeEnabled();
+  });
 
   test('says how many tags it has beside the board, and the panel closes like a menu', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 });

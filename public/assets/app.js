@@ -2496,6 +2496,10 @@
                 : !(form.elements.body && form.elements.body.value);
             if (!pending && canLeave) { return true; }
             setMobileReading(true);
+            // After a refused Back the browser still moves the page to where the
+            // list was. The topic is what stays, so it is put back before it is drawn.
+            var place = window.scrollY;
+            window.requestAnimationFrame(function () { window.scrollTo(0, place); });
             setInboxFeedback(pending ? 'Finish or remove the pending image before leaving this reply.'
                 : 'Unsaved in this tab. Keep writing, copy the text, or discard this reply before opening another topic.');
             var shown = readingContent.querySelector('[data-inbox-preview]');
@@ -2942,7 +2946,9 @@
         var composeTitle = composeForm && composeForm.querySelector('[data-compose-title]');
         if (composeTitle) {
             composeTitle.addEventListener('keydown', function (event) {
-                if (event.key !== 'Enter' || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) { return; }
+                // Safari ends a composition before it reports the Return that
+                // accepted the word. Only the key code still says so.
+                if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey) { return; }
                 event.preventDefault();
                 if (composeForm.hasAttribute('data-writing-preview-open') && window.matchMedia('(max-width: 860px)').matches) {
                     composeForm.querySelector('.composer-preview-toggle').click();

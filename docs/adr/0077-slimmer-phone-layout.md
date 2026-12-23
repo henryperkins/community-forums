@@ -70,7 +70,7 @@ Discussions, a tag, a board and the Inbox print one row. The title comes first w
 | A board | The way back, the name and Follow on one line; the description; how many topics and unread, **Mark all read**, and an info mark for the board's access, posts and what following does. A private or archived board says so under its name |
 | A tag | The same line; what the tag is for; the tools of Discussions. Where followed tags turn up is said after the list |
 | A topic | The way back with Star, Watch and Topic tools as marks, then the title, state and answer, and who opened it. The participants and guest status-history disclosures reserve their full target height when focused or open, with a focus ring inside the target. Posts have no frame. Rank and reputation are one line under the name |
-| Inbox | Which topics and how many, Select, and the page's menu. A topic opened in place is read on the page itself, and the list keeps its place |
+| Inbox | Which topics and how many, Select, and the page's menu. A topic opened in place is read on the page itself, and the list keeps its place. So does the topic when the browser's Back is refused because its reply isn't saved |
 | Boards | The name and the order; each board with the one fact its order is about, and its latest topics on one line each. A visitor still meets the introduction first |
 | Messages | Conversations as rows. A conversation shows one line saying who it is with, the messages, and a box that rests on one line. **New message** is a page, not a window |
 | Notifications | All and Unread beside the name; two lines each |
@@ -84,8 +84,9 @@ Discussions, a tag, a board and the Inbox print one row. The title comes first w
 New topic, a reply opened with **Expand** and a correction opened with **Expand** are one page: its name and what it does on one line, where it goes and who is writing, the words, and the tools along the foot. The words scroll between them, so the action never leaves the screen, also above a phone's keyboard. New topic's text area grew from 246 to 474px.
 
 - **Preview** takes the words' place. It opens only when asked and is not remembered there.
-- People, boards and commands to choose from stand at the foot, over the tools, and the words end above them.
-- With scripts enabled, Return in New topic's title moves focus to the body, including while the editor starts and while the phone preview is open. With scripts off, it leaves focus on the title. The explicit Create topic and board-change buttons still work.
+- People, boards and commands to choose from stand at the foot, over the tools, and the words end above them. The line being typed stays in view each time the list opens, also when a tap or an arrow key opens it again.
+- **Topic details**, who is writing and the topic's context close after a tap outside, as menus do. Topic details stays open while it says what Create topic waits for: a board that isn't chosen, a choice the forum refused, or more than five tags. Its own line and Escape always close it, and sending from a keyboard without a board opens it again.
+- With scripts enabled, Return in New topic's title moves focus to the body, including while the editor starts and while the phone preview is open. A Return that accepts a word suggested by an input method, as for Japanese, stays in the title. With scripts off, it leaves focus on the title. The explicit Create topic and board-change buttons still work.
 - A new member's welcome tour doesn't start on New topic there. The page has no header for the tour to point at, and its card would lie over the tools at the foot. It starts on the next page.
 - The reply box in a topic and the message box rest on one line and open when used. **Source** is in the Format menu.
 
@@ -136,6 +137,7 @@ These were faults, or one word for two things, and are fixed for computers too:
 
 - Enter in a topic title could activate a board-change button or publish a valid draft. Both the selectable and fixed-board forms now have a disabled default submitter. An explicit board choice or Create topic remains available.
 - Every post, message, quote and bio ended with an empty line.
+- New topic said twice that a draft's board was not saved, and went on saying it after a board was chosen.
 - In a member's own high-contrast colors the unread and presence dots were gone. They are drawn there now, and "away" is a ring.
 - A change to a passkey that was refused lost the name that was typed.
 - A disabled button filled with color under the pointer.

@@ -3969,7 +3969,12 @@
             });
             form.removeAttribute('data-composer-suggesting');
             clearTimeout(announcementTimer);
-            if (!replacing) { say(''); }
+            if (!replacing) {
+                say('');
+                // The words have their room back. The next list measures again and
+                // brings the line back into view, also when it needs the same room.
+                form.querySelector('.composer-input-wrap')?.style.removeProperty('--writing-words');
+            }
         }
         function dismiss() {
             dismissed = current ? current.key : '';
@@ -4912,7 +4917,12 @@
             var issue = problem();
             if (report && issue) {
                 if (status) { status.textContent = issue.message; }
-                if (issue.field) { issue.field.focus(); }
+                if (issue.field) {
+                    // A field in a closed panel can't take the focus.
+                    var closed = issue.field.closest('details:not([open])');
+                    if (closed) { closed.open = true; }
+                    issue.field.focus();
+                }
             }
             return !issue;
         }
@@ -5293,13 +5303,28 @@
         // A phone's page lays these two over the text as well. A computer keeps
         // Topic details in the page and the topic's context beside it.
         [details, reference].forEach(function (panel) {
-            if (panel) { closeLikeMenu(panel, function () { return phone.matches; }); }
+            if (panel) { closeLikeMenu(panel, function () { return phone.matches; }, panel === details && unanswered); }
         });
-        function closeLikeMenu(panel, applies) {
+        // A refused choice counts until it is changed. The search field's own
+        // change event says nothing about the choice.
+        var refused = !!details && !!details.querySelector('[aria-invalid="true"], .field-error');
+        if (refused) {
+            listenWithCleanup(form, details, 'change', function (event) {
+                if (event.target.matches('select, [type="checkbox"]')) { refused = false; }
+            });
+        }
+        /** Topic details still says what Create topic waits for: a board, or fewer tags. */
+        function unanswered() {
+            return refused || !!details.querySelector('option:checked[value=""]')
+                || details.querySelectorAll('[data-tag-checkboxes] input:checked:not(:disabled)').length > 5;
+        }
+        // A press outside leaves a panel open while it is needed. Its own line and
+        // Escape are the member's choice and always close it.
+        function closeLikeMenu(panel, applies, needed) {
             // A tag taken away inside the panel has left the page by now, so the
             // press is judged by the way it came.
             listenWithCleanup(form, document, 'click', function (event) {
-                if (panel.open && applies() && !event.composedPath().includes(panel)) { panel.open = false; }
+                if (panel.open && applies() && !event.composedPath().includes(panel) && !(needed && needed())) { panel.open = false; }
             });
             listenWithCleanup(form, panel, 'keydown', function (event) {
                 if (event.key === 'Escape' && panel.open && applies()) {
