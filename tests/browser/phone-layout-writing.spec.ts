@@ -524,6 +524,28 @@ test.describe('New topic', () => {
     await expect(panel).toBeHidden();
   });
 
+  test('comes before the product tour, which waits for a page with the header', async ({ page }) => {
+    const tell = (path: string) => page.evaluate(async (to) => {
+      const body = new FormData();
+      body.append('_token', document.querySelector<HTMLInputElement>('input[name="_token"]')!.value);
+      return (await fetch(to, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } })).ok;
+    }, path);
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/discussions');
+    expect(await tell('/onboarding/replay'), 'the tour is due').toBe(true);
+    try {
+      await TOPIC.open(page);
+      await expect(page.locator('body')).toHaveAttribute('data-tour', '1');
+      await expect(page.locator('.tour-popover'), 'nothing lies over the tools').toHaveCount(0);
+      await chooseInsert(page.locator(TOPIC.form), 'emoji');
+      await expect(page.getByRole('dialog', { name: 'Emoji' })).toBeVisible();
+      await page.goto('/discussions');
+      await expect(page.locator('.tour-popover h3')).toHaveText('Welcome');
+    } finally {
+      await tell('/onboarding/complete');
+    }
+  });
+
   test('keeps its foot on the screen under an announcement', async ({ page }) => {
     fixture('announce');
     try {

@@ -85,6 +85,7 @@ New topic, a reply opened with **Expand** and a correction opened with **Expand*
 - **Preview** takes the words' place. It opens only when asked and is not remembered there.
 - People, boards and commands to choose from stand at the foot, over the tools, and the words end above them.
 - Return in New topic's title goes on to the words.
+- A new member's welcome tour doesn't start on New topic there. The page has no header for the tour to point at, and its card would lie over the tools at the foot. It starts on the next page.
 - The reply box in a topic and the message box rest on one line and open when used. **Source** is in the Format menu.
 
 ## The side menu

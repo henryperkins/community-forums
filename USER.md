@@ -577,7 +577,7 @@ A first-run interactive tour helps newcomers learn the Slack/email-style layout 
 - **Library:** a lightweight client-side tour (e.g. driver.js, ~6kb, no framework peer issues) run as a singleton controller.
 - **Steps (6–7):** highlight the **board rail/list**, the **thread inbox**, the **search bar**, the **quick-reply composer**, the **notification bell**, and the **"New thread"** button. Each step is plain text + a one-line tip — no screenshots.
 - **Targets:** real DOM nodes via `data-tour="…"` attributes added to those regions.
-- **Trigger:** on first sign-in, or first visit if `localStorage.tourCompleted !== 'v1'`. For signed-in users, the server flag **`users.onboarded_at`** (§7.2) persists completion across devices.
+- **Trigger:** on first sign-in, or first visit if `localStorage.tourCompleted !== 'v1'`. For signed-in users, the server flag **`users.onboarded_at`** (§7.2) persists completion across devices. A phone's New topic has no header to point at, so a tour that is due there starts on the next page.
 - **Controls:** a **"?"** button in the header replays the tour anytime; **"Skip"** is available on every step.
 
 ## 6. Key Flows
@@ -709,7 +709,7 @@ This surface specification has no separate decision backlog.
 
 | Version | Date | Notes |
 |---|---|---|
-| v0.15 | 2026-12-22 | The slimmer phone layout (ADR 0077): where Primary tags, **Browse by subject**, **Subjects**, **New** and the way back to a list stand at 860px and narrower, the cues a topic’s row keeps there, and how a read topic is marked unread. |
+| v0.15 | 2026-12-22 | The slimmer phone layout (ADR 0077): where Primary tags, **Browse by subject**, **Subjects**, **New** and the way back to a list stand at 860px and narrower, the cues a topic’s row keeps there, how a read topic is marked unread, and where a due tour starts (§5.7). |
 | v0.14 | 2026-09-25 | Marked the username and email changes in §3.2 and the §6 email-change flow as unshipped target behaviour (ADRs 0035/0014). The digest preview, test send and re-enable in §4.6 are specified-not-built, and per-thread mute joins the ADR 0014 carryovers. §4.2 threads-per-page adds the default 20 option, and the §4.3/§4.4 folder P2 items note that board and bookmark folders shipped. §7.3 cites `0005_sessions.php` and the real notification-preference storage. Status pointers now name the `docs/history/` archive. |
 | v0.13 | 2026-09-23 | Replaced the obsolete member-account phase roadmap and original-question register with the phase, ADR, and runbook records that now own status and decisions. |
 | v0.12 | 2026-08-02 | Removed the Default thread sort/Most replies preference. Board topic lists are fixed to pinned then latest activity; Newest and Unanswered are Inbox filters. |

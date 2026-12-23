@@ -221,6 +221,10 @@
         if (path.indexOf('/admin') === 0 || path.indexOf('/mod') === 0) { return; }
         // Let the action that brought the member here announce its result first.
         if (document.querySelector('[data-thread-feedback]')) { return; }
+        // A phone's New topic is a page without the header, so there is almost
+        // nothing to point at and the card would lie over its tools. The tour
+        // stays due and starts on the next page.
+        if (!resolveTarget('.forum-bar-brand')) { return; }
         if (document.body.getAttribute('data-tour') === '1') { run(); }
     });
 })();
