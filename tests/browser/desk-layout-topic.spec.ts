@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, holdsStill, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 
@@ -499,6 +499,14 @@ test.describe('for everyone', () => {
     expect(await smallestText(page, '.thread-scroll')).toBeGreaterThanOrEqual(14);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   });
+
+  // The page is painted before its scripts have run, even when they are in the cache.
+  for (const [who, address] of [['a moderator', 'admin@retro.test'], ['a member', 'perry@retro.test']] as const) {
+    test(`holds still for ${who} while its scripts load`, async ({ page }) => {
+      await signInAs(page, address);
+      await holdsStill(page, at.solved, '.thread-head, .post, .post-body, .thread-dock, .thread-dock .composer-box');
+    });
+  }
 
   test('keeps its order at every width and text size', async ({ page }) => {
     await signInAs(page, 'admin@retro.test');

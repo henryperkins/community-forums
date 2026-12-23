@@ -481,16 +481,14 @@
 /* ── While the scripts load ─────────────────────────────────────────────────
    A page is painted before its scripts have run. What they fold into a menu
    stands folded from that first paint, and New topic, which they rearrange, is
-   not drawn until they have, so nothing jumps under a reader's thumb. When they
+   not drawn until they have, so nothing jumps under a reader. When they
    have not come after a while it all comes back, and nothing is out of reach. */
 @keyframes folded-until-late {
     from { block-size: 0; min-block-size: 0; margin-block: 0; padding-block: 0; border-block-width: 0; overflow: hidden; visibility: hidden; }
 }
 @keyframes unseen-until-late { from { visibility: hidden; } }
-@media (max-width: 860px) and (scripting: enabled) {
-    [data-thread-study]:not([data-thread-enhanced]) :is(.thread-restructure, .post-native-disclosure:not(.post-deleted-disclosure)):not([open]) { animation: folded-until-late 1ms 4s backwards; }
-}
 @media (scripting: enabled) {
+    [data-thread-study]:not([data-thread-enhanced]) :is(.thread-restructure, .post-native-disclosure:not(.post-deleted-disclosure)):not([open]) { animation: folded-until-late 1ms 4s backwards; }
     /* A form that was turned down is there at once, with the field to correct. */
     .compose-topic-form:not([data-writing-layout]):not(:has([autofocus])) { animation: unseen-until-late 1ms 1s backwards; }
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, holdScripts, printedOver, sideways, signInAs, smallestText, splitWords, zoomedFields, type Fixture } from './phone-layout-helpers';
+import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, holdScripts, holdsStill, printedOver, sideways, signInAs, smallestText, splitWords, zoomedFields, type Fixture } from './phone-layout-helpers';
 
 /**
  * What holds on every page of the forum in the phone layout (ADR 0077), whatever
@@ -161,11 +161,6 @@ test('keeps the sections in sight to the end of every page', async ({ page }) =>
 
 // The page is painted before its scripts have run, even when they are in the cache.
 test.describe('while its scripts load', () => {
-  /** Where each part of a page stands, by its first class or id. */
-  const standing = (page: Page, parts: string) => page.locator(parts).evaluateAll((all) => all
-    .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-    .map((el) => { const box = el.getBoundingClientRect(); return [el.id || el.className.toString().split(' ')[0], ...[box.left, box.top, box.width].map(Math.round)].join(' '); }));
-
   const pages: Array<[string, () => string, string]> = [
     ['a topic', () => made.solved, '.thread-study-head, .post, .post-body, .thread-study-tags, .thread-dock, .reply-composer .composer-box'],
     ['a topic opened from its last reply', () => `${made.mine}#latest`, '.post, .post-body, .thread-dock'],
@@ -176,17 +171,7 @@ test.describe('while its scripts load', () => {
       test(`${name} holds still at ${width}px`, async ({ page }) => {
         await signInAs(page, 'admin@retro.test');
         await page.setViewportSize({ width, height: 664 });
-        const release = await holdScripts(page);
-        await page.goto(route(), { waitUntil: 'commit' });
-        await expect(page.locator(parts).last()).toBeAttached();
-        await expect(page.locator('html')).not.toHaveClass(/has-js/);
-        let before = await standing(page, parts);
-        await expect.poll(async () => { const now = await standing(page, parts); const same = now.join() === before.join(); before = now; return same; }).toBe(true);
-        release();
-        await expect(page.locator('html')).toHaveClass(/has-js/);
-        await page.waitForLoadState('load');
-        expect(before.length, 'there is something to hold still').toBeGreaterThan(3);
-        await expect.poll(() => standing(page, parts)).toEqual(before);
+        await holdsStill(page, route(), parts);
       });
     }
   }

@@ -38,6 +38,7 @@ In a window of 1280 × 800 the first topic on Discussions started 359px down the
 - **Sizes.** Nothing is written smaller than 14px. A page's name is 24px (a topic's 26px), a row's title 16px, a post 17px on 1.55 lines, the words you write 17px too, and a message 16px on 1.5. A menu's choices are as large as the words that open it, 15px, and so are the words on every button.
 - **Targets.** By touch every control has a 44px target, also at 1024px on a tablet held sideways. Links inside a line of words are at least 24px high, and the ring that marks a topic read is as wide as the margin it stands in, 32px. With a mouse the tools on a page's line keep it, and the rest is as small as it is drawn: a row of the side list is 34px, fields and a form's buttons are 36px, a post's tools 32px, and a topic's star and ⋯ in the Inbox 28 by 32px. WCAG 2.2 asks for 24.
 - **Pointing at something** says the rest: the exact time, the number of replies in words, why a topic is pinned. Those words are read out, and paper prints the times whole.
+- **While the scripts load** nothing moves, as on a phone (ADR 0077): what they fold into a menu stands folded from the first paint, and New topic waits up to a second for them. On `main` they moved a topic's posts up 16px on a computer, and 60px for staff.
 - Every flow works without JavaScript, in both themes, in high contrast, at twice the text size and with a keyboard, from 861px up. Nothing is pinned in a window 480px high or less.
 
 ## Pages

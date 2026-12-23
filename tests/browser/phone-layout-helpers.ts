@@ -390,5 +390,25 @@ export async function holdScripts(page: Page, never = false) {
   return release;
 }
 
+/** Where each part of a page stands, by its first class or id. */
+export const standing = (page: Page, parts: string) => page.locator(parts).evaluateAll((all) => all
+  .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+  .map((el) => { const box = el.getBoundingClientRect(); return [el.id || el.className.toString().split(' ')[0], ...[box.left, box.top, box.width].map(Math.round)].join(' '); }));
+
+/** Hold a page's scripts back until it stands still, then let them come: nothing they do may move `parts`. */
+export async function holdsStill(page: Page, route: string, parts: string) {
+  const release = await holdScripts(page);
+  await page.goto(route, { waitUntil: 'commit' });
+  await expect(page.locator(parts).last()).toBeAttached();
+  await expect(page.locator('html')).not.toHaveClass(/has-js/);
+  let before = await standing(page, parts);
+  await expect.poll(async () => { const now = await standing(page, parts); const same = now.join() === before.join(); before = now; return same; }).toBe(true);
+  release();
+  await expect(page.locator('html')).toHaveClass(/has-js/);
+  await page.waitForLoadState('load');
+  expect(before.length, 'there is something to hold still').toBeGreaterThan(3);
+  await expect.poll(() => standing(page, parts)).toEqual(before);
+}
+
 /** Text at twice its size, as a phone's own text setting makes it. */
 export const enlarge = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
