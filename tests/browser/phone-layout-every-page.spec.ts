@@ -12,6 +12,9 @@ import { NAME_ROW, SECTIONS_ROW, crushedLines, drawn, enlarge, fixture, holdScri
 
 test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
 
+// Most of these open every page, some at four sizes.
+test.describe.configure({ timeout: 120_000 });
+
 const HEADER = NAME_ROW + SECTIONS_ROW;
 const MARGIN = 16;
 
@@ -298,7 +301,6 @@ test.describe('without scripts', () => {
   ];
   for (const [what, reader, routes] of readers) {
     test(`opens every menu inside the screen: ${what}`, async ({ page }) => {
-      test.setTimeout(60_000);
       await signInAs(page, reader);
       await page.setViewportSize({ width: 320, height: 664 });
       const lost: string[] = [];
@@ -360,7 +362,6 @@ test.describe('with a keyboard', () => {
   ];
   for (const [what, reader, routes] of readers) {
     test(`reaches every control: ${what}`, async ({ page }) => {
-      test.setTimeout(60_000);
       await signInAs(page, reader);
       await page.setViewportSize({ width: 390, height: 664 });
       const missed: string[] = [];

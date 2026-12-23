@@ -165,7 +165,7 @@ ADR 0060 (icons and their size), 0065 (subject colors), 0068 (what an edit may c
 ## Not in this change
 
 - **Computers.** 861px and wider keeps its layout, apart from the fixes above. It gets the same rules next: header, side list, topic controls and each page.
-- Administration, moderation, log in and sign up. On a phone only their headings get smaller.
+- Administration, moderation, log in and sign up weren't redrawn. On a phone they get the header and the smaller headings.
 - Tables whose cells break inside words on a phone, which PR #123 rebuilds.
 - WebKit. The checks ran in Chromium; no iPhone was at hand.
 

@@ -20,6 +20,10 @@ const WHOLE_HEADER = NAME_ROW + SECTIONS_ROW;
 const NAME_LINE = 48;
 const MARGIN = 16;
 
+// Each page asks once who is online, and that shares a visit limit with
+// Members online, which these checks would reach by opening so many pages.
+test.beforeEach(async ({ page }) => { await page.route('**/presence?format=json', (route) => route.abort()); });
+
 test.describe('notifications', () => {
   test.beforeAll(() => { fixture('setup'); });
   test.afterAll(() => { fixture('cleanup'); });
