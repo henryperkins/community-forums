@@ -351,12 +351,6 @@
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
 }
-.scribe-panel-head {
-    display: flex; align-items: center; gap: 11px; margin: 0 0 15px;
-    font-family: var(--font-label); text-transform: uppercase; letter-spacing: .14em;
-    font-size: max(var(--text-floor), .72rem); color: var(--gold-ink);
-}
-.scribe-panel-head::after { content: ""; height: 1px; background: var(--gold-200); flex: 1; }
 
 /* Engraved field row — an inset well with a diamond bullet. */
 .field-row {
@@ -2792,28 +2786,6 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
 }
 /* ══ End member surfaces production transfer ══ */
 
-/* Native account navigation keeps the form within the initial phone viewport. */
-.settings-mobile-nav { display: none; }
-.session-agent-details { margin-top: 6px; color: var(--text-muted); font-size: max(var(--text-floor), .86rem); }
-.session-agent-details summary { cursor: pointer; width: fit-content; }
-.session-agent-details p { margin: 8px 0 0; overflow-wrap: anywhere; }
-@media (max-width: 719px) {
-    .settings > .settings-rail-desktop { display: none; }
-    .settings-mobile-nav { display: block; min-width: 0; }
-    .settings-mobile-nav > summary {
-        min-height: 44px;
-        padding: 10px 12px;
-        border: 1px solid var(--border-hair);
-        border-radius: var(--radius-md);
-        color: var(--text-strong);
-        font-family: var(--font-label);
-        overflow-wrap: anywhere;
-        cursor: pointer;
-    }
-    .settings-mobile-nav[open] > summary { margin-bottom: 14px; }
-    .settings-rail-link span { overflow-wrap: anywhere; }
-    .session-agent-details summary { min-height: 44px; padding-block: 10px; }
-}
 @media (max-width: 860px) {
     /* With no drawer script, account pages retain the real board, folder and
        feed links in a bounded, focusable rail instead of a full-height preface. */

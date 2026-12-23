@@ -13,10 +13,7 @@ $readingOpen = !empty($prefs['inbox_reading_open']);
 $opt = static fn (int $v, int $cur): string => $v === $cur ? ' selected' : '';
 ?>
 <div class="settings-screen">
-    <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Reading']) ?>
-        <?= $this->partial('partials/settings_intro') ?>
-    </header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Reading']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'reading']) ?>
 

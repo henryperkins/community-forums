@@ -923,37 +923,33 @@ final class AppPhoneLayoutTest extends TestCase
         }
     }
 
-    public function test_a_settings_page_names_itself_on_a_phone_with_every_other_section_beside_its_name(): void
+    public function test_a_settings_page_names_itself_with_every_other_section_beside_its_name(): void
     {
         $this->actingAs($this->makeUser());
         foreach (AppAccountConsoleTest::accountRoutes() as [$path]) {
             $dom = $this->dom($this->get($path));
             $name = $this->one($dom, '//*[@data-subheader]//h1');
             $here = self::words($this->one($dom, '//nav[' . self::class('settings-rail-desktop') . ']//a[@aria-current="page"]'));
-            self::assertSame('Account settings', self::words($this->one($dom, './span[@class="wide-label"]', $name)), $path);
-            self::assertSame($here, self::phoneWords($dom, $name), $path);
-            // What settings are for is said beside a computer's heading only.
-            $this->one($dom, '//header[' . self::class('settings-head') . ']/p[@class="wide-only"]');
+            self::assertSame($here, self::words($name), $path . ': one name at every width');
             $this->assertSettingsMenu($dom, $here);
         }
         // A step inside a section, and the page that is not about a setting, keep their own names.
         foreach (['/settings/account/email' => ['Change email address', 'Profile'], '/appeals' => ['Appeals', 'Appeals']] as $path => [$name, $here]) {
             $dom = $this->dom($this->get($path));
-            self::assertSame($name, self::phoneWords($dom, $this->one($dom, '//*[@data-subheader]//h1')), $path);
+            self::assertSame($name, self::words($this->one($dom, '//*[@data-subheader]//h1')), $path);
             $this->assertSettingsMenu($dom, $here);
         }
     }
 
-    /** The one chooser says where you are at a computer, and what it holds on a phone. */
+    /** The list a computer keeps beside the page is what a phone opens from "All settings". */
     private function assertSettingsMenu(DOMXPath $dom, string $here): void
     {
         $menu = $this->one($dom, '//details[@data-settings-mobile-nav]');
         self::assertFalse($menu->hasAttribute('open'), $here);
         self::assertFalse($menu->hasAttribute('data-inbox-menu'), 'only a script makes it float');
         $summary = $this->one($dom, './summary', $menu);
-        self::assertSame('Settings: ' . $here, self::words($this->one($dom, './span[@class="wide-label"]', $summary)));
-        self::assertSame('All settings', self::phoneWords($dom, $summary));
-        $this->one($dom, './span[@class="phone-label"]/*[' . self::class('icon-chevron-down') . ']', $summary);
+        self::assertSame('All settings', self::words($summary));
+        $this->one($dom, './*[' . self::class('icon-chevron-down') . ']', $summary);
         self::assertSame($here, self::words($this->one($dom, './nav[@data-menu-panel]//a[@aria-current="page"]', $menu)));
     }
 
@@ -964,9 +960,9 @@ final class AppPhoneLayoutTest extends TestCase
         $panel = $this->one($dom, '//section[@data-photo-panel]');
         self::assertFalse($panel->hasAttribute('data-photo'), 'only a script folds the plain file field away');
         self::assertSame(['Photo', 'About you'], array_map(self::words(...), iterator_to_array($dom->query('//div[@class="settings-pane"]//h2'), false)));
-        self::assertSame('LO', self::words($this->one($dom, './/*[' . self::class('photo-none') . ' and ' . self::class('phone-only') . ']', $panel)));
+        self::assertSame('LO', self::words($this->one($dom, './/*[' . self::class('photo-none') . ']', $panel)));
         self::assertSame('Change photo', self::words($this->one($dom, './/label[input[@type="file" and @name="avatar"]]', $panel)));
-        self::assertSame('PNG, JPG, GIF or WebP', self::words($this->one($dom, './/p[@data-photo-file and ' . self::class('phone-only') . ']', $panel)));
+        self::assertSame('PNG, JPG, GIF or WebP', self::words($this->one($dom, './/p[@data-photo-file]', $panel)));
         self::assertSame(['Upload photo'], array_map(self::words(...), iterator_to_array($dom->query('.//button', $panel), false)), 'nothing to remove yet');
     }
 
@@ -981,7 +977,7 @@ final class AppPhoneLayoutTest extends TestCase
         $row = fn (DOMXPath $dom): DOMElement => $this->one($dom, '//li[' . self::class('account-subscription-row') . ']');
         $dom = $this->dom($this->get('/settings/notifications'));
         self::assertSame('#Field notes', self::words($this->one($dom, './/a[@href="/c/field-notes"]', $row($dom))));
-        self::assertSame('Email only', self::words($this->one($dom, './/*[' . self::class('phone-only') . ']', $row($dom))), 'how it is delivered, without opening it');
+        self::assertSame('Email only', self::words($this->one($dom, './/*[' . self::class('account-row-meta') . ']', $row($dom))), 'how it is delivered, without opening it');
         $fold = $this->one($dom, './details[' . self::class('phone-fold') . ']', $row($dom));
         self::assertFalse($fold->hasAttribute('open'));
         self::assertSame('Delivery for #Field notes: Daily', self::words($this->one($dom, './summary', $fold)));

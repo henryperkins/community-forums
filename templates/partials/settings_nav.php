@@ -33,11 +33,9 @@ $groups = [
     ],
 ];
 $this->section('account_settings', '1');
-$activeLabel = 'Account';
 foreach ($groups as $group) {
     foreach ($group['items'] as $item) {
         if ($active === $item['key'] && (!isset($item['feature']) || !empty($features[$item['feature']]))) {
-            $activeLabel = $item['label'];
             $this->section('page_url', $settings_page_url ?? $item['href']);
         }
     }
@@ -46,11 +44,10 @@ foreach ($groups as $group) {
 <nav class="settings-rail settings-rail-desktop" aria-label="Settings sections">
     <?= $this->partial('partials/settings_nav_links', ['groups' => $groups, 'active' => $active]) ?>
 </nav>
-<?php /* Where the rail has no room. A phone names the section in the page's own
-         heading, so there this only says what it holds, and app.js opens it over
-         the page like every other menu. */ ?>
+<?php /* A phone has no room for the list beside the page, whose own heading names
+         the section, so there this opens it over the page like every other menu. */ ?>
 <details class="settings-mobile-nav phone-menu" data-inbox-menu-align="end" data-settings-mobile-nav>
-    <summary><span class="wide-label">Settings: <?= $e($activeLabel) ?></span><span class="phone-label">All settings<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></span></summary>
+    <summary>All settings<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
     <nav class="settings-rail" aria-label="Settings sections" data-menu-panel>
         <?= $this->partial('partials/settings_nav_links', ['groups' => $groups, 'active' => $active]) ?>
     </nav>

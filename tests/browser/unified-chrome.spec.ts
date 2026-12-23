@@ -261,8 +261,8 @@ test('long stored account names fit the bar and keep the account menu reachable'
   await account.press('Enter');
   await menu.locator('a[href="/settings/account"]').press('Enter');
   await expect(page).toHaveURL(/\/settings\/account$/);
-  // A phone names the page after its section.
-  await expect(page.getByRole('heading', { level: 1, name: desktop ? 'Account settings' : 'Profile', exact: true })).toBeVisible();
+  // The page is named after its section.
+  await expect(page.getByRole('heading', { level: 1, name: 'Profile', exact: true })).toBeVisible();
 });
 
 // ── The cascade cases the unlayered restatements used to cover ──────────────

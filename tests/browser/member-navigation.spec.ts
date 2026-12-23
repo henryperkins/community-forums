@@ -103,7 +103,7 @@ test('a returning member can still log in from the topic and return there', asyn
 test.describe('native panes', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('Board rail stays on Account settings after a rejected profile save', async ({ page }, info) => {
+  test('Board rail stays on the profile settings after a rejected save', async ({ page }, info) => {
     await login(page, 'carol');
     await visit(page, '/settings/account');
     await page.getByLabel('Website', { exact: true }).fill('ftp://example.test');
@@ -118,7 +118,7 @@ test.describe('native panes', () => {
     const open = await rail.getAttribute('aria-pressed');
     await rail.click();
     await expect(page).toHaveURL('/settings/account');
-    await expect(page.getByRole('heading', { name: 'Account settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Profile', exact: true })).toBeVisible();
     await expect(rail).toHaveAttribute('aria-pressed', open === 'true' ? 'false' : 'true');
     await page.screenshot({ path: info.outputPath('account-settings-after-rail-toggle.png') });
   });

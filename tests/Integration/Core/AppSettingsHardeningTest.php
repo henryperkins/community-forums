@@ -53,13 +53,13 @@ final class AppSettingsHardeningTest extends TestCase
         self::assertSame(1, $dom->query('//button[@aria-label="Mute Reading & research" and @aria-pressed="true"]')->length);
     }
 
-    public function test_appeals_has_current_navigation_and_an_honest_mobile_section_name(): void
+    public function test_appeals_has_current_navigation_and_its_own_name(): void
     {
         $response = $this->get('/appeals');
         $this->assertStatus(200, $response);
         $dom = $this->dom($response->body());
         self::assertSame(2, $dom->query('//a[@data-settings-key="appeals" and @aria-current="page"]')->length);
-        self::assertSame(1, $dom->query('//summary/span[@class="wide-label" and normalize-space(.)="Settings: Appeals"]')->length);
+        self::assertSame(1, $dom->query('//*[@data-subheader]//h1[normalize-space(.)="Appeals"]')->length);
     }
 
     public function test_notification_errors_are_wired_and_focus_only_the_first_invalid_control(): void

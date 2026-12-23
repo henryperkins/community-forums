@@ -160,7 +160,8 @@ test.describe('settings audit native rendering', () => {
           return new Set(Array.from(text.getClientRects()).filter(rect => rect.width > 0).map(rect => Math.round(rect.top))).size;
         });
         expect(lines).toBe(1);
-        expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        // A computer's mouse has a button drawn 36px high (ADR 0078).
+        expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(width > 860 ? 36 : 44);
         await fits(page);
         await capture(page, info, `subscription-${name}-${theme}`, { saveText: await save.textContent(), textLines: lines });
       }
@@ -358,13 +359,13 @@ test('an unavailable fetch API leaves replay hidden even when the tour script lo
 test('successful tour enhancement reveals an operable replay control and restores focus', async ({ page }, info) => {
   await login(page);
   const summary = page.locator('[data-settings-mobile-nav] > summary');
-  const replay = page.locator('[data-settings-mobile-nav] [data-tour-replay]');
   // The sections open over a phone's page and close again with the tour, so there
-  // focus goes back to what opened them. A tablet's stay open in the page.
-  for (const [width, back] of [[390, summary], [900, replay]] as const) {
+  // focus goes back to what opened them. A wider window has them beside the page.
+  for (const [width, rail, back] of [[390, '[data-settings-mobile-nav]', summary], [900, '.settings-rail-desktop', null]] as const) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/settings/account');
-    await summary.click();
+    const replay = page.locator(`${rail} [data-tour-replay]`);
+    if (back) await back.click();
     await expect(replay).toBeVisible();
     const [response] = await Promise.all([
       page.waitForResponse(response => new URL(response.url()).pathname === '/onboarding/replay'), replay.click(),
@@ -375,6 +376,6 @@ test('successful tour enhancement reveals an operable replay control and restore
     if (width === 390) await capture(page, info, 'tour-enhanced-replay');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(back, `${width}px`).toBeFocused();
+    await expect(back ?? replay, `${width}px`).toBeFocused();
   }
 });

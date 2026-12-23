@@ -44,10 +44,7 @@ $secOrphaned = $secCtx !== '' && !$secFormRendered
 $secPanelFocus = $secOrphaned === [];
 ?>
 <div class="settings-screen">
-    <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Security']) ?>
-        <?= $this->partial('partials/settings_intro') ?>
-    </header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Security']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'security']) ?>
 

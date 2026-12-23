@@ -26,7 +26,7 @@ final class AppSettingsCopyTest extends TestCase
         return new \DOMXPath($document);
     }
 
-    public function test_creation_fields_have_persistent_specific_labels_and_a_shared_settings_introduction(): void
+    public function test_creation_fields_have_persistent_specific_labels(): void
     {
         $response = $this->get('/settings/boards');
         $this->assertStatus(200, $response);
@@ -35,7 +35,6 @@ final class AppSettingsCopyTest extends TestCase
             self::assertSame(1, $dom->query('//label[span="' . $label . '"]/input[@name="name"]')->length);
         }
         self::assertSame(1, $dom->query('//label[span="Board filter"]/select[@id="saved-feed-board-id"]')->length);
-        self::assertStringContainsString('Manage your profile, preferences, and account security.', $response->body());
         self::assertStringNotContainsString('aria-label="Name"', $response->body());
     }
 

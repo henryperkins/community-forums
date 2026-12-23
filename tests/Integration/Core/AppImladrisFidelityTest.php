@@ -66,7 +66,7 @@ final class AppImladrisFidelityTest extends TestCase
 
         $this->assertStatus(200, $res);
         $this->assertSeeText($res, 'settings-screen');
-        $this->assertSeeText($res, 'settings-head');
+        self::assertStringContainsString('<h1 class="forum-page-title">Profile</h1>', $res->body());
         $this->assertSeeText($res, 'settings-pane');
         $this->assertSeeText($res, 'scribe-panel');
         $this->assertSeeText($res, 'field-grid');
@@ -225,8 +225,7 @@ final class AppImladrisFidelityTest extends TestCase
             '/settings/blocks' => 'Blocked members',
         ] as $path => $head) {
             $body = $this->get($path)->body();
-            // Where the panel is the whole page, a phone only reads its title out: the page is already called that (ADR 0077).
-            self::assertMatchesRegularExpression('#<h2 class="scribe-panel-head(?: wide-word)?">' . preg_quote($head, '#') . '</h2>#', $body, $path . ' should title its panel with a real heading.');
+            self::assertMatchesRegularExpression(self::panelHead($head), $body, $path . ' should title its panel with a real heading.');
             self::assertStringNotContainsString('<span class="scribe-panel-head">', $body, $path . ' should not demote a panel head to a span.');
         }
 
@@ -319,6 +318,12 @@ final class AppImladrisFidelityTest extends TestCase
      * the pane's own row vocabulary rather than the moderation queue's
      * `.report-*`, which templates/mod/reports.php owns.
      */
+    /** A panel's heading; one that is the whole page is only read out, because the page is already called that (ADRs 0077, 0078). */
+    private static function panelHead(string $words): string
+    {
+        return '#<h2 class="(?:scribe-panel-head|sr-only)">' . preg_quote($words, '#') . '</h2>#';
+    }
+
     public function test_slice17_account_panes_carry_the_console_register(): void
     {
         $this->makeAdmin();
@@ -334,8 +339,7 @@ final class AppImladrisFidelityTest extends TestCase
             $this->assertStatus(200, $res);
             $body = $res->body();
             self::assertStringContainsString('scribe-panel', $body, $path . ' should sit on the console panel.');
-            // Where the panel is the whole page, a phone only reads its title out: the page is already called that (ADR 0077).
-            self::assertMatchesRegularExpression('#<h2 class="scribe-panel-head(?: wide-word)?">' . preg_quote($head, '#') . '</h2>#', $body, $path . ' should title its panel with a real heading.');
+            self::assertMatchesRegularExpression(self::panelHead($head), $body, $path . ' should title its panel with a real heading.');
             self::assertStringNotContainsString('<span class="scribe-panel-head">', $body, $path . ' should not demote a panel head to a span.');
             self::assertSame(1, substr_count($body, '<main '), $path . ' should render only the layout main landmark.');
         }

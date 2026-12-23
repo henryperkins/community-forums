@@ -197,7 +197,7 @@ for (const javaScriptEnabled of [true, false]) {
           await capture(page, info.project.name, `saved-feed-${width}-${theme}-large-${javaScriptEnabled ? 'js' : 'native'}`);
           await manage.click();
           await expect(page).toHaveURL(/\/settings\/boards$/);
-          await expect(page.locator('main h1')).toHaveAccessibleName(width <= 860 ? 'Boards' : 'Account settings');
+          await expect(page.locator('main h1')).toHaveAccessibleName('Boards');
         }
       }
     } finally {

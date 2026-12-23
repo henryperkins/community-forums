@@ -208,20 +208,20 @@ final class ForumRuntimeAssetTest extends TestCase
         self::assertMatchesRegularExpression('/\btransform\s*:\s*none\s*;?/', $matches['declarations']);
     }
 
-    public function test_account_console_mobile_rail_is_static_wrapped_and_touch_safe(): void
+    public function test_the_settings_sections_suit_a_finger_and_a_low_window(): void
     {
-        $css = (string) file_get_contents(self::ROOT . '/public/assets/app.css');
-        $marker = '@media (max-width: 719px) {';
-        $start = strpos($css, $marker);
-        self::assertNotFalse($start, 'The account-console mobile media block is missing.');
-        $nextMedia = strpos($css, "\n@media", $start + strlen($marker));
-        $mobile = substr($css, $start, $nextMedia === false ? null : $nextMedia - $start);
+        $source = (string) file_get_contents(self::ROOT . '/resources/forum/phone.css');
+        self::assertSame(1, preg_match('/\/\* ── Settings ─.*?(?=\/\* ── On paper ─)/su', $source, $section), 'The settings styles are missing.');
+        $css = $section[0];
 
-        self::assertMatchesRegularExpression('/\.settings\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s', $mobile);
-        self::assertMatchesRegularExpression('/\.settings > \.settings-rail\s*\{[^}]*position:\s*static/s', $mobile);
-        self::assertMatchesRegularExpression('/\.settings-rail-group\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/s', $mobile);
-        self::assertMatchesRegularExpression('/\.settings-rail-link\s*\{[^}]*min-height:\s*44px/s', $mobile);
-        self::assertMatchesRegularExpression('/\.settings-rail \.subnav-action\s*\{[^}]*min-height:\s*44px/s', $mobile);
+        // A computer keeps the list beside the page, and a phone opens it over the page.
+        self::assertMatchesRegularExpression('/@media \(width > 860px\) \{\s*\.settings-mobile-nav\s*\{\s*display:\s*none;/', $css);
+        self::assertMatchesRegularExpression('/@media \(max-width: 860px\) \{.*?\.settings-rail-desktop\s*\{\s*display:\s*none;/s', $css);
+        self::assertMatchesRegularExpression('/\.settings-mobile-nav \.settings-rail-link\s*\{[^}]*min-block-size:\s*44px/', $css);
+        self::assertMatchesRegularExpression('/\.settings-mobile-nav \.subnav-action\s*\{[^}]*min-block-size:\s*44px/', $css);
+        self::assertMatchesRegularExpression('/@media \(width > 860px\) and \(pointer: coarse\) \{\s*\.settings-rail-link, \.settings-rail \.subnav-action\s*\{\s*min-block-size:\s*44px/', $css);
+        // Nothing is pinned where it would cover half of the window.
+        self::assertMatchesRegularExpression('/@media \(width > 860px\) and \(max-height: 480px\) \{\s*\.settings-rail-desktop\s*\{\s*position:\s*static/', $css);
     }
 
     /**

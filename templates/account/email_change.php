@@ -1,7 +1,7 @@
 <?php /** @var \App\Core\View $this */ ?>
 <?php $this->layout('layout'); $this->section('title', 'Change email address'); ?>
 <div class="settings-screen">
-    <header class="settings-head"><?= $this->partial('partials/page_heading', ['heading' => 'Change email address']) ?><?= $this->partial('partials/settings_intro') ?></header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Change email address']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'profile', 'settings_page_url' => '/settings/account/email']) ?>
         <div class="settings-pane">

@@ -32,10 +32,7 @@ $motion = !empty($prefs['reduced_motion']);
 $sel = static fn (string $v, string $cur): string => $v === $cur ? ' selected' : '';
 ?>
 <div class="settings-screen">
-    <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Appearance']) ?>
-        <?= $this->partial('partials/settings_intro') ?>
-    </header>
+    <?= $this->partial('partials/page_heading', ['heading' => 'Appearance']) ?>
     <div class="settings">
         <?= $this->partial('partials/settings_nav', ['active' => 'appearance']) ?>
 

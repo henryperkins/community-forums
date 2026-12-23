@@ -408,17 +408,11 @@
    has is .wide-only or .phone-only. A label that is only drawn, beside words
    that are only read out, keeps a box of its own. */
 .wide-label:where(:not([aria-hidden])), .page-tools, .feed-who { display: contents; }
-/* What changes a row stays folded under it on a phone, behind a word that says
-   how it stands. A computer has the room and shows it as part of the row. */
+/* What changes a row stays folded under it, behind a word that says how it
+   stands. */
 .phone-fold > summary { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-block-size: 44px; list-style: none; cursor: pointer; }
 .phone-fold > summary::-webkit-details-marker { display: none; }
 .phone-fold > summary > .icon { flex: none; inline-size: 14px; block-size: 14px; }
-@supports selector(::details-content) {
-    @media (width > 860px) {
-        .phone-fold, .phone-fold::details-content { display: contents; }
-        .phone-fold > summary { display: none; }
-    }
-}
 .phone-label, .phone-mark { display: none; }
 /* The way back to the list a page belongs to. Its mark lines up with the page's
    text; the target reaches into the margin. A computer draws it where a page has
@@ -3023,23 +3017,58 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 }
 
 /* ── Settings ───────────────────────────────────────────────────────────────
-   Every page names its own section, and "All settings" at the end of that line
-   opens the others. The page has no frame of its own: a group is its name, its
-   fields from margin to margin and its button, with a hairline between groups. */
+   Every page names its own section. A computer lists the others in a column
+   beside it, which stays on screen, and a phone opens them from "All settings"
+   at the end of the page's line. A page has no frame of its own: a group is its
+   name, its fields and its button, with a hairline between two groups. */
+.main > .settings-screen, .main > .settings-screen > .settings { display: contents; }
+.main:has(> .settings-screen) { padding-block-start: 0; }
+.main:has(> .settings-screen) > .forum-subheader { container: none; margin: 0; }
+.settings-rail-link { display: flex; align-items: center; gap: 10px; border-radius: var(--radius-md); color: var(--text-body); font-size: .9375rem; line-height: 1.3; text-decoration: none; }
+.settings-rail-link:hover { background: var(--surface-sunken); text-decoration: none; }
+.settings-rail-link.is-active { background: var(--brand-subtle); color: var(--on-brand-subtle); font-weight: var(--weight-semibold); }
+.settings-rail-link > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.settings-rail .icon { flex: none; inline-size: var(--icon-size); block-size: var(--icon-size); }
+.settings-rail-title { display: block; padding: 10px 12px 2px; color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.4; }
+.settings-rail .subnav-action:not([hidden]) { display: flex; align-items: center; padding: 0 12px; font-size: .9375rem; text-align: start; }
+
+@media (width > 860px) {
+    .settings-mobile-nav { display: none; }
+    /* What the page leaves empty under it goes to the last row, so the list
+       beside a short page doesn't push its lines apart. */
+    .main:has(> .settings-screen) { display: grid; grid-template: repeat(3, auto) 1fr / min(12.5rem, 24vw) minmax(0, 40rem); column-gap: min(var(--space-8), 4vw); }
+    [data-account-settings] .main > *, .settings-pane { grid-column: 2; min-inline-size: 0; }
+    .main:has(> .settings-screen) > .forum-subheader { padding: 0; }
+    [data-account-settings] .main > .flash { margin: 0 0 14px; }
+    /* The rows reach into the margin, so their marks start where a page's words
+       do, and the first word is level with the page's name. */
+    .settings-rail-desktop {
+        grid-area: 1 / 1 / -1; align-self: start; position: sticky; inset-block-start: var(--topbar-pinned-h); box-sizing: border-box; max-block-size: calc(100dvh - var(--topbar-pinned-h));
+        margin: 0 0 calc(-1 * var(--space-6)) -12px; padding-block: calc((var(--page-line) - 1.4 * var(--text-floor)) / 2 - 10px) var(--space-4); overflow-y: auto; overscroll-behavior: contain;
+    }
+    .settings-rail-link { min-block-size: 34px; padding: 4px 12px; }
+    .settings-rail-link:focus-visible, .settings-rail .subnav-action:focus-visible { outline-offset: -3px; }
+    .settings-rail .subnav-action { inline-size: 100%; min-block-size: 34px; margin-block-start: var(--space-2); color: var(--text-muted); }
+}
+@media (width > 860px) and (max-height: 480px) {
+    .settings-rail-desktop { position: static; max-block-size: none; }
+}
+@media (width > 860px) and (pointer: coarse) {
+    .settings-rail-link, .settings-rail .subnav-action { min-block-size: 44px; }
+}
+
 @media (max-width: 860px) {
     /* The name and the menu are parts of one line, the menu under the name when
        enlarged words leave no room, so what holds them gives up its box. */
-    .main:has(> .settings-screen) { display: flex; flex-flow: row wrap; align-content: flex-start; align-items: center; padding-block-start: 0; }
-    .main > .settings-screen, .main > .settings-screen > .settings { display: contents; }
-    [data-account-settings] .main > *, .main > .settings-screen > .settings-head, .settings-pane { order: 2; flex: 1 0 100%; min-inline-size: 0; }
-    .main:has(> .settings-screen) > .forum-subheader { order: 0; flex: 1 1 auto; container: none; inline-size: min-content; margin: 0; padding: 6px 0; }
+    .main:has(> .settings-screen) { display: flex; flex-flow: row wrap; align-content: flex-start; align-items: center; }
+    [data-account-settings] .main > *, .settings-pane { order: 2; flex: 1 0 100%; min-inline-size: 0; }
+    .main:has(> .settings-screen) > .forum-subheader { order: 0; flex: 1 1 auto; inline-size: min-content; padding: 6px 0; }
     .main:has(> .settings-screen) > .forum-subheader .forum-page-title { overflow-wrap: break-word; }
     .settings-rail-desktop { display: none; }
-    .settings-mobile-nav { display: block; order: 1; flex: none; margin: 0 0 0 auto; }
-    .settings-mobile-nav > summary { display: flex; align-items: center; justify-content: center; min-block-size: 44px; margin-block: 0; padding-block: 0; border-radius: var(--radius-md); font-family: inherit; list-style: none; }
+    .settings-mobile-nav { order: 1; flex: none; margin: 0 0 0 auto; }
+    .settings-mobile-nav > summary { display: flex; align-items: center; justify-content: center; gap: 3px; min-block-size: 44px; border-radius: var(--radius-md); list-style: none; cursor: pointer; }
     .settings-mobile-nav > summary::-webkit-details-marker { display: none; }
     .settings-mobile-nav[open] > summary { background: var(--surface-sunken); }
-    .settings-head { margin: 0; }
 
     /* The sections, in their three groups and two columns. */
     .settings-mobile-nav > [data-menu-panel] {
@@ -3054,257 +3083,287 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .has-js .settings-mobile-nav > [data-menu-panel] { position: fixed; inset: 0 auto auto 0; z-index: 50; visibility: hidden; }
     .has-js .settings-mobile-nav[data-inbox-menu-positioned="1"] > [data-menu-panel] { visibility: visible; }
     .settings-mobile-nav .settings-rail-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(40%, 8rem, 100%), 1fr)); gap: 0; }
-    .settings-mobile-nav .settings-rail-title { grid-column: 1 / -1; padding: 6px var(--space-3) 2px; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; line-height: 1.4; }
-    .settings-mobile-nav .settings-rail-link { min-block-size: 44px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); color: var(--text-body); font-family: inherit; font-size: .9375rem; letter-spacing: normal; line-height: 1.3; }
-    .settings-mobile-nav .settings-rail-link.is-active { color: var(--on-brand-subtle); font-weight: var(--weight-semibold); }
-    .settings-mobile-nav .settings-rail-link > span { min-inline-size: 0; overflow-wrap: anywhere; }
+    .settings-mobile-nav .settings-rail-title { grid-column: 1 / -1; padding: 6px var(--space-3) 2px; }
+    .settings-mobile-nav .settings-rail-link { min-block-size: 44px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
+    .settings-mobile-nav .subnav-action { inline-size: 100%; min-block-size: 44px; margin: var(--space-1) 0 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; color: var(--text-body); }
     @media (max-width: 352px) { .settings-mobile-nav .settings-rail-title, .settings-mobile-nav .settings-rail-link,
     .settings-mobile-nav .subnav-action { padding-inline: var(--space-2); } }
-    .settings-mobile-nav .subnav-action { inline-size: 100%; min-block-size: 44px; margin: var(--space-1) 0 0; padding: 0 var(--space-3); border-block-start: 1px solid var(--border-soft); border-radius: 0; color: var(--text-body); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-regular); letter-spacing: normal; text-align: start; }
+}
 
-    /* Groups. */
-    .settings-pane, .account-profile-form { display: block; }
-    .settings-pane .scribe-panel, .settings-pane .card { margin: 0; padding: 14px 0 18px; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none; box-shadow: none; }
-    :is(.settings-pane, .account-profile-form) > .scribe-panel:not(:is(.scribe-panel, .card) ~ *),
-    :is(.settings-pane, .account-profile-form) > .card:not(:is(.scribe-panel, .card) ~ *) { padding-block-start: 0; border: 0; }
-    .settings-pane .scribe-panel-head, .settings-pane .account-subhead, .settings-pane :is(.card, .scribe-panel) > h2 { display: block; margin: 0 0 10px; padding-inline: 0; color: var(--text-strong); font-family: inherit; font-size: var(--text-title); font-weight: 700; letter-spacing: normal; line-height: 1.3; text-transform: none; }
-    .settings-pane .scribe-panel-head::after, .settings-pane .account-subhead::after { content: none; }
-    .settings-pane .account-subhead { margin-block-start: 18px; padding-block-start: 14px; border-block-start: 1px solid var(--border-soft); }
-    .settings-pane .scribe-panel > p { margin: 0 0 12px; }
-
-    /* Fields. */
-    .settings-pane .field { margin: 0 0 12px; }
-    .settings-pane .field > span:first-child { display: block; margin: 0 0 4px; color: var(--text-body); font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.4; }
-    .settings-pane .field > span:first-child > .muted { font-weight: var(--weight-regular); }
-    .settings-pane .field > input, .settings-pane .field > select, .settings-pane .field > textarea { inline-size: 100%; max-inline-size: none; margin: 0; }
-    .settings-pane .field-narrow, .settings-pane .field-narrow-320 { max-inline-size: none; }
-    .settings-pane .field-grid { gap: 12px; margin-block-end: 12px; }
-    .settings-pane .field-grid .field { margin: 0; }
-    .settings-pane .field:has(+ .field-error) { margin-block-end: 4px; }
-    .settings-pane .field:has(+ .account-subhead) { margin-block-end: 0; }
-    .settings-pane .field + .field-error { margin: 0 0 12px; }
-    .settings-pane .field-grid .field + .field-error { margin: 0; }
-
-    /* A switch ends the line of its words, and what it means follows under them. */
-    .settings-pane .switchline { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: var(--space-4); min-block-size: 44px; padding: 6px 0; }
-    .settings-pane .switchline > .switch { margin: 0; }
-    .settings-pane .switchline > .switch-text { flex: 1 1 auto; min-inline-size: 0; color: var(--text-body); font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
-    .settings-pane .switch-stack { gap: var(--space-1); }
-    .settings-pane .switch-stack-divided { margin: 0; padding: 0; border: 0; }
-    .settings-pane .switch-sub { margin: -4px 58px 6px 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
-    .settings-pane :is(.switch-stack, .switchline) + .btn { margin-block-start: 12px; }
-
-    /* Two buttons never touch, and what a form says last keeps clear of them. */
-    .settings-pane .stacked > .btn ~ .btn { margin-block-start: var(--space-2); }
-    .settings-pane .field-hint { margin: 0 0 12px; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
-    .settings-pane .field + .field-hint { margin-block-start: -6px; }
-    .settings-pane .btn ~ .field-hint { margin-block: 14px 0; }
-    .settings-pane .field-hint > a { position: relative; }
-    .settings-pane .field-hint > a::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
-    .settings-pane .callout { margin: 0 0 14px; padding: 12px; border-inline-start-width: 1px; font-size: .9375rem; line-height: 1.5; }
-    .settings-pane .callout.callout-review { border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
-    .settings-pane .callout.callout-danger { border-color: color-mix(in srgb, var(--rust) 35%, transparent); }
-    .settings-pane .callout > * { margin-block: 0 10px; }
-    .settings-pane .callout > :last-child { margin-block-end: 0; }
-
-    /* Your photo: the picture, its name over what it may be, and the button that
-       changes it, all on one line. What sends it, and what that saves, follow
-       once a file is chosen. */
-    @media (scripting: enabled) {
-        .profile-media-panel[data-photo-panel] { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: center; }
-        .profile-media-panel[data-photo-panel] .avatar-row, .profile-media-panel[data-photo-panel] .avatar-actions,
-        .profile-media-panel[data-photo-panel] .photo-none { display: contents; }
-        .profile-media-panel[data-photo-panel] [role="status"], .profile-media-panel[data-photo-panel] .field-error,
-        .profile-media-panel[data-photo-panel] .photo-help, .profile-media-panel[data-photo-panel] .btn { grid-column: 1 / -1; margin: 12px 0 0; }
-        .profile-media-panel[data-photo-panel] .monogram { grid-area: 1 / 1 / 3; inline-size: 56px; block-size: 56px; font-size: 20px; }
-        .profile-media-panel[data-photo-panel] > h2 { grid-area: 1 / 2; align-self: end; margin: 0; }
-        .profile-media-panel[data-photo-panel] .photo-field { position: relative; grid-area: 1 / 3 / 3; margin: 0; }
-        .profile-media-panel[data-photo-panel] .photo-field > span {
-            display: flex; align-items: center; gap: .25em; min-block-size: 44px; margin: 0; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
-            background: var(--surface-raised); color: var(--accent); font-size: .9375rem; font-weight: var(--weight-semibold); cursor: pointer;
-        }
-        /* Contain WebKit's native file button inside the input. The label owns the focus ring. */
-        .profile-media-panel[data-photo-panel] .photo-field > input { position: absolute; inset: 50% auto auto 50%; inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; border: 0; overflow: hidden; opacity: 0; }
-        .photo-field:has(input:focus-visible) > span { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
-        .photo-field:has([aria-invalid="true"]) > span { border-color: var(--danger); }
-        .profile-media-panel[data-photo-panel] [data-photo-file],
-        .profile-media-panel[data-photo-panel] [formaction$="/remove"] { grid-area: 2 / 2; align-self: start; justify-self: start; min-block-size: 0; max-inline-size: 100%; margin: 0; padding: 0; font-size: var(--text-floor); line-height: 1.5; text-align: start; }
-        .profile-media-panel[data-photo-panel] [formaction$="/remove"] { position: relative; color: var(--accent); font-weight: var(--weight-medium); }
-        .profile-media-panel[data-photo-panel] [formaction$="/remove"]::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
-        .profile-media-panel[data-photo="ready"] .avatar-actions > .btn, .profile-media-panel[data-photo="chosen"] [formaction$="/remove"] { display: none; }
-        .profile-media-panel[data-photo="chosen"] [data-photo-file] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .profile-media-panel[data-photo-panel] .avatar-actions > .btn { order: 1; }
-        .profile-media-panel[data-photo-panel] .photo-help { order: 2; margin-block-start: var(--space-2); }
-        .profile-media-panel:not([data-photo]) :is(.avatar-actions > .btn, .photo-help) { animation: folded-until-late 1ms 4s backwards; }
-        .profile-media-panel[data-photo="ready"] .photo-help, .profile-media-panel:not([data-photo="chosen"]):has([formaction$="/remove"]) [data-photo-file] {
-            position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-        }
-        @media (max-width: 352px) { .profile-media-panel[data-photo-panel] .photo-word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
-        @container settings-pane (max-width: 16rem) { .profile-media-panel[data-photo-panel] .photo-field { grid-area: auto / 1 / auto / -1; justify-self: start; margin: 12px 0 0; } }
+/* What a page is made of. A computer's fields and buttons are as tall as each
+   other, and shorter than a finger's. */
+.settings-pane { --field-h: 44px; --field-gap: 12px; --group-above: 14px; --group-below: 18px; container: settings-pane / inline-size; }
+@media (width > 860px) {
+    .settings-pane { --field-h: 36px; --field-gap: 16px; --group-above: 20px; --group-below: 24px; font-size: .9375rem; line-height: 1.5; }
+    .settings-pane :is(select:not([multiple]), input:not([type="checkbox"], [type="radio"], [type="file"])) { min-block-size: var(--field-h); padding-block: 0; }
+    .settings-pane :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="file"])) { font-size: max(.9375rem, var(--text-field-min)); line-height: 1.5; }
+    .settings-pane .btn:not([hidden]) { position: relative; display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--field-h); padding: 0 14px; font-size: .9375rem; }
+    .settings-pane .btn::after { content: ""; position: absolute; inset: calc(50% - 22px) 0; }
+    .settings-pane .org-form > .linkbtn { min-block-size: var(--field-h); font-size: .9375rem; }
+    /* Two fields stand beside each other, and a password alone is as wide as one of them. */
+    @container settings-pane (min-width: 26rem) {
+        .settings-pane .field-grid:not(.custom-profile-pair) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .settings-pane :is(.field-narrow, .field:has(> :is([type="password"], [autocomplete="one-time-code"]))) { max-inline-size: calc((100% - var(--field-gap)) / 2); }
+        .settings-pane .field-grid .field { max-inline-size: none; }
     }
+}
+@media (width > 860px) and (pointer: coarse) {
+    .settings-pane { --field-h: 44px; }
+}
 
-    /* The facts a member makes up: a label and what it says share a line. */
-    .custom-profile-fields { margin-block: 18px 14px; }
-    .custom-profile-fields > legend { inline-size: 100%; padding-block-start: 14px; border-block-start: 1px solid var(--border-soft); }
-    .settings-pane .custom-profile-fields > p { margin: 0 0 12px; font-size: var(--text-floor); }
-    .settings-pane .custom-profile-pair { display: flex; flex-flow: row wrap; gap: 10px 12px; margin-block-end: 12px; }
-    .custom-profile-pair > .custom-profile-field { flex: 2 1 6.5rem; }
-    .custom-profile-pair > .custom-profile-field + .custom-profile-field { flex: 3 1 9rem; }
+/* Groups. */
+.settings-pane .scribe-panel, .settings-pane .card { margin: 0; padding: var(--group-above) 0 var(--group-below); border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none; box-shadow: none; }
+:is(.settings-pane, .account-profile-form) > .scribe-panel:not(:is(.scribe-panel, .card) ~ *),
+:is(.settings-pane, .account-profile-form) > .card:not(:is(.scribe-panel, .card) ~ *) { padding-block-start: 0; border: 0; }
+.settings-pane .scribe-panel-head, .settings-pane .account-subhead, .settings-pane :is(.card, .scribe-panel, .org-card-head) > h2:where(:not(.sr-only)) { display: block; margin: 0 0 10px; color: var(--text-strong); font-size: 1.0625rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.settings-pane .account-subhead { margin-block-start: var(--group-below); padding-block-start: var(--group-above); border-block-start: 1px solid var(--border-soft); }
+.settings-pane .scribe-panel > p { margin: 0 0 12px; }
 
-    /* A choice that shows what it does stands beside the others. */
-    .settings-pane .choice-cards { grid-template-columns: repeat(auto-fit, minmax(min(5.5rem, 100%), 1fr)); gap: var(--space-2); margin: 0; }
-    .settings-pane .choice-card { margin: 0; padding: var(--space-2); }
-    .settings-pane .choice-card-title { color: var(--text-strong); font-size: .9375rem; font-weight: var(--weight-medium); line-height: 1.4; }
-    .settings-pane .choice-card-desc { margin: 0; font-size: var(--text-floor); line-height: 1.4; }
-    .settings-pane .choice-card::after { content: none; }
-    .settings-pane .theme-thumb { block-size: 56px; margin-block-end: 6px; }
-    .settings-pane .density-prev, .settings-pane .icon-size-prev { margin-block-end: 6px; }
-    .settings-pane .density-prev > span { background: color-mix(in srgb, var(--text-muted) 35%, transparent); }
+/* Fields. */
+.settings-pane .field { margin: 0 0 var(--field-gap); }
+.settings-pane .field > span:first-child { display: block; margin: 0 0 4px; color: var(--text-body); font-size: var(--text-floor); font-weight: var(--weight-semibold); line-height: 1.4; }
+.settings-pane .field > span:first-child > .muted { font-weight: var(--weight-regular); }
+.settings-pane .field > input, .settings-pane .field > select, .settings-pane .field > textarea { inline-size: 100%; max-inline-size: none; margin: 0; }
+.settings-pane .field-grid { gap: var(--field-gap); margin-block-end: var(--field-gap); }
+.settings-pane .field-grid .field { margin: 0; }
+.settings-pane .field:has(+ .field-error) { margin-block-end: 4px; }
+.settings-pane .field:has(+ .account-subhead) { margin-block-end: 0; }
+.settings-pane .field + .field-error { margin: 0 0 var(--field-gap); }
+.settings-pane .field-grid .field + .field-error { margin: 0; }
 
-    /* What a member has, such as devices or blocked people: a row for each, with
-       what can be done about it at the row's end. The list comes first, and what
-       it means follows it. */
-    .settings-pane .is-list { display: flex; flex-direction: column; padding-block-end: 0; }
-    .settings-pane .is-list > p.muted { order: 1; }
-    .settings-pane .is-list > .account-note { order: 2; }
-    .settings-pane .is-list > p.muted ~ .account-note { padding-block-start: 0; border: 0; }
-    .settings-pane .is-list:not(:has(> .account-ruled-list)) > .account-note { order: 0; padding-block: 0 14px; border: 0; color: var(--text-body); font-size: 1rem; }
-    .settings-pane .account-ruled-row, .settings-pane .passkey-row { display: flex; flex-flow: row wrap; align-items: center; gap: 0 12px; min-block-size: 56px; padding: 6px 0; border: 0; border-block-end: 1px solid var(--border-soft); }
-    .settings-pane .account-ruled-row:last-child, .settings-pane .passkey-row:last-child { border: 0; }
-    .settings-pane .account-ruled-row:has(.session-agent-details[open]) { align-items: flex-start; }
-    .settings-pane .account-row-main, .settings-pane .passkey-row-main { display: flex; flex-flow: row wrap; align-items: baseline; flex: 1 1 min(9rem, 100%); gap: 0 6px; min-inline-size: 0; }
-    .settings-pane .account-row-name, .passkey-row strong { display: flex; flex-flow: row wrap; align-items: center; flex: 1 0 100%; gap: 0 var(--space-2); color: var(--text-strong); font-family: inherit; font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; }
-    /* A name that leads somewhere does so from its whole side of the row. */
-    .settings-pane .account-row-main:has(> a.account-row-name) { position: relative; align-content: center; min-block-size: 44px; }
-    a.account-row-name::after { content: ""; position: absolute; inset: 0; }
-    .settings-pane .account-row-meta, .settings-pane .passkey-row p { display: block; flex: 0 1 auto; margin: 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.45; }
-    .settings-pane .account-ruled-row > :is(form, .btn, .muted) { flex: none; margin-inline-start: auto; }
-    .settings-pane .account-ruled-row > form > .linkbtn { min-inline-size: 44px; max-inline-size: none; margin-inline-end: -8px; padding-inline: 8px; font-size: .9375rem; font-weight: var(--weight-medium); white-space: nowrap; }
-    .settings-pane .account-ruled-row > .monogram { inline-size: min(2.5rem, 44px); block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
-    .settings-pane .account-state-chip:not(.wide-word) { padding: 0 var(--space-2); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-medium); line-height: 1.5; }
+/* A switch stands before its words, or ends their line where a thumb is nearer
+   to it, and what it means follows under them. */
+.settings-pane .switchline { display: flex; align-items: center; gap: 12px; min-block-size: var(--field-h); margin: 0; padding: 6px 0; }
+.settings-pane .switchline > .switch { margin: 0; }
+.settings-pane .switchline > .switch-text { flex: 1 1 auto; min-inline-size: 0; color: var(--text-body); font-size: inherit; line-height: 1.4; overflow-wrap: anywhere; }
+.settings-pane .switch-stack { gap: var(--space-1); }
+.settings-pane .switch-stack-divided { margin: 0; padding: 0; border: 0; }
+.settings-pane .switch-sub { margin: -4px 0 6px 54px; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+.settings-pane :is(.switch-stack, .switchline) + .btn { margin-block-start: 12px; }
+@media (width > 860px) { .settings-pane .switch-sub { margin-block-start: -6px; } }
+@media (max-width: 860px) {
+    .settings-pane .switchline { flex-direction: row-reverse; justify-content: space-between; gap: var(--space-4); }
+    .settings-pane .switch-sub { margin-inline: 0 58px; }
+}
 
-    .sessions-head { display: block; margin-block-end: 6px; }
-    .session-agent-details { margin: 0; font-size: var(--text-floor); line-height: 1.45; }
-    .session-agent-details > summary { position: relative; min-block-size: 0; padding: 0; }
-    .session-agent-details > summary::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
-    .session-agent-details p { margin: 2px 0 6px; }
+/* Two buttons never touch, and what a form says last keeps clear of them. */
+.settings-pane .stacked > .btn ~ .btn { margin-block-start: var(--space-2); }
+.settings-pane .field-hint { margin: 0 0 12px; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+.settings-pane .field + .field-hint { margin-block-start: calc(6px - var(--field-gap)); }
+.settings-pane .btn ~ .field-hint { margin-block: 14px 0; }
+.settings-pane .field-hint > a { position: relative; }
+.settings-pane .field-hint > a::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
+.settings-pane .callout { margin: 0 0 14px; padding: 12px; border-inline-start-width: 1px; font-size: .9375rem; line-height: 1.5; }
+.settings-pane .callout.callout-review { border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+.settings-pane .callout.callout-danger { border-color: color-mix(in srgb, var(--rust) 35%, transparent); }
+.settings-pane .callout > * { margin-block: 0 10px; }
+.settings-pane .callout > :last-child { margin-block-end: 0; }
 
-    [data-passkey-panel] > ul { margin: 0 0 12px; padding: 0; list-style: none; }
-
-    /* The row keeps its line, and what changes it opens under the whole of it. */
-    .phone-fold { flex: none; margin-inline-start: auto; }
-    .phone-fold[open] { flex: 1 0 100%; }
-    .phone-fold > summary { inline-size: fit-content; margin-inline-start: auto; }
-    .phone-fold[open] > summary > .icon { rotate: 180deg; }
-    .phone-fold > form { margin: 0; }
-    .phone-fold > form:first-of-type { margin-block-start: var(--space-2); }
-    .phone-fold > form + form { margin-block-start: 12px; }
-    .phone-fold > form:last-of-type { margin-block-end: 12px; }
-    @supports selector(::details-content) {
-        .phone-fold, .session-agent-details { display: contents; }
-        .phone-fold::details-content, .session-agent-details::details-content { order: 9; flex: 1 0 100%; min-inline-size: 0; }
+/* Your photo: the picture, its name over what it may be, and the button that
+   changes it, all on one line. What sends it, and what that saves, follow
+   once a file is chosen. */
+@media (scripting: enabled) {
+    .profile-media-panel[data-photo-panel] { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: center; }
+    .profile-media-panel[data-photo-panel] .avatar-row, .profile-media-panel[data-photo-panel] .avatar-actions,
+    .profile-media-panel[data-photo-panel] .photo-none { display: contents; }
+    .profile-media-panel[data-photo-panel] [role="status"], .profile-media-panel[data-photo-panel] .field-error,
+    .profile-media-panel[data-photo-panel] .photo-help, .profile-media-panel[data-photo-panel] .btn { grid-column: 1 / -1; justify-self: start; margin: 12px 0 0; }
+    .profile-media-panel[data-photo-panel] .monogram { grid-area: 1 / 1 / 3; inline-size: 56px; block-size: 56px; font-size: 20px; }
+    .profile-media-panel[data-photo-panel] > h2 { grid-area: 1 / 2; align-self: end; margin: 0; }
+    .profile-media-panel[data-photo-panel] .photo-field { position: relative; grid-area: 1 / 3 / 3; margin: 0; }
+    .profile-media-panel[data-photo-panel] .photo-field > span {
+        display: flex; align-items: center; gap: .25em; min-block-size: var(--field-h); margin: 0; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+        background: var(--surface-raised); color: var(--accent); font-size: .9375rem; font-weight: var(--weight-semibold); cursor: pointer;
     }
-
-    /* Your boards: each on one line, with its star and Mute at the end. */
-    .settings-pane .board-cat { margin: 14px 0 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; line-height: 1.5; text-transform: none; }
-    .board-pref-list { margin: 0; }
-    .settings-pane .board-pref-row { flex-wrap: wrap; gap: 0 var(--space-1); padding: 0; border: 0; border-block-end: 1px solid var(--border-soft); }
-    .settings-pane .board-pref-row:last-child { border: 0; }
-    /* The name asks for its longest word, so with enlarged text the two controls go under it. */
-    .settings-pane .board-pref-name { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; max-inline-size: 100%; padding-block: var(--space-2); overflow-wrap: break-word; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.5; }
-    .board-pref-row .board-hash { color: var(--text-muted); }
-    .board-pref-actions { flex: none; flex-wrap: nowrap; gap: 0; margin-inline-start: auto; }
-    .board-pref-actions .linkbtn { display: flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; padding: 0; background: none; }
-    .board-pref-actions .board-pref-star { inline-size: 20px; block-size: 20px; margin: 0; }
-    .board-pref-actions .board-pref-star.is-outline { color: var(--text-muted); }
-    /* As wide for "Mute" as for "Muted", so the stars stay in one column. */
-    .board-pref-actions .board-mute-toggle { position: relative; isolation: isolate; min-inline-size: 4rem; margin-inline-end: -8px; padding: 0 8px; text-align: end; background: none; color: var(--accent); font-size: .9375rem; font-weight: var(--weight-medium); }
-    .board-pref-actions .board-mute-toggle.is-on { color: var(--text-strong); }
-    .board-pref-actions .board-mute-toggle.is-on::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-md); background: var(--surface-sunken); }
-
-    /* Folders and saved feeds are groups like the others. What one holds is two
-       lines, and what changes it opens under both. */
-    .settings-pane .personal-org-grid { gap: 0; }
-    .settings-pane .org-card { padding: 14px 0 18px; border-block-start: 1px solid var(--border-soft); }
-    .settings-pane .org-card h2 { color: var(--text-strong); font-family: inherit; font-size: var(--text-title); font-weight: 700; line-height: 1.3; }
-    .org-card-head { margin-block-end: var(--space-2); }
-    .settings-pane .org-card-head > p, .settings-pane .org-empty { font-size: var(--text-floor); line-height: 1.5; }
-    .settings-pane .org-folder-list { margin-block-end: 12px; }
-    .settings-pane .org-folder { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 6px 0; border-block-end: 1px solid var(--border-soft); }
-    .settings-pane .org-folder-name { padding-block-start: 4px; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; text-decoration: none; }
-    .settings-pane .org-count { justify-self: end; padding-block-start: 4px; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.35; }
-    .settings-pane .org-folder > :is(a:not(.org-folder-name), .org-form) { grid-column: 1 / -1; }
-    .settings-pane .org-folder > .org-items { grid-column: 1; gap: 0 10px; font-size: var(--text-floor); line-height: 1.5; }
-    .settings-pane .org-folder > .org-items:last-child { grid-column: 1 / -1; }
-    .settings-pane .org-folder > .org-items > a { align-content: center; min-block-size: var(--row-link-min-size); overflow-wrap: anywhere; }
-    .settings-pane .org-manage > summary { display: flex; align-items: center; gap: 3px; min-block-size: 44px; padding: 0; font-family: inherit; font-size: .9375rem; font-weight: var(--weight-medium); line-height: 1.3; list-style: none; }
-    .org-manage > summary::-webkit-details-marker { display: none; }
-    .org-manage[open] > summary .icon { rotate: 180deg; }
-    .settings-pane .org-manage-body { gap: 12px; padding-block: var(--space-2) 6px; }
-    .settings-pane .org-form { margin-block-start: 0; }
-    .settings-pane .org-form + .org-form { margin-block-start: 12px; }
-    .settings-pane .org-form > .field { margin: 0; }
-    .settings-pane .org-form > label:not(.switchline, .sr-only, .field) { margin: 0; color: var(--text-body); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); }
-    .settings-pane .org-form > .switchline { flex: 1 0 100%; }
-    .saved-feed-tags > legend { font-size: var(--text-floor); line-height: 1.4; }
-    .settings-pane .saved-feed-tag-options { display: flex; flex-flow: row wrap; gap: 0 var(--space-4); }
-    @supports selector(::details-content) {
-        .settings-pane .org-manage { display: contents; }
-        .settings-pane .org-manage > summary { grid-column: 2; }
-        .settings-pane .org-manage::details-content { grid-column: 1 / -1; min-inline-size: 0; }
+    .profile-media-panel[data-photo-panel] .photo-field::after { content: ""; position: absolute; inset: calc(50% - 22px) 0; }
+    /* Contain WebKit's native file button inside the input. The label owns the focus ring. */
+    .profile-media-panel[data-photo-panel] .photo-field > input { position: absolute; inset: 50% auto auto 50%; inline-size: 1px; block-size: 1px; min-block-size: 0; padding: 0; border: 0; overflow: hidden; opacity: 0; }
+    .photo-field:has(input:focus-visible) > span { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
+    .photo-field:has([aria-invalid="true"]) > span { border-color: var(--danger); }
+    .profile-media-panel[data-photo-panel] [data-photo-file],
+    .profile-media-panel[data-photo-panel] [formaction$="/remove"] { grid-area: 2 / 2; align-self: start; justify-self: start; min-block-size: 0; max-inline-size: 100%; margin: 0; padding: 0; font-size: var(--text-floor); line-height: 1.5; text-align: start; }
+    .profile-media-panel[data-photo-panel] [formaction$="/remove"] { position: relative; color: var(--accent); font-weight: var(--weight-medium); }
+    .profile-media-panel[data-photo-panel] [formaction$="/remove"]::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
+    .profile-media-panel[data-photo="ready"] .avatar-actions > .btn, .profile-media-panel[data-photo="chosen"] [formaction$="/remove"] { display: none; }
+    .profile-media-panel[data-photo="chosen"] [data-photo-file] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-media-panel[data-photo-panel] .avatar-actions > .btn { order: 1; }
+    .profile-media-panel[data-photo-panel] .photo-help { order: 2; margin-block-start: var(--space-2); }
+    .profile-media-panel:not([data-photo]) :is(.avatar-actions > .btn, .photo-help) { animation: folded-until-late 1ms 4s backwards; }
+    .profile-media-panel[data-photo="ready"] .photo-help, .profile-media-panel:not([data-photo="chosen"]):has([formaction$="/remove"]) [data-photo-file] {
+        position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
-    @container settings-pane (max-width: 16rem) {
-        .settings-pane .org-folder { grid-template-columns: minmax(0, 1fr); }
-        .settings-pane .org-folder .org-manage > summary { grid-column: 1; }
-        .settings-pane .org-count { justify-self: start; }
-    }
+    @media (max-width: 352px) { .profile-media-panel[data-photo-panel] .photo-word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
+    @container settings-pane (max-width: 16rem) { .profile-media-panel[data-photo-panel] .photo-field { grid-area: auto / 1 / auto / -1; justify-self: start; margin: 12px 0 0; } }
+}
 
-    /* Drafts: a name and when it was kept, two lines of it, and one line with
-       where it goes and what can be done with it. */
-    .settings-pane .scribe-panel.is-flush { overflow: visible; }
-    .settings-pane .account-draft-head { flex-wrap: nowrap; padding: 0 0 10px; border-block-end: 1px solid var(--border-soft); }
-    .settings-pane .account-draft-sync { margin: 0; font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
-    .settings-pane .account-draft-count { font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
-    .settings-pane .account-draft-row { display: flex; flex-flow: row wrap; align-items: center; gap: 0 12px; padding: 10px 0 2px; border-block-end: 1px solid var(--border-soft); }
-    .settings-pane .account-draft-row:last-child { border: 0; }
-    .settings-pane .account-draft-row:hover { background: none; }
-    .settings-pane .account-draft-main, .settings-pane .account-draft-meta { display: contents; }
-    .settings-pane .account-draft-title { order: 1; flex: 1 1 min(9rem, 100%); min-inline-size: 0; margin: 0; font-family: inherit; font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; overflow-wrap: anywhere; }
-    .settings-pane .account-draft-when { order: 2; flex: none; align-self: baseline; color: var(--text-muted); font-size: var(--text-floor); }
-    .settings-pane .account-draft-snippet { order: 3; flex: 1 0 100%; font-size: .9375rem; line-height: 1.45; }
-    .settings-pane .account-draft-dest { order: 4; flex: none; max-inline-size: 100%; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
-    .settings-pane .account-draft-chip { order: 5; margin-inline-start: -12px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-regular); letter-spacing: normal; line-height: 1.5; text-transform: none; }
-    .settings-pane .account-draft-chip::before { content: "·"; margin-inline: 6px; }
-    .settings-pane .account-draft-actions { order: 6; flex: none; gap: 0; margin-inline: auto -8px; }
-    .settings-pane .account-draft-actions .btn, .settings-pane .account-draft-actions .linkbtn { min-inline-size: 44px; padding: 0 8px; border: 0; background: none; box-shadow: none; font-size: .9375rem; font-weight: var(--weight-medium); white-space: nowrap; }
-    .settings-pane .account-draft-actions .btn { color: var(--accent); }
-    .settings-pane .account-draft-empty { padding: 14px 0; font-size: 1rem; font-style: normal; text-align: start; }
-    .settings-pane .account-draft-section { padding: 0; border: 0; }
-    .settings-pane .account-draft-section > .account-note { margin: 0 0 6px; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
-    [data-local-drafts-list] > p { margin: 0; padding: 0; text-align: start; }
+/* The facts a member makes up: a label and what it says share a line. */
+.custom-profile-fields { margin-block: var(--group-below) 14px; }
+.custom-profile-fields > legend { inline-size: 100%; padding: var(--group-above) 0 0; border-block-start: 1px solid var(--border-soft); }
+.settings-pane .custom-profile-fields > p { margin: 0 0 12px; font-size: var(--text-floor); }
+.settings-pane .custom-profile-pair { display: flex; flex-flow: row wrap; gap: 10px var(--field-gap); margin-block-end: 12px; }
+.custom-profile-pair > .custom-profile-field { flex: 2 1 6.5rem; min-inline-size: 0; }
+.custom-profile-pair > .custom-profile-field + .custom-profile-field { flex: 3 1 9rem; }
 
-    /* Appeals: what was decided, what was said, and the answer, as plain rows. */
-    .settings-pane .report-list { gap: 0; }
-    .settings-pane .report-row { padding: 12px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-    .settings-pane .report-row:first-child { padding-block-start: 0; }
-    .settings-pane .report-row:last-child { padding-block-end: 0; }
-    .settings-pane .report-row + .report-row { border-block-start: 1px solid var(--border-soft); }
-    .settings-pane .report-row > :is(p, .report-head) { margin-block: 0 var(--space-2); }
-    .settings-pane .report-head .muted { font-family: inherit; font-size: var(--text-floor); }
-    .settings-pane .report-excerpt { margin: 0 0 var(--space-2); padding: 10px 12px; border: 0; border-radius: var(--radius-md); font-family: inherit; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
-    .settings-pane .member-note { margin-block-end: 12px; font-size: var(--text-floor); line-height: 1.5; }
-    .settings-pane .appeal-form { margin: 0; padding: 0; border: 0; }
-    .settings-pane .appeal-form label { margin-block-end: 4px; color: var(--text-body); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; line-height: 1.4; }
-    .settings-pane .appeal-form textarea { inline-size: 100%; margin-block-end: var(--space-2); }
-    .settings-pane .report-row > .resolution-note { margin: 0; padding: 0; background: none; box-shadow: none; color: var(--text-body); font-size: 1rem; line-height: 1.5; }
+/* A choice that shows what it does stands beside the others. On a computer the
+   cards of every choice are as wide, three to a line. */
+.settings-pane .choice-cards { grid-template-columns: repeat(auto-fit, minmax(min(5.5rem, 100%), 1fr)); gap: var(--space-2); margin: 0; }
+.settings-pane .choice-card { margin: 0; padding: var(--card-pad); }
+.settings-pane .choice-card-title { color: var(--text-strong); font-size: .9375rem; font-weight: var(--weight-medium); line-height: 1.4; }
+.settings-pane .choice-card-desc { margin: 0; font-size: var(--text-floor); line-height: 1.4; }
+.settings-pane .choice-card::after { content: none; }
+.settings-pane .theme-thumb { block-size: 56px; margin-block-end: 6px; }
+.settings-pane .density-prev, .settings-pane .icon-size-prev { margin-block-end: 6px; }
+.settings-pane .density-prev > span { background: color-mix(in srgb, var(--text-muted) 35%, transparent); }
+.choice-cards { --card-pad: var(--space-2); }
+@media (width > 860px) {
+    .choice-cards { --card-pad: 10px; }
+    .settings-pane .choice-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.5rem, (100% - 3 * 12px) / 3)), 1fr)); gap: 12px; }
 }
 /* Where a member picks the colors, a tint can't say which card is chosen: its
    edge does, and the bars that show the density are drawn in ink. */
-@media (max-width: 860px) and (forced-colors: active) {
-    .settings-pane .choice-card:has(input:checked) { padding: calc(var(--space-2) - 2px); border: 3px solid Highlight; }
+@media (forced-colors: active) {
+    .settings-pane .choice-card:has(input:checked) { padding: calc(var(--card-pad) - 2px); border: 3px solid Highlight; }
     .settings-pane .density-prev > span { background: CanvasText; }
 }
-/* Without scripts the sections open under the name and move the page down. */
+
+/* What a member has, such as devices or blocked people: a row for each, with
+   what can be done about it at the row's end. The list comes first, and what
+   it means follows it. */
+.settings-pane .is-list { display: flex; flex-direction: column; padding-block-end: 0; }
+.settings-pane .is-list > p.muted { order: 1; }
+.settings-pane .is-list > .account-note { order: 2; }
+.settings-pane .is-list > p.muted ~ .account-note { padding-block-start: 0; border: 0; }
+.settings-pane .is-list:not(:has(> .account-ruled-list)) > .account-note { order: 0; padding-block: 0 14px; border: 0; color: var(--text-body); font-size: inherit; }
+.settings-pane .account-ruled-row, .settings-pane .passkey-row { display: flex; flex-flow: row wrap; align-items: center; gap: 0 12px; min-block-size: 56px; padding: 6px 0; border: 0; border-block-end: 1px solid var(--border-soft); }
+.settings-pane .account-ruled-row:last-child, .settings-pane .passkey-row:last-child { border: 0; }
+.settings-pane .account-ruled-row:has(.session-agent-details[open]) { align-items: flex-start; }
+.settings-pane .account-row-main, .settings-pane .passkey-row-main { display: flex; flex-flow: row wrap; align-items: baseline; flex: 1 1 min(9rem, 100%); gap: 0 6px; min-inline-size: 0; }
+.settings-pane .account-row-name, .passkey-row strong { display: flex; flex-flow: row wrap; align-items: center; flex: 1 0 100%; gap: 0 var(--space-2); color: var(--text-strong); font-family: inherit; font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; }
+/* A name that leads somewhere does so from its whole side of the row. */
+.settings-pane .account-row-main:has(> a.account-row-name) { position: relative; align-content: center; min-block-size: 44px; }
+a.account-row-name::after { content: ""; position: absolute; inset: 0; }
+.settings-pane .account-row-meta, .settings-pane .passkey-row p { display: block; flex: 0 1 auto; margin: 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.45; }
+.settings-pane .account-ruled-row > :is(form, .btn, .muted) { flex: none; margin-inline-start: auto; }
+.settings-pane .account-ruled-row > form > .linkbtn { min-inline-size: 44px; max-inline-size: none; margin-inline-end: -8px; padding-inline: 8px; font-size: .9375rem; font-weight: var(--weight-medium); white-space: nowrap; }
+.settings-pane .account-ruled-row > .monogram { inline-size: min(2.5rem, 44px); block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
+.settings-pane .account-state-chip { padding: 0 var(--space-2); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-medium); line-height: 1.5; }
+
+.sessions-head { margin-block-end: 6px; }
+.session-agent-details { margin: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.45; }
+.session-agent-details > summary { position: relative; inline-size: fit-content; cursor: pointer; }
+.session-agent-details > summary::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
+.session-agent-details p { margin: 2px 0 6px; overflow-wrap: anywhere; }
+
+[data-passkey-panel] > ul { margin: 0 0 12px; padding: 0; list-style: none; }
+
+/* The row keeps its line, and what changes it opens under the whole of it. */
+.phone-fold { flex: none; margin-inline-start: auto; }
+.phone-fold[open] { flex: 1 0 100%; }
+.phone-fold > summary { inline-size: fit-content; margin-inline-start: auto; }
+.phone-fold[open] > summary > .icon { rotate: 180deg; }
+.phone-fold > form { margin: 0; }
+.phone-fold > form:first-of-type { margin-block-start: var(--space-2); }
+.phone-fold > form + form { margin-block-start: 12px; }
+.phone-fold > form:last-of-type { margin-block-end: 12px; }
+@supports selector(::details-content) {
+    .phone-fold, .session-agent-details { display: contents; }
+    .phone-fold::details-content, .session-agent-details::details-content { order: 9; flex: 1 0 100%; min-inline-size: 0; }
+}
+
+/* Your boards: each on one line, with its star and Mute at the end. */
+.settings-pane .board-cat { margin: 14px 0 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; line-height: 1.5; text-transform: none; }
+.board-pref-list { margin: 0; padding: 0; list-style: none; }
+.board-pref-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); border-block-end: 1px solid var(--border-soft); }
+.board-pref-row:last-child { border: 0; }
+/* The name asks for its longest word, so with enlarged text the two controls go under it. */
+.settings-pane .board-pref-name { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; max-inline-size: 100%; padding-block: var(--space-2); overflow-wrap: break-word; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.5; }
+.board-pref-row .board-hash { color: var(--text-muted); }
+.board-pref-actions { flex: none; flex-wrap: nowrap; gap: 0; margin-inline-start: auto; }
+.board-pref-actions .linkbtn { display: flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; padding: 0; background: none; }
+.board-pref-actions .board-pref-star { inline-size: 20px; block-size: 20px; margin: 0; }
+.board-pref-actions .board-pref-star.is-outline { color: var(--text-muted); }
+/* As wide for "Mute" as for "Muted", so the stars stay in one column. */
+.board-pref-actions .board-mute-toggle { position: relative; isolation: isolate; min-inline-size: 4rem; margin-inline-end: -8px; padding: 0 8px; text-align: end; background: none; color: var(--accent); font-size: .9375rem; font-weight: var(--weight-medium); }
+.board-pref-actions .board-mute-toggle.is-on { color: var(--text-strong); }
+.board-pref-actions .board-mute-toggle.is-on::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-md); background: var(--surface-sunken); }
+
+/* Folders and saved feeds are groups like the others. What one holds is two
+   lines, and what changes it opens under both. */
+.settings-pane .personal-org-grid { gap: 0; }
+.settings-pane .org-card { padding: var(--group-above) 0 var(--group-below); border-block-start: 1px solid var(--border-soft); }
+.settings-pane .org-card-head > h2 { margin-block-end: 4px; }
+.org-card-head { margin-block-end: var(--space-2); }
+.settings-pane .org-card-head > p, .settings-pane .org-empty { font-size: var(--text-floor); line-height: 1.5; }
+.settings-pane .org-folder-list { margin-block-end: 12px; }
+.settings-pane .org-folder { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 6px 0; border-block-end: 1px solid var(--border-soft); }
+.settings-pane .org-folder-name { padding-block-start: 4px; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; text-decoration: none; }
+a.org-folder-name { position: relative; }
+a.org-folder-name::after { content: ""; position: absolute; inset: 0 0 auto; block-size: 44px; }
+.settings-pane .org-count { justify-self: end; padding-block-start: 4px; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.35; }
+.settings-pane .org-folder > :is(a:not(.org-folder-name), .org-form) { position: relative; grid-column: 1 / -1; }
+.settings-pane .org-folder > .org-items { grid-column: 1; gap: 0 10px; font-size: var(--text-floor); line-height: 1.5; }
+.settings-pane .org-folder > .org-items:last-child { grid-column: 1 / -1; }
+.settings-pane .org-folder > .org-items > a { align-content: center; min-block-size: var(--row-link-min-size); overflow-wrap: anywhere; }
+.settings-pane .org-manage > summary { display: flex; align-items: center; gap: 3px; min-block-size: 44px; padding: 0; font-family: inherit; font-size: .9375rem; font-weight: var(--weight-medium); line-height: 1.3; list-style: none; }
+.org-manage > summary::-webkit-details-marker { display: none; }
+.org-manage[open] > summary .icon { rotate: 180deg; }
+.settings-pane .org-manage-body { gap: 12px; padding-block: var(--space-2) 6px; }
+.settings-pane .org-form { margin-block-start: 0; }
+.settings-pane .org-form + .org-form { margin-block-start: 12px; }
+.settings-pane .org-form > .field { margin: 0; }
+.settings-pane .org-form > label:not(.switchline, .sr-only, .field) { margin: 0; color: var(--text-body); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); }
+.settings-pane .org-form > .switchline { flex: 1 0 100%; }
+.saved-feed-tags > legend { font-size: var(--text-floor); line-height: 1.4; }
+.settings-pane .saved-feed-tag-options { display: flex; flex-flow: row wrap; gap: 0 var(--space-4); }
+@supports selector(::details-content) {
+    .settings-pane .org-manage { display: contents; }
+    .settings-pane .org-manage > summary { grid-column: 2; }
+    .settings-pane .org-manage::details-content { grid-column: 1 / -1; min-inline-size: 0; }
+}
+@container settings-pane (max-width: 16rem) {
+    .settings-pane .org-folder { grid-template-columns: minmax(0, 1fr); }
+    .settings-pane .org-folder .org-manage > summary { grid-column: 1; }
+    .settings-pane .org-count { justify-self: start; }
+}
+
+/* Drafts: a name and when it was kept, two lines of it, and one line with
+   where it goes and what can be done with it. */
+.settings-pane .account-draft-head { flex-wrap: nowrap; padding: 0 0 10px; border-block-end: 1px solid var(--border-soft); }
+.settings-pane .account-draft-sync { margin: 0; font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
+.settings-pane .account-draft-count { font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
+.settings-pane .account-draft-row { display: flex; flex-flow: row wrap; align-items: center; gap: 0 12px; padding: 10px 0 2px; border-block-end: 1px solid var(--border-soft); }
+.settings-pane .account-draft-row:last-child { border: 0; }
+.settings-pane .account-draft-row:hover { background: none; }
+.settings-pane .account-draft-main, .settings-pane .account-draft-meta { display: contents; }
+.settings-pane .account-draft-title { order: 1; flex: 1 1 min(9rem, 100%); min-inline-size: 0; margin: 0; font-family: inherit; font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; overflow-wrap: anywhere; }
+.settings-pane .account-draft-when { order: 2; flex: none; align-self: baseline; color: var(--text-muted); font-size: var(--text-floor); }
+.settings-pane .account-draft-snippet { order: 3; flex: 1 0 100%; font-size: .9375rem; line-height: 1.45; }
+.settings-pane .account-draft-dest { order: 4; flex: none; max-inline-size: 100%; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
+.settings-pane .account-draft-chip { order: 5; margin-inline-start: -12px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-regular); letter-spacing: normal; line-height: 1.5; text-transform: none; }
+.settings-pane .account-draft-chip::before { content: "·"; margin-inline: 6px; }
+.settings-pane .account-draft-actions { order: 6; flex: none; gap: 0; margin-inline: auto -8px; }
+.settings-pane .account-draft-actions .btn, .settings-pane .account-draft-actions .linkbtn { min-inline-size: 44px; min-block-size: 44px; padding: 0 8px; border: 0; background: none; box-shadow: none; font-size: .9375rem; font-weight: var(--weight-medium); white-space: nowrap; }
+.settings-pane .account-draft-actions .btn { color: var(--accent); }
+.settings-pane .account-draft-empty { padding: 14px 0; font-size: 1rem; font-style: normal; text-align: start; }
+.settings-pane .account-draft-section { padding: 0; border: 0; }
+.settings-pane .account-draft-section > .account-note { margin: 0 0 6px; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+[data-local-drafts-list] > p { margin: 0; padding: 0; text-align: start; }
+
+/* Appeals: what was decided, what was said, and the answer, as plain rows. */
+.settings-pane .report-list { gap: 0; }
+.settings-pane .report-row { padding: 12px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.settings-pane .report-row:first-child { padding-block-start: 0; }
+.settings-pane .report-row:last-child { padding-block-end: 0; }
+.settings-pane .report-row + .report-row { border-block-start: 1px solid var(--border-soft); }
+.settings-pane .report-row > :is(p, .report-head) { margin-block: 0 var(--space-2); }
+.settings-pane .report-head .muted { font-family: inherit; font-size: var(--text-floor); }
+.settings-pane .report-excerpt { margin: 0 0 var(--space-2); padding: 10px 12px; border: 0; border-radius: var(--radius-md); font-family: inherit; font-size: inherit; line-height: 1.5; overflow-wrap: anywhere; }
+.settings-pane .member-note { margin-block-end: 12px; font-size: var(--text-floor); line-height: 1.5; }
+.settings-pane .appeal-form { margin: 0; padding: 0; border: 0; }
+.settings-pane .appeal-form label { margin-block-end: 4px; color: var(--text-body); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-semibold); letter-spacing: normal; line-height: 1.4; }
+.settings-pane .appeal-form textarea { inline-size: 100%; margin-block-end: var(--space-2); }
+.settings-pane .report-row > .resolution-note { margin: 0; padding: 0; background: none; box-shadow: none; color: var(--text-body); font-size: inherit; line-height: 1.5; }
+/* Without scripts the sections open under a phone's name and move the page down. */
 @media (max-width: 860px) and (scripting: none) {
     .settings-mobile-nav[open] { flex: 1 0 100%; }
     .settings-mobile-nav[open] > summary { inline-size: fit-content; margin-inline-start: auto; }
@@ -3316,12 +3375,8 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
    screen draws short is printed whole. A printed page is often about as wide as
    a phone, also from a computer. */
 @media print {
-    .post-time > .sr-only { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
-    .post-time > [aria-hidden] { display: none; }
+    time:not(.row-time) > .sr-only { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
+    time:not(.row-time) > [aria-hidden] { display: none; }
     .dm-row > .dm-time:not(.phone-label) { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; }
     .dm-row > .dm-time.phone-label { display: none; }
-}
-@media print and (max-width: 860px) {
-    time > .wide-word { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; }
-    time > .phone-label { display: none; }
 }
