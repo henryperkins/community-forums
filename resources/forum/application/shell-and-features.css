@@ -17729,9 +17729,8 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 .reply-expand-disclosure[open] :is(.reply-stage-inline-label, .reply-expand-open-label) { display: none; }
 .reply-expand-disclosure[open] .reply-expand-close-label { display: inline-flex; }
 .reply-expand-head { padding: var(--space-3) var(--space-2); }
-.reply-expand-heading, .reply-expand-context { margin: 0; }
+.reply-expand-heading { margin: 0; }
 .reply-expand-heading { font: var(--weight-bold) var(--text-heading, 1.5rem)/1.25 var(--font-display); }
-.reply-expand-context { margin-block-start: var(--space-1); color: var(--text-muted); }
 .reply-expand-disclosure[open] + #reply .composer-input { min-block-size: min(34vh, 16rem); }
 .has-js .reply-composer-stage:has(.reply-expand-disclosure[open]) {
     position: fixed;

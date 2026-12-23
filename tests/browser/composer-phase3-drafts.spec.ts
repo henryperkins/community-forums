@@ -500,6 +500,9 @@ async function acknowledgeDuringUndo(page: Page, beforeAcknowledgement?: () => P
   }
   // The acknowledgement adds account metadata to this same device write.
   await expect.poll(async () => (await device())?.account_base).toBeTruthy();
+  // Leaving the page commits the discard. A request sent then is lost now and
+  // again while the browser still hands every request to this check first.
+  await page.unrouteAll({ behavior: 'wait' });
   if (beforeAcknowledgement) {
     // The sibling may have supplied the local metadata first. Wait for this
     // form's own acknowledgement before committing the discard.

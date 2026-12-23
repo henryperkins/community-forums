@@ -91,7 +91,7 @@ $composeWrapper = function () use (
                     <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
                 </summary>
                 <div class="compose-details-body">
-                    <strong>Board</strong><p class="writing-fixed-board"><?= $e((string) $composeSelectedBoard['name']) ?></p>
+                    <strong class="compose-board-label"><span class="writing-in">In</span><span class="compose-board-word">Board</span></strong><p class="writing-fixed-board"><?= $e((string) $composeSelectedBoard['name']) ?></p>
                     <p class="field-hint compose-board-helper" id="compose-board-helper" data-compose-board-helper><?= $e(\App\Support\BoardAccessHint::for($composeSelectedBoard)) ?></p>
                     <?php if ($composeTagsPresent): ?><?= $this->partial('partials/composer_tags', ['tags' => $composer_tags, 'fixed_disabled' => empty($composeSelectedBoard['can_tag']), 'errors' => $errors]) ?><?php endif; ?>
                 </div>
@@ -105,7 +105,7 @@ $composeWrapper = function () use (
             </summary>
             <div class="compose-details-body">
                 <label class="field compose-board-field">
-                    <span>Board</span>
+                    <span class="compose-board-label"><span class="writing-in">In<span class="sr-only"> board</span></span><span class="compose-board-word">Board</span></span>
                     <span class="compose-board-control-row">
                         <span class="compose-board-select-wrap">
                             <select name="board_id" class="input input-engraved compose-board-select" data-compose-board-select<?= field_attrs($errors, 'board_id', null, 'compose-board-helper') ?> required>

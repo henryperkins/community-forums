@@ -1689,6 +1689,8 @@
                 event.preventDefault();
                 return;
             }
+            // So does a menu open in the header, which a full-screen correction leaves in use.
+            if (document.querySelector('.forum-bar details[open]')) { return; }
             var watches = openFloatingPanels();
             for (var wi = watches.length - 1; wi >= 0; wi--) {
                 if (!visible(watches[wi])) { continue; }

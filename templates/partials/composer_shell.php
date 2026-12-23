@@ -107,12 +107,12 @@ $shellDescribedBy = array_values(array_filter([
     <?php endforeach; ?>
     <?php if ($shellWrapperSlot !== null && $shellContext !== 'new_thread'): ?><?php $shellWrapperSlot(); ?><?php endif; ?>
     <?php if ($discussionWriter): ?>
+        <span class="writing-header-submit" data-writing-header-submit></span>
         <div class="writing-context-line">
             <?php if ($shellThreadComposer): ?><strong class="writing-inline-label"><span class="writing-inline-name">Your reply</span><span class="writing-inline-topic"><?= $e((string) ($inline_topic ?? '')) ?></span></strong><?php endif; ?>
             <?php if (($writing_context_slot ?? null) instanceof \Closure): ?><?php $writing_context_slot(); ?><?php endif; ?>
             <span data-writing-phone-identity></span>
         </div>
-        <span class="writing-header-submit" data-writing-header-submit></span>
     <?php endif; ?>
     <?php if ($shellWrapperSlot !== null && $shellContext === 'new_thread'): ?><?php $shellWrapperSlot(); ?><?php endif; ?>
     <?php if ($shellContext === 'new_thread'): ?><label class="writing-body-label" for="<?= $e($shellBodyId) ?>">Body</label><?php endif; ?>
@@ -124,12 +124,6 @@ $shellDescribedBy = array_values(array_filter([
             <span class="writing-rest-mark" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'reply']) ?></span>
         <?php endif; ?>
         <?php if ($shellHeaderSlot !== null): ?><div class="composer-header"><?php $shellHeaderSlot(); ?></div><?php endif; ?>
-        <?php if ($discussionWriter): ?>
-            <div class="writing-modes" hidden>
-                <button type="button" class="writing-write" data-writing-write><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?> Write</button>
-                <span data-writing-preview></span><span data-writing-source></span>
-            </div>
-        <?php endif; ?>
         <div class="composer-format-slot" data-composer-format-slot>
             <span class="composer-format-aside">
                 <span data-composer-mode-slot></span>
@@ -213,7 +207,6 @@ $shellDescribedBy = array_values(array_filter([
         <?php if (!$shellNoDraft): ?>
             <span class="composer-discard-slot" data-composer-discard-slot hidden><button type="button" class="linkbtn composer-discard" aria-label="Discard draft">Discard</button></span>
         <?php endif; ?>
-        <?php if ($discussionWriter): ?><span data-writing-footer-submit></span><?php endif; ?>
     </div>
     <div data-composer-after-box></div>
     <span class="sr-only" id="<?= $e($shellSubmitStatusId) ?>" role="status" aria-live="polite" data-composer-submit-status></span>

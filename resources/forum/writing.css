@@ -45,7 +45,7 @@
 .writing-form .ProseMirror blockquote p + p { margin-block-start: var(--space-1); }
 .writing-form .ProseMirror blockquote p:first-child a[href*="/posts/"] { color: var(--accent); font: var(--weight-medium) var(--text-meta)/1.4 var(--font-ui); }
 .writing-form :is(.composer-toolbar, .composer-format-slot, .composer-actions-bar, .composer-actions-start, .composer-actions-end,
-    [data-composer-actions-start-slot], [data-composer-actions-end-slot], .writing-modes, .composer-meta-row, .writing-status) {
+    [data-composer-actions-start-slot], [data-composer-actions-end-slot], .composer-meta-row, .writing-status) {
     display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; margin: 0;
 }
 .writing-form .composer-format-slot { position: relative; flex-wrap: wrap; padding: 0 var(--space-2); }
@@ -64,13 +64,13 @@
 }
 .writing-form .composer-actions-end { flex: 1 1 auto; }
 .writing-form .composer-actions-end > .composer-send { margin-inline-start: auto; }
-.writing-form :is(.composer-tool-toggle, .composer-preview-toggle, .writing-write, .wysiwyg-source-toggle, .composer-toolbar-action) {
+.writing-form :is(.composer-tool-toggle, .composer-preview-toggle, .wysiwyg-source-toggle, .composer-toolbar-action) {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
     min-inline-size: 2.25rem; min-block-size: var(--control-min-size); padding: 0 var(--space-2); margin: 0;
     border: 0; border-radius: var(--radius-sm); background: transparent; box-shadow: none;
     color: var(--text-strong); font: var(--weight-medium) var(--text-meta)/1.25 var(--font-ui); cursor: pointer;
 }
-.writing-form :is(.composer-tool-toggle, .composer-preview-toggle, .writing-write, .wysiwyg-source-toggle, .composer-toolbar-action):is(:hover, [aria-expanded="true"], [aria-pressed="true"]) {
+.writing-form :is(.composer-tool-toggle, .composer-preview-toggle, .wysiwyg-source-toggle, .composer-toolbar-action):is(:hover, [aria-expanded="true"], [aria-pressed="true"]) {
     color: var(--accent); background: var(--brand-subtle);
 }
 .writing-form .composer-tool-panel { min-inline-size: min(13rem, 85vw); border-radius: var(--radius-md); }
@@ -88,16 +88,6 @@
     font: inherit; line-height: 1.35; text-align: start; text-decoration: none;
 }
 .writing-form .composer-tool-panel :is(.wysiwyg-source-toggle, .composer-discard):is(:hover, :focus-visible) { background: var(--surface-sunken); color: var(--text-strong); }
-.writing-form .writing-modes {
-    gap: var(--space-1); padding-inline: var(--space-3); background: var(--surface-soft);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-block-end: 1px solid var(--border-hair);
-}
-.writing-form .writing-modes[hidden] { display: none; }
-.writing-form [data-writing-source] { margin-inline-start: auto; }
-.writing-form:not([data-writing-preview-open]) .writing-write,
-.writing-form[data-writing-preview-open] [data-writing-preview] button {
-    border-radius: 0; box-shadow: inset 0 -3px var(--accent); color: var(--accent);
-}
 .writing-form .composer-send {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
     width: auto; height: auto; min-inline-size: var(--control-min-size); min-block-size: var(--control-min-size);
@@ -113,8 +103,6 @@
 .writing-form .composer-meta-row > :empty, .writing-form .composer-meta-count:not(:has(.near,.over)):has(.composer-counter:empty),
 .writing-form .composer-meta-row > .composer-upload-hint { display: none; }
 .writing-form .composer-meta-row > .composer-send-cue { margin-inline-start: auto; }
-.writing-form [data-writing-footer-submit] { margin-inline-start: auto; }
-.writing-form .composer-send-cue:not([hidden]) ~ [data-writing-footer-submit] { margin-inline-start: 0; }
 .writing-form .writing-status { padding: var(--space-2) var(--space-3); background: var(--surface-soft); border-top: 1px solid var(--border-hair); }
 .writing-status { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .writing-form .writing-status:not(:has(> :not([hidden]))) { display: none; }
@@ -154,7 +142,6 @@
 .writing-page-heading .compose-back-link, .reply-expand-bar { font: var(--weight-medium) var(--text-meta)/1.4 var(--font-ui); text-decoration: none; }
 .reply-stage-inline-label > span:first-of-type { font-size: var(--text-thread); }
 .reply-expand-bar { padding-inline: 0; }
-.reply-expand-context { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-meta); }
 .writing-excerpt { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-1) var(--space-2); padding-block: var(--space-3); border-block-start: 1px solid var(--border-hair); }
 .writing-excerpt strong { font-size: var(--text-meta); }
 .writing-excerpt p { grid-column: 1 / -1; margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
@@ -202,44 +189,7 @@
 
 @media (min-width: 861px) {
     body[data-route="compose"] .forum-subheader { display: none; }
-    body:has(.compose-surface.is-fixed-board) .app-shell { grid-template-columns: minmax(0, 1fr); }
-    body:has(.compose-surface.is-fixed-board) .app-shell > .board-rail { display: none; }
-    body:has(.compose-surface.is-fixed-board) .main { grid-column: 1 / -1; }
-    body:has(.compose-surface.is-fixed-board, .reply-expand-disclosure[open]) [data-panel-form="rail"] { display: none; }
-    .compose-surface, .has-js .reply-composer-stage:has(.reply-expand-disclosure[open]) {
-        --writing-gutter: max(var(--space-5), calc((100% - 71.25rem) / 2));
-        inline-size: 100%; max-inline-size: none; padding: var(--space-4) var(--writing-gutter) var(--space-5);
-    }
-    .compose-surface .compose-column { max-width: none; }
-    .writing-edit-topic > .wide-word { display: contents; }
-    .writing-page-heading { margin-block-end: var(--space-4); }
-    .writing-page-heading h1 { margin-block-start: var(--space-2); }
-    .writing-form[data-writing-layout="page"] .composer-actions-bar:not(:has(.composer-cancel:not([hidden]))) { display: none; }
-    .writing-form[data-writing-layout="page"] .composer-format-slot { min-block-size: 44px; border-block-end: 1px solid var(--border-hair); }
-    .writing-form[data-writing-layout="page"] .composer-format-aside { display: none; }
-    .writing-form[data-writing-layout="page"] :is(.composer-tool-panel, .composer-format-overflow) { inset-block: 100% auto; }
-    .writing-form[data-writing-layout="page"] .composer-meta-row { padding-block: var(--space-3); }
-    .compose-surface .compose-topic-form, .reply-expand-disclosure[open] + .writing-form {
-        position: relative; width: 73%; max-width: none; margin: 0;
-    }
-    .writing-form .compose-details-section, .writing-form[data-writing-layout="page"] .writing-reference {
-        display: block; position: absolute; left: calc(100% + var(--space-5)); top: 0;
-        width: calc(37% - var(--space-5)); padding: 0 0 0 var(--space-4);
-        /* Muted hints must sit on the same opaque surface as the writer, never
-           directly on a package's page texture. */
-        border: 0; border-inline-start: 1px solid var(--border-hair); border-radius: 0; background: var(--surface-raised);
-    }
-    /* Only while open: a closed section (a fixed board without tags, or one the reader
-       closed) keeps its destination and chevron, so it still reads as a disclosure. */
-    .writing-form .compose-details-section[open] :is(.compose-details-dest, .compose-details-summary .icon) { display: none; }
-    .writing-form .compose-details-summary, .writing-reference summary { min-height: auto; padding: 0; font: var(--weight-bold) var(--text-thread)/1.4 var(--font-ui); }
-    .writing-reference summary .icon { display: none; }
-    .writing-reference[open] .writing-reference-body { padding: 0; margin-block-start: var(--space-2); border: 0; }
-    .reply-expand-disclosure[open] + .writing-form .writing-context-line { display: contents; }
-    .reply-expand-disclosure[open] .reply-expand-head { padding: var(--space-2) 0 var(--space-4); }
-    .has-js .reply-composer-stage:has(.reply-expand-disclosure[open]) {
-        inset-block-start: var(--topbar-h); block-size: calc(100dvh - var(--topbar-h));
-    }
+    body:has(.compose-surface.is-fixed-board, .reply-expand-disclosure[open], .writing-edit-view[open]) [data-panel-form="rail"] { display: none; }
 }
 @media (max-width: 860px) {
     body[data-route="compose"] :is(.forum-bar, .forum-subheader) { display: none; }
@@ -314,7 +264,6 @@
     .reply-expand-disclosure[open] + .writing-form .writing-reference { display: block; position: static; min-width: 0; }
     .writing-reference summary { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; font-size: var(--text-meta); }
     .writing-reference-topic { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .writing-reference-title { display: none; }
     .writing-form .composer-meta-row { gap: 0 var(--space-2); }
     .writing-form .composer-meta-draft { white-space: normal; }
     .writing-form .composer-send-cue { display: none; }

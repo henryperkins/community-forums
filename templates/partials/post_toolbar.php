@@ -219,7 +219,7 @@ $permalink = (string) $permalink;
                 <strong class="post-edit-title">Edit your post</strong>
             </div>
             <div class="writing-edit-line">
-                <span class="writing-edit-topic"><?php if (!empty($thread['board_name'])): ?><span class="wide-word"><?= $e($thread['board_name']) ?> <?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?> </span><?php endif; ?><?= $e($thread['title']) ?></span>
+                <span class="writing-edit-topic"><span class="writing-in">In </span><?php if (!empty($thread['board_name'])): ?><span class="wide-word"><span class="writing-edit-board"><?= $e($thread['board_name']) ?></span> <?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?> </span><?php endif; ?><?= $e($thread['title']) ?></span>
                 <span class="writing-edit-author"><?php if ($edit_avatars): ?><?= $this->partial('partials/monogram', ['name' => $display_author['mono_name'], 'username' => $display_author['mono_seed'], 'avatar_path' => $display_author['avatar_path']]) ?><?php endif; ?><span class="writing-edit-who"><?= $e($display_author['label']) ?></span></span>
             </div>
             <span class="post-edit-target muted"><?= $e($editTargetLabel) ?> · <?= $e($editTargetTime) ?></span>

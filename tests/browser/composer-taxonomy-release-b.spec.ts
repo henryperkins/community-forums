@@ -222,8 +222,9 @@ test.describe('enhanced picker', () => {
   }
   const name = (i: number) => data.facets[i].name;
 
-  test('quick-picks, chips and the five-tag limit stay in step with the checkboxes', async ({ page }) => {
+  test('quick-picks, chips and the five-tag limit stay in step with the checkboxes', async ({ page, isMobile }) => {
     const { form, picks, limit, search } = await picker(page);
+    const chip = (tag: string) => form.getByRole('button', { name: 'Remove ' + tag });
     const [first, second] = data.primary.map((tag) => picks.getByRole('button', { name: tag.name, exact: true }));
     await expect(form.locator('[data-composer-tags]')).toHaveAttribute('aria-describedby', 'composer-tags-hint');
     await expect(search).toHaveAttribute('aria-describedby', /^topic-tag-options-\d+-count$/);
@@ -231,7 +232,8 @@ test.describe('enhanced picker', () => {
     await expect(form.locator('.composer-tags-hint')).toBeHidden();
     await first.click();
     await expect(first).toHaveAttribute('aria-pressed', 'true');
-    await expect(form.getByRole('button', { name: 'Remove ' + data.primary[0].name })).toBeVisible();
+    // Beside its own button a pressed tag needs no chip as well; a phone lists all of them.
+    await expect(chip(data.primary[0].name)).toHaveCount(isMobile ? 1 : 0);
     await expect(limit).toHaveText('1 of 5 tags selected.');
     for (const i of [0, 1, 2, 3]) {
       await search.fill(name(i));
@@ -246,15 +248,17 @@ test.describe('enhanced picker', () => {
     await search.press('Enter');
     await expect(form.locator('input[name="tag_ids[]"]:checked')).toHaveCount(5);
     await expect(form.locator('input[name="tag_ids[]"]:disabled')).toHaveCount(0);
-    await form.getByRole('button', { name: 'Remove ' + name(0) }).click();
+    await chip(name(0)).click();
     await expect(limit).toHaveText('4 of 5 tags selected.');
     await expect(second).toBeEnabled();
 
     // Finish choosing tags before returning to the writer. On phones the
     // open destination disclosure overlays the editor and its tools.
-    const details = form.locator('details[data-compose-details]');
-    await details.locator(':scope > summary').click();
-    await expect(details).not.toHaveAttribute('open');
+    if (isMobile) {
+      const details = form.locator('details[data-compose-details]');
+      await details.locator(':scope > summary').click();
+      await expect(details).not.toHaveAttribute('open');
+    }
     for (const [menuName, item] of [['Format', /^Bold/], ['Insert', /^Link/]] as const) {
       const toggle = form.getByRole('button', { name: menuName, exact: true });
       const menu = form.getByRole('group', { name: menuName, exact: true });
@@ -361,7 +365,10 @@ test.describe('enhanced picker', () => {
     const { form, picks, search } = await picker(page);
     const quick = picks.getByRole('button', { name: data.primary[0].name, exact: true });
     await quick.click();
-    const chip = form.getByRole('button', { name: 'Remove ' + data.primary[0].name });
+    // One that has no button of its own has a chip at every width.
+    await search.fill(name(4));
+    await form.getByRole('option', { name: name(4), exact: true }).click();
+    const chip = form.getByRole('button', { name: 'Remove ' + name(4) });
     const list = form.getByRole('listbox');
     for (const control of [chip, quick]) {
       await search.fill('a');
@@ -395,7 +402,7 @@ test.describe('enhanced picker', () => {
     await expect(list).toBeHidden();
   });
 
-  test('a resumed draft redraws the quick-picks and chips', async ({ page }) => {
+  test('a resumed draft redraws the quick-picks and chips', async ({ page, isMobile }) => {
     const { form, picks } = await picker(page);
     await picks.getByRole('button', { name: data.primary[1].name, exact: true }).click();
     await form.locator('[name=title]').fill('Bench resume the picker ' + Date.now());
@@ -405,7 +412,7 @@ test.describe('enhanced picker', () => {
     await page.getByRole('link', { name: 'Resume', exact: true }).first().click();
     await openTopicDetails(form);
     await expect(picks.getByRole('button', { name: data.primary[1].name, exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(form.getByRole('button', { name: 'Remove ' + data.primary[1].name })).toBeVisible();
+    await expect(form.getByRole('button', { name: 'Remove ' + data.primary[1].name })).toHaveCount(isMobile ? 1 : 0);
   });
 
   test('the picker passes axe in dark mode with Large text', async ({ page }) => {
@@ -590,6 +597,13 @@ async function contrast(page: Page) {
       let base = [255, 255, 255];
       let image = false;
       for (let node = el; node; node = node.parentElement) {
+        // A pill is drawn lower than its target, by a layer of its own behind its words.
+        const drawn = getComputedStyle(node, '::before');
+        if (drawn.content !== 'none' && drawn.position === 'absolute' && drawn.zIndex === '-1') {
+          const layer = channels(drawn.backgroundColor);
+          if (layer[3] === 255) { base = layer.slice(0, 3); break; }
+          if (layer[3] > 0) layers.push(layer);
+        }
         const style = getComputedStyle(node);
         const c = channels(style.backgroundColor);
         if (style.backgroundImage !== 'none') {
@@ -678,7 +692,7 @@ async function measureAppearance(browser: Browser, baseURL: string | undefined, 
     await signInAs(page, data.members.default);
     await resetDrafts(page);
     const results: Awaited<ReturnType<typeof contrast>> = [];
-    // The composer: unpressed quick-picks and their dots first, then all three tones pressed, then a miss.
+    // The composer: unpressed quick-picks and their dots first, then all three tones pressed with a chip beside them, then a miss.
     await page.goto(`/compose?board=${data.boards.open.slug}`);
     await dark(page);
     const form = page.locator('#compose-topic-form');
@@ -686,6 +700,8 @@ async function measureAppearance(browser: Browser, baseURL: string | undefined, 
     await settled(page);
     results.push(...await contrast(page));
     for (const tag of data.primary) await form.locator('.composer-tag-quickpicks').getByRole('button', { name: tag.name, exact: true }).click();
+    await form.getByRole('combobox', { name: 'Search tags' }).fill(data.facets[0].name);
+    await form.getByRole('option', { name: data.facets[0].name, exact: true }).click();
     await settled(page);
     results.push(...await contrast(page));
     await form.getByRole('combobox', { name: 'Search tags' }).fill('zz-no-such-subject');
@@ -770,7 +786,8 @@ test('every picker, hint and Topic Tools cue keeps its contrast in each appearan
       await page.emulateMedia({ forcedColors: 'active' });
       const forced = await page.evaluate(() => {
         const pressed = document.querySelector('.composer-tag-quickpick[aria-pressed="true"]')!;
-        const border = getComputedStyle(pressed);
+        // The pill is drawn by a layer behind its words.
+        const border = getComputedStyle(pressed, '::before');
         return {
           pressedBorder: border.borderTopStyle === 'none' ? 0 : parseFloat(border.borderTopWidth),
           dots: Array.from(document.querySelectorAll('.composer-tag-quickpick .primary-tag-dot')).map((dot) => {

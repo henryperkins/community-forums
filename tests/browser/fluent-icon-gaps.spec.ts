@@ -339,7 +339,8 @@ test('remove chips draw Dismiss, keep their names and hold no typed cross', asyn
     await expectDrawn(composerIcon, CHIP_MARK, ARTWORK[size]);
     await expectInside(composerIcon, composerChip);
     await expectInkInBothRegisters(page, composerIcon, async (scheme) => {
-      if (size === 'standard' || scheme === 'light') await capture(chips, info, `composer-chips-${size}-${scheme}`);
+      // On a computer the chips stand among the tags to choose from, so the list draws no box of its own.
+      if (size === 'standard' || scheme === 'light') await capture(chips.locator('xpath=..'), info, `composer-chips-${size}-${scheme}`);
     });
   }
 });

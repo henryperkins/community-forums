@@ -326,7 +326,8 @@
         'plus': {16: [['M8 2c.28 0 .5.22.5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5c0-.28.22-.5.5-.5']], 20: [['M10 2.5c.28 0 .5.22.5.5v6.5H17a.5.5 0 0 1 0 1h-6.5V17a.5.5 0 0 1-1 0v-6.5H3a.5.5 0 0 1 0-1h6.5V3c0-.28.22-.5.5-.5']]},
         'x': {16: [['m2.59 2.72.06-.07a.5.5 0 0 1 .63-.06l.07.06L8 7.29l4.65-4.64a.5.5 0 0 1 .7.7L8.71 8l4.64 4.65c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L8 8.71l-4.65 4.64a.5.5 0 0 1-.7-.7L7.29 8 2.65 3.35a.5.5 0 0 1-.06-.63l.06-.07z']], 20: [['m4.09 4.22.06-.07a.5.5 0 0 1 .63-.06l.07.06L10 9.29l5.15-5.14a.5.5 0 0 1 .63-.06l.07.06c.18.17.2.44.06.63l-.06.07L10.71 10l5.14 5.15c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L10 10.71l-5.15 5.14a.5.5 0 0 1-.63.06l-.07-.06a.5.5 0 0 1-.06-.63l.06-.07L9.29 10 4.15 4.85a.5.5 0 0 1-.06-.63l.06-.07z']]},
         'eye': {16: [['M2.98 8.62a.5.5 0 0 1-.6.36c-.44-.11-.36-.6-.36-.6l.01-.07.05-.14q.06-.2.2-.5c.18-.4.47-.95.92-1.49C4.1 5.08 5.6 4 8 4s3.9 1.09 4.8 2.18a7 7 0 0 1 1.18 2.17v.02a.5.5 0 0 1-.96.26L13 8.6a3 3 0 0 0-.2-.52 6 6 0 0 0-.78-1.26A5 5 0 0 0 8 5c-2.04 0-3.29.91-4.03 1.82A6 6 0 0 0 3 8.6zM8 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6.5 9.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0']], 20: [['M3.26 11.6A7 7 0 0 1 10 6c3.2 0 6.06 2.33 6.74 5.6a.5.5 0 0 0 .98-.2A8 8 0 0 0 10 5a8 8 0 0 0-7.72 6.4.5.5 0 0 0 .98.2M10 8a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7m-2.5 3.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0']]},
-        'chevron-down': {16: [['M3.15 5.65c.2-.2.5-.2.7 0L8 9.79l4.15-4.14a.5.5 0 0 1 .7.7l-4.5 4.5a.5.5 0 0 1-.7 0l-4.5-4.5a.5.5 0 0 1 0-.7']], 20: [['M15.85 7.65c.2.2.2.5 0 .7l-5.46 5.49a.55.55 0 0 1-.78 0L4.15 8.35a.5.5 0 1 1 .7-.7L10 12.8l5.15-5.16c.2-.2.5-.2.7 0']]}
+        'chevron-down': {16: [['M3.15 5.65c.2-.2.5-.2.7 0L8 9.79l4.15-4.14a.5.5 0 0 1 .7.7l-4.5 4.5a.5.5 0 0 1-.7 0l-4.5-4.5a.5.5 0 0 1 0-.7']], 20: [['M15.85 7.65c.2.2.2.5 0 .7l-5.46 5.49a.55.55 0 0 1-.78 0L4.15 8.35a.5.5 0 1 1 .7-.7L10 12.8l5.15-5.16c.2-.2.5-.2.7 0']]},
+        'search': {16: [['M11.02 11.73a5.5 5.5 0 1 1 .7-.7l3.13 3.12a.5.5 0 0 1-.7.7zM12 7.5a4.5 4.5 0 1 0-9 0 4.5 4.5 0 0 0 9 0']], 20: [['M13.73 14.44a6.5 6.5 0 1 1 .7-.7l3.42 3.4a.5.5 0 0 1-.63.77l-.07-.06zm-.71-.71A5.5 5.5 0 0 0 15 9.5a5.5 5.5 0 1 0-1.98 4.23']]}
     };
     // END GENERATED ICONS
 
@@ -1134,11 +1135,19 @@
         var onPhonePage = inPlace();
         var openBeside = open;
         if (onPhonePage) { open = false; }
-        function inPlace() {
-            return phone.matches && (form.dataset.writingLayout || (form.dataset.composerContext === 'new_thread' ? 'page' : '')) === 'page';
+        // The two pages of their own, New topic and Expand, keep room for the
+        // preview, so there it says when it has nothing to show.
+        function dedicated() {
+            return (form.dataset.writingLayout || (form.dataset.composerContext === 'new_thread' ? 'page' : '')) === 'page';
         }
+        function inPlace() { return phone.matches && dedicated(); }
+        function sayEmpty() { message.textContent = open && dedicated() ? 'Nothing to preview yet.' : ''; }
         function settle() {
-            if (inPlace() === onPhonePage) { updateLabel(); return; }
+            if (inPlace() === onPhonePage) {
+                updateLabel();
+                if (open && !activeAdapter().getMarkdown()) { sayEmpty(); }
+                return;
+            }
             onPhonePage = !onPhonePage;
             if (onPhonePage) { openBeside = open; }
             setOpen(!onPhonePage && openBeside, false, true);
@@ -1178,14 +1187,14 @@
             if (canRender() && body) {
                 message.textContent = 'Updating preview…';
                 timer = setTimeout(renderNow, 350);
-            } else { message.textContent = ''; }
+            } else { sayEmpty(); }
         }
         function renderNow(reveal) {
             if (!canRender()) { return; }
             cancelRender();
             var seq = requestSeq, active = activeAdapter();
             var body = lastBody = active.getMarkdown(), mode = lastMode = active.isSourceMode();
-            if (!body) { message.textContent = onPhonePage ? 'Nothing to preview yet.' : ''; return; }
+            if (!body) { sayEmpty(); return; }
             function current() {
                 return seq === requestSeq && canRender()
                     && active === activeAdapter() && body === active.getMarkdown() && mode === active.isSourceMode();
@@ -1211,15 +1220,12 @@
                 });
         }
         function updateLabel() {
-            var tabs = form.querySelector('.writing-modes');
-            var tabBar = tabs && !tabs.hidden;
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            toggle.textContent = open && !tabBar ? 'Write' : 'Preview';
+            toggle.textContent = open ? 'Write' : 'Preview';
             toggle.setAttribute('aria-label', toggle.textContent);
             if (form.classList.contains('writing-form')) {
                 toggle.prepend(actionIcon('eye'));
                 form.toggleAttribute('data-writing-preview-open', open);
-                if (tabs) { tabs.querySelector('[data-writing-write]').setAttribute('aria-pressed', String(!open)); }
             }
         }
         function setOpen(nextOpen, persist, fetchOnOpen) {
@@ -4613,12 +4619,18 @@
             setTopLayer(!anchored);
             var boxRect = box.getBoundingClientRect();
             var margin = 15;   // the 7px offset plus an 8px viewport gutter
+            // On a computer's page to write on, the box is all that is left of
+            // the window and starts with the tools: the dialog opens under
+            // those, over the words.
+            var tools = form.dataset.writingLayout === 'page' && form.querySelector('[data-composer-format-slot]').getBoundingClientRect();
+            var inside = anchored && !!tools && tools.height > 0;
             var roomAbove = boxRect.top - margin;
-            var roomBelow = window.innerHeight - boxRect.bottom - margin;
-            var below = anchored && roomBelow > roomAbove;
+            var roomBelow = window.innerHeight - (inside ? tools.bottom : boxRect.bottom) - margin;
+            var below = inside || (anchored && roomBelow > roomAbove);
             dialog.classList.toggle('is-below', below);
+            dialog.style.top = inside ? tools.bottom - boxRect.top + 'px' : '';
             dialog.style.maxHeight = anchored
-                ? Math.max(160, Math.min(440, window.innerHeight * 0.3, below ? roomBelow : roomAbove)) + 'px'
+                ? Math.max(160, Math.min(440, inside ? roomBelow : window.innerHeight * 0.3, below ? roomBelow : roomAbove)) + 'px'
                 : '';
         }
         // A phone sheet positioned against the viewport is still held by its
@@ -4841,6 +4853,8 @@
             }
             if (e.key === 'Escape') {
                 if (form.closest('.post-native-disclosure[open]') || form.closest('[data-reply-stage]')?.querySelector('[data-reply-expand-disclosure][open]')) { return; }
+                // The New message window closes from its message box as from its other fields.
+                if (form.closest('.dm-dialog')) { return; }
                 e.preventDefault();
                 e.stopPropagation();
                 // Where the dock offers Minimize (the reply box), Escape also puts
@@ -5098,9 +5112,11 @@
         var toggle = disclosure.querySelector('summary');
         var scrollPositions = [];
         var inertSiblings = [];
-        var header = stage.hasAttribute('data-reply-stage') && document.querySelector('body > .forum-bar');
+        var header = document.querySelector('body > .forum-bar');
         var headerWasInert = header && header.inert;
-        var phone = window.matchMedia('(max-width: 860px)');
+        // A computer keeps the header in use over the page. A phone, and a window
+        // too low to pin it, lay the page over the header too.
+        var covered = window.matchMedia('(max-width: 860px), (max-height: 480px)');
         var fromEditor = false;
         var mark = null;
         var opened = false;
@@ -5155,7 +5171,7 @@
                         }
                     });
                 }
-                if (header) { header.inert = headerWasInert || phone.matches; }
+                if (header) { header.inert = headerWasInert || covered.matches; }
                 if (fromEditor && mark && adapter().restoreSelection) { adapter().restoreSelection(mark); }
                 else { toggle.focus({ preventScroll: true }); }
             } else {
@@ -5166,8 +5182,8 @@
                 requestAnimationFrame(function () { if (!opened && stage.isConnected) { restorePage(); } });
             }
         });
-        listenWithCleanup(form, phone, 'change', function () {
-            if (opened && header) { header.inert = headerWasInert || phone.matches; }
+        listenWithCleanup(form, covered, 'change', function () {
+            if (opened && header) { header.inert = headerWasInert || covered.matches; }
         });
         if (stage.hasAttribute('data-post-edit-disclosure')) {
             listenWithCleanup(form, stage, 'toggle', function () {
@@ -5178,8 +5194,9 @@
     }
 
     // Each action and field has one owner throughout the writing session.
-    // Move the controls between their desktop and phone slots, keeping the
-    // editor, selection, native form and draft controller mounted in place.
+    // Move the controls between the slots of a computer, a phone and a form in
+    // the page, keeping the editor, selection, native form and draft controller
+    // mounted in place.
     function wireWritingLayout(form) {
         if (!form.classList.contains('writing-form')) { return; }
         var find = function (selector) { return form.querySelector(selector); };
@@ -5187,6 +5204,8 @@
         var expand = stage ? stage.querySelector('[data-reply-expand-disclosure]') : find('.writing-edit-view');
         var phone = window.matchMedia('(max-width: 860px)');
         var narrow = window.matchMedia('(max-width: 360px)');
+        // From here a full-screen reply has room for what it answers beside it.
+        var roomy = window.matchMedia('(min-width: 1152px)');
         var topic = form.dataset.composerContext === 'new_thread';
         var bar = find('.composer-toolbar');
         var formatSlot = find('[data-composer-format-slot]');
@@ -5196,9 +5215,14 @@
         var source = find('[data-composer-mode-slot]');
         var minimize = find('[data-composer-minimize]');
         var preview = find('.composer-preview-toggle');
-        var modes = find('.writing-modes');
+        var aside = find('.composer-format-aside');
+        var line = find('.writing-context-line');
+        var who = find('[data-writing-phone-identity]');
+        var headerSubmit = find('[data-writing-header-submit]');
         var identity = find('.writing-identity');
         var send = find('.composer-send');
+        var cancel = find('.composer-cancel');
+        var cue = find('[data-composer-send-cue]');
         var draft = find('[data-composer-draft-slot]');
         var discard = find('[data-composer-discard-slot]');
         var meta = find('.composer-meta-row');
@@ -5209,10 +5233,18 @@
         var statusLine = find('[data-writing-status]');
         var counter = find('[data-composer-counter-slot]');
         var after = find('[data-composer-after-box]');
-        var detailsAnchor = details && document.createComment('Topic details');
-        if (details) { details.before(detailsAnchor); }
-        var afterAnchor = document.createComment('Preview and draft status');
-        after.before(afterAnchor);
+        var tags = details && details.querySelector('[data-composer-tags]');
+        var unsaved = find('[data-edit-lifetime-notice]');
+        var detailsAnchor = placeOf(details);
+        var tagsAnchor = placeOf(tags);
+        var afterAnchor = placeOf(after);
+        var unsavedAnchor = placeOf(unsaved);
+        // Where the server put a part that only some arrangements move.
+        function placeOf(node) {
+            var place = node && document.createComment('');
+            if (node) { node.before(place); }
+            return place;
+        }
         function move(node, parent, before) {
             if (node && parent && node.parentNode !== parent) { parent.insertBefore(node, before || null); }
         }
@@ -5221,44 +5253,51 @@
         function precede(node, next) {
             if (node.nextElementSibling !== next) { next.before(node); }
         }
+        function inside(node, parent) { return node && node.parentNode === parent ? node : null; }
         function layout() {
             var dedicated = topic || !!(expand && expand.open);
-            var desktopPage = dedicated && !phone.matches;
+            var widePage = dedicated && !phone.matches;
             var phonePage = dedicated && phone.matches;
             form.dataset.writingLayout = dedicated ? 'page' : 'inline';
-            if (reference) { reference.open = desktopPage; }
+            if (reference) { reference.open = widePage && roomy.matches; }
             if (details) {
-                if (phone.matches) { move(details, find('.writing-context-line'), find('[data-writing-phone-identity]')); }
-                else { move(details, form, detailsAnchor.nextSibling); }
+                move(details, line, who);
+                // A phone keeps the tags in the board's panel. On a computer they
+                // are a line of the page, after the title.
+                if (tags) { move(tags, phone.matches ? tagsAnchor.parentNode : form, (phone.matches ? tagsAnchor : detailsAnchor).nextSibling); }
                 // Keep the prefill marker for draft reconciliation, but only open
                 // the phone disclosure for a prefill usable on the selected board.
                 var boardSelect = details.querySelector('[data-compose-board-select]');
-                var usablePrefill = !!details.querySelector('[data-compose-prefilled-tag]') &&
+                var usablePrefill = !!find('[data-compose-prefilled-tag]') &&
                     (!boardSelect || boardSelect.selectedOptions[0]?.dataset.boardTagsEnabled === '1');
                 details.open = !phone.matches || !!details.querySelector('[aria-invalid="true"], .field-error') ||
                     !!details.querySelector('option:checked[value=""]') || usablePrefill;
             }
-            move(identity, find(phone.matches ? '[data-writing-phone-identity]' : '[data-writing-footer-identity]'));
-            move(minimize, phone.matches ? find('.writing-context-line') : find('.composer-format-aside'), phone.matches ? find('.writing-inline-label') : null);
-            move(send, phonePage ? find('[data-writing-header-submit]') : desktopPage ? find('[data-writing-footer-submit]') : end);
-            move(tools, desktopPage ? formatSlot : start);
+            move(identity, phone.matches || dedicated ? who : find('[data-writing-footer-identity]'));
+            move(minimize, phone.matches ? line : aside, phone.matches ? find('.writing-inline-label') : null);
+            // What the page does ends the line of its name. Elsewhere it ends the form.
+            var acts = widePage ? headerSubmit : end;
+            move(send, dedicated ? headerSubmit : end);
+            move(cancel, acts, inside(send, acts));
+            move(preview, widePage ? headerSubmit : find('[data-composer-actions-end-slot]'), widePage ? headerSubmit.firstChild : null);
+            move(tools, widePage ? formatSlot : start, widePage ? aside : null);
             move(bar, phonePage ? start : formatSlot, phonePage ? start.firstChild : formatSlot.firstChild);
+            if (widePage) { precede(bar, tools); }
             // The tools are the last line of a phone's page. What comes and goes
             // stands above them, so nothing that appears there moves them.
-            if (phonePage) { precede(statusLine, actions); precede(after, statusLine); }
+            if (dedicated) { precede(statusLine, actions); precede(after, statusLine); }
             else { precede(actions, statusLine); move(after, afterAnchor.parentNode, afterAnchor.nextSibling); }
             var status = dedicated ? statusLine : meta;
             // On a phone Source is one of the Format menu's rows, so it never
             // keeps a line of the form to itself.
             var compactMenu = narrow.matches && formatMenu;
             var sourceMenu = phone.matches && formatMenu;
-            move(source, sourceMenu || (desktopPage ? find('[data-writing-source]') : status));
-            move(preview, desktopPage ? find('[data-writing-preview]') : find('[data-composer-actions-end-slot]'));
-            modes.hidden = !desktopPage;
+            move(source, sourceMenu || (widePage ? aside : status), widePage ? aside.firstChild : null);
+            if (unsaved) { move(unsaved, widePage ? statusLine : unsavedAnchor.parentNode, widePage ? statusLine.firstChild : unsavedAnchor.nextSibling); }
             move(draft, status);
             move(discard, compactMenu || status);
-            if (phonePage) { move(counter, statusLine, compactMenu ? null : discard); }
-            else { move(counter, meta, find('[data-writing-footer-submit]')); }
+            move(counter, status, phonePage && compactMenu ? null : inside(discard, status));
+            move(cue, widePage ? statusLine : meta, inside(counter, widePage ? statusLine : meta));
             form._rbPreviewController?.settle();
         }
         layout();
@@ -5266,11 +5305,12 @@
         // own. If native autofocus did not land elsewhere in the form, put focus
         // on its now-visible correction after opening the phone disclosure.
         if (details && details.open && !form.contains(document.activeElement)) {
-            var tagError = details.querySelector('#err-tag_ids');
+            var tagError = find('#err-tag_ids');
             if (tagError) { tagError.focus({ preventScroll: true }); }
         }
         listenWithCleanup(form, phone, 'change', layout);
         listenWithCleanup(form, narrow, 'change', layout);
+        listenWithCleanup(form, roomy, 'change', layout);
         if (expand) { listenWithCleanup(form, expand, 'toggle', layout); }
         if (formatMenu) {
             listenWithCleanup(form, formatMenu, 'click', function (event) {
@@ -5280,11 +5320,6 @@
                 }
             });
         }
-        var write = find('[data-writing-write]');
-        listenWithCleanup(form, write, 'click', function () {
-            if (preview.getAttribute('aria-expanded') === 'true') { preview.click(); }
-            else { form._rbComposerAdapter.focus(); }
-        });
         if (reference) {
             var back = reference.querySelector('[data-writing-return]');
             back.hidden = false;
@@ -5300,10 +5335,9 @@
             closeLikeMenu(identity, function () { return true; });
         }
         // A phone's page lays these two over the text as well. A computer keeps
-        // Topic details in the page and the topic's context beside it.
-        [details, reference].forEach(function (panel) {
-            if (panel) { closeLikeMenu(panel, function () { return phone.matches; }, panel === details && unanswered); }
-        });
+        // the board in its line, and the topic beside the reply where it has room.
+        if (details) { closeLikeMenu(details, function () { return phone.matches; }, unanswered); }
+        if (reference) { closeLikeMenu(reference, function () { return !roomy.matches; }); }
         // A refused choice counts until it is changed. The search field's own
         // change event says nothing about the choice.
         var refused = !!details && !!details.querySelector('[aria-invalid="true"], .field-error');
@@ -5541,7 +5575,7 @@
         empty.setAttribute('role', 'status');
         empty.hidden = true;
         wrap.className = 'composer-tag-search';
-        wrap.append(search, list, empty);
+        wrap.append(actionIcon('search'), search, list, empty);
         function choice(box) { return box.closest('label'); }
         function label(box) { return choice(box).querySelector('strong').textContent; }
         function text(box) { return choice(box).textContent.replace(/\s+/g, ' ').trim(); }
@@ -5599,11 +5633,13 @@
             var alias = (row.dataset.tagAliases || '').split(/\s+/).filter(Boolean).find(function (slug) { return slug.toLowerCase().includes(query); });
             return alias ? { box: box, alias: alias } : null;
         }
+        // Three parts: a computer's page draws only the one in the middle, at the
+        // end of the tags' line, and reads out the whole sentence.
         function countText(count) {
-            if (count === 0) { return 'Optional · choose up to 5 tags.'; }
-            if (count < 5) { return count + ' of 5 tags selected.'; }
-            if (count === 5) { return '5 of 5 tags selected — remove a tag to choose another.'; }
-            return count + ' of 5 tags selected — remove ' + (count - 5) + ' to create this topic.';
+            if (count === 0) { return ['Optional · choose ', 'up to 5', ' tags.']; }
+            if (count < 5) { return ['', count + ' of 5', ' tags selected.']; }
+            if (count === 5) { return ['', '5 of 5 tags selected — remove a tag to choose another.', '']; }
+            return ['', count + ' of 5 tags selected — remove ' + (count - 5) + ' to create this topic.', ''];
         }
         function render(show) {
             var enabled = !search.disabled;
@@ -5620,13 +5656,20 @@
                 chip.type = 'button';
                 chip.className = 'chip';
                 chip.dataset.box = String(boxes.indexOf(box));
+                chip.toggleAttribute('data-repeats-pick', quick.some(function (pick) { return pick.box === box; }));
                 if (primary(box)) { tone(chip, box); chip.appendChild(dot()); }
                 chip.appendChild(document.createTextNode(label(box)));
                 chip.appendChild(actionIcon('x'));
                 chip.setAttribute('aria-label', 'Remove ' + label(box));
                 chips.appendChild(chip);
             });
-            limit.textContent = countText(chosen.length);
+            limit.replaceChildren.apply(limit, countText(chosen.length).map(function (words, i) {
+                var part = document.createElement('span');
+                part.className = i === 1 ? 'composer-tag-count' : 'composer-tag-count-words';
+                part.textContent = words;
+                return part;
+            }));
+            limit.classList.toggle('is-full', full);
             if (summary) {
                 summary.textContent = !enabled ? '' : ' · ' + (chosen.length === 0 ? 'Add tags' : chosen.length + (chosen.length === 1 ? ' tag' : ' tags'));
             }

@@ -373,4 +373,37 @@ final class AppDeskLayoutTest extends TestCase
         self::assertSame(['reaction-add', 'post-toolbar-button'], self::parts($this->one($dom, './/div[@class="post-toolbar-quick"]', $post)));
         self::assertSame(0, $this->dom($this->get('/t/' . $id . '-' . $topic['slug']))->query('//div[@class="post-toolbar-quick"][not(*)]')->length, 'and is not there without anything to hold');
     }
+
+    public function test_a_page_to_write_on_has_one_line_for_where_the_words_go(): void
+    {
+        $author = $this->makeUser(['username' => 'wren', 'display_name' => 'Wren Vale']);
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'repairs', 'name' => 'Repairs']);
+        $topic = $this->makeThread($board, $author, 'A strap that gave way');
+        $this->actingAs($author);
+        $form = function (DOMXPath $dom, string $of): DOMElement {
+            $form = $this->one($dom, '//form[' . $of . ']');
+            self::assertSame(0, $dom->query('.//*[@role="tab" or @role="tablist"]', $form)->length, 'Preview is a button, not one of three tabs');
+            $parts = self::parts($form);
+            self::assertLessThan(array_search('writing-context-line', $parts, true), array_search('writing-header-submit', $parts, true), 'what the page does comes before what it asks');
+            return $form;
+        };
+
+        // "In" is short for those who see the board beside it, and a phone has the word it had.
+        $dom = $this->dom($this->get('/compose', ['board' => 'repairs']));
+        $label = $this->one($dom, './/label[' . self::class('compose-board-field') . ']/span[' . self::class('compose-board-label') . ']', $form($dom, '@id="compose-topic-form"'));
+        self::assertSame(['writing-in', 'compose-board-word'], self::parts($label));
+        self::assertSame(['In board', 'Board'], array_map(fn (string $part): string => self::words($this->one($dom, './span[' . self::class($part) . ']', $label)), self::parts($label)));
+
+        // A topic started from its board can't take another, so the line is all there is to read.
+        $dom = $this->dom($this->get('/compose', ['board' => 'repairs', 'origin' => 'board', 'return' => '/c/repairs']));
+        $label = $this->one($dom, './/strong[' . self::class('compose-board-label') . ']', $form($dom, '@id="compose-topic-form"'));
+        self::assertSame(['writing-in', 'compose-board-word'], self::parts($label));
+        self::assertSame('Repairs', self::words($this->one($dom, './following-sibling::p[1]', $label)));
+
+        // A reply says its board and topic, and opens what it answers from there.
+        $dom = $this->dom($this->get('/t/' . $topic['thread_id'] . '-' . $topic['slug']));
+        $reply = $form($dom, '@id="reply"');
+        self::assertSame('In Repairs A strap that gave way', self::words($this->one($dom, './/details[' . self::class('writing-reference') . ']/summary', $reply)));
+        self::assertSame(1, $dom->query('.//span[@data-composer-counter-slot]', $reply)->length, 'the count ends the line under the words');
+    }
 }

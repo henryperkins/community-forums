@@ -468,6 +468,12 @@ test.describe('writing', () => {
     await expect(dialog).toBeHidden();
     await expect(mark).toBeFocused();
 
+    await mark.click();
+    await dialog.locator('textarea[name=body]').click();
+    await page.keyboard.press('Escape');
+    await expect(dialog, 'one press closes it from the message box too').toBeHidden();
+    await expect(mark).toBeFocused();
+
     await openNewMessage(page);
     await expect(to).toBeFocused();
     await dialog.getByRole('link', { name: 'Cancel' }).click();

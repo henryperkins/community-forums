@@ -241,14 +241,8 @@ test('recipient suggestions remain selectable by pointer', async ({ page }, info
     await expect(form.locator('.dm-suggest')).toBeHidden();
     await expect(form.locator('.dm-to-input')).toBeFocused();
     const chip = form.locator('.dm-chip');
-    if (phone) {
-      // 32px high inside a 44px target, so its ground is drawn in ::before.
-      await expect.poll(() => chip.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
-    } else {
-      await expect(chip).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      await expect(chip).toHaveCSS('border-top-style', 'solid');
-      await expect(chip).toHaveCSS('border-top-width', '1px');
-    }
+    // 32px high inside a 44px target, so its ground is drawn in ::before.
+    await expect.poll(() => chip.evaluate(el => getComputedStyle(el, '::before').backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     expect((await new AxeBuilder({ page }).include(phone ? '.dm-compose' : '.dm-dialog')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
     await capture(page, `recipient-chip-${theme}`, info.project.name);

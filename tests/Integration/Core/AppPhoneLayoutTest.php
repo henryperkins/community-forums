@@ -73,7 +73,7 @@ final class AppPhoneLayoutTest extends TestCase
     /** What a phone draws of this element: its words without the ones only a computer has. */
     private static function phoneWords(DOMXPath $dom, DOMElement $element): string
     {
-        return self::wordsWithout($dom, $element, ['wide-label', 'wide-only', 'wide-word', 'sr-only']);
+        return self::wordsWithout($dom, $element, ['wide-label', 'wide-only', 'wide-word', 'writing-in', 'sr-only']);
     }
 
     /** What is read out of it. */
@@ -302,7 +302,7 @@ final class AppPhoneLayoutTest extends TestCase
         self::assertSame('Back to topic', self::words($this->one($dom, './/summary/span[' . self::class('writing-edit-back') . ']', $name)));
         $line = $this->one($dom, './div[' . self::class('writing-edit-line') . ']', $head);
         $where = $this->one($dom, './span[' . self::class('writing-edit-topic') . ']', $line);
-        self::assertSame(['Repairs A strap that gave way', 'A strap that gave way'], [self::words($where), self::phoneWords($dom, $where)]);
+        self::assertSame(['In Repairs A strap that gave way', 'A strap that gave way'], [self::words($where), self::phoneWords($dom, $where)]);
         self::assertSame('Ada', self::words($this->one($dom, './/span[' . self::class('writing-edit-who') . ']', $line)));
     }
 

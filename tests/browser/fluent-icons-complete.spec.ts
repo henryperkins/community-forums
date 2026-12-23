@@ -267,30 +267,31 @@ test('marks keep their own sizes while buttons follow the icon size', async ({ p
     await measure('lock', page.locator('.board-rail-item.is-locked .board-rail-lock').first());
     const art = `0 0 ${px} ${px}`;
     expect(marks).toEqual({
-      'way back': { width: px, viewBox: art }, search: { width: 13, viewBox: art },
+      'way back': { width: px, viewBox: art }, search: { width: 16, viewBox: art },
       online: { width: 14, viewBox: art }, affix: { width: 14, viewBox: art },
       drafts: { width: 12, viewBox: art }, lock: { width: 11, viewBox: art },
     });
     await page.locator('.board-rail-item.is-locked').first().screenshot({ path: shot(info.project.name, `rail-lock-${size}`) });
 
     // The pane toggles draw Panel Regular while the pane is hidden and Panel
-    // Filled while it is shown, at the icon size.
+    // Filled while it is shown. The sidebar's is one of the header's marks, which
+    // are 20px at either size; the reading pane's follows the icon size.
     await page.goto('/inbox');
-    for (const kind of ['rail', 'reading']) {
+    for (const [kind, width] of [['rail', 20], ['reading', px]] as const) {
       const button = page.locator(`[data-panel-form="${kind}"] .forum-bar-railtoggle`);
       const on = await button.evaluate((el) => el.classList.contains('is-on'));
       const shown = button.locator(on ? '.forum-bar-toggle-on' : '.forum-bar-toggle-off');
       const hidden = button.locator(on ? '.forum-bar-toggle-off' : '.forum-bar-toggle-on');
       await expect(shown).toBeVisible();
       await expect(hidden).toBeHidden();
-      expect(await iconBox(shown)).toMatchObject({ width: px, viewBox: art, stroke: 'none' });
+      expect(await iconBox(shown), kind).toMatchObject({ width, viewBox: art, stroke: 'none' });
     }
-    await page.locator('.forum-bar-right').screenshot({ path: shot(info.project.name, `pane-toggles-${size}`) });
+    await page.locator('.forum-bar').screenshot({ path: shot(info.project.name, `pane-toggles-${size}`) });
 
-    // With its label gone, the search glyph is the control and takes the icon size.
+    // With its label gone, the search glyph is the control and as large as the header's others.
     await page.setViewportSize({ width: 1000, height: 800 });
     await page.goto('/inbox');
-    expect((await iconBox(page.locator('.forum-bar-search > .icon'))).width).toBe(px);
+    expect((await iconBox(page.locator('.forum-bar-search > .icon'))).width).toBe(20);
     await page.setViewportSize({ width: 1280, height: 800 });
   }
 });

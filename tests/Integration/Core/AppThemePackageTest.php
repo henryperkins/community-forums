@@ -89,7 +89,7 @@ final class AppThemePackageTest extends TestCase
         // The package supplied this semantic surface explicitly.
         $this->assertStringNotContainsString('--surface-raised:var(--surface)', $css);
         // Its dark-only --text-faint keeps the package's dark value in the writer.
-        $this->assertStringContainsString('[data-theme="dark"] .writing-form{--surface-soft:var(--surface-2);--surface-sunken:var(--surface-3);--text-strong:var(--text);--text-body:var(--text);--text-faint:inherit;}', $css);
+        $this->assertStringContainsString('[data-theme="dark"] .writing-form{--surface-page:var(--surface);--surface-soft:var(--surface-2);--surface-sunken:var(--surface-3);--text-strong:var(--text);--text-body:var(--text);--text-faint:inherit;}', $css);
 
         $sample = $this->get('/brand.css', ['scope' => 'sample'])->body();
         $this->assertStringNotContainsString('--surface-soft:var(--surface-2)', $sample);

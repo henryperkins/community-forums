@@ -473,6 +473,8 @@
 @keyframes unseen-until-late { from { visibility: hidden; } }
 @media (max-width: 860px) and (scripting: enabled) {
     [data-thread-study]:not([data-thread-enhanced]) :is(.thread-restructure, .post-native-disclosure:not(.post-deleted-disclosure)):not([open]) { animation: folded-until-late 1ms 4s backwards; }
+}
+@media (scripting: enabled) {
     /* A form that was turned down is there at once, with the field to correct. */
     .compose-topic-form:not([data-writing-layout]):not(:has([autofocus])) { animation: unseen-until-late 1ms 1s backwards; }
 }
@@ -989,8 +991,9 @@
     .has-wide-count { --row-count: 4.5rem; }
 }
 [data-density="compact"] .main { --row-pad: 6px; }
+/* Topics stand on the page's own color, also when a theme lays a picture behind it. */
 :is(.discussion-list, .board-view .board-topics-list, .inbox-thread-list) {
-    display: block; margin: 0 calc(-1 * var(--gutter)); padding: 0; border: 0; background: none;
+    display: block; margin: 0 calc(-1 * var(--gutter)); padding: 0; border: 0; background: var(--surface-page);
 }
 :is(.discussion-list, .board-view .board-topics-list, .inbox-thread-list)::after {
     content: ""; display: block; margin-inline: var(--gutter) var(--row-end); border-block-start: 1px solid var(--border-soft);
@@ -1689,181 +1692,338 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 /* ── Writing pages ──────────────────────────────────────────────────────────
    New topic, a reply opened with Expand and a correction opened with Expand are
    one page: its name and what it does, where it goes and who is writing, the
-   words, and the tools along the foot. The words scroll in the space between,
-   so the lines round them stay where they are. */
+   words, and what was saved. The words scroll in the space between, so the
+   lines round them stay where they are. On a phone the page covers the header
+   and has its tools along the foot. On a computer it is one column under the
+   header, with the tools over the words. */
+.compose-surface, .reply-composer-stage, .post-edit {
+    --writing-head: var(--topbar-pinned-h); --writing-top: var(--writing-head); --writing-page: calc(100dvh - var(--writing-top)); --writing-layer: calc(var(--z-chrome) - 1);
+    --writing-side: max(var(--gutter), calc((100% - 780px) / 2)); --writing-tight: 0px; --writing-leading: 1.55em; --writing-label: 3.5rem;
+    --writing-name: 56px; --writing-name-size: 1.375rem; --writing-name-start: 20px; --back-size: 32px; --back-start: -12px;
+    --action-gap: 6px; --action-end: 0px; --line-size: 48px; --line-pad: 0px; --panel-inset: 0px;
+}
 @media (max-width: 860px) {
     /* Above a small phone's keyboard the page is shorter than 360px, and its
        lines stand a little closer. */
-    .compose-surface, .reply-composer-stage, .post-edit { --writing-page: 100dvh; --writing-top: 0px; --writing-tight: clamp(0px, (360px - var(--writing-page)) * 100, 4px); }
+    .compose-surface, .reply-composer-stage, .post-edit {
+        --writing-head: 0px; --writing-page: 100dvh; --writing-layer: calc(var(--z-chrome) + 4);
+        --writing-side: 0px; --writing-tight: clamp(0px, (360px - var(--writing-page)) * 100, 4px); --writing-leading: 1.5em;
+        --writing-name: 48px; --writing-name-size: var(--text-display-sm); --writing-name-start: 48px; --back-size: 44px; --back-start: 4px;
+        --action-gap: 2px; --action-end: 8px; --line-size: 46px; --line-pad: var(--gutter); --panel-inset: 8px;
+    }
     html[data-keyboard-open] .compose-surface, html[data-keyboard-open] .reply-composer-stage,
     html[data-keyboard-open] .post-edit { --writing-page: var(--visual-viewport-height, 100dvh); --writing-top: var(--visual-viewport-top, 0px); }
+}
+@media (width > 860px) {
+    /* A tablet's keyboard leaves the page laid over a topic what can be seen. */
+    html[data-keyboard-open] :is(.reply-composer-stage, .post-edit) {
+        --writing-top: max(var(--writing-head), var(--visual-viewport-top, 0px));
+        --writing-page: calc(var(--visual-viewport-top, 0px) + var(--visual-viewport-height, 100dvh) - var(--writing-top));
+    }
+}
+/* A window too low to pin the header gives such a page all of itself. */
+@media (width > 860px) and (max-height: 480px) {
+    .reply-composer-stage, .post-edit { --writing-head: 0px; --writing-layer: calc(var(--z-chrome) + 4); }
+}
 
-    /* New topic fills the document. Expand, and a keyboard, lay the page over it
-       as tall as what can be seen. */
-    .compose-surface { padding: 0; }
-    .compose-topic-form:not([data-writing-layout]) { padding: var(--space-2) var(--gutter) var(--space-5); }
-    body[data-route="compose"] .main > .flash { margin: 8px var(--gutter); }
-    /* Without scripts it is a plain page, which scrolls as one. */
-    @media (scripting: none) {
-        body[data-route="compose"] :is(.app-shell, .main) { block-size: auto; overflow: visible; }
-    }
-    body[data-route="compose"]:has([data-writing-layout="page"]) { display: flex; flex-direction: column; min-block-size: 100dvh; }
-    body[data-route="compose"] .app-shell:has([data-writing-layout="page"]),
-    body[data-route="compose"] .main:has([data-writing-layout="page"]),
-    body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]),
-    body[data-route="compose"] .compose-column:has([data-writing-layout="page"]),
-    body[data-route="compose"] .compose-draft-gate:has([data-writing-layout="page"]) {
-        display: flex; flex-direction: column; flex: 1 0 auto; inline-size: 100%; max-inline-size: none; block-size: auto; min-block-size: 0; margin: 0; padding: 0; overflow: visible;
-    }
-    .reply-composer-stage:has(> [data-writing-layout="page"]),
-    .post-edit[data-post-edit-disclosure]:has(.writing-form[data-writing-layout="page"]),
+/* New topic fills the document. Expand lays the page over the topic, and a
+   phone's keyboard lays New topic over the document as well, as tall as what
+   can be seen. */
+/* A theme may lay a picture behind the page. What is written stands on the page's own color. */
+.compose-surface, .compose-topic-form, .writing-form[data-writing-layout="page"] { background: var(--surface-page); }
+.compose-surface { inline-size: 100%; max-inline-size: none; padding: 0 var(--writing-side); }
+.compose-column { max-inline-size: none; }
+.compose-topic-form:not([data-writing-layout]) { padding: var(--space-2) var(--line-pad) var(--space-5); }
+body[data-route="compose"] .main > .flash { margin: 8px max(var(--gutter), (100% - 780px) / 2); }
+@media (width > 860px) {
+    body[data-route="compose"] .app-shell { block-size: auto; min-block-size: calc(100dvh - var(--topbar-h)); }
+    body[data-route="compose"] .main { overflow: visible; }
+    /* A board's own New topic has the window to itself. */
+    .app-shell:has(.compose-surface.is-fixed-board) { grid-template-columns: minmax(0, 1fr); }
+    .app-shell:has(.compose-surface.is-fixed-board) > .board-rail { display: none; }
+    .app-shell:has(.compose-surface.is-fixed-board) > .main { grid-column: 1 / -1; }
+}
+/* Without scripts it is a plain page, which scrolls as one. */
+@media (max-width: 860px) and (scripting: none) {
+    body[data-route="compose"] :is(.app-shell, .main) { block-size: auto; overflow: visible; }
+}
+body[data-route="compose"]:has([data-writing-layout="page"]) { display: flex; flex-direction: column; min-block-size: 100dvh; }
+body[data-route="compose"] .app-shell:has([data-writing-layout="page"]) { flex: 1 0 auto; inline-size: 100%; block-size: auto; min-block-size: 0; overflow: visible; }
+body[data-route="compose"] .main:has([data-writing-layout="page"]),
+body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]),
+body[data-route="compose"] .compose-column:has([data-writing-layout="page"]),
+body[data-route="compose"] .compose-draft-gate:has([data-writing-layout="page"]) {
+    display: flex; flex-direction: column; flex: 1 0 auto; inline-size: 100%; max-inline-size: none; block-size: auto; min-block-size: 0; margin: 0; padding: 0; overflow: visible;
+}
+body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { padding: 0 var(--writing-side); }
+@media (max-width: 860px) {
+    body[data-route="compose"] .app-shell:has([data-writing-layout="page"]) { display: flex; flex-direction: column; max-inline-size: none; margin: 0; padding: 0; }
     html[data-keyboard-open] body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) {
-        position: fixed; z-index: calc(var(--z-chrome) + 4); inset: var(--writing-top) 0 auto; block-size: var(--writing-page);
-        overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0; background: var(--surface-page);
+        position: fixed; z-index: var(--writing-layer); inset: var(--writing-top) 0 auto; block-size: var(--writing-page);
+        overflow: auto; overscroll-behavior: contain; background: var(--surface-page);
     }
-    .reply-composer-stage:has(> [data-writing-layout="page"]) { display: flex; flex-direction: column; }
-    .writing-form[data-writing-layout="page"] { display: flex; flex-direction: column; flex: 1 0 auto; gap: 0; inline-size: 100%; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; }
-    .post-edit .writing-form[data-writing-layout="page"] { min-block-size: var(--writing-page); }
+}
+.reply-composer-stage:has(> [data-writing-layout="page"]),
+.post-edit[data-post-edit-disclosure]:has(.writing-form[data-writing-layout="page"]) {
+    position: fixed; z-index: var(--writing-layer); inset: var(--writing-top) 0 auto; block-size: var(--writing-page);
+    overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0 var(--writing-side); background: var(--surface-page);
+}
+@media (width > 860px) and (height > 480px) {
+    /* The header stays in use, and its menus open over the page. */
+    .thread-dock:has(.reply-expand-disclosure[open]) { z-index: calc(var(--z-chrome) - 1); }
+}
+.reply-composer-stage:has(> [data-writing-layout="page"]) { display: flex; flex-direction: column; }
+.writing-form[data-writing-layout="page"] { display: flex; flex-direction: column; flex: 1 0 auto; gap: 0; inline-size: 100%; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; }
+.post-edit .writing-form[data-writing-layout="page"] { min-block-size: var(--writing-page); }
 
-    /* The way back, then the page's name. */
-    .writing-page-heading,
-    .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-head,
-    .writing-form[data-writing-layout="page"] .writing-edit-name { display: flex; align-items: center; min-block-size: calc(48px - var(--writing-tight)); margin: 0; padding: 0 var(--gutter) 0 4px; }
-    .writing-page-heading h1,
-    .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-heading,
-    .writing-form[data-writing-layout="page"] .writing-edit-name .post-edit-title { min-inline-size: 0; margin: 0; color: var(--text-strong); font: var(--weight-bold) var(--text-display-sm)/1.25 var(--font-display); }
-    .writing-page-heading .compose-back-link,
-    .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-bar,
-    .writing-form[data-writing-layout="page"] .writing-edit-view[open] > summary {
-        position: relative; display: grid; place-content: center; place-items: center; flex: none; inline-size: 44px; min-block-size: 44px; margin: 0; padding: 0; color: var(--text-body);
-    }
-    :is(.compose-back-link, .reply-expand-close-label, .writing-edit-back) > .icon { inline-size: 20px; block-size: 20px; }
-    :is(.writing-page-heading .compose-back-link, .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-close-label, .writing-form[data-writing-layout="page"] .writing-edit-back) > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-    :is(.writing-page-heading .compose-back-link, .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-bar, .writing-form[data-writing-layout="page"] .writing-edit-view > summary):focus-visible { outline-offset: -4px; }
-    /* The disclosure's own line is its way back, laid at the start of the name. */
-    .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-disclosure { position: relative; flex: none; }
-    .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-bar { position: absolute; inset: calc(2px - var(--writing-tight) / 2) auto auto 4px; }
-    .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-head { padding-inline-start: 48px; }
-    .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-context { display: none; }
-    .writing-form[data-writing-layout="page"] > .post-edit-head { display: contents; }
-    .writing-form[data-writing-layout="page"] .writing-edit-name { order: -2; }
-    .writing-form[data-writing-layout="page"] .post-edit-target { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+/* The way back, then the page's name. */
+.writing-page-heading,
+.reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-head,
+.writing-form[data-writing-layout="page"] .writing-edit-name { display: flex; align-items: center; min-block-size: calc(var(--writing-name) - var(--writing-tight)); margin: 0; padding: 0 var(--line-pad) 0 0; }
+.writing-page-heading h1,
+.reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-heading,
+.writing-form[data-writing-layout="page"] .writing-edit-name .post-edit-title { min-inline-size: 0; margin: 0; color: var(--text-strong); font: var(--weight-bold) var(--writing-name-size)/1.25 var(--font-display); }
+.writing-page-heading .compose-back-link,
+.reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-bar,
+.writing-form[data-writing-layout="page"] .writing-edit-view[open] > summary {
+    position: relative; display: grid; place-content: center; place-items: center; flex: none; inline-size: var(--back-size); min-block-size: 44px; margin: 0 0 0 var(--back-start); padding: 0; color: var(--text-body);
+}
+:is(.compose-back-link, .reply-expand-close-label, .writing-edit-back) > .icon { inline-size: 20px; block-size: 20px; }
+:is(.writing-page-heading .compose-back-link, .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-close-label, .writing-form[data-writing-layout="page"] .writing-edit-back) > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+:is(.writing-page-heading .compose-back-link, .reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-bar, .writing-form[data-writing-layout="page"] .writing-edit-view > summary):focus-visible { outline-offset: -4px; }
+/* The disclosure's own line is its way back, laid at the start of the name. */
+.reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-disclosure { position: relative; flex: none; }
+.reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-bar { position: absolute; inset: calc((var(--writing-name) - 44px - var(--writing-tight)) / 2) auto auto 0; }
+.reply-composer-stage:has(> [data-writing-layout="page"]) .reply-expand-head { padding-inline-start: var(--writing-name-start); }
+.writing-form[data-writing-layout="page"] > .post-edit-head { display: contents; }
+.writing-form[data-writing-layout="page"] .writing-edit-name { order: -2; }
+.writing-form[data-writing-layout="page"] .post-edit-target { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (width > 860px) and (pointer: coarse) {
+    /* A finger's target reaches into the margin, with the mark where it was. */
+    .compose-surface, .reply-composer-stage, .post-edit { --back-size: 44px; --back-start: -24px; }
+    :is(.compose-back-link, .reply-expand-close-label, .writing-edit-back) > .icon { margin-inline-start: 12px; }
+}
 
-    /* What the page does stands at the end of its name's line, or on a line of
-       its own once the text is too large for both. */
+/* What the page does stands at the end of its name's line, or on a line of
+   its own once the text is too large for both. */
+.compose-topic-form { --action-needs: 21rem; }
+.reply-composer { --action-needs: 20rem; }
+.writing-form[data-edit-post-id] { --action-needs: 30rem; }
+@media (max-width: 860px) {
     .compose-topic-form { --action-needs: 11.4rem; }
     .reply-composer { --action-needs: 10rem; }
     .writing-form[data-edit-post-id] { --action-needs: 14.1rem; }
-    .writing-form[data-writing-layout="page"] .writing-header-submit:not(:empty) {
-        --action-line: clamp(0px, (var(--action-needs) + 92px - 100%) * 100, 46px);
-        position: relative; z-index: 2; display: block; order: -1; align-self: flex-end; margin: calc(var(--action-line) - 46px + var(--writing-tight) / 2) 8px calc(2px - var(--writing-tight) / 2) 0;
+}
+.writing-form[data-writing-layout="page"] .writing-header-submit:not(:empty) {
+    --action-line: clamp(0px, (var(--action-needs) + 92px - 100%) * 100, var(--writing-name) - var(--action-gap));
+    position: relative; z-index: 2; display: block; order: -1; align-self: flex-end;
+    margin: calc(var(--action-line) - var(--writing-name) + var(--action-gap) + var(--writing-tight) / 2) var(--action-end) calc(var(--action-gap) - var(--writing-tight) / 2) 0;
+}
+.compose-column:has(.compose-cross-board-notice) .writing-form[data-writing-layout="page"] .writing-header-submit:not(:empty) { --action-line: calc(var(--writing-name) - var(--action-gap)); }
+.writing-form[data-writing-layout="page"] .writing-header-submit .composer-send, .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:hover {
+    position: relative; isolation: isolate; min-block-size: 44px; padding: 0 clamp(11px, 3.6vw, 14px); background: none; font-size: .9375rem;
+}
+.writing-form[data-writing-layout="page"] .writing-header-submit .composer-send::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; border-radius: var(--radius-md); background: var(--accent); }
+.writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:hover:not(:disabled)::before { background: var(--brand-primary-hover, var(--brand-hover)); }
+.writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:focus-visible { outline: 0; }
+.writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:focus-visible::before { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.writing-form[data-writing-layout="page"] .writing-header-submit .composer-send-mark { display: none; }
+@media (width > 860px) {
+    .writing-form[data-writing-layout="page"] .writing-header-submit:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; max-inline-size: 100%; }
+    .writing-form[data-writing-layout="page"] .writing-header-submit :is(.composer-preview-toggle, .composer-cancel:not([hidden])) {
+        display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; margin: 0; padding: 0 var(--menu-pad); border: 0; background: none; box-shadow: none; color: var(--text-muted); font: var(--weight-medium) var(--tool-size)/1.25 var(--font-ui);
     }
-    .compose-column:has(.compose-cross-board-notice) .writing-form[data-writing-layout="page"] .writing-header-submit:not(:empty) { --action-line: 46px; }
-    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send, .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:hover {
-        position: relative; isolation: isolate; min-block-size: 44px; padding: 0 clamp(11px, 3.6vw, 14px); background: none; font-size: .9375rem;
-    }
-    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; border-radius: var(--radius-md); background: var(--accent); }
-    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:hover:not(:disabled)::before { background: var(--brand-primary-hover, var(--brand-hover)); }
-    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:focus-visible { outline: 0; }
-    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:focus-visible::before { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send-mark { display: none; }
+    .writing-form[data-writing-layout="page"] .writing-header-submit :is(.composer-preview-toggle, .composer-cancel):hover { background: none; color: var(--text-strong); }
+    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-preview-toggle[aria-expanded="true"] { color: var(--accent); }
+    .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send { margin-inline-start: var(--space-1); }
+}
 
-    /* Where it goes and who is writing. Each opens over the text, as a menu does. */
-    .writing-form[data-writing-layout="page"]:not([data-edit-post-id]) .writing-context-line,
-    .writing-form[data-writing-layout="page"] .post-edit-head .writing-edit-line {
-        container: writing-line / inline-size; position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0 var(--space-3);
-        min-block-size: 46px; margin: 0; padding: 0 var(--gutter); border: 0 solid var(--border-soft); border-block-width: 1px;
-    }
+/* Where it goes and who is writing. Each opens over the text, as a menu does. */
+.writing-form[data-writing-layout="page"]:not([data-edit-post-id]) .writing-context-line,
+.writing-form[data-writing-layout="page"] .post-edit-head .writing-edit-line {
+    container: writing-line / inline-size; position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0 var(--space-3);
+    min-block-size: var(--line-size); margin: 0; padding: 0 var(--line-pad); border: 0 solid var(--border-soft); border-block-width: 1px;
+}
+.writing-form[data-writing-layout="page"] .writing-context-line > .compose-details-section,
+.writing-form[data-writing-layout="page"] .writing-context-line > .writing-reference,
+.writing-form[data-writing-layout="page"] .writing-edit-topic { flex: 1 1 7rem; min-inline-size: 0; }
+.writing-form[data-writing-layout="page"] .writing-context-line > [data-writing-phone-identity], .writing-form[data-writing-layout="page"] .writing-edit-author { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 40%; margin-inline-start: auto; }
+.writing-form[data-writing-layout="page"] .writing-context-line summary { display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px; max-inline-size: 100%; min-block-size: 44px; padding: 0; color: var(--text-body); font: var(--weight-regular) .9375rem/1.3 var(--font-ui); }
+.writing-form[data-writing-layout="page"] .writing-context-line summary:focus-visible { outline-offset: -2px; }
+.writing-form[data-writing-layout="page"] .writing-context-line summary > .icon { flex: none; color: var(--text-muted); }
+.writing-form[data-writing-layout="page"] .compose-details-dest,
+.writing-form[data-writing-layout="page"] .writing-edit-topic { color: var(--text-body); font-size: .9375rem; line-height: 1.3; }
+.writing-form[data-writing-layout="page"] .compose-details-section { padding: 0; border: 0; background: none; }
+.writing-form[data-writing-layout="page"] .compose-details-dest { display: flex; min-inline-size: 0; }
+.writing-form[data-writing-layout="page"] .writing-context-line > .writing-reference { display: block; }
+.writing-form[data-writing-layout="page"] [data-compose-details-dest],
+.writing-form[data-writing-layout="page"] .writing-reference-topic,
+.writing-form[data-writing-layout="page"] .writing-edit-topic,
+.writing-form[data-writing-layout="page"] .writing-edit-who { display: block; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compose-details-dest [data-compose-details-tags] { display: inline; }
+.writing-form[data-writing-layout="page"] .compose-details-dest [data-compose-details-tags] { display: block; flex: none; white-space: pre; }
+.writing-form[data-writing-layout="page"] .writing-context-line .writing-as { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.writing-form[data-writing-layout="page"] .writing-context-line .writing-identity { position: static; }
+.writing-form[data-writing-layout="page"] :is(.writing-context-line .composer-identity, .writing-edit-author) { display: flex; align-items: center; gap: 6px; color: var(--text-strong); font: var(--weight-medium) .9375rem/1.3 var(--font-ui); }
+.writing-form[data-writing-layout="page"] .writing-context-line .composer-identity :is(strong, .composer-identity-masked) { font-weight: var(--weight-medium); }
+.writing-form[data-writing-layout="page"] .writing-edit-author .monogram { font-size: .58rem; }
+.writing-form[data-writing-layout="page"] .writing-context-line .writing-reference-body,
+.writing-form[data-writing-layout="page"] .writing-context-line .writing-identity-panel {
+    position: absolute; z-index: 1; inset: calc(100% + 4px) var(--panel-inset) auto; max-block-size: calc(var(--writing-page) - 108px); margin: 0; padding: var(--space-3);
+    overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border-hair); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-sm);
+}
+.writing-form[data-writing-layout="page"] .writing-context-line .writing-identity-panel { inset: calc(100% + 4px) var(--panel-inset) auto auto; inline-size: min(18rem, calc(100% - 2 * var(--panel-inset))); }
+@container writing-line (max-width: 15rem) {
     .writing-form[data-writing-layout="page"] .writing-context-line > .compose-details-section,
     .writing-form[data-writing-layout="page"] .writing-context-line > .writing-reference,
-    .writing-form[data-writing-layout="page"] .writing-edit-topic { flex: 1 1 7rem; min-inline-size: 0; }
-    .writing-form[data-writing-layout="page"] .writing-context-line > [data-writing-phone-identity], .writing-form[data-writing-layout="page"] .writing-edit-author { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 40%; margin-inline-start: auto; }
-    .writing-form[data-writing-layout="page"] .writing-context-line summary { display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px; max-inline-size: 100%; min-block-size: 44px; padding: 0; color: var(--text-body); font: var(--weight-regular) .9375rem/1.3 var(--font-ui); }
-    .writing-form[data-writing-layout="page"] .writing-context-line summary:focus-visible { outline-offset: -2px; }
-    .writing-form[data-writing-layout="page"] .writing-context-line summary > .icon { flex: none; color: var(--text-muted); }
-    .writing-form[data-writing-layout="page"] .compose-details-dest,
-    .writing-form[data-writing-layout="page"] .writing-edit-topic { color: var(--text-body); font-size: .9375rem; line-height: 1.3; }
-    .writing-form[data-writing-layout="page"] .compose-details-section { background: none; }
-    .writing-form[data-writing-layout="page"] .compose-details-dest { display: flex; min-inline-size: 0; }
-    .writing-form[data-writing-layout="page"] [data-compose-details-dest],
-    .writing-form[data-writing-layout="page"] .writing-reference-topic,
+    .writing-form[data-writing-layout="page"] .writing-context-line > [data-writing-phone-identity],
     .writing-form[data-writing-layout="page"] .writing-edit-topic,
-    .writing-form[data-writing-layout="page"] .writing-edit-who { display: block; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .compose-details-dest [data-compose-details-tags] { display: inline; }
-    .writing-form[data-writing-layout="page"] .compose-details-dest [data-compose-details-tags] { display: block; flex: none; white-space: pre; }
-    .writing-form[data-writing-layout="page"] .writing-context-line .writing-identity { position: static; }
-    .writing-form[data-writing-layout="page"] :is(.writing-context-line .composer-identity, .writing-edit-author) { display: flex; align-items: center; gap: 6px; color: var(--text-strong); font: var(--weight-medium) .9375rem/1.3 var(--font-ui); }
-    .writing-form[data-writing-layout="page"] .writing-context-line .composer-identity :is(strong, .composer-identity-masked) { font-weight: var(--weight-medium); }
-    .writing-form[data-writing-layout="page"] .writing-edit-author .monogram { font-size: .58rem; }
-    .writing-form[data-writing-layout="page"] .writing-context-line .compose-details-body,
-    .writing-form[data-writing-layout="page"] .writing-context-line .writing-reference-body,
-    .writing-form[data-writing-layout="page"] .writing-context-line .writing-identity-panel {
+    .writing-form[data-writing-layout="page"] .writing-edit-author { flex: 1 1 100%; max-inline-size: 100%; }
+    .writing-form[data-writing-layout="page"] :is(.compose-details-dest, .compose-details-dest [data-compose-details-dest], .compose-details-dest [data-compose-details-tags]) { display: inline; white-space: normal; }
+    .writing-form[data-writing-layout="page"] .writing-edit-topic { margin-block-start: 6px; }
+    .writing-form[data-writing-layout="page"] .writing-edit-author { margin-block: 2px 6px; }
+    .writing-form[data-writing-layout="page"] .writing-reference-topic,
+    .writing-form[data-writing-layout="page"] .writing-edit-topic { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+    .composer-shell[data-writing-layout="page"] .writing-context-line .composer-identity-copy,
+    .composer-shell[data-writing-layout="page"] .writing-context-line .composer-identity-masked,
+    .writing-form[data-writing-layout="page"] .writing-edit-who { white-space: normal; }
+}
+/* A computer's lines each start with what they are about, one under another. */
+.writing-in { display: none; }
+@media (width > 860px) {
+    .writing-form[data-writing-layout="page"] :is(.writing-in, #compose-title-label, .composer-tags > legend) { inline-size: var(--writing-label); color: var(--text-muted); font: var(--weight-medium) .9375rem/1.3 var(--font-ui); }
+    .writing-form[data-writing-layout="page"] .writing-in { display: inline-block; }
+    .writing-edit-topic > .wide-word { display: contents; }
+    .writing-form[data-writing-layout="page"] :is(.writing-reference-board, .writing-edit-board) { font-weight: var(--weight-medium); }
+    .writing-form[data-writing-layout="page"] :is(.writing-reference-topic, .writing-edit-topic) .icon { vertical-align: -.17em; }
+}
+/* With room for it, what a full-screen reply answers stands beside its column. */
+@media (width >= 1152px) {
+    .reply-composer-stage { --writing-side: max(var(--gutter), calc((100% - 1112px) / 2)); --writing-beside: min(300px, 100% - 812px); }
+    .reply-composer.writing-form[data-writing-layout="page"] { position: relative; padding-inline-end: calc(var(--writing-beside) + 32px); }
+    .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line { container-type: normal; position: static; }
+    .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line .writing-identity { position: relative; z-index: 3; }
+    .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line .writing-identity-panel { inline-size: 18rem; }
+    .reply-composer.writing-form[data-writing-layout="page"] .writing-context-line .writing-reference-body {
+        inset: 0 0 auto auto; inline-size: var(--writing-beside); max-block-size: calc(var(--writing-page) - var(--writing-name)); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    }
+}
+
+/* The board. A phone has it in a panel, with the tags, which are drawn as low as
+   other menus' choices. A computer has it in the line itself. */
+.writing-form[data-writing-layout="page"] .compose-board-field,
+.writing-form[data-writing-layout="page"] .compose-board-select,
+.writing-form[data-writing-layout="page"] .compose-board-select-wrap,
+.writing-form[data-writing-layout="page"] .compose-board-helper { max-inline-size: none; }
+.writing-form[data-writing-layout="page"] .compose-details-body .field-hint { margin: 0; color: var(--text-muted); font-size: var(--text-meta); line-height: 1.45; }
+.writing-form[data-writing-layout="page"] .composer-tags { margin: 0; padding: 0; border: 0; }
+.writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip) { position: relative; isolation: isolate; border: 0; background: none; }
+.writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip)::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border: 1px solid var(--tag-border, var(--border-hair)); border-radius: var(--radius-pill); }
+.writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick[aria-pressed="true"], .composer-tag-chips .chip[data-tag-kind="primary"])::before { background: var(--tag-fill); }
+.writing-form[data-writing-layout="page"] .composer-tag-quickpick[aria-pressed="true"]::before { border-width: 2px; }
+/* A chip that is only outlined has the page's ink: a chip's own is made for a tinted ground. */
+.writing-form[data-writing-layout="page"] .composer-tag-chips .chip:not([data-tag-kind="primary"]) { color: var(--text); }
+.composer-tag-search > .icon { display: none; }
+@media (max-width: 860px) {
+    .writing-form[data-writing-layout="page"] .writing-context-line .compose-details-body {
         position: absolute; z-index: 1; inset: calc(100% + 4px) 8px auto; max-block-size: calc(var(--writing-page) - 108px); margin: 0; padding: var(--space-3);
         overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border-hair); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-sm);
     }
-    .writing-form[data-writing-layout="page"] .writing-context-line .writing-identity-panel { inset: calc(100% + 4px) 8px auto auto; inline-size: min(18rem, calc(100% - 16px)); }
-    @container writing-line (max-width: 15rem) {
-        .writing-form[data-writing-layout="page"] .writing-context-line > .compose-details-section,
-        .writing-form[data-writing-layout="page"] .writing-context-line > .writing-reference,
-        .writing-form[data-writing-layout="page"] .writing-context-line > [data-writing-phone-identity],
-        .writing-form[data-writing-layout="page"] .writing-edit-topic,
-        .writing-form[data-writing-layout="page"] .writing-edit-author { flex: 1 1 100%; max-inline-size: 100%; }
-        .writing-form[data-writing-layout="page"] :is(.compose-details-dest, .compose-details-dest [data-compose-details-dest], .compose-details-dest [data-compose-details-tags]) { display: inline; white-space: normal; }
-        .writing-form[data-writing-layout="page"] .writing-edit-topic { margin-block-start: 6px; }
-        .writing-form[data-writing-layout="page"] .writing-edit-author { margin-block: 2px 6px; }
-        .writing-form[data-writing-layout="page"] .writing-reference-topic,
-        .writing-form[data-writing-layout="page"] .writing-edit-topic { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
-        .composer-shell[data-writing-layout="page"] .writing-context-line .composer-identity-copy,
-        .composer-shell[data-writing-layout="page"] .writing-context-line .composer-identity-masked,
-        .writing-form[data-writing-layout="page"] .writing-edit-who { white-space: normal; }
-    }
-
-    /* The tags in that panel are drawn as low as other menus' choices. */
-    .writing-form[data-writing-layout="page"] .compose-board-field,
-    .writing-form[data-writing-layout="page"] .compose-board-select,
-    .writing-form[data-writing-layout="page"] .compose-board-select-wrap,
-    .writing-form[data-writing-layout="page"] .compose-board-helper { max-inline-size: none; }
     .writing-form[data-writing-layout="page"] .compose-board-field { margin-block-end: 6px; }
-    .writing-form[data-writing-layout="page"] .compose-details-body .field-hint { margin: 0; color: var(--text-muted); font-size: var(--text-meta); line-height: 1.45; }
-    .writing-form[data-writing-layout="page"] .composer-tags { margin: 0; padding: 0; border: 0; }
     .writing-form[data-writing-layout="page"] .composer-tags > legend { margin: 0 0 2px; padding: 0; color: var(--text-strong); font: var(--weight-semibold) var(--text-meta)/1.3 var(--font-ui); }
     .writing-form[data-writing-layout="page"] :is(.compose-board-helper, .writing-fixed-board) ~ .composer-tags { margin-block-start: var(--space-3); }
     .writing-form[data-writing-layout="page"] .composer-tag-quickpicks,
     .writing-form[data-writing-layout="page"] .composer-tag-chips { gap: 0 6px; }
     .writing-form[data-writing-layout="page"] .composer-tag-limit { margin-block: 2px 6px; }
-    .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip) { position: relative; isolation: isolate; border: 0; background: none; }
-    .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip)::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border: 1px solid var(--tag-border, var(--border-hair)); border-radius: var(--radius-pill); }
-    .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick[aria-pressed="true"], .composer-tag-chips .chip[data-tag-kind="primary"])::before { background: var(--tag-fill); }
-    .writing-form[data-writing-layout="page"] .composer-tag-quickpick[aria-pressed="true"]::before { border-width: 2px; }
-
-    /* The title is a line of the page, with its name at the start. */
-    .compose-topic-form[data-writing-layout="page"] > .compose-title-field { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-block-size: 48px; margin: 0; padding-inline: var(--gutter); border-block-end: 1px solid var(--border-soft); }
-    .compose-topic-form[data-writing-layout="page"] > .compose-title-field > .compose-title-label-row { display: contents; }
-    .compose-topic-form[data-writing-layout="page"] #compose-title-label { flex: none; color: var(--text-muted); font-size: .9375rem; font-weight: var(--weight-medium); line-height: 1.3; }
-    .compose-topic-form[data-writing-layout="page"] .compose-title-count { order: 2; flex: none; font-size: var(--text-meta); }
-    .compose-topic-form[data-writing-layout="page"] .compose-title-input, .compose-topic-form[data-writing-layout="page"] .compose-title-input:is(:hover, :focus, :user-invalid, [aria-invalid="true"]) {
-        order: 1; flex: 1 1 9rem; inline-size: auto; min-inline-size: 0; min-block-size: 47px; padding: 0; outline: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
-        font-size: max(1.0625rem, var(--text-field-min)); font-weight: var(--weight-semibold); text-overflow: ellipsis;
+}
+@media (width > 860px) {
+    .writing-form[data-writing-layout="page"] .compose-details-section[open] > summary, .writing-form[data-writing-layout="page"] .compose-board-word { display: none; }
+    .compose-topic-form[data-writing-layout="page"]:not([data-edit-post-id]) .writing-context-line { align-content: center; align-items: flex-start; }
+    .writing-form[data-writing-layout="page"] .compose-details-body { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 0 14px; min-block-size: 44px; padding: 0 0 0 var(--writing-label); }
+    .writing-form[data-writing-layout="page"] .compose-details-body > :is(.field-error, [role="status"]) { flex: 0 0 100%; margin: 0; padding-block-end: 8px; }
+    .writing-form[data-writing-layout="page"] .compose-board-field { display: flex; align-items: center; flex: 0 1 auto; min-inline-size: 0; margin: 0; }
+    .writing-form[data-writing-layout="page"] .compose-board-label { display: flex; flex: none; margin: 0 0 0 calc(-1 * var(--writing-label)); font-size: inherit; }
+    .writing-form[data-writing-layout="page"] .compose-board-helper { padding-block-end: 1px; }
+    .writing-form[data-writing-layout="page"] :is(.compose-board-control-row, .compose-board-select-wrap) { flex: 0 1 auto; min-inline-size: 0; margin: 0; }
+    .writing-form[data-writing-layout="page"] .compose-board-select, .writing-form[data-writing-layout="page"] .compose-board-select:is(:hover, :focus, [aria-invalid="true"]) {
+        field-sizing: content; inline-size: auto; max-inline-size: 100%; min-block-size: 44px; padding: 0 22px 0 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+        color: var(--text-strong); font: var(--weight-medium) max(1rem, var(--text-field-min))/1.3 var(--font-ui); text-overflow: ellipsis;
     }
-    .compose-topic-form[data-writing-layout="page"] .compose-title-input::placeholder { font-weight: var(--weight-regular); }
-    .compose-topic-form[data-writing-layout="page"] > .compose-title-field:has([aria-invalid="true"]) { border-block-end-color: var(--danger); }
-    .compose-topic-form[data-writing-layout="page"] > .compose-title-field:focus-within { border-block-end-color: var(--focus-ring); box-shadow: inset 0 -1px 0 var(--focus-ring); }
-    .writing-form[data-writing-layout="page"] :is(#err-title, .composer-box > .field-error) { margin: 6px var(--gutter); }
-    .writing-form[data-writing-layout="page"] .writing-body-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .writing-form[data-writing-layout="page"] .compose-board-select-wrap > .icon { inset-inline-end: 0; inline-size: 16px; block-size: 16px; color: var(--text-muted); }
+    .writing-form[data-writing-layout="page"] .writing-fixed-board { min-inline-size: 0; margin: 0 0 0 -14px; color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-medium); overflow-wrap: break-word; }
+}
 
-    /* The words have what is left of the page. */
-    .writing-form[data-writing-layout="page"] .composer-box { display: flex; flex-direction: column; flex: 1 0 auto; border: 0; border-radius: 0; background: none; }
-    .writing-form[data-writing-layout="page"] .composer-input-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 0px; min-block-size: 8rem; overflow: visible; border: 0; border-block-end: 1px solid var(--border-soft); border-radius: 0; }
+/* The title is a line of the page, with its name at the start. */
+.compose-topic-form[data-writing-layout="page"] > .compose-title-field { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-block-size: 48px; margin: 0; padding-inline: var(--line-pad); border-block-end: 1px solid var(--border-soft); }
+.compose-topic-form[data-writing-layout="page"] > .compose-title-field > .compose-title-label-row { display: contents; }
+.compose-topic-form[data-writing-layout="page"] #compose-title-label { flex: none; color: var(--text-muted); font-size: .9375rem; font-weight: var(--weight-medium); line-height: 1.3; }
+.compose-topic-form[data-writing-layout="page"] .compose-title-count { order: 2; flex: none; font-size: var(--text-meta); }
+.compose-topic-form[data-writing-layout="page"] .compose-title-input, .compose-topic-form[data-writing-layout="page"] .compose-title-input:is(:hover, :focus, :user-invalid, [aria-invalid="true"]) {
+    order: 1; flex: 1 1 9rem; inline-size: auto; min-inline-size: 0; min-block-size: 47px; padding: 0; outline: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    font-size: max(1.25rem, var(--text-field-min)); font-weight: var(--weight-semibold); text-overflow: ellipsis;
+}
+.compose-topic-form[data-writing-layout="page"] .compose-title-input::placeholder { font-weight: var(--weight-regular); }
+.compose-topic-form[data-writing-layout="page"] > .compose-title-field:has([aria-invalid="true"]) { border-block-end-color: var(--danger); }
+.compose-topic-form[data-writing-layout="page"] > .compose-title-field:focus-within { border-block-end-color: var(--focus-ring); box-shadow: inset 0 -1px 0 var(--focus-ring); }
+.writing-form[data-writing-layout="page"] :is(#err-title, .composer-box > .field-error) { margin: 6px var(--line-pad); }
+.writing-form[data-writing-layout="page"] .writing-body-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 860px) {
+    .compose-topic-form[data-writing-layout="page"] .compose-title-input, .compose-topic-form[data-writing-layout="page"] .compose-title-input:is(:hover, :focus, :user-invalid, [aria-invalid="true"]) { font-size: max(1.0625rem, var(--text-field-min)); }
+}
+
+/* On a computer the tags are a line too: the ones to press, the others that were
+   chosen, a field that finds the rest, and how many there can be. */
+@media (width > 860px) {
+    .compose-topic-form[data-writing-layout="page"] > .compose-title-field { column-gap: 0; }
+    .compose-topic-form[data-writing-layout="page"] .compose-title-count { margin-inline-start: 10px; }
+    .writing-form[data-writing-layout="page"] .composer-tags { display: flex; align-items: flex-start; min-block-size: 48px; border-block-end: 1px solid var(--border-soft); border-radius: 0; }
+    .writing-form[data-writing-layout="page"] .composer-tags > legend { float: left; display: flex; align-items: center; flex: none; min-block-size: 47px; margin: 0; padding: 0; }
+    .writing-form[data-writing-layout="page"] .composer-tags-optional { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    .writing-form[data-writing-layout="page"] .composer-tags > .composer-tags-unavailable { margin: 0; line-height: 47px; }
+    .writing-form[data-writing-layout="page"] .composer-tags-controls { position: relative; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); flex: 1 1 0; min-inline-size: 0; min-block-size: 47px; }
+    .writing-form[data-writing-layout="page"] .composer-tags:not(.is-unavailable) > .composer-tags-controls { display: flex; }
+    .writing-form[data-writing-layout="page"] .composer-tags-hint { margin: 0; }
+    .writing-form[data-writing-layout="page"] #err-tag_ids { flex: 0 0 100%; margin: 6px 0 0; }
+    .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpicks, .composer-tag-chips) { display: contents; }
+    .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip) { font-size: .9375rem; }
+    /* A pressed tag says so itself. */
+    .writing-form[data-writing-layout="page"] .composer-tag-chips .chip[data-repeats-pick], .writing-form[data-writing-layout="page"] .composer-tags-controls > [data-tag-checkboxes][hidden] { display: none; }
+    .writing-form[data-writing-layout="page"] .composer-tag-search { display: flex; align-items: center; gap: 6px; flex: 1 1 7.5rem; min-inline-size: 0; margin-inline-end: 3.5rem; padding: 0 var(--space-2); color: var(--accent); }
+    .writing-form[data-writing-layout="page"] .composer-tag-search > .icon { display: block; flex: none; inline-size: 16px; block-size: 16px; }
+    .writing-form[data-writing-layout="page"] .composer-tag-search .input, .writing-form[data-writing-layout="page"] .composer-tag-search .input:is(:hover, :focus) {
+        flex: 1 1 0; inline-size: 0; min-inline-size: 0; min-block-size: 44px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-strong); font: var(--weight-regular) max(.9375rem, var(--text-field-min))/1.3 var(--font-ui);
+    }
+    .writing-form[data-writing-layout="page"] .composer-tag-search .input::placeholder { color: var(--accent); opacity: 1; }
+    .writing-form[data-writing-layout="page"] .composer-tag-search .input:focus-visible { outline: 0; }
+    .writing-form[data-writing-layout="page"] .composer-tag-search:focus-within { outline: 2px solid var(--focus-ring); outline-offset: calc(-1 * var(--drawn-inset)); border-radius: var(--radius-md); }
+    /* How many there can be ends the field's line, wherever that comes to stand. */
+    .writing-form[data-writing-layout="page"] .composer-tag-limit { order: 1; inline-size: 3.5rem; margin-inline-start: calc(-3.5rem - var(--space-2)); text-align: end; white-space: nowrap; }
+    .writing-form[data-writing-layout="page"] .composer-tag-limit.is-full { inline-size: auto; margin: 0; padding-block-end: 8px; text-align: start; white-space: normal; }
+    .writing-form[data-writing-layout="page"] .composer-tag-count { display: inline-block; }
+    .writing-form[data-writing-layout="page"] .composer-tag-count::first-letter { text-transform: uppercase; }
+    .writing-form[data-writing-layout="page"] .composer-tag-count-words { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* What it finds is laid over the page, inside the column. */
+    .writing-form[data-writing-layout="page"] .composer-tag-search > :is([role="listbox"], .composer-tag-empty) {
+        position: absolute; z-index: 4; inset: 100% 0 auto; max-inline-size: 30rem; margin: 0 0 0 auto; padding: var(--space-1); border: 1px solid var(--border-hair); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-sm); color: var(--text-body);
+    }
+    .writing-form[data-writing-layout="page"] .composer-tag-search > .composer-tag-empty { padding: var(--space-3); }
+}
+
+/* The words have what is left of the page. */
+.writing-form[data-writing-layout="page"] .composer-box { display: flex; flex-direction: column; flex: 1 0 auto; border: 0; border-radius: 0; background: none; }
+.writing-form[data-writing-layout="page"] .composer-input-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 0px; min-block-size: 8rem; overflow: visible; border: 0; border-block-end: 1px solid var(--border-soft); border-radius: 0; }
+.writing-form[data-writing-layout="page"] .composer-input-wrap:focus-within { outline: 0; border-block-end-color: var(--focus-ring); box-shadow: inset 0 -1px 0 var(--focus-ring); }
+.writing-form[data-writing-layout="page"] :is(.wysiwyg-composer:not([hidden]), .milkdown) { display: flex; flex-direction: column; flex: 1 1 0px; block-size: auto; min-block-size: 0; }
+.writing-form[data-writing-layout="page"] :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) {
+    flex: 1 1 0px; block-size: auto; min-block-size: 0; max-block-size: none; field-sizing: fixed; resize: none; background: none;
+    padding: 14px 12px 14px 0; font-size: max(1.0625rem, var(--text-field-min)); line-height: 1.5;
+}
+.writing-form[data-writing-layout="page"] :is(textarea.composer-input, .ProseMirror p) { line-height: calc(var(--writing-leading) - var(--writing-tight) * .425); }
+.writing-form[data-writing-layout="page"] .writing-quote-toggle { align-self: flex-start; flex: none; min-block-size: 44px; padding: 0 var(--line-pad); }
+@media (max-width: 860px) {
     html[data-keyboard-open] .writing-form[data-writing-layout="page"] .composer-input-wrap { min-block-size: clamp(44px, (1rem - 20px) * 100, 4.5rem); }
-    .writing-form[data-writing-layout="page"] .composer-input-wrap:focus-within { outline: 0; border-block-end-color: var(--focus-ring); box-shadow: inset 0 -1px 0 var(--focus-ring); }
-    .writing-form[data-writing-layout="page"] :is(.wysiwyg-composer:not([hidden]), .milkdown) { display: flex; flex-direction: column; flex: 1 1 0px; block-size: auto; min-block-size: 0; }
-    .writing-form[data-writing-layout="page"] :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) {
-        flex: 1 1 0px; block-size: auto; min-block-size: 0; max-block-size: none; field-sizing: fixed; resize: none; background: none;
-        padding: calc(12px - var(--writing-tight)) var(--gutter) calc(12px - var(--writing-tight) * 2); font-size: max(var(--text-prose), var(--text-field-min)); line-height: 1.5;
-    }
+    .writing-form[data-writing-layout="page"] :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { padding: calc(12px - var(--writing-tight)) var(--gutter) calc(12px - var(--writing-tight) * 2); }
     .writing-form[data-writing-layout="page"] { --paragraph-gap: calc(.6em - var(--writing-tight)); }
-    .writing-form[data-writing-layout="page"] :is(textarea.composer-input, .ProseMirror p) { line-height: calc(1.5em - var(--writing-tight) * .425); }
-    .writing-form[data-writing-layout="page"] .writing-quote-toggle { align-self: flex-start; flex: none; min-block-size: 44px; padding: 0 var(--gutter); }
     /* People, boards and commands to choose from stand at the foot of the page,
        over the tools. The words end above them, where composer.js measures. */
     .writing-form[data-writing-layout="page"] .composer-suggestion-popover:not([hidden]) {
@@ -1876,29 +2036,42 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
             inset: var(--composer-suggest-top, auto) auto auto var(--composer-suggest-left, auto); max-block-size: var(--composer-suggest-max-height, 50dvh);
         }
     }
+}
 
-    /* Preview takes the words' place. */
-    .writing-form[data-writing-layout="page"] [data-composer-after-box] { flex: none; min-block-size: 0; max-block-size: calc(var(--writing-page) * .4); overflow-y: auto; }
+/* Preview takes the words' place on a phone. A computer has room for both, one
+   under the other. */
+.writing-form[data-writing-layout="page"] [data-composer-after-box] { flex: none; min-block-size: 0; max-block-size: calc(var(--writing-page) * .4); overflow-y: auto; }
+.writing-form[data-writing-layout="page"][data-writing-preview-open] [data-composer-after-box] { flex: 1 1 0px; min-block-size: 8rem; max-block-size: none; border-block-end: 1px solid var(--border-soft); }
+.writing-form[data-writing-layout="page"] .composer-preview { max-inline-size: none; margin: 0; padding: 12px var(--line-pad); border: 0; border-radius: 0; background: none; font-size: 1.0625rem; line-height: 1.5; }
+.writing-form[data-writing-layout="page"] .composer-preview-status { padding: 0 var(--line-pad); }
+.writing-form[data-writing-layout="page"] .composer-preview-status > :not([hidden], :empty) { display: inline-block; margin-block-start: 12px; }
+@media (max-width: 860px) {
     .writing-form[data-writing-layout="page"][data-writing-preview-open] .composer-input-wrap { display: none; }
-    .writing-form[data-writing-layout="page"][data-writing-preview-open] [data-composer-after-box] { flex: 1 1 0px; min-block-size: 8rem; max-block-size: none; border-block-end: 1px solid var(--border-soft); }
-    .writing-form[data-writing-layout="page"] .composer-preview { max-inline-size: none; margin: 0; padding: 12px var(--gutter); border: 0; border-radius: 0; background: none; font-size: var(--text-prose); line-height: 1.5; }
-    .writing-form[data-writing-layout="page"] .composer-preview-status { padding: 0 var(--gutter); }
-    .writing-form[data-writing-layout="page"] .composer-preview-status > :not([hidden], :empty) { display: inline-block; margin-block-start: 12px; }
+}
+@media (width > 860px) {
+    .writing-form[data-writing-layout="page"][data-writing-preview-open] [data-composer-after-box]::before {
+        content: "Preview"; position: sticky; z-index: 1; inset-block-start: 0; display: block; padding-block: 10px 2px; background: var(--surface-page); color: var(--text-muted); font: var(--weight-medium) var(--text-floor)/1.4 var(--font-ui);
+    }
+    .writing-form[data-writing-layout="page"] .composer-preview { padding: 2px 12px 14px 0; line-height: 1.55; }
+    .writing-form[data-writing-layout="page"] .composer-preview-status > :not([hidden], :empty) { margin-block-start: 4px; }
+}
 
-    /* Below them come what was added, what was saved, and the tools, which stay
-       the last line whatever appears above. */
-    .writing-form[data-writing-layout="page"] .composer-format-slot,
-    .writing-form[data-writing-layout="page"] .composer-meta-row { display: none; }
-    .writing-form[data-writing-layout="page"] .post-edit-lifetime,
-    .writing-form[data-writing-layout="page"] .composer-upload-tray,
-    .writing-form[data-writing-layout="page"] .composer-upload-summary { order: 1; margin: 0; }
-    .writing-form[data-writing-layout="page"] .post-edit-lifetime { padding: 6px var(--gutter); border: 0; border-radius: 0; }
-    .writing-form[data-writing-layout="page"] .composer-upload-tray { max-block-size: calc(var(--writing-page) * .3); overflow-y: auto; padding: 8px var(--gutter); }
-    .writing-form[data-writing-layout="page"] .composer-upload-summary { padding: 4px var(--gutter); }
-    .writing-form[data-writing-layout="page"] .composer-draft-sync { margin: 0; padding: 8px var(--gutter); border-width: 0 0 1px; border-radius: 0; font-size: var(--text-meta); }
-    .writing-form[data-writing-layout="page"] .composer-draft-sync:not([hidden], .is-conflict) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); min-block-size: 44px; padding-block: 0; border-color: var(--border-soft); background: none; }
-    .writing-form[data-writing-layout="page"] .writing-status { order: 2; gap: 0 var(--space-3); min-block-size: calc(28px - var(--writing-tight)); padding: 0 var(--gutter); border: 0; border-radius: 0; background: none; }
-    .writing-form[data-writing-layout="page"] .writing-status:not(:has(> :not([hidden], .composer-meta-count), .composer-count:not([hidden]))) { display: none; }
+/* Under them come what was added and what was saved. A phone's tools stay its
+   last line, whatever appears above. A computer's stand over the words. */
+.writing-form[data-writing-layout="page"] .composer-meta-row { display: none; }
+.writing-form[data-writing-layout="page"] .post-edit-lifetime,
+.writing-form[data-writing-layout="page"] .composer-upload-tray,
+.writing-form[data-writing-layout="page"] .composer-upload-summary { order: 1; margin: 0; }
+.writing-form[data-writing-layout="page"] .post-edit-lifetime { padding: 6px var(--line-pad); border: 0; border-radius: 0; }
+.writing-form[data-writing-layout="page"] .composer-upload-tray { max-block-size: calc(var(--writing-page) * .3); overflow-y: auto; padding: 8px var(--line-pad); }
+.writing-form[data-writing-layout="page"] .composer-upload-summary { padding: 4px var(--line-pad); }
+.writing-form[data-writing-layout="page"] .composer-draft-sync { margin: 0; padding: 8px var(--line-pad); border-width: 0 0 1px; border-radius: 0; font-size: var(--text-meta); }
+.writing-form[data-writing-layout="page"] .composer-draft-sync.is-conflict { padding-inline: max(var(--line-pad), var(--space-3)); }
+.writing-form[data-writing-layout="page"] .composer-draft-sync:not([hidden], .is-conflict) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); min-block-size: 44px; padding-block: 0; border-color: var(--border-soft); background: none; }
+.writing-form[data-writing-layout="page"] .writing-status { order: 2; gap: 0 var(--space-3); min-block-size: calc(28px - var(--writing-tight)); padding: 0 var(--line-pad); border: 0; border-radius: 0; background: none; }
+.writing-form[data-writing-layout="page"] .writing-status:not(:has(> :not([hidden], .composer-meta-count), .composer-count:not([hidden]))) { display: none; }
+@media (max-width: 860px) {
+    .writing-form[data-writing-layout="page"] .composer-format-slot { display: none; }
     .writing-form[data-writing-layout="page"] .composer-actions-bar { order: 2; min-block-size: 48px; padding: 0 8px env(safe-area-inset-bottom, 0px); border: 0; border-radius: 0; background: none; }
     html[data-keyboard-open] .writing-form[data-writing-layout="page"] .composer-actions-bar { min-block-size: 44px; padding-block-end: 0; }
     /* The formatting row, once asked for, has a line of its own. */
@@ -1906,28 +2079,53 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     .writing-form[data-writing-layout="page"][data-composer-format-row="open"] .composer-toolbar:not([hidden]) { flex: 0 0 100%; }
     .writing-form[data-writing-layout="page"] .composer-cancel:not([hidden]) { min-block-size: 44px; margin: 0; padding: 0 10px; border: 0; background: none; box-shadow: none; color: var(--text-strong); font: var(--weight-medium) var(--text-meta)/1.25 var(--font-ui); }
     .writing-form[data-writing-layout="page"] .composer-cancel:not([hidden]):hover { background: var(--brand-subtle); color: var(--accent); }
-
-    /* Leaving a correction with changes asks across the foot of the page. */
-    .post-edit:has([data-writing-layout="page"]) .post-edit-dirty-confirm:not([hidden]) {
-        position: sticky; z-index: 5; inset-block-end: 0; margin: 0; padding: 12px var(--gutter); border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: var(--surface-page);
-    }
-    .post-edit:has([data-writing-layout="page"]) .post-edit-dirty-message { margin: 0 0 8px; }
-    /* A correction resumed from a conflict has its page to itself: the review
-       waits behind the way back. */
-    .post-edit:has([data-writing-layout="page"]) .post-edit-conflict > :is(.writing-review-heading, .post-edit-conflict-banner, .post-edit-conflict-grid, .post-edit-conflict-actions, .post-edit-conflict-note),
-    .post-edit:has([data-writing-layout="page"]) .post-edit-reconcile > summary { display: none; }
-    .post-edit:has([data-writing-layout="page"]) .post-edit-conflict,
-    .post-edit:has([data-writing-layout="page"]) .post-edit-reconcile,
-    .post-edit:has([data-writing-layout="page"]) .post-edit-reconcile-body { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
-
-    /* A topic started on another board is asked about under the page's name. */
-    .compose-surface .compose-cross-board-notice { margin: 0; padding: 2px var(--gutter) 10px; border: 0; border-block-end: 1px solid var(--border-soft); border-radius: 0; background: none; }
-    .compose-cross-board-notice > p { margin: 0 0 6px; }
-    /* Until that is answered nothing below it takes input. */
-    .writing-form[data-writing-layout="page"][data-cross-board-blocked] { opacity: .5; }
-    .writing-form[data-writing-layout="page"][data-cross-board-blocked] .writing-header-submit { display: none; }
 }
-@media (max-width: 860px) and (forced-colors: active) {
+@media (width > 860px) {
+    .writing-form[data-writing-layout="page"] :is(.composer-actions-bar, .composer-minimize) { display: none; }
+    /* The first mark and the last word end where the column does. */
+    .writing-form[data-writing-layout="page"] .composer-format-slot { min-block-size: 44px; margin: 0 calc(-1 * var(--space-2)); padding: 0; }
+    .writing-form[data-writing-layout="page"] .composer-toolbar { margin-inline-start: -2px; }
+    .writing-form[data-writing-layout="page"] .composer-input-wrap { border-block-start: 1px solid var(--border-soft); }
+    .writing-form[data-writing-layout="page"] .composer-format-slot :is(.composer-tool-toggle, .composer-toolbar-action, .wysiwyg-source-toggle) { position: relative; isolation: isolate; background: none; color: var(--text-muted); font-size: var(--tool-size); }
+    .writing-form[data-writing-layout="page"] .composer-format-slot :is(.composer-tool-toggle, .composer-toolbar-action, .wysiwyg-source-toggle)::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-md); }
+    .writing-form[data-writing-layout="page"] .composer-format-slot :is(.composer-tool-toggle, .composer-toolbar-action, .wysiwyg-source-toggle):is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { color: var(--accent); }
+    .writing-form[data-writing-layout="page"] .composer-format-slot :is(.composer-tool-toggle, .composer-toolbar-action, .wysiwyg-source-toggle):is(:hover, [aria-expanded="true"], [aria-pressed="true"])::before { background: var(--brand-subtle); }
+    .writing-form[data-writing-layout="page"] :is(.composer-tool-panel, .composer-format-overflow) { inset-block: 100% auto; }
+    .writing-form[data-writing-layout="page"] .composer-emoji-dialog { inset-inline-start: 0; }
+    .writing-form[data-writing-layout="page"] .writing-status { min-block-size: 44px; }
+    .writing-form[data-writing-layout="page"] .writing-status > .composer-meta-count:has(> [hidden]) { display: none; }
+    .writing-form[data-writing-layout="page"] .writing-status > .composer-discard-slot { order: 1; margin-inline-start: 0; }
+    .writing-form[data-writing-layout="page"] .writing-status > .composer-send-cue { order: 2; margin-inline-start: auto; }
+    .writing-form[data-writing-layout="page"] .writing-status > .composer-meta-count { order: 3; }
+    .writing-form[data-writing-layout="page"] .writing-status > .post-edit-lifetime { order: 0; padding: 0; background: none; color: var(--text-muted); }
+    .writing-form[data-writing-layout="page"] .writing-status > .post-edit-lifetime strong { display: inline; margin-inline-end: 4px; color: var(--text-strong); }
+}
+
+@media (width > 860px) and (pointer: coarse) {
+    .writing-form[data-writing-layout="page"] .composer-toolbar { margin-inline-start: -6px; }
+    .writing-form[data-writing-layout="page"] .composer-toolbar-action { min-inline-size: 44px; }
+}
+
+/* Leaving a correction with changes asks across the foot of the page. */
+.post-edit:has([data-writing-layout="page"]) .post-edit-dirty-confirm:not([hidden]) {
+    position: sticky; z-index: 5; inset-block-end: 0; margin: 0; padding: 12px var(--line-pad); border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: var(--surface-page);
+}
+.post-edit:has([data-writing-layout="page"]) .post-edit-dirty-message { margin: 0 0 8px; }
+/* A correction resumed from a conflict has its page to itself: the review
+   waits behind the way back. */
+.post-edit:has([data-writing-layout="page"]) .post-edit-conflict > :is(.writing-review-heading, .post-edit-conflict-banner, .post-edit-conflict-grid, .post-edit-conflict-actions, .post-edit-conflict-note),
+.post-edit:has([data-writing-layout="page"]) .post-edit-reconcile > summary { display: none; }
+.post-edit:has([data-writing-layout="page"]) .post-edit-conflict,
+.post-edit:has([data-writing-layout="page"]) .post-edit-reconcile,
+.post-edit:has([data-writing-layout="page"]) .post-edit-reconcile-body { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+
+/* A topic started on another board is asked about under the page's name. */
+.compose-surface .compose-cross-board-notice { margin: 0; padding: 2px var(--line-pad) 10px; border: 0; border-block-end: 1px solid var(--border-soft); border-radius: 0; background: none; }
+.compose-cross-board-notice > p { margin: 0 0 6px; }
+/* Until that is answered nothing below it takes input. */
+.writing-form[data-writing-layout="page"][data-cross-board-blocked] { opacity: .5; }
+.writing-form[data-writing-layout="page"][data-cross-board-blocked] .writing-header-submit { display: none; }
+@media (forced-colors: active) {
     .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send, .writing-form[data-writing-layout="page"] :is(.composer-tag-quickpick, .composer-tag-chips .chip) { border: 0; }
     .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send::before { border: 1px solid ButtonText; }
     .writing-form[data-writing-layout="page"] .writing-header-submit .composer-send:focus-visible::before { outline-color: Highlight; }
@@ -1935,6 +2133,9 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     .writing-form[data-writing-layout="page"] .composer-tag-quickpick[aria-pressed="true"]:not(:focus-visible) { outline: 0; }
     .writing-form[data-writing-layout="page"] .composer-input-wrap:focus-within,
     .writing-form[data-writing-layout="page"] .compose-title-field:focus-within { outline: 2px solid Highlight; outline-offset: -2px; }
+    @media (width > 860px) {
+        .writing-form[data-writing-layout="page"] .composer-input-wrap:focus-within { outline-offset: 4px; }
+    }
 }
 
 /* ── Messages ───────────────────────────────────────────────────────────────

@@ -1,0 +1,675 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { chooseInsert, openPostingIdentity } from './composer-discussion-helpers';
+import {
+  crushedLines, drawn, drawnWords, enlarge, fixture, holdScripts, inOrder, level, middle, outOfReach, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  type Fixture, type Part,
+} from './phone-layout-helpers';
+import { setWysiwygComposer } from './thread-member-safety-helpers';
+
+/**
+ * The pages a member writes on, on a computer (ADR 0078): New topic, a reply
+ * opened with Expand and a correction opened with Expand.
+ *
+ * All three are one 780px column under the header: a 56px line with the way
+ * back, the page's name and what it does; where the words go and who writes
+ * them; the tools; and the words, which take what is left and scroll by
+ * themselves. New topic has a line more for the title and one for the tags.
+ */
+
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', contextOptions: { reducedMotion: 'reduce' } });
+
+/** The header is 56px high, and so is the page's first line. */
+const HEADER = 56;
+const LINE = HEADER + 28;
+/** A line of the form, with the rule under it. */
+const FIELD = 48;
+/** What a line says starts after its label. */
+const LABEL = 56;
+const COLUMN = 780;
+/** From here a full-screen reply has room for what it answers beside its column. */
+const BESIDE = 1152;
+const BLUE = 'rgb(29, 78, 216)';
+const NONE = 'rgba(0, 0, 0, 0)';
+
+let at: Fixture;
+
+type Writer = {
+  holder: string; form: string; name: string; back: string; line: string; where: string; who: string; last: string;
+  says: { name: string; back: RegExp; actions: string[]; where: RegExp };
+  open: (page: Page) => Promise<void>;
+};
+
+const TOPIC: Writer = {
+  holder: '.compose-surface', form: '#compose-topic-form', name: '.writing-page-heading h1', back: '.compose-back-link', line: '.writing-context-line',
+  where: '.compose-board-select-wrap', who: '.writing-identity > summary', last: '.composer-tags',
+  says: { name: 'New topic', back: /^Back to forums$/, actions: ['Preview', 'Create topic'], where: /^$/ },
+  open: async (page) => {
+    await page.goto('/compose?board=phone-rows');
+    await ready(page, TOPIC);
+  },
+};
+const REPLY: Writer = {
+  holder: '.reply-composer-stage', form: '#reply', name: '.reply-expand-heading', back: '.reply-expand-bar', line: '.writing-context-line',
+  where: '.writing-reference > summary', who: '.writing-identity', last: '.writing-context-line',
+  says: { name: 'Write a reply', back: /^Back to topic$/, actions: ['Preview', 'Reply'], where: /^In ?Field notes ?Boots or shoes for wet ground$/ },
+  open: async (page) => {
+    await page.goto(at.mine);
+    await expect(editor(page, REPLY)).toBeVisible();
+    await page.locator('#reply .composer-box').click();
+    await expect(page.locator('#reply')).toHaveClass(/is-expanded/);
+    await page.locator(REPLY.back).click();
+    await ready(page, REPLY);
+  },
+};
+const EDIT: Writer = {
+  holder: '.post-edit[open]', form: '.post-edit[open] .writing-form', name: '.post-edit-title', back: '.writing-edit-view > summary', line: '.writing-edit-line',
+  where: '.writing-edit-topic', who: '.writing-edit-author', last: '.writing-edit-line',
+  says: { name: 'Edit your post', back: /^Back to topic$/, actions: ['Preview', 'Cancel', 'Save changes'], where: /^In ?Field notes ?Boots or shoes for wet ground$/ },
+  open: async (page) => {
+    await page.goto(at.mine);
+    await expect(page.locator('.post-op .post-edit .ProseMirror')).toBeAttached();
+    await page.locator('.post-op .post-body').hover();
+    await page.locator('.post-op .post-toolbar-quick').getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.locator(`${EDIT.holder} ${EDIT.back}`).click();
+    await ready(page, EDIT);
+  },
+};
+const PAGES: Array<[string, Writer]> = [['New topic', TOPIC], ['a full-screen reply', REPLY], ['a full-screen correction', EDIT]];
+
+const editor = (page: Page, writer: Writer): Locator => page.locator(`${writer.form} .ProseMirror`);
+async function ready(page: Page, writer: Writer) {
+  await expect(page.locator(writer.form)).toHaveAttribute('data-writing-layout', 'page');
+  await expect(editor(page, writer)).toBeVisible();
+}
+
+const parts = async (page: Page, writer: Writer) => (await rowsOf(page, writer.holder, {
+  back: writer.back, mark: `${writer.back} .icon`, name: writer.name, actions: '.writing-header-submit', preview: '.composer-preview-toggle', cancel: '.composer-cancel', send: '.composer-send',
+  line: writer.line, into: `${writer.line} .writing-in`, where: writer.where, who: writer.who, last: writer.last,
+  tools: '.composer-format-slot', bold: '[data-composer-action="bold"] .icon', format: '.composer-tool-toggle', source: '.wysiwyg-source-toggle',
+  words: '.composer-input-wrap', editor: '.ProseMirror', foot: '[data-writing-status]', cue: '.composer-send-cue',
+}))[0]! as Record<'back' | 'mark' | 'name' | 'actions' | 'preview' | 'cancel' | 'send' | 'line' | 'into' | 'where' | 'who' | 'last' | 'tools' | 'bold' | 'format' | 'source' | 'words' | 'editor' | 'foot' | 'cue', Part>;
+
+/** The column: 780px in the middle of what the page has, or that less its margins. A reply leaves room at its end for what it answers. */
+const column = async (page: Page, writer: Writer, width: number) => {
+  const { main, holder } = await drawn(page, { main: '.main', holder: writer.holder });
+  const room = writer === TOPIC ? main! : holder!, gutter = width < 1024 ? 24 : 32, wide = Math.min(COLUMN, room.width - 2 * gutter);
+  const all = writer === REPLY && width >= BESIDE ? wide + 32 + 300 : wide, left = room.left + Math.max(gutter, (room.width - all) / 2);
+  return { left, right: left + wide, wide };
+};
+/** How far the page, or what is laid over it, scrolls. */
+const scrolls = (page: Page, writer: Writer) => page.locator(writer.holder).evaluate((el) => (getComputedStyle(el).position === 'fixed' ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - window.innerHeight));
+
+/** No draft of an earlier check is left in the account or on the device. */
+async function forget(page: Page) {
+  await page.goto('/drafts');
+  const token = await page.locator('[name=_token]').first().inputValue();
+  for (const key of ['~2Fthreads', `~2Ft~2F${at.mine.match(/\d+/)![0]}~2Freply`]) {
+    expect((await page.request.post(`/api/drafts/${key}/discard`, { form: { _token: token } })).ok()).toBe(true);
+  }
+  await page.evaluate(() => { Object.keys(localStorage).filter((key) => key.startsWith('rb-')).forEach((key) => localStorage.removeItem(key)); });
+}
+
+/** Lines of text, with the key that starts a new one. */
+async function write(page: Page, writer: Writer, lines: number) {
+  await editor(page, writer).click();
+  await page.keyboard.press('Control+End');
+  for (let i = 1; i <= lines; i++) {
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.insertText(`Line ${i} of what I packed.`);
+  }
+}
+
+test.beforeAll(({}, info) => { if (info.project.name === 'desktop') { at = fixture('setup'); setWysiwygComposer(true); } });
+test.afterAll(({}, info) => { if (info.project.name === 'desktop') { fixture('cleanup'); setWysiwygComposer(false); } });
+test.beforeEach(async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'a computer\'s layout');
+  await signInAs(page, 'perry@retro.test');
+  await forget(page);
+});
+
+test.describe('a page to write on', () => {
+  for (const [title, writer] of PAGES) {
+    test(`${title}: its name and what it does, where and who, the tools and the words, down one column`, async ({ page }) => {
+      for (const width of [1920, 1280, 1024, 861]) {
+        await page.setViewportSize({ width, height: 800 });
+        await writer.open(page);
+        const where = `${width}px`, on = await parts(page, writer), side = await column(page, writer, width);
+
+        // One line says what the page is and does.
+        for (const name of ['back', 'name', 'preview', 'send'] as const) { level(on[name], LINE, `${where}: ${name} on the first line`, 1); }
+        expect([on.name.text, on.name.size, on.name.weight], where).toEqual([writer.says.name, 22, 700]);
+        expect(on.name.left, `${where}: the name starts after the mark`).toBeCloseTo(side.left + 20, 0);
+        expect(Math.abs(middle(on.mark) - middle(on.name)), where).toBeLessThanOrEqual(1);
+        expect(on.back.height, `${where}: a whole target to go back`).toBeGreaterThanOrEqual(44);
+        expect(on.back.right, `${where}: which ends where the name starts`).toBeLessThanOrEqual(on.name.left + .5);
+        expect(await drawnWords(page.locator(`${writer.holder} ${writer.back}`)), `${where}: only the mark is drawn`).toBe('');
+        await expect(page.locator(`${writer.holder} ${writer.back}`)).toHaveAccessibleName(writer.says.back);
+        const actions = [on.preview, on.cancel, on.send].filter(Boolean);
+        expect(actions.map(({ text }) => text), where).toEqual(writer.says.actions);
+        inOrder(actions, where);
+        expect(on.send.right, `${where}: what sends it ends the line`).toBeCloseTo(side.right, 0);
+        for (const part of actions) { expect(part.height, `${where}: ${part.text}: target`).toBeGreaterThanOrEqual(44); }
+        expect(await page.locator(`${writer.form} .composer-send`).evaluate((el) => parseFloat(getComputedStyle(el, '::before').height)), `${where}: drawn 36px high`).toBe(36);
+
+        // Then where the words go and who is writing.
+        expect([on.line.left, on.line.right], `${where}: a line as wide as the column`).toEqual([side.left, side.right]);
+        expect([on.line.top, on.line.height], `${where}: right under the name`).toEqual([HEADER + 56, FIELD]);
+        level(on.into, on.line, `${where}: In`);
+        expect(on.into.left, where).toBeCloseTo(side.left, 0);
+        const says = writer === TOPIC ? on.where : await wordsOf(page.locator(`${writer.holder} ${writer === REPLY ? '.writing-reference-board' : '.writing-edit-board'}`));
+        expect(says.left, `${where}: what it says starts after the label`).toBeCloseTo(side.left + LABEL, 0);
+        expect(on.where.text.replace(/\s+/g, ' '), where).toMatch(writer.says.where);
+        level(on.who, on.line, `${where}: who`);
+        expect(on.who.right, `${where}: who writes ends the line`).toBeCloseTo(side.right, 0);
+        expect(on.who.text, `${where}: by picture and name alone`).toMatch(/^PE ?Perry$/);
+
+        // The tools stand over the words, with the way to their source at the end.
+        expect([on.tools.top, on.tools.height], `${where}: the tools`).toEqual([on.last.bottom, 44]);
+        for (const name of ['bold', 'format', 'source'] as const) { level(on[name], on.tools, `${where}: ${name}`, 1); }
+        inOrder([on.bold, on.format, on.source], where);
+        expect(on.bold.left, `${where}: the first mark starts the line`).toBeCloseTo(side.left, 0);
+        expect((await wordsOf(page.locator(`${writer.form} .wysiwyg-source-toggle`))).right, `${where}: Source ends the line`).toBeCloseTo(side.right, 0);
+
+        // The words have no box, start where the column does and take what is left.
+        expect([on.words.left, on.words.right, on.words.top], `${where}: the words`).toEqual([side.left, side.right, on.tools.bottom]);
+        const plain = await page.locator(`${writer.form} .composer-box`).evaluate((el) => { const box = getComputedStyle(el); return [box.borderTopWidth, box.borderInlineStartWidth, box.backgroundColor]; });
+        expect(plain, `${where}: no box`).toEqual(['0px', '0px', NONE]);
+        expect(on.editor.size, `${where}: as large as a post's words`).toBe(17);
+        expect(await editor(page, writer).evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el.firstElementChild!); return el.firstElementChild!.getBoundingClientRect().left; }), where).toBeCloseTo(side.left, 0);
+        expect(on.foot.bottom, `${where}: the foot ends the page`).toBeCloseTo(800, 0);
+        expect(on.foot.top, where).toBeCloseTo(on.words.bottom, 0);
+        expect(on.words.height, `${where}: most of the page`).toBeGreaterThan(380);
+        expect(await scrolls(page, writer), `${where}: nothing to scroll`).toBeLessThanOrEqual(0);
+
+        expect(await sideways(page), where).toBeLessThanOrEqual(0);
+        expect(await smallestText(page, writer.holder), where).toBeGreaterThanOrEqual(14);
+        expect(await splitWords(page, writer.holder), where).toEqual([]);
+        expect(await printedOver(page, writer.holder), where).toEqual([]);
+      }
+    });
+
+    test(`${title}: a long text scrolls by itself, and nothing around it moves`, async ({ page }) => {
+      await writer.open(page);
+      const before = await parts(page, writer);
+      await write(page, writer, 40);
+      const after = await parts(page, writer);
+      for (const name of ['name', 'send', 'line', 'tools', 'words', 'foot'] as const) { expect([after[name].top, after[name].bottom], name).toEqual([before[name].top, before[name].bottom]); }
+      expect(await editor(page, writer).evaluate((el) => el.scrollHeight - el.clientHeight), 'the words scroll').toBeGreaterThan(300);
+      expect(await scrolls(page, writer)).toBeLessThanOrEqual(0);
+      const caret = await editor(page, writer).evaluate((el) => { const range = window.getSelection()!.getRangeAt(0).cloneRange(); range.collapse(false); const box = range.getBoundingClientRect(), room = el.getBoundingClientRect(); return [box.bottom - room.top, room.bottom - box.bottom]; });
+      expect(Math.min(...caret), 'the last line is in sight').toBeGreaterThan(0);
+    });
+
+    test(`${title}: Preview stands under the words, which stay in use`, async ({ page }) => {
+      await writer.open(page);
+      const before = await parts(page, writer), toggle = page.locator(`${writer.form} .composer-preview-toggle`), pane = `${writer.form} [data-composer-after-box]`;
+      await editor(page, writer).click();
+      await page.keyboard.press('Control+End');
+      await page.keyboard.insertText(' Wool, always.');
+      await toggle.click();
+      await expect(toggle).toHaveText('Write');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator(`${writer.form} .composer-preview`)).toContainText('Wool, always.');
+      let on = await parts(page, writer), shown = (await drawn(page, { shown: pane })).shown!;
+      expect([shown.left, shown.right], 'as wide as the column').toEqual([on.words.left, on.words.right]);
+      expect(shown.top).toBeCloseTo(on.words.bottom, 0);
+      expect(shown.bottom).toBeCloseTo(on.foot.top, 0);
+      expect(Math.abs(shown.height - on.words.height), 'each has half').toBeLessThanOrEqual(2);
+      expect(await page.locator(pane).evaluate((el) => getComputedStyle(el, '::before').content)).toBe('"Preview"');
+      expect([on.send.top, on.foot.top], 'and nothing else moves').toEqual([before.send.top, before.foot.top]);
+      expect(await scrolls(page, writer)).toBeLessThanOrEqual(0);
+
+      await editor(page, writer).click();
+      await page.keyboard.press('Control+End');
+      await page.keyboard.insertText(' Cotton, never.');
+      await expect(page.locator(`${writer.form} .composer-preview`), 'it follows what is written').toContainText('Cotton, never.');
+      await toggle.click();
+      await expect(toggle).toHaveText('Preview');
+      on = await parts(page, writer);
+      expect([on.words.top, on.words.bottom]).toEqual([before.words.top, before.words.bottom]);
+      await expect(editor(page, writer)).toBeFocused();
+    });
+
+    test(`${title}: the tools' menus open over the words, all of them in reach`, async ({ page }) => {
+      for (const height of [800, 520]) {
+        await page.setViewportSize({ width: 1280, height });
+        await writer.open(page);
+        for (const name of ['Format', 'Insert']) {
+          const button = page.locator(writer.form).getByRole('button', { name, exact: true });
+          await button.click();
+          const menu = page.locator(writer.form).getByRole('group', { name, exact: true });
+          await expect(menu).toBeVisible();
+          const box = (await menu.boundingBox())!, mark = (await button.boundingBox())!;
+          expect(box.y, `${name} at ${height}px: under its button`).toBeGreaterThanOrEqual(mark.y + mark.height - 6);
+          expect(box.y + box.height, `${name} at ${height}px`).toBeLessThanOrEqual(height);
+          expect(await outOfReach(menu), `${name} at ${height}px`).toEqual([]);
+          await page.keyboard.press('Escape');
+          await expect(menu).toBeHidden();
+        }
+      }
+    });
+
+    test(`${title}: keeps its words whole, and what it does in reach, at twice the text size`, async ({ page }) => {
+      for (const [width, height] of [[1280, 800], [861, 800]] as const) {
+        await page.setViewportSize({ width, height });
+        await writer.open(page);
+        await enlarge(page);
+        const where = `${width}px`;
+        await expect.poll(() => sideways(page), { message: where }).toBeLessThanOrEqual(0);
+        expect(await crushedLines(page, writer.holder), where).toEqual([]);
+        expect(await printedOver(page, writer.holder), where).toEqual([]);
+        expect(await splitWords(page, writer.holder), where).toEqual([]);
+        const on = await parts(page, writer);
+        for (const part of [on.back, on.name, on.preview, on.cancel, on.send].filter(Boolean)) { expect(part.right, `${where}: ${part.text}`).toBeLessThanOrEqual(width); }
+        expect(on.words.height, `${where}: the words keep a readable height`).toBeGreaterThanOrEqual(128);
+      }
+    });
+
+    test(`${title}: scrolls as one page in a low window`, async ({ page }) => {
+      await page.setViewportSize({ width: 1024, height: 300 });
+      await writer.open(page);
+      const on = await parts(page, writer);
+      expect(on.words.height).toBeGreaterThanOrEqual(128);
+      expect(await scrolls(page, writer)).toBeGreaterThan(0);
+      await page.locator(`${writer.form} [data-writing-status]`).scrollIntoViewIfNeeded();
+      const foot = (await parts(page, writer)).foot;
+      expect(foot.bottom, 'its last line can be reached').toBeLessThanOrEqual(301);
+    });
+  }
+
+  test('say below the words what was saved, how to send them and how long they are', async ({ page }) => {
+    await TOPIC.open(page);
+    const read = async () => (await rowsOf(page, `${TOPIC.form} [data-writing-status]`, { foot: '', saved: '[data-composer-draft-slot]', discard: '.composer-discard-slot button', cue: '.composer-send-cue', count: '.composer-meta-count' }))[0]! as Record<'foot' | 'saved' | 'discard' | 'cue' | 'count', Part | null>;
+    let on = await read();
+    const side = await column(page, TOPIC, 1280);
+    expect(on.cue!.text).toMatch(/^Enter sends/);
+    expect(on.cue!.right, 'how to send them, at the end').toBeCloseTo(side.right, 0);
+    const height = on.foot!.height;
+    await write(page, TOPIC, 2);
+    await expect(page.locator(`${TOPIC.form} [data-writing-status]`)).toContainText('Saved to your account');
+    on = await read();
+    expect(on.saved!.left, 'what was saved, at the start').toBeCloseTo(side.left, 0);
+    level(on.saved!, on.foot!, 'on one line');
+    level(on.discard!, on.foot!, 'on one line');
+    inOrder([on.saved!, on.discard!, on.cue!], 'the foot');
+    expect(on.foot!.height, 'which was there before').toBeCloseTo(height, 0);
+    await page.getByRole('button', { name: 'Discard draft' }).click();
+    await expect(editor(page, TOPIC)).toHaveText('');
+  });
+
+  test('stand up without their color', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await TOPIC.open(page);
+    expect(await page.locator(`${TOPIC.form} .composer-send`).evaluate((el) => getComputedStyle(el, '::before').borderTopStyle), 'the button has an edge').toBe('solid');
+    const pick = page.locator('.composer-tag-quickpick').first();
+    expect(await pick.locator('.primary-tag-dot').evaluate((el) => getComputedStyle(el).borderTopStyle), 'a tag keeps its mark').toBe('solid');
+    await editor(page, TOPIC).click();
+    expect(await style(page.locator(`${TOPIC.form} .composer-input-wrap`), 'outline-style'), 'the words say that they are in use').toBe('solid');
+  });
+
+  test('leave the header in use, and close as they opened', async ({ page }) => {
+    for (const writer of [REPLY, EDIT]) {
+      await writer.open(page);
+      // Pressed with the mouse: the locator's own click scrolls the page behind first, and a page that scrolls closes its menus.
+      const { trigger } = await drawn(page, { trigger: '.forum-bar [data-create-menu] > summary' }), menu = page.locator('.forum-bar .create-menu-panel');
+      await page.mouse.click(trigger!.left + trigger!.width / 2, middle(trigger!));
+      await expect(menu).toBeVisible();
+      expect(await outOfReach(menu), `${writer.says.name}: the header's menus open over it`).toEqual([]);
+      await page.keyboard.press('Escape');
+      await page.locator(`${writer.holder} ${writer.back}`).click();
+      await expect(page.locator(writer.form)).toHaveAttribute('data-writing-layout', 'inline');
+      await expect(page.locator(`${writer.form} .composer-actions-bar .composer-send`), 'what sends it is back in its place').toBeVisible();
+      await expect(page.locator(`${writer.form} .composer-actions-bar .composer-preview-toggle`)).toBeVisible();
+      if (writer === EDIT) {
+        const { cancel, send } = await drawn(page, { cancel: `${EDIT.form} .composer-actions-bar .composer-cancel`, send: `${EDIT.form} .composer-actions-bar .composer-send` });
+        expect(cancel!.right).toBeLessThanOrEqual(send!.left);
+      }
+    }
+  });
+});
+
+test.describe('New topic', () => {
+  const FIELDS = {
+    title: '.compose-title-field', titleLabel: '#compose-title-label', titleInput: '.compose-title-input', titleCount: '.compose-title-count',
+    tags: '.composer-tags', tagsLabel: '.composer-tags > legend', firstPick: '.composer-tag-quickpick', find: '.composer-tag-search .input', upTo: '.composer-tag-limit',
+    helper: '.compose-board-helper', select: '.compose-board-select', line: '.writing-context-line',
+  };
+  const fields = async (page: Page) => (await rowsOf(page, TOPIC.holder, FIELDS))[0]! as Record<keyof typeof FIELDS, Part>;
+
+  test('asks for the board, the title and the tags on one line each', async ({ page }) => {
+    for (const width of [1920, 1280, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      await TOPIC.open(page);
+      const where = `${width}px`, on = await fields(page), side = await column(page, TOPIC, width);
+      expect([on.title.top, on.title.height], `${where}: the title under the board`).toEqual([on.line.bottom, FIELD]);
+      expect(on.tags.top, `${where}: the tags under the title`).toBe(on.title.bottom);
+      // In a narrower window the tags take as many lines as they need, and the label stays with the first.
+      const tags = { ...on.tags, height: FIELD, bottom: on.tags.top + FIELD };
+      if (width >= 1280) { expect(on.tags.height, where).toBe(FIELD); }
+      for (const [label, line, words] of [[on.titleLabel, on.title, 'Title'], [on.tagsLabel, tags, 'Tags']] as const) {
+        level(label, line, `${where}: ${words}`);
+        expect([label.text, label.left], where).toEqual([words, side.left]);
+      }
+      expect(on.titleInput.left, `${where}: what is typed starts after the label`).toBeCloseTo(side.left + LABEL, 0);
+      expect(on.titleInput.right, where).toBeCloseTo(side.right, 0);
+      expect(on.titleInput.size, `${where}: the title is typed large`).toBe(20);
+      expect(on.firstPick.left, `${where}: and so do the tags`).toBeCloseTo(side.left + LABEL, 0);
+      level(on.firstPick, tags, `${where}: the first tag`);
+      const { bottom } = on.tags;
+      for (const part of [on.find, on.upTo]) { level(part, { ...on.tags, top: bottom - FIELD, height: FIELD }, `${where}: ${part.text || 'the search'} on the last line`); }
+      expect(on.upTo.text, where).toBe('up to 5');
+      expect(await page.locator('.composer-tag-count').evaluate((el) => getComputedStyle(el, '::first-letter').textTransform), `${where}: as a line of its own`).toBe('uppercase');
+      expect(on.upTo.right, `${where}: which ends it`).toBeCloseTo(side.right, 0);
+      level(on.helper, on.line, `${where}: who can post, beside the board`);
+      expect(on.helper.left, where).toBeGreaterThan(on.select.right);
+      expect([on.select.size, await style(page.locator('.compose-board-select'), 'border-top-width'), await style(page.locator('.compose-board-select'), 'background-color')], `${where}: the board has no box`).toEqual([16, '0px', NONE]);
+    }
+    await expect(page.getByRole('combobox', { name: 'In board', exact: true })).toHaveValue(/\d+/);
+    await expect(page.locator('.composer-tags')).toHaveAccessibleName('Tags (optional)');
+  });
+
+  test('takes another board from the line itself, and says who can post there', async ({ page }) => {
+    await TOPIC.open(page);
+    const board = page.locator('.compose-board-select'), helper = page.locator('.compose-board-helper');
+    await expect(helper).toHaveText(/can post/);
+    await board.selectOption({ label: 'General' });
+    await expect(page).toHaveURL(/board=general/);
+    await expect(page.locator('.compose-board-picker.is-active')).toContainText('General');
+    const on = await fields(page), mark = (await drawn(page, { mark: '.compose-board-select-wrap > .icon' })).mark!;
+    const word = await board.evaluate((el: HTMLSelectElement) => { const probe = document.createElement('span'), look = getComputedStyle(el); probe.style.setProperty('font', look.font); probe.style.setProperty('position', 'absolute'); probe.textContent = el.selectedOptions[0]!.textContent!.trim(); document.body.append(probe); const { width } = probe.getBoundingClientRect(); probe.remove(); return width; });
+    expect(mark.left - on.select.left - word, 'its mark follows the name').toBeGreaterThan(0);
+    expect(mark.left - on.select.left - word).toBeLessThan(16);
+  });
+
+  test('has tags to press, and finds the others over the page', async ({ page }) => {
+    await TOPIC.open(page);
+    const before = await fields(page), tags = await parts(page, TOPIC);
+    const pick = page.locator('.composer-tag-quickpick').first(), name = (await pick.textContent())!.trim();
+    await pick.click();
+    await expect(pick).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.composer-tag-limit')).toHaveText('1 of 5 tags selected.');
+    expect(await drawnWords(page.locator('.composer-tag-limit'))).toBe('1 of 5');
+    await expect(page.locator('.composer-tag-chips').getByRole('button', { name: `Remove ${name}` }), 'it isn\'t said twice').toBeHidden();
+
+    // The list, and the line that nothing fits, are laid over the page.
+    const find = page.getByRole('combobox', { name: 'Search tags' });
+    await find.click();
+    const list = page.getByRole('listbox');
+    await expect(list).toBeVisible();
+    let on = await parts(page, TOPIC);
+    expect([on.tools.top, on.words.top], 'nothing under it moves').toEqual([tags.tools.top, tags.words.top]);
+    const box = (await list.boundingBox())!, field = (await fields(page)).find;
+    expect(box.y).toBeGreaterThanOrEqual(field.bottom - 6);
+    expect(box.x + box.width, 'inside the column').toBeLessThanOrEqual(on.words.right + 1);
+    const option = list.getByRole('option').filter({ hasNot: page.locator('.primary-tag-dot') }).first(), chosen = (await option.textContent())!.trim();
+    await option.click();
+    const chip = page.locator('.composer-tag-chips').getByRole('button', { name: `Remove ${chosen}`, exact: true });
+    await expect(chip, 'a tag that has no button of its own gets one').toBeVisible();
+    await expect(page.locator('.composer-tag-limit')).toHaveText('2 of 5 tags selected.');
+    await find.fill('zz-nothing');
+    const miss = page.locator('.composer-tag-empty');
+    await expect(miss).toBeVisible();
+    on = await parts(page, TOPIC);
+    expect(on.words.top, 'nor does it for that').toBeCloseTo((await fields(page)).tags.bottom + on.tools.height, 0);
+    await page.keyboard.press('Escape');
+    await chip.click();
+    await expect(chip).toHaveCount(0);
+    await pick.click();
+    await expect(page.locator('.composer-tag-limit')).toHaveText('Optional · choose up to 5 tags.');
+    await page.locator('.compose-title-input').click();
+    expect((await fields(page)).tags.height).toBe(before.tags.height);
+  });
+
+  test('says who is writing at the end of the board\'s line, and changes it there', async ({ page }) => {
+    await page.goto('/compose?board=general');
+    await ready(page, TOPIC);
+    const form = page.locator(TOPIC.form);
+    await openPostingIdentity(form);
+    const panel = form.locator('.writing-identity-panel');
+    await expect(panel).toBeVisible();
+    const on = await parts(page, TOPIC), box = (await panel.boundingBox())!;
+    expect(box.y, 'under the line').toBeGreaterThanOrEqual(on.line.bottom - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(on.line.right + 1);
+    expect(await outOfReach(panel)).toEqual([]);
+    await panel.getByRole('checkbox', { name: 'Anonymous' }).check();
+    await expect(panel).toBeHidden();
+    await expect(form.locator('.writing-identity > summary')).toHaveText(/Posting anonymously/);
+    level((await parts(page, TOPIC)).who, on.line, 'the line keeps its height');
+  });
+
+  test('is reached by key in the order it is drawn', async ({ page }) => {
+    await TOPIC.open(page);
+    await page.locator('.compose-title-input').fill('Wet ground');
+    await editor(page, TOPIC).click();
+    await page.keyboard.insertText('Wool, always.');
+    await expect(page.locator(`${TOPIC.form} .composer-discard-slot button`)).toBeVisible();
+    await expect(page.locator(`${TOPIC.form} .composer-send`)).toBeEnabled();
+    await page.locator(TOPIC.back).focus();
+    const seen: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      seen.push(await page.evaluate(() => {
+        const el = document.activeElement!;
+        return el.matches('.ProseMirror') ? 'the words' : el.matches('select') ? 'the board' : el.matches('.compose-title-input') ? 'the title' : el.closest('.composer-toolbar') ? 'a style' : el.closest('.composer-tag-quickpicks') ? 'a tag'
+          : (el.getAttribute('aria-label') ?? el.textContent!).trim().replace(/\s+/g, ' ');
+      }));
+      if (seen.at(-1) === 'Discard draft') { break; }
+      if (seen.at(-1) === 'the words') { await page.keyboard.press('Escape'); }
+      await page.keyboard.press('Tab');
+    }
+    const order = seen.filter((name, i) => name !== seen[i - 1]);
+    expect(order).toEqual(['Back to forums', 'Preview', 'Create topic', 'the board', expect.stringMatching(/Posting as Perry/), 'the title', 'a tag', 'Search tags', 'a style', 'Format', 'Insert', 'Source', 'the words', 'Discard draft']);
+  });
+
+  test('says under a line what is wrong with it', async ({ page }) => {
+    await TOPIC.open(page);
+    await page.locator('.compose-title-input').fill('No');
+    await editor(page, TOPIC).click();
+    await page.keyboard.insertText('Which ones?');
+    await page.locator(TOPIC.form).evaluate((form) => HTMLFormElement.prototype.submit.call(form));
+    const error = page.locator('#err-title');
+    await expect(error).toBeVisible();
+    await ready(page, TOPIC);
+    const on = await fields(page), wrong = (await drawn(page, { error: '#err-title' })).error!, side = await column(page, TOPIC, 1280);
+    expect(wrong.top, 'under its line').toBeGreaterThanOrEqual(on.title.bottom);
+    expect(wrong.left).toBeCloseTo(side.left, 0);
+    expect(on.tags.top, 'above the next').toBeGreaterThanOrEqual(wrong.bottom);
+    await expect(page.locator('.compose-title-input')).toBeFocused();
+    expect(await scrolls(page, TOPIC)).toBeLessThanOrEqual(0);
+  });
+
+  test('asks first about a topic begun on another board', async ({ page }) => {
+    await TOPIC.open(page);
+    await page.locator('.compose-title-input').fill('Which socks?');
+    await editor(page, TOPIC).click();
+    await page.keyboard.insertText('Wool, always.');
+    await expect(page.locator(`${TOPIC.form} [data-writing-status]`)).toContainText('Saved to your account');
+    await page.goto('/compose?board=feedback&origin=board');
+    await ready(page, TOPIC);
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask).toContainText('Which socks?');
+    const { slot, heading, line, holder } = await drawn(page, { slot: '[data-compose-cross-board-slot]', heading: '.writing-page-heading', line: TOPIC.line, holder: '.main' });
+    expect(slot!.top, 'right under the name').toBeCloseTo(heading!.bottom, 0);
+    expect(line!.top, 'over the form it is about').toBeGreaterThanOrEqual(slot!.bottom - 1);
+    expect(slot!.width).toBe(COLUMN);
+    expect(slot!.left + slot!.width / 2, 'a settled board has the whole window').toBeCloseTo(holder!.left + holder!.width / 2, 0);
+    await expect(page.locator(`${TOPIC.form} .composer-send`), 'nothing can be sent before the answer').toBeHidden();
+    await expect(page.locator('.board-rail')).toBeHidden();
+    await ask.getByRole('link', { name: 'Resume account draft' }).click();
+    await expect(page.locator('.compose-title-input')).toHaveValue('Which socks?');
+  });
+
+  test('sets the two versions of a draft beside each other on a ground of their own', async ({ page }) => {
+    await TOPIC.open(page);
+    await page.locator('.compose-title-input').fill('Boots that dry overnight');
+    await editor(page, TOPIC).click();
+    await page.keyboard.insertText('Kept in the account.');
+    await expect(page.locator(`${TOPIC.form} [data-writing-status]`)).toContainText('Saved to your account');
+    await page.goto('/drafts');
+    await page.evaluate(() => {
+      Object.keys(localStorage).filter((key) => key.startsWith('rb-')).forEach((key) => localStorage.removeItem(key));
+      localStorage.setItem('rb-draft:perry:/threads', 'Kept on this device.');
+    });
+    await TOPIC.open(page);
+    const conflict = '.composer-draft-sync.is-conflict', { left, right } = await column(page, TOPIC, 1280);
+    await expect(page.locator(conflict)).toBeVisible();
+    const { ground, says } = await drawn(page, { ground: conflict, says: `${conflict} p` });
+    const [mine, theirs] = await rowsOf(page, `${conflict} [role=region]`, { box: '' });
+    expect([ground!.left, ground!.right].map(Math.round), 'it is as wide as the column').toEqual([left, right].map(Math.round));
+    expect(says!.left - ground!.left, 'its words keep clear of its edge').toBe(12);
+    expect([mine!.box!.left - ground!.left, ground!.right - theirs!.box!.right]).toEqual([12, 12]);
+    level(mine!.box!, theirs!.box!, 'the two versions', 1);
+  });
+
+  test('is not drawn before its scripts have arranged it, so nothing jumps', async ({ page }) => {
+    await page.addInitScript(() => {
+      const moved: string[] = [];
+      (window as unknown as { moved: string[] }).moved = moved;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as Array<{ value: number; hadRecentInput: boolean; sources: Array<{ node: Element | null }> }>) {
+          if (!entry.hadRecentInput) { moved.push(`${entry.value.toFixed(4)} ${entry.sources.map(({ node }) => (node as HTMLElement | null)?.className ?? '').join(', ')}`); }
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    const release = await holdScripts(page);
+    await page.goto('/compose?board=phone-rows', { waitUntil: 'commit' });
+    await expect(page.locator('.writing-page-heading h1')).toBeVisible();
+    await expect(page.locator(TOPIC.form)).toBeHidden();
+    release();
+    await ready(page, TOPIC);
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([]);
+  });
+
+  test.describe('by touch', () => {
+    test.use({ hasTouch: true, viewport: { width: 1024, height: 768 } });
+
+    test('has whole targets, and fields that a tablet doesn\'t zoom in on', async ({ page }) => {
+      await TOPIC.open(page);
+      const small = await page.locator(TOPIC.holder).locator('a[href], button, select, input:not([type=hidden]), summary').evaluateAll((all) => all.filter((el) => el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1).flatMap((el) => {
+        const { width, height } = el.getBoundingClientRect();
+        return width >= 44 && height >= 44 ? [] : [`${(el.getAttribute('aria-label') ?? el.textContent!).trim().replace(/\s+/g, ' ').slice(0, 40) || el.className} ${Math.round(width)}x${Math.round(height)}`];
+      }));
+      expect(small).toEqual([]);
+      const sizes = await page.locator(TOPIC.holder).locator('select, input:not([type=hidden], [type=checkbox]), .ProseMirror').evaluateAll((all) => all.filter((el) => el.checkVisibility()).map((el) => parseFloat(getComputedStyle(el).fontSize)));
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+    });
+  });
+});
+
+test.describe('a full-screen reply', () => {
+  test('keeps what it answers beside it where there is room, and behind the topic\'s name where there isn\'t', async ({ page }) => {
+    for (const width of [1920, 1280, BESIDE]) {
+      await page.setViewportSize({ width, height: 800 });
+      await REPLY.open(page);
+      const where = `${width}px`, on = await parts(page, REPLY), { answers } = await drawn(page, { answers: '.writing-reference-body' });
+      expect(answers!.left, `${where}: beside the column`).toBeCloseTo(on.words.right + 32, 0);
+      expect(answers!.top, where).toBeCloseTo(on.line.top, 0);
+      expect(answers!.right, where).toBeLessThanOrEqual(width - 32);
+      expect(answers!.width, where).toBeGreaterThanOrEqual(260);
+      await expect(page.locator('.writing-reference-body')).toContainText('View full discussion');
+      await page.locator('.writing-reference > summary').click();
+      await expect(page.locator('.writing-reference-body')).toBeHidden();
+      expect((await parts(page, REPLY)).words.left, `${where}: the column stays`).toBe(on.words.left);
+    }
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await REPLY.open(page);
+    const body = page.locator('.writing-reference-body'), before = await parts(page, REPLY);
+    await expect(body).toBeHidden();
+    await page.locator('.writing-reference > summary').click();
+    await expect(body).toBeVisible();
+    const over = (await body.boundingBox())!, on = await parts(page, REPLY);
+    expect(over.y).toBeGreaterThanOrEqual(on.line.bottom - 1);
+    expect([on.tools.top, on.words.top], 'laid over the tools and the words').toEqual([before.tools.top, before.words.top]);
+    await page.keyboard.press('Escape');
+    await expect(body).toBeHidden();
+    await expect(page.locator('.writing-reference > summary')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await body.getByRole('button', { name: 'View full discussion' }).click();
+    await expect(page.locator('#reply')).toHaveAttribute('data-writing-layout', 'inline');
+  });
+
+  test('keeps the words, the place in them and the topic\'s place while it opens and closes', async ({ page }) => {
+    await page.goto(at.mine);
+    await expect(editor(page, REPLY)).toBeVisible();
+    await page.locator('#reply .composer-box').click();
+    await page.keyboard.insertText('Wool, always.');
+    await page.keyboard.press('ArrowLeft');
+    const place = await page.evaluate(() => window.scrollY);
+    await page.locator(REPLY.back).click();
+    await ready(page, REPLY);
+    await expect(editor(page, REPLY)).toBeFocused();
+    await page.keyboard.insertText(' and thick');
+    await expect(editor(page, REPLY)).toHaveText('Wool, always and thick.');
+    await page.locator(REPLY.back).click();
+    await expect(page.locator('#reply')).toHaveAttribute('data-writing-layout', 'inline');
+    await expect(editor(page, REPLY)).toHaveText('Wool, always and thick.');
+    expect(await page.evaluate(() => window.scrollY)).toBe(place);
+  });
+});
+
+test.describe('a full-screen correction', () => {
+  test('says that it is only in this tab, and asks before it goes', async ({ page }) => {
+    await EDIT.open(page);
+    await editor(page, EDIT).click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.insertText(' Wool, always.');
+    const note = page.locator(`${EDIT.form} .post-edit-lifetime`);
+    await expect(note).toContainText('Unsaved changes');
+    const on = await parts(page, EDIT), said = (await drawn(page, { said: `${EDIT.form} .post-edit-lifetime` })).said!;
+    level(said, on.foot, 'at the foot');
+    expect([said.left, on.foot.height], 'on one line, at its start').toEqual([on.words.left, 44]);
+    expect(await scrolls(page, EDIT)).toBeLessThanOrEqual(0);
+    await page.locator(`${EDIT.form} .composer-cancel`).click();
+    const ask = page.locator('.post-edit-dirty-confirm');
+    await expect(ask).toBeVisible();
+    const asked = (await ask.boundingBox())!;
+    expect(asked.y + asked.height).toBeLessThanOrEqual(801);
+    expect(await outOfReach(ask)).toEqual([]);
+    await ask.getByRole('button', { name: /^Keep/ }).click();
+    await expect(editor(page, EDIT)).toContainText('Wool, always.');
+  });
+
+});
+
+test('emoji to choose from open under the tools on each of them', async ({ page }) => {
+  for (const [title, writer] of PAGES) {
+    for (const height of [800, 520]) {
+      await page.setViewportSize({ width: 1280, height });
+      await writer.open(page);
+      const where = `${title} at ${height}px`;
+      await expect(page.locator(writer.form).getByRole('button', { name: 'Insert', exact: true })).toBeVisible();
+      await chooseInsert(page.locator(writer.form), 'emoji');
+      const dialog = page.getByRole('dialog', { name: /emoji/i });
+      await expect(dialog).toBeVisible();
+      const box = (await dialog.boundingBox())!, on = await parts(page, writer);
+      expect(box.y, `${where}: under the tools`).toBeGreaterThanOrEqual(on.tools.bottom);
+      expect(box.y + box.height, where).toBeLessThanOrEqual(height);
+      expect(await outOfReach(dialog), where).toEqual([]);
+    }
+  }
+});
+
+test.describe('without scripts', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('New topic is a plain form in the same column', async ({ page }) => {
+    for (const [width, url] of [[1280, '/compose?board=phone-rows'], [1024, '/compose?board=phone-rows'], [1280, '/compose?board=phone-rows&origin=board']] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(url);
+      const where = `${url} at ${width}px`, side = await column(page, TOPIC, width);
+      const on = await drawn(page, { back: TOPIC.back, name: TOPIC.name, title: '.compose-title-input', words: `${TOPIC.form} textarea.composer-input`, send: `${TOPIC.form} .composer-send`, tags: '.composer-tags' });
+      level(on.name!, LINE, `${where}: the same first line`, 1);
+      level(on.back!, LINE, where, 1);
+      for (const name of ['title', 'words'] as const) {
+        expect(on[name]!.left, `${where}: ${name} in the column`).toBeGreaterThanOrEqual(side.left);
+        expect(on[name]!.right, `${where}: ${name} in the column`).toBeLessThanOrEqual(side.right);
+      }
+      expect(on.tags!.right, `${where}: the tags in the column`).toBeLessThanOrEqual(side.right);
+      expect(await page.locator('.compose-title-input').evaluate((el) => getComputedStyle(el).borderTopWidth), `${where}: fields keep their boxes`).not.toBe('0px');
+      expect(on.send!.height, where).toBeGreaterThanOrEqual(44);
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
+      const cut = await page.locator('.app-shell, .main').evaluateAll((boxes) => boxes.filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.className));
+      expect(cut, `${where}: the page scrolls as one, to its last line`).toEqual([]);
+    }
+  });
+});

@@ -178,6 +178,26 @@ export async function openSubjects(page: Page) {
   if (!await menu.evaluate((el) => (el as HTMLDetailsElement).open)) { await menu.locator(':scope > summary').click(); }
 }
 
+/** The words in `scope` that stand straight on the picture a theme package may lay behind the page. */
+export const overPicture = (page: Page, scope: string): Promise<string[]> => page.evaluate((within) => {
+  document.documentElement.style.setProperty('--surface-texture', 'url("data:image/gif;base64,R0lGODlhAQABAAAAACw=")');
+  const bare = new Set<string>();
+  for (const box of document.querySelectorAll(within)) {
+    const words = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) {
+      const text = words.currentNode.textContent!.trim();
+      const holder = words.currentNode.parentElement!;
+      if (!text || !holder.checkVisibility()) { continue; }
+      for (let at: Element | null = holder; at; at = at.parentElement) {
+        const ground = getComputedStyle(at);
+        if (ground.backgroundImage.includes('url(')) { bare.add(text.slice(0, 40)); break; }
+        if (ground.backgroundColor.startsWith('rgb(')) { break; }
+      }
+    }
+  }
+  return [...bare];
+}, scope);
+
 /** What stays on screen while the page scrolls, besides the header. */
 export const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('.main *'))
   .filter((el) => /^(sticky|fixed)$/.test(getComputedStyle(el).position) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
@@ -285,9 +305,9 @@ export const answers = (control: Locator) => control.first().evaluate((el) => {
 
 /** What an open menu shows but a finger can't press: a control whose middle is off the screen or under something else. */
 export const outOfReach = (panel: Locator) => panel.evaluate((el) => {
-  const room = el.getBoundingClientRect();
+  const scroller = (at: Element): Element => (at === el || /auto|scroll/.test(getComputedStyle(at).overflowY) ? at : scroller(at.parentElement!));
   return Array.from(el.querySelectorAll('a[href], button, input, select, textarea')).filter((control) => {
-    const box = control.getBoundingClientRect(), y = box.top + box.height / 2;
+    const box = control.getBoundingClientRect(), y = box.top + box.height / 2, room = scroller(control.parentElement!).getBoundingClientRect();
     // What a long menu still has to scroll to, or a closed row in it holds, isn't shown yet.
     return control.checkVisibility() && box.width > 1 && box.height > 1 && y > room.top && y < room.bottom && !control.contains(document.elementFromPoint(box.left + box.width / 2, y));
   }).map((control) => control.textContent!.trim().replace(/\s+/g, ' ') || control.getAttribute('name')!);

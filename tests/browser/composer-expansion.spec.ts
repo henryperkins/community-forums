@@ -505,10 +505,10 @@ test('the editor mode control stays keyboard and screen-reader operable', async 
   await expect(form.locator('.wysiwyg-composer')).toBeVisible();
 });
 
-test('DM and edit mounts keep working through the shared-shell change', async ({ page }, info) => {
+test('DM and edit mounts keep working through the shared-shell change', async ({ page }) => {
   // 13. Both reuse the shell, keep their own wrapper fields and carry no minimize
-  // control. An edit is always whole. So is a message on a computer; on a phone it
-  // rests on one line until it is used, like a reply (ADR 0077).
+  // control. An edit is always whole. A message rests on one line until it is
+  // used, like a reply (ADRs 0077 and 0078).
   setWysiwygComposer(true);
   await login(page);
 
@@ -516,7 +516,8 @@ test('DM and edit mounts keep working through the shared-shell change', async ({
   await dismissTour(page);
   const dm = page.locator('.dm-compose form.composer-shell[data-composer-context="dm"]');
   await expect(dm).toBeVisible();
-  await expect(dm.getByRole('button', { name: 'Attach images', exact: true })).toBeVisible({ visible: info.project.name !== 'mobile' });
+  const attach = dm.getByRole('button', { name: 'Attach images', exact: true });
+  await expect(attach).toBeHidden();
   await expect(dm.getByRole('button', { name: 'Minimize reply' })).toHaveCount(0);
   const recipient = dm.locator('input[name="to"]');
   await expect(dm.locator('.dm-to-input')).toBeVisible();
@@ -524,6 +525,7 @@ test('DM and edit mounts keep working through the shared-shell change', async ({
   await expect(recipient).toHaveValue('bob');
   const dmBody = dm.locator('.wysiwyg-composer .ProseMirror');
   await dmBody.click();
+  await expect(attach).toBeVisible();
   await dmBody.type('Shared shell, still sending.');
   await expect
     .poll(async () => dm.locator('textarea.composer-input').inputValue())

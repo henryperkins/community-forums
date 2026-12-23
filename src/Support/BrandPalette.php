@@ -195,6 +195,7 @@ final class BrandPalette
     }
 
     private const WRITER_FALLBACKS = [
+        '--surface-page' => 'var(--surface)',
         '--surface-raised' => 'var(--surface)',
         '--surface-soft' => 'var(--surface-2)',
         '--surface-sunken' => 'var(--surface-3)',

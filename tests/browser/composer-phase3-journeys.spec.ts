@@ -52,9 +52,11 @@ test('the dedicated topic writer keeps one publish action while moving from desk
   const box = writer.locator('.composer-box');
   const details = writer.locator('[data-compose-details]');
   await expect(details).toHaveJSProperty('open', true);
-  const bounds = (await box.boundingBox())!;
-  expect((await details.boundingBox())!.x).toBeGreaterThan(bounds.x + bounds.width);
-  await expect(writer.locator('[data-writing-footer-submit] .composer-send')).toBeVisible();
+  // A computer asks for the board and the tags in lines over the words (ADR 0078).
+  const bounds = (await box.boundingBox())!, asked = (await details.boundingBox())!;
+  expect(asked.x).toBe(bounds.x);
+  expect(asked.y + asked.height).toBeLessThanOrEqual(bounds.y);
+  await expect(writer.locator('[data-writing-header-submit] .composer-send')).toBeVisible();
   const key = await writer.locator('[name=idempotency_key]').inputValue();
   await writer.getByLabel('Title', { exact: true }).fill('Mobile writing view ' + Date.now());
   await page.setViewportSize({ width: 390, height: 844 });
@@ -611,7 +613,8 @@ test('T11 keyboard entry through publish at 200 percent and in forced colors', a
   }
   await tabTo(title);
   await expect(title).toBeFocused();
-  expect(await title.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
+  // The line that holds it shows where the keyboard is.
+  expect(await title.evaluate(el => getComputedStyle(el.closest('.compose-title-field')!).outlineStyle)).not.toBe('none');
   const label = 'Keyboard topic ' + Date.now();
   await page.keyboard.type(label);
   const body = page.locator('#compose-topic-form textarea');

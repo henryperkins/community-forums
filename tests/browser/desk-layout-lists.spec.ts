@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, middle, outOfReach, pinnedInPage, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, middle, outOfReach, overPicture, pinnedInPage, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords,
   type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -421,4 +421,13 @@ test.describe('without scripts', () => {
       await expect(page.locator('.board-details-panel')).toBeVisible();
     }
   });
+});
+
+test('topics stand on the page\'s own color when a theme lays a picture behind it', async ({ page }) => {
+  await signInAs(page, 'perry@retro.test');
+  for (const route of ['/discussions', '/c/phone-rows']) {
+    await page.goto(route);
+    expect(await overPicture(page, ':is(.discussion-list, .board-topics-list)'), route).toEqual([]);
+    await expect(page.locator('body'), `${route}: the picture is there`).toHaveCSS('background-image', /^url\(/);
+  }
 });
