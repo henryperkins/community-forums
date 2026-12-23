@@ -9,7 +9,7 @@
     --font-body: var(--font-ui);
     --font: var(--font-ui);
     --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-    /* Metadata (times, counts, bylines, breadcrumbs) uses the interface face;
+    /* Metadata (times, counts, bylines) uses the interface face;
        --font-mono is reserved for code and exact identifiers (ADR 0057). */
     --font-meta: var(--font-ui);
     /* Posts, messages and the composer use the reader's own default sans-serif.

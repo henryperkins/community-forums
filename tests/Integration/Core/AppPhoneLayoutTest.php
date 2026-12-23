@@ -322,7 +322,7 @@ final class AppPhoneLayoutTest extends TestCase
             }
             foreach ($origins as [$query, $url, $name, $elsewhere]) {
                 $dom = $this->dom($this->get('/t/' . $id . '-' . $topic['slug'], $query));
-                self::assertSame('none', $this->one($dom, '//*[@data-subheader]')->getAttribute('data-phone'), $name);
+                self::assertSame(0, $dom->query('//*[@data-subheader]')->length, $name . ': no title row over the topic');
                 $back = $this->one($dom, '//header[' . self::class('thread-head') . ']/*[1][self::a][' . self::class('phone-back') . ']');
                 self::assertSame($url, $back->getAttribute('href'));
                 self::assertSame('Back to ' . $name, trim($back->textContent));
@@ -368,23 +368,23 @@ final class AppPhoneLayoutTest extends TestCase
         $url = '/t/' . $topic['thread_id'] . '-' . $topic['slug'];
         $dom = $this->dom($this->get($url));
         $post = fn (int $id): DOMElement => $this->one($dom, '//article[@id="p' . $id . '"]');
-        // The line restates the rank and the reputation a computer draws as a
-        // chip and a column, so each layout reads out its own and never both.
+        // One line says it at every width (ADR 0078).
         $standing = './/span[@class="post-standing"]';
         self::assertSame('Legend · 1,234 reputation', self::words($this->one($dom, $standing, $post((int) $topic['post_id']))));
         self::assertSame(0, $dom->query($standing, $post($anonymous))->length, 'an anonymous post has no standing');
 
         $time = $this->one($dom, './/a[@class="post-time-link"]/time[@class="post-time"]', $post($old));
-        self::assertSame('Mar 7, 2019 at 05:09', self::words($this->one($dom, './span[@class="wide-word"]', $time)));
-        $short = $this->one($dom, './span[@class="phone-label"]', $time);
+        self::assertSame('Mar 7, 2019 at 05:09', self::words($this->one($dom, './span[@class="sr-only"]', $time)));
+        $short = $this->one($dom, './span[@aria-hidden]', $time);
         self::assertSame('Mar 7, 2019', self::words($short));
         self::assertSame('true', $short->getAttribute('aria-hidden'), 'the full time is what is read out');
-        self::assertSame('now', self::words($this->one($dom, './/time[@class="post-time"]/span[@class="phone-label"]', $post((int) $topic['post_id']))));
+        self::assertSame('now', self::words($this->one($dom, './/time[@class="post-time"]/span[@aria-hidden]', $post((int) $topic['post_id']))));
 
-        // A reader who hides pictures hides the number that stands under them.
+        // The number no longer stands under the picture, so a reader who hides pictures keeps it.
         $this->post('/settings/preferences', ['show_signatures' => '1', 'show_reactions' => '1']);
         $dom = $this->dom($this->get($url));
-        self::assertSame('Legend', self::words($this->one($dom, '//article[@id="p' . $topic['post_id'] . '"]' . substr($standing, 1))));
+        self::assertSame(0, $dom->query('//article//*[@class="post-avatar"]')->length);
+        self::assertSame('Legend · 1,234 reputation', self::words($this->one($dom, '//article[@id="p' . $topic['post_id'] . '"]' . substr($standing, 1))));
     }
 
     public function test_the_conversations_say_when_in_two_lengths_and_each_page_under_them_starts_with_its_way_back(): void

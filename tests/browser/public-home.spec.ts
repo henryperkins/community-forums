@@ -75,9 +75,8 @@ for (const [width, js, scheme] of [[320, false, 'dark'], [390, true, 'light']] a
         await capture(guest, guest.locator('.discussion-title').first(), `guest-${width}-discussions.png`);
         await expect(guest.locator('[data-primary-route="boards"]')).toHaveAttribute('href', boards);
         await guest.locator('.discussion-title').first().click();
-        await expect(guest.locator('.breadcrumb-back')).toHaveAttribute('href', boards);
-        // A topic leads back to where its reader came from, and a board back to the boards.
-        const board = (await guest.locator('.breadcrumb-board').getAttribute('href'))!;
+        // A topic leads back to where its reader came from and names its board, and a board leads back to the boards.
+        const board = (await guest.locator('.thread-byline-board a').getAttribute('href'))!;
         await guest.getByRole('link', { name: 'Back to Discussions', exact: true }).click();
         await expect(guest).toHaveURL(/\/discussions#discussion-\d+$/);
         await guest.goto(board);

@@ -255,7 +255,7 @@ test('marks keep their own sizes while buttons follow the icon size', async ({ p
       marks[name] = { width: box.width, viewBox: box.viewBox };
     };
     await page.goto(topic!);
-    await measure('breadcrumb', page.locator('.breadcrumb-back-ic'));
+    await measure('way back', page.locator('.thread-head .phone-back > .icon'));
     await measure('search', page.locator('.forum-bar-search > .icon'));
     await page.goto('/users-online');
     await measure('online', page.locator('.users-online-field-icon'));
@@ -267,7 +267,7 @@ test('marks keep their own sizes while buttons follow the icon size', async ({ p
     await measure('lock', page.locator('.board-rail-item.is-locked .board-rail-lock').first());
     const art = `0 0 ${px} ${px}`;
     expect(marks).toEqual({
-      breadcrumb: { width: 13, viewBox: art }, search: { width: 13, viewBox: art },
+      'way back': { width: px, viewBox: art }, search: { width: 13, viewBox: art },
       online: { width: 14, viewBox: art }, affix: { width: 14, viewBox: art },
       drafts: { width: 12, viewBox: art }, lock: { width: 11, viewBox: art },
     });

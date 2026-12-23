@@ -18,20 +18,17 @@ final class AppThreadViewStudyTest extends TestCase
         $this->makeAdmin();
     }
 
-    public function test_canonical_thread_keeps_a_semantic_forum_index_breadcrumb_without_board_identity(): void
+    public function test_canonical_thread_names_its_board_without_the_boards_own_heading(): void
     {
-        $board = $this->makeBoard($this->makeCategory('Study breadcrumb'), ['slug' => 'study-breadcrumb']);
-        $author = $this->makeUser(['username' => 'study_breadcrumb_author']);
+        $board = $this->makeBoard($this->makeCategory('Study board'), ['slug' => 'study-board']);
+        $author = $this->makeUser(['username' => 'study_board_author']);
         $thread = $this->makeThread($board, $author, 'A bounded reading surface', 'Opening record.');
 
         $page = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
         $body = $page->body();
 
         $this->assertStatus(200, $page);
-        self::assertStringContainsString('<nav class="breadcrumb" aria-label="Breadcrumb">', $body);
-        self::assertStringContainsString('class="breadcrumb-back" href="/?pane=boards"', $body);
-        self::assertStringContainsString('Forum index</a>', $body);
-        self::assertStringContainsString('href="/c/' . $board['slug'] . '"', $body);
+        self::assertStringContainsString('<a class="phone-back" href="/c/' . $board['slug'] . '">', $body);
         self::assertStringContainsString('data-thread-study', $body);
         self::assertStringNotContainsString('data-board-identity', $body);
         self::assertStringNotContainsString('board-identity', $body);
@@ -110,7 +107,7 @@ final class AppThreadViewStudyTest extends TestCase
         foreach ([[], ['board_page' => 1], ['from_board' => $board['id']], ['from_board' => 9999, 'board_page' => 1],
                   ['from_board' => [$board['id']], 'board_page' => 1], ['from_board' => $board['id'], 'board_page' => '1e2'],
                   ['from_board' => $board['id'], 'board_page' => '-1']] as $input) {
-            self::assertStringContainsString('class="breadcrumb-board" href="/c/destination"', $this->get($url, $input)->body());
+            self::assertStringContainsString('class="phone-back" href="/c/destination"', $this->get($url, $input)->body());
         }
     }
 
@@ -123,7 +120,7 @@ final class AppThreadViewStudyTest extends TestCase
         $id = (int) $topic['thread_id'];
         $url = '/t/' . $id . '-' . $topic['slug'];
         $this->threads()->setBoard($id, (int) $dest['id']);
-        $this->assertSeeText($this->get($url, ['from_board' => $source['id'], 'board_page' => '2']), 'class="breadcrumb-board" href="/c/new-board"');
+        $this->assertSeeText($this->get($url, ['from_board' => $source['id'], 'board_page' => '2']), 'class="phone-back" href="/c/new-board"');
         $clamped = $this->get('/c/new-board', ['page' => '99']);
         $this->assertStatus(200, $clamped);
         $this->assertSeeText($clamped, 'id="board-topic-' . $id . '"');
@@ -191,9 +188,10 @@ final class AppThreadViewStudyTest extends TestCase
         $page = $this->get('/t/' . $thread['thread_id'] . '-' . $thread['slug']);
 
         $this->assertStatus(200, $page);
-        self::assertStringContainsString('data-author-title="Archivist"', $page->body());
+        self::assertSame(1, substr_count($page->body(), 'class="post-standing"'));
+        self::assertStringContainsString('<span class="post-standing">Archivist · 5 reputation</span>', $page->body());
         self::assertStringNotContainsString('Secret Warden', $page->body());
-        self::assertStringNotContainsString('data-author-title="Legend"', $page->body());
+        self::assertStringNotContainsString('1,000 reputation', $page->body());
     }
 
     public function test_guest_keeps_the_public_ledger_without_write_tools(): void

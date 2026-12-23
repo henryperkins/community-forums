@@ -220,17 +220,18 @@ final class AppThreadNavigationTest extends TestCase
                 $this->actingAs($viewer);
             }
             $dom = $this->dom($this->get($topic['url']));
-            // One row, out of the head, straight after the opening post: on a
-            // phone the head no longer spends a line on it before the topic's words.
-            self::assertSame(1, $dom->query('//*[' . $row . ']')->length);
-            self::assertSame(0, $dom->query('//header[contains(@class, "thread-head")]//*[' . $row . ']')->length);
-            self::assertSame(['Switches', 'Ergonomics'], $this->texts($dom, '//article[@id="p' . $topic['op'] . '"]/following-sibling::*[1][' . $row . ']/a'));
+            // Straight after the opening post on a phone, where the head has no
+            // line to spare before the topic's words (ADR 0077); a computer has
+            // the room and draws them with the topic's facts (ADR 0078).
+            self::assertSame(2, $dom->query('//*[' . $row . ']')->length);
+            self::assertSame(['Switches', 'Ergonomics'], $this->texts($dom, '//header//*[' . $row . '][contains(@class, "wide-only")]/a'));
+            self::assertSame(['Switches', 'Ergonomics'], $this->texts($dom, '//article[@id="p' . $topic['op'] . '"]/following-sibling::*[1][' . $row . '][contains(@class, "phone-only")]/a'));
             self::assertSame('/tags/switches', $dom->evaluate('string(//*[' . $row . ']/a[1]/@href)'));
 
-            // A later page has no opening post: the row leads its stream.
+            // A later page has no opening post: a phone's row leads its stream.
             $dom = $this->dom($this->get($topic['url'], ['page' => 2]));
-            self::assertSame(0, $dom->query('//header[contains(@class, "thread-head")]//*[' . $row . ']')->length);
-            self::assertSame('p' . $topic['replies'][19], $dom->evaluate('string((//*[' . $row . '])[1]/following::article[1]/@id)'));
+            self::assertSame(1, $dom->query('//header//*[' . $row . '][contains(@class, "wide-only")]')->length);
+            self::assertSame('p' . $topic['replies'][19], $dom->evaluate('string((//*[' . $row . '][contains(@class, "phone-only")])[1]/following::article[1]/@id)'));
         }
     }
 
@@ -392,7 +393,7 @@ final class AppThreadNavigationTest extends TestCase
         $topic = $this->topicWithReplies(1);
         $this->actingAs($this->makeUser());
         $dom = $this->dom($this->get($topic['url']));
-        self::assertSame('Newcomer', $this->text($dom, '//article[@id="p' . $topic['op'] . '"]//span[contains(@class, "post-title-chip")]'));
+        self::assertSame('Newcomer · 0 reputation', $this->text($dom, '//article[@id="p' . $topic['op'] . '"]//span[@class="post-standing"]'));
     }
 
     public function test_a_topic_whose_posts_are_all_gone_says_topic(): void

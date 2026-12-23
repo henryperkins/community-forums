@@ -11,7 +11,7 @@ import { evidenceShots, signIn } from './thread-member-safety-helpers';
  *        picker and its phone menu hold a link to the post's reaction page
  *        until they open, when app.js copies the reactions in with the
  *        reader's own pressed; without JavaScript the link is the control.
- *   U18  The breadcrumb, Back to Discussions and the Living Brief's links
+ *   U18  The way back to where the reader came from and the Living Brief's links
  *        are 44px targets that leave their rows as tall as before; without
  *        JavaScript Topic tools stay closed until asked for at every width;
  *        the byline names the opener on every page; prose wraps "pretty".
@@ -295,57 +295,37 @@ async function heightWithout(page: Page, element: Locator, css: string): Promise
   return { now, without };
 }
 
-/** Switches off what makes a topic's crumbs, 44px targets, taller than their text (thread-view audit U18). */
-const CRUMB_REACH_OFF = '.forum-subheader .breadcrumb a { min-block-size: 0 !important; padding-block: 0 !important; margin-block: 0 !important; }';
-
 test.describe('U18 · 44px links that keep their rows', () => {
-  test('the breadcrumb and Back to Discussions are 44px links, and the subheader does not grow', async ({ page }, info) => {
-    test.skip(info.project.name === 'mobile', 'a phone has one way back in their place (ADR 0077), checked in phone-layout.spec.ts');
+  test('the way back is a 44px link to where the reader came from, and a long name wraps beside the controls', async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'a phone\'s is checked in phone-layout.spec.ts');
     await signInReader(page);
     await page.goto(`${fixture.short_topic}?return=${encodeURIComponent('/discussions')}`);
-    const links = page.locator('.forum-subheader :is(.breadcrumb a, .discussion-return)');
-    let visible = 0;
-    for (const link of await links.all()) {
-      if (!(await link.isVisible())) continue;
-      visible += 1;
-      expect((await link.boundingBox())!.height, await link.innerText()).toBeGreaterThanOrEqual(44);
-    }
-    expect(visible).toBeGreaterThanOrEqual(2);
-    // With Back to Discussions on a row of its own under the crumbs, the
-    // subheader is exactly as tall as with the crumbs' padding switched off.
-    const subheader = page.locator('.forum-subheader');
-    const { now, without } = await heightWithout(page, subheader, CRUMB_REACH_OFF);
-    expect(Math.abs(now - without)).toBeLessThanOrEqual(0.5);
-    await shot(page, info, 'u18-breadcrumb');
+    const back = page.locator('.thread-head .phone-back');
+    await expect(back).toHaveText('Back to Discussions');
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // The board, which the way back doesn't name, is a link in the line of facts (ADR 0078).
+    const board = page.locator('.thread-byline-board a');
+    await expect(board).toBeVisible();
+    expect((await board.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    await shot(page, info, 'u18-way-back');
 
-    // A board name as long as the forum allows (80 characters) wraps as it did
-    // before, and the subheader is still exactly as tall.
+    // A board name as long as the forum allows (80 characters) wraps, clear of the controls on its line.
+    await page.goto(fixture.short_topic);
     await page.setViewportSize({ width: 900, height: 800 });
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    const board = page.locator('.forum-subheader .breadcrumb-board');
-    await board.evaluate((link) => {
-      // Give both measurements the same wrapping constraint across system fonts.
-      link.style.maxInlineSize = '24ch';
-      link.lastChild!.textContent = 'Long board name '.repeat(5);
-    });
-    const lines = await board.evaluate((link) => {
+    await back.evaluate((link) => { link.lastElementChild!.lastChild!.textContent = 'Long board name '.repeat(5); });
+    const at = await page.evaluate(() => {
       const range = document.createRange();
-      range.selectNodeContents(link.lastChild!);
-      return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      range.selectNodeContents(document.querySelector('.thread-head .phone-back')!.lastElementChild!.lastChild!);
+      const rows = [...range.getClientRects()], actions = document.querySelector('.thread-facts-actions')!.getBoundingClientRect();
+      return {
+        lines: new Set(rows.map((row) => Math.round(row.top))).size, end: Math.max(...rows.map((row) => row.right)),
+        actions: actions.left, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
     });
-    expect(lines, 'the long name wraps').toBeGreaterThan(1);
-    const long = await heightWithout(page, subheader, CRUMB_REACH_OFF);
-    expect(Math.abs(long.now - long.without)).toBeLessThanOrEqual(0.5);
-    for (const link of await page.locator('.forum-subheader .breadcrumb a').all()) {
-      if (await link.isVisible()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    }
-    await shot(page, info, 'u18-breadcrumb-long-board-name');
-
-    // The rule stays on the topic page. A tag's page, whose crumb a heading
-    // follows in the subheader, keeps the crumb and the height it had.
-    await page.goto('/tags/keyboards');
-    const tag = await heightWithout(page, page.locator('.forum-subheader'), CRUMB_REACH_OFF);
-    expect(Math.abs(tag.now - tag.without)).toBeLessThanOrEqual(0.5);
+    expect(at.lines, 'the long name wraps').toBeGreaterThan(1);
+    expect(at.end, 'clear of Star, Watch and Tools').toBeLessThanOrEqual(at.actions);
+    expect(at.sideways).toBeLessThanOrEqual(0);
+    await shot(page, info, 'u18-way-back-long-board-name');
   });
 
   test('the Living Brief’s label link, Where this came from and its sources are 44px targets', async ({ page }, info) => {

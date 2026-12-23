@@ -101,8 +101,8 @@ if (!function_exists('post_datetime')) {
      * when it is not the current one, so an ordinary reading day stays on one
      * line without ever mislabelling an old post. The unabbreviated UTC value
      * remains available through the element's datetime/title attributes.
-     * Pass the same $now as {@see post_short_datetime} so the wide and phone
-     * forms share one year boundary (post.php does).
+     * Pass the same $now as {@see post_short_datetime} so the words and the
+     * stamp share one year boundary (post.php does).
      */
     function post_datetime(?string $utcDateTime, ?int $now = null): string
     {

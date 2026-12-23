@@ -1014,7 +1014,7 @@ test('no-op edit does not rewrite body', async ({ page }) => {
   // Edit is in the post's pill under a mouse (thread-view audit U2) and in the
   // post menu on touch, where the menu opens first.
   await post.hover();
-  if (!(await post.locator(`.post-toolbar > [data-post-disclosure-open="post-edit-${before.id}"]`).isVisible())) {
+  if (!(await post.locator(`.post-toolbar-quick > [data-post-disclosure-open="post-edit-${before.id}"]`).isVisible())) {
     await post.locator('[data-post-menu] > summary').click();
   }
   await post.locator(`[data-post-disclosure-open="post-edit-${before.id}"]`).filter({ visible: true }).click();

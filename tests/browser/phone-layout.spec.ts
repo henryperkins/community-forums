@@ -602,6 +602,17 @@ test.describe('a topic', () => {
     });
   }
 
+  test('starts a chip that gets a line of its own where the name starts', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the phone layout');
+    await signInAs(page, 'perry@retro.test');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(at.wiki);
+    await enlarge(page);
+    const { name, chip } = await drawn(page, { name: '.post-op .post-author', chip: '.post-op .post-who > .badge:last-child' });
+    expect(chip!.top, 'the name and its first chip fill a line').toBeGreaterThan(name!.bottom - 1);
+    expect(chip!.left).toBeCloseTo(name!.left, 0);
+  });
+
   test('prints a post across the page, under two quiet lines about its author', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
     await signInAs(page, 'perry@retro.test');
@@ -622,7 +633,7 @@ test.describe('a topic', () => {
           drawn: [style.borderLeftWidth, style.borderRightWidth, style.backgroundColor], rule: style.borderTopWidth,
           type: [getComputedStyle(body).fontSize, getComputedStyle(body).lineHeight],
           body: box('.post-body')!, name: box('.post-author'), time: box('.post-time')!, standing: box('.post-standing'), menu: box('.post-menu > summary')!,
-          stamp: post.querySelector<HTMLElement>('.post-time .phone-label')!.innerText, says: post.querySelector<HTMLElement>('.post-standing')?.innerText ?? '',
+          stamp: post.querySelector<HTMLElement>('.post-time > [aria-hidden="true"]')!.innerText, says: post.querySelector<HTMLElement>('.post-standing')?.innerText ?? '',
         };
       }));
       expect(posts, where).toHaveLength(4);
@@ -814,7 +825,6 @@ test.describe('a topic', () => {
     await line.tap();
     await expect(copy).toBeVisible();
     await expect(page.locator('.living-brief-curator')).toBeVisible();
-    await expect(page.locator('.living-brief-empty-eyebrow')).toBeHidden();
 
     // Topic tools leads to the same panel, also where the browser would not open
     // a closed disclosure around a link's target by itself.
@@ -843,26 +853,6 @@ test.describe('a topic', () => {
       expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
     }
     await shot(page, 'topic-guest');
-  });
-
-  test('keeps its own head on a computer', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the computer layout');
-    await signInAs(page, 'admin@retro.test');
-    for (const width of [861, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(`${at.solved}?return=/discussions`);
-      const on = await drawn(page, { ...PARTS, standing: '.post-standing', word: '.regard-label', trail: '.breadcrumb-board', briefLine: '.living-brief-empty > summary', briefCopy: '.living-brief-empty-copy', stamp: '.post-op .post-time .wide-word' });
-      expect(on.back, `${width}px: the breadcrumb is the way back`).toBeUndefined();
-      expect(on.trail, width.toString()).toBeDefined();
-      expect(on.watch!.width, `${width}px: Watch keeps its words`).toBeGreaterThan(80);
-      expect(on.tools!.width, `${width}px: and so do Topic tools`).toBeGreaterThan(80);
-      expect(on.standing, width.toString()).toBeUndefined();
-      expect(on.word, `${width}px: the reputation is under the picture`).toBeDefined();
-      expect(on.stamp, `${width}px: with the time of day`).toBeDefined();
-      expect(on.briefLine, `${width}px: the brief's panel is open`).toBeUndefined();
-      expect(on.briefCopy, width.toString()).toBeDefined();
-      await expect(page.locator(PARTS.byline).getByRole('link')).toHaveCount(0);
-    }
   });
 });
 

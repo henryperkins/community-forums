@@ -15,7 +15,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     . ((int) ($page ?? 1) > 1 ? '?page=' . (int) $page : '')
     . '#p' . (int) $p['id'];
 // One clock for both lengths of this post's time, so a year boundary cannot
-// split the wide and phone forms.
+// split the stamp from the words that are read out.
 $postNow = time();
 ?>
 <?php $accepted = $accepted ?? false; ?>
@@ -47,22 +47,6 @@ $postNow = time();
         <?php else: ?>
             <div class="post-avatar">
                 <?= $this->partial('partials/monogram', ['name' => $a['mono_name'], 'username' => $a['mono_seed'], 'avatar_path' => $a['avatar_path']]) ?>
-                <?php // Regard plinth (§5.1): the author's commends earned, read from the
-                      // real users.reputation. Suppressed for an anonymous post so a masked
-                      // byline never leaks the real author's reputation. ?>
-                <?php // The mark, the number and the word "reputation" under them. The
-                      // same star marks a starred topic and the Commend reaction, and a
-                      // phone has no tooltip, so the unit is printed (thread-view audit
-                      // U11; ADR 0074 revises ADR 0030 #10, which kept it to the
-                      // accessible name). Assistive technology reads one phrase. ?>
-                <?php if (!$isAnon && ($p['author_reputation'] ?? null) !== null): ?>
-                    <?php $regard = number_format((int) $p['author_reputation']); ?>
-                    <span class="regard-block" title="<?= $e($regard) ?> reputation">
-                        <span class="regard-n" aria-hidden="true"><?= $this->partial('partials/icon', ['name' => 'commend-star', 'class' => 'star-marker']) ?><?= $e($regard) ?></span>
-                        <span class="regard-label" aria-hidden="true">reputation</span>
-                        <span class="sr-only"><?= $e($regard) ?> reputation</span>
-                    </span>
-                <?php endif; ?>
             </div>
         <?php endif; ?>
     <?php endif; ?>
@@ -71,6 +55,10 @@ $postNow = time();
             <p class="accepted-flag"><?= $this->partial('partials/icon', ['name' => 'check']) ?>Marked as the answer</p>
         <?php endif; ?>
         <div class="post-head">
+            <?php // Who wrote it: the name, what they are here, and that it was changed
+                  // since. A grouped reply says only the last. ?>
+            <?php if (!$grouped || !empty($p['edited_at'])): ?>
+            <span class="post-byline">
             <?php if (!$grouped): ?>
                 <span class="post-who">
                 <?php if ($a['profile_url'] !== null): ?>
@@ -78,27 +66,26 @@ $postNow = time();
                 <?php else: ?>
                     <span class="post-author"><?= $e($a['label']) ?></span>
                 <?php endif; ?>
-                <?php $title = $isAnon ? null : ($p['author_title_label'] ?? null); ?>
-                <?php if ($title !== null): ?>
-                    <span class="post-title-chip" data-author-title="<?= $e($title) ?>"><?= $e($title) ?></span>
-                <?php endif; ?>
                 <?php if ((int) $p['is_op'] === 1): ?><span class="badge">OP</span><?php endif; ?>
                 <?php if (!empty($p['is_wiki'])): ?><span class="badge">Wiki</span><?php endif; ?>
                 <?php if ($a['is_staff']): ?><span class="badge badge-staff">Staff</span><?php endif; ?>
                 </span>
-                <?php // A phone says the rank and the reputation in one line under the
-                      // name, in place of the chip and the column under the picture
-                      // (ADR 0077). Each layout shows and reads out only its own. ?>
-                <?php $standing = array_filter([$title, isset($regard) ? $regard . ' reputation' : null]); ?>
+                <?php // The author's standing (§5.1): their title and the commends they
+                      // earned, read from the real users.reputation, in words (thread-view
+                      // audit U11; ADRs 0074, 0077, 0078). An anonymous post says neither:
+                      // either could tell who is behind it. ?>
+                <?php $regard = $p['author_reputation'] ?? null; ?>
+                <?php $standing = $isAnon ? [] : array_filter([$p['author_title_label'] ?? null, $regard !== null ? number_format((int) $regard) . ' reputation' : null]); ?>
                 <?php if ($standing !== []): ?><span class="post-standing"><?= $e(implode(' · ', $standing)) ?></span><?php endif; ?>
             <?php endif; ?>
-            <?php // Abbreviated inline stamp per the thread-view reference; the full
-                  // UTC value stays machine-readable and on hover/long-press. The
-                  // stamp links to the post's own address, the one the menu's
-                  // "Open post link" copies (thread-view audit O5). A phone draws
-                  // a shorter stamp and still reads this one out (ADR 0077). ?>
-            <a class="post-time-link" href="<?= $e($permalink) ?>"><time class="post-time" datetime="<?= $e(iso_datetime($p['created_at'])) ?>" title="<?= $e(human_datetime($p['created_at'])) ?>"><span class="wide-word"><?= $e(post_datetime($p['created_at'], $postNow)) ?></span><span class="phone-label" aria-hidden="true"><?= $e(post_short_datetime($p['created_at'], $postNow)) ?></span></time></a>
-            <?php if (!empty($p['edited_at'])): ?><time class="muted post-edited" datetime="<?= $e(iso_datetime($p['edited_at'])) ?>" title="<?= $e(human_datetime($p['edited_at'])) ?>">(edited)</time><?php endif; ?>
+            <?php if (!empty($p['edited_at'])): ?><time class="post-edited" datetime="<?= $e(iso_datetime($p['edited_at'])) ?>" title="<?= $e(human_datetime($p['edited_at'])) ?>">(edited)</time><?php endif; ?>
+            </span>
+            <?php endif; ?>
+            <?php // A short stamp to look at and the day and time to hear; the full UTC
+                  // value stays machine-readable and on hover/long-press (ADRs 0077,
+                  // 0078). The stamp links to the post's own address, the one the menu's
+                  // "Open post link" copies (thread-view audit O5). ?>
+            <a class="post-time-link" href="<?= $e($permalink) ?>"><time class="post-time" datetime="<?= $e(iso_datetime($p['created_at'])) ?>" title="<?= $e(human_datetime($p['created_at'])) ?>"><span class="sr-only"><?= $e(post_datetime($p['created_at'], $postNow)) ?></span><span aria-hidden="true"><?= $e(post_short_datetime($p['created_at'], $postNow)) ?></span></time></a>
         </div>
         <p class="post-copy-status" data-post-copy-status role="status" aria-atomic="true"></p>
         <?php $reportFeedback = 'post-report-feedback-' . (int) $p['id']; ?>

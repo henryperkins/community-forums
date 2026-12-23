@@ -293,10 +293,11 @@ test.describe('the side list', () => {
     expect(await faces.evaluateAll((all) => all.map((face) => [(face as HTMLElement).title, face.hasAttribute('data-kept')]))).toEqual([['Ada', false], ['Wren', true], ['Ben', false], ['Cleo', false], ['Dov', false]]);
     const shown = await line.evaluate((row) => {
       const box = row.querySelector('[data-presence-faces]')!.getBoundingClientRect();
-      return Array.from(row.querySelectorAll('[data-presence-face]')).map((face) => face.getBoundingClientRect()).filter((face) => face.top < box.bottom).map(({ width, height }) => [width, height]);
+      return Array.from(row.querySelectorAll('[data-presence-face] > .monogram')).map((face) => face.getBoundingClientRect()).filter((face) => face.top < box.bottom)
+        .map((face) => [face.width, face.height, face.top - box.top, box.bottom - face.bottom]);
     });
     expect(shown.length, 'as many as the line has room for').toBeGreaterThanOrEqual(4);
-    expect(shown.every(([width, height]) => width === 24 && height === 24), 'and whole').toBe(true);
+    expect(shown, 'and whole').toEqual(shown.map(() => [24, 24, 0, 0]));
     answer = { here: 0, away: 1, total: 1, capped: false, online: [member('bartholomew', 'away')] };
     await ask();
     await expect(line).toHaveAccessibleName('No one online');

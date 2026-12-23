@@ -203,7 +203,7 @@ export const rowsOf = <Name extends string>(page: Page, row: string, parts: Reco
     const words: string[] = [], lines = new Set<number>();
     for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
       const node = walk.currentNode, range = document.createRange();
-      if (!seen(node.parentElement!)) { continue; }
+      if (!seen(node.parentElement!) && getComputedStyle(node.parentElement!).display !== 'contents') { continue; }
       range.selectNodeContents(node);
       words.push(node.textContent!);
       Array.from(range.getClientRects()).filter((box) => box.width > 1).forEach((box) => lines.add(Math.round(box.bottom)));
@@ -273,8 +273,8 @@ export const outOfReach = (panel: Locator) => panel.evaluate((el) => {
   const room = el.getBoundingClientRect();
   return Array.from(el.querySelectorAll('a[href], button, input, select, textarea')).filter((control) => {
     const box = control.getBoundingClientRect(), y = box.top + box.height / 2;
-    // What a long menu still has to scroll to isn't shown yet.
-    return box.width > 1 && box.height > 1 && y > room.top && y < room.bottom && !control.contains(document.elementFromPoint(box.left + box.width / 2, y));
+    // What a long menu still has to scroll to, or a closed row in it holds, isn't shown yet.
+    return control.checkVisibility() && box.width > 1 && box.height > 1 && y > room.top && y < room.bottom && !control.contains(document.elementFromPoint(box.left + box.width / 2, y));
   }).map((control) => control.textContent!.trim().replace(/\s+/g, ' ') || control.getAttribute('name')!);
 });
 
@@ -311,6 +311,20 @@ export const wordsStart = (page: Page, control: string) => page.locator(control)
   const range = document.createRange();
   range.selectNodeContents(el);
   return range.getBoundingClientRect().left;
+});
+
+/** Where the words a control draws are, without its marks and what is only read out. */
+export const wordsOf = (control: Locator): Promise<Rect> => control.first().evaluate((el) => {
+  const at = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+  for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+    const around = walk.currentNode.parentElement!, box = around.getBoundingClientRect(), range = document.createRange();
+    if (walk.currentNode.textContent!.trim() === '' || (getComputedStyle(around).display !== 'contents' && (box.width <= 1 || box.height <= 1))) { continue; }
+    range.selectNodeContents(walk.currentNode);
+    for (const line of Array.from(range.getClientRects())) {
+      at.left = Math.min(at.left, line.left); at.right = Math.max(at.right, line.right); at.top = Math.min(at.top, line.top); at.bottom = Math.max(at.bottom, line.bottom);
+    }
+  }
+  return { ...at, width: at.right - at.left, height: at.bottom - at.top };
 });
 
 /** Keep the forum's own scripts back until the function this returns is called; `never` drops them instead. */

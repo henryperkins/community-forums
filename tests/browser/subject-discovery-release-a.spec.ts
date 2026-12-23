@@ -565,7 +565,7 @@ test('every unread cue and recovery link keeps its contrast in each appearance',
 
 // ---- The catch-up loop (Task 10). These change the fixture's reading state, so they run last. ----
 
-/** A computer says "Back to tag" above the topic; a phone names the subject beside the way back (ADR 0077). */
+/** The way back above a topic names the subject it was opened from (ADRs 0077, 0078). */
 const wayBack = (page: Page) => page.locator('.discussion-return:visible, .phone-back:visible');
 test('catching up on a subject returns to its unread lens after a reply', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

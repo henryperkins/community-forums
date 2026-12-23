@@ -170,11 +170,11 @@ test('an uploaded avatar replaces the monogram wherever the member is drawn', as
   await expectAvatar(page.locator(`.thread-participants li.participant img.avatar-img[src="${src}"]`));
   await capture(page, info, '02-topic-post-and-council', page.locator('article.post-op'));
 
-  // The board: her row beside Bob's own monogram row.
+  // The board: a row names who wrote its topic, without a picture (ADR 0078).
   await page.goto('/c/general');
   const aliceRow = page.locator('li.thread-row').filter({ hasText: TOPIC });
-  await expectAvatar(aliceRow.locator(`img.avatar-img[src="${src}"]`));
-  await expect(page.locator('li.thread-row').filter({ hasText: 'Mobile layout looks great' }).locator('span.monogram')).toHaveCount(1);
+  await expect(aliceRow).toContainText('Alice');
+  await expect(page.locator('li.thread-row :is(img, .monogram)')).toHaveCount(0);
   await capture(page, info, '03-board-rows', aliceRow);
 
   // The inbox: star the topic once (the toggle is idempotent across projects).

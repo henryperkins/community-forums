@@ -204,7 +204,7 @@ async function openEdit(article: Locator, enhanced: boolean) {
     // With JS, Edit is in the post's pill under a mouse (thread-view audit U2)
     // and in the post menu on touch, where the menu opens first.
     await article.hover();
-    if (!(await article.locator('.post-toolbar > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
+    if (!(await article.locator('.post-toolbar-quick > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
       await article.locator('[data-post-menu] > summary').click();
     }
     await article.locator('[data-post-disclosure-open^="post-edit-"]').filter({ visible: true }).click();

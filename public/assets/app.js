@@ -1416,11 +1416,11 @@
         return quoteSelection && quoteSelection.body === body ? quoteSelection.range : null;
     }
 
-    // Opening a post's menu, or pressing the pill's Quote, can clear the
+    // Opening a post's menu, or pressing the Quote beside its time, can clear the
     // reader's selection before the click lands (a tap does), so note it first.
     document.addEventListener('pointerdown', function (event) {
         var target = event.target;
-        if (!target || !target.closest || !target.closest('[data-post-menu] > summary, .post-toolbar > [data-quote-post]')) { return; }
+        if (!target || !target.closest || !target.closest('[data-post-menu] > summary, .post-toolbar-quick > [data-quote-post]')) { return; }
         quoteSelection = null;
         var selection = window.getSelection ? window.getSelection() : null;
         if (!selection || selection.isCollapsed || !selection.rangeCount) { return; }

@@ -165,17 +165,18 @@ test('larger icons grow menus, toolbars and buttons but not row marks', async ({
   expect(large.bell.width).toBe(20);
   expect(large.star.width).toBe(18);
   if (large.chip) expect(large.chip.width).toBe(large.chip.font);
-  await page.locator('[data-post-toolbar]').first().screenshot({ path: shot(info.project.name, 'post-toolbar-larger') });
+  await page.locator('[data-post-menu] > summary').first().screenshot({ path: shot(info.project.name, 'post-toolbar-larger') });
 
   await setIconSize(page, 'standard');
   const standard = await measure();
   expect(standard.menu).toMatchObject({ width: 16, viewBox: '0 0 16 16' });
   expect(standard.toolbar).toMatchObject({ width: 16, viewBox: '0 0 16 16' });
-  expect(standard.bell.width).toBe(18);
+  // The bell alone is its control, so it keeps 20px at either size (ADR 0078).
+  expect(standard.bell.width).toBe(20);
   expect(standard.star.width).toBe(18);
   if (standard.chip) expect(standard.chip.width).toBe(standard.chip.font);
   if (large.chip && standard.chip) expect(large.chip.width).toBe(standard.chip.width);
-  await page.locator('[data-post-toolbar]').first().screenshot({ path: shot(info.project.name, 'post-toolbar-standard') });
+  await page.locator('[data-post-menu] > summary').first().screenshot({ path: shot(info.project.name, 'post-toolbar-standard') });
 });
 
 test('icons stay filled inside containers that once stroked an svg', async ({ page }) => {

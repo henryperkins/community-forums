@@ -404,8 +404,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .joinbar { background: var(--surface-3); border-radius: var(--radius); padding: 12px 14px; margin: 14px 0; color: var(--text-muted); }
 
 /* Thread / posts */
-.thread-head { margin-bottom: 16px; }
-.breadcrumb { margin: 0 0 4px; font-size: .9rem; }
 .mod-bar { display: flex; gap: 14px; margin-top: 8px; }
 .workflow-bar,
 .workflow-actions {
@@ -425,18 +423,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 }
 .memory-panel h2 { margin-top: 0; font-size: 1rem; }
 .post-stream { display: flex; flex-direction: column; gap: 14px; }
-.post {
-    display: flex;
-    gap: 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px;
-}
-.post-main { min-width: 0; flex: 1; }
-.post-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-.post-author { font-weight: 600; color: var(--text); }
-.post-time { color: var(--text-muted); font-size: max(var(--text-floor), .82rem); }
 .post-signature { margin-top: .6rem; padding-top: .5rem; border-top: 1px dashed var(--border); font-size: max(var(--text-floor), .85rem); }
 /* ── The prose contract ────────────────────────────────────────────────────
    ONE definition of how sanitised body_html reads, shared by every surface
@@ -788,12 +774,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .badge-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); font-size: max(var(--text-floor), .85rem); }
 .badge-icon { font-size: 1rem; }
 .badge-solved { background: var(--surface-raised); color: var(--on-done); border-color: var(--border-hair); }
-.post-accepted {
-    border: 1px solid var(--border-hair);
-    border-left: 3px solid var(--success);
-    background: var(--surface-done);
-    box-shadow: var(--shadow-sm);
-}
 .solved-action { margin-top: 6px; }
 
 /* Following feed */
@@ -1010,7 +990,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 [data-font-size="medium"] { font-size: 16px; }
 [data-font-size="large"]  { font-size: 18px; }
 
-[data-density="compact"] .post,
 [data-density="compact"] .thread-row,
 [data-density="compact"] .card { padding-top: 8px; padding-bottom: 8px; }
 /* Compact cards sit one pixel inside the corner scale: 6px with the standard
@@ -1634,9 +1613,10 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 
 /* Deleted-reply stub (ADMIN §3.3 Restore) — staff-only render. */
 .post-deleted {
-    background: var(--surface-3); border: 1px dashed var(--border);
-    border-radius: var(--radius); padding: 8px 12px; color: var(--text-muted);
+    padding: 8px 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius);
+    background: var(--surface-sunken); color: var(--text-muted);
 }
+.post-deleted .post-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 6px; }
 .post-deleted .post-author { color: var(--text-muted); }
 .post-deleted-body { opacity: 0.75; margin-top: 8px; }
 .post-deleted-restore { margin-top: 8px; }
@@ -1790,16 +1770,8 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .thread-board, .thread-board .hash { color: var(--gold-ink); }
 .thread-meta .thread-board { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 
-/* Thread page header + post stream. */
-.thread-head { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border-hair); }
-.breadcrumb { font-family: var(--font-meta); font-size: max(var(--text-floor), .8rem); color: var(--text-faint); margin: 0 0 8px; }
-.post {
-    display: flex; gap: 13px; background: var(--surface-raised);
-    border: 1px solid var(--border-hair); border-radius: var(--radius-lg); padding: 16px 18px;
-    box-shadow: var(--shadow-xs);
-}
-.post-author { font-family: var(--font-ui); font-weight: var(--weight-semibold); font-size: 1.05rem; color: var(--text-strong); }
-.post-time, .post-edited { font-family: var(--font-meta); font-size: max(var(--text-floor), .72rem); color: var(--text-faint); }
+/* Posts. */
+.post-author { color: var(--text-strong); }
 /* .post-body carries the reading MEASURE only — family, size, leading, ink and
    every block-element rule come from the shared .formatted-content contract so
    a post, a live preview and a bio can't drift apart. Do not restate type here. */
@@ -1989,32 +1961,25 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
 .joinbar > span { min-width: 0; }
 .joinbar .btn { flex: 0 0 auto; }
 
-/* — Conversation: precious (OP / accepted) avatars + composer card + byline + star pill (§5.1) — */
-.post-op .monogram, .post-accepted .monogram { box-shadow: var(--gilt); width: 44px; height: 44px; font-size: .95rem; }
+/* — Conversation: composer card + star pill (§5.1) — */
 #reply.composer {
     background: transparent; border: 0;
     border-radius: 0; box-shadow: none; padding: 0; margin-top: 18px;
 }
 .thread-conversation { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* The document owns thread scrolling, including native post fragments. A short
-   topic still fills the pane; longer topics grow around the sticky reply dock. */
-body[data-route="thread"] .thread-conversation {
-    min-height: calc(100vh - var(--topbar-h) - 48px);
-    min-height: calc(100dvh - var(--topbar-h) - 48px);
-}
+   topic still fills the pane; longer topics grow around the sticky reply dock.
+   How the topic, its posts and the dock look is in resources/forum/phone.css
+   (ADRs 0077, 0078). */
 .thread-scroll { flex: 1 0 auto; min-width: 0; padding-bottom: 12px; }
-.thread-dock {
-    position: sticky; bottom: 0; z-index: 2; flex: 0 0 auto; min-width: 0;
-    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-hair);
-    background: var(--surface-raised);
-}
 .thread-dock #reply.composer, .thread-dock .joinbar { margin: 0; }
 /* Budget the complete expanded dock, including preview, sync status and meta.
    Formatting and submission stay outside the scrollable body regions. */
 .thread-dock {
-    --dock-end-space: max(var(--space-2), env(safe-area-inset-bottom));
+    position: sticky;
     bottom: var(--keyboard-inset, 0px);
-    padding-block-end: var(--dock-end-space);
+    flex: 0 0 auto;
+    min-width: 0;
     z-index: calc(var(--z-chrome, 40) - 1);
     max-block-size: var(--thread-dock-available-height, calc(100dvh - var(--topbar-h) - 8px));
 }
@@ -2190,7 +2155,6 @@ body[data-route="thread"] .thread-conversation {
     }
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-send-mark { display: none; }
 }
-.thread-byline { font-family: var(--font-label); font-size: max(var(--text-floor), .78rem); color: var(--text-muted); margin: 4px 0 0; }
 .star-btn {
     font-family: var(--font-label); font-size: max(var(--text-floor), .78rem); letter-spacing: .03em;
     background: var(--surface-raised); color: var(--text-body);
@@ -2198,10 +2162,6 @@ body[data-route="thread"] .thread-conversation {
 }
 .star-btn:hover { border-color: var(--border-strong); background: var(--surface-sunken); text-decoration: none; }
 .star-btn.star-on { color: revert-layer; border-color: var(--gold-200); background: revert-layer; }
-
-/* — Thread breadcrumb reads as a back control (the figure's back chevron, §6) — */
-.breadcrumb-back { display: inline-flex; align-items: center; gap: 3px; }
-.breadcrumb-back-ic { flex: none; width: 13px; height: 13px; }
 
 /* — Member profile: the twilight identity cover (§5.4) — */
 .profile { max-width: 1000px; margin: 0 auto; padding-bottom: 96px; }
@@ -2459,60 +2419,15 @@ body[data-route="thread"] .thread-conversation {
 .thread-actions .linkbtn.danger:hover { border-color: var(--rust); color: var(--rust); }
 
 /* — Participant avatar stack on the topic header (§5.1) — */
-.thread-participants-label { display: block; font-family: var(--font-label); font-size: var(--text-chip); color: var(--text-faint); margin: 10px 0 5px; }
-.thread-participants { display: inline-flex; align-items: center; margin: 0; padding: 0; list-style: none; }
-.thread-participants .participant { display: inline-flex; margin-left: -8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface-page); }
-.thread-participants .participant:first-child { margin-left: 0; }
-.thread-participants .monogram { width: 28px; height: 28px; font-size: .68rem; }
-.participant-more {
-    margin-left: 7px; font-family: var(--font-label); font-size: max(var(--text-floor), .72rem);
-    letter-spacing: .03em; color: var(--text-muted);
-}
+.thread-participants { margin: 0; padding: 0; list-style: none; }
+.thread-participants .participant { display: inline-flex; }
 
-/* — Accepted answer: the green "plate" caption + gilt avatar (already set) (§5.1) — */
-.accepted-flag {
-    display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px;
-    font-family: var(--font-label);
-    font-size: max(var(--text-floor), .64rem); color: var(--on-done);
-}
+/* — Accepted answer: the caption over it (§5.1) — */
+.accepted-flag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-label); color: var(--on-done); }
 .accepted-flag svg { width: 13px; height: 13px; }
 
-/* — Consecutive posts by one author drop the repeated avatar + name (§5.1).
-   A 56px spacer keeps the body aligned under the author's earlier post. */
-.post-avatar-spacer { flex: 0 0 56px; width: 56px; }
-.post-grouped { margin-top: -4px; box-shadow: none; border-color: transparent; background: transparent; }
-.post-grouped .post-head { margin-bottom: 2px; }
-
-/* — Conversation fidelity (Imladris UI kit: retroboards Conversation + forum Post).
-   The post's identity column is a 56px gilt avatar over a "regard" plinth — the
-   commends the author has earned. Values lifted verbatim from the design system's
-   components.css. The plinth markup is masked-aware (suppressed for anon posts in
-   templates/partials/post.php), so it never leaks a hidden author's reputation. */
-.post-avatar { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 0 0 auto; width: 56px; }
-.post-avatar > .monogram, .post-avatar > .avatar-wrap > .monogram { width: 56px; height: 56px; font-size: 1.25rem; }
-.regard-block { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 8px; text-align: center; }
-.regard-block .regard-n {
-    font-family: var(--font-meta); font-weight: var(--weight-regular); font-size: var(--text-meta);
-    color: var(--text-muted); font-variant-numeric: tabular-nums; line-height: 1.5;
-    max-width: 100%; overflow-wrap: anywhere;
-    display: inline-flex; align-items: center; gap: 4px;
-}
-.regard-block .regard-n .star-marker { color: var(--star); flex: none; margin: 0; }
-.regard-block .regard-label {
-    font-family: var(--font-label);
-    font-size: max(var(--text-floor), .53rem); color: var(--text-faint);
-}
-/* The timestamp sits at the trailing edge of the post head (the kit's right-aligned time). */
-.post-head .post-time { margin-left: auto; }
 /* Guest join-bar: the ceremonial emphasis on the council's invitation. */
 .joinbar em { font-style: italic; color: var(--text-strong); }
-/* Breadcrumb back-trail: "‹ Inbox / #board" as one calm mono line. */
-.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
-.breadcrumb a { color: var(--text-faint); text-decoration: none; }
-.breadcrumb a:hover { color: var(--text-muted); }
-.breadcrumb .breadcrumb-board .hash { color: var(--gold-ink); }
-.breadcrumb-sep { color: var(--border-strong); }
-
 /* — Member profile: complete Imladris activity surface (§5.4) — */
 .profile-rep-value { position: relative; }
 .profile-moderator {
@@ -2632,8 +2547,8 @@ body[data-route="thread"] .thread-conversation {
    CONTAINER's, not a control's — 1px --border-hair at 12px, per DESIGN.md
    "Cards and containers". --border-soft belongs to the control register, which
    DESIGN.md spends on a secondary button and on a field. Shared with
-   .content-empty-state and .living-brief-empty, and with .org-empty at
-   --radius-md, where a nested one-line note sits inside an --radius-lg card. */
+   .content-empty-state, and with .org-empty at --radius-md, where a nested
+   one-line note sits inside an --radius-lg card. */
 .profile-panel-empty {
     padding: 44px 26px; text-align: center; color: var(--text-muted); background: var(--surface-raised);
     border: 1px dashed var(--border-hair); border-radius: var(--radius-lg);
@@ -9769,9 +9684,6 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 .board-header { margin-bottom: 18px; }
 .board-header h1 { font-size: 1.95rem; margin: 0 0 4px; line-height: 1.1; }
 .board-header > .muted { margin: 0; max-width: 70ch; line-height: 1.5; }
-.board-header .breadcrumb { font-family: var(--font-meta); font-size: max(var(--text-floor), .8rem); color: var(--text-faint); margin: 0 0 8px; }
-.board-header .breadcrumb a { color: var(--text-muted); text-decoration: none; }
-.board-header .breadcrumb a:hover { color: var(--brand); }
 .empty { padding: 28px 0; }
 
 /* How a board (/c/{slug}) and its rows look is in resources/forum/phone.css
@@ -10860,69 +10772,19 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 /* ══ Thread View — The Study ═════════════════════════════════════════════ */
 :root { --keyboard-inset: 0px; }
 
-/* One column, and the column IS the measure — declared ONCE, as a custom
-   property, exactly as the design declares it (ThreadView.dc.html:56). The
-   surface used to be 860px wide with the prose capped at 70ch inside it, so a
-   post byline ran 743px while the sentence under it ran 539px, and every card
-   the topic carries — poll, brief, catch-up strip, composer — sat ~200px wider
-   than the prose they exist to stand beside. */
-.thread-study { --measure: 646px; width: min(100%, var(--measure)); margin-inline: auto; }
-.thread-study-head { margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--border-hair); }
-/* The display token, not a literal: 2.15rem was 1.6px shy of --text-display-lg
-   for no reason anything records, and 28ch broke the title eight characters
-   before the design's own 36ch. */
-.thread-study-title { max-width: 36ch; margin: 12px 0 0; font-size: var(--text-display-lg); line-height: 1.14; text-wrap: balance; }
-/* The standing chips are a row above the title, not children of the <h1>, so the
-   heading's accessible name is the title alone. The 12px base margin on the title
-   stays as the no-chips fallback; the row takes it over when it renders. */
-.thread-study-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
-.thread-study-chips + .thread-study-title { margin-top: 8px; }
+/* How a topic's head and its posts look is in resources/forum/phone.css
+   (ADRs 0077, 0078). */
 .thread-status-chip,
-.thread-state-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border: 1px solid var(--border-hair);
-    border-radius: var(--radius-pill);
-    /* --text-chip, the size the design sets every standing chip on this surface
-       at (ThreadView.dc.html:148). .6rem rendered them at 9.6px against 11.2px. */
-    font: 400 var(--text-chip)/1.2 var(--font-label);
-    white-space: nowrap;
-}
-.thread-status-chip.is-open { color: var(--on-pending); background: var(--surface-pending); }
-.thread-status-chip.is-needs_answer { color: var(--on-review); background: var(--surface-review); border-color: var(--border-hair); }
-.thread-status-chip.is-solved { color: var(--on-done); background: var(--surface-done); border-color: var(--border-hair); }
-.thread-status-chip.is-decision_made { color: var(--on-done); background: var(--surface-done); border-color: var(--border-hair); }
-.thread-status-chip.is-archived,
-.thread-state-chip.is-locked { color: var(--text-muted); background: var(--surface-sunken); }
-.thread-state-chip.is-pinned { color: var(--on-brand-subtle); background: var(--brand-subtle); border-color: var(--border-hair); }
-/* Two rows at every width (D6, thread-view audit 2026-12-09): the identity line —
-   byline and roster — then the reader's controls. ADR 0030 kept one nowrap row
-   and let the byline elide rather than push the controls down, but with the
-   roster, "Starred" and "Topic tools · Instant" beside it there was no width left
-   on wider system fonts or with the reader's own inbox note, and the reply count
-   was what disappeared. The controls now own a row, so the byline has the whole
-   measure and is never truncated; on an unusually long one it wraps. */
-.thread-facts { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 10px; }
-.thread-facts-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; flex: 1 1 100%; min-width: 0; }
-.thread-facts-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); flex: 1 1 100%; min-width: 0; max-width: 100%; }
-.thread-facts-actions > * { min-width: 0; max-width: 100%; }
-.thread-facts-actions :is(.topic-tools-open, .star-btn, .thread-watch-open) { white-space: normal; overflow-wrap: anywhere; }
-/* display: block, against imladris.css's `.thread-byline { display: flex }`, so a
-   long byline wraps as text rather than breaking at its first flex item. */
-.thread-facts .thread-byline { display: block; margin: 0; min-width: 0; }
-.thread-facts .thread-byline time { white-space: nowrap; }
-.thread-answer-link { display: inline-flex; align-items: center; min-height: var(--control-min-size); font-size: var(--text-meta); }
+.thread-state-chip { display: inline-flex; align-items: center; white-space: nowrap; }
+.thread-byline time { white-space: nowrap; }
+.thread-answer-link { display: inline-flex; align-items: center; }
 /* Where the reader is in a long topic, and the way to their first unread reply (U5). */
 .thread-position {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    margin: var(--space-2) 0 0;
     color: var(--text-muted);
     font-family: var(--font-meta);
-    font-size: max(var(--text-floor), var(--text-meta));
 }
 .thread-position-jump { display: inline-flex; align-items: center; min-height: var(--control-min-size); }
 /* A locked topic says so once in its head, under the facts, in the position
@@ -10933,10 +10795,8 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
-    margin: var(--space-2) 0 0;
     color: var(--text-muted);
     font-family: var(--font-meta);
-    font-size: max(var(--text-floor), var(--text-meta));
 }
 .thread-lock-notice > .icon {
     flex: none;
@@ -10947,42 +10807,7 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
    joinbar's space-between pushing the words to the far edge, and the words
    wrap beside it rather than dropping under it. */
 .joinbar.thread-lock-notice { flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; gap: var(--space-2); }
-/* The roster is ruled off from the byline rather than pushed to the far edge: at
-   the design's measure `margin-left: auto` put four monograms against the Star
-   pill with the byline's ellipsis stranded in between. */
-.thread-facts .thread-participants-rule {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    padding-left: 10px;
-    border-left: 1px solid var(--border-hair);
-}
-.thread-facts .thread-participants { margin: 0; }
-/* The tag row follows the opening post, or leads a later page's stream beside
-   the poll and the brief (thread-view audit U8; templates/thread.php). It keeps
-   its look and lines up with what the posts hold, inset as a post is. A post
-   above already ends in its own padding, so the row adds none after one and
-   keeps its air below, where the next reply's rule parts it from what follows. */
-.thread-study-tags {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-block: var(--space-2) var(--space-5);
-    padding-inline: var(--space-4);
-}
-.post + .thread-study-tags { margin-block-start: 0; }
-/* The rule a reply draws above itself still parts it from the post the row
-   closes. */
-.post-stream > .thread-study-tags + .post:not(.post-grouped):not(.post-accepted):not(.post-deleted) {
-    border-block-start-color: var(--border-hair);
-}
-@media (max-width: 860px), (hover: none), (pointer: coarse) {
-    .thread-study-tags { padding-inline: var(--space-3); }
-}
-.topic-tools-open,
-.star-btn,
-.thread-watch-open {
+.star-btn {
     min-height: 32px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-pill);
@@ -10990,7 +10815,7 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
     background: var(--surface-raised);
     color: var(--text-body);
 }
-a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items: center; gap: 4px; font: 400 max(var(--text-floor), .78rem) var(--font-label); text-decoration: none; }
+a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items: center; text-decoration: none; }
 .topic-tools-open[hidden], .topic-tools-open[data-topic-tools-fallback],
 [data-thread-study] [data-topic-tools-fallback-close], .topic-tools-close[hidden],
 [data-thread-restructure-close][hidden] { display: none; }
@@ -11000,39 +10825,23 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 .star-btn .icon-commend-star { flex: 0 0 auto; width: 13px; height: 13px; color: var(--star); }
 /* While its own request is in flight the star keeps focus and shows it is busy. */
 .star-btn[aria-disabled="true"] { cursor: progress; }
-/* The reader's watch (thread-view audit U1): the head's second control, with
-   the star's and the tools button's pill. Its words state what is set; the
-   frequency is quieter than the state, and the chevron turns over while the
-   panel is open. The dot and the frequency are their own flex items, so the
-   pill's gap spaces them. The pill wraps: where the text is so large that the
-   control alone is wider than the row, its parts take further lines before
-   any word breaks, and a word breaks only when it alone is wider than the
-   row, so the control never leaves the row. */
-.thread-watch-open { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); list-style: none; cursor: pointer; }
+/* The reader's watch (thread-view audit U1): the head's second control. Its
+   words state what is set, the frequency is quieter than the state, and the
+   chevron turns over while the panel is open. */
+.thread-watch-open { display: inline-flex; align-items: center; list-style: none; cursor: pointer; }
 .thread-watch-open::-webkit-details-marker { display: none; }
-.thread-watch-open > .icon { flex: none; width: var(--icon-size); height: var(--icon-size); }
-.thread-watch-open > :is(.thread-watch-dot, .thread-watch-detail) { color: var(--text-muted); font-weight: 400; }
-.thread-watch-open > .thread-watch-chevron { color: var(--text-muted); }
+.thread-watch-open > .thread-watch-detail { font-weight: 400; }
 .thread-watch[open] > .thread-watch-open > .thread-watch-chevron { transform: rotate(180deg); }
 /* The panel is a popover with scripting on or off. It paints over the reply
    dock, as the post menu does (popovers that must cover the chrome start at
-   42, see --z-*). The controls row is its containing block at every width, and
-   it never passes the row's end, so it cannot leave the viewport or push the
-   page sideways however large the text. Wider than a phone it keeps its static
-   position, which is under the control from the control's inline start, and
-   its width is fit-content: the one track's ceiling makes 22rem what it
-   prefers whatever it holds, and it narrows only when the row leaves it less
-   (text-only zoom in a narrow window). On a phone it starts at the row's start
-   (below). */
-.thread-facts-actions { position: relative; }
+   42, see --z-*). The topic's head is its containing block at every width, so
+   it cannot leave the column or push the page sideways however large the text. */
 .thread-watch-panel {
     position: absolute;
     z-index: calc(var(--z-chrome, 40) + 2);
     display: grid;
-    grid-template-columns: minmax(0, calc(22rem - 2 * var(--space-3) - 2px));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
-    max-inline-size: 22rem;
-    margin-block-start: var(--space-1);
     padding: var(--space-3);
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-md);
@@ -11068,18 +10877,16 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 /* Whether the topic shows in the Inbox is a second question, ruled off from
    what the reader is told about it. */
 .thread-watch-panel > :not(.thread-watch-inbox) ~ .thread-watch-inbox { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-hair); }
-/* What Star, Watch and Inbox visibility did is said under the controls. Landing
-   on it leaves the title's last line and the controls in view below the top bar. */
-.thread-head > [data-thread-feedback] { margin-block-start: var(--space-2); scroll-margin-block-start: calc(var(--topbar-pinned-h, 0px) + var(--control-min-size) + var(--space-12)); }
+/* What Star, Watch and Inbox visibility did is said under the facts. Landing on
+   it leaves the title's last line in view below the top bar. */
+.thread-head > [data-thread-feedback] { scroll-margin-block-start: calc(var(--topbar-pinned-h, 0px) + var(--control-min-size) + var(--space-12)); }
 .post-stream { gap: 0; }
 .first-unread-divider {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 20px 2px 10px;
     color: var(--gold-ink);
     font-family: var(--font-label);
-    font-size: var(--text-chip);
 }
 /* Asymmetric, as the design draws it: a 14px stub on the left and the long rule
    on the right, so the label reads as the head of what follows rather than as a
@@ -11087,67 +10894,6 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 .first-unread-divider::before { content: ""; height: 1px; background: var(--border-hair); flex: 0 0 14px; }
 .first-unread-divider::after { content: ""; height: 1px; background: var(--border-hair); flex: 1 1 auto; }
 .first-unread-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-/* The Study stream is deliberately flat — no cards. That leaves NOTHING marking
-   where one person stops and the next begins, so the padding and the hairline
-   below have to do it: 18px of air on each side of the rule puts a post break
-   well clear of the 1em gap between two paragraphs inside a post. */
-.post {
-    position: relative;
-    display: flex;
-    gap: 16px;
-    margin: 0;
-    padding: 18px 14px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-lg);
-    background: transparent;
-    box-shadow: none;
-}
-/* Recolouring the existing transparent border keeps this reflow-free. Excluded:
-   a grouped reply (same author continuing — a rule there would undo the
-   grouping) and any post that already draws its own edge. */
-.post-stream > .post + .post:not(.post-grouped):not(.post-accepted):not(.post-deleted) {
-    border-block-start-color: var(--border-hair);
-}
-/* A same-author run reads as one turn: tighten it and never rule it. */
-.post-grouped { margin-block-start: 0; padding-block-start: 0; }
-/* Posts that carry their own card need air around it instead of a shared rule. */
-.post-accepted,
-.post-deleted { margin-block: 10px; }
-.post-accepted { border-color: var(--border-hair); background: var(--surface-done); }
-/* The earlier legacy stub rule is intentionally repeated at the final thread
-   layer: the flat-stream .post reset otherwise erases the staff-only frame. */
-.post-deleted {
-    padding: 8px 12px;
-    border-color: var(--border-strong);
-    border-style: dashed;
-    border-radius: var(--radius);
-    background: var(--surface-sunken);
-}
-.post-avatar,
-.post-avatar-spacer { width: max(48px, 8ch); flex-basis: max(48px, 8ch); }
-.post-avatar .regard-block { max-width: 100%; }
-.post-avatar > .monogram,
-.post-avatar > .avatar-wrap > .monogram { width: 44px; height: 44px; font-size: .95rem; }
-.post-title-chip {
-    display: inline-flex;
-    padding: 1px 8px;
-    border: 1px solid var(--border-hair);
-    border-radius: var(--radius-pill);
-    background: var(--surface-sunken);
-    color: var(--text-muted);
-    font: max(var(--text-floor), .58rem)/1.4 var(--font-label);
-}
-/* The reference keeps the post time inline in the byline in the label face, not
-   the mono metadata face used by the breadcrumb and reference cards
-   (ThreadView.dc.html:240-241). Mono is ~25% wider per character, which is what
-   pushes an already-long stamp onto its own line on a narrow screen. */
-.post-head .post-time,
-.post-head .post-edited { font-family: var(--font-label); font-size: var(--text-eyebrow); }
-/* The stamp belongs to the byline it dates (ThreadView.dc.html:281). A general
-   `margin-left: auto` inherited from the pre-Imladris post-bit sent it to the
-   trailing edge of the head, which on this surface is 456px from the name it
-   qualifies — two facts about one post reading as two unrelated columns. */
-.post-head .post-time { margin-left: 0; }
 /* O5 (thread-view audit): the stamp links to the post's own address. It is a
    secondary link inside the byline, so it meets the 24px minimum without
    making the byline taller; the 44px goal stays with the post's controls. */
@@ -11160,16 +10906,9 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 }
 .post-time-link:hover .post-time,
 .post-time-link:focus-visible .post-time { text-decoration: underline; }
-/* Reference value (ThreadView.dc.html:222). The local layer had drifted to
-   .53rem, which renders "Commends" wider than the 48px rail it sits in — on
-   desktop the page gutter absorbs the spill, on mobile it reached the card edge.
-   The caption returned as "reputation" (U11, ADR 0074): the rail is now
-   max(48px, 8ch), which allows for different system-ui faces and keeps grouped
-   replies aligned. A short line height keeps the column one small line taller. */
-.regard-block .regard-label { font-size: max(var(--text-floor), .5rem); line-height: 1.2; }
-.post-day-divider { display: flex; align-items: center; gap: 14px; margin: 26px 0 12px; }
+.post-day-divider { display: flex; align-items: center; gap: 14px; }
 .post-day-divider span { flex: 1; height: 1px; background: var(--border-hair); }
-.post-day-divider time { color: var(--text-faint); font: max(var(--text-floor), .66rem) var(--font-label); }
+.post-day-divider time { color: var(--text-faint); font-family: var(--font-label); }
 .study-living-brief {
     margin: 14px 0 6px;
     padding: 15px 17px;
@@ -11306,9 +11045,8 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     border-radius: var(--radius-md);
     background: var(--surface-sunken);
 }
-/* At the unread divider (thread-view audit D5), and where the strip leads the
-   stream (U16), it is followed by a post whose toolbar rises 13px above the
-   post's edge when hovered; keep it off the strip. */
+/* The post after the strip keeps the distance that posts keep from each other,
+   under the unread divider and where the strip leads the stream (U16). */
 .first-unread-divider + .catch-up,
 .catch-up:has(+ .post-stream) { margin-block-end: var(--space-4); }
 .catch-up-summary {
@@ -11485,7 +11223,6 @@ a.link-preview:hover .link-preview-title { color: var(--accent); }
     .thread-next-title { white-space: normal; }
 }
 
-.thread-dock { background: linear-gradient(to top, var(--surface-page) 82%, transparent); padding-top: 14px; }
 .thread-composer-identity { display: flex; align-items: center; gap: 9px; padding-bottom: 8px; border-bottom: 1px solid var(--border-hair); }
 .thread-composer-identity .monogram { width: 24px; height: 24px; font-size: .58rem; }
 .thread-composer-identity .composer-label { margin: 0; }
@@ -11827,53 +11564,6 @@ body.thread-restructure-open { overflow: hidden; }
     font-size: var(--text-sm);
     line-height: 1.45;
 }
-.post-toolbar {
-    position: absolute;
-    top: -13px;
-    right: 12px;
-    z-index: 30;
-    display: flex;
-    gap: 1px;
-    padding: 3px;
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-pill);
-    background: var(--surface-raised);
-    box-shadow: var(--shadow-md);
-}
-/* More stays in the resting pill. Quote, react, and accept join it when the
-   post is hovered, focused, or either disclosure is open. Opacity on the
-   toolbar itself would hide More along with them. */
-[data-thread-enhanced="1"] .post-toolbar { box-shadow: none; }
-[data-thread-enhanced="1"] .post-toolbar > :not(.post-menu) {
-    width: 0;
-    min-width: 0;
-    height: 0;
-    min-height: 0;
-    padding: 0;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
-    border: 0;
-}
-[data-thread-enhanced="1"] .post:hover .post-toolbar,
-[data-thread-enhanced="1"] .post:focus-within .post-toolbar,
-[data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar,
-[data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar { box-shadow: var(--shadow-md); }
-[data-thread-enhanced="1"] .post:hover .post-toolbar > :not(.post-menu),
-[data-thread-enhanced="1"] .post:focus-within .post-toolbar > :not(.post-menu),
-[data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar > :is(.post-toolbar-reactions, .post-toolbar-button, .post-toolbar-accept),
-[data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar > :is(.post-toolbar-reactions, .post-toolbar-button, .post-toolbar-accept) {
-    width: var(--control-min-size);
-    height: var(--control-min-size);
-    overflow: visible;
-    opacity: 1;
-    pointer-events: auto;
-}
-/* The labelled action is as wide as its words, not a 44px square. */
-[data-thread-enhanced="1"] .post:hover .post-toolbar > .post-toolbar-accept,
-[data-thread-enhanced="1"] .post:focus-within .post-toolbar > .post-toolbar-accept,
-[data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar > .post-toolbar-accept,
-[data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar > .post-toolbar-accept { width: auto; }
 .post-toolbar-button {
     display: inline-flex;
     align-items: center;
@@ -11886,7 +11576,7 @@ body.thread-restructure-open { overflow: hidden; }
     color: var(--text-muted);
 }
 .post-toolbar-button[hidden] { display: none; }
-/* A pill action that says what it does (Accept answer, U3/U11): a bare check
+/* A post action that says what it does (Accept answer, U3/U11): a bare check
    read as "done", not as a thing to do. */
 .post-toolbar-labelled {
     width: auto;
@@ -11901,36 +11591,6 @@ body.thread-restructure-open { overflow: hidden; }
 }
 .post-toolbar-labelled:hover,
 .post-toolbar-labelled:focus-visible { background: var(--surface-sunken); color: var(--text-strong); }
-/* D10 (thread-view audit, 2026-12-09): a grouped follow-on has no name row, so its
-   first line of text started where the pill sits and the resting ⋯ covered its
-   end. On hover-capable layouts the pill rises into the 18px the post above
-   leaves below itself, and the time row holds the rest of it (44px target plus
-   the pill's 8px of padding and border), so text starts below the pill whether
-   it is resting or revealed. The narrow/touch layout keeps its own head row. */
-@media (min-width: 861px) and (hover: hover) and (pointer: fine) {
-    .post-grouped .post-toolbar { top: -18px; }
-    .post-grouped .post-head { min-height: calc(var(--control-min-size) + 8px - 18px); }
-}
-/* U12: with a mouse the resting pill holds only ⋯, so it rests as a muted
-   glyph, with no border, fill or shadow, instead of a bordered circle on every
-   post. The pill comes back with its other buttons when the post is hovered or
-   holds focus, or its menu or picker is open. Touch and the pill without
-   JavaScript keep their look. */
-@media (min-width: 861px) and (hover: hover) and (pointer: fine) {
-    [data-thread-enhanced="1"] .post-toolbar { border-color: transparent; background: transparent; }
-    [data-thread-enhanced="1"] :is(.post:hover, .post:focus-within, .post:has([data-post-menu][open]), .post:has(.reaction-add[open])) .post-toolbar {
-        border-color: var(--border-soft);
-        background: var(--surface-raised);
-    }
-}
-/* An open menu or reaction picker is a popover. It belongs above the next
-   post's resting toolbar, which comes later in the stream, and above the sticky
-   reply dock (chrome - 1): on the last posts the menu, and the delete
-   confirmation inside it, runs down into the dock, which painted over it and
-   took its clicks, with or without JavaScript. Popovers that must cover the
-   chrome start at 42 (see --z-*). The touch layout sets this back to auto and
-   fixes its own menu above the dock. */
-.post-toolbar:has(:is(.post-menu, .reaction-add)[open]) { z-index: calc(var(--z-chrome, 40) + 2); }
 .post-menu { position: relative; }
 .post-menu-pop {
     position: absolute;
@@ -12241,43 +11901,16 @@ body.thread-restructure-open { overflow: hidden; }
 }
 @keyframes study-sheet-in { from { transform: translateY(104%); } to { transform: translateY(0); } }
 
-/* — Narrow-or-coarse post actions.
-   The reference stream is a desktop artboard: the action pill floats on hover and
-   costs zero layout height (ThreadView.dc.html:318). A touch surface has no hover
-   and the 44px tap target is not negotiable, so the previous static row put a
-   ~52px band under every post — roughly half the reference's whole per-post
-   height, paid again on every reply. Collapse to the overflow disclosure and park
-   it at the byline's trailing edge, where the head's reserved 44px min-height
-   already accounts for it; react / quote / accept move into the menu.
-   The query is a union, not a twin: a coarse pointer is not always a narrow one
-   (an 820px tablet matches only the pointer terms) and a narrow window on a mouse
-   is not coarse, but both want the collapsed layout — and one block cannot drift
-   from itself. The neighbouring 768px block stays separate on purpose; the sheet
-   and dialog rules in it are viewport decisions, not pointer ones. */
+/* — Narrow-or-coarse post actions. A touch surface has no hover and the 44px tap
+   target is not negotiable, so react, quote, edit and accept leave the post's
+   first line for its menu. The query is a union, not a twin: a coarse pointer is
+   not always a narrow one (an 820px tablet matches only the pointer terms) and a
+   narrow window on a mouse is not coarse, but both want the collapsed layout —
+   and one block cannot drift from itself. The neighbouring 768px block stays
+   separate on purpose; the sheet and dialog rules in it are viewport decisions,
+   not pointer ones. */
 @media (max-width: 860px), (hover: none), (pointer: coarse) {
-    .post { gap: 10px; padding: 12px 10px; }
-    /* Reassert the semantic same-author state after the padding shorthand. */
-    .post.post-grouped { padding-block-start: 0; }
-    .post-head { min-height: 44px; padding-inline-end: 48px; }
-    .post-head .post-time { margin-left: 0; }
-    [data-thread-enhanced="1"] .post-toolbar,
-    .post-toolbar {
-        top: 12px;
-        right: 10px;
-        gap: 0;
-        padding: 0;
-        opacity: 1;
-        pointer-events: auto;
-        border: 0;
-        box-shadow: none;
-        background: transparent;
-    }
-    /* Nor does pointing at the post, a tap in it, or its open menu bring the pill back. */
-    [data-thread-enhanced="1"] :is(.post:hover, .post:focus-within, .post:has(:is([data-post-menu], .reaction-add)[open])) .post-toolbar { border-color: transparent; background: transparent; box-shadow: none; }
-    .post-grouped .post-toolbar { top: 0; }
-    /* Everything the pill holds but ⋯ (react, quote or edit, accept) is a
-       row of the menu here. */
-    .post-toolbar > :not(.post-menu) { display: none; }
+    .post-toolbar-quick { display: none; }
     .post-menu-touch { display: block; }
     .reactions button.reaction { justify-content: center; padding: 0 var(--space-1); }
     /* A chip under a post shows its mark and count; its name stays in the
@@ -12297,7 +11930,6 @@ body.thread-restructure-open { overflow: hidden; }
     .post-menu-pop { max-block-size: 55dvh; overflow-y: auto; overscroll-behavior: contain; }
     /* Keep the action list in the visible viewport. A large open draft can
        yield space to the menu while it is open; ordinary docks sit below it. */
-    [data-thread-enhanced="1"] .post-toolbar:has(.post-menu[open]) { z-index: auto; }
     [data-thread-enhanced="1"] .post-menu-pop {
         --post-menu-space: calc(100dvh - var(--topbar-h) - var(--keyboard-inset) - 2 * var(--space-2));
         --post-menu-dock: min(var(--thread-dock-height, 0px), max(0px, calc(var(--post-menu-space) - 12rem)));
@@ -12306,9 +11938,7 @@ body.thread-restructure-open { overflow: hidden; }
         inline-size: min(18rem, calc(100% - 2 * var(--space-3)));
         max-block-size: max(0px, calc(var(--post-menu-space) - var(--post-menu-dock)));
     }
-    .post-toolbar-button,
-    .post-toolbar > form > button,
-    .post-toolbar > details > summary { width: 44px; height: 44px; }
+    .post-toolbar-button { width: 44px; height: 44px; }
     /* This menu exists on touch precisely to hold the targets the toolbar gave
        up, so its rows have to clear 44px too — the shared row above is sized
        for a mouse and lands at ~31px. The reaction pills already carry their
@@ -12324,8 +11954,7 @@ body.thread-restructure-open { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
     .topic-tools:not([hidden]),
-    [data-thread-enhanced="1"] .thread-restructure[open] .thread-restructure-dialog,
-    .post-toolbar { animation: none !important; transition: none !important; }
+    [data-thread-enhanced="1"] .thread-restructure[open] .thread-restructure-dialog { animation: none !important; transition: none !important; }
 }
 
 /* --- Admin console remediation (2026-07-18) ------------------------------- */
@@ -15562,23 +15191,8 @@ a.account-row-name:hover {
     .lb-more-foot .lb-confirm { margin-left: 0; }
 }
 
-/* Living Brief - curator-only empty state. Dashed rather than solid so the panel
-   reads as an absence, not a published card; raised rather than sunken so the
-   nested .lb-more-body (itself sunken) keeps its contrast. */
-.living-brief-empty {
-    min-width: 0;
-    padding: var(--space-4);
-    border: 1px dashed var(--border-hair);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
-}
+/* Living Brief - curator-only empty state, which one line opens (phone.css). */
 .living-brief-empty-panel { display: grid; gap: var(--space-2); min-width: 0; }
-.living-brief-empty-eyebrow {
-    margin: 0;
-    color: var(--text-muted);
-    font-family: var(--font-label);
-    font-size: max(var(--text-floor), .78rem);
-}
 .living-brief-empty-copy {
     margin: 0;
     max-width: 60ch;
@@ -17517,23 +17131,6 @@ span.label-mark { display: inline-flex; }
 }
 .container > .forum-subheader { margin: -24px -24px 24px; }
 .forum-subheader-leading { flex: 1 1 auto; min-width: 0; }
-.forum-subheader .breadcrumb { margin: 0; font-size: var(--text-fine); overflow-wrap: anywhere; }
-.forum-subheader .breadcrumb a { color: var(--text-muted); }
-/* A topic's crumbs are 44px targets on a screen wider than 760px (thread-view
-   audit U18) without moving anything: block padding adds what a crumb's line
-   is short of 44px (and half a pixel more, so rounding never leaves a box at
-   43.98px) and an equal negative margin gives it back, so the crumbs
-   wrap as before and the subheader keeps its height, also with Back to
-   Discussions on a row of its own below them, whose own 44px box, drawn
-   later, keeps the part the two share. A phone's board crumb is already a
-   44px row (theme.css). Other pages' crumbs are not part of this. */
-@media (width > 760px) {
-    body[data-route="thread"] .forum-subheader .breadcrumb a {
-        padding-block: max(0px, calc((44px - 1lh) / 2 + .5px));
-        margin-block: min(0px, calc((1lh - 44px) / 2 - .5px));
-    }
-}
-.forum-subheader .breadcrumb .hash { color: var(--gold-ink); }
 .forum-subheader .forum-directory__tabs { margin: 0; gap: var(--space-4); border: 0; }
 .forum-subheader .forum-directory__tabs a { display: inline-flex; align-items: center; min-height: 44px; padding-block: var(--space-2); }
 .create-menu { position: relative; flex: none; }
@@ -17592,8 +17189,7 @@ span.label-mark { display: inline-flex; }
 .has-js .create-menu[open] > .create-menu-panel { position: fixed; top: 0; right: auto; left: 0; visibility: hidden; }
 .has-js .create-menu[data-inbox-menu-positioned="1"] > .create-menu-panel { visibility: visible; }
 .create-trigger:focus-visible,
-.create-menu-panel a:focus-visible,
-.forum-subheader .breadcrumb a:focus-visible {
+.create-menu-panel a:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
     box-shadow: 0 0 0 3px var(--focus-ring);
@@ -18448,8 +18044,8 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 @media (forced-colors: active) {
     :is(.reply-expand-bar, .composer-tool-toggle, .composer-tool-action, .compose-details-summary):focus-visible { outline-color: Highlight; }
 }
+.reply-composer-stage:has(#reply[data-composer-dock]:not(.is-expanded)) .reply-expand-disclosure:not([open]) { display: none; }
 @media (max-width: 860px) {
-    .reply-composer-stage:has(#reply[data-composer-dock]:not(.is-expanded)) .reply-expand-disclosure:not([open]) { display: none; }
     .composer-discussion-tools :is(.composer-tool-toggle, .composer-tool-action, .composer-preview-toggle, .composer-send, .composer-minimize,
             .composer-emoji-cell, .composer-toolbar-action, .wysiwyg-source-toggle),
     .composer-link-dialog :is(button,input), .composer-suggestion-popover [role="option"],

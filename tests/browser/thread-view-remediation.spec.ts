@@ -24,8 +24,8 @@ import path from 'node:path';
 const repoRoot = path.resolve(__dirname, '..', '..');
 const OUT = path.resolve(repoRoot, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/imladris-thread-view-remediation');
 
-/** The design declares this once, as a custom property (ThreadView.dc.html:56). */
-const MEASURE = 646;
+/** A topic's one column: a post's picture and the text beside it (ADR 0078). */
+const MEASURE = 780;
 
 if (process.env.RB_BASE_URL) {
   test.use({ baseURL: process.env.RB_BASE_URL });
@@ -149,14 +149,13 @@ test('topic facts, post metadata and cards remain readable at the Forum sizes', 
   await expect(page.locator('.thread-study-chips').getByRole('link', { name: 'View answer' })).toBeVisible();
   await expect(page.locator('script[src*="/passkeys-"]')).toHaveCount(0);
   const op = page.locator('.post-op');
-  // A phone says the reputation in a line under the name, a computer in a column under the picture (ADR 0077).
-  await expect(op.locator('.regard-n')).toHaveText('3,940');
+  // The reputation is said once, after the name; on a phone in a line under it (ADRs 0077, 0078).
   await expect(op.locator('.post-standing')).toHaveText(/(^| · )3,940 reputation$/);
   await page.locator('html').evaluate(el => el.setAttribute('data-type-pairing', 'book'));
   await expect(page.locator('h1')).toHaveCSS('font-weight', '700');
   await expect(page.locator('h1')).toHaveCSS('letter-spacing', 'normal');
   await expect(page.locator('h1')).toHaveCSS('font-family', /ui-serif/);
-  for (const selector of ['.post-author', isMobile ? '.post-standing' : '.regard-n', '.reference-card strong', '.link-preview-title']) {
+  for (const selector of ['.post-author', '.post-standing', '.reference-card strong', '.link-preview-title']) {
     await expect(page.locator('.post-stream').locator(selector).first()).toHaveCSS('font-family', /system-ui/);
   }
   for (const width of isMobile ? [320, 390] : [1280, 1440, 1920]) {
@@ -168,16 +167,12 @@ test('topic facts, post metadata and cards remain readable at the Forum sizes', 
     });
     expect(dateLines, 'date at ' + width).toBe(1);
     const overlap = await op.evaluate((post, phone) => {
-      const head = post.querySelector('.post-head')!.getBoundingClientRect();
-      const avatar = post.querySelector('.post-avatar')!.getBoundingClientRect();
-      if (phone) {
-        const line = post.querySelector('.post-standing')!.getBoundingClientRect();
-        const name = post.querySelector('.post-author')!.getBoundingClientRect();
-        // The name's target reaches 4px past its letters.
-        return line.width === 0 || line.left < avatar.right || line.top < name.bottom - 4.5 || line.right > head.right + 1;
-      }
-      const count = post.querySelector('.regard-n')!.getBoundingClientRect();
-      return count.right > avatar.right + 1 || count.left < avatar.left - 1 || count.right > head.left;
+      const box = (selector: string) => post.querySelector(selector)!.getBoundingClientRect();
+      const [line, name, avatar] = [box('.post-standing'), box('.post-author'), box('.post-avatar')];
+      if (line.width === 0 || line.left < avatar.right) return true;
+      // The name's target reaches 4px past its letters.
+      if (phone) return line.top < name.bottom - 4.5 || line.right > box('.post-head').right + 1;
+      return line.left < name.right || line.right > box('.post-time').left;
     }, isMobile);
     expect(overlap, 'reputation at ' + width).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
@@ -248,7 +243,8 @@ test.describe('desktop', () => {
    * The surface used to be 860px wide with the prose capped at 70ch inside it,
    * so the topic's own byline ran 743px while the sentence under it ran 539px,
    * and the poll, the brief and the composer all sat ~200px past the measure
-   * they exist to stand beside.
+   * they exist to stand beside. The measure is the picture and the text beside
+   * it (ADR 0078), and everything in a topic starts and ends with them.
    */
   test('one column, and the column is the measure', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1200 });
@@ -264,7 +260,7 @@ test.describe('desktop', () => {
         facts: w('.thread-facts'),
         poll: w('.poll-card'),
         brief: w('.living-brief'),
-        dock: w('.thread-dock'),
+        reply: w('.reply-composer .composer-box'),
       };
     });
     // Every region shares one width, and that width is the design's measure.
@@ -327,14 +323,16 @@ test.describe('desktop', () => {
    * "Topic tools · Instant" left beside it, the byline still elided at every
    * desktop width on wider system fonts — and here, once the reader's own inbox
    * note joins its tail — and the reply count was what was lost. Star and Topic
-   * tools now take their own row, so the byline keeps the whole measure and is
-   * never truncated from 1024 to 1920px.
+   * tools left the line, so the byline keeps the whole measure and is never
+   * truncated from 1024 to 1920px. They stand above the title now, beside the
+   * way back (ADR 0078).
    */
   /**
    * D10 (thread-view audit, 2026-12-09): on a grouped follow-on reply — no name
    * row, so its first line of text starts at the top — the resting ⋯ pill sat
-   * over the end of that line. No post toolbar, resting or revealed by hover,
-   * may cover post text from 1024 to 1920px.
+   * over the end of that line. Nothing a post can be acted on with, resting or
+   * revealed by hover, may cover post text from 1024 to 1920px: its menu, and
+   * the quick tools a pointer brings up beside the time.
    */
   test('no post toolbar covers post text, grouped replies included', async ({ page }) => {
     await signIn(page, 'elladan@retro.test');
@@ -351,12 +349,14 @@ test.describe('desktop', () => {
         await post.scrollIntoViewIfNeeded();
         for (const state of ['resting', 'revealed'] as const) {
           if (state === 'resting') await page.mouse.move(1, 1);
-          else await post.locator('.post-head').hover();
+          else await post.locator('.post-time-link').hover();
           await settle();
           const covered = await post.evaluate((article) => {
             const toolbar = article.querySelector('.post-toolbar');
             if (!toolbar) return [];
-            const bar = toolbar.getBoundingClientRect();
+            const bars = Array.from(toolbar.querySelectorAll('.post-toolbar-quick, .post-menu > summary'))
+              .filter((part) => part.checkVisibility({ checkOpacity: true })).map((part) => part.getBoundingClientRect());
+            if (bars.length === 0) return ['nothing to act on the post with'];
             const hits: string[] = [];
             const walker = document.createTreeWalker(article.querySelector('.post-main')!, NodeFilter.SHOW_TEXT);
             for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -366,8 +366,8 @@ test.describe('desktop', () => {
               const range = document.createRange();
               range.selectNodeContents(node);
               for (const line of Array.from(range.getClientRects())) {
-                if (line.width > 0 && line.height > 0 && line.left < bar.right && line.right > bar.left
-                  && line.top < bar.bottom && line.bottom > bar.top) hits.push(text.slice(0, 48));
+                if (line.width > 0 && line.height > 0 && bars.some((bar) => line.left < bar.right && line.right > bar.left
+                  && line.top < bar.bottom && line.bottom > bar.top)) hits.push(text.slice(0, 48));
               }
             }
             return hits;
@@ -394,15 +394,20 @@ test.describe('desktop', () => {
           if (hidden) await expect(byline).toContainText('Until you turn it back on');
           const seen = await byline.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
           expect(seen.scrollWidth, `${state}: the byline is not cut off`).toBeLessThanOrEqual(seen.clientWidth);
-          // Star and Topic tools sit on their own row, below the identity line.
-          const identity = (await page.locator('.thread-facts-identity').boundingBox())!;
+          // Star and Topic tools have the line above the title, beside the way back.
+          const title = (await page.locator('.thread-study-title').boundingBox())!;
           const actions = (await page.locator('.thread-facts-actions').boundingBox())!;
-          expect(actions.y, `${state}: the controls have their own row`).toBeGreaterThanOrEqual(identity.y + identity.height - 1);
+          expect(actions.y + actions.height, `${state}: the controls have their own line`).toBeLessThanOrEqual(title.y + 1);
           if (width === 1440 && !hidden) {
             expect(
-              await byline.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))),
+              await byline.evaluate((el) => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const middles = Array.from(range.getClientRects()).filter((box) => box.width > 1).map((box) => (box.top + box.bottom) / 2);
+                return Math.max(...middles) - Math.min(...middles);
+              }),
               'at the audit width the byline is one line',
-            ).toBe(1);
+            ).toBeLessThan(4);
           }
         }
       }
@@ -414,8 +419,9 @@ test.describe('desktop', () => {
     await page.goto(topicPath);
     const actionHeight = await page.locator('[data-topic-tools-open]').evaluate(el => el.getBoundingClientRect().height);
     expect(actionHeight).toBeGreaterThanOrEqual(44);
-    expect(await page.locator('.thread-facts .tag').count()).toBe(0);
-    expect(await page.locator('.thread-study-tags .tag').count()).toBe(2);
+    // The subject and the tags are words in the line of facts, and are drawn once.
+    await expect(page.locator('.thread-facts .thread-study-tags .tag')).toHaveCount(2);
+    await expect(page.locator('.thread-study-tags:visible')).toHaveCount(1);
     // The roster keeps its name without spending a line on it.
     await expect(page.locator('.thread-participants')).toHaveAttribute('aria-label', 'Participants');
 
@@ -423,33 +429,31 @@ test.describe('desktop', () => {
   });
 
   /**
-   * A general `margin-left: auto` inherited from the pre-Imladris post-bit sent
-   * the stamp to the trailing edge of the head — 456px from the name it dates.
+   * Every post says when it was written at the same place: the end of its
+   * author's line, before its menu, so the times read as one column (ADR 0078).
    */
-  test('the post stamp stays inside the byline it dates', async ({ page }) => {
+  test('the post stamp ends the line of the author it dates, and the reputation follows the name', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1200 });
     await signIn(page, 'elladan@retro.test');
     await page.goto(topicPath);
 
-    const gap = await page.locator('.post-op .post-head').evaluate((head) => {
-      const marks = [...head.querySelectorAll('.badge, .post-title-chip')];
-      const last = marks[marks.length - 1].getBoundingClientRect();
-      const time = head.querySelector('.post-time')!.getBoundingClientRect();
-      return Math.round(time.left - last.right);
-    });
-    expect(gap, 'the stamp follows the badges').toBeLessThan(24);
+    const stamps = await page.locator('article[data-post]:has(.post-avatar)').evaluateAll((posts) => posts.map((post) => {
+      const box = (selector: string) => post.querySelector(selector)!.getBoundingClientRect();
+      const middle = (rect: DOMRect) => (rect.top + rect.bottom) / 2;
+      const [name, time, menu] = [box('.post-author'), box('.post-time'), box('.post-menu > summary')];
+      return { ends: Math.round(time.right), beforeMenu: Math.round(menu.left - time.right), level: Math.abs(middle(time) - middle(name)) };
+    }));
+    expect(stamps.length).toBeGreaterThan(2);
+    for (const stamp of stamps) {
+      expect(stamp.ends, 'the times end at one edge').toBe(stamps[0].ends);
+      expect(stamp.beforeMenu, 'beside the menu').toBeLessThan(24);
+      expect(stamp.level, 'on the author\'s line').toBeLessThan(3);
+    }
 
-    // The plinth says what its number counts, once, in the word members know:
-    // the star alone also means a starred topic and the Commend reaction
+    // The line says what its number counts, once, in the word members know:
+    // a star alone also means a starred topic and the Commend reaction
     // (thread-view audit U11, ADR 0074).
-    const regard = page.locator('.post-op .regard-block');
-    await expect(regard).toHaveAttribute('title', '3,940 reputation');
-    const visible = await regard.evaluate((el) => {
-      const clone = el.cloneNode(true) as HTMLElement;
-      clone.querySelectorAll('.sr-only').forEach((n) => n.remove());
-      return clone.textContent!.replace(/\s+/g, ' ').trim();
-    });
-    expect(visible).toBe('3,940 reputation');
+    await expect(page.locator('.post-op .post-standing')).toHaveText(/ · 3,940 reputation$/);
   });
 
   /**
@@ -663,9 +667,10 @@ test.describe('desktop', () => {
       const colors: string[] = [];
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme });
-        const [text, ground] = await pinned.evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
-        expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5);
-        colors.push(ground);
+        // The word stands on the page's own ground.
+        const ink = await pinned.evaluate(el => getComputedStyle(el).color);
+        expect(contrast(ink, await forumColor(page, '--surface-page'))).toBeGreaterThanOrEqual(4.5);
+        colors.push(ink);
       }
       expect(colors[1]).not.toBe(colors[0]);
     } finally {
@@ -715,8 +720,8 @@ test.describe('mobile', () => {
   test.skip(({ isMobile }) => !isMobile, 'phone layout');
 
   /**
-   * Below 768px two lines is the right answer: the identity group takes the
-   * first, the controls the second, and nothing is ellipsised away to reach one.
+   * On a phone the facts take the lines they need, the controls have the line
+   * above the title, and nothing is ellipsised away to reach one.
    */
   test('the facts row wraps rather than eliding, and the strip survives', async ({ page }) => {
     reseed();
@@ -728,7 +733,7 @@ test.describe('mobile', () => {
     expect(seen.scrollWidth).toBeLessThanOrEqual(seen.clientWidth);
     await expect(byline).toContainText('5 replies');
     await expect(page.locator('.catch-up')).toBeVisible();
-    await expect(page.locator('.thread-study-tags .tag')).toHaveCount(2);
+    await expect(page.locator('.thread-study-tags:visible .tag')).toHaveCount(2);
     await page.screenshot({ path: shot('12-thread-view-mobile.png'), fullPage: false });
   });
 });

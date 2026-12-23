@@ -1,7 +1,7 @@
 /* Cross-board discovery. Subject links and factual state have separate visual roles. */
 .subject-entry { color: var(--accent); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: .16em; }
 .tag-catalogue-filter { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
-.discussion-create, .discussion-chip, .discussion-return, .discussion-control > summary, .discussion-lens a {
+.discussion-create, .discussion-chip, .discussion-control > summary, .discussion-lens a {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: 44px;
 }
 .discussion-create { flex: none; white-space: nowrap; }
@@ -114,20 +114,6 @@
     background: var(--tag-ink);
     border: var(--tag-dot-stroke) solid var(--tag-fill);
 }
-.thread-study-tags .tag {
-    display: inline-flex; align-items: center; gap: var(--space-1);
-    margin-inline-start: 0; max-inline-size: 100%; padding: var(--tag-topic-pill-inset);
-    border: 1px solid var(--border-hair); border-radius: var(--radius-sm);
-    background: transparent; color: var(--text-body);
-    text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere;
-}
-.thread-study-tags .tag[data-tag-kind="primary"] {
-    border-color: var(--tag-border); background: var(--tag-fill);
-    color: var(--tag-ink); font-weight: var(--weight-semibold); text-decoration: none;
-}
-.thread-study-tags .tag[data-tag-kind="primary"]:hover {
-    border-color: var(--tag-ink); text-decoration: underline;
-}
 .tag-catalogue-group { margin-block-start: var(--space-4); }
 .tag-catalogue-group > h2 {
     margin: 0 0 var(--space-2); color: var(--text-strong);
@@ -167,9 +153,6 @@
         flex: 1 1 100%;
         width: 100%;
     }
-}
-@media (max-width: 680px) {
-    .thread-study-tags .tag { min-block-size: 44px; padding-inline: var(--space-2); }
 }
 /* The Read filter, and the ways forward from an empty view. */
 /* No overflow clipping on the group, so a link's focus ring stays whole; the

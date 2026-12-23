@@ -93,7 +93,7 @@ test.describe('390 px without JavaScript', () => {
     await expect(composer.locator('input[name="tag_ids[]"]:checked')).toHaveCount(6);
     for (const name of extra) await composer.getByRole('checkbox', { name, exact: true }).uncheck();
     await composer.getByRole('button', { name: 'Create topic' }).click();
-    await expect(page.locator('.thread-study-tags a')).toHaveText(['Accessibility', 'Keyboards']);
+    await expect(page.locator('.thread-study-tags:visible a')).toHaveText(['Accessibility', 'Keyboards']);
     await page.getByRole('link', { name: 'Back to Discussions' }).click();
     await expect(page.locator('.discussion-chip')).toHaveCount(2);
     await expect(page.locator('.discussion-title:target')).toHaveText(title);

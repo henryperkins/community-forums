@@ -537,7 +537,7 @@ test('DM and edit mounts keep working through the shared-shell change', async ({
   // U2), and in the post menu on touch, where the menu opens first.
   const ownPost = page.locator('.post-op').first();
   await ownPost.hover();   // the pill and the post menu reveal on hover at desktop widths
-  if (!(await ownPost.locator('.post-toolbar > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
+  if (!(await ownPost.locator('.post-toolbar-quick > [data-post-disclosure-open^="post-edit-"]').isVisible())) {
     await ownPost.locator('[data-post-menu] > summary').click();
   }
   await ownPost.locator('[data-post-disclosure-open^="post-edit-"]').filter({ visible: true }).click();
@@ -597,9 +597,13 @@ for (const rich of [false, true]) {
     await page.goto(`${fixture.last_word}#p${fixture.last_word_post}`, { waitUntil: 'domcontentloaded' });
     const post = page.locator(`#p${fixture.last_word_post}`);
     const dock = page.locator('.thread-dock');
+    // A computer's Edit stands beside the time while the post is pointed at; a
+    // phone's is in the post's menu.
     const more = post.locator('[data-post-menu] > summary');
+    const pencil = post.locator('.post-toolbar-quick').getByRole('button', { name: 'Edit', exact: true });
     await expect(dock).toBeVisible();
-    await more.click();
+    if (info.project.name === 'mobile') await more.click();
+    else await post.locator('.post-body').hover();
     await post.getByRole('button', { name: 'Edit', exact: true }).click();
 
     const disclosure = post.locator('details[id^="post-edit-"]');
@@ -629,7 +633,7 @@ for (const rich of [false, true]) {
 
     await cancel.click();
     await expect(disclosure).not.toHaveAttribute('open', '');
-    await expect(more).toBeFocused();
+    await expect(info.project.name === 'mobile' ? more : pencil).toBeFocused();
     await expect(dock).toBeVisible();
   });
 }

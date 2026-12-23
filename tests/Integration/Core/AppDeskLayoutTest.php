@@ -201,4 +201,85 @@ final class AppDeskLayoutTest extends TestCase
         self::assertMatchesRegularExpression('/^Where do the keys go\? Keys by Wren Vale Solved 0 replies /', self::words($row));
         self::assertSame(0, $dom->query('.//*[' . self::class('avatar') . ' or ' . self::class('avatar-wrap') . ']', $row)->length);
     }
+
+    public function test_a_topics_head_is_printed_in_the_order_it_is_read(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'desk-topic', 'name' => 'Repairs']);
+        $this->db->run('UPDATE boards SET tags_enabled = 1 WHERE id = ?', [(int) $board['id']]);
+        $author = $this->makeUser(['username' => 'wren', 'display_name' => 'Wren Vale']);
+        $topic = $this->makeThread($board, $author, 'Where do the keys go?');
+        $id = (int) $topic['thread_id'];
+        $tags = new TagRepository($this->db);
+        $tags->setForThread($id, [$tags->create('desk-keys', 'Keys', null, (int) $author['id'])], (int) $author['id']);
+        $reply = $this->posting()->reply($this->userEntity($this->makeUser()), $id, ['body' => 'On the hook.']);
+        $path = '/t/' . $id . '-' . $topic['slug'];
+
+        $dom = $this->dom($this->get($path));
+        $head = $this->one($dom, '//header[' . self::class('thread-head') . ']');
+        self::assertSame(['phone-back', 'thread-study-title', 'thread-facts'], array_slice(self::parts($head), 0, 3));
+
+        $this->actingAs($author);
+        $this->assertStatus(303, $this->post('/posts/' . $reply . '/accept', ['thread_id' => (string) $id]));
+        $this->actingAs($this->makeUser(['username' => 'reader']));
+        $dom = $this->dom($this->get($path));
+        $head = $this->one($dom, '//header[' . self::class('thread-head') . ']');
+        self::assertSame(['phone-back', 'thread-facts-actions', 'thread-study-title', 'thread-facts'], array_slice(self::parts($head), 0, 4));
+        $facts = $this->one($dom, './div[' . self::class('thread-facts') . ']', $head);
+        self::assertSame(['thread-study-chips', 'thread-facts-identity'], self::parts($facts));
+        self::assertSame(['thread-study-tags', 'thread-byline', 'thread-disclosure-wrap'], self::parts($this->one($dom, './div[2]', $facts)));
+        // The way back is the only one, and says where it leads.
+        self::assertSame(0, $dom->query('//*[' . self::class('breadcrumb') . ' or ' . self::class('discussion-return') . ']')->length);
+        self::assertSame('Back to Repairs', self::words($this->one($dom, './a[' . self::class('phone-back') . ']', $head)));
+
+        // A tag follows the state here, and on a phone the opening post it describes; only one of the two is drawn.
+        $rows = $dom->query('//div[' . self::class('thread-study-tags') . ']');
+        self::assertSame(2, $rows->length);
+        foreach (['wide-only', 'phone-only'] as $i => $width) {
+            $row = $rows->item($i);
+            self::assertInstanceOf(DOMElement::class, $row);
+            self::assertContains($width, explode(' ', $row->getAttribute('class')));
+            self::assertSame('Keys', self::words($row));
+        }
+
+        // The tools' name is whole for those who can't see it, and short for those who can.
+        foreach ($dom->query('.//*[' . self::class('topic-tools-open') . ']', $head) as $tools) {
+            self::assertInstanceOf(DOMElement::class, $tools);
+            self::assertSame('Topic tools', self::words($this->one($dom, './span[' . self::class('topic-tools-label') . ']', $tools)));
+            self::assertSame('Tools', self::words($this->one($dom, './span[' . self::class('wide-label') . '][@aria-hidden="true"]', $tools)));
+        }
+    }
+
+    public function test_a_post_has_one_line_for_who_wrote_it_and_when(): void
+    {
+        $board = $this->makeBoard($this->makeCategory());
+        $this->db->run('UPDATE boards SET allow_anonymous = 1 WHERE id = ?', [(int) $board['id']]);
+        $board['allow_anonymous'] = 1;
+        $author = $this->makeUser(['username' => 'wren', 'display_name' => 'Wren Vale']);
+        $this->db->run('UPDATE users SET reputation = 1234 WHERE id = ?', [(int) $author['id']]);
+        $topic = $this->makeThread($board, $author, 'Where do the keys go?');
+        $id = (int) $topic['thread_id'];
+        $hidden = $this->posting()->reply($this->userEntity($author), $id, ['body' => 'Said without a name.', 'is_anonymous' => true]);
+        $reader = $this->makeUser(['username' => 'reader']);
+        $this->actingAs($reader);
+
+        $dom = $this->dom($this->get('/t/' . $id . '-' . $topic['slug']));
+        $post = $this->one($dom, '//article[@id="p' . (int) $topic['post_id'] . '"]');
+        $line = $this->one($dom, './/div[@class="post-head"]', $post);
+        self::assertSame(['post-byline', 'post-time-link'], self::parts($line));
+        self::assertMatchesRegularExpression('/^Wren Vale OP [A-Z][a-z]+ · 1,234 reputation$/', self::words($this->one($dom, './span[@class="post-byline"]', $line)));
+        $time = $this->one($dom, './/time[@class="post-time"]', $line);
+        self::assertMatchesRegularExpression('/^[A-Z][a-z]{2} \d+ at \d\d:\d\d$/', self::words($this->one($dom, './span[@class="sr-only"]', $time)));
+        self::assertSame('now', self::words($this->one($dom, './span[@aria-hidden="true"]', $time)));
+        self::assertSame(0, $dom->query('//*[' . self::class('regard-block') . ' or ' . self::class('post-title-chip') . ']')->length, 'said once');
+
+        // Someone who posts without a name has no standing to tell them by.
+        $masked = $this->one($dom, '//article[@id="p' . $hidden . '"]');
+        self::assertSame(0, $dom->query('.//*[' . self::class('post-standing') . ']', $masked)->length);
+        self::assertStringNotContainsString('1,234', self::words($masked));
+
+        // What a computer shows beside the time is one group, before the menu.
+        self::assertSame(['post-toolbar-quick', 'post-menu'], self::parts($this->one($dom, './/div[@data-post-toolbar]', $post)));
+        self::assertSame(['reaction-add', 'post-toolbar-button'], self::parts($this->one($dom, './/div[@class="post-toolbar-quick"]', $post)));
+        self::assertSame(0, $this->dom($this->get('/t/' . $id . '-' . $topic['slug']))->query('//div[@class="post-toolbar-quick"][not(*)]')->length, 'and is not there without anything to hold');
+    }
 }

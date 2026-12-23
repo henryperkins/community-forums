@@ -431,7 +431,7 @@ final class AppTagTaxonomyTest extends TestCase
 
         $topicDom = $this->dom($this->get('/t/' . $pubThread['thread_id'] . '-' . $pubThread['slug']));
         $headerTags = [];
-        foreach ($topicDom->query('//*[contains(@class,"thread-study-tags")]//a') as $node) {
+        foreach ($topicDom->query('//header//*[contains(@class,"thread-study-tags")]//a') as $node) {
             $headerTags[] = [trim($node->textContent), $node->getAttribute('data-tag-kind'), $node->getAttribute('data-tag-tone')];
         }
         self::assertSame([

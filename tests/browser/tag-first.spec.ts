@@ -255,7 +255,7 @@ test('a topic started from its board can be tagged', async ({ page }) => {
   await form.getByRole('button', { name: 'Create topic', exact: true }).click();
   await page.waitForURL(/\/t\/\d+-/);
   await page.reload();
-  await expect(page.locator('.thread-study-tags').getByRole('link', { name: 'Switches', exact: true })).toBeVisible();
+  await expect(page.locator('.thread-study-tags:visible').getByRole('link', { name: 'Switches', exact: true })).toBeVisible();
 });
 
 test('enhanced picker, disabled board, local and server drafts, submit and replay', async ({ page }) => {

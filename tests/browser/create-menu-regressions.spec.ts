@@ -271,7 +271,7 @@ test('recipient suggestions remain selectable by pointer', async ({ page }, info
   }
 });
 
-test('long topic and board breadcrumbs wrap inside the shared row for guests and members', async ({ page }, info) => {
+test('a long board name wraps, over its page and in the way back to it, for guests and members', async ({ page }, info) => {
   test.setTimeout(120000);
   const widths = info.project.name === 'mobile' ? [320, 390] : [861, 1440];
   for (const signedIn of [false, true]) {
@@ -283,31 +283,14 @@ test('long topic and board breadcrumbs wrap inside the shared row for guests and
           for (const route of [board.topic, '/c/' + board.slug]) {
             await page.goto(route);
             await appearance(page, theme, large);
-            const crumb = page.locator('[data-subheader] .breadcrumb');
-            // A board is named by its own heading, and on a phone's topic by the way back to it (ADRs 0077, 0078).
-            const inCrumb = info.project.name !== 'mobile' && route === board.topic;
-            const boardName = inCrumb ? crumb.locator('.breadcrumb-board')
-              : page.locator(route === board.topic ? '.phone-back' : '.board-view h1');
+            // A board is named by its own heading, and on a topic by the way back to it (ADRs 0077, 0078).
+            const boardName = page.locator(route === board.topic ? '.thread-head .phone-back' : '.board-view h1');
             await expect(boardName).toBeVisible();
             await expect(boardName).toContainText(board.name);
-            if (!inCrumb) {
-              const at = await boardName.evaluate(el => ({ right: el.getBoundingClientRect().right, inner: el.clientWidth, words: el.scrollWidth, page: document.documentElement.scrollWidth }));
-              expect(at.right, `${route} at ${width}px`).toBeLessThanOrEqual(width);
-              expect(at.words, `${route} at ${width}px`).toBeLessThanOrEqual(at.inner + 1);
-              expect(at.page).toBeLessThanOrEqual(width);
-            }
-            const bounds = !inCrumb ? null : await crumb.evaluate(el => {
-              const leading = el.closest('.forum-subheader-leading')!.getBoundingClientRect();
-              return { leading: { left: leading.left, right: leading.right },
-                children: Array.from(el.children).filter(child => child.getClientRects().length > 0).map(child => ({ left: child.getBoundingClientRect().left, right: child.getBoundingClientRect().right, width: child.clientWidth, scrollWidth: child.scrollWidth })),
-                pageWidth: document.documentElement.scrollWidth, viewportWidth: document.documentElement.clientWidth };
-            });
-            for (const child of bounds?.children ?? []) {
-              expect(child.left).toBeGreaterThanOrEqual(bounds!.leading.left - 1);
-              expect(child.right).toBeLessThanOrEqual(bounds!.leading.right + 1);
-              expect(child.scrollWidth).toBeLessThanOrEqual(child.width + 1);
-            }
-            if (bounds) expect(bounds.pageWidth).toBeLessThanOrEqual(bounds.viewportWidth);
+            const at = await boardName.evaluate(el => ({ right: el.getBoundingClientRect().right, inner: el.clientWidth, words: el.scrollWidth, page: document.documentElement.scrollWidth }));
+            expect(at.right, `${route} at ${width}px`).toBeLessThanOrEqual(width);
+            expect(at.words, `${route} at ${width}px`).toBeLessThanOrEqual(at.inner + 1);
+            expect(at.page).toBeLessThanOrEqual(width);
             if (signedIn) {
               const trigger = page.locator('[data-create-trigger]:visible');
               const box = (await trigger.boundingBox())!;
@@ -325,7 +308,7 @@ test('long topic and board breadcrumbs wrap inside the shared row for guests and
   }
   await page.goto(fixture.boards[2].topic);
   await appearance(page, 'dark');
-  await capture(page, 'long-topic-breadcrumb', info.project.name);
+  await capture(page, 'long-topic-way-back', info.project.name);
 });
 
 test.describe('native creation', () => {

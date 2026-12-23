@@ -311,8 +311,8 @@ test('every header pill leads with its mark, 1em of the pill and in its ink', as
     await page.goto(`/t/${contract.topics[role]}`);
     await expect(page.locator('.thread-study-chips'), `the ${role} topic at ${px} px`).toBeVisible();
     const pills = await pillsOf(page);
-    // A phone says once that a topic is locked, in the sentence under its head (ADR 0077).
-    const locked = isPhone(info) && icons.includes('icon-lock');
+    // That a topic is locked is said once, in the sentence under its head (ADRs 0077, 0078).
+    const locked = icons.includes('icon-lock');
     expect(pills.map((p) => p.icon), `the ${role} topic at ${px} px`).toEqual(locked ? icons.filter((icon) => icon !== 'icon-lock') : icons);
     if (locked) await expect(page.locator('.thread-lock-notice').first().locator('.icon-lock')).toBeVisible();
     for (const p of pills) {
@@ -323,15 +323,9 @@ test('every header pill leads with its mark, 1em of the pill and in its ink', as
     }
     await noSidewaysScroll(page, `the ${role} topic at ${px} px`);
   }
-  // An open topic, neither pinned nor locked: the Open pill and its circle on a wide screen, no chips row on a phone.
+  // An open topic, neither pinned nor locked, is what a topic is unless something says otherwise.
   await page.goto(contract.tally.path);
-  if (isPhone(info)) {
-    await expect(page.locator('.thread-study-chips')).toBeHidden();
-  } else {
-    const pills = await pillsOf(page);
-    expect(pills.map((p) => [p.icon, p.text])).toEqual([['icon-open', 'Open']]);
-    expect(Math.abs(pills[0].width - pills[0].font)).toBeLessThanOrEqual(0.5);
-  }
+  await expect(page.locator('.thread-study-chips')).toBeHidden();
 });
 
 test('the byline counts replies with the comment mark and keeps the noun for screen readers', async ({ page }, info) => {
@@ -341,8 +335,8 @@ test('the byline counts replies with the comment mark and keeps the noun for scr
   const count = page.locator('.thread-byline > .row-count');
   await expect(count).toHaveCount(1);
   const lead = await leadOf(count);
-  // A phone draws the mark at the size of the byline's 14px figures, as its topic rows do.
-  expect([lead.tag, lead.icon, lead.width, lead.hidden], `${px} px`).toEqual(['svg', 'icon-replies', isPhone(info) ? 14 : 16, 'true']);
+  // The mark is drawn at the size of the line's 14px figures, as on a topic's row.
+  expect([lead.tag, lead.icon, lead.width, lead.hidden], `${px} px`).toEqual(['svg', 'icon-replies', 14, 'true']);
   await expect(count.locator('.row-count-n')).toHaveText('42');
   // The noun is clipped from sight but read with the number.
   const noun = await box(count.locator('.row-count-noun'));
@@ -733,7 +727,7 @@ test('the participants summary ends with the chevron and turns it; Board details
   await ready(page);
   const px = await width(page, info);
   if (isPhone(info)) {
-    // A wide screen opens the roster by script and hides its summary; the phone keeps it.
+    // A wide screen draws the faces themselves; the phone keeps the summary that opens them.
     await page.goto(contract.tally.path);
     await expectDisclosureTurns(page.locator('.thread-participants-rule > summary'), `participants at ${px} px`);
     await expect(page.locator('.thread-participants')).toBeVisible();
@@ -750,17 +744,14 @@ test('the participants summary ends with the chevron and turns it; Board details
   await noSidewaysScroll(page, `Board details open at ${px} px`);
 });
 
-test('without JavaScript the wide participants summary shows, opens to the roster and turns its chevron', async ({ browser }, info) => {
-  test.skip(isPhone(info), 'The wide topic page is the one whose script opens the roster.');
+test('without JavaScript a wide topic shows who took part as it does with it', async ({ browser }, info) => {
+  test.skip(isPhone(info), 'A phone opens the roster from its summary.');
   const context = await contextFor(browser, info, false);
   const page = await context.newPage();
   await signIn(page);
   await page.goto(contract.tally.path);
-  const summary = page.locator('.thread-participants-rule > summary');
-  await expect(summary).toBeVisible();
-  await expect(page.locator('.thread-participants')).toBeHidden();
-  await expectDisclosureTurns(summary, 'participants without JavaScript');
   await expect(page.locator('.thread-participants')).toBeVisible();
+  await expect(page.locator('.thread-participants-rule > summary')).toBeHidden();
   await page.locator('.thread-study-head').screenshot({ path: shot('1440-participants-open-no-js') });
   await page.goto('/c/general');
   await page.locator('.board-details > summary').click();
@@ -795,7 +786,7 @@ test('a guest\'s status history draws the chevron alone and turns it when open',
   const context = await contextFor(browser, info, true);
   const page = await context.newPage();
   await page.goto(contract.tally.path);
-  const summary = page.locator('.thread-head > .thread-disclosure-wrap > .thread-status-history > summary');
+  const summary = page.locator('.thread-head .thread-disclosure-wrap > .thread-status-history > summary');
   const closed = await statusHistoryOf(summary);
   expect(closed.open, `${px} px: Status history starts closed`).toBe(false);
   expect(closed.display, `${px} px: Status history draws no triangle`).not.toBe('list-item');
@@ -864,10 +855,11 @@ test('under Larger icons the marks beside words grow to 20 px; pill and count ma
   expect((await leadOf(access)).width, 'the access mark').toBe(20);
   expect((await leadOf(page.locator('.board-details > summary'))).width, 'the Board details mark').toBe(20);
 
-  await page.goto(contract.tally.path);
+  await page.goto(`/t/${contract.topics.retention}`);
   const pills = await pillsOf(page);
-  expect(Math.abs(pills[0].width - pills[0].font), 'the Open pill\'s mark stays 1em').toBeLessThanOrEqual(0.5);
-  expect((await leadOf(page.locator('.thread-byline > .row-count'))).width, 'the byline\'s count mark stays 16 px').toBe(16);
+  expect(Math.abs(pills[0].width - pills[0].font), 'the Solved pill\'s mark stays 1em').toBeLessThanOrEqual(0.5);
+  await page.goto(contract.tally.path);
+  expect((await leadOf(page.locator('.thread-byline > .row-count'))).width, 'the byline\'s count mark stays 14 px').toBe(14);
   // The head's Watch control draws its bell at the icon size; its panel's rows lead with theirs.
   expect((await leadOf(watchControl(page))).width, 'the Watch control\'s bell').toBe(20);
   const panel = await openWatch(page);
@@ -917,7 +909,7 @@ test('evidence: the topic and board headers and Topic tools in both registers', 
   await page.emulateMedia({ colorScheme: 'light' });
 });
 
-test('the Watch control carries its bell on its word\'s line inside the facts row, and alone on a phone', async ({ page }, info) => {
+test('the Watch control carries its bell on its word\'s line, and alone on a phone', async ({ page }, info) => {
   await ready(page);
   const control = watchControl(page);
   if (isPhone(info)) {
@@ -952,13 +944,13 @@ test('the Watch control carries its bell on its word\'s line inside the facts ro
     expect(m.markMiddle, `${label}: the bell sits on its word's line`).toBeGreaterThanOrEqual(m.wordTop);
     expect(m.markMiddle, `${label}: the bell sits on its word's line`).toBeLessThanOrEqual(m.wordBottom);
     expect(await wordsAcrossLines(control), `${label}: no word of the control breaks`).toEqual([]);
-    // Star, Watch and Topic tools each stay inside the facts row, on however many lines.
-    const facts = await box(page.locator('.thread-facts'));
+    // Star, Watch and Topic tools each stay inside the page's column, on however many lines.
+    const column = await box(page.locator('.main'));
     for (const [name, item] of [['Star', page.locator('.thread-facts-actions .star-btn')], ['Watch', control], ['Topic tools', page.locator('.topic-tools-open:visible')]] as const) {
       await expect(item, `${label}: ${name}`).toHaveCount(1);
       const b = await box(item);
-      expect(b.x, `${label}: ${name} starts inside the facts row`).toBeGreaterThanOrEqual(facts.x - 0.5);
-      expect(b.x + b.width, `${label}: ${name} ends inside the facts row`).toBeLessThanOrEqual(facts.x + facts.width + 0.5);
+      expect(b.x, `${label}: ${name} starts inside the column`).toBeGreaterThanOrEqual(column.x - 0.5);
+      expect(b.x + b.width, `${label}: ${name} ends inside the column`).toBeLessThanOrEqual(column.x + column.width + 0.5);
     }
     if (root) await control.screenshot({ path: shot(`${w}-watch-control-${percent}-percent-text`) });
   }

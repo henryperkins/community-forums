@@ -44,7 +44,7 @@ a:hover { text-decoration-color: currentColor; }
    smallest size are tokens instead: --font-mono, --font-meta, --text-floor. */
 :where(body) { text-transform: none; letter-spacing: normal; }
 :where(body *), :where(body *)::before, :where(body *)::after { text-transform: inherit; letter-spacing: inherit; }
-:where(td, th, time, .reaction-n, .regard-n, [class*="-count"], [class*="-number"], [class*="-num"]) { font-variant-numeric: tabular-nums; }
+:where(td, th, time, .reaction-n, [class*="-count"], [class*="-number"], [class*="-num"]) { font-variant-numeric: tabular-nums; }
 ::placeholder { color: var(--text-faint); opacity: 1; }
 .eyebrow, [class$="-eyebrow"], .chip, .state,
 .board-rail-cat, .forum-directory__group h2, .directory-viewbar__label,
@@ -78,7 +78,7 @@ a:hover { text-decoration-color: currentColor; }
 /* A disabled button keeps its fill under the pointer. */
 .btn:hover:where(:not(:disabled)), .btn-primary:hover:where(:not(:disabled)) { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--brand-primary-hover-contrast, var(--accent-contrast)); }
 .btn-secondary, .btn-ghost, .btn.btn-ghost, .btn.secondary, .star-btn,
-.topic-tools-open, .thread-watch-open, .create-trigger { background: var(--surface-raised); color: var(--accent); border: 1px solid var(--border-strong); }
+.create-trigger { background: var(--surface-raised); color: var(--accent); border: 1px solid var(--border-strong); }
 .btn-danger, .btn.btn-danger, .btn.danger { background: var(--danger); color: var(--danger-contrast); border-color: var(--danger); }
 .btn-danger:hover:where(:not(:disabled)), .btn.btn-danger:hover:where(:not(:disabled)), .btn.danger:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--danger) 82%, #000); color: var(--danger-contrast); }
 .input, .input-engraved, .textarea-engraved, select, textarea.input {
@@ -288,7 +288,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .thread-snippet { font-size: 1rem; line-height: 1.5; }
 .thread-meta, .thread-row .thread-meta, .thread-row .chip,
 .thread-row-inbox .thread-meta, .post-meta, .post-time, .post-author-meta,
-.post-byline, .post-head, .dm-message-meta, .dm-thread-eyebrow { font-size: .875rem; line-height: 1.5; letter-spacing: normal; }
+.post-head, .dm-message-meta, .dm-thread-eyebrow { font-size: .875rem; line-height: 1.5; letter-spacing: normal; }
 .post-name, .post-author { font-size: 1rem; font-weight: 600; }
 .thread-row .chip, .chip, .state { line-height: 1.5; text-transform: none; letter-spacing: normal; }
 .thread-row { border-radius: 0; box-shadow: none; }
@@ -311,7 +311,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .thread-mark { display: inline-flex; align-items: center; color: var(--text-muted); }
 .thread-mark.is-pinned { color: var(--accent); }
 :is(.discussion-headline, .thread-row-chips, .thread-row-status, .brand-preview-content) .chip > .icon { flex: none; inline-size: 1em; block-size: 1em; }
-/* A topic header's pills lead with the same marks, in the pill's own ink (ADR 0072, release 3). */
+/* A topic's states lead with the same marks, in the word's own ink (ADR 0072, release 3). */
 :is(.thread-state-chip, .thread-status-chip) > .icon { flex: none; inline-size: 1em; block-size: 1em; margin-inline-end: var(--space-1); }
 .thread-participants, .thread-context, .thread-status, .dm-ghead .dm-gtime,
 .inbox-preview-byline, .board-topics-order, .board-pager, .thread-row-activity, .board-view .thread-row-activity,
@@ -464,9 +464,7 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-named { display: none; }
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-masked { display: contents; }
 
-.thread-facts .thread-participants-rule { display: block; }
-.thread-head .thread-disclosure-wrap { display: contents; }
-.thread-participants-rule summary { min-block-size: 44px; align-content: center; cursor: pointer; }
+.thread-participants-rule summary { cursor: pointer; }
 /* The header disclosures end with the set's chevron in place of the browser's
    triangle and turn it down when open, as Topic tools' rows do (ADR 0072, release 3). */
 :is(.thread-participants-rule, .board-details) > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
@@ -476,9 +474,9 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
 /* A guest's Status history, in the same header, ends with the set's chevron too:
    no triangle before its words, and the chevron turns down when open (ADR 0072,
    release 4). Topic tools' copy keeps its own row rules. */
-.thread-head > .thread-disclosure-wrap > .thread-status-history > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
-.thread-head > .thread-disclosure-wrap > .thread-status-history > summary::-webkit-details-marker { display: none; }
-.thread-head > .thread-disclosure-wrap > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
+.thread-disclosure-wrap > .thread-status-history > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
+.thread-disclosure-wrap > .thread-status-history > summary::-webkit-details-marker { display: none; }
+.thread-disclosure-wrap > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
 .participant-name { display: none; }
 .thread-guest-reply .btn { min-block-size: 44px; }
 @media (min-width: 861px) and (scripting: enabled) {

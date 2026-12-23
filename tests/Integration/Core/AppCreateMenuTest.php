@@ -62,13 +62,12 @@ final class AppCreateMenuTest extends TestCase
     {
         $board = $this->makeBoard($this->makeCategory());
         $topic = $this->makeThread($board, $this->makeUser());
-        // A board's own line says where the reader is, so it needs no trail above it (ADR 0078).
-        foreach (['/' => 0, '/c/' . $board['slug'] => 0, '/t/' . $topic['thread_id'] . '-' . $topic['slug'] => 1,
-            '/tags' => 0, '/search' => 0, '/missing-create-page' => 0] as $path => $bands) {
+        // A board and a topic say in their own first line where the reader is, so neither needs a trail above it (ADR 0078).
+        foreach (['/', '/c/' . $board['slug'], '/t/' . $topic['thread_id'] . '-' . $topic['slug'], '/tags', '/search', '/missing-create-page'] as $path) {
             $response = $this->get($path);
             self::assertNotSame('', $response->body(), $path . ' status ' . $response->status());
             $dom = $this->dom($response->body());
-            self::assertSame($bands, $dom->query('//*[@data-subheader]')->length, $path);
+            self::assertSame(0, $dom->query('//*[@data-subheader]')->length, $path);
             self::assertSame(0, $dom->query('//*[@data-create-menu] | //*[@data-create-trigger]')->length, $path);
         }
     }
@@ -82,10 +81,9 @@ final class AppCreateMenuTest extends TestCase
         $response = $this->get('/t/' . $topic['thread_id'] . '-' . $topic['slug']);
         $this->assertStatus(200, $response);
         $dom = $this->dom($response->body());
-        self::assertSame(1, $dom->query('//nav[@aria-label="Breadcrumb"]')->length);
-        self::assertSame(1, $dom->query('//*[@data-subheader]//nav[@aria-label="Breadcrumb"]')->length);
+        self::assertSame(0, $dom->query('//*[@data-subheader] | //nav[@aria-label="Breadcrumb"]')->length);
         self::assertSame(1, $dom->query('//main//h1')->length);
-        self::assertSame(0, $dom->query('//*[@data-subheader]//h1')->length);
+        self::assertSame(1, $dom->query('//header//a[@class="phone-back"][@href="/c/' . $board['slug'] . '"]')->length);
 
         $response = $this->get('/c/' . $board['slug']);
         $this->assertStatus(200, $response);

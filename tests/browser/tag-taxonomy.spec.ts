@@ -245,9 +245,9 @@ for (const cfg of [
       await expect(page).toHaveURL(/\/t\/\d+-/);
       await expectFits(page);
       // Topic header orders Primary tags first (by position), then Secondary alphabetically.
-      await expect(page.locator('.thread-study-tags a')).toHaveText(['Accessibility', 'Keyboards', 'Ergonomics', 'Switches']);
-      await expect(page.locator('.thread-study-tags a').nth(0)).toHaveAttribute('data-tag-kind', 'primary');
-      await expect(page.locator('.thread-study-tags a').nth(2)).toHaveAttribute('data-tag-kind', 'secondary');
+      await expect(page.locator('.thread-study-tags:visible a')).toHaveText(['Accessibility', 'Keyboards', 'Ergonomics', 'Switches']);
+      await expect(page.locator('.thread-study-tags:visible a').nth(0)).toHaveAttribute('data-tag-kind', 'primary');
+      await expect(page.locator('.thread-study-tags:visible a').nth(2)).toHaveAttribute('data-tag-kind', 'secondary');
       await capture(page, `${cfg.label}-topic`);
 
       await page.getByRole('link', { name: 'Back to Discussions' }).click();

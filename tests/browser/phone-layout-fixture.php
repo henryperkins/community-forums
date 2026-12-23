@@ -255,6 +255,8 @@ $db->transaction(static function () use ($db, $topics, $people, $reader, $boardI
             foreach ([['bartholomew', '👍'], ['perry', '👍'], ['bartholomew', '🔥']] as [$who, $reaction]) {
                 $db->run('INSERT INTO reactions (post_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)', [$openingId, $people[$who], $reaction, $created]);
             }
+            $db->run('DELETE FROM thread_status_history WHERE thread_id = ?', [$threadId]);
+            $db->run("INSERT INTO thread_status_history (thread_id, actor_id, previous_status, new_status, created_at) VALUES (?, ?, 'open', 'solved', ?)", [$threadId, $authorId, $lastAt]);
         }
         if ($replies > 0) {
             $answer = 'Thank you, that is exactly what I was missing.';

@@ -616,12 +616,6 @@
 .regard { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-meta); font-variant-numeric: tabular-nums; color: var(--gold-ink); font-size: max(var(--text-floor), .76rem); line-height: 1; }
 .regard svg { color: var(--star); flex: 0 0 auto; }
 
-/* Stacked regard stat — the avatar's plinth in a post / leaderboard. */
-.regard-block { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 8px; text-align: center; }
-.regard-block .regard-n { font-family: var(--font-meta); font-weight: var(--weight-regular); font-size: var(--text-meta); color: var(--text-strong); font-variant-numeric: tabular-nums; line-height: 1; display: inline-flex; align-items: center; gap: 4px; }
-.regard-block .regard-n .star-marker { color: var(--star); font-size: .85rem; }
-.regard-block .regard-label { font-family: var(--font-label); font-size: max(var(--text-floor), .53rem); color: var(--text-faint); }
-
 /* ── Thread row (inbox) — parchment card with a status left-rule ──────────── */
 .thread-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .thread-row {
@@ -642,10 +636,8 @@
 .thread-row.is-active::before { background: var(--leaf); }
 .thread-row > .monogram, .thread-row > .avatar-wrap > .monogram { width: 44px; height: 44px; font-size: .92rem; }
 .thread-row-main { min-width: 0; flex: 1; }
-.thread-byline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
 .thread-author { font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: 1.02rem; line-height: 1.05; color: var(--text-strong); text-decoration: none; }
 .thread-author:hover { color: var(--brand); text-decoration: none; }
-.thread-byline-sep { color: var(--border-strong); }
 .thread-meta-author { display: none; }
 .thread-row-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
 .thread-row-chips:empty { display: none; }
@@ -681,7 +673,6 @@
 .thread-list.is-compact .thread-snippet { display: none; }
 /* Author shows as a prominent byline in comfortable density, and folds into the
    meta line in compact — so the person is present at both densities. */
-.thread-list.is-compact .thread-byline { display: none; }
 .thread-list.is-compact .thread-meta-author { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); }
 .thread-list.is-compact .thread-row > .monogram, .thread-list.is-compact .thread-row > .avatar-wrap > .monogram { width: 26px; height: 26px; font-size: .68rem; }
 
@@ -701,7 +692,7 @@
 .thread-list.is-board .thread-row:hover { box-shadow: none; transform: none; background: var(--surface-sunken); }
 .thread-list.is-board .thread-row::before { left: -4px; width: 2px; }
 .thread-list.is-board .thread-row > .monogram, .thread-list.is-board .thread-row > .avatar-wrap > .monogram { width: 32px; height: 32px; font-size: .74rem; }
-.thread-list.is-board .thread-byline, .thread-list.is-board .thread-snippet { display: none; }
+.thread-list.is-board .thread-snippet { display: none; }
 .thread-list.is-board .thread-row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; }
 .thread-list.is-board .thread-title { order: 1; flex: 0 1 auto; font-size: 1.04rem; line-height: 1.3; }
 .thread-list.is-board .thread-row-chips { order: 2; flex: 0 0 auto; margin-bottom: 0; }
@@ -716,43 +707,15 @@
 .thread-row-activity > span { color: var(--text-muted); }
 .thread-row-activity > time { color: var(--text-faint); }
 
-/* ── Post (message card) ──────────────────────────────────────────────────── */
-.post {
-    display: flex; gap: 16px; background: var(--surface-raised);
-    border: 1px solid var(--border-hair); border-radius: var(--radius-lg);
-    padding: 18px 20px; box-shadow: var(--shadow-xs);
-}
-.post-main { min-width: 0; flex: 1; }
-.post-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 2px; }
-.post-author { font-family: var(--font-ui); font-weight: var(--weight-semibold); font-size: 1.2rem; color: var(--text-strong); text-decoration: none; }
+/* ── Post ─────────────────────────────────────────────────────────────────────
+   How a post is laid out is in phone.css (ADRs 0077, 0078). */
+.post-author { text-decoration: none; }
 .post-author:hover { color: var(--brand); text-decoration: none; }
-.post-sign { margin: 0 0 9px; font-size: max(var(--text-floor), .8rem); color: var(--text-muted); line-height: 1.3; }
-.post-sign .sign-handle { font-family: var(--font-meta); font-size: max(var(--text-floor), .72rem); color: var(--text-faint); }
-.post-sign .sign-title { font-family: var(--font-body); font-style: italic; color: var(--text-muted); }
-.post-time { font-family: var(--font-meta); font-size: max(var(--text-floor), .72rem); color: var(--text-faint); margin-left: auto; }
-.post-rep { font-family: var(--font-meta); font-size: max(var(--text-floor), .72rem); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
-.post-rep .star-marker { font-size: .8rem; }
 .post-body { font-size: 1.0625rem; line-height: 1.62; color: var(--text-body); }
 .post-body > :first-child { margin-top: 0; }
 .post-body > :last-child { margin-bottom: 0; }
 .post-body blockquote { margin: 8px 0; padding: 4px 14px; border-left: 2px solid var(--rule-gold); color: var(--text-strong); font-style: italic; }
 .post-body code { background: var(--surface-sunken); padding: 1px 5px; border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: max(var(--text-floor), .9em); }
-.post-op .monogram, .post-accepted .monogram { box-shadow: var(--gilt); }
-.post-avatar { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 0 0 auto; width: 56px; }
-.post-avatar > .monogram, .post-avatar > .avatar-wrap > .monogram { width: 56px; height: 56px; font-size: 1.25rem; }
-.post-avatar .avatar-wrap .presence-dot { width: 12px; height: 12px; right: 1px; bottom: 1px; box-shadow: 0 0 0 2.5px var(--surface-raised); }
-.post-accepted {
-    border: 1px solid var(--green-200); border-left: 3px solid var(--success);
-    background: var(--surface-done); box-shadow: var(--shadow-sm);
-}
-.accepted-flag {
-    display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px;
-    font-family: var(--font-label);
-    font-size: max(var(--text-floor), .64rem); color: var(--on-done);
-}
-.accepted-flag svg { width: 13px; height: 13px; }
-.post-grouped { box-shadow: none; border-color: transparent; background: transparent; }
-.post-avatar-spacer { flex: 0 0 56px; width: 56px; }
 .reactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
 
 /* ── Composer — the shared shell (COMPOSER.md v0.8 · composer_shell.php) ────

@@ -1,0 +1,538 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import {
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, middle, outOfReach, pinnedInPage, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, wordsOf,
+  type Fixture, type Part, type Rect,
+} from './phone-layout-helpers';
+
+/**
+ * A topic on a computer (ADR 0078): one 780px column. The way back shares its
+ * line with Star, Watch and Topic tools; then the title and one line of facts;
+ * then the posts, each a picture, a line about who wrote it and when, and the
+ * text. The reply box rests on one line across the foot of the page.
+ */
+
+test.use({ browserName: process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium', reducedMotion: 'reduce' });
+
+const LIST = 232;
+const COLUMN = 780;
+/** The window is 1280px wide, less a scroll bar, and the column stands in the middle of what the side list leaves. */
+const PAGE = 1270;
+const LEFT = LIST + (PAGE - LIST - COLUMN) / 2;
+const RIGHT = LEFT + COLUMN;
+/** The words of a post start beside its 40px picture. */
+const TEXT = LEFT + 40 + 14;
+/** The middle of the topic's first line, right under the 56px header. */
+const LINE = 56 + 24;
+
+const HEAD = {
+  back: '.phone-back', star: '.star-btn', watch: '.thread-watch-open', tools: '.topic-tools-open', title: 'h1',
+  state: '.thread-status-chip', answer: '.thread-answer-link', subject: '[data-tag-kind="primary"]', tag: '[data-tag-kind="secondary"]', who: '.thread-byline', faces: '.thread-participants',
+  lock: '.thread-lock-notice',
+};
+type Head = Record<keyof typeof HEAD, Part | null>;
+const head = async (page: Page) => (await rowsOf(page, '.thread-head', HEAD) as Head[])[0]!;
+
+const POST = {
+  post: '', flag: '.accepted-flag', picture: '.post-avatar > *', name: '.post-author', badge: '.post-who > .badge', standing: '.post-standing', edited: '.post-edited',
+  quick: '.post-toolbar-quick', time: '.post-time', menu: '.post-menu > summary', body: '.post-body', reactions: '.reactions',
+};
+type Post = Record<keyof typeof POST, Part | null>;
+const posts = (page: Page) => rowsOf(page, '.post-stream > .post', POST) as Promise<Post[]>;
+
+const DOCK = {
+  dock: '.thread-dock', box: '.thread-dock .composer-box', face: '.thread-dock .writing-rest-avatar .monogram', mark: '.thread-dock .writing-rest-mark',
+  expand: '.thread-dock .reply-expand-bar', format: '.thread-dock .composer-tool-toggle', send: '.thread-dock .composer-send',
+};
+
+const level = (part: Rect, line: Rect | number, what: string, by = 2) => expect(Math.abs(middle(part) - (typeof line === 'number' ? line : middle(line))), what).toBeLessThanOrEqual(by);
+const inOrder = (parts: Part[], where: string) => parts.forEach((part, i) => {
+  if (i > 0) { expect(parts[i - 1]!.right, `${where}: ${part.text} comes after ${parts[i - 1]!.text}`).toBeLessThanOrEqual(part.left + .5); }
+});
+const style = (part: Locator, of: string) => part.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), of);
+
+let at: Fixture;
+test.beforeAll(() => { at = fixture('setup'); });
+test.afterAll(() => { fixture('cleanup'); });
+test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); });
+
+test.describe('a topic\'s head', () => {
+  test('has the way back and three tools on one line, then the title and one line of facts', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.solved);
+    const on = await head(page);
+
+    const line = [on.back, on.star, on.watch, on.tools].map((part) => part!);
+    expect(line.map(({ text }) => text)).toEqual(['Field notes', 'Starred', 'Watching · every reply', 'Tools']);
+    for (const part of line) {
+      level(part, LINE, `${part.text} is on the first line`, 1);
+      expect([part.size, part.lines], part.text).toEqual([15, 1]);
+      expect(part.height, `${part.text}: target`).toBeGreaterThanOrEqual(44);
+    }
+    inOrder(line, 'the first line');
+    expect((await wordsOf(page.locator('.thread-head .phone-back'))).left, 'after its mark').toBeCloseTo(LEFT + 16, 0);
+    expect((await wordsOf(page.locator('button.topic-tools-open'))).right, 'the last word ends where the column does').toBeCloseTo(RIGHT, 0);
+
+    expect([on.title!.size, on.title!.weight, on.title!.left, on.title!.lines]).toEqual([26, 700, LEFT, 1]);
+    expect(on.title!.top - (LINE + 24), 'the title follows').toBeLessThanOrEqual(1);
+
+    const facts = [on.state, on.answer, on.subject, on.tag, on.who, on.faces].map((part) => part!);
+    for (const part of facts) {
+      level(part, on.state!, `${part.text} is on the line of facts`);
+      expect([part.size, part.lines], part.text).toEqual([14, part === on.faces ? expect.any(Number) : 1]);
+    }
+    inOrder(facts, 'the facts');
+    expect(facts[0]!.left).toBeCloseTo(LEFT, 0);
+    expect(on.faces!.right, 'who took part is at its end').toBeCloseTo(RIGHT, 0);
+    expect(await drawnWords(page.locator('.thread-facts'))).toMatch(/^Solved View answer Ideas ?(Exports ?Keyboard|Keyboard ?Exports) ?Wren · [A-Z][a-z]{2} \d{1,2} · 17 /);
+    expect((await posts(page))[0]!.body!.top, 'the first words').toBeLessThanOrEqual(230);
+    await expect(page.locator('.breadcrumb, .discussion-return'), 'one way back').toHaveCount(0);
+
+    // What is drawn short is still read out whole.
+    await expect(page.getByRole('link', { name: 'Back to Field notes', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Starred', exact: true })).toBeVisible();
+    await expect(page.locator(HEAD.watch)).toHaveAccessibleName('Watching every reply');
+    await expect(page.getByRole('button', { name: 'Topic tools', exact: true })).toBeVisible();
+    await expect(page.locator(HEAD.who)).toHaveText(/^Opened by Wren · /);
+  });
+
+  test('is read by key in the order it is drawn', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(`${at.solved}?return=/discussions`);
+    await page.locator('.thread-head .phone-back').focus();
+    const seen: string[] = [];
+    let last = { top: 0, left: 0 };
+    for (let i = 0; i < 9; i++) {
+      const now = await page.evaluate(() => {
+        const el = document.activeElement!, range = document.createRange();
+        range.selectNodeContents(el);
+        const words = range.getBoundingClientRect();
+        return { words: el.textContent!.replace(/\s+/g, ' ').trim(), top: (words.top + words.bottom) / 2, left: words.left };
+      });
+      expect(now.top > last.top + 10 || (Math.abs(now.top - last.top) <= 10 && now.left > last.left), `${now.words} comes after ${seen.at(-1)}`).toBe(true);
+      seen.push(now.words);
+      last = now;
+      await page.keyboard.press('Tab');
+    }
+    expect(seen.slice(0, 6)).toEqual(['Back to Discussions', 'Starred', 'Watching · every reply', 'Topic tools Tools', 'View answer', 'Ideas']);
+    expect(seen.at(-1)).toBe('Field notes');
+  });
+
+  test('opens what Watch sets under its line, and puts it away', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    const PARTS = { watch: '.thread-watch-open', panel: '.thread-watch-panel', title: 'h1' };
+    for (const width of [861, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(at.solved);
+      const mark = page.locator(PARTS.watch), panel = page.locator(PARTS.panel), before = await drawn(page, PARTS);
+      await mark.click();
+      await expect(panel).toBeVisible();
+      const open = await drawn(page, PARTS);
+      expect(open.panel!.top - open.watch!.bottom, 'right under the line').toBeLessThanOrEqual(8);
+      expect(open.panel!.right, 'inside the page').toBeLessThanOrEqual(width - 10);
+      expect(open.panel!.width).toBeLessThanOrEqual(352);
+      expect(open.title, 'the page stays where it was').toEqual(before.title);
+      expect(await outOfReach(panel)).toEqual([]);
+      await page.locator('h1').click({ position: { x: 4, y: 12 } });
+      await expect(panel).toBeHidden();
+      await mark.press('Enter');
+      await expect(panel).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(mark).toBeFocused();
+    }
+  });
+
+  test('leads back to where the reader came from, and names the board when that is elsewhere', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    const title = 'Moving the weekly digest to Monday mornings', back = page.locator('.thread-head .phone-back');
+    const board = page.locator(HEAD.who).getByRole('link', { name: 'Field notes' });
+    for (const [from, name, elsewhere] of [['/discussions', 'Discussions', true], ['/c/phone-rows', 'Field notes', false], ['/tags/phone-ideas', 'Ideas', true]] as const) {
+      await page.goto(from);
+      await page.getByRole('link', { name: title }).first().click();
+      await expect(back, from).toHaveAccessibleName(`Back to ${name}`);
+      await expect(back, from).toBeVisible();
+      await expect(board, from).toHaveCount(elsewhere ? 1 : 0);
+      if (elsewhere) {
+        await expect(board, from).toBeVisible();
+        expect((await board.boundingBox())!.height, `${from}: a target of its own`).toBeGreaterThanOrEqual(24);
+      }
+      await back.click();
+      await expect(page, from).toHaveURL((url) => url.pathname === from);
+      await expect(page.getByRole('link', { name: title }).first(), `${from}: at the same row`).toBeInViewport();
+    }
+  });
+
+  test('says once that it is locked, and does not say that a topic is open', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.locked);
+    await expect(page.locator('.thread-head > .thread-lock-notice')).toBeVisible();
+    await expect(page.locator('.thread-state-chip.is-locked')).toBeHidden();
+    await expect(page.locator('.thread-state-chip.is-pinned')).toBeVisible();
+    await expect(page.locator('.thread-status-chip')).toHaveText('Decision made');
+    const on = await head(page);
+    expect(on.lock!.top, 'under the facts').toBeGreaterThanOrEqual(on.who!.bottom);
+    expect([on.lock!.left, on.lock!.size]).toEqual([LEFT, 14]);
+
+    await page.goto(at.mine);
+    await expect(page.locator('.thread-status-chip.is-open')).toBeHidden();
+    expect(await drawnWords(page.locator('.thread-facts'))).toMatch(/^Perry[^·]* · [A-Z][a-z]{2} \d{1,2} · 1 /);
+  });
+});
+
+test.describe('a post', () => {
+  test('is a picture, one line about who wrote it and when, and the text beside the picture', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.solved);
+    const all = await posts(page);
+    expect(all).toHaveLength(4);
+    for (const [i, { post, picture, name, badge, standing, edited, time, menu, body }] of all.entries()) {
+      const which = `post ${i + 1}`;
+      expect([body!.left, body!.right, body!.size], `${which}: the text is as wide as the column leaves it`).toEqual([TEXT, RIGHT, 17]);
+      expect(time!.right, `${which}: the time ends beside the menu`).toBeCloseTo(RIGHT - 36, 0);
+      expect((menu!.left + menu!.right) / 2, which).toBeCloseTo(RIGHT - 14, 0);
+      level(menu!, time!, `${which}: and level with it`);
+      expect(menu!.height, `${which}: the menu`).toBeGreaterThanOrEqual(32);
+      expect(time!.text, `${which}: a short time`).toMatch(/^(now|yesterday|\d+[mhd]|[A-Z][a-z]{2} \d{1,2}(, \d{4})?)$/);
+      expect(post!.right, `${which}: nothing hangs over the column`).toBe(RIGHT);
+      if (i === 2) {
+        expect([picture, name, standing], `${which} goes on from the one above`).toEqual([null, null, null]);
+        expect(body!.top - post!.top, `${which}: under a slim line`).toBeLessThanOrEqual(30);
+        continue;
+      }
+      expect([picture!.left, picture!.width, picture!.height], `${which}: the picture`).toEqual([LEFT, 40, 40]);
+      expect([name!.left, name!.size, name!.weight], `${which}: the name`).toEqual([TEXT, 16, 600]);
+      const said = [name, badge, standing, edited, time].filter((part): part is Part => part !== null);
+      said.forEach((part) => level(part, name!, `${which}: ${part.text} is on the name's line`));
+      inOrder(said, which);
+      said.slice(1).forEach((part) => expect([part.size, part.lines], `${which}: ${part.text}`).toEqual([14, 1]));
+      expect(standing!.text, which).toMatch(/^[A-Z][a-z]+ · [\d,]+ reputation$/);
+      expect(body!.top - name!.bottom, `${which}: the text is right under it`).toBeLessThanOrEqual(5);
+    }
+    expect([all[0]!.badge!.text, all[0]!.standing!.text, all[0]!.edited!.text]).toEqual(['OP', 'Legend · 12,345 reputation', '(edited)']);
+    expect(all[3]!.flag!.text).toBe('Marked as the answer');
+    expect([all[3]!.flag!.left, all[3]!.flag!.bottom <= all[3]!.name!.top + 2]).toEqual([TEXT, true]);
+
+    for (const post of await page.locator('.post-stream > .post').all()) {
+      expect([await style(post, 'border-left-width'), await style(post, 'background-color'), await style(post, 'box-shadow')], 'no box').toEqual(['0px', 'rgba(0, 0, 0, 0)', 'none']);
+    }
+    // A day's name draws the line for the post after it, and the sample's times may pass midnight.
+    const rules = await page.locator('.post-stream > .post').evaluateAll((all) => all.map((el) => el.previousElementSibling?.matches('.post-day-divider') ? 'a day' : getComputedStyle(el).borderTopWidth));
+    rules.forEach((rule, i) => expect(i === 2 ? ['0px'] : ['1px', 'a day'], `post ${i + 1}: a rule between two people`).toContain(rule));
+    expect(await style(page.locator('.post-op .post-body'), 'line-height')).toBe('26.35px');
+    await expect(page.locator('.post-op .post-time-link')).toHaveAccessibleName(/^[A-Z][a-z]{2} \d+ at \d\d:\d\d$/);
+    await expect(page.locator('.post-op .post-time'), 'point at it for the rest').toHaveAttribute('title', /^[A-Z][a-z]{2} \d+, \d{4} at \d\d:\d\d UTC$/);
+
+    await page.goto(at.mine);
+    expect((await posts(page))[1]!.post!.height, 'a one-line reply').toBeLessThanOrEqual(84);
+  });
+
+  test('stands closer to the next with the Compact setting', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.solved);
+    const pads = () => page.locator('.post-stream > .post').evaluateAll((all) => all.map((el) => [getComputedStyle(el).paddingTop, getComputedStyle(el).paddingBottom].join(' ')));
+    expect(await pads()).toEqual(['14px 16px', '14px 16px', '2px 16px', '14px 16px']);
+    await page.evaluate(() => { document.documentElement.dataset.density = 'compact'; });
+    expect(await pads(), 'and one that goes on from the last keeps its slim line').toEqual(['8px 8px', '8px 8px', '2px 8px', '8px 8px']);
+  });
+
+  test('keeps React, Quote and Accept answer out of sight until it is pointed at, and moves nothing for them', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.mine);
+    const reply = page.locator('.post-stream > .post').nth(1), quick = reply.locator('.post-toolbar-quick');
+    const shown = () => quick.evaluate((el) => [getComputedStyle(el).opacity, getComputedStyle(el).pointerEvents]);
+    const away = () => page.mouse.move(100, 700);
+    await away();
+    expect(await shown()).toEqual(['0', 'none']);
+    // A press on the place they will take is a press on the post.
+    const place = (await quick.boundingBox())!;
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)!.closest('.post-toolbar-quick') === null, [place.x + 16, place.y + place.height / 2])).toBe(true);
+
+    const before = (await posts(page))[1]!;
+    await reply.locator('.post-body').hover();
+    await expect.poll(shown).toEqual(['1', 'auto']);
+    const after = (await posts(page))[1]!;
+    expect([after.post, after.body, after.time], 'nothing moves').toEqual([before.post, before.body, before.time]);
+    const tools = await quick.locator('summary, button').evaluateAll((all) => all.map((el) => {
+      const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+      return { name: el.getAttribute('aria-label') ?? el.textContent!.trim(), left, right, top, bottom, width, height };
+    }));
+    expect(tools.map(({ name }) => name)).toEqual(['Add a reaction', 'Quote in your reply', 'Accept answer']);
+    tools.forEach((tool, i) => {
+      level(tool, after.time!, `${tool.name} is level with the time`);
+      expect(tool.height, tool.name).toBe(32);
+      expect(tool.width, tool.name).toBeGreaterThanOrEqual(32);
+      expect(tool.left, tool.name).toBeGreaterThanOrEqual(i > 0 ? tools[i - 1]!.right : after.standing!.right);
+      expect(tool.right, tool.name).toBeLessThanOrEqual(after.time!.left);
+    });
+
+    // A key reaches them, and an open menu or picker keeps them.
+    await away();
+    await expect.poll(shown).toEqual(['0', 'none']);
+    await reply.locator('.post-author').focus();
+    await expect.poll(shown).toEqual(['1', 'auto']);
+    await quick.getByLabel('Add a reaction').press('Enter');
+    await expect(quick.locator('.reaction-menu')).toBeVisible();
+    expect(await outOfReach(quick.locator('.reaction-menu'))).toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.locator('h1').click();
+    await expect.poll(shown).toEqual(['0', 'none']);
+    await reply.locator('.post-menu > summary').click();
+    await away();
+    await expect(reply.locator('.post-menu-pop')).toBeVisible();
+    expect(await outOfReach(reply.locator('.post-menu-pop'))).toEqual([]);
+    expect(await shown()).toEqual(['1', 'auto']);
+    await page.keyboard.press('Escape');
+
+    // A reply that goes on under the last one has them too, beside its time.
+    await page.goto(at.solved);
+    const grouped = page.locator('.post-stream > .post-grouped');
+    await grouped.locator('.post-body').hover();
+    const on = (await posts(page))[2]!;
+    expect(on.quick!.right).toBeLessThanOrEqual(on.time!.left);
+    expect(on.quick!.bottom, 'above its text').toBeLessThanOrEqual(on.body!.top + 4);
+    // What the reader can correct has Edit there, and Quote in the menu.
+    await page.goto(at.mine);
+    await page.locator('.post-op .post-body').hover();
+    await expect(page.locator('.post-op .post-toolbar-quick').getByRole('button', { name: 'Edit' })).toBeVisible();
+    await expect(page.locator('.post-op .post-toolbar-quick').getByRole('button', { name: 'Quote in your reply' })).toHaveCount(0);
+  });
+
+  test('quotes what the reader picked out of it', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.solved);
+    const post = page.locator('.post-op');
+    const picked = await post.locator('.post-body p').first().evaluate((el) => {
+      const range = document.createRange(), words = el.firstChild as Text;
+      range.setStart(words, 0);
+      range.setEnd(words, 12);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+      return words.data.slice(0, 12).trim();
+    });
+    await post.locator('.post-body').hover();
+    await post.locator('.post-toolbar-quick').getByLabel('Quote in your reply').click();
+    await expect(page.locator('#reply')).toHaveClass(/is-expanded/);
+    const reply = () => page.locator('#reply textarea[name="body"]').inputValue();
+    await expect.poll(reply).toContain(picked);
+    expect((await reply()).split('\n').filter((line) => line.startsWith('>')).join(' ').length, 'and no more than that').toBeLessThan(picked.length + 60);
+  });
+
+  test('draws its reactions 30px high under the text', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.solved);
+    const chips = page.locator('.post-op .reactions button.reaction'), body = (await posts(page))[0]!.body!;
+    await expect(chips).toHaveCount(2);
+    const boxes = await Promise.all((await chips.all()).map(async (chip) => (await chip.boundingBox())!));
+    expect(boxes.map(({ height }) => height)).toEqual([30, 30]);
+    expect([boxes[0]!.x, boxes[0]!.y - body.bottom <= 12]).toEqual([TEXT, true]);
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'false');
+    await chips.nth(1).click();
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(chips.nth(1).locator('.reaction-n')).toHaveText('2');
+    await chips.nth(1).click();
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('gives a curator one line for a brief that is not there yet', async ({ page }) => {
+    await signInAs(page, 'admin@retro.test');
+    await page.goto(at.solved);
+    const line = page.locator('.living-brief-empty > summary'), copy = page.locator('.living-brief-empty-copy');
+    await expect(line).toHaveText('No brief yet');
+    const { slot } = await drawn(page, { slot: '.thread-memory-slot' });
+    expect([slot!.left, slot!.right], 'from edge to edge').toEqual([LEFT, RIGHT]);
+    expect(slot!.height).toBeLessThanOrEqual(45);
+    await expect(copy).toBeHidden();
+    await line.click();
+    await expect(copy).toBeVisible();
+    await expect(page.locator('.living-brief-curator')).toBeVisible();
+    expect(await printedOver(page, '.thread-scroll')).toEqual([]);
+
+    // A wiki post keeps what a curator can do with it on one line.
+    await page.goto(at.wiki);
+    const wiki = '.post-op .post-actions:has([name="revision_id"])';
+    const on = await drawn(page, { wiki, edit: `${wiki} .post-edit > summary`, version: '[name="revision_id"]', revert: '.post-op .inline-form .linkbtn' });
+    expect(on.wiki!.height).toBeLessThanOrEqual(48);
+    expect([on.edit!.right <= on.version!.left, on.version!.right <= on.revert!.left, on.revert!.right <= RIGHT]).toEqual([true, true, true]);
+  });
+});
+
+test.describe('the reply box', () => {
+  test('rests on one line across the foot of the page, and opens where it stands', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.solved);
+    const rest = await drawn(page, DOCK);
+    expect([rest.dock!.left, rest.dock!.right, rest.dock!.bottom]).toEqual([LIST, PAGE, 800]);
+    expect(rest.dock!.height).toBeLessThanOrEqual(67);
+    expect([rest.box!.left, rest.box!.right, rest.box!.height]).toEqual([LEFT, RIGHT, 44]);
+    expect([rest.face!.width, rest.face!.height]).toEqual([28, 28]);
+    level(rest.face!, rest.box!, 'your picture is on the line', 1);
+    level(rest.mark!, rest.box!, 'and so is its mark', 1);
+    expect(rest.mark!.right).toBeGreaterThan(RIGHT - 40);
+    expect([rest.expand, rest.format, rest.send], 'the rest comes with the first click').toEqual([undefined, undefined, undefined]);
+    await expect(page.locator('.thread-dock .composer-input')).toHaveAttribute('placeholder', /^Reply to this topic/);
+
+    await page.mouse.click(LEFT + 200, middle(rest.box!));
+    await expect(page.locator('#reply')).toHaveClass(/is-expanded/);
+    await page.keyboard.type('See you on Monday.');
+    const open = await drawn(page, DOCK);
+    expect([open.box!.left, open.box!.right], 'as wide as the topic').toEqual([LEFT, RIGHT]);
+    expect([open.dock!.left, open.dock!.right, Math.round(open.dock!.bottom)]).toEqual([LIST, PAGE, 800]);
+    expect(open.dock!.height, 'and most of the window is left to the topic').toBeLessThanOrEqual(368);
+    expect([open.expand, open.format, open.send].every((part) => part !== undefined), 'with its tools').toBe(true);
+    expect(await printedOver(page, '.thread-dock')).toEqual([]);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await page.locator('.thread-dock').getByRole('button', { name: 'Discard draft' }).click();
+  });
+
+  test('keeps its controls when it has the whole window', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at.mine);
+    await page.locator('.thread-dock .composer-box').click();
+    await page.locator('.thread-dock .reply-expand-bar').click();
+    await expect(page.locator('.reply-expand-heading')).toBeVisible();
+    const stage = page.locator('.reply-composer-stage');
+    for (const control of ['.reply-expand-bar', '.composer-send', '.composer-input-wrap']) { await expect(stage.locator(control).first(), control).toBeInViewport(); }
+    expect(await printedOver(page, '.reply-composer-stage')).toEqual([]);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await stage.locator('.reply-expand-bar').click();
+    await expect(page.locator('.reply-expand-heading')).toBeHidden();
+  });
+
+  test('gives way to a correction, which has the post\'s place and its own controls', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const width of [861, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(at.mine);
+      const post = page.locator('.post-op');
+      await post.locator('.post-body').hover();
+      await post.locator('.post-toolbar-quick').getByRole('button', { name: 'Edit' }).click();
+      const form = post.locator('.writing-form');
+      await expect(form).toBeVisible();
+      await expect(page.locator('.thread-dock')).toBeHidden();
+      for (const name of ['Cancel', 'Save changes']) { await expect(form.getByRole('button', { name }), `${width}px: ${name}`).toBeVisible(); }
+      const on = await drawn(page, { form: '.post-op .writing-form', post: '.post-op' });
+      expect(on.form!.left, `${width}px`).toBeGreaterThanOrEqual(on.post!.left);
+      expect(on.form!.right, `${width}px`).toBeLessThanOrEqual(on.post!.right + .5);
+      expect(await printedOver(page, '.post-op'), `${width}px`).toEqual([]);
+      expect(await smallestText(page, '.post-op'), `${width}px`).toBeGreaterThanOrEqual(14);
+      expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
+      await form.getByRole('button', { name: 'Cancel' }).click();
+      await expect(form).toBeHidden();
+      await expect(page.locator('.thread-dock')).toBeVisible();
+    }
+  });
+});
+
+test.describe('for everyone', () => {
+  test('gives a visitor the same page, without room for tools they do not have', async ({ page }) => {
+    await page.goto(at.solved);
+    const on = await head(page), [first] = await posts(page);
+    expect([on.star, on.watch, on.tools]).toEqual([null, null, null]);
+    level(on.back!, LINE, 'the way back', 1);
+    level(on.faces!, on.state!, 'the facts are one line');
+    await expect(page.locator('.thread-status-history > summary')).toBeVisible();
+    expect(first!.time!.right, 'the time ends where the text does').toBeCloseTo(RIGHT, 0);
+    expect([first!.body!.left, first!.body!.right]).toEqual([TEXT, RIGHT]);
+    await expect(page.locator('.thread-guest-reply .btn').first()).toBeInViewport();
+    expect(await smallestText(page, '.thread-scroll')).toBeGreaterThanOrEqual(14);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  });
+
+  test('keeps its order at every width and text size', async ({ page }) => {
+    await signInAs(page, 'admin@retro.test');
+    for (const [width, large] of [[861, false], [1024, false], [1920, false], [861, true], [1280, true]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [name, route] of Object.entries({ solved: `${at.solved}?return=/discussions`, locked: at.locked, wiki: at.wiki })) {
+        await page.goto(route);
+        if (large) { await enlarge(page); }
+        const where = `${width}px${large ? ', doubled text' : ''}, ${name}`, on = await head(page), all = await posts(page);
+        const pageWidth = width - 10, room = large ? null : Math.min(COLUMN, pageWidth - LIST - 2 * (width < 1024 ? 24 : 32));
+        if (room !== null) {
+          expect(on.title!.width, `${where}: the column`).toBeCloseTo(room, 0);
+          expect(on.title!.left - LIST, `${where}: in the middle`).toBeCloseTo((pageWidth - LIST - room) / 2, 0);
+          level(on.tools!, on.back!, `${where}: one line of tools`, 1);
+        }
+        expect(all[0]!.body!.left, `${where}: text beside the picture`).toBeGreaterThan(all[0]!.picture!.right);
+        expect(all[0]!.body!.top, `${where}: and under the name`).toBeGreaterThanOrEqual(all[0]!.name!.bottom - 1);
+        expect(await sideways(page), `${where}: no sideways scroll`).toBeLessThanOrEqual(0);
+        expect(await smallestText(page, '.thread-scroll'), where).toBeGreaterThanOrEqual(large ? 24 : 14);
+        expect(await splitWords(page, '.thread-scroll, .thread-dock'), where).toEqual([]);
+        expect(await crushedLines(page, '.thread-scroll'), where).toEqual([]);
+        expect(await printedOver(page, '.thread-scroll'), where).toEqual([]);
+      }
+    }
+  });
+
+  test('stands up without its color, and pins nothing on a short screen', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto(at.solved);
+    for (const [part, says] of [['.thread-head .star-btn', 'starred'], ['.post-op .reaction-on', 'your reaction']] as const) {
+      const mark = page.locator(part).first();
+      const edge = await mark.evaluate((el) => ['outline-style', 'border-top-style'].some((name) => getComputedStyle(el).getPropertyValue(name) !== 'none') || getComputedStyle(el, '::before').borderTopStyle !== 'none');
+      expect(edge, says).toBe(true);
+    }
+    expect(await page.locator('.thread-head .primary-tag-dot').evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth)), 'a subject\'s square has an edge').toBeGreaterThan(0);
+    await page.emulateMedia({ forcedColors: 'none' });
+
+    expect(await pinnedInPage(page)).toEqual(['thread-dock']);
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await page.goto(at.solved);
+    expect(await pinnedInPage(page)).toEqual([]);
+  });
+
+  test.describe('without scripts', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('has every tool in sight', async ({ page }) => {
+      await signInAs(page, 'perry@retro.test');
+      for (const width of [861, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(at.mine);
+        const on = await head(page), reply = (await posts(page))[1]!;
+        level(on.tools!, on.back!, `${width}px`, 1);
+        expect(await page.locator('.post-stream > .post').nth(1).locator('.post-toolbar-quick').evaluate((el) => getComputedStyle(el).opacity), `${width}px`).toBe('1');
+        expect(reply.quick!.right, `${width}px: beside the time`).toBeLessThanOrEqual(reply.time!.left);
+        expect(on.faces!.right, `${width}px: who took part ends the facts`).toBeCloseTo((await wordsOf(page.locator('a.topic-tools-open'))).right, 0);
+        expect(await printedOver(page, '.thread-scroll'), `${width}px`).toEqual([]);
+        expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
+      }
+      await page.getByRole('link', { name: 'Topic tools' }).click();
+      await expect(page.locator('.topic-tools')).toBeVisible();
+    });
+  });
+
+  test.describe('by touch', () => {
+    test.use({ hasTouch: true, viewport: { width: 1180, height: 820 } });
+
+    test('has whole targets, and folds a post\'s tools into its menu', async ({ page }) => {
+      await signInAs(page, 'perry@retro.test');
+      await page.goto(at.mine);
+      for (const control of ['.phone-back', '.star-btn', '.thread-watch-open', 'button.topic-tools-open']) {
+        const box = await answers(page.locator(`.thread-head ${control}`));
+        expect(box.height, control).toBeGreaterThanOrEqual(44);
+        expect(box.width, control).toBeGreaterThanOrEqual(44);
+      }
+      const reply = page.locator('.post-stream > .post').nth(1), menu = reply.locator('.post-menu > summary');
+      expect(await answers(menu)).toEqual({ width: 44, height: 44 });
+      await reply.locator('.post-body').tap();
+      await expect(reply.locator('.post-toolbar-quick')).toBeHidden();
+      const on = (await posts(page))[1]!;
+      expect(on.menu!.left, 'clear of the time').toBeGreaterThanOrEqual(on.time!.right - 1);
+      expect(on.menu!.bottom, 'and of the text').toBeLessThanOrEqual(on.body!.top);
+      const mark = (await menu.locator('.icon').boundingBox())!;
+      expect(Math.abs(mark.y + mark.height / 2 - middle(on.time!)), 'its mark is on the time\'s line').toBeLessThanOrEqual(1);
+      await menu.tap();
+      const pop = reply.locator('.post-menu-pop');
+      await expect(pop).toBeVisible();
+      for (const name of ['Quote in your reply', 'Accept answer']) { await expect(pop.getByRole('button', { name }), name).toBeVisible(); }
+      await expect(pop.getByRole('group', { name: 'React' })).toBeVisible();
+      expect(await outOfReach(pop)).toEqual([]);
+
+      await page.goto(at.solved);
+      const chip = page.locator('.post-op .reactions button.reaction').first();
+      expect((await answers(chip)).height).toBeGreaterThanOrEqual(44);
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+    });
+  });
+});

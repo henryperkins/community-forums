@@ -29,9 +29,9 @@ $editingThis = ($edit_post_id ?? 0) === (int) $p['id'];
 $opRemoval = (int) $p['is_op'] === 1;
 $editBlock = $p['owner_edit_block'] ?? null;
 $deleteBlock = $p['owner_delete_block'] ?? null;
-// On your own post, while you may still edit it, Edit takes Quote's place in
-// the pill and Quote becomes a menu row (thread-view audit U2).
-$pillEdit = $canOwnerWrite && $editBlock === null;
+// On your own post, while you may still edit it, Edit takes Quote's place beside
+// the time and Quote becomes a menu row (thread-view audit U2).
+$quickEdit = $canOwnerWrite && $editBlock === null;
 // Report, Remove and Delete close the menu after a separator, so a slip on the
 // rows above cannot land on them (U2). The separator is drawn only when one of
 // them, or Delete's note, follows it.
@@ -45,6 +45,10 @@ $permalink = (string) $permalink;
 ?>
 <?php if ($current_user !== null): ?>
 <div class="post-toolbar" data-post-toolbar>
+    <?php // What is one click away beside the time while the post is pointed at. The
+          // menu holds the same for a finger, which has nothing to point with. ?>
+    <?php if ($canReact || $quickEdit || $canReply || $canAccept): ?>
+    <div class="post-toolbar-quick">
     <?php if ($canReact): ?>
         <details class="reaction-add post-toolbar-reactions" data-reaction-picker>
             <summary class="post-toolbar-button" aria-label="Add a reaction"><?= $this->partial('partials/icon', ['name' => 'emoji-add']) ?></summary>
@@ -54,7 +58,7 @@ $permalink = (string) $permalink;
             <div class="reaction-menu" data-reaction-post="<?= (int) $p['id'] ?>"><?= $reactionFallback ?></div>
         </details>
     <?php endif; ?>
-    <?php if ($pillEdit): ?>
+    <?php if ($quickEdit): ?>
         <button type="button" class="post-toolbar-button" data-post-disclosure-open="post-edit-<?= (int) $p['id'] ?>" hidden aria-label="Edit"><?= $this->partial('partials/icon', ['name' => 'edit-3']) ?></button>
     <?php elseif ($canReply): ?>
         <button type="button" class="post-toolbar-button" data-quote-post hidden aria-label="Quote in your reply"><?= $this->partial('partials/icon', ['name' => 'quote']) ?></button>
@@ -66,15 +70,17 @@ $permalink = (string) $permalink;
             <button class="post-toolbar-button post-toolbar-labelled" type="submit"><?= $this->partial('partials/icon', ['name' => 'check']) ?><span>Accept answer</span></button>
         </form>
     <?php endif; ?>
+    </div>
+    <?php endif; ?>
     <details class="post-menu" data-post-menu>
         <summary class="post-toolbar-button" aria-label="More post actions"><?= $this->partial('partials/icon', ['name' => 'more-horizontal']) ?></summary>
         <div class="post-menu-pop">
-            <?php // Coarse pointers and narrow windows fold the toolbar into this one
-                  // disclosure: there is no hover to reveal the reference's floating pill,
-                  // and four in-flow 44px targets cost a whole band under every post. What
-                  // the pill holds (react, quote or edit, accept) is rendered a second
-                  // time here, each in its own .post-menu-touch row; CSS shows exactly one
-                  // set per layout, so only one is ever in the accessibility tree.
+            <?php // Coarse pointers and narrow windows fold the quick actions into this
+                  // one disclosure: nothing there can be pointed at, and four in-flow
+                  // 44px targets cost a whole band under every post. React, quote or
+                  // edit, and accept are rendered a second time here, each in its own
+                  // .post-menu-touch row; CSS shows exactly one set per layout, so only
+                  // one is ever in the accessibility tree.
                   // The order is the audit's (U2): react first, so a reaction is two taps;
                   // then quote, link, edit and the answer; Report, Remove and Delete last,
                   // after a separator. ?>
@@ -85,7 +91,7 @@ $permalink = (string) $permalink;
             </div>
             <?php endif; ?>
             <?php if ($canReply): ?>
-                <?php if ($pillEdit): ?>
+                <?php if ($quickEdit): ?>
                     <button type="button" data-quote-post hidden><?= $this->partial('partials/icon', ['name' => 'quote']) ?><span>Quote in your reply</span></button>
                 <?php else: ?>
                     <div class="post-menu-touch"><button type="button" data-quote-post hidden><?= $this->partial('partials/icon', ['name' => 'quote']) ?><span>Quote in your reply</span></button></div>

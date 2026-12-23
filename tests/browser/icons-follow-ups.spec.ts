@@ -138,8 +138,8 @@ test.describe('Status history', () => {
     const history = page.locator('.thread-head .thread-status-history');
     await history.locator('summary').click();
     await expectWords(await history.locator('li').allInnerTexts());
-    // On a phone the head lays out the history's own parts, so the picture is of the head.
-    await (isPhone(info) ? page.locator('.thread-study-head') : history).screenshot({ path: shot(`status-history-guest-${info.project.name}`) });
+    // The head lays out the history's own parts, so the picture is of the head (ADRs 0077, 0078).
+    await page.locator('.thread-study-head').screenshot({ path: shot(`status-history-guest-${info.project.name}`) });
   });
 
   test('a member reads the same words in Topic tools', async ({ page }, info) => {

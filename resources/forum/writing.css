@@ -201,7 +201,6 @@
 .writing-form :focus-visible, .writing-edit-view summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 @media (min-width: 861px) {
-    .thread-study:has(.writing-form) { --measure: 50.25rem; }
     body[data-route="compose"] .forum-subheader { display: none; }
     body:has(.compose-surface.is-fixed-board) .app-shell { grid-template-columns: minmax(0, 1fr); }
     body:has(.compose-surface.is-fixed-board) .app-shell > .board-rail { display: none; }

@@ -337,7 +337,7 @@
 /* Whole pictures only: the ones the line has no room for wrap out of it. */
 .board-rail-item > .board-rail-name[data-presence-words] { flex: 0 1 auto; inline-size: auto; }
 .board-rail-faces { display: flex; flex: 1 1 50px; flex-wrap: wrap; justify-content: flex-end; gap: 2px; min-inline-size: 0; block-size: 24px; margin-block: calc((1lh - 24px) / 2); overflow: hidden; }
-.board-rail-faces > span { flex: none; inline-size: 24px; block-size: 24px; }
+.board-rail-faces > span { flex: none; display: flex; inline-size: 24px; block-size: 24px; }
 .board-rail-faces .monogram { inline-size: 24px; block-size: 24px; font-size: 11px; }
 @media (width > 860px) {
     .board-rail { padding: 10px var(--space-2) var(--space-5); border-inline-end: 1px solid var(--border-soft); scrollbar-gutter: auto; scrollbar-width: thin; }
@@ -405,8 +405,9 @@
 /* A control may say less on a phone: .wide-label is the computer's label and
    .phone-label the phone's. Where a .phone-mark stands for the words, a phone
    only reads out the .wide-word. A whole part of a page that only one of them
-   has is .wide-only or .phone-only. */
-.wide-label, .page-tools, .feed-who { display: contents; }
+   has is .wide-only or .phone-only. A label that is only drawn, beside words
+   that are only read out, keeps a box of its own. */
+.wide-label:where(:not([aria-hidden])), .page-tools, .feed-who { display: contents; }
 /* What changes a row stays folded under it on a phone, behind a word that says
    how it stands. A computer has the room and shows it as part of the row. */
 .phone-fold > summary { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-block-size: 44px; list-style: none; cursor: pointer; }
@@ -418,20 +419,25 @@
         .phone-fold > summary { display: none; }
     }
 }
-.phone-label, .phone-mark, .phone-back { display: none; }
-@media (width > 860px) { .phone-only { display: none; } }
+.phone-label, .phone-mark { display: none; }
+/* The way back to the list a page belongs to. Its mark lines up with the page's
+   text; the target reaches into the margin. A computer draws it where a page has
+   no other way back. */
+.phone-back {
+    display: inline-flex; align-items: center; gap: 2px; min-inline-size: 44px; min-block-size: 44px; margin-inline-start: calc(-1 * min(14px, var(--gutter)));
+    color: var(--text-body); font-size: .9375rem; line-height: 1.3; text-decoration: none;
+}
+.phone-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
+@media (width > 860px) {
+    .phone-only, .phone-back { display: none; }
+    .phone-back { gap: var(--space-1); }
+    .phone-back > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); margin-inline-start: 10px; }
+}
 @media (max-width: 860px) {
     .wide-label, .wide-only { display: none; }
     .phone-mark { display: block; }
     .phone-label { display: inline-flex; align-items: center; gap: 3px; }
     .wide-word { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    /* The way back to the list a page belongs to. Its mark lines up with the
-       page's text; the target reaches into the margin. */
-    .phone-back {
-        display: inline-flex; align-items: center; gap: 2px; min-inline-size: 44px; min-block-size: 44px; margin-inline-start: calc(-1 * min(14px, var(--gutter)));
-        color: var(--text-body); font-size: .9375rem; line-height: 1.3; text-decoration: none;
-    }
-    .phone-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
     /* The header stays as long as the body it stands in, so no list is cut to one
        screen: Search and the Inbox are as long as what they hold. */
     body:is([data-route="search"], [data-route="inbox"]) .app-shell { block-size: auto; min-block-size: calc(100dvh - var(--topbar-h)); }
@@ -478,6 +484,18 @@
    computer and 30px on a phone; a menu is its words and a chevron. */
 :root { --tool-size: .9375rem; --menu-pad: 12px; --pair-pad: 12px; --pair-hang: 12px; --pair-ground: 6px 0; }
 @media (max-width: 860px) { :root { --tool-size: var(--text-floor); --menu-pad: 8px; --pair-pad: 10px; --pair-hang: 13px; --pair-ground: 7px 3px; } }
+/* What can be done with a whole board, tag or topic: on a computer each is its
+   mark and its word at the end of a line, with nothing drawn around it. */
+@media (width > 860px) {
+    :is(.board-identity-follow > .btn, .tag-toolbar .header-follow > button, .board-details > summary, .thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open)) {
+        flex-wrap: nowrap; align-items: center; justify-content: center; gap: 6px; inline-size: fit-content; min-block-size: 44px; padding: 0 var(--menu-pad);
+        color: var(--text-muted); font-size: var(--tool-size); font-weight: var(--weight-regular); line-height: 1.5; text-decoration: none; white-space: nowrap;
+    }
+    :is(.board-identity-follow > .btn, .tag-toolbar .header-follow > button, .board-details > summary, .thread-facts-actions :is(.star-btn, .thread-watch-open)) { display: flex; }
+    :is(.board-identity-follow > .btn, .tag-toolbar .header-follow > button, .board-details > summary, .thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open)):hover { background: none; color: var(--text-strong); text-decoration: none; }
+    :is(.board-identity-follow > .btn-on, .tag-toolbar .header-follow > .is-on) { color: var(--on-brand-subtle); font-weight: var(--weight-semibold); }
+    :is(.board-identity-follow > .btn, .tag-toolbar .header-follow > button, .board-details > summary, .thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open)) > .icon { flex: none; inline-size: var(--icon-size); block-size: var(--icon-size); }
+}
 .inbox-select-mode { display: none; }
 .discussion-controls, .discussion-filters { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; min-block-size: 44px; margin: 0; }
 /* A pair hangs its ground in the margin, so its first word starts at the text's edge. */
@@ -781,13 +799,6 @@
        Follow takes the room there is, or the details where they stand alone. */
     .board-identity-follow { flex: 999 0 auto; justify-content: flex-end; }
     .board-details { order: 2; flex: 1 0 auto; margin-block: calc((var(--name-line) - 44px) / 2) 0; }
-    :is(.board-identity-follow > .btn, .tag-toolbar .header-follow > button, .board-details > summary) {
-        display: flex; align-items: center; justify-content: center; gap: 6px; inline-size: fit-content; min-block-size: 44px; padding: 0 var(--menu-pad);
-        color: var(--text-muted); font-size: var(--tool-size); font-weight: var(--weight-regular); line-height: 1.5; text-decoration: none; white-space: nowrap;
-    }
-    :is(.board-identity-follow > .btn, .tag-toolbar .header-follow > button, .board-details > summary):hover { background: none; color: var(--text-strong); text-decoration: none; }
-    :is(.board-identity-follow > .btn-on, .tag-toolbar .header-follow > .is-on) { color: var(--on-brand-subtle); font-weight: var(--weight-semibold); }
-    :is(.board-identity-follow > .btn, .tag-toolbar .header-follow > button, .board-details > summary) > .icon { flex: none; inline-size: var(--icon-size); block-size: var(--icon-size); }
     .board-identity-follow > [aria-busy="true"] > .icon { display: none; }
     .board-details > summary { margin-inline: auto calc(-1 * var(--menu-pad)); }
     .board-details-panel { z-index: 3; inset-block-start: 100%; max-inline-size: 20rem; }
@@ -1145,216 +1156,305 @@
 }
 
 /* ── A topic ────────────────────────────────────────────────────────────────
-   The way back shares its line with Star, Watch and Topic tools, drawn as marks
-   whose words are still read out. Then the title; the state the topic is in,
-   with the way to its answer; and who opened it, when, and how many replied.
-   The wrappers dissolve, so all of it is one wrapping line, and what a
-   disclosure here holds opens under it without moving the disclosure. */
-.post-who { display: contents; }
-.thread-byline-board, .post-standing { display: none; }
-@media (max-width: 860px) {
-    body[data-route="thread"] .main { padding-block: 0 var(--space-6); }
-    body[data-route="thread"] .main:has(.thread-dock) { padding-block-end: 0; }
-    body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - var(--topbar-h)); }
-    .thread-study-head {
-        position: relative; display: flex; flex-wrap: wrap; align-items: center;
-        margin: 0; padding: 0 0 10px; border: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: calc(24 / 14);
-    }
-    .thread-study-head .thread-study-chips, .thread-study-head .thread-facts,
-    .thread-study-head .thread-facts-identity { display: contents; }
-    .thread-study-head > .phone-back { flex: 1 1 0; color: inherit; }
-    .thread-study-head > .phone-back > span { min-inline-size: 0; overflow-wrap: anywhere; }
+   One column, --measure wide, in the middle of the page. The way back shares
+   its line with Star, Watch and Topic tools: words led by their marks on a
+   computer, and on a phone the marks alone, whose words are still read out.
+   Then the title, and one wrapping line of facts: the state the topic is in,
+   with the way to its answer; what it is about, where there is room; who opened
+   it, when, how many replied and who took part. The wrappers dissolve. */
+.thread-study { --measure: 780px; inline-size: 100%; }
+.thread-scroll { inline-size: 100%; max-inline-size: var(--measure); margin-inline: auto; }
+body[data-route="thread"] .main { padding-block: 0 var(--space-6); }
+body[data-route="thread"] .main:has(.thread-dock) { padding-block-end: 0; }
+body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - var(--topbar-h)); }
+.thread-study-head {
+    position: relative; display: flex; flex-wrap: wrap; align-items: center;
+    margin: 0; padding: 0 0 10px; border: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: calc(24 / 14);
+}
+.thread-study-head > .phone-back { flex: 1 1 0; color: inherit; }
+.thread-study-head > .phone-back > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.thread-facts-actions { display: flex; flex: none; align-items: center; }
+.thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open) { margin: 0; border: 0; background: none; color: var(--text-muted); }
+.thread-watch-open > .icon-bell { color: var(--accent); }
+.thread-watch-panel { inset-inline: auto 0; inline-size: min(22rem, 100%); margin: 0; }
+.topic-tools-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.thread-study-head > .thread-study-title { flex: 0 0 100%; max-inline-size: none; margin: 0 0 var(--space-1); line-height: 1.25; overflow-wrap: anywhere; }
 
+.thread-facts { display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: center; min-inline-size: 0; margin: 0; }
+.thread-facts > :is(.thread-study-chips, .thread-facts-identity) { display: contents; }
+/* A state is its mark and its word in its own ink, as on a row. An open topic is
+   the ordinary case, and a locked one has a sentence that says it. */
+.thread-facts :is(.thread-state-chip, .thread-status-chip) {
+    margin-inline-end: var(--fact-gap); padding: 0; border: 0; border-radius: 0; background: none;
+    color: var(--text-muted); font: var(--weight-semibold) var(--text-floor)/calc(24 / 14) var(--font-ui);
+}
+.thread-facts :is(.thread-status-chip.is-open, .thread-state-chip.is-locked) { display: none; }
+.thread-facts .thread-status-chip:is(.is-solved, .is-decision_made) { color: var(--success); }
+.thread-facts .thread-status-chip.is-needs_answer { color: var(--warning); }
+.thread-facts :is(.thread-state-chip, .thread-status-chip, .row-count) > .icon { inline-size: 14px; block-size: 14px; }
+.thread-facts .thread-answer-link { margin-inline-end: var(--fact-gap); font-size: inherit; }
+.thread-facts .thread-byline { flex: 0 1 auto; margin: 0 var(--fact-gap) 0 0; color: inherit; font-size: inherit; line-height: inherit; }
+.thread-byline-board > a { display: inline-block; min-inline-size: var(--row-link-min-size); color: inherit; text-underline-offset: .15em; }
+
+/* A disclosure's wrapper is the line's item, and the native details keeps a box
+   of its own, which keeps its summary in the Tab order. Open, it takes a line of
+   its own. Focused or open, the summary stands at its full height, with the
+   focus ring inside it, clear of the byline (ADR 0077). */
+.thread-disclosure-wrap { flex: none; max-inline-size: 100%; }
+.thread-disclosure-wrap:has(> details[open]) { flex-basis: 100%; }
+.thread-disclosure-wrap > details { margin: 0; padding: 0; border: 0; }
+.thread-disclosure-wrap > details > summary {
+    position: relative; z-index: 1; min-inline-size: 44px; min-block-size: 44px; margin: min(0px, (1.5rem - 44px) / 2) var(--fact-gap) min(0px, (1.5rem - 44px) / 2) 0; padding: 0; color: inherit; font-size: inherit; font-weight: var(--weight-regular);
+}
+.thread-disclosure-wrap > details[open] > summary, .thread-disclosure-wrap > details > summary:focus-visible { margin-block: 0; }
+.thread-disclosure-wrap > details > summary:focus-visible { padding-inline: var(--space-2); outline-offset: -3px; box-shadow: inset 0 0 0 2px var(--focus-contrast); }
+.thread-participants { display: flex; flex-wrap: wrap; align-items: center; margin: 0; }
+.thread-participants .participant { align-items: center; margin: 0; box-shadow: none; }
+.thread-head > :is(.thread-lock-notice, .thread-position, [data-thread-feedback]) { flex: 0 0 100%; margin: var(--space-1) 0 0; font-size: var(--text-floor); line-height: 1.5; }
+.thread-head > .thread-position { gap: 0 var(--space-3); margin-block: 0 -10px; }
+/* What was just done is said between two lines, and takes the focus, so it
+   keeps room for the ring around it. */
+.thread-head > [data-thread-feedback], .post > .post-main > [data-thread-feedback], .post-stream > .flash { margin-block: 10px; }
+.thread-scroll > .joinbar { margin: 0; padding: 0 0 10px; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+
+/* What it is about: a line of its own under the opening post on a phone. */
+.thread-study-tags { margin: 0; padding: 0; }
+.thread-study-tags .tag { display: inline-flex; align-items: center; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font-size: var(--text-floor); overflow-wrap: anywhere; text-decoration: none; text-underline-offset: .15em; }
+.thread-study-tags .tag:hover { text-decoration: underline; }
+.thread-study-tags .primary-tag-dot { inline-size: 10px; block-size: 10px; border: 0; background: var(--tag-border); }
+
+@media (width > 860px) {
+    .thread-study-head { padding-block-end: 14px; }
+    .thread-study-head > .phone-back { display: inline-flex; flex-basis: 9rem; margin-block: 2px; }
+    .thread-study-head > .phone-back:hover { color: var(--text-strong); text-decoration: none; }
+    /* The last word ends where the text does. A panel opens under its own words,
+       at the end of the column. */
+    .thread-facts-actions { position: static; flex-wrap: wrap; justify-content: flex-end; max-inline-size: 100%; margin: 2px calc(-1 * var(--menu-pad)) 2px auto; }
+    /* The widest of them wraps its parts where one line is too short for them. */
+    .thread-facts-actions > .thread-watch > .thread-watch-open { flex-wrap: wrap; white-space: normal; }
+    .thread-watch-open > .thread-watch-chevron { inline-size: 14px; block-size: 14px; }
+    .thread-study-head > .thread-study-title { margin-block-end: 6px; font-size: var(--text-display-md); text-wrap: balance; }
+    .thread-facts .thread-answer-link { min-block-size: 1.5rem; }
+    .thread-facts .thread-study-tags { display: contents; }
+    .thread-facts .tag[data-tag-kind] { gap: 5px; min-inline-size: var(--row-link-min-size); min-block-size: 1.5rem; margin-inline-end: var(--fact-gap); }
+    .thread-facts .tag[data-tag-kind="primary"] { color: var(--text-body); font-weight: var(--weight-medium); }
+    /* Who took part ends the line, as faces. */
+    .thread-facts .thread-disclosure-wrap:has(> .thread-participants-rule) { order: 1; flex-basis: auto; margin-inline-start: auto; }
+    .thread-participants { gap: 2px; }
+    .thread-participants .monogram { inline-size: 24px; block-size: 24px; font-size: min(.625rem, 10px); }
+    .thread-participants .participant-more { margin-inline-start: 6px; color: inherit; font-size: inherit; }
+    @supports selector(::details-content) {
+        .thread-participants-rule::details-content { content-visibility: visible; }
+        .thread-participants-rule > summary { display: none; }
+    }
+}
+@media (max-width: 860px) {
     /* Three targets, edge to edge; the last mark ends where the text does. */
-    .thread-study-head .thread-facts-actions { position: static; order: 1; flex: none; flex-wrap: nowrap; gap: 0; margin-inline-end: calc(-1 * var(--mark-outset)); }
-    .thread-facts-actions .star-btn, .thread-facts-actions .thread-watch-open,
-    .thread-facts-actions .topic-tools-open {
+    .thread-facts-actions { position: static; flex-wrap: nowrap; gap: 0; margin-inline-end: calc(-1 * var(--mark-outset)); }
+    .thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open) {
         flex-wrap: nowrap; justify-content: center; gap: 0; inline-size: 44px; min-inline-size: 44px; block-size: 44px; min-block-size: 44px;
-        margin: 0; padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-muted);
+        padding: 0; border-radius: var(--radius-md);
     }
     .thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open) > .icon { flex: none; inline-size: 20px; block-size: 20px; }
-    .thread-watch-open:has(> .icon-bell) { color: var(--accent); }
     .thread-watch[open] > .thread-watch-open { background: var(--surface-sunken); color: var(--text-strong); }
-    .thread-facts-actions :is(.star-btn > span, .thread-watch-state, .thread-watch-detail, .topic-tools-label) {
+    .thread-facts-actions :is(.star-btn > span, .thread-watch-state, .thread-watch-detail) {
         position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
-    .thread-watch-open > .thread-watch-dot, .thread-watch-open > .thread-watch-chevron { display: none; }
-    .thread-watch-panel { inset-block-start: 44px; inset-inline: auto 0; inline-size: min(22rem, 100%); margin: 0; }
-
-    .thread-study-head > .thread-study-title {
-        order: 2; flex: 0 0 100%; max-inline-size: none; margin: 0 0 var(--space-1);
-        font-size: var(--text-display-lg); line-height: 1.25; overflow-wrap: anywhere; text-wrap: pretty;
-    }
-    /* A state is its mark and its word in its own ink, as on a row. An open topic
-       is the ordinary case, and a locked one has a sentence that says it. */
-    .thread-study-head .thread-state-chip, .thread-study-head .thread-status-chip {
-        order: 3; margin-inline-end: 10px; padding: 0; border: 0; border-radius: 0; background: none;
-        color: var(--text-muted); font: var(--weight-semibold) var(--text-floor)/calc(24 / 14) var(--font-ui);
-    }
-    .thread-study-head .thread-status-chip.is-open, .thread-study-head .thread-state-chip.is-locked { display: none; }
-    .thread-study-head .thread-status-chip:is(.is-solved, .is-decision_made) { color: var(--success); }
-    .thread-study-head .thread-status-chip.is-needs_answer { color: var(--warning); }
-    .thread-study-head :is(.thread-state-chip, .thread-status-chip) > .icon { inline-size: 14px; block-size: 14px; }
+    .thread-watch-open > :is(.thread-watch-dot, .thread-watch-chevron) { display: none; }
+    .thread-watch-panel { inset-block-start: 44px; }
+    .thread-study-head > .thread-study-title { font-size: var(--text-display-lg); text-wrap: pretty; }
     /* Its target reaches up over the title, so the line stays a line of text. */
-    .thread-study-head .thread-answer-link {
-        position: relative; z-index: 1; order: 4; align-items: flex-end; min-block-size: 44px; margin-block-start: min(0px, 1.5rem - 44px); font-size: inherit;
-    }
-    .thread-study-head:has(.thread-answer-link)::after { content: ""; order: 4; flex: 0 0 100%; }
-    .thread-study-head .thread-byline { order: 5; flex: 0 1 auto; margin: 0 10px 0 0; color: inherit; font-size: inherit; line-height: inherit; }
-    .thread-byline-board { display: inline; }
-    .thread-byline-board > a { display: inline-block; min-inline-size: var(--row-link-min-size); color: inherit; text-underline-offset: .15em; }
-    .thread-study-head .row-count > .icon { inline-size: 14px; block-size: 14px; }
-
-    /* Reorder the wrapper, keeping the native details in normal layout so
-       its summary remains in keyboard navigation. */
-    .thread-head .thread-disclosure-wrap { display: flow-root; order: 6; flex: none; max-inline-size: 100%; }
-    .thread-head .thread-disclosure-wrap:has(> details[open]) { flex-basis: 100%; }
-    .thread-head .thread-disclosure-wrap > details { display: block; margin: 0; padding: 0; border: 0; }
-    .thread-head .thread-disclosure-wrap > details > summary {
-        position: relative; z-index: 1; min-inline-size: 44px; min-block-size: 44px; margin: min(0px, (1.5rem - 44px) / 2) 10px min(0px, (1.5rem - 44px) / 2) 0; padding: 0; color: inherit; font-size: inherit; font-weight: var(--weight-regular);
-    }
-    /* Give a focused or open disclosure its own full target height. Its
-       focus ring stays inside that box and clear of the byline. */
-    .thread-head .thread-disclosure-wrap > details[open] > summary,
-    .thread-head .thread-disclosure-wrap > details > summary:focus-visible { margin-block: 0; }
-    .thread-head .thread-disclosure-wrap > details > summary:focus-visible {
-        padding-inline: var(--space-2); outline-offset: -3px; box-shadow: inset 0 0 0 2px var(--focus-contrast);
-    }
-    .thread-participants-rule .thread-participants { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0; padding-block: var(--space-2); }
-    .thread-participants .participant { align-items: center; gap: var(--space-1); margin: 0; }
+    .thread-facts .thread-answer-link { position: relative; z-index: 1; align-items: flex-end; min-block-size: 44px; margin-block-start: min(0px, 1.5rem - 44px); margin-inline-end: 0; }
+    .thread-study-chips:has(.thread-answer-link)::after { content: ""; flex: 0 0 100%; }
+    .thread-participants-rule .thread-participants { gap: var(--space-2) var(--space-3); padding-block: var(--space-2); }
+    .thread-participants .participant { gap: var(--space-1); }
+    .thread-participants .monogram { inline-size: 28px; block-size: 28px; font-size: min(.68rem, 12px); }
     .participant-name { display: inline; overflow-wrap: anywhere; }
-    .thread-head > .thread-lock-notice, .thread-head > .thread-position, .thread-head > [data-thread-feedback] { order: 8; flex: 0 0 100%; margin: var(--space-1) 0 0; font-size: var(--text-floor); line-height: 1.5; }
-    .thread-head > .thread-position { gap: 0 var(--space-3); margin-block: 0 -10px; }
-    /* What was just done is said between two lines, and takes the focus, so it
-       keeps room for the ring around it. */
-    .thread-head > [data-thread-feedback], .post > .post-main > [data-thread-feedback], .post-stream > .flash { margin-block: 10px; }
-    .thread-scroll > .joinbar { margin: 0; padding: 0 0 10px; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
-    @supports (reading-flow: flex-visual) {
-        .thread-study-head { reading-flow: flex-visual; }
-    }
+    .thread-study-tags.phone-only { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; border-block-start: 1px solid var(--border-soft); }
+    .thread-study-tags .tag[data-tag-kind] { gap: 6px; min-inline-size: 44px; min-block-size: 44px; color: var(--text-body); text-decoration: underline; }
+    .thread-study-tags .tag[data-tag-kind="primary"] { color: var(--tag-ink); font-weight: var(--weight-semibold); }
+    .thread-study-tags .tag[data-tag-kind="primary"]:not(:hover) { text-decoration: none; }
+}
+@media (forced-colors: active) {
+    .thread-study-tags .primary-tag-dot { border: 2px solid currentColor; }
 }
 
 /* ── Posts ──────────────────────────────────────────────────────────────────
-   Every post starts at the page's margin under one rule: the picture, the name
-   with the time at the line's end, the author's standing under it, and then the
-   text at the page's full width. Nothing is boxed or tinted. */
+   Every post starts under one rule: the picture, then who wrote it, what they
+   are here and when, then the text. Nothing is boxed or tinted. On a computer
+   all of that is one line and the text stands beside the picture. On a phone the
+   standing goes under the name, and the text has the page's full width. */
+.post-stream > .post:not(.post-deleted) {
+    display: grid; margin: 0; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none;
+}
+/* The same author going on, and a divider or a card, need no second rule. */
+.post-stream > :is(.post.post-grouped, :is(.post-day-divider, .first-unread-divider, .catch-up, .poll-card, .flash, .thread-memory-slot:has(> .living-brief)) + .post:not(.post-deleted)) { border-block-start: 0; }
+/* The Compact setting draws posts closer, as it does topics. */
+[data-density="compact"] .post-stream > .post:not(.post-deleted) { padding-block-end: 8px; }
+[data-density="compact"] .post-stream > .post:not(.post-deleted, .post-grouped) { padding-block-start: 8px; }
+.post { --head-row: 1; }
+.post-accepted { --head-row: 2; }
+.post:not(.post-deleted) > .post-main { display: contents; }
+.post > .post-main > * { min-inline-size: 0; }
+.post > .post-avatar { display: flex; align-items: flex-start; }
+.post > .post-avatar > .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
+.post-accepted > .post-main > .accepted-flag { grid-row: 1; font-size: var(--text-floor); line-height: calc(20 / 14); }
+.post-who > .badge {
+    margin: 0; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-muted);
+    font-size: var(--text-floor); font-weight: var(--weight-regular); line-height: calc(18 / 14); vertical-align: baseline;
+}
+/* What stands before a chip keeps the room between them, so a chip on a line of its own starts at the text's edge. */
+.post-who > :not(:last-child) { margin-inline-end: 4px; }
+:is(.post-standing, .post-time, .post-edited) { color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); }
+.post-body p { margin-block-end: .7em; }
+
+/* What a curator can do with a wiki post is one line: edit it, or go back to
+   one of its versions. A picker shows the start of its label and opens to the
+   whole of it. */
+.post > .post-main > .post-actions { margin-block: 0; }
+.post > .post-main > .post-actions:has(> .inline-form) { flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); margin-block-start: var(--space-2); }
+.post-actions > .post-edit > summary, .post-actions > .inline-form > .linkbtn { white-space: nowrap; }
+.post-actions > .inline-form { flex: 1 1 11rem; flex-wrap: nowrap; min-inline-size: 0; }
+.post-actions > .inline-form > select { flex: 1 1 0; min-inline-size: 6rem; }
+/* Taking a preview away is a line under it, and so is what that does. */
+.link-preview-actions { gap: 0; margin: 0; }
+.link-preview-action .linkbtn { font-size: var(--text-floor); }
+.link-preview-hint { flex: 0 0 100%; margin-block-start: -8px; }
+
+/* A reaction is drawn 32px high in its 44px target, and with a mouse the box
+   itself is 30px high. */
+.post-main > .reactions { gap: 0 6px; margin: var(--space-1) 0 -6px; }
+.post-main > .reactions:not(:has(*)) { display: none; }
+.post-main > .reactions > .reaction {
+    isolation: isolate; justify-content: center; gap: var(--space-1); min-inline-size: 44px; min-block-size: 44px; padding: 0 10px; border: 0; background: none;
+}
+.post-main > .reactions > .reaction::before {
+    content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-raised);
+}
+.post-main > .reactions > .reaction-on { box-shadow: none; }
+.post-main > .reactions > .reaction-on:focus-visible { box-shadow: 0 0 0 2px var(--focus-contrast); }
+.post-main > .reactions > .reaction-on::before { border-color: var(--accent); background: var(--brand-subtle); box-shadow: inset 0 0 0 1px var(--accent); }
+.post-main > .reactions > .reaction-static::before { border-color: var(--border-soft); }
+.post-main > .reactions .reaction-mark .icon { inline-size: 16px; block-size: 16px; }
+.post-main > .reactions .reaction-n::before { content: none; }
+
+.post-day-divider, .first-unread-divider { margin: 14px 0 2px; font-size: var(--text-floor); }
+.post-day-divider { line-height: normal; }
+.post-stream > .post-deleted { margin-block: 10px; }
+.thread-memory-slot { margin: var(--space-2) 0 var(--space-3); }
+.thread-memory-slot:has(> .living-brief-empty) { margin: 0; border-block-start: 1px solid var(--border-soft); }
+
+@media (width > 860px) {
+    /* The picture, the text's column, and at the end of its first line what can
+       be done with the post, when it was written, and its menu. */
+    .post-stream { --tool: 32px; }
+    .post-stream > .post:not(.post-deleted) { grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 0; padding: 14px 0 16px; }
+    .post-stream > .post.post-grouped { padding-block-start: 2px; }
+    .post:not(.post-deleted) > .post-main > * { grid-column: 2 / -1; }
+    .post:not(.post-deleted) > .post-main > :is(.post-head, .post-toolbar) { display: contents; }
+    /* It stands beside the text and doesn't make the first line taller. */
+    .post > :is(.post-avatar, .post-avatar-spacer) { grid-area: var(--head-row) / 1; align-self: start; inline-size: min(2.5rem, 56px); margin: 0 14px -4rem 0; }
+    .post-accepted > .post-main > .accepted-flag { margin: 0 0 var(--space-1); }
+
+    .post-byline { grid-area: var(--head-row) / 2; align-self: start; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-inline-size: 0; line-height: 1.5rem; }
+    .post-who { min-inline-size: 0; overflow-wrap: anywhere; }
+    .post-who > .post-author { font-size: 1rem; line-height: inherit; }
+    .post-time-link { grid-area: var(--head-row) / 4; align-self: start; min-block-size: 1.5rem; }
+    .post-toolbar-quick { grid-area: var(--head-row) / 3; align-self: start; display: flex; gap: 2px; margin: calc((1.5rem - var(--tool)) / 2) var(--space-2); }
+    .post-menu { grid-area: var(--head-row) / 5; align-self: start; margin-block: calc((1.5rem - var(--tool)) / 2); margin-inline: calc(22px - var(--tool) / 2) calc(14px - var(--tool) / 2); }
+    .post-toolbar-button:not([hidden]) { display: flex; }
+    .post-toolbar .post-toolbar-button:not(.post-toolbar-labelled) { inline-size: var(--tool); }
+    .post-toolbar .post-toolbar-button { block-size: var(--tool); border-radius: var(--radius-md); }
+    /* An open menu or picker covers the posts under it and the reply box. */
+    .post-toolbar details[open] { z-index: calc(var(--z-chrome, 40) + 2); }
+
+    .post > .post-main > .post-body { max-inline-size: none; margin: 2px 0 0; font-size: 1.0625rem; line-height: 1.55; }
+    /* A day's name stands in the space the posts already keep. */
+    .post-day-divider { margin: 0; }
+}
+/* What a mouse can do with a post is drawn when the post is pointed at, holds the
+   focus, or has a menu open. It lies over the end of the author's line, so a line
+   that is short of room doesn't wrap for tools nobody sees. A finger finds the
+   same in the menu. */
+@media (width > 860px) and (hover: hover) and (pointer: fine) {
+    .post-toolbar .post-toolbar-button:is(:hover, [aria-expanded="true"]), .post-toolbar details[open] > .post-toolbar-button { background: var(--surface-sunken); color: var(--text-strong); }
+    .post-main > .reactions { --drawn-inset: 0px; margin: var(--space-2) 0 0; }
+    .post-main > .reactions > .reaction { min-inline-size: 40px; min-block-size: 30px; }
+}
+@media (width > 860px) and (hover: hover) and (pointer: fine) and (scripting: enabled) {
+    .post-toolbar-quick { grid-column: 2; z-index: 1; justify-self: end; padding-inline-start: var(--space-2); background: var(--surface-page); opacity: 0; pointer-events: none; }
+    .post:is(:hover, :focus-within) .post-toolbar-quick, .post:has(.post-toolbar details[open]) .post-toolbar-quick { opacity: 1; pointer-events: auto; }
+}
+@media (width > 860px) and (hover: none), (width > 860px) and (pointer: coarse) {
+    .post-stream { --tool: 44px; }
+    .post-toolbar-quick { display: none; }
+    /* The menu's target ends where the text begins, and its mark stays on the author's line. */
+    .post-menu { margin-block: calc(1.5rem + 2px - var(--tool)) -2px; }
+    .post-toolbar .post-menu > .post-toolbar-button { align-items: flex-end; padding-block-end: calc((1.5rem - var(--icon-size)) / 2 + 2px); }
+}
 @media (max-width: 860px) {
-    .post-stream > .post:not(.post-deleted) {
-        display: grid; grid-template-columns: min(2.25rem, 44px) minmax(0, 1fr); gap: 0 10px;
-        margin: 0; padding: 12px 0 10px; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none;
-    }
-    /* The same author going on, and a divider or a card, need no second rule. */
-    .post-stream > :is(.post.post-grouped, :is(.post-day-divider, .first-unread-divider, .catch-up, .poll-card, .flash, .thread-memory-slot:has(> .living-brief)) + .post:not(.post-deleted)) { border-block-start: 0; }
+    .post-stream > .post:not(.post-deleted) { position: relative; grid-template-columns: min(2.25rem, 44px) minmax(0, 1fr); gap: 0 10px; padding: 12px 0 10px; }
     /* Its menu's mark reaches up into the space under the post above, and no further. */
     .post-stream > .post.post-grouped { padding-block-start: 2px; }
-    .post:not(.post-deleted) > .post-main { display: contents; }
-    .post > .post-main > * { grid-column: 1 / -1; min-inline-size: 0; }
-    .post > .post-avatar { grid-area: 1 / 1; inline-size: auto; }
-    .post > .post-avatar > .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
-    .post .regard-block, .post .post-title-chip, .post > .post-avatar-spacer { display: none; }
+    .post > .post-main > * { grid-column: 1 / -1; }
+    .post > .post-avatar { grid-area: var(--head-row) / 1; inline-size: auto; }
+    .post > .post-avatar-spacer { display: none; }
 
     .post > .post-main > .post-head {
-        grid-area: 1 / 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2);
+        grid-area: var(--head-row) / 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2);
         min-block-size: 0; margin: 0; padding: 0; line-height: 1.3;
     }
     .post:not(:has(> .post-avatar)) > .post-main > .post-head { grid-column: 1 / -1; }
+    .post-byline { display: contents; }
     /* The first line stops short of the menu's mark; the line under it may not need to. */
     .post:has(> .post-main > .post-toolbar) { --menu-room: 36px; }
     .post-who { display: block; flex: 1 1 min(7rem, 100%); min-inline-size: 0; max-inline-size: calc(100% - var(--menu-room, 0px)); font-size: .9375rem; line-height: 1.35; overflow-wrap: anywhere; }
     .post-who > .post-author { padding-block: 4px; font-size: inherit; line-height: inherit; }
-    .post-who > .badge {
-        margin-inline-start: 2px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-muted);
-        font-size: var(--text-floor); font-weight: var(--weight-regular); line-height: calc(18 / 14);
-    }
     .post-head > .post-time-link { flex: none; margin-block: -2px; margin-inline: auto var(--menu-room, 0px); }
-    .post-head .post-time, .post-head .post-edited { color: var(--text-muted); font-size: var(--text-floor); }
     .post-head::before { content: ""; order: 1; flex: 0 0 100%; }
-    .post-head > .post-standing { display: block; order: 2; color: var(--text-muted); font-size: var(--text-floor); }
-    .post-head > .post-edited { order: 3; line-height: inherit; }
+    .post-byline > .post-standing { display: block; order: 2; }
+    .post-byline > .post-edited { order: 3; line-height: inherit; }
     .post-grouped > .post-main > .post-head { justify-content: flex-end; }
-    .post-grouped > .post-main > .post-head > .post-edited { order: -1; }
+    .post-grouped > .post-main > .post-head > .post-byline > .post-edited { order: -1; }
     .post-grouped > .post-main > .post-head > .post-time-link { margin-inline-start: 0; }
 
     /* The menu's mark is level with the time, in the corner its line keeps free. */
-    .post > .post-main > .post-toolbar { position: absolute; grid-area: 1 / 2; inset: -12px calc(-1 * var(--mark-outset)) auto auto; margin: 0; }
-    .post-accepted > .post-main > .accepted-flag { grid-row: 1; margin: 0 0 var(--space-2); font-size: var(--text-floor); line-height: calc(20 / 14); }
-    .post-accepted > .post-avatar, .post-accepted > .post-main > .post-head, .post-accepted > .post-main > .post-toolbar { grid-row: 2; }
+    .post > .post-main > .post-toolbar { position: absolute; grid-area: var(--head-row) / 2; inset: -12px calc(-1 * var(--mark-outset)) auto auto; margin: 0; }
+    .post-accepted > .post-main > .accepted-flag { margin: 0 0 var(--space-2); }
 
     .post > .post-main > .post-body { margin: var(--space-2) 0 0; }
     /* A reply that goes on under the last one has only its time above it: the menu's
        44px end where its words start. */
     .post-grouped > .post-main > .post-body { margin-block-start: var(--space-3); }
-    .post-body p { margin-block-end: .7em; }
-
-    /* What a curator can do with a wiki post is one line: edit it, or go back to
-       one of its versions. A picker shows the start of its label and opens to the
-       whole of it. */
-    .post > .post-main > .post-actions { margin-block: 0; }
-    .post > .post-main > .post-actions:has(> .inline-form) { flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); margin-block-start: var(--space-2); }
-    .post-actions > .post-edit > summary, .post-actions > .inline-form > .linkbtn { white-space: nowrap; }
-    .post-actions > .inline-form { flex: 1 1 11rem; flex-wrap: nowrap; min-inline-size: 0; }
-    .post-actions > .inline-form > select { flex: 1 1 0; min-inline-size: 6rem; }
-    /* Taking a preview away is a line under it, and so is what that does. */
-    .link-preview-actions { gap: 0; margin: 0; }
-    .link-preview-action .linkbtn { font-size: var(--text-floor); }
-    .link-preview-hint { flex: 0 0 100%; margin-block-start: -8px; }
-
-    /* A reaction is drawn 32px high in its 44px target. */
-    .post-main > .reactions { gap: 0 6px; margin: var(--space-1) 0 -6px; }
-    .post-main > .reactions:not(:has(*)) { display: none; }
-    .post-main > .reactions > .reaction {
-        isolation: isolate; justify-content: center; gap: var(--space-1); min-inline-size: 44px; min-block-size: 44px; padding: 0 10px; border: 0; background: none;
-    }
-    .post-main > .reactions > .reaction::before {
-        content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-raised);
-    }
-    .post-main > .reactions > .reaction-on { box-shadow: none; }
-    .post-main > .reactions > .reaction-on:focus-visible { box-shadow: 0 0 0 2px var(--focus-contrast); }
-    .post-main > .reactions > .reaction-on::before { border-color: var(--accent); background: var(--brand-subtle); box-shadow: inset 0 0 0 1px var(--accent); }
-    .post-main > .reactions > .reaction-static::before { border-color: var(--border-soft); }
-    .post-main > .reactions .reaction-mark .icon { inline-size: 16px; block-size: 16px; }
-    .post-main > .reactions .reaction-n::before { content: none; }
-
-    /* What the opening post is about, and a curator's brief, are lines of their own. */
-    .thread-study-tags { gap: 0 14px; margin: 0; padding: 0; border-block-start: 1px solid var(--border-soft); }
-    .thread-study-tags .tag[data-tag-kind] { gap: 6px; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--text-floor); }
-    .thread-study-tags .primary-tag-dot { inline-size: 10px; block-size: 10px; border: 0; background: var(--tag-border); }
-    .post-day-divider, .first-unread-divider { margin: 14px 0 2px; font-size: var(--text-floor); }
-    .post-stream > .post-deleted { margin-block: 10px; }
     .poll-question { font-size: var(--text-title); }
-    .thread-memory-slot { margin: var(--space-2) 0 var(--space-3); }
-    .thread-memory-slot:has(> .living-brief-empty) { margin: 0; border-block-start: 1px solid var(--border-soft); }
 }
-@media (max-width: 860px) and (forced-colors: active) {
-    .thread-study-tags .primary-tag-dot { border: 2px solid currentColor; }
+@media (forced-colors: active) {
     .post-main > .reactions > .reaction-on:not(:focus-visible) { outline: 0; }
     .post-main > .reactions > .reaction-on::before { border: 2px solid Highlight; }
 }
 
-/* A curator's empty brief. A computer has the room, so it prints the panel and
-   leaves out the line that opens it; where the browser can't open a closed
-   disclosure from here, the line stays. */
+/* A curator's empty brief is one line that opens it. */
 .living-brief-empty > summary { display: flex; align-items: center; gap: var(--space-1); min-block-size: 44px; color: var(--text-muted); font-size: var(--text-floor); list-style: none; cursor: pointer; }
 .living-brief-empty > summary::-webkit-details-marker { display: none; }
-@media (max-width: 860px) {
-    .living-brief-empty { display: block; padding: 0; border: 0; border-radius: 0; background: none; }
-    .living-brief-empty-panel { padding-block-end: var(--space-3); }
-    .living-brief-empty-eyebrow { display: none; }
-}
-@supports selector(::details-content) {
-    @media (min-width: 861px) {
-        .living-brief-empty > summary { display: none; }
-        .living-brief-empty::details-content { display: block; content-visibility: visible; }
-    }
-}
+.living-brief-empty-panel { padding-block-end: var(--space-3); }
 
 /* ── The reply box ──────────────────────────────────────────────────────────
-   At rest it is one 44px field across the foot of the screen. */
-@media (max-width: 860px) {
-    .thread-dock {
-        --dock-end-space: max(6px, env(safe-area-inset-bottom));
-        margin: 0 calc(-1 * var(--gutter)); padding: 6px var(--gutter) var(--dock-end-space); border-block-start: 1px solid var(--border-soft); background: var(--surface-page);
-    }
+   It stands across the foot of the page, as wide as the topic's column, and
+   rests on one 44px line until someone writes. */
+.thread-dock {
+    --dock-end-space: max(6px, env(safe-area-inset-bottom));
+    margin: 0 calc(-1 * var(--gutter)); padding: 6px max(var(--gutter), (100% + 2 * var(--gutter) - var(--measure)) / 2) var(--dock-end-space); border-block-start: 1px solid var(--border-soft); background: var(--surface-page);
+}
+@media (width > 860px) {
+    .thread-dock { --dock-end-space: max(12px, env(safe-area-inset-bottom)); padding-block-start: 10px; background: var(--surface-raised); }
+}
+@media (scripting: enabled) {
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .composer-box { gap: 10px; min-block-size: 44px; padding: 0 14px 0 var(--space-2); border-radius: var(--radius-xl); }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) :is(.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline: 0; line-height: calc(var(--rest-line) - .5rem); resize: none; background: none; }
+    .writing-rest-avatar .monogram { inline-size: 28px; block-size: 28px; }
+    /* Its Expand line comes with the tools, also before the script that wires them. */
+    .reply-composer-stage:not(:focus-within, :has(#reply[data-composer-dock], .composer-input:not(:placeholder-shown))) .reply-expand-disclosure:not([open]) { display: none; }
 }
 @media (max-width: 860px) {
     .writing-form .writing-context-line .composer-minimize { min-inline-size: 44px; }
@@ -1363,12 +1463,8 @@
     html[data-keyboard-open] :is(.composer-meta-row, .writing-status) .composer-discard { min-block-size: 2rem; }
 }
 @media (max-width: 860px) and (scripting: enabled) {
-    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }
-    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .composer-box { min-block-size: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--surface-soft); }
-    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) :is(.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline: 0; line-height: calc(var(--rest-line) - .5rem); resize: none; background: none; }
+    .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .composer-box { gap: var(--space-2); padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--surface-soft); }
     .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) .writing-rest-avatar { display: none; }
-    /* Its Expand line comes with the tools, also before the script that wires them. */
-    .reply-composer-stage:not(:focus-within, :has(#reply[data-composer-dock], .composer-input:not(:placeholder-shown))) .reply-expand-disclosure:not([open]) { display: none; }
 }
 
 /* ── Writing pages ──────────────────────────────────────────────────────────
