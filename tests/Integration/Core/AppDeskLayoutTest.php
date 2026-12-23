@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Core;
 
 use App\Core\Response;
+use App\Repository\TagRepository;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -138,5 +139,66 @@ final class AppDeskLayoutTest extends TestCase
         }
         self::assertSame(['ada' => 'Ada Moss', 'ben' => 'Ben Low', 'cleo' => 'Cleo Dane', 'dov' => 'Dov Ames', 'eli' => 'Eli Hart'], $faces);
         self::assertSame(0, $dom->query('//nav[@id="sidebar-nav"]//*[@data-presence-list or ' . self::class('presence-widget') . ']')->length, 'the names are on the page this line opens');
+    }
+
+    public function test_a_lists_tools_are_one_group_beside_its_name_or_above_its_topics(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'desk-lists']);
+        $this->makeThread($board, $this->makeUser(), 'One topic');
+        (new TagRepository($this->db))->create('desk-tag', 'Desk tag', 'What the tag is about.', (int) $this->makeAdmin()['id']);
+
+        $places = [
+            '/discussions' => '//*[@data-subheader]//div[' . self::class('page-toolbar') . ']/h1/following-sibling::div[' . self::class('discussion-controls') . ']',
+            '/tags/desk-tag' => '//div[' . self::class('tag-view') . ']/p[' . self::class('tag-description') . ']/following-sibling::*[1][' . self::class('discussion-controls') . ']',
+        ];
+        foreach ($places as $path => $place) {
+            $dom = $this->dom($this->get($path));
+            self::assertSame(['discussion-create', 'discussion-filters'], self::parts($this->one($dom, $place)), $path);
+            self::assertSame(['inbox-menu', 'inbox-menu'], self::parts($this->one($dom, '//div[@aria-label="Discussion filters"]')), $path . ': printed once');
+        }
+        $this->actingAs($this->makeUser(['username' => 'reader']));
+        foreach ($places as $path => $place) {
+            $dom = $this->dom($this->get($path));
+            self::assertSame(['discussion-filters'], self::parts($this->one($dom, $place)), $path . ': New is in the header');
+            self::assertSame(['discussion-lens', 'inbox-menu', 'inbox-menu'], self::parts($this->one($dom, '//div[@aria-label="Discussion filters"]')), $path);
+        }
+    }
+
+    public function test_a_board_counts_its_topics_once(): void
+    {
+        $author = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'desk-count']);
+        for ($i = 1; $i <= 20; $i++) { $this->makeThread($board, $author, 'Topic ' . $i); }
+        $heading = '//h2[@id="board-topics-heading"]';
+        $count = '//*[' . self::class('pagination-count') . ']';
+
+        // The heading has it, so a board that fits one page says it nowhere else.
+        $dom = $this->dom($this->get('/c/desk-count'));
+        self::assertSame('20 topics', self::words($this->one($dom, $heading)));
+        self::assertSame(0, $dom->query($count)->length);
+
+        $this->makeThread($board, $author, 'Topic 21');
+        $dom = $this->dom($this->get('/c/desk-count'));
+        self::assertSame('21 topics', self::words($this->one($dom, $heading)));
+        self::assertSame('Showing 20 of 21 topics', self::words($this->one($dom, $count)));
+    }
+
+    public function test_a_boards_row_starts_with_the_title_and_says_the_rest_in_words(): void
+    {
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'desk-row']);
+        $this->db->run('UPDATE boards SET tags_enabled = 1 WHERE id = ?', [(int) $board['id']]);
+        $author = $this->makeUser(['username' => 'wren', 'display_name' => 'Wren Vale']);
+        $topic = $this->makeThread($board, $author, 'Where do the keys go?');
+        $tags = new TagRepository($this->db);
+        $tags->setForThread((int) $topic['thread_id'], [$tags->create('desk-keys', 'Keys', null, (int) $author['id'])], (int) $author['id']);
+        $this->threads()->setStatus((int) $topic['thread_id'], 'solved', (int) $author['id']);
+        $this->actingAs($this->makeUser(['username' => 'reader']));
+
+        $dom = $this->dom($this->get('/c/desk-row'));
+        $row = $this->one($dom, '//ul[' . self::class('board-topics-list') . ']/li');
+        self::assertSame(['unread-slot', 'thread-row-main', 'thread-row-status', 'thread-row-activity'], self::parts($row));
+        self::assertSame(['thread-title-line', 'board-topic-tags', 'thread-meta'], self::parts($this->one($dom, './div[' . self::class('thread-row-main') . ']', $row)));
+        self::assertMatchesRegularExpression('/^Where do the keys go\? Keys by Wren Vale Solved 0 replies /', self::words($row));
+        self::assertSame(0, $dom->query('.//*[' . self::class('avatar') . ' or ' . self::class('avatar-wrap') . ']', $row)->length);
     }
 }

@@ -72,11 +72,13 @@ async function largeAppearance(page: Page, theme: string) {
   await expect(page.locator('html')).toHaveAttribute('data-font-size', 'large');
 }
 
+/** A finger's target; at computer width a control is drawn 36px high for a mouse (ADR 0078). */
 async function expectTarget(target: Locator) {
   await expect(target).toBeVisible();
   const box = (await target.boundingBox())!;
+  const drawn = target.page().viewportSize()!.width > 860 && !test.info().project.use.hasTouch;
   expect(box.width, target.toString()).toBeGreaterThanOrEqual(44);
-  expect(box.height, target.toString()).toBeGreaterThanOrEqual(44);
+  expect(box.height, target.toString()).toBeGreaterThanOrEqual(drawn ? 36 : 44);
 }
 
 async function expectLongContext(page: Page, action: Locator) {
@@ -89,7 +91,6 @@ async function expectLongContext(page: Page, action: Locator) {
   await expect(heading).toHaveText(LONG_NAME);
   await expect(heading).toBeVisible();
   await expectTarget(action);
-  const phone = page.viewportSize()!.width <= 860;
   const trigger = page.locator('.forum-bar [data-create-trigger]');
   await expectTarget(trigger);
   const bounds = await row.evaluate(element => {
@@ -120,9 +121,9 @@ async function expectLongContext(page: Page, action: Locator) {
   expect(actionBox.x + actionBox.width).toBeLessThanOrEqual(bounds.row.right + 1);
   expect(actionBox.y).toBeGreaterThanOrEqual(bounds.row.y - 1);
   expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(bounds.row.bottom + 1);
-  // Beside the name, or under it where a phone's line has no room for both (ADR 0077).
+  // Beside the name, or under it where the line has no room for both (ADRs 0077, 0078).
   const beside = bounds.heading.right <= actionBox.x + 1;
-  expect(beside || (phone && bounds.heading.bottom <= actionBox.y + 1), JSON.stringify({ bounds, actionBox })).toBe(true);
+  expect(beside || bounds.heading.bottom <= actionBox.y + 1, JSON.stringify({ bounds, actionBox })).toBe(true);
   expect(createBox.y + createBox.height).toBeLessThanOrEqual(bounds.row.y + 1);
 }
 
@@ -151,8 +152,8 @@ for (const javaScriptEnabled of [true, false]) {
           const form = page.locator(`[data-subheader] form[action="${TAG_PATH}/follow"]`);
           await expect(form.locator('input[name="_token"]')).toHaveCount(1);
           expect(await form.locator('input[name="_token"]').inputValue()).not.toBe('');
-          // A phone's button says how things stand and reads out what a tap does (ADR 0077).
-          const follow = /^Follow tag$/, unfollow = width <= 860 ? /^Following ?\. Unfollow tag$/ : /^Unfollow tag$/;
+          // The button says how things stand and reads out what a press does (ADRs 0077, 0078).
+          const follow = /^Follow tag$/, unfollow = /^Following ?\. Unfollow tag$/;
           for (const [current, next] of [[follow, unfollow], [unfollow, follow]]) {
             const button = form.getByRole('button', { name: current });
             await expectLongContext(page, button);
@@ -166,21 +167,8 @@ for (const javaScriptEnabled of [true, false]) {
             expect(new URL(page.url()).pathname).toBe(TAG_PATH);
           }
           await expectLongContext(page, form.getByRole('button', { name: 'Follow tag', exact: true }));
-          const pageCreate = page.locator('.tag-view').getByRole('link', { name: 'New topic', exact: true });
-          if (width <= 860) {
-            // A signed-in phone creates from the header's menu (ADR 0077); the in-page button gives way.
-            await expect(pageCreate).toBeHidden();
-          } else {
-            await expectTarget(pageCreate);
-            const createBox = (await pageCreate.boundingBox())!;
-            const rowBox = (await page.locator('[data-subheader]').boundingBox())!;
-            const viewport = page.viewportSize()!;
-            expect(createBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height - 1);
-            expect(createBox.x).toBeGreaterThanOrEqual(0);
-            expect(createBox.y).toBeGreaterThanOrEqual(0);
-            expect(createBox.x + createBox.width).toBeLessThanOrEqual(viewport.width + 1);
-            expect(createBox.y + createBox.height).toBeLessThanOrEqual(viewport.height + 1);
-          }
+          // A member creates from the header's New, so the page has no second button (ADRs 0077, 0078).
+          await expect(page.locator('.discussion-create')).toHaveCount(0);
           await capture(page, info.project.name, `tag-${width}-${theme}-large-${javaScriptEnabled ? 'js' : 'native'}`);
         }
       }
@@ -236,16 +224,8 @@ for (const javaScriptEnabled of [true, false]) {
           const owner = page.locator('.forum-bar-right');
           const trigger = owner.locator('[data-create-trigger]');
           await expect(page.locator('[data-create-trigger]:visible')).toHaveCount(1);
-          const action = page.locator('.discussion-create');
-          if (width <= 860) {
-            await expect(action).toBeHidden();
-          } else {
-            await expectTarget(action);
-            const row = (await page.locator('[data-subheader]').boundingBox())!;
-            expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
-          }
+          await expect(page.locator('.discussion-create')).toHaveCount(0);
           const expected = '/compose?tag=shared-subheader-long-context&return=' + encodeURIComponent(origin);
-          await expect(action).toHaveAttribute('href', expected);
           if (dms) {
             await trigger.focus();
             await page.keyboard.press('Enter');
@@ -270,17 +250,17 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-test('a guest retains the original tag heading and no empty shared row', async ({ browser, baseURL }, info) => {
+test('a guest reads the tag name on the shared row, with nothing to follow or create there', async ({ browser, baseURL }, info) => {
   const { isMobile, hasTouch, deviceScaleFactor } = info.project.use;
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 844 }, isMobile, hasTouch, deviceScaleFactor });
   try {
     const page = await context.newPage();
     await page.goto(TAG_PATH);
-    await expect(page.locator('[data-subheader]')).toHaveCount(0);
+    await expect(page.locator('[data-subheader]')).toHaveCount(1);
     await expect(page.locator('[data-create-trigger]')).toHaveCount(0);
     await expect(page.locator('main h1')).toHaveCount(1);
-    await expect(page.locator('.tag-view .board-header h1')).toHaveText(LONG_NAME);
-    await expect(page.locator('.tag-view .board-header h1')).toBeVisible();
+    await expect(page.locator('[data-subheader] h1')).toHaveText(LONG_NAME);
+    await expect(page.locator('[data-subheader] h1')).toBeVisible();
     await expect(page.locator(`form[action="${TAG_PATH}/follow"]`)).toHaveCount(0);
   } finally {
     await context.close();

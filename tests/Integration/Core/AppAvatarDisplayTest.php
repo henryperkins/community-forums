@@ -110,7 +110,7 @@ final class AppAvatarDisplayTest extends TestCase
         $this->assertDontSeeText($preview, '/media/9002');
     }
 
-    public function test_board_and_inbox_rows_show_the_starter_and_discovery_rows_show_the_subject(): void
+    public function test_inbox_rows_show_the_starter_and_board_and_discovery_rows_show_the_subject(): void
     {
         $board = $this->makeBoard($this->makeCategory(), ['slug' => 'avatar-rows']);
         $this->db->run('UPDATE boards SET tags_enabled = 1 WHERE id = ?', [(int) $board['id']]);
@@ -124,23 +124,26 @@ final class AppAvatarDisplayTest extends TestCase
         (new ThreadUserRepository($this->db))->setStar((int) $bob['id'], (int) $t['thread_id'], true);
         $this->actingAs($bob);
 
-        $pages = [
-            'board' => ['/c/' . $board['slug'], []],
-            'inbox' => ['/inbox', ['scope' => 'starred', 'order' => 'active']],
-        ];
-        foreach ($pages as $surface => [$path, $query]) {
-            $res = $this->get($path, $query);
-            $this->assertStatus(200, $res);
-            $rows = $this->xpath($res)->query('//li[contains(concat(" ", @class, " "), " thread-row ")]/' . self::avatar('/media/9003'));
-            self::assertSame(1, $rows->length, "The {$surface} row draws the starter's avatar.");
-        }
+        $threadRow = '//li[contains(concat(" ", @class, " "), " thread-row ")]';
+        $inbox = $this->get('/inbox', ['scope' => 'starred', 'order' => 'active']);
+        $this->assertStatus(200, $inbox);
+        self::assertSame(1, $this->xpath($inbox)->query($threadRow . '/' . self::avatar('/media/9003'))->length, "The Inbox row draws the starter's avatar.");
 
-        foreach (['/tags/avatar-rows', '/discussions'] as $path) {
+        // A board's row leads with its title and names the starter in words (ADR 0078).
+        $res = $this->get('/c/' . $board['slug']);
+        $this->assertStatus(200, $res);
+        $xp = $this->xpath($res);
+        self::assertSame(1, $xp->query($threadRow . '//a[@href="/tags/avatar-rows"]')->length);
+        self::assertSame(0, $xp->query($threadRow . '//' . self::avatar('/media/9003'))->length);
+
+        // A tag's own list leaves that tag out of its rows (ADR 0078).
+        foreach (['/tags/avatar-rows' => 0, '/discussions' => 1] as $path => $named) {
             $res = $this->get($path);
             $this->assertStatus(200, $res);
             $xp = $this->xpath($res);
             $row = '//li[@data-discussion-id="' . $t['thread_id'] . '"]';
-            self::assertSame(1, $xp->query($row . '//a[@href="/tags/avatar-rows"]')->length);
+            self::assertSame(1, $xp->query($row)->length, $path);
+            self::assertSame($named, $xp->query($row . '//a[@href="/tags/avatar-rows"]')->length, $path);
             self::assertSame(0, $xp->query($row . '//' . self::avatar('/media/9003'))->length);
         }
 

@@ -127,7 +127,7 @@ for (const [width, javaScriptEnabled, colorScheme] of [[320, false, 'dark'], [39
   });
 }
 
-test('hands the list to columns and subject navigation to the rail above 860 px', async ({ page }) => {
+test('keeps one row and one Subjects menu at every width, and lists the subjects in the rail above 860 px', async ({ page }) => {
   for (const width of [767, 768, 860, 861, 1440]) {
     const phone = width <= 860;
     await page.setViewportSize({ width, height: 900 });
@@ -135,28 +135,27 @@ test('hands the list to columns and subject navigation to the rail above 860 px'
     await expect(page.locator('.subject-entry')).toBeVisible({ visible: phone });
     await page.goto('/discussions');
     await fits(page);
-    await expect(page.locator('.discussion-columns')).toBeVisible({ visible: !phone });
+    if (width === 1440) await capture(page, 'discussions-desktop');
     const row = page.locator('.discussion-row').first();
     const place = async (selector: string) => (await row.locator(selector).boundingBox())!;
+    const title = await place('.discussion-title');
     const time = await place('.row-time [aria-hidden]');
     const count = await place('.row-count');
-    // Middles, since the count carries a mark and the time does not (ADR 0072).
-    const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+    // The time ends the title's line. The count stands before it, or closes a phone's row below it (ADRs 0077, 0078).
+    expect(time.x).toBeGreaterThanOrEqual(title.x + title.width - 1);
+    expect(time.y).toBeLessThan(title.y + title.height);
     if (phone) {
-      // The time ends the title's line, and the count closes the row below it (ADR 0077).
-      const title = await place('.discussion-title');
-      expect(time.x).toBeGreaterThanOrEqual(title.x + title.width - 1);
-      expect(time.y).toBeLessThan(title.y + title.height);
       expect(count.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
-      await openSubjects(page);
     } else {
+      // Middles, since the count carries a mark and the time does not (ADR 0072).
+      const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
       expect(Math.abs(middle(count) - middle(time))).toBeLessThan(2);
-      const subjectBox = await place('.discussion-subject');
-      expect(count.x).toBeGreaterThanOrEqual(subjectBox.x + subjectBox.width - 1);
+      expect(count.x).toBeGreaterThanOrEqual(title.x + title.width - 1);
+      expect(count.x + count.width).toBeLessThanOrEqual(time.x + 1);
       await expect(page.locator('[data-primary-tags] a').first()).toBeInViewport();
     }
-    await expect(page.locator(shortcuts)).toBeVisible({ visible: phone });
-    if (width === 1440) await capture(page, 'discussions-desktop');
+    await openSubjects(page);
+    await expect(page.locator(shortcuts)).toBeVisible();
   }
 });
 
@@ -304,29 +303,24 @@ test('keeps private subject colours and text contrast in an operator’s session
         expect(heading.fill).toBe((await paint(guest.locator('h1 .primary-tag-dot'))).fill);
         expect(heading.center).toBeGreaterThanOrEqual(3);
       }
-      const selector = '.discussion-tag[href="/tags/accessibility"] .subject-pill';
-      const preview = await paint(page.locator(selector).first());
-      const publicPill = await paint(guest.locator(selector).first());
-      expect([preview.ink, preview.fill]).toEqual([publicPill.ink, publicPill.fill]);
-      expect(preview.text).toBeGreaterThanOrEqual(4.5);
-      expect(preview.edge).toBeGreaterThanOrEqual(3);
-
-      await page.setViewportSize(PHONE);
-      await guest.setViewportSize(PHONE);
       await page.goto('/discussions');
       await guest.goto('/discussions');
       const word = '.discussion-tag[href="/tags/accessibility"]:visible';
-      expect((await paint(page.locator(word).first())).text).toBeGreaterThanOrEqual(4.5);
-      const square = await paint(page.locator(word + ' .primary-tag-dot').first());
-      expect(square.fill).toBe((await paint(guest.locator(word + ' .primary-tag-dot').first())).fill);
-      expect(square.center).toBeGreaterThanOrEqual(3);
+      for (const viewport of [PHONE, COMPUTER]) {
+        await page.setViewportSize(viewport);
+        await guest.setViewportSize(viewport);
+        expect((await paint(page.locator(word).first())).text).toBeGreaterThanOrEqual(4.5);
+        const square = await paint(page.locator(word + ' .primary-tag-dot').first());
+        expect(square.fill).toBe((await paint(guest.locator(word + ' .primary-tag-dot').first())).fill);
+        expect(square.center).toBeGreaterThanOrEqual(3);
+      }
     }
   } finally {
     await guest.close();
   }
 });
 
-test('measures the new text, pills and heading dots across native themes and operator branding over a package', async ({ page }) => {
+test('measures the rows, their squares and the heading dots across native themes and operator branding over a package', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await login(page, 'tagreader');
   const results = [];
@@ -356,7 +350,7 @@ test('measures the new text, pills and heading dots across native themes and ope
     }
     const shortcutPaint = await paint(shortcut);
     const shortcutDot = await paint(shortcut.locator('.primary-tag-dot'));
-    // The phone's row: the subject's word and square, the title, the count and the time.
+    // The row: the subject's word and square, the title, the count and the time.
     const word = page.locator('.discussion-tag[href="/tags/accessibility"]:visible').first();
     const wordPaint = await paint(word);
     const square = await paint(word.locator('.primary-tag-dot'));
@@ -366,17 +360,15 @@ test('measures the new text, pills and heading dots across native themes and ope
     expect(square.center).toBeGreaterThanOrEqual(3);
 
     await page.setViewportSize(COMPUTER);
-    const pill = page.locator('.discussion-tag[href="/tags/accessibility"] .subject-pill').first();
-    const row = await paint(pill);
-    const rowDot = await paint(pill.locator('.primary-tag-dot'));
+    const row = await paint(word);
+    const rowDot = await paint(word.locator('.primary-tag-dot'));
     const title = await paint(page.locator('.discussion-title').first());
     const replies = await paint(page.locator('.discussion-replies').first());
     const activity = await paint(page.locator('.discussion-activity').first());
     for (const value of [row, title, replies, activity]) expect(value.text).toBeGreaterThanOrEqual(4.5);
-    expect(row.edge).toBeGreaterThanOrEqual(3);
     expect(rowDot.center).toBeGreaterThanOrEqual(3);
 
-    const trial = await pill.evaluate(el => {
+    const trial = await word.evaluate(el => {
       const probe = document.createElement('span');
       el.append(probe);
       try {
@@ -389,10 +381,9 @@ test('measures the new text, pills and heading dots across native themes and ope
           pair: [getComputedStyle(probe).color, getComputedStyle(probe).backgroundColor] };
       } finally { probe.remove(); }
     });
-    expect(trial.fallback).toEqual([row.ink, row.fill]);
     expect(trial.pair).toEqual(trial.fallback);
-    await pill.hover();
-    expect((await paint(pill)).text).toBeGreaterThanOrEqual(4.5);
+    await word.hover();
+    expect((await paint(word)).text).toBeGreaterThanOrEqual(4.5);
     await page.setViewportSize(PHONE);
     await openSubjects(page);
     await shortcut.click();

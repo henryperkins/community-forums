@@ -5,48 +5,32 @@ $this->section('title', 'Tag: ' . $tag['name']);
 $this->section('canonical', '/tags/' . $tag['slug']);
 $this->section('route', 'tag');
 $isPrimaryTag = \App\Support\TagTaxonomy::normalizeKind($tag['kind'] ?? null) === 'primary';
-$showDescription = !empty($tag['description']);
 $showFollowHelp = $current_user !== null && $expanded_feeds
     && (!$isPrimaryTag || !empty($features['engagement']) || !empty($features['community']));
-// With neither paragraph, a member's header holds only the create button, which
-// phones hide; the marker lets them hide the empty bordered header too.
-$createOnlyHeader = $current_user !== null && !$showDescription && !$showFollowHelp;
-$back = '<a class="phone-back" href="/tags">' . $this->partial('partials/icon', ['name' => 'chevron-left']) . '<span class="sr-only">Back to Tags</span></a>';
 ?>
-<?php if ($current_user !== null): $this->start('subheader_leading'); ?>
+<?php $this->start('subheader_leading'); ?>
     <div class="page-toolbar tag-toolbar">
-        <?= $back ?>
-        <div class="page-toolbar-title-stack">
-            <nav class="breadcrumb wide-only" aria-label="Breadcrumb"><a href="/tags">Tags</a></nav>
-            <?= $this->partial('partials/subject_heading', ['tag' => $tag, 'primary' => $isPrimaryTag]) ?>
-        </div>
-        <?php if (!empty($expanded_feeds)): ?>
-        <div class="page-toolbar-controls">
-            <form class="inline header-follow" method="post" action="/tags/<?= $e($tag['slug']) ?>/follow">
+        <a class="phone-back" href="/tags"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span class="sr-only">Back to Tags</span></a>
+        <h1 class="subject-title forum-page-title"><?php if ($isPrimaryTag): ?><span aria-hidden="true" class="primary-tag-dot" data-tag-kind="primary" data-tag-tone="<?= $e(\App\Support\TagTaxonomy::normalizeTone($tag['tone'] ?? null)) ?>"></span><?php endif; ?><?= $e($tag['name']) ?></h1>
+        <?php if ($current_user !== null && !empty($expanded_feeds)): ?>
+            <form class="header-follow" method="post" action="/tags/<?= $e($tag['slug']) ?>/follow">
                 <?= $this->csrfField() ?>
-                <?php /* On a computer the button says what it does. A phone's says how things stand, and reads out what a tap does. */ ?>
-                <button class="linkbtn" type="submit"><?php if (!empty($following)): ?><span class="wide-label">Unfollow tag</span><span class="phone-label"><?= $this->partial('partials/icon', ['name' => 'check']) ?>Following<span class="sr-only">. Unfollow tag</span></span><?php else: ?>Follow<span class="wide-word"> tag</span><?php endif; ?></button>
+                <?php /* The button says how things stand, and reads out what a press does. */ ?>
+                <button class="linkbtn<?= !empty($following) ? ' is-on' : '' ?>" type="submit"><?php if (!empty($following)): ?><?= $this->partial('partials/icon', ['name' => 'check']) ?>Following<span class="sr-only">. Unfollow tag</span><?php else: ?><?= $this->partial('partials/icon', ['name' => 'plus', 'class' => 'wide-only']) ?>Follow<span class="sr-only"> tag</span><?php endif; ?></button>
             </form>
-        </div>
         <?php endif; ?>
     </div>
-<?php $this->stop(); endif; ?>
+<?php $this->stop(); ?>
 <div class="read-main read-pad tag-view discussion-view">
-    <header class="board-header"<?= $createOnlyHeader ? ' data-create-only' : '' ?>>
-        <?php if ($current_user === null): ?>
-            <p class="breadcrumb wide-only"><a href="/tags">Tags</a></p>
-            <div class="discussion-heading">
-                <?= $back ?>
-                <?= $this->partial('partials/subject_heading', ['tag' => $tag, 'primary' => $isPrimaryTag]) ?>
-                <?= $this->partial('partials/discussion_create', ['href' => $compose_href]) ?>
-            </div>
-        <?php else: ?>
-            <?= $this->partial('partials/discussion_create', ['href' => $compose_href]) ?>
-        <?php endif; ?>
-        <?php if ($showDescription): ?><p class="muted tag-description"><?= $e($tag['description']) ?></p><?php endif; ?>
-        <?php if ($showFollowHelp): ?><?= $this->partial('partials/tag_follow_help', ['primary' => $isPrimaryTag, 'place' => 'wide-only']) ?><?php endif; ?>
-    </header>
-
+    <?php if (!empty($tag['description'])): ?><p class="muted tag-description"><?= $e($tag['description']) ?></p><?php endif; ?>
+    <?= $this->partial('partials/discussion_controls', $listing + ['compose_href' => $compose_href]) ?>
     <?= $this->partial('partials/discussion_list', $listing) ?>
-    <?php if ($showFollowHelp): ?><?= $this->partial('partials/tag_follow_help', ['primary' => $isPrimaryTag, 'place' => 'phone-only']) ?><?php endif; ?>
+    <?php if ($showFollowHelp): ?>
+        <?php /* What following a tag does, and where its topics and activity turn up, is said once, after them. */ ?>
+        <p class="muted" data-tag-follow-help>
+            <?php if (!$isPrimaryTag): ?>Following this tag adds it to Followed tags in your navigation.<?php endif; ?>
+            <?php if (!empty($features['engagement'])): ?>See its topics in <a href="/inbox?scope=for_you">For You</a>.<?php endif; ?>
+            <?php if (!empty($features['community'])): ?>See its activity in <a href="/feed">Following</a>.<?php endif; ?>
+        </p>
+    <?php endif; ?>
 </div>

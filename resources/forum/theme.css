@@ -261,35 +261,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .directory-viewbar-mobile-panel .directory-viewbar__peek { border: 0; background: transparent; padding: 0; }
 .directory-viewbar-mobile-settings { color: var(--accent); text-decoration: underline; font-family: var(--font-label); font-size: var(--text-fine); }
 
-/* Board headers use the same neutral surfaces as the directory. */
-.board-identity-condensed [data-board-new-topic-sticky][hidden] { display: none; }
-/* Let the board name ellipsize before New topic wraps over the sticky
-   Topics heading. The # needs its full width when text is enlarged. */
-.board-identity-condensed [data-board-new-topic-sticky] { flex-shrink: 0; }
-:is(.board-identity-breadcrumb, .board-identity-condensed) .hash { width: auto; }
-/* At 200% text on small phones, preserve the start of the board name
-   where only the # and an ellipsis would fit beside New topic. */
-.board-identity-sticky { container: board-bar / inline-size; }
-@container board-bar (width < 10rem) {
-    .board-identity-condensed:has([data-board-new-topic-sticky]) { padding-inline: var(--space-1); gap: var(--space-1); }
-    .board-identity-condensed:has([data-board-new-topic-sticky]) h2 { font-size: var(--text-thread); }
-    .board-identity-condensed:has([data-board-new-topic-sticky]) .hash { display: none; }
-}
-.board-view .board-identity, .board-view .board-identity-condensed {
-    background: var(--surface-raised); color: var(--text); border-color: var(--border-hair); box-shadow: none;
-}
-.board-view .board-identity :is(h1, .eyebrow), .board-view .board-identity-condensed h2 { color: var(--text); }
-.board-view .board-identity h1 { font-size: 1.875rem; line-height: 1.25; font-weight: 700; }
-.board-view .board-identity :is(.hash, .board-identity-description),
-.board-view .board-identity-condensed h2 .hash { color: var(--text-muted); }
-.board-view .board-identity-facts :is(dt, dd), .board-view .board-identity-condensed-facts {
-    color: var(--text-body); font-family: var(--font-label); font-size: .875rem;
-    line-height: 1.5; letter-spacing: normal; text-transform: none;
-}
-.board-view .board-identity-facts > div { border-color: var(--border-hair); }
-.board-view .board-identity-follow-note { font-size: .875rem; }
-.board-view .board-identity-actions { flex-wrap: wrap; }
-
 /* Reading stays comfortable in both densities. No display face in prose. */
 .prose, .post-body, .formatted-content, .living-brief-body, .composer-preview {
     font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65;
@@ -455,8 +426,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
        The reply or guest dock joins the end of the topic instead of covering
        up to half the screen and the posts that keyboard focus moves to. */
     .forum-bar { position: relative; }
-    .board-view .board-identity-sticky { display: none; }
-    .board-view .board-topics-heading { position: static; }
     html { scroll-padding-block-start: 12px; }
     .thread-dock { position: static; max-block-size: none; }
     /* Nothing is stuck to the topic's viewport now, so reserving the bar's and
@@ -494,20 +463,6 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .compose-topic-form:not([data-compose-fixed-board]):not(:has(option:checked[data-board-anonymous="1"])) [data-compose-anonymous] { display: none; }
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-named { display: none; }
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-masked { display: contents; }
-
-.board-details { max-inline-size: 48ch; color: var(--text-body); }
-.board-details summary { cursor: pointer; align-content: center; min-block-size: 44px; font-weight: 600; }
-.board-details p { margin: 0 0 var(--space-2); }
-#board-topics-heading [data-board-fact] { color: var(--text-muted); font: inherit; }
-.board-view .board-topics-heading[data-scrolls-with-list] { position: static; }
-/* The root scroll padding already clears the global header. Leave room
-   for the board's own two headings when returning to a row or tabbing. */
-@media (min-width: 861px) and (min-height: 481px) {
-    .board-view .board-topics-markread { scroll-margin-block-start: var(--board-condensed-h); }
-    .board-view :is(.thread-title, .unread-toggle, [data-thread-feedback], .pagination-board a) {
-        scroll-margin-block-start: calc(var(--board-condensed-h) + var(--board-topics-h, 6.5rem));
-    }
-}
 
 .thread-facts .thread-participants-rule { display: block; }
 .thread-head .thread-disclosure-wrap { display: contents; }

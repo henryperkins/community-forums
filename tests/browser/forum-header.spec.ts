@@ -85,7 +85,6 @@ test('H1 long scroll and topic focus', async ({ page }) => {
       if (url === board) {
         const header = (await page.locator(bar).boundingBox())!;
         // The sections are all that stays: the board's name and its topics' heading leave with the page.
-        await expect(page.locator('.board-identity-sticky')).toBeHidden();
         expect((await page.locator('.board-topics-heading').boundingBox())!.y).toBeLessThan(0);
         expect((await focused.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
       }
@@ -142,7 +141,6 @@ test('H1 board headings scroll away, and on short screens the header with them',
     const heading = (await page.locator('.board-topics-heading').boundingBox())!;
     const header = (await page.locator(bar).boundingBox())!;
     expect(heading.y + heading.height).toBeLessThanOrEqual(0);
-    await expect(page.locator('.board-identity-condensed')).toBeHidden();
     if (height <= 480) expect(header.y + header.height).toBeLessThanOrEqual(0);
     else expect(Math.abs(header.y + header.height - sectionsRow)).toBeLessThanOrEqual(1);
   }

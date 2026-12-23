@@ -44,23 +44,21 @@ final class AppDiscussionLensTest extends TestCase
         $read = $this->makeThread($board, $author, 'Already read');
         (new ThreadUserRepository($this->db))->markRead((int) $reader['id'], (int) $read['thread_id'], (int) $read['post_id']);
         $row = static fn (array $t): string => '//li[@data-discussion-id="' . $t['thread_id'] . '"]';
-        $cues = '//li[contains(@class,"has-unread-gutter")] | //span[contains(@class,"unread-dot")] | //*[contains(@class,"chip-new")]'
-            . ' | //a[@class="discussion-unread-jump"] | //*[@aria-label="Read filter"]';
+        $cues = '//li[contains(@class,"is-unread")] | //span[contains(@class,"unread-dot")] | //*[contains(@class,"chip-new")]'
+            . ' | //a[@class="discussion-title"][contains(@href,"unread=1")] | //*[@aria-label="Read filter"]';
         self::assertSame(0, $this->dom($this->get('/discussions'))->query($cues)->length);
 
         $this->actingAs($reader);
         $dom = $this->dom($this->get('/discussions'));
-        self::assertSame('discussion-row has-unread-gutter is-unread', $dom->evaluate('string(' . $row($new) . '/@class)'));
-        self::assertSame('discussion-row has-unread-gutter', $dom->evaluate('string(' . $row($read) . '/@class)'));
+        self::assertSame('discussion-row is-unread', $dom->evaluate('string(' . $row($new) . '/@class)'));
+        self::assertSame('discussion-row', $dom->evaluate('string(' . $row($read) . '/@class)'));
         self::assertSame(1, $dom->query($row($new) . '/div[@class="discussion-subject"]/div[@class="discussion-headline"]/span[1][@class="unread-dot" and @role="img" and @aria-label="Unread"]')->length);
         self::assertSame('New topic', $dom->evaluate('string(' . $row($new) . '//span[@class="chip chip-new"])'));
         $jump = '/t/' . $new['thread_id'] . '-' . $new['slug'] . '?' . http_build_query(['unread' => 1, 'return' => '/discussions']);
-        self::assertSame($jump, $dom->evaluate('string(' . $row($new) . '//a[@class="discussion-title"]/@href)'));
-        self::assertSame($jump, $dom->evaluate('string(' . $row($new) . '//span[@class="discussion-replies"]/a[@class="discussion-unread-jump"]/@href)'));
-        self::assertSame('Jump to first unread in Never opened', $dom->evaluate('string(' . $row($new) . '//a[@class="discussion-unread-jump"]/@aria-label)'));
+        self::assertSame($jump, $dom->evaluate('string(' . $row($new) . '//a[@class="discussion-title"]/@href)'), 'the title opens a topic at what is new');
         self::assertSame('/t/' . $read['thread_id'] . '-' . $read['slug'] . '?' . http_build_query(['return' => '/discussions']),
             $dom->evaluate('string(' . $row($read) . '//a[@class="discussion-title"]/@href)'));
-        self::assertSame(0, $dom->query($row($read) . '//*[contains(@class,"unread-dot") or contains(@class,"chip-new") or @class="discussion-unread-jump"]')->length);
+        self::assertSame(0, $dom->query($row($read) . '//*[contains(@class,"unread-dot") or contains(@class,"chip-new")]')->length);
 
         (new SettingRepository($this->db))->set('features', ['engagement' => false]);
         self::assertSame(0, $this->dom($this->get('/discussions'))->query($cues)->length);
@@ -90,7 +88,7 @@ final class AppDiscussionLensTest extends TestCase
         self::assertSame('Unread', trim($lens->evaluate("string($filter/a[@aria-current='page'])")));
         self::assertSame('/tags/alpha?sort=solved&unread=1', $lens->evaluate('string(//a[.="Solved"]/@href)'));
         self::assertSame('/discussions?tags=alpha,beta&sort=newest&unread=1', $lens->evaluate('string(//a[@data-related-tag="beta"]/@href)'));
-        self::assertSame('/discussions?sort=newest&unread=1', $lens->evaluate('string(//a[@aria-label="Remove Alpha filter"]/@href)'));
+        self::assertSame('/discussions?sort=newest&unread=1', $this->dom($this->get('/discussions', ['tag' => 'alpha', 'sort' => 'newest', 'unread' => '1']))->evaluate('string(//a[@aria-label="Remove Alpha filter"]/@href)'));
         self::assertSame('/tags/alpha?sort=newest&unread=1&page=2', $lens->evaluate('string(//a[@rel="next"]/@href)'));
         self::assertSame(1, $lens->query('//form[@action="/discussions"]//input[@name="unread" and @value="1"]')->length);
         self::assertStringContainsString(rawurlencode('/tags/alpha?sort=newest&unread=1'), $lens->evaluate('string(//a[@class="discussion-title"]/@href)'));
@@ -217,15 +215,13 @@ final class AppDiscussionLensTest extends TestCase
         $row = '//li[@data-discussion-id="' . $topic['thread_id'] . '"]';
         $cell = $row . '//span[@class="discussion-activity"]';
         $active = $this->dom($this->get('/discussions'));
-        self::assertSame([iso_datetime('2026-04-01 12:00:00'), 'Last activity', 'Activity', '0 replies'], [
+        self::assertSame([iso_datetime('2026-04-01 12:00:00'), 'Last activity', '0 replies'], [
             $active->evaluate("string($cell/time/@datetime)"), trim($active->evaluate("string($cell/span[@class='sr-only'])")),
-            $active->evaluate('string(//div[@class="discussion-columns"]/span[3])'),
             $active->evaluate("normalize-space($row//span[@class='discussion-replies'])"),
         ]);
         $newest = $this->dom($this->get('/discussions', ['sort' => 'newest']));
-        self::assertSame([iso_datetime('2026-03-01 10:00:00'), 'Opened', 'Opened'], [
+        self::assertSame([iso_datetime('2026-03-01 10:00:00'), 'Opened'], [
             $newest->evaluate("string($cell/time/@datetime)"), $newest->evaluate("string($cell/span[@class='discussion-activity-label'])"),
-            $newest->evaluate('string(//div[@class="discussion-columns"]/span[3])'),
         ]);
     }
 
@@ -259,10 +255,10 @@ final class AppDiscussionLensTest extends TestCase
         $plain = $this->dom($this->get('/discussions'));
         self::assertSame(1, $plain->query($shortcuts)->length);
         self::assertSame(1, $this->dom($this->get('/discussions', ['unread' => '1']))->query($shortcuts)->length);
-        self::assertSame(['Comfortable rows Change', '/settings/appearance'], [
-            $plain->evaluate('normalize-space(//p[@class="discussion-density"])'), $plain->evaluate('string(//p[@class="discussion-density"]/a/@href)'),
+        self::assertSame(['Row size: Comfortable', '/settings/appearance'], [
+            $plain->evaluate('normalize-space(//a[@class="menu-setting"])'), $plain->evaluate('string(//a[@class="menu-setting"]/@href)'),
         ]);
         (new UserPreferenceRepository($this->db))->merge((int) $member['id'], ['density' => 'compact']);
-        self::assertSame('Compact rows Change', $this->dom($this->get('/tags/first'))->evaluate('normalize-space(//p[@class="discussion-density"])'));
+        self::assertSame('Row size: Compact', $this->dom($this->get('/tags/first'))->evaluate('normalize-space(//a[@class="menu-setting"])'));
     }
 }

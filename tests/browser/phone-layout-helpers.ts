@@ -172,12 +172,8 @@ export const printedOver = (page: Page, selector: string) => page.locator(select
   return [...over];
 });
 
-/**
- * Opens a list's Subjects menu on a phone. It holds the subjects, the filter and
- * what the list leads to, all of which a computer prints in the page.
- */
+/** Opens a list's Subjects menu, which holds the subjects, the filter and what the list leads to. */
 export async function openSubjects(page: Page) {
-  if (page.viewportSize()!.width > 860) { return; }
   const menu = page.locator('details.discussion-control').last();
   if (!await menu.evaluate((el) => (el as HTMLDetailsElement).open)) { await menu.locator(':scope > summary').click(); }
 }
@@ -200,7 +196,10 @@ export type Part = Rect & { size: number; weight: number; lines: number; color: 
 export const rowsOf = <Name extends string>(page: Page, row: string, parts: Record<Name, string>) => page.locator(row).evaluateAll((items, all) => {
   const seen = (el: Element) => { const box = el.getBoundingClientRect(); return box.width > 1 && box.height > 1; };
   const read = (el: Element) => {
-    const { left, right, top, bottom, width, height } = el.getBoundingClientRect(), style = getComputedStyle(el);
+    // A link in a line of text is measured by its words: its target may reach past them.
+    const style = getComputedStyle(el), inside = document.createRange();
+    inside.selectNodeContents(el);
+    const { left, right, top, bottom, width, height } = (style.display === 'inline' ? inside : el).getBoundingClientRect();
     const words: string[] = [], lines = new Set<number>();
     for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
       const node = walk.currentNode, range = document.createRange();

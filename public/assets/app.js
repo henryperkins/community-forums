@@ -18,13 +18,17 @@
     // widens. A desktop bar taller than the stylesheet's height sets the token
     // for the sticky offsets; the standard bar leaves the stylesheet's value.
     var memberBar = document.querySelector('.forum-bar');
-    var syncBoardObserver, syncTopicsHeight, placeMemberRoutes;
+    var placeMemberRoutes;
     if (memberBar) {
         var compactMemberBar = window.matchMedia('(max-width: 860px)');
         var stackMemberBar = function () {
             var wasStacked = memberBar.hasAttribute('data-bar-stacked');
             if (wasStacked) { memberBar.removeAttribute('data-bar-stacked'); }
-            var stacked = !compactMemberBar.matches && memberBar.scrollWidth > memberBar.clientWidth + 1;
+            // Its last controls keep their place at the end, or the account menu
+            // that hangs from them would open past the window.
+            var end = memberBar.querySelector('.forum-bar-right');
+            var room = memberBar.clientWidth - (parseFloat(getComputedStyle(memberBar).paddingInlineEnd) || 0);
+            var stacked = !compactMemberBar.matches && (end ? end.offsetLeft + end.offsetWidth > room + 1 : memberBar.scrollWidth > memberBar.clientWidth + 1);
             if (stacked) { memberBar.setAttribute('data-bar-stacked', ''); }
             if (stacked !== wasStacked && placeMemberRoutes) { placeMemberRoutes(); }
         };
@@ -41,8 +45,6 @@
                 }
                 if (height) { root.style.setProperty('--topbar-h', height); }
             }
-            if (syncTopicsHeight) { syncTopicsHeight(); }
-            if (syncBoardObserver) { syncBoardObserver(); }
         };
         var syncMemberBar = function () {
             stackMemberBar();
@@ -3197,63 +3199,6 @@
         window.addEventListener('resize', updateOverflowCue);
         window.requestAnimationFrame(updateOverflowCue);
     });
-
-    // Board identity condenses into a sticky bar once the slab scrolls under the
-    // topbar. The Topics heading can gain a line as its controls wrap.
-    var boardView = document.querySelector('.board-view');
-    var boardSlab = document.querySelector('[data-board-identity]');
-    var boardTopicsHeading = boardView && boardView.querySelector('.board-topics-heading');
-    if (boardTopicsHeading && window.ResizeObserver) {
-        syncTopicsHeight = function () {
-            // At the bottom, Topics sticks only as far as its section ends.
-            // Leave a 44px control clear above the space below pagination,
-            // or let Topics scroll away under the compact board bar.
-            var height = Math.ceil(boardTopicsHeading.getBoundingClientRect().height);
-            var inset = parseFloat(getComputedStyle(boardTopicsHeading).top);
-            var end = boardTopicsHeading.parentElement.getBoundingClientRect().bottom + window.scrollY;
-            var afterList = Math.max(0, document.documentElement.scrollHeight - end);
-            var scrolls = inset + height + 44 + afterList > window.innerHeight;
-            boardTopicsHeading.toggleAttribute('data-scrolls-with-list', scrolls);
-            boardView.style.setProperty('--board-topics-h', (scrolls ? 0 : height) + 'px');
-        };
-        syncTopicsHeight();
-        new ResizeObserver(syncTopicsHeight).observe(boardTopicsHeading);
-    }
-    if (boardView && boardSlab && typeof window.IntersectionObserver === 'function') {
-        var condensedTrigger = boardView.querySelector('[data-board-new-topic-sticky]');
-        var boardSticky = boardView.querySelector('.board-identity-sticky');
-        var boardObserver, boardOffset;
-        var showCondensedBoard = function (condensed) {
-            boardView.classList.toggle('is-condensed', condensed);
-            // Keyboard order stays the slab's; the duplicate is pointer-only, and
-            // staying [hidden] while the slab is on screen keeps it out of the
-            // accessibility tree entirely.
-            if (condensedTrigger) { condensedTrigger.hidden = !condensed; }
-        };
-        // An observer's root margin is immutable. Rebind only when the
-        // sticky inset changes, including orientation and route wrapping.
-        syncBoardObserver = function () {
-            var offset = memberBar && getComputedStyle(memberBar).position === 'sticky'
-                ? getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim() : '';
-            if (offset === boardOffset) { return; }
-            boardOffset = offset;
-            if (boardObserver) { boardObserver.disconnect(); }
-            if (!offset) { showCondensedBoard(false); return; }
-            var inset = parseFloat(offset);
-            boardObserver = new window.IntersectionObserver(function (_entries, observer) {
-                if (observer === boardObserver && boardOffset) {
-                    // A long breadcrumb can put the slab entirely below the
-                    // viewport. Hand off only after it passes above the bar.
-                    showCondensedBoard(boardSlab.getBoundingClientRect().bottom < inset);
-                }
-            }, { rootMargin: '-' + offset + ' 0px 0px 0px' });
-            boardObserver.observe(boardSlab);
-            // A jump can skip the entire slab without changing whether it
-            // intersects. Its sticky wrapper enters/leaves the viewport then.
-            if (boardSticky) { boardObserver.observe(boardSticky); }
-        };
-        syncBoardObserver();
-    }
 
     // Following a board is a full round-trip; acknowledge the click while it runs.
     var followBoard = document.querySelector('[data-follow-board]');

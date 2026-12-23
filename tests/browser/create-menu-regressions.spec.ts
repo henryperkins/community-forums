@@ -284,19 +284,19 @@ test('long topic and board breadcrumbs wrap inside the shared row for guests and
             await page.goto(route);
             await appearance(page, theme, large);
             const crumb = page.locator('[data-subheader] .breadcrumb');
-            // A phone names the board in the way back to it, or as the board's own heading (ADR 0077).
-            const boardName = info.project.name === 'mobile'
-              ? page.locator(route === board.topic ? '.phone-back' : '.board-view h1')
-              : crumb.locator('.breadcrumb-board, [aria-current="page"]');
+            // A board is named by its own heading, and on a phone's topic by the way back to it (ADRs 0077, 0078).
+            const inCrumb = info.project.name !== 'mobile' && route === board.topic;
+            const boardName = inCrumb ? crumb.locator('.breadcrumb-board')
+              : page.locator(route === board.topic ? '.phone-back' : '.board-view h1');
             await expect(boardName).toBeVisible();
             await expect(boardName).toContainText(board.name);
-            if (info.project.name === 'mobile') {
+            if (!inCrumb) {
               const at = await boardName.evaluate(el => ({ right: el.getBoundingClientRect().right, inner: el.clientWidth, words: el.scrollWidth, page: document.documentElement.scrollWidth }));
               expect(at.right, `${route} at ${width}px`).toBeLessThanOrEqual(width);
               expect(at.words, `${route} at ${width}px`).toBeLessThanOrEqual(at.inner + 1);
               expect(at.page).toBeLessThanOrEqual(width);
             }
-            const bounds = info.project.name === 'mobile' ? null : await crumb.evaluate(el => {
+            const bounds = !inCrumb ? null : await crumb.evaluate(el => {
               const leading = el.closest('.forum-subheader-leading')!.getBoundingClientRect();
               return { leading: { left: leading.left, right: leading.right },
                 children: Array.from(el.children).filter(child => child.getClientRects().length > 0).map(child => ({ left: child.getBoundingClientRect().left, right: child.getBoundingClientRect().right, width: child.clientWidth, scrollWidth: child.scrollWidth })),
@@ -307,13 +307,11 @@ test('long topic and board breadcrumbs wrap inside the shared row for guests and
               expect(child.right).toBeLessThanOrEqual(bounds!.leading.right + 1);
               expect(child.scrollWidth).toBeLessThanOrEqual(child.width + 1);
             }
-            // The board's separate heading has an existing long-token limit; isolate
-            // its breadcrumb while checking the complete topic page for overflow.
-            if (bounds && route === board.topic) expect(bounds.pageWidth).toBeLessThanOrEqual(bounds.viewportWidth);
+            if (bounds) expect(bounds.pageWidth).toBeLessThanOrEqual(bounds.viewportWidth);
             if (signedIn) {
               const trigger = page.locator('[data-create-trigger]:visible');
               const box = (await trigger.boundingBox())!;
-              expect(box.height).toBeGreaterThanOrEqual(44);
+              expect(box.height).toBeGreaterThanOrEqual(info.project.name === 'mobile' ? 44 : 36);
               expect(await trigger.evaluate(el => {
                 const r = el.getBoundingClientRect();
                 const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);

@@ -28,7 +28,7 @@
     --text-display-md: 1.625rem;
     --text-display-sm: 1.5rem;
     --text-title: 1.25rem;
-    --text-thread: 1.125rem;
+    --text-thread: 1rem;
     --text-size-body: 1rem;
     --text-prose: 1.125rem;
     --text-sm: 1rem;
@@ -111,7 +111,6 @@
     --tag-dot-radius: 3px;
     --tag-dot-stroke: 1.5px;
     --tag-pill-inset: .125rem var(--space-2);
-    --tag-board-pill-inset: .0625rem .45rem;
     --tag-topic-pill-inset: .1875rem .5625rem;
     --tag-tone-neutral-ink: #334155; --tag-tone-neutral-fill: #f1f5f9; --tag-tone-neutral-border: #64748b;
     --tag-tone-blue-ink: #1e40af; --tag-tone-blue-fill: #eff6ff; --tag-tone-blue-border: #2563eb;

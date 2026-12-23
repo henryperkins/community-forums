@@ -1572,8 +1572,8 @@ test('admin can reorder and archive boards', async ({ page }, info) => {
 
   await visit(page, '/c/feedback');
   await expect(page.locator('[data-archived-banner]')).toBeVisible();
-  await expect(page.locator('[data-board-new-topic]')).toHaveCount(0);
-  await expect(page.locator('[data-board-new-topic-sticky]')).toHaveCount(0);
+  // The header still offers New, which leads to a board that takes topics; this one offers nothing.
+  await expect(page.locator('.board-view a[href^="/compose"]')).toHaveCount(0);
   await shot(page, info, '22-board-archived-readonly');
 
   // Unarchive restores the composer affordance.
@@ -1587,9 +1587,9 @@ test('admin can reorder and archive boards', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Unarchive board' }).click();
   await expect(page).toHaveURL(/\/admin\/structure/);
   await visit(page, '/c/feedback');
-  await expect(page.locator('[data-board-new-topic]')).toHaveCount(1);
-  // The board's own button at computer width; the header's New control on a phone.
-  await expect(await boardTopicLink(page)).toBeVisible();
+  const newTopic = await boardTopicLink(page);
+  await expect(newTopic).toBeVisible();
+  await expect(newTopic).toHaveAttribute('href', /^\/compose\?board=feedback&/);
   await shot(page, info, '23-board-unarchived');
 });
 

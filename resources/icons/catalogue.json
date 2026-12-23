@@ -9,10 +9,10 @@
         "panel-right": "The Reading pane toggle, filled while the pane is shown. Also Expand on the reply and edit composers, and Details in a conversation.",
         "chevron-down": "Opens a menu or a disclosure. Also Minimize reply, and New messages in a conversation.",
         "chevron-left": "Goes back: back links, the topic breadcrumb, a topic's previous page, and the way out of a composer or the admin console.",
-        "chevron-right": "Separates breadcrumb steps, leads to a topic's next page, and marks a row that opens, as in Topic tools, Inbox help, a topic's participants and a board's details.",
+        "chevron-right": "Separates breadcrumb steps, leads to a topic's next page, and marks a row that opens, as in Topic tools, Inbox help and a topic's participants.",
         "more-horizontal": "Opens an overflow menu of actions.",
         "x": "Closes a panel or dialog, clears a selection and removes a chosen tag or recipient.",
-        "plus": "Opens the New menu, adds a related tag, opens Insert and More formatting in the composer, submits a new topic and marks a closed Members console disclosure.",
+        "plus": "Opens the New menu, leads Follow on a board's and a tag's page, adds a related tag, opens Insert and More formatting in the composer, submits a new topic and marks a closed Members console disclosure.",
         "minus": "Marks an open Members console disclosure.",
         "discussions": "Discussions in the board rail, and a profile's Topics tab.",
         "boards": "A board where boards are named: Boards in the board rail and in the settings rail, which draws it Filled for its current section. Also Content, the boards and tags, in the admin console's areas.",
@@ -22,7 +22,7 @@
     {
       "title": "Topics and posts",
       "icons": {
-        "new-topic": "Starts a topic: the New topic buttons, New topic in the New menu, the board's floating button, the single create trigger when Messages is off, and the new-topic notification.",
+        "new-topic": "Starts a topic: the New topic buttons, New topic in the New menu, the single create trigger when Messages is off, and the new-topic notification.",
         "new-message": "Starts a conversation: New message in the New menu.",
         "quote": "Quotes a post in your reply, and folds the quote a reply opens with on a very small screen. Also Quote in the composer's formatting row.",
         "post-link": "Opens or copies a post's link.",
@@ -32,7 +32,6 @@
         "flag": "Reports a post. Also a moderator's Remove.",
         "check": "Accept as answer, the accepted-answer flag, a selected menu choice, Following, your poll vote, a saved draft and saving an edit.",
         "lock": "A locked topic, a private board or conversation, a board you cannot post in and a gated profile. Before a private board's name in the board rail and the compose picker it is named Private. Also Locked in a topic's header, and Private in a board's header.",
-        "public": "A public board, beside Public in its header's facts.",
         "hidden": "A hidden board, before its name in the board rail, where it is named Hidden, and beside Hidden in its header's facts. Also Hide from Inbox in the selection's Actions menu.",
         "pin": "A pinned topic, as a mark after its title in every topic list, and Pinned in a topic's header. Solid, so it reads alone.",
         "replies": "How many replies a topic has, beside the number on a topic row and in the topic's byline.",
@@ -148,7 +147,7 @@
     {
       "title": "Admin console",
       "icons": {
-        "info": "Leads an explanatory callout. Also Help in the Inbox's More menu.",
+        "info": "Leads an explanatory callout and Board details. Also Help in the Inbox's More menu.",
         "move-up": "Moves a category or board up.",
         "move-down": "Moves a category or board down.",
         "overview": "Overview in the admin console's areas.",

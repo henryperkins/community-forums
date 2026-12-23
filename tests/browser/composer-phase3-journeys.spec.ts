@@ -586,9 +586,11 @@ test('T11 keyboard entry through publish at 200 percent and in forced colors', a
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce', colorScheme: 'dark' });
   await login(page);
   await page.goto('/c/general');
-  const entry = page.locator('[data-board-new-topic]:visible').first();
-  await entry.focus();
-  await entry.press('Enter');
+  await page.locator('[data-create-trigger]').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'New topic', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
   const title = page.getByRole('textbox', { name: 'Title', exact: true });
   await expect(title).toBeVisible();
   const cdp = await page.context().newCDPSession(page);

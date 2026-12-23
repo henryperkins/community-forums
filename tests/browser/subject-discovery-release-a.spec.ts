@@ -61,13 +61,13 @@ async function signInAs(page: Page, username: string) {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
   sessions.set(email, await page.context().cookies());
 }
-/** Every matched box is a 44 × 44 target. */
-async function targets(locator: Locator) {
+/** Every matched box is a 44 × 44 target; at computer width a page's controls are drawn 36 px high for a mouse (ADR 0078). */
+async function targets(locator: Locator, height = 44) {
   expect(await locator.count()).toBeGreaterThan(0);
   for (const target of await locator.all()) {
     const box = (await target.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(height);
   }
 }
 async function capture(page: Page, name: string) {
@@ -145,36 +145,33 @@ async function headerFacts(page: Page) {
   });
 }
 
-// ---- One create control for signed-in members on phones (Task 2) ----------------
+// ---- One create control for signed-in members (Task 2; on a computer too since ADR 0078) ----
 
-for (const width of [320, 390]) {
-  test(`signed-in phone at ${width} px keeps the header's plus as its only create control`, async ({ page }) => {
+for (const width of [320, 390, 1280]) {
+  test(`a member at ${width} px has the header's New as the only create control`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await signInAs(page, data.members.default);
-    for (const route of ['/discussions', `/tags/${data.subject}`]) {
+    for (const [route, subject] of [['/discussions', ''], [`/tags/${data.subject}`, `tag=${data.subject}&`]]) {
       await page.goto(route);
-      const direct = page.locator('.discussion-create');
-      await expect(direct).toBeHidden();
-      await expect(page.locator('.discussion-view > .discussion-heading')).toBeHidden();   // no empty wrapper; absent on tag pages
+      await expect(page.locator('.discussion-create')).toHaveCount(0);
       await expect(page.locator('[data-create-trigger]')).toHaveCount(1);
-      await targets(page.locator('.forum-bar [data-create-trigger]'));
-      await expect(page.locator('.forum-bar [data-create-menu] a').first()).toHaveAttribute('href', (await direct.getAttribute('href'))!);
+      await targets(page.locator('.forum-bar [data-create-trigger]'), width <= 860 ? 44 : 36);
+      await expect(page.locator('.forum-bar [data-create-menu] a').first()).toHaveAttribute('href', `/compose?${subject}return=${encodeURIComponent(route)}`);
       await expect(page.locator('.forum-bar [data-new-message]')).toHaveCount(1);
     }
-    await capture(page, `create-${width}`);
+    if (width <= 860) await capture(page, `create-${width}`);
   });
 }
-test('desktop members and phone guests keep the in-page New topic button', async ({ browser, page, baseURL }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await signInAs(page, data.members.default);
-  await page.goto('/discussions');
-  await targets(page.locator('.discussion-create'));
-  // A context made by hand does not inherit the project's `use` options, so pass baseURL.
-  const guest = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } });
-  try {
-    await guest.goto('/discussions');
-    await targets(guest.locator('.discussion-create'));
-  } finally { await guest.close(); }
+test('guests keep the in-page New topic button', async ({ browser, baseURL }) => {
+  for (const width of [390, 1280]) {
+    // A context made by hand does not inherit the project's `use` options, so pass baseURL.
+    const guest = await browser.newPage({ baseURL, viewport: { width, height: 844 } });
+    try {
+      await guest.goto('/discussions');
+      await expect(guest.locator('[data-create-trigger]')).toHaveCount(0);
+      await targets(guest.locator('.discussion-create'), width <= 860 ? 44 : 36);
+    } finally { await guest.close(); }
+  }
 });
 
 // ---- Header budgets for four routes (Task 3) ---------------------------------------
@@ -326,45 +323,42 @@ for (const width of [320, 390, 800, 1280]) {
     const title = (topic: Topic) => row(topic).locator('.discussion-title');
     const [unreadTitle, readTitle] = [(await title(data.topics.new).boundingBox())!, (await title(data.topics.read).boundingBox())!];
     expect(Math.abs(unreadTitle.x - readTitle.x)).toBeLessThanOrEqual(1);
-    // Phone rows are denser, so a title nobody is waiting on is lighter there (ADR 0077).
-    const quiet = width <= 860 ? '500' : '600';
+    // A title nobody is waiting on is lighter (ADRs 0077, 0078).
     await expect(title(data.topics.new)).toHaveCSS('font-weight', '700');
-    await expect(title(data.topics.read)).toHaveCSS('font-weight', quiet);
+    await expect(title(data.topics.read)).toHaveCSS('font-weight', '500');
     const dot = await row(data.topics.new).locator('.unread-dot').evaluate((el) => {
       const d = el.getBoundingClientRect();
-      const t = el.parentElement!.querySelector('.discussion-title')!.getClientRects()[0];
+      const words = document.createRange();
+      words.selectNodeContents(el.parentElement!.querySelector('.discussion-title')!);
+      const t = words.getClientRects()[0];
       return { width: d.width, height: d.height, centre: d.top + d.height / 2, right: d.right, titleCentre: t.top + t.height / 2, titleLeft: t.left };
     });
     expect([dot.width, dot.height]).toEqual([8, 8]);
     expect(Math.abs(dot.centre - dot.titleCentre)).toBeLessThanOrEqual(2);
     expect(dot.right).toBeLessThanOrEqual(dot.titleLeft);
     for (const link of await page.locator('.discussion-lens a').all()) {
-      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(width <= 860 ? 44 : 32);
     }
-    if (width <= 860) {
-      // A phone row's links keep the 24 px floor rather than 44 px boxes, so the row
-      // stays short. The title opens the first new reply, so there is no second link
-      // to it, and the page's own subject isn't repeated on its rows (ADR 0077).
-      await expect(row(data.topics.new).locator('.discussion-unread-jump')).toBeHidden();
-      const links = row(data.topics.new).locator('.discussion-board:visible, .discussion-tag:visible');
-      expect(await links.count()).toBeGreaterThanOrEqual(1);
-      const boxes: Box[] = [];
-      for (const target of await links.all()) {
-        const box = (await target.boundingBox())!;
-        expect(box.width).toBeGreaterThanOrEqual(24);
-        expect(box.height).toBeGreaterThanOrEqual(24);
-        expect(box.height).toBeLessThan(44);
-        boxes.push(toBox(box));
-      }
-      for (const [a, b] of pairs([...boxes, toBox(unreadTitle)])) expect(intersects(a, b)).toBe(false);
+    // A row's links keep the 24 px floor rather than 44 px boxes, so the row stays
+    // short, and the page's own subject isn't repeated on its rows (ADRs 0077, 0078).
+    const links = row(data.topics.new).locator('.discussion-board:visible, .discussion-tag:visible');
+    expect(await links.count()).toBeGreaterThanOrEqual(1);
+    const boxes: Box[] = [];
+    for (const target of await links.all()) {
+      const box = (await target.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(24);
+      expect(box.height).toBeGreaterThanOrEqual(24);
+      expect(box.height).toBeLessThan(44);
+      boxes.push(toBox(box));
     }
+    for (const [a, b] of pairs([...boxes, toBox(unreadTitle)])) expect(intersects(a, b)).toBe(false);
     await capture(page, `rows-${width}`);
-    // A guest's titles carry one weight, with no gutter or unread cue.
+    // A guest's titles carry one weight, with no unread cue.
     const guest = await browser.newPage({ baseURL, viewport: { width, height: 900 } });
     try {
       await guest.goto(`/tags/${data.subject}`);
-      await expect(guest.locator('.discussion-row.has-unread-gutter')).toHaveCount(0);
-      await expect(guest.locator('.discussion-title').first()).toHaveCSS('font-weight', quiet);
+      await expect(guest.locator('.discussion-row.is-unread, .discussion-row .unread-dot')).toHaveCount(0);
+      await expect(guest.locator('.discussion-title').first()).toHaveCSS('font-weight', '500');
     } finally { await guest.close(); }
     if (ENGINE === 'chromium') {
       // Playwright emulates forced colours only in Chromium.
@@ -373,14 +367,12 @@ for (const width of [320, 390, 800, 1280]) {
         const li = document.querySelector(`li[data-discussion-id="${id}"]`)!;
         const dotStyle = getComputedStyle(li.querySelector('.unread-dot')!);
         const chip = li.querySelector('.chip-new')!;
-        const { borderTopWidth, clipPath } = getComputedStyle(chip);
-        return { dot: dotStyle.backgroundColor, chipBorder: parseFloat(borderTopWidth), chipDrawn: clipPath === 'none' };
+        return { dot: dotStyle.backgroundColor, chipDrawn: getComputedStyle(chip).clipPath === 'none' };
       }, data.topics.new.id);
       expect(forced.dot).not.toBe('rgba(0, 0, 0, 0)');
       expect(forced.dot).not.toBe('transparent');
       // A phone draws the dot and the bold title, and reads "New topic" out (ADR 0077).
       expect(forced.chipDrawn).toBe(width > 860);
-      if (forced.chipDrawn) expect(forced.chipBorder).toBeGreaterThanOrEqual(1);
       await page.emulateMedia({ forcedColors: 'none' });
     }
   });
@@ -398,7 +390,7 @@ test('j and k step between topic titles and leave form fields alone', async ({ p
   await expect(titles.nth(1)).toBeFocused();
   await page.keyboard.press('k');
   await expect(titles.nth(0)).toBeFocused();
-  await page.locator('.discussion-list .discussion-tag').first().focus();   // a link inside the first row
+  await page.locator('.discussion-row').first().locator('.discussion-board').focus();   // a link inside the first row
   await page.keyboard.press('j');
   await expect(titles.nth(1)).toBeFocused();
   await page.keyboard.press('Control+j');                                    // Cmd/Ctrl+J stays the reading-pane shortcut
@@ -484,7 +476,6 @@ async function contrast(page: Page) {
     const checks: [string, string, 'text' | 'mark', number][] = [
       ['unread title', '.discussion-row.is-unread .discussion-title', 'text', 4.5],
       ['read title', '.discussion-row:not(.is-unread) .discussion-title', 'text', 4.5],
-      ['unread jump', '.discussion-unread-jump', 'text', 4.5],
       ['new topic chip', '.chip-new', 'text', 4.5],
       ['read filter link', '.discussion-lens a', 'text', 4.5],
       ['recovery link', '.discussion-empty-recovery a', 'text', 4.5],
@@ -563,7 +554,7 @@ test('every unread cue and recovery link keeps its contrast in each appearance',
   fs.writeFileSync(path.join(EVIDENCE, `contrast-${ENGINE}.json`), JSON.stringify(all, null, 2) + '\n');
   for (const appearance of ['light', 'explicit dark', 'system dark', 'package and branding']) {
     const measured = new Set(all.filter((pair) => pair.appearance === appearance).map((pair) => pair.name));
-    for (const name of ['unread title', 'read title', 'unread jump', 'new topic chip', 'read filter link', 'recovery link', 'unread dot']) {
+    for (const name of ['unread title', 'read title', 'new topic chip', 'read filter link', 'recovery link', 'unread dot']) {
       expect(measured.has(name), `${appearance}: ${name} was measured`).toBe(true);
     }
   }

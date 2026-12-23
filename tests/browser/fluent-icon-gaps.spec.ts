@@ -174,7 +174,8 @@ async function ink(icon: Locator): Promise<{ contrast: number; dark: boolean }> 
     for (const layer of layers.reverse()) ground = over(layer, ground);
     const mark = over(parse(getComputedStyle(svg).fill), ground);
     const [light, dim] = [luminance(mark), luminance(ground)].sort((a, b) => b - a);
-    return { contrast: (light + 0.05) / (dim + 0.05), dark: luminance(ground) < 0.2 };
+    // The page says which register it is in: a filled button is the other way round.
+    return { contrast: (light + 0.05) / (dim + 0.05), dark: luminance(parse(getComputedStyle(document.body).backgroundColor)) < 0.2 };
   });
 }
 
@@ -358,11 +359,10 @@ test('a related tag draws Add on its name\'s line and keeps its name', async ({ 
 
     const line = await relatedLine(link);
     expect(line.text).not.toContain('+');
-    // Centred on the name at either icon size. The gap is --space-1 and no
-    // more: no space sits before the name for the link's underline to run under.
-    // In a phone's Subjects menu the icon is centred under the subjects' colours.
+    // Centred on the name at either icon size, and under the subjects' colours
+    // above it in the same menu: the menu's gap is 8px beside a 10px dot.
     expect(Math.abs(line.offset), `icon offset from the name's line: ${line.offset}`).toBeLessThanOrEqual(1);
-    expect(line.gap).toBeCloseTo(info.project.name === 'mobile' ? 8 - (ARTWORK[size] - 10) / 2 : 4, 0);
+    expect(line.gap).toBeCloseTo(8 - (ARTWORK[size] - 10) / 2, 0);
     expect(line.height).toBeGreaterThanOrEqual(44);
 
     await expectInkInBothRegisters(page, icon, async (scheme) => {

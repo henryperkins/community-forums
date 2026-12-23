@@ -667,25 +667,25 @@ test('a board header leads its access and archive facts with their marks', async
   await ready(page);
   const px = await width(page, info);
   const cases = [
-    ['general', 'icon-public', 'Public'],
+    ['general', null, 'Public'],
     [contract.private.slug, 'icon-lock', 'Private'],
     [contract.hidden.slug, 'icon-hidden', 'Hidden'],
-    [contract.archived.slug, 'icon-public', 'Public'],
+    [contract.archived.slug, null, 'Public'],
   ] as const;
   for (const [slug, icon, word] of cases) {
     const response = await page.goto(`/c/${slug}`);
     expect(response?.status(), slug).toBe(200);
     const access = page.locator('.board-identity-facts [data-board-fact="visibility"] dd');
-    if (isPhone(info) && slug === 'general') {
-      // A phone prints what is out of the ordinary; that a board is public it says under Board details (ADR 0077).
-      await expect(access).toBeHidden();
+    if (icon === null) {
+      // The header prints what is out of the ordinary; that a board is public it says under Board details (ADRs 0077, 0078).
+      await expect(access, `${slug} at ${px} px`).toHaveCount(0);
       await page.locator('.board-details > summary').click();
-      await expect(page.locator('.board-details-access')).toContainText('Public board');
-      await noSidewaysScroll(page, `${slug} at ${px} px`);
-      continue;
+      await expect(page.locator('.board-details-panel > p').first(), `${slug} at ${px} px`).toHaveText(new RegExp(`^${word} board`));
+      await page.locator('.board-details > summary').click();
+    } else {
+      const lead = await leadOf(access);
+      expect([lead.labelMark, lead.icon, lead.width, lead.hidden, lead.text], `${slug} at ${px} px`).toEqual([true, icon, 16, 'true', word]);
     }
-    const lead = await leadOf(access);
-    expect([lead.labelMark, lead.icon, lead.width, lead.hidden, lead.text], `${slug} at ${px} px`).toEqual([true, icon, 16, 'true', word]);
     const archive = page.locator('.board-identity-facts [data-board-fact="archive"] dd');
     if (slug === contract.archived.slug) {
       const archived = await leadOf(archive);
@@ -697,11 +697,11 @@ test('a board header leads its access and archive facts with their marks', async
   }
 });
 
-test('an archived board keeps its facts on one line and Follow board beside its name on a phone', async ({ page }, info) => {
-  // Release 3 follow-up (D1): the two facts pushed Follow board to a row beside Board details, and opening
+test('an archived board keeps Follow board beside its name on a phone, and Board details moves nothing', async ({ page }, info) => {
+  // Release 3 follow-up (D1): the facts pushed Follow board to a row beside Board details, and opening
   // Board details moved its summary down. Follow board now stands beside the board's name, the facts take
   // the line under it, and Board details opens over the page (ADR 0077).
-  test.skip(!isPhone(info), 'A wide board keeps its facts, Follow board and Board details in one column.');
+  test.skip(!isPhone(info), 'A computer has room for all of it on the name\'s line.');
   await ready(page);
   const middle = (b: Box) => b.y + b.height / 2;
   for (const icons of ['standard', 'large'] as const) {
@@ -716,10 +716,8 @@ test('an archived board keeps its facts on one line and Follow board beside its 
       expect(Math.abs(middle(follow) - middle(name)), `${label}: Follow board stands beside the name`).toBeLessThanOrEqual(1);
       expect(follow.x, `${label}: and after it`).toBeGreaterThanOrEqual(name.x + name.width - 0.5);
       const facts = page.locator('.board-identity-facts > div');
-      await expect(facts, `${label}: the archived board states two facts`).toHaveCount(2);
-      const [access, archive] = [await box(facts.nth(0)), await box(facts.nth(1))];
-      expect(Math.abs(access.y - archive.y), `${label}: the facts share a line`).toBeLessThanOrEqual(0.5);
-      expect(access.y, `${label}: under the name`).toBeGreaterThanOrEqual(name.y + name.height - 0.5);
+      await expect(facts, `${label}: that it is archived is all there is to say`).toHaveCount(1);
+      expect((await box(facts.first())).y, `${label}: under the name`).toBeGreaterThanOrEqual(name.y + name.height - 0.5);
       const parts = () => page.locator('.board-identity h1, [data-follow-board], .board-identity-facts, .board-topics').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY)));
       const closed = await parts();
       await page.locator('.board-details > summary').click();
@@ -731,7 +729,7 @@ test('an archived board keeps its facts on one line and Follow board beside its 
   await setAppearance(page, 'icon_size', 'standard');
 });
 
-test('the participants and Board details summaries end with the chevron and turn it when open', async ({ page }, info) => {
+test('the participants summary ends with the chevron and turns it; Board details lead with their mark', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
   if (isPhone(info)) {
@@ -739,20 +737,15 @@ test('the participants and Board details summaries end with the chevron and turn
     await page.goto(contract.tally.path);
     await expectDisclosureTurns(page.locator('.thread-participants-rule > summary'), `participants at ${px} px`);
     await expect(page.locator('.thread-participants')).toBeVisible();
-    // A phone's Board details are behind a mark of their own, without a chevron (ADR 0077).
-    await page.goto('/c/general');
-    const summary = page.locator('.board-details > summary');
-    const mark = await leadOf(summary);
-    expect([mark.tag, mark.icon, mark.width, mark.hidden], `Board details at ${px} px`).toEqual(['svg', 'icon-info', 20, 'true']);
-    await expect(summary).toHaveAccessibleName('Board details');
-    await expect(summary.locator('.disclosure-chevron')).toBeHidden();
-    await summary.click();
-    await expect(page.locator('.board-details [data-board-fact="posts"]')).toBeVisible();
-    await noSidewaysScroll(page, `Board details open at ${px} px`);
-    return;
   }
+  // Board details open over the page like a menu, behind a mark of their own (ADRs 0077, 0078).
   await page.goto('/c/general');
-  await expectDisclosureTurns(page.locator('.board-details > summary'), `Board details at ${px} px`);
+  const summary = page.locator('.board-details > summary');
+  const mark = await leadOf(summary);
+  expect([mark.tag, mark.icon, mark.width, mark.hidden], `Board details at ${px} px`).toEqual(['svg', 'icon-info', isPhone(info) ? 20 : 16, 'true']);
+  await expect(summary).toHaveAccessibleName('Board details');
+  await expect(summary.locator('.disclosure-chevron')).toHaveCount(0);
+  await summary.click();
   await expect(page.locator('.board-details [data-board-fact="posts"]')).toBeVisible();
   await noSidewaysScroll(page, `Board details open at ${px} px`);
 });
@@ -770,7 +763,8 @@ test('without JavaScript the wide participants summary shows, opens to the roste
   await expect(page.locator('.thread-participants')).toBeVisible();
   await page.locator('.thread-study-head').screenshot({ path: shot('1440-participants-open-no-js') });
   await page.goto('/c/general');
-  await expectDisclosureTurns(page.locator('.board-details > summary'), 'Board details without JavaScript');
+  await page.locator('.board-details > summary').click();
+  await expect(page.locator('.board-details [data-board-fact="posts"]'), 'Board details without JavaScript').toBeVisible();
   await context.close();
 });
 
@@ -865,16 +859,10 @@ test('under Larger icons the marks beside words grow to 20 px; pill and count ma
   await setAppearance(page, 'icon_size', 'large');
   await expect(page.locator('html')).toHaveAttribute('data-icon-size', 'large');
 
-  await page.goto('/c/general');
+  await page.goto(`/c/${contract.private.slug}`);
   const access = page.locator('.board-identity-facts [data-board-fact="visibility"] dd');
   expect((await leadOf(access)).width, 'the access mark').toBe(20);
-  const fact = await access.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el.lastChild!);
-    return { textRight: range.getBoundingClientRect().right, right: el.getBoundingClientRect().right };
-  });
-  expect(Math.abs(fact.right - fact.textRight), 'the access fact keeps the end').toBeLessThanOrEqual(1);
-  expect((await box(page.locator('.board-details > summary .disclosure-chevron'))).width, 'the chevron follows the icon size').toBe(20);
+  expect((await leadOf(page.locator('.board-details > summary'))).width, 'the Board details mark').toBe(20);
 
   await page.goto(contract.tally.path);
   const pills = await pillsOf(page);
@@ -922,8 +910,8 @@ test('evidence: the topic and board headers and Topic tools in both registers', 
     for (const [name, slug] of [['general', 'general'], ['private', contract.private.slug], ['archived', contract.archived.slug]] as const) {
       await page.goto(`/c/${slug}`);
       await page.mouse.move(0, 0);
-      // On a phone the page lays out the parts of the head itself, so the head has no box of its own.
-      await page.locator(isPhone(info) ? '.board-view' : 'header.board-identity').screenshot({ path: shot(`${px}-board-${name}-header-${scheme}`) });
+      // The page lays out the parts of the head itself, so the head has no box of its own.
+      await page.locator('.board-view').screenshot({ path: shot(`${px}-board-${name}-header-${scheme}`) });
     }
   }
   await page.emulateMedia({ colorScheme: 'light' });

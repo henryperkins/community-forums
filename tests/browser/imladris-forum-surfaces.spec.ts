@@ -123,27 +123,13 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   expect(layout.scrollWidth, JSON.stringify(layout)).toBeLessThanOrEqual(layout.viewportWidth);
 }
 
-async function expectBoardIdentityContent(page: Page, theme: Theme, project: 'desktop' | 'mobile'): Promise<void> {
+async function expectBoardIdentityContent(page: Page, theme: Theme): Promise<void> {
   const board = page.locator('[data-board-identity]');
-  await expect(board.locator('.eyebrow'), `${theme} board eyebrow`).toBeVisible();
   await expect(board.locator('h1'), `${theme} board title`).toBeVisible();
   await expect(board.locator('h1'), `${theme} board title text`).toContainText('#General');
   await expect(board.getByText('Talk about anything.'), `${theme} board description`).toBeVisible();
-  await expect(board.locator('[data-board-fact]'), `${theme} board facts`).toHaveCount(3);
-  for (const fact of await board.locator('[data-board-fact]').all()) {
-    await expect(fact, `${theme} board fact`).toBeVisible();
-  }
-  // A phone's board leaves New topic to the header's New menu (ADR 0077). Above
-  // 860px the slab button is the one. Located by hook, not by role: a
-  // display:none button has no accessible role.
-  const promotedTopic = board.locator('[data-board-new-topic]');
-  await expect(promotedTopic, `${theme} promoted New topic present`).toHaveCount(1);
-  if (project === 'mobile') {
-    await expect(promotedTopic, `${theme} promoted New topic hidden on phones`).toBeHidden();
-    await expect(page.locator('[data-create-trigger]'), `${theme} the header carries New topic`).toBeVisible();
-  } else {
-    await expect(board.getByRole('link', { name: 'New topic' }), `${theme} promoted New topic`).toBeVisible();
-  }
+  // The header's New starts a topic in the board, so the board prints no button of its own (ADRs 0077, 0078).
+  await expect(page.locator('[data-create-trigger]'), `${theme} the header carries New topic`).toBeVisible();
 }
 
 async function expectInboxContent(page: Page, project: 'desktop' | 'mobile'): Promise<void> {
@@ -183,9 +169,12 @@ async function expectApprovedBoardDensity(page: Page): Promise<void> {
     if (!titleElement) throw new Error('seeded row is missing its canonical title link');
     const titleStyle = getComputedStyle(titleElement);
     const lineHeight = Number.parseFloat(titleStyle.lineHeight);
+    // The words themselves: the link around them is a taller target (ADR 0078).
+    const words = document.createRange();
+    words.selectNodeContents(titleElement);
     return {
       rowHeight: rowRect.height,
-      titleHeight: titleElement.getBoundingClientRect().height,
+      titleHeight: words.getBoundingClientRect().height,
       lineHeight,
     };
   });
@@ -312,8 +301,8 @@ test('forum index, board, and canonical thread satisfy production visual and acc
   }
   await expectNoHorizontalOverflow(page);
   await expectNoSeriousA11yViolations(page, '.board-view');
-  await captureSurface(page, project, 'board', 'light', () => expectBoardIdentityContent(page, 'light', project));
-  await captureSurface(page, project, 'board', 'dark', () => expectBoardIdentityContent(page, 'dark', project));
+  await captureSurface(page, project, 'board', 'light', () => expectBoardIdentityContent(page, 'light'));
+  await captureSurface(page, project, 'board', 'dark', () => expectBoardIdentityContent(page, 'dark'));
 
   await openSeedThread(page);
   await expect(page.locator('[data-thread-study]')).toBeVisible();
@@ -329,144 +318,39 @@ test('forum index, board, and canonical thread satisfy production visual and acc
   expectNoBrowserMessages(messages);
 });
 
-test('board identity reaches the fixed topic form by pointer and keyboard and returns to the board', async ({ page }, info) => {
+test('the header starts a topic in the board being read, by pointer and keyboard, and returns to it', async ({ page }, info) => {
   const messages = captureBrowserMessages(page);
   await setEvidenceViewport(page, info);
   await login(page);
   await visit(page, '/c/general');
 
   const identity = page.locator('[data-board-identity]');
-  const promoted = page.locator('.board-identity-actions [data-board-new-topic]');
-  const condensed = page.locator('.board-identity-condensed [data-board-new-topic-sticky]');
   const menu = page.locator('[data-create-trigger]');
-
-  await expect(identity).toBeVisible();
-  // The active Forum theme supplies the board’s palette over the base layout.
-  const colors = await identity.evaluate(el => {
-    const probe = document.createElement('span');
-    el.append(probe);
-    const resolve = (token: string) => {
-      probe.style.color = 'var(' + token + ')';
-      return getComputedStyle(probe).color;
-    };
-    const result = [resolve('--surface-raised'), resolve('--border-hair'), resolve('--text')];
-    probe.remove();
-    return result;
-  });
-  await expect(identity).toHaveCSS('background-color', colors[0]);
-  await expect(identity).toHaveCSS('border-bottom-color', colors[1]);
-  await expect(identity).toHaveCSS('border-bottom-width', '3px');
-  await expect(identity).toHaveCSS('color', colors[2]);
-  await expect(page.locator('form[action="/threads"]')).toHaveCount(0);
-  await expect(promoted).toHaveAttribute('href', /\/compose\?board=general&origin=board/);
-
-  // The condensed duplicate stays out of the accessibility tree until the slab
-  // scrolls away, and never joins the tab order.
-  await expect(condensed).toHaveCount(1);
-  await expect(condensed).toBeHidden();
-  await expect(condensed).toHaveAttribute('tabindex', '-1');
-
-  // On a phone the header's New menu starts the topic in this board and lets
-  // another be chosen; the board's own button fixes it here (ADR 0077).
-  const opener = info.project.name === 'mobile' ? page.locator('[data-create-menu] a[href^="/compose"]') : promoted;
-  if (info.project.name === 'mobile') await menu.click();
-  await expect(opener).toHaveAttribute('href', info.project.name === 'mobile' ? /\/compose\?board=general&return=/ : /\/compose\?board=general&origin=board/);
-  await expect(opener).toBeVisible();
-  await opener.click();
-
+  const opener = page.locator('[data-create-menu] a[href^="/compose"]');
   const form = page.locator('#compose-topic-form');
+  await expect(identity).toBeVisible();
+  await expect(form).toHaveCount(0);
+  // The board prints no New topic of its own; the header's lets another board be chosen (ADRs 0077, 0078).
+  await expect(identity.getByRole('link', { name: 'New topic' })).toHaveCount(0);
+
+  await menu.click();
+  await expect(opener).toHaveAttribute('href', /\/compose\?board=general&return=/);
+  await opener.click();
   await expect(form.getByRole('textbox', { name: 'Title', exact: true })).toBeVisible();
-  if (info.project.name === 'mobile') { await expect(form.locator('[name=board_id] option:checked')).toHaveText('General'); }
-  else { await expect(form.locator('[name=origin]')).toHaveValue('board'); }
+  await expect(form.locator('[name=board_id] option:checked')).toHaveText('General');
   await page.locator('[data-compose-cancel]').click();
   await expect(page).toHaveURL(/\/c\/general$/);
 
-  if (info.project.name === 'mobile') {
-    // The board prints no New topic of its own; the menu is the keyboard path too.
-    await expect(promoted).toBeHidden();
-    await menu.focus();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Tab');
-    await expect(opener).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(form).toBeVisible();
-    await expect(form.locator('[name=board_id] option:checked')).toHaveText('General');
-    await page.goBack();
-    await expect(identity.locator('h1')).toBeVisible();
-  } else {
-    const follow = page.locator('.board-identity-actions form button');
-    await follow.focus();
-    await expect(follow).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(promoted).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(form).toBeVisible();
-    await expect(form.locator('[name=origin]')).toHaveValue('board');
-    await page.goBack();
-    await expect(promoted).toBeVisible();
-  }
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(opener).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(form).toBeVisible();
+  await expect(form.locator('[name=board_id] option:checked')).toHaveText('General');
+  await page.goBack();
+  await expect(identity.locator('h1')).toBeVisible();
   await expectNoHorizontalOverflow(page);
-  expectNoBrowserMessages(messages);
-});
-
-test('the board identity condenses on scroll without adding flow height or a tab stop', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', 'A phone keeps only the header’s sections at the top; the board has no bar there (ADR 0077).');
-  const messages = captureBrowserMessages(page);
-  await setEvidenceViewport(page, info);
-  await login(page);
-  await visit(page, '/c/general');
-
-  const view = page.locator('.board-view');
-  const slab = page.locator('[data-board-identity]');
-  const bar = page.locator('.board-identity-condensed');
-  const barTrigger = bar.locator('[data-board-new-topic]');
-
-  // Unscrolled: the slab is the masthead and the bar is invisible and inert.
-  await expect(view).not.toHaveClass(/is-condensed/);
-  await expect(bar).toHaveCSS('opacity', '0');
-  await expect(bar).toHaveCSS('pointer-events', 'none');
-  await expect(barTrigger).toBeHidden();
-
-  // The seeded board is only a couple of topics tall, so give the document scroll
-  // room below the list. The observer and the sticky rule under test do not care
-  // why the page is tall, and padding below the list moves nothing above it.
-  // (CSSOM writes are not subject to the style-src CSP the app ships.)
-  await page.locator('.board-topics').evaluate((element) => {
-    (element as HTMLElement).style.paddingBottom = '1600px';
-  });
-
-  // The wrapper is zero-height, so revealing the bar never reflows the list.
-  const wrapperHeight = await page.locator('.board-identity-sticky').evaluate(
-    (element) => element.getBoundingClientRect().height,
-  );
-  expect(wrapperHeight).toBe(0);
-  const listTopBefore = await page.locator('.board-topics-list').evaluate(
-    (element) => element.getBoundingClientRect().top + window.scrollY,
-  );
-
-  await slab.evaluate((element) => {
-    window.scrollTo(0, element.getBoundingClientRect().bottom + window.scrollY + 200);
-  });
-  await expect(view).toHaveClass(/is-condensed/);
-  await expect(bar).toHaveCSS('opacity', '1');
-  await expect(bar).toBeInViewport();
-  await expect(barTrigger).toBeVisible();
-  // Still pointer-only: aria-hidden with no tab stop of its own.
-  await expect(page.locator('.board-identity-sticky')).toHaveAttribute('aria-hidden', 'true');
-  await expect(barTrigger).toHaveAttribute('tabindex', '-1');
-
-  const listTopAfter = await page.locator('.board-topics-list').evaluate(
-    (element) => element.getBoundingClientRect().top + window.scrollY,
-  );
-  expect(listTopAfter, 'the condensed bar must not push the topic list down').toBe(listTopBefore);
-
-  await expectNoSeriousA11yViolations(page, '.board-view');
-  await expectNoHorizontalOverflow(page);
-
-  // And it stands down again on the way back up.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(view).not.toHaveClass(/is-condensed/);
-  await expect(barTrigger).toBeHidden();
   expectNoBrowserMessages(messages);
 });
 
@@ -499,7 +383,7 @@ test('the phone board keeps each row’s count and time whole, its touch targets
   }
 
   // The shell's ≥44px touch floor covers the board's Follow button.
-  const follow = await page.locator('.board-identity-actions .btn-secondary').boundingBox();
+  const follow = await page.locator('[data-follow-board]').boundingBox();
   expect(Math.round((follow?.height ?? 0) * 100) / 100).toBeGreaterThanOrEqual(44);
 
   // Following must still read as followed at this width: a phone rule that ties
@@ -507,7 +391,7 @@ test('the phone board keeps each row’s count and time whole, its touch targets
   // pixel-identical. (border-color and color, not background: .btn transitions
   // background, so a computed read straight after the class flip returns the
   // pre-transition value.)
-  const followTones = await page.locator('.board-identity-actions .btn-secondary').evaluate((element) => {
+  const followTones = await page.locator('[data-follow-board]').evaluate((element) => {
     const read = () => {
       const style = getComputedStyle(element);
       return `${style.borderTopColor} / ${style.color}`;
@@ -588,13 +472,11 @@ test('no-JavaScript board composer and canonical thread remain usable', async ({
     await loginWithoutJavaScript(page);
     await visit(page, '/c/general');
     await expect(page.locator('html')).not.toHaveClass(/has-js/);
-    await expect(page.locator('.board-identity-sticky')).toBeHidden();
     const entry = await boardTopicLink(page);
-    await expect(entry).toHaveAttribute('href', info.project.name === 'mobile' ? /\/compose\?board=general&return=/ : /\/compose\?board=general&origin=board/);
+    await expect(entry).toHaveAttribute('href', /\/compose\?board=general&return=/);
     await entry.click();
     await expect(page.locator('form[action="/threads"]')).toBeVisible();
-    if (info.project.name === 'mobile') { await expect(page.locator('[name=board_id] option:checked')).toHaveText('General'); }
-    else { await expect(page.locator('input[name=origin]')).toHaveValue('board'); }
+    await expect(page.locator('[name=board_id] option:checked')).toHaveText('General');
     await page.locator('[data-compose-cancel]').click();
     await expect(page).toHaveURL(/\/c\/general$/);
     await page.getByRole('link', { name: 'Share your favourite keyboard shortcuts' }).click();

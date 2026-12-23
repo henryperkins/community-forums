@@ -119,9 +119,9 @@ async function contract(page: Page, route: string, width: number, theme: string,
     await page.goto(route);
     await appearance(page, theme, large, signedIn);
     const hasHeader = await page.locator('header.forum-bar').count() > 0;
-    const leading = (route === '/' && signedIn) || route === '/c/general' || route === topic;
-    // Only a page that gives a heading or tools of its own has a title row.
-    const emptyRow = ['/compose', '/u/menu_member', '/missing-create-menu-page'].includes(route) || (!dms && route.startsWith('/messages'));
+    const leading = (route === '/' && signedIn) || route === topic;
+    // Only a page that gives a heading or tools of its own has a title row. A board's is part of its page (ADR 0078).
+    const emptyRow = ['/compose', '/c/general', '/u/menu_member', '/missing-create-menu-page'].includes(route) || (!dms && route.startsWith('/messages'));
     const hasRow = leading || (signedIn && !emptyRow);
     const row = page.locator('[data-subheader]');
     await expect(row, route).toHaveCount(hasHeader && hasRow ? 1 : 0);
@@ -260,13 +260,20 @@ async function contract(page: Page, route: string, width: number, theme: string,
             await expect(row.locator('[data-directory-context]')).toHaveCount(0);
             await expect(page.locator('[data-directory-nav]')).toHaveCount(0);
         } else if (phone) {
-            // One way back stands in for the path above a board or a topic.
+            // One way back stands in for the path above a topic.
             await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
-            await expect(page.locator('.phone-back')).toHaveAccessibleName(route === topic ? 'Back to General' : 'Back to Boards');
+            await expect(page.locator('.phone-back')).toHaveAccessibleName('Back to General');
         } else {
             await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(1);
             await expect(row.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(1);
         }
+        await expect(page.locator('main h1')).toHaveCount(1);
+    }
+    if (route === '/c/general') {
+        await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
+        // The way back stands before the name on a phone; a computer's header has Boards on it (ADRs 0077, 0078).
+        if (phone) await expect(page.locator('.board-identity .phone-back')).toHaveAccessibleName('Back to Boards');
+        else await expect(page.locator('.forum-bar-surfaces').getByRole('link', { name: 'Boards', exact: true })).toBeVisible();
         await expect(page.locator('main h1')).toHaveCount(1);
     }
     const composerInViewport = g.dock === undefined || g.dock <= g.h + 1;

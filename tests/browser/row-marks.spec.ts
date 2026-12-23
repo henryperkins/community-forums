@@ -230,34 +230,21 @@ test('an Inbox note never squeezes the author off the count\'s line', async ({ p
   }
 });
 
-test('a Discussions board name wears its # so it is not read as the author; a phone says who, in where', async ({ page }, info) => {
+test('a Discussions row says who, in where, so the board is not read as the author', async ({ page }) => {
   await ready(page);
   await page.goto('/discussions');
-  // The board and the author share one muted line; without a visible "by" only
-  // the board's sign tells them apart. A phone has a word between them instead.
+  // The board and the author share one muted line; the word between them tells
+  // them apart, and the board needs no sign of its own (ADRs 0077, 0078).
   const rows = page.locator('.discussion-row').filter({ has: page.locator('.discussion-board') });
   expect(await rows.count(), 'the dataset lists rows with their board').toBeGreaterThan(0);
-  // The words in sight, without the ones kept for a screen reader.
-  const inSight = (locator: Locator) => locator.evaluate((el) => {
-    const copy = el.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll('.sr-only').forEach((node) => node.remove());
-    return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
-  });
   for (let i = 0; i < Math.min(await rows.count(), 6); i++) {
     const row = rows.nth(i);
     const board = row.locator('.discussion-board');
-    if (info.project.name === 'mobile') {
-      const author = row.locator('.discussion-author');
-      await expect(board.locator('.hash'), `row ${i}: the board is its name`).toBeHidden();
-      expect(await author.evaluate((el) => getComputedStyle(el, '::after').content), `row ${i}: "in" is drawn and not read out`).toMatch(/^" in\s" \/ ""$/);
-      const [who, where] = [await box(author), await box(board)];
-      expect(where.y > who.y + 2 || where.x >= who.x + who.width - 0.5, `row ${i}: the board follows the author`).toBe(true);
-      continue;
-    }
-    await expect(board.locator('.hash'), `row ${i}: the board's sign is drawn`).toBeVisible();
-    expect(Math.abs(middle(await box(board.locator('.hash'))) - middle(await box(board))), `row ${i}: the sign sits on the name's line`).toBeLessThanOrEqual(2);
-    expect(await inSight(board), `row ${i}: the board reads as a board`).toMatch(/^#\S/);
-    expect(await inSight(row.locator('.discussion-author')), `row ${i}: the author reads as a name`).not.toMatch(/^#/);
+    const author = row.locator('.discussion-author');
+    await expect(board.locator('.hash'), `row ${i}: the board is its name`).toBeHidden();
+    expect(await author.evaluate((el) => getComputedStyle(el, '::after').content), `row ${i}: "in" is drawn and not read out`).toMatch(/^" in\s" \/ ""$/);
+    const [who, where] = [await box(author), await box(board)];
+    expect(where.y > who.y + 2 || where.x >= who.x + who.width - 0.5, `row ${i}: the board follows the author`).toBe(true);
   }
 });
 
@@ -283,8 +270,6 @@ test('the count sits on the baseline of the author beside it, on a read row and 
   for (const c of cases) {
     await page.goto(c.url);
     const row = page.locator(c.row).first();
-    // The title already opens an unread topic at its first new reply.
-    await expect(row.locator('.discussion-unread-jump'), `${c.label}: no second link to it`).toBeHidden();
     const number = await textBottom(row.locator(`${c.surface.count} .row-count-n`));
     const author = await textBottom(row.locator(c.surface.author));
     expect(number.fontSize, `${c.label}: the count and the author are one size`).toBe(author.fontSize);
@@ -400,12 +385,12 @@ test('a long name and a five-digit count fit a 320 px phone, a 768 px tablet and
   }
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  // Discussions: the Replies column holds the bare number on one line.
+  // Discussions: the count is its mark and number on one line, in the row's end column.
   await page.goto('/discussions');
   await stress(SURFACES[0]);
   const cell = page.locator('.discussion-row').first().locator('.discussion-replies');
-  // The column heading names the number, so the mark is a phone's (ADR 0072).
-  await expect(cell.locator('.row-count > .icon')).toBeHidden();
+  // No column heading names the number any more, so the mark does (ADR 0078).
+  await expect(cell.locator('.row-count > .icon')).toBeVisible();
   const number = await box(cell.locator('.row-count-n'));
   const cellBox = await box(cell);
   const lineHeight = await cell.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.5);
@@ -421,8 +406,8 @@ test('a long name and a five-digit count fit a 320 px phone, a 768 px tablet and
   await noSidewaysScroll(page, 'board');
 });
 
-test('under large text a board row keeps its count and time in their column, clear of the status pill', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'The activity column is the wide board layout.');
+test('under large text a board row keeps its count and time at its end, clear of its title and state', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The count stands on the title line in the wide layout.');
   await ready(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   // The member's own Large setting, then a browser's text at 200% (a 32 px root, as text-only zoom gives).
@@ -435,14 +420,16 @@ test('under large text a board row keeps its count and time in their column, cle
       el.querySelector('.thread-row-activity .row-count-n')!.textContent = '9999';
       el.querySelector('.thread-row-activity .row-time [aria-hidden="true"]')!.textContent = '11mo';
     }, size);
-    const cell = await box(row.locator('.thread-row-activity'));
+    const whole = await box(row);
     const count = await box(row.locator('.thread-row-activity .row-count'));
     const time = await box(row.locator('.thread-row-activity .row-time'));
-    const pill = await box(row.locator('.thread-row-status .chip'));
+    const title = await box(row.locator('.thread-title-line'));
+    const state = await box(row.locator('.thread-row-status .chip'));
+    expect(time.x, `${size.label}: the time stands after the count`).toBeGreaterThanOrEqual(count.x + count.width);
     for (const [name, part] of [['count', count], ['time', time]] as const) {
-      expect(part.x, `${size.label}: the ${name} starts inside the activity column`).toBeGreaterThanOrEqual(cell.x - 0.5);
-      expect(part.x + part.width, `${size.label}: the ${name} ends inside the activity column`).toBeLessThanOrEqual(cell.x + cell.width + 0.5);
-      expect(part.x, `${size.label}: the ${name} clears the status pill`).toBeGreaterThanOrEqual(pill.x + pill.width);
+      expect(part.x + part.width, `${size.label}: the ${name} ends inside the row`).toBeLessThanOrEqual(whole.x + whole.width + 0.5);
+      expect(part.x, `${size.label}: the ${name} clears the title`).toBeGreaterThanOrEqual(title.x + title.width);
+      expect(part.y + part.height, `${size.label}: the ${name} stands over the state's line`).toBeLessThanOrEqual(state.y + 0.5);
     }
     // At 200% text the top bar gives its routes a row of their own once it has measured the larger text.
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), {

@@ -63,7 +63,7 @@ async function inspect(page: Page, name?: string, enhanced = true) {
     await audit.close();
   }
 }
-/** Every control has room for a finger; with a mouse the header's New is drawn 36px high (ADR 0078). */
+/** Every control has room for a finger; with a mouse a page's controls and the header's New are drawn 36px high (ADR 0078). */
 async function targets(page: Page, selector: string, height = 44) {
   const boxes = page.locator(selector);
   expect(await boxes.count()).toBeGreaterThan(0);
@@ -81,9 +81,9 @@ async function openDiscussions(page: Page) {
   await expect(page.getByRole('heading', { name: 'Discussions', exact: true })).toBeVisible();
 }
 async function filter(page: Page) {
-  // On a phone the same menu starts with the subjects a computer's rail lists, and says so where there are any (ADR 0077).
+  // The menu starts with the subjects, and says so where there are any (ADRs 0077, 0078).
   const summary = page.locator('.discussion-control').last().locator('summary');
-  await expect(summary).toHaveText(onPhone(page) ? /^(Subjects|Filter by tag)$/ : 'Filter by tag', { useInnerText: true });
+  await expect(summary).toHaveText(/^(Subjects|Filter by tag)$/, { useInnerText: true });
   await summary.click();
   await page.locator('#discussion-tag').selectOption('accessibility');
   await page.getByRole('button', { name: 'Apply filter' }).click();
@@ -140,7 +140,7 @@ for (const width of [390, 1440]) {
       expect(ids.length).toBeGreaterThan(0);
       expect(new Set(ids).size).toBe(ids.length);
       await inspect(page, 'discussions-' + width);
-      await targets(page, '.discussion-control > summary, .discussion-chip, .discussion-create');
+      await targets(page, '.discussion-control > summary, .discussion-chip, .discussion-create', onPhone(page) ? 44 : 36);
       await titles.filter({ hasText: topic }).click();
       await page.getByRole('link', { name: 'Back to Discussions' }).click();
       await expect(page).toHaveURL(/tag=accessibility#discussion-/);
@@ -170,20 +170,10 @@ for (const width of [390, 1440]) {
 }
 
 async function checkMemberDiscussionActions(page: Page, heading = 'Discussions') {
-  const toolbar = page.locator('[data-subheader]');
-  await expect(toolbar.getByRole('heading', { name: heading })).toBeVisible();
-  const action = page.locator('.discussion-create');
-  await expect(toolbar.locator('.discussion-create')).toHaveCount(0);
-  if (onPhone(page)) {
-    // A signed-in phone creates from the header's New (ADR 0077); the in-page button gives way.
-    await expect(action).toBeHidden();
-    await targets(page, '.forum-bar [data-create-trigger]');
-    return;
-  }
-  await targets(page, '.discussion-create');
-  await targets(page, '[data-create-trigger]:visible', 36);
-  const toolbarBox = (await toolbar.boundingBox())!;
-  expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
+  await expect(page.locator('[data-subheader]').getByRole('heading', { name: heading })).toBeVisible();
+  // A member creates from the header's New, so the page has no second button (ADRs 0077, 0078).
+  await expect(page.locator('.discussion-create')).toHaveCount(0);
+  await targets(page, '.forum-bar [data-create-trigger]', onPhone(page) ? 44 : 36);
 }
 
 test('follow a subject and use its personalized rail shortcut', async ({ page }) => {
@@ -230,27 +220,19 @@ async function resetDraft(page: Page) {
 }
 async function fromSubject(page: Page, origin = '/discussions?tag=accessibility') {
   await page.goto(origin);
-  const direct = page.locator('.discussion-create');
-  const href = await direct.getAttribute('href');
-  const compose = new URL(href!, page.url());
-  expect(compose.searchParams.get('tag')).toBe('accessibility');
-  expect(compose.searchParams.get('return')).toBe(origin);
-  const global = page.locator('[data-create-menu]:visible a').first();
-  await expect(await global.count() ? global : page.locator('[data-create-trigger]:visible')).toHaveAttribute('href', href!);
-  if (await direct.isVisible()) {
-    await direct.click();
-    return;
-  }
-  // A signed-in phone creates from the header (ADR 0077): its menu's New topic
-  // link, or the trigger itself when there is no menu.
+  // The header's New starts in the subject being read (ADRs 0077, 0078): its
+  // menu's New topic link, or the trigger itself when there is no menu.
   const trigger = page.locator('.forum-bar [data-create-trigger]');
   const menu = page.locator('.forum-bar [data-create-menu]');
+  let link = trigger;
   if (await menu.count()) {
     await trigger.click();
-    await menu.getByRole('link', { name: 'New topic', exact: true }).click();
-  } else {
-    await trigger.click();
+    link = menu.getByRole('link', { name: 'New topic', exact: true });
   }
+  const compose = new URL((await link.getAttribute('href'))!, page.url());
+  expect(compose.searchParams.get('tag')).toBe('accessibility');
+  expect(compose.searchParams.get('return')).toBe(origin);
+  await link.click();
 }
 
 test('a topic started from its board can be tagged', async ({ page }) => {
@@ -475,8 +457,8 @@ test('forced colors retain visible borders and keyboard focus', async ({ page, b
   }
   await expect(chip).toBeFocused();
   expect(await chip.evaluate(el => {
-    // A phone draws the chip 32px high inside its 44px target, so its border is the drawn box's.
-    const style = getComputedStyle(el), box = getComputedStyle(el, innerWidth <= 860 ? '::before' : null);
+    // The chip is drawn 32px high inside its target, so its border is the drawn box's.
+    const style = getComputedStyle(el), box = getComputedStyle(el, '::before');
     return matchMedia('(forced-colors: active)').matches && el.matches(':focus-visible') && box.borderTopStyle === 'solid'
       && parseFloat(box.borderTopWidth) >= 1 && style.outlineStyle !== 'none';
   })).toBe(true);

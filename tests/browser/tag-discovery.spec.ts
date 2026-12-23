@@ -135,7 +135,7 @@ test('alias normalization, native add form and individual removal preserve sort'
   expect(alias.status()).toBe(301);
   expect(alias.headers().location).toBe(intersection + '&sort=newest');
   await page.goto('/tags/accessibility?sort=newest');
-  await page.getByText('Add a tag', { exact: true }).click();
+  await openSubjects(page);
   await page.locator('#discussion-tag').selectOption('keyboards');
   await page.getByRole('button', { name: 'Apply filter' }).click();
   await expect(page.locator('.discussion-chip')).toHaveCount(2);

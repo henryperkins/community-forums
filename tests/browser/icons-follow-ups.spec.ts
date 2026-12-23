@@ -287,9 +287,8 @@ test('a long board name leaves New topic in reach on a phone, and nothing is pin
   await page.screenshot({ path: shot('board-long-name-320-rest') });
   // At the end of the list only the four sections stay: no bar of the board's covers its last lines.
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await expect(page.locator('.board-identity-sticky')).toBeHidden();
   await expect(page.locator('.board-topics-heading')).toHaveCSS('position', 'static');
-  await expectExposed(page.locator('.pagination-board .pagination-count'));
+  await expectExposed(page.locator('.thread-row-board .thread-title').last());
   await expectExposed(page.locator('.forum-bar [data-primary-route="messages"]'));
   expect(await sideways(page)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: shot('board-long-name-320-scrolled') });

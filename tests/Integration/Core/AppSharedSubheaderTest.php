@@ -206,15 +206,16 @@ final class AppSharedSubheaderTest extends TestCase
         }
     }
 
-    public function test_tag_breadcrumb_and_gated_follow_form_share_the_member_heading_row(): void
+    public function test_a_tags_way_back_name_and_gated_follow_form_share_the_heading_row(): void
     {
         $member = $this->makeUser();
         (new TagRepository($this->db))->create('shared-header-tag', 'Shared header tag', 'Tag description stays in the content.', (int) $member['id']);
         $guest = $this->get('/tags/shared-header-tag');
         $this->assertStatus(200, $guest);
         $guestDom = $this->dom($guest->body());
-        self::assertSame(0, $guestDom->query('//*[@data-subheader]')->length);
-        self::assertSame(1, $guestDom->query('//main//h1[normalize-space(.)="Shared header tag"]')->length);
+        self::assertSame(1, $guestDom->query('//*[@data-subheader]//h1[normalize-space(.)="Shared header tag"]')->length);
+        self::assertSame(1, $guestDom->query('//main//h1')->length);
+        self::assertSame(0, $guestDom->query('//*[@data-subheader]//form')->length);
 
         $this->actingAs($member);
         foreach ([true, false] as $expanded) {
@@ -222,7 +223,7 @@ final class AppSharedSubheaderTest extends TestCase
             $response = $this->get('/tags/shared-header-tag');
             $this->assertStatus(200, $response);
             $dom = $this->dom($response->body());
-            self::assertSame(1, $dom->query('//*[@data-subheader]//a[@href="/tags"][normalize-space(.)="Tags"]')->length);
+            self::assertSame(1, $dom->query('//*[@data-subheader]//a[@href="/tags"][normalize-space(.)="Back to Tags"]')->length);
             self::assertSame(1, $dom->query('//*[@data-subheader]//h1[normalize-space(.)="Shared header tag"]')->length);
             self::assertSame(1, $dom->query('//main//h1')->length);
             $forms = $dom->query('//*[@data-subheader]//form[@action="/tags/shared-header-tag/follow"]');

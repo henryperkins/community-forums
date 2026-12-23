@@ -125,7 +125,7 @@ test.describe('the header', () => {
         range.selectNodeContents(link.querySelector('.forum-bar-count')!);
         return { end: range.getBoundingClientRect().right, room: link.getBoundingClientRect().right };
       }));
-      for (const chip of chips) { expect(chip.end, `${width}px: "99+" is inside its link`).toBeLessThanOrEqual(chip.room + .5); }
+      for (const chip of chips) { expect(chip.end, `${width}px: "99+" is inside its link`).toBeLessThanOrEqual(chip.room); }
     }
     // Where there is room to spare, the ones that never have a count keep the same room.
     const labels = await page.locator('.forum-bar-surface').evaluateAll((links) => links.map((link) => {

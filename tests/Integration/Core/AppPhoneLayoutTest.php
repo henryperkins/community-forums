@@ -153,9 +153,9 @@ final class AppPhoneLayoutTest extends TestCase
     {
         $category = $this->makeCategory('Field office');
         $boards = [
-            'open-office' => [[], true, 'Public board in Field office', ['Public']],
-            'back-office' => [['visibility' => 'private'], false, 'Private board in Field office', ['Private']],
-            'old-office' => [['is_archived' => 1], false, 'Public board in Field office', ['Public', 'Archived']],
+            'open-office' => [[], 'Public board in Field office', []],
+            'back-office' => [['visibility' => 'private'], 'Private board in Field office', ['Private']],
+            'old-office' => [['is_archived' => 1], 'Public board in Field office', ['Archived']],
         ];
         foreach ($boards as $slug => [$state]) {
             $board = $this->makeBoard($category, ['slug' => $slug, 'name' => ucfirst($slug)]);
@@ -164,20 +164,19 @@ final class AppPhoneLayoutTest extends TestCase
             }
         }
         $this->actingAs($this->makeAdmin(['username' => 'field_office_admin']));
-        foreach ($boards as $slug => [, $ordinary, $says, $words]) {
+        foreach ($boards as $slug => [, $says, $words]) {
             $dom = $this->dom($this->get('/c/' . $slug));
-            // The title row leaves a phone's page because the board has its own way back.
-            self::assertSame('none', $this->one($dom, '//*[@data-subheader]')->getAttribute('data-phone'), $slug);
+            // The board has its own way back, so its page has no title row.
+            self::assertSame(0, $dom->query('//*[@data-subheader]')->length, $slug);
             $back = $this->one($dom, '//header[@data-board-identity]//a[' . self::class('phone-back') . ']');
             self::assertSame('/?pane=boards', $back->getAttribute('href'));
             self::assertSame('Back to Boards', trim($back->textContent));
             // Public is said once, behind the info mark; anything else is printed as well.
-            $facts = $this->one($dom, '//dl[' . self::class('board-identity-facts') . ']');
-            self::assertSame($ordinary, str_contains($facts->getAttribute('class'), 'is-ordinary'), $slug);
-            self::assertSame($words, array_map(static fn (DOMElement $fact): string => trim($fact->textContent), iterator_to_array($dom->query('.//dd', $facts), false)), $slug);
+            self::assertSame($words, array_map(static fn (DOMElement $fact): string => trim($fact->textContent), iterator_to_array($dom->query('//dl[' . self::class('board-identity-facts') . ']//dd'), false)), $slug);
+            self::assertSame($words === [] ? 0 : 1, $dom->query('//dl[' . self::class('board-identity-facts') . ']')->length, $slug);
             $details = $this->one($dom, '//details[@data-board-details]');
             self::assertSame('Board details', trim($this->one($dom, './summary', $details)->textContent));
-            self::assertSame($says, trim($this->one($dom, './/p[' . self::class('board-details-access') . ']', $details)->textContent), $slug);
+            self::assertSame($says, trim($this->one($dom, './div/p[1]', $details)->textContent), $slug);
             $this->one($dom, './/p[@data-board-fact="posts"]', $details);
             // New is the header's; the board prints no floating copy of it.
             self::assertSame(0, $dom->query('//*[' . self::class('fab') . ']')->length, $slug);
@@ -186,7 +185,7 @@ final class AppPhoneLayoutTest extends TestCase
 
     /**
      * New is printed once, in the header, so on a board it writes in that board
-     * and brings along what the board's own button does. The board can still be
+     * and brings along the tag the page was opened with. The board can still be
      * changed there, except an unlisted one: no picker names it, so the general
      * form would offer another board instead.
      */
@@ -203,8 +202,7 @@ final class AppPhoneLayoutTest extends TestCase
         $opens = function (string $slug, array $on = []): array {
             $dom = $this->dom($this->get('/c/' . $slug, $on));
             parse_str((string) parse_url($this->one($dom, '//header[@class="forum-bar"]//a[starts-with(@href,"/compose")]')->getAttribute('href'), PHP_URL_QUERY), $query);
-            parse_str((string) parse_url($this->one($dom, '//a[@data-board-new-topic]')->getAttribute('href'), PHP_URL_QUERY), $own);
-            self::assertSame(['board' => $slug, 'origin' => 'board'] + $on + ['return' => '/c/' . $slug], $own, 'the button on the board fixes it');
+            self::assertSame(1, $dom->query('//a[starts-with(@href, "/compose")][not(ancestor::*[@class="board-empty"])]')->length, 'the page has no second one');
             return [$query, $this->dom($this->get('/compose', $query))];
         };
 
@@ -221,7 +219,6 @@ final class AppPhoneLayoutTest extends TestCase
 
         // Where the member may not post, New still works, on a board where they may.
         $dom = $this->dom($this->get('/c/staff-notes'));
-        self::assertSame(0, $dom->query('//a[@data-board-new-topic]')->length);
         $link = $this->one($dom, '//header[@class="forum-bar"]//a[starts-with(@href,"/compose")]')->getAttribute('href');
         parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
         self::assertArrayNotHasKey('origin', $query);
@@ -678,9 +675,9 @@ final class AppPhoneLayoutTest extends TestCase
     }
 
     /**
-     * A phone's tag page is one line, the way back, the tag and Follow, and then
-     * its topics. What else the page can do is in the Subjects menu, and where a
-     * tag's topics turn up is said after the list.
+     * A tag's page is one line, the tag and Follow, led on a phone by the way
+     * back, and then its topics. What else the page can do is in the Subjects
+     * menu, and where a tag's topics turn up is said after the list.
      */
     public function test_a_tags_page_starts_with_its_way_back_and_keeps_every_link_a_phone_moved(): void
     {
@@ -693,65 +690,57 @@ final class AppPhoneLayoutTest extends TestCase
         }
         $topic = $this->makeThread($this->makeBoard($this->makeCategory()), $owner, 'A gate that swings shut');
         $tags->setForThread($topic['thread_id'], array_values($ids), (int) $owner['id']);
-        $back = './/a[' . self::class('phone-back') . '][@href="/tags"]';
-        $menu = '//details[' . self::class('discussion-control') . '][./summary//span[@class="phone-label"][normalize-space(.)="Subjects"]]';
+        $heading = '//*[@data-subheader]//div[' . self::class('tag-toolbar') . ']';
+        $menu = '//details[' . self::class('discussion-control') . '][normalize-space(./summary)="Subjects"]';
+        $help = '//ul[@class="discussion-list"]/following-sibling::p[@data-tag-follow-help]';
 
         $guest = $this->dom($this->get('/tags/gates'));
-        $heading = $this->one($guest, '//header[' . self::class('board-header') . ']/div[@class="discussion-heading"]');
-        self::assertSame('Back to Tags', self::words($this->one($guest, $back, $heading)));
-        self::assertSame('Gates', self::words($this->one($guest, './h1', $heading)));
-        $this->one($guest, './a[' . self::class('discussion-create') . ']', $heading);
-        $this->one($guest, '//header/p[@class="breadcrumb wide-only"]');
+        $line = $this->one($guest, $heading);
+        self::assertSame(['Back to Tags', 'Gates'], array_map(self::words(...), iterator_to_array($guest->query('./*', $line), false)));
+        self::assertSame('/tags', $this->one($guest, './a[' . self::class('phone-back') . ']', $line)->getAttribute('href'));
+        self::assertSame('Every way in and out.', self::words($this->one($guest, '//div[' . self::class('tag-view') . ']/p[' . self::class('tag-description') . ']')));
+        self::assertSame('New topic', self::words($this->one($guest, '//div[@class="discussion-controls"]/a[@class="discussion-create"]')));
         self::assertSame(0, $guest->query('//*[@data-tag-follow-help] | //*[normalize-space(text())="Save as feed"]')->length);
-        self::assertSame('/search?tag=gates', $this->one($guest, './div/a[' . self::class('phone-only') . ']', $this->one($guest, $menu))->getAttribute('href'));
+        self::assertSame('Search within Gates', self::words($this->one($guest, './div/a[@href="/search?tag=gates"]', $this->one($guest, $menu))));
 
         $this->actingAs($this->makeUser());
         $member = $this->dom($this->get('/tags/gates'));
-        $line = $this->one($member, '//*[@data-subheader]//div[' . self::class('tag-toolbar') . ']');
-        self::assertSame('Back to Tags', self::words($this->one($member, $back, $line)));
-        $this->one($member, './/nav[' . self::class('wide-only') . '][@aria-label="Breadcrumb"]', $line);
-        self::assertSame('tag', self::words($this->one($member, './/form/button[normalize-space(.)="Follow tag"]/span[@class="wide-word"]', $line)));
+        self::assertSame(['Back to Tags', 'Gates', 'Follow tag'], array_map(self::words(...), iterator_to_array($member->query($heading . '/*'), false)));
 
-        // The page's own tag is no filter to take off there, and a phone's rows leave it out.
-        self::assertSame('discussion-chip wide-only', $this->one($member, '//a[@aria-label="Remove Gates filter"]')->getAttribute('class'));
+        // The page is the filter: there is none to take off, and its rows leave the tag out.
+        self::assertSame(0, $member->query('//a[@class="discussion-chip"]')->length);
         $row = $this->one($member, '//li[@data-discussion-id="' . $topic['thread_id'] . '"]');
-        self::assertSame('/tags/gates', $this->one($member, './/a[@class="discussion-tag"][@data-tag-here]', $row)->getAttribute('href'));
-        self::assertSame('/tags/hinges', $this->one($member, './/a[@class="discussion-tag"][not(@data-tag-here)]', $row)->getAttribute('href'));
+        self::assertSame(['/tags/hinges', '/tags/locks'], array_map(static fn (DOMElement $link): string => $link->getAttribute('href'), iterator_to_array($member->query('.//a[@data-tag-kind]', $row), false)));
 
         $panel = $this->one($member, './div[' . self::class('discussion-filter-panel') . ']', $this->one($member, $menu));
         foreach (['Search within Gates' => '/search?tag=gates', 'Save as feed' => '/settings/boards?tag=gates#saved-feeds-create'] as $words => $href) {
-            self::assertSame($words, self::words($this->one($member, './a[' . self::class('phone-only') . '][@href="' . $href . '"]', $panel)));
-            self::assertSame($words, self::words($this->one($member, '//div[@class="discussion-controls"]/a[@class="discussion-search wide-only"][@href="' . $href . '"]')));
+            self::assertSame($words, self::words($this->one($member, '//main//a[@href="' . $href . '"]')));
+            $this->one($member, './a[@href="' . $href . '"]', $panel);
         }
-        $links = static function (string $nav) use ($member): array {
-            $found = [];
-            foreach ($member->query($nav . '//a[@data-related-tag]') as $link) { $found[$link->getAttribute('href')] = self::words($link); }
-            return $found;
-        };
-        $related = ['/discussions?tags=gates,hinges' => 'Add Hinges · 1 topic', '/discussions?tags=gates,locks' => 'Add Locks · 1 topic'];
-        self::assertSame($related, $links('//div[' . self::class('discussion-filter-panel') . ']/nav[' . self::class('phone-only') . ']'));
-        self::assertSame($related, $links('//nav[@class="discussion-related wide-only"]'));
+        $related = [];
+        foreach ($member->query('./nav//a[@data-related-tag]', $panel) as $link) { $related[$link->getAttribute('href')] = self::words($link); }
+        self::assertSame(['/discussions?tags=gates,hinges' => 'Add Hinges · 1 topic', '/discussions?tags=gates,locks' => 'Add Locks · 1 topic'], $related);
+        self::assertSame(2, $member->query('//a[@data-related-tag]')->length);
 
         $this->assertRedirect($this->post('/tags/gates/follow'));
         $followed = $this->dom($this->get('/tags/gates'));
         $button = $this->one($followed, '//form[@action="/tags/gates/follow"]/button');
-        self::assertSame('Unfollow tag', self::words($this->one($followed, './span[@class="wide-label"]', $button)));
-        $label = $this->one($followed, './span[@class="phone-label"]', $button);
-        self::assertSame('Following. Unfollow tag', self::words($label), 'the state first, then what a tap does');
-        $this->one($followed, './*[' . self::class('icon-check') . ']', $label);
+        self::assertSame('Following. Unfollow tag', self::words($button), 'the state first, then what a press does');
+        self::assertSame('. Unfollow tag', $this->one($followed, './span[@class="sr-only"]', $button)->textContent);
+        $this->one($followed, './*[' . self::class('icon-check') . ']', $button);
 
-        foreach (['//header[' . self::class('board-header') . ']/p[' . self::class('wide-only') . ']', '//ul[@class="discussion-list"]/following-sibling::p[' . self::class('phone-only') . ']'] as $place) {
-            $help = $this->one($followed, $place . '[@data-tag-follow-help]');
-            self::assertSame('See its topics in For You. See its activity in Following.', self::words($help));
-            self::assertSame(['/inbox?scope=for_you', '/feed'], array_map(static fn (DOMElement $link): string => $link->getAttribute('href'), iterator_to_array($followed->query('./a', $help))));
+        foreach ([$member, $followed] as $dom) {
+            self::assertSame(1, $dom->query('//*[@data-tag-follow-help]')->length);
+            self::assertSame('See its topics in For You. See its activity in Following.', self::words($this->one($dom, $help)));
+            self::assertSame(['/inbox?scope=for_you', '/feed'], array_map(static fn (DOMElement $link): string => $link->getAttribute('href'), iterator_to_array($dom->query($help . '/a'), false)));
         }
     }
 
-    /** A computer says the row size over the topics. A phone has no such line, so the menu that orders them ends with it. */
-    public function test_a_phones_order_menu_ends_with_the_row_size(): void
+    /** The menu that orders the topics ends with the size of their rows. */
+    public function test_the_order_menu_ends_with_the_row_size(): void
     {
         (new TagRepository($this->db))->create('gates', 'Gates', null, (int) $this->makeAdmin()['id'], 'primary');
-        $last = '//details[' . self::class('discussion-control') . '][starts-with(./summary/@aria-label, "Sort by ")]/div/a[last()][' . self::class('phone-only') . ']';
+        $last = '//details[' . self::class('discussion-control') . '][starts-with(./summary/@aria-label, "Sort by ")]/div/a[last()][@class="menu-setting"]';
         self::assertSame(0, $this->dom($this->get('/discussions'))->query($last)->length, 'a visitor has no row size to choose');
 
         $this->actingAs($this->makeUser());
@@ -766,16 +755,15 @@ final class AppPhoneLayoutTest extends TestCase
         }
     }
 
-    /** With as many tags as a list can have there is none to add, but the menu still holds a phone's other links. */
-    public function test_a_list_with_every_tag_it_can_have_still_offers_a_phone_its_other_links(): void
+    /** With as many tags as a list can have there is none to add, but the menu still holds the list's other links. */
+    public function test_a_list_with_every_tag_it_can_have_still_offers_its_other_links(): void
     {
         $tags = new TagRepository($this->db);
         $owner = (int) $this->makeAdmin()['id'];
         foreach (['ash', 'birch', 'cedar', 'elm', 'fir', 'yew'] as $slug) { $tags->create($slug, ucfirst($slug), null, $owner, 'primary'); }
         $dom = $this->dom($this->get('/discussions', ['tags' => 'ash,birch,cedar,elm,fir']));
         self::assertSame(0, $dom->query('//*[@id="discussion-tag"]')->length);
-        $menu = $this->one($dom, '//details[' . self::class('discussion-control') . '][' . self::class('phone-only') . ']');
-        self::assertSame('Subjects', self::words($this->one($dom, './summary', $menu)));
+        $menu = $this->one($dom, '//details[' . self::class('discussion-control') . '][normalize-space(./summary)="Subjects"]');
         self::assertSame('/search?tags=ash,birch,cedar,elm,fir', $this->one($dom, './/a[normalize-space(.)="Search within these 5 tags"]', $menu)->getAttribute('href'));
         self::assertSame('/tags/yew', $this->one($dom, './/a[normalize-space(.)="Yew"]', $menu)->getAttribute('href'));
         self::assertSame(5, $dom->query('//a[@class="discussion-chip"]')->length);

@@ -140,7 +140,7 @@ test('says who is online in one line that keeps up', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.goto('/discussions');
   await open(page);
-  const line = page.locator(`${MENU} [data-menu-link="online"]`), faces = line.locator('[data-presence-faces] > .monogram');
+  const line = page.locator(`${MENU} [data-menu-link="online"]`), faces = line.locator('[data-presence-faces] .monogram');
   const ask = () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
   const says = async (words: string, pictures: number) => {
     await expect(line.locator('.board-rail-name')).toHaveText(words);
@@ -161,7 +161,7 @@ test('says who is online in one line that keeps up', async ({ page }) => {
   // As many whole pictures as the line has room for, never a part of one.
   const at = await line.evaluate((row) => {
     const box = row.querySelector('[data-presence-faces]')!.getBoundingClientRect(), outer = row.getBoundingClientRect();
-    const shown = Array.from(row.querySelectorAll('[data-presence-faces] > .monogram')).map((face) => face.getBoundingClientRect()).filter((face) => face.top < box.bottom);
+    const shown = Array.from(row.querySelectorAll('[data-presence-faces] .monogram')).map((face) => face.getBoundingClientRect()).filter((face) => face.top < box.bottom);
     return { height: outer.height, count: shown.length, whole: shown.every((face) => face.width === 24 && face.height === 24 && face.bottom <= box.bottom + .5 && face.right <= outer.right - 7 && face.left >= box.left - .5) };
   });
   expect(at.height, 'one line').toBeLessThanOrEqual(46);

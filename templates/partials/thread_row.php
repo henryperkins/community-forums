@@ -9,7 +9,7 @@
  *                     'board'   the canonical index at /c/{slug}; activity sits in a right-hand rail
  *                     'inbox'   the personal queue at /inbox; selection, a star toggle and a row menu are slots
  *   show_board        bool    default presentation: name the board in the meta line
- *   show_avatars      bool    render the author's monogram (default true)
+ *   show_avatars      bool    default and Inbox presentations: render the author's monogram (default true)
  *   read_toggle       bool    board presentation: the gutter marker is a read/unread form
  *   return_to         string  where the row's forms return to
  *   order             string  inbox presentation: 'commended' prints the commend count
@@ -53,7 +53,7 @@ $statusChip = match ($status) {
 $activityAt = (string) (($t['last_post_at'] ?? null) ?: $t['created_at']);
 $replyCount = (int) ($t['reply_count'] ?? 0);
 $replyNoun = $replyCount === 1 ? 'reply' : 'replies';
-// A phone's row keeps room for the count at the end of its last line; four digits need more of it.
+// A row keeps room for the count at the end of a line; four digits need more of it.
 $countClass = $replyCount > 999 ? ' has-wide-count' : '';
 $boardName = (string) ($t['board_name'] ?? $t['board_slug'] ?? '');
 // Pinned and Locked qualify the title, so they ride after it as bare marks,
@@ -63,18 +63,15 @@ $boardName = (string) ($t['board_name'] ?? $t['board_slug'] ?? '');
 $titleMarks = ($pinned ? '<span class="thread-mark is-pinned" role="img" aria-label="Pinned" title="Pinned">' . $this->partial('partials/icon', ['name' => 'pin']) . '</span>' : '')
     . ($locked ? '<span class="thread-mark is-locked" role="img" aria-label="Locked" title="Locked">' . $this->partial('partials/icon', ['name' => 'lock']) . '</span>' : '');
 $titleMarks = $titleMarks === '' ? '' : '<span class="thread-marks">' . $titleMarks . '</span>';
-// A phone's board and Inbox rows have no column for the star, so it follows the
-// title there; wider screens keep their own star and hide this one (ADR 0077).
+// A board's and an Inbox row have no column for the star, so it follows the title (ADRs 0077, 0078).
 $starMark = $starred
     ? '<span class="thread-star-mark" title="Starred" role="img" aria-label="Starred">' . $this->partial('partials/icon', ['name' => 'commend-star']) . '</span>'
     : '';
 if ($presentation === 'discussion'):
-    // A signed-in reader with engagement on gets the unread gutter on every row,
-    // so read and unread titles share one left edge (unread_enabled). The dot,
-    // the heavier title and the jump link mark the same rows the Unread lens lists.
-    $rowGutter = !empty($unread_enabled);
-    $rowUnread = $rowGutter && $unread;
-    $rowClasses = 'discussion-row' . ($rowGutter ? ' has-unread-gutter' : '') . ($rowUnread ? ' is-unread' : '') . $countClass;
+    // The dot in the margin and the heavier title mark the rows the Unread lens
+    // lists, for a signed-in reader with engagement on (unread_enabled).
+    $rowUnread = !empty($unread_enabled) && $unread;
+    $rowClasses = 'discussion-row' . ($rowUnread ? ' is-unread' : '') . $countClass;
     $rowHref = $topicUrl . '?' . http_build_query(($rowUnread ? ['unread' => 1] : []) + ['return' => $return_to]);
     $openedSort = ($sort ?? 'active') === 'newest';
     $rowTime = $openedSort ? (string) $t['created_at'] : $activityAt;
@@ -82,43 +79,38 @@ if ($presentation === 'discussion'):
 <li class="<?= $rowClasses ?>" data-discussion-id="<?= $threadId ?>">
     <div class="discussion-subject">
         <div class="discussion-headline">
-            <?php /* No whitespace between the dot and the title: unread and read titles share one left edge.
-                     The title and its marks are one item, as on a board and in the Inbox: a phone's row
-                     flows its facts in one wrapping line, and the marks stay on the title's last word. */ ?>
+            <?php /* The title and its marks are one item, as on a board and in the Inbox: a row flows its
+                     facts in one wrapping line, and the marks stay on the title's last word. */ ?>
             <?php if ($rowUnread): ?><span class="unread-dot" title="Unread" role="img" aria-label="Unread"></span><?php endif; ?><span class="discussion-title-text"><a class="discussion-title" id="discussion-<?= $threadId ?>" href="<?= $e($rowHref) ?>"><?= $e($title) ?></a><?= $titleMarks ?></span>
             <?php /* Only a topic this reader has never opened is new; starring, snoozing or marking unread is not opening. */ ?>
             <?php if ($rowUnread && !empty($t['is_unopened_new'])): ?><span class="chip chip-new">New topic</span><?php endif; ?>
             <?= $this->partial('partials/topic_status_chip', ['status' => $status]) ?>
         </div>
         <div class="discussion-meta">
-            <?php /* Who opened the topic, and where, is one item: a phone's row prints "Wren in Field notes" and never
-                     parts it (ADR 0077). On a wide screen the group dissolves, the subjects stand between the two, and
-                     the board wears its #: with "by" out of sight, the sign tells a board from the author beside it.
-                     The author is plain text, not another tab stop; masked when the opening post is anonymous. */ ?>
-            <span class="row-who">
-                <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?php if (($t['board_visibility'] ?? 'public') === 'private'): ?><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only">Private board </span><?php endif; ?><span class="hash">#</span><?= $e($boardName) ?></a><?php endif; ?>
-                <span class="discussion-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
-            </span>
-            <?php foreach (array_slice($tags, 0, 2) as $subject): ?>
+            <?php /* Every row of a tag's list has that tag, so its rows leave it out (ADRs 0077, 0078). */ ?>
+            <?php $rowTags = array_values(array_filter($tags, static fn (array $subject): bool => !in_array((string) $subject['slug'], $tags_here ?? [], true))); ?>
+            <?php foreach (array_slice($rowTags, 0, 2) as $subject): ?>
                 <?php
                 $subjectKind = \App\Support\TagTaxonomy::normalizeKind($subject['kind'] ?? null);
                 $subjectTone = \App\Support\TagTaxonomy::normalizeTone($subject['tone'] ?? null);
                 ?>
-                <?php /* Every row of a tag's list has that tag, so a phone, which shows one subject, shows the next (ADR 0077). */ ?>
-                <a class="discussion-tag" href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>"<?= in_array((string) $subject['slug'], $tags_here ?? [], true) ? ' data-tag-here' : '' ?>>
-                    <?php if ($subjectKind === 'primary'): ?>
-                        <span class="subject-pill"><span class="primary-tag-dot" aria-hidden="true"></span><span><?= $e($subject['name']) ?></span></span>
-                    <?php else: ?>
-                        <?= $this->partial('partials/icon', ['name' => 'tag']) ?><span><?= $e($subject['name']) ?></span>
-                    <?php endif; ?>
+                <a class="discussion-tag" href="/tags/<?= $e(rawurlencode((string) $subject['slug'])) ?>" data-tag-kind="<?= $e($subjectKind) ?>" data-tag-tone="<?= $e($subjectTone) ?>">
+                    <?php if ($subjectKind === 'primary'): ?><span class="primary-tag-dot" aria-hidden="true"></span><?php else: ?><?= $this->partial('partials/icon', ['name' => 'tag']) ?><?php endif; ?><span><?= $e($subject['name']) ?></span>
                 </a>
             <?php endforeach; ?>
-            <?php if (count($tags) > 2): ?><span class="discussion-more-tags">+<?= count($tags) - 2 ?><span class="sr-only"> more tags</span></span><?php endif; ?>
+            <?php if (count($rowTags) > 2): ?><span class="discussion-more-tags">+<?= count($rowTags) - 2 ?><span class="sr-only"> more tags</span></span><?php endif; ?>
+            <?php /* Who opened the topic, and where, is one item: a row prints "Wren in Field notes" and never parts it
+                     (ADRs 0077, 0078). The author is plain text, not another tab stop; masked when the opening post
+                     is anonymous. */ ?>
+            <span class="row-who">
+                <?php if ($show_board): ?><a class="discussion-board" href="/c/<?= $e($t['board_slug']) ?>"><?php if (($t['board_visibility'] ?? 'public') === 'private'): ?><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="sr-only">Private board </span><?php endif; ?><span class="hash">#</span><?= $e($boardName) ?></a><?php endif; ?>
+                <span class="discussion-author"><span class="sr-only">by </span><?= $e($a['label']) ?></span>
+            </span>
         </div>
         <?php /* "Mark unread from here" returns to this row and answers in it (thread-view audit U9). */ ?>
         <?php if (($flash_target ?? null) === 'topic-row-' . $threadId): ?><?= $this->partial('partials/flash', ['flash_at' => 'topic-row-' . $threadId, 'flash_id' => 'topic-row-feedback-' . $threadId]) ?><?php endif; ?>
     </div>
-    <span class="discussion-replies"><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?><?php if ($rowUnread): ?> <a class="discussion-unread-jump" href="<?= $e($rowHref) ?>" aria-label="Jump to first unread in <?= $e($title) ?>">Unread <span aria-hidden="true">→</span></a><?php endif; ?></span>
+    <span class="discussion-replies"><?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?></span>
     <span class="discussion-activity"><?php if ($openedSort): ?><span class="discussion-activity-label">Opened</span> <?php else: ?><span class="sr-only">Last activity </span><?php endif; ?><?= $this->partial('partials/row_time', ['at' => $rowTime]) ?></span>
 </li>
 <?php return; endif;
@@ -168,7 +160,7 @@ if ($inboxPresentation) {
     <?php elseif ($unread): ?>
         <span class="unread-dot" title="Unread" role="img" aria-label="Unread"></span>
     <?php endif; ?>
-    <?php if ($show_avatars ?? true): ?><?= $this->partial('partials/monogram', ['name' => $a['mono_name'], 'username' => $a['mono_seed'], 'avatar_path' => $a['avatar_path']]) ?><?php endif; ?>
+    <?php if (!$boardPresentation && ($show_avatars ?? true)): ?><?= $this->partial('partials/monogram', ['name' => $a['mono_name'], 'username' => $a['mono_seed'], 'avatar_path' => $a['avatar_path']]) ?><?php endif; ?>
     <div class="thread-row-main">
         <?php if ($boardPresentation): ?>
             <span class="thread-title-line">
@@ -249,8 +241,7 @@ if ($inboxPresentation) {
         <?php if ($boardPresentation && ($flash_target ?? null) === 'topic-row-' . $threadId): ?><?= $this->partial('partials/flash', ['flash_at' => 'topic-row-' . $threadId, 'flash_id' => 'topic-row-feedback-' . $threadId]) ?><?php endif; ?>
     </div>
     <?php if ($boardPresentation): ?>
-        <?php /* The status column is emitted whether or not there is a status, so
-                 the activity column never shifts between rows. */ ?>
+        <?php /* Drawn first on the row's second line (ADRs 0077, 0078). */ ?>
         <span class="thread-row-status"><?= $this->partial('partials/topic_status_chip', ['status' => $status]) ?></span>
         <?php /* How much, then when: the replies mark and the number, then a short
                  stamp. The long time is read out and the exact instant is on the
@@ -259,8 +250,6 @@ if ($inboxPresentation) {
             <?= $this->partial('partials/row_count', ['icon' => 'replies', 'count' => $replyCount, 'noun' => $replyNoun]) ?>
             <?= $this->partial('partials/row_time', ['at' => $activityAt]) ?>
         </div>
-        <?php /* A reserved cell, so a starred row is the same width as its neighbours. */ ?>
-        <span class="thread-row-star"><?= $starMarker ?></span>
     <?php elseif ($inboxPresentation): ?>
         <?php if ($canWrite): ?>
             <?= $this->partial('partials/star_toggle', [

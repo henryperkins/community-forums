@@ -503,25 +503,6 @@ test.describe('a board', () => {
     expect(await line.evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopWidth, s.backgroundColor, s.fontSize]; })).toEqual(['0px', 'rgba(0, 0, 0, 0)', '14px']);
     await expect(page.locator(PARTS.follow)).toHaveCount(0);
   });
-
-  test('keeps its own heading on a computer', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the computer layout');
-    await signInAs(page, 'perry@retro.test');
-    for (const width of [861, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto('/c/phone-rows');
-      const at = await drawn(page, PARTS);
-      expect(at.back, `${width}px: the breadcrumb is the way back`).toBeUndefined();
-      expect(at.facts, `${width}px: the register is printed`).toBeDefined();
-      await expect(page.locator('.board-view').getByRole('link', { name: 'New topic' }).first()).toBeVisible();
-      await expect(page.locator('.board-topics-heading h2')).toHaveText(/^Topics 14/);
-      const details = page.locator('.board-details');
-      await details.locator('summary').click();
-      await expect(details.locator('.board-details-access')).toBeHidden();
-      await page.locator('.board-topics-heading h2').click();
-      await expect(details, `${width}px: in the page's flow it stays open`).toHaveAttribute('open', '');
-    }
-  });
 });
 
 test.describe('a topic', () => {
@@ -1166,15 +1147,8 @@ test.describe('topic rows', () => {
     await menu.locator('summary').click();
     await expect(menu).toHaveAttribute('data-inbox-menu-positioned', '1');
     const size = menu.getByRole('link', { name: 'Row size: Comfortable' });
-    const line = page.locator('.discussion-density');
-    if (info.project.name !== 'mobile') {
-      await expect(size).toBeHidden();
-      await expect(line).toHaveText('Comfortable rows Change');
-      return;
-    }
-    await expect(line).toBeHidden();
     const [choice, own] = [(await menu.locator('.inbox-menu-panel > a:nth-last-of-type(2)').boundingBox())!, (await size.boundingBox())!];
-    expect(own.height, 'a whole target').toBeGreaterThanOrEqual(43.9);
+    expect(own.height, 'a whole target').toBeGreaterThanOrEqual(info.project.name === 'mobile' ? 43.9 : 35.9);
     expect(own.y - (choice.y + choice.height), 'apart from the orders, with a line between').toBeGreaterThanOrEqual(8);
     await size.click();
     await expect(page).toHaveURL(/\/settings\/appearance$/);
@@ -1259,10 +1233,6 @@ test.describe('topic rows', () => {
       await row.getByLabel(/^More actions for/).click();
       await expect(row.getByRole('button', { name: 'Mark unread' })).toBeVisible();
       await expect(row.locator('.thread-row-menu-star')).toBeHidden();
-      await page.goto(LISTS.discussions.url);
-      await expect(page.locator('.discussion-columns')).toBeVisible();
-      await expect(page.getByText('Filter by tag')).toBeVisible();
-      await expect(page.locator('.subject-shortcuts')).toBeHidden();
     }
   });
 });

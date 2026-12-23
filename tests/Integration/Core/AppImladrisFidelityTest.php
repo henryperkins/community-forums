@@ -887,6 +887,11 @@ final class AppImladrisFidelityTest extends TestCase
             'body[data-route="inbox"] .main { overflow: hidden; }'
                 => "/* Let the page reach the Inbox's minimum height under tall headers (ADR 0073). */\n"
                 . 'body[data-route="inbox"] .main { overflow: visible; }',
+            // ADR 0078: the page's padding is a token, not 24px.
+            "/* `.main > .read-main` carries `margin: -24px` to cancel `.main`'s own 24px\n"
+                => "/* `.main > .read-main` has a negative margin that cancels `.main`'s own\n",
+            "   negative margin uncompensated: it dragged the reading column 24px left and,\n"
+                => "   negative margin uncompensated: it dragged the reading column to the left and,\n",
             // ADR 0072: a pill's mark is the pill's own type size (theme.css);
             // the Inbox title and its Pinned and Locked marks are one inline
             // item; the meta line keeps the count and the time together and
