@@ -1,0 +1,163 @@
+# A slimmer computer layout: evidence
+
+[Decision](../../adr/0078-slimmer-computer-layout.md) · [Plan](../../superpowers/plans/2026-12-23-slimmer-computer-layout.md) · [The phone layout's evidence](../slimmer-phone-layout/README.md)
+
+Every picture is a real page. In the pairs the left side is `main` (`22bc490f`) and the right side is this branch, on the same database, signed in as the same administrator. The window is 1280 × 800, at device scale 2. The people and topics are samples.
+
+## Pages, before and after
+
+| Page | What to look at |
+| --- | --- |
+| [Discussions](before-after-discussions.png) | All nine sample topics fit. The header has the only filled button, and the side list ends above the fold |
+| [A board](before-after-board.png) | One line for the board, one for what it is for, then its six topics |
+| [A topic](before-after-topic.png) and [a solved one](before-after-solved.png) | One way back with Star, Watch and Tools beside it. Pictures stand beside the words, and every post of the solved topic fits |
+| [Writing a reply](before-after-reply.png) and [the same, full screen](before-after-full-reply.png) | The box rests on one line and opens when it is used. Full screen is one column with Preview under the words |
+| [The Inbox](before-after-inbox.png) and [with a topic open](before-after-inbox-topic.png) | Six topics instead of three, each with its star and ⋯. The topic opens beside them |
+| [Boards](before-after-boards.png) | Two menus instead of nine buttons, and one line for each board and topic |
+| [A conversation](before-after-conversation.png) and [New message](before-after-new-message.png) | The list, the conversation and its details on one ground, and a box of one line |
+| [New topic](before-after-new-topic.png) | Read straight down: board, title, tags, tools, words |
+| [Notifications](before-after-notifications.png), [Search](before-after-search.png), [Following](before-after-following.png), [Top contributors](before-after-top-contributors.png), [Members online](before-after-members-online.png) | The name, its choices and its tools on one line, then plain rows |
+| [Tags](before-after-tags.png) and [one tag](before-after-tag.png) | Tags in two columns. A tag's page has the tools of Discussions |
+| [A profile](before-after-profile.png) | No dark card. The numbers take one line, and activity starts on the first half of the screen |
+| [Profile settings](before-after-profile-settings.png), [Composing](before-after-composing.png), [Security](before-after-security.png) | The list of sections beside the section, two fields to a line, no boxes around groups |
+
+## This branch in other conditions
+
+| Picture | Pages in it |
+| --- | --- |
+| [Dark theme](dark.png) | Discussions, a topic, a topic open in the Inbox, a conversation |
+| [Text at twice its size](doubled-text.png) | Discussions, a topic, New topic, Profile settings |
+| [A window 861px wide](861px.png), the narrowest with this layout | Discussions, a topic, the Inbox, Profile settings |
+| [A window 1920px wide](1920px.png) | Discussions, a topic, a topic open in the Inbox, Boards |
+| [A tablet held sideways, by touch](touch.png), 1024 × 768 | Discussions, a topic, the Inbox, a conversation |
+| [Without JavaScript](no-javascript.png) | Discussions, a topic, New topic, the Inbox |
+| [A visitor](visitor.png) | Discussions, a topic, Boards, a profile |
+
+## Measurements
+
+### The first screen
+
+1280 × 800, the same data on both. "Starts at" is the top of the first item's first words, in pixels from the top of the window. "Boxed parts" counts what has a frame or a ground of its own on the first screen, people's pictures included.
+
+| Page | Starts at | Whole items in view | Height of an item | Boxed parts | Height of the page |
+| --- | --- | --- | --- | --- | --- |
+| Discussions | 359 → 121 | 5 → 9 | 84 → 64 | 21 → 8 | 1,153 → 800 |
+| A board | 467 → 147 | 3 → 6 | 93 → 64 | 19 → 9 | 1,141 → 800 |
+| A topic | 453 → 258 | 0 → 2 | 132 → 84 | 26 → 21 | 2,149 → 1,204 |
+| A solved topic | 435 → 226 | 1 → 4 | 153 → 111 | 24 → 20 | 1,622 → 807 |
+| The Inbox | 213 → 121 | 3 → 6 | 190 → 105 | 15 → 8 | its own scroller |
+| Boards | 469 → 160 | 5 → 6 | 44 → 24 | 17 → 8 | its own scroller → 800 |
+| Messages | 151 → 121 | 5 → 5 | 65 → 62 | 27 → 19 | one screen |
+| Notifications | 234 → 124 | 8 → 8 | 63 → 45 | 19 → 8 | 821 → 800 |
+| Search | 530 → 168 | 2 → 4 | 143 → 91 | 12 → 8 | its own scroller → 800 |
+| Following | 233 → 124 | 3 → 7 | 146 → 91 | 12 → 16 | 2,804 → 1,648 |
+| Top contributors | 230 → 124 | 8 → 10 | 53 → 45 | 20 → 18 | 1,025 → 800 |
+| Tags | 302 → 164 | 7 → 7 | 51 to 74 → 45 | 15 → 10 | 809 → 800 |
+| A tag | 521 → 165 | 3 → 3 | 85 → 64 | 19 → 10 | 825 → 800 |
+| A profile's activity | 623 → 331 | 2 → 2 | 41 → 64 | 18 → 11 | 815 → 800 |
+| Members online | 316 → 122 | 4 → 5 | 53 → 62 | 20 → 17 | 800 |
+| Profile settings | 644 → 269 | 1 → 7 | 46 → 36 | 15 → 20 | 1,676 → 1,077 |
+
+An item in Profile settings is a field. A row of a profile's activity and of Members online is taller than before, because a mouse and a finger now get the same row. A page can't be shorter than the window, 800px.
+
+**The frame.** The header is 56px high instead of 72px. The side list is 232px wide instead of 240px, its rows are 34px instead of 44px, and in the sample forum it ends at 454px, where it was 1,100px tall and scrolled.
+
+**A topic.** The words of a post are 17px on lines of 26px, instead of 18px. A line is as long as before, 80 characters in the middle case and 85 at most, so it ends before the topic's column does. A reply of one line is 100px high instead of 187px, and the box at the foot rests at 44px instead of 54px.
+
+**A conversation** shows six whole messages instead of two, because the box under it is 67px high instead of 314px.
+
+**Settings pages,** in pixels: Profile 1,676 → 1,077, Security 1,369 → 927, Privacy 1,087 → 800, Appearance 1,418 → 1,002, Reading 1,175 → 800, Composing 1,087 → 800, Boards 1,829 → 1,264, Connections, Blocks and Email 1,087 → 800, Account 1,234 → 820.
+
+### Typing
+
+What the browser spends on styles for one letter, in milliseconds, with the number of elements it restyles in brackets. Each cell is 36 letters typed in each of three rounds on one computer, one version after another, with the quickest and the slowest round.
+
+| Where, at 1280px | `main` | This branch |
+| --- | --- | --- |
+| A reply in the first sample topic | 8.7–9.5 (692) | 6.4–7.6 (279) |
+| A message | 6.0–6.2 (459) | 3.9–4.0 (165) |
+| New topic | 5.0–5.3 (362) | 3.7–4.3 (150) |
+
+At 390px a letter costs what it costs on the phone layout's branch or less: 5.2–5.8 against 6.5–6.7 for a reply, 3.5–3.7 against 3.5–4.1 for a message, 2.5–2.7 on both for a new topic.
+
+### While a page loads
+
+The browser's own score for how far a page jumps (cumulative layout shift; 0 is none), with the scripts arriving 0.7 seconds after they are asked for:
+
+| Page at 1280px | `main` | This branch |
+| --- | --- | --- |
+| A topic, as a member | 0.014 | 0.000 |
+| A topic, as an administrator | 0.019 | 0.000 |
+| A solved topic, as a member and as an administrator | 0.033, 0.046 | 0.000 |
+| A conversation | 0.033 | 0.000 |
+| The Inbox | 0.013 | 0.001 |
+| New topic | 0.025 | 0.000; 0.156 when its scripts take over a second together |
+
+Discussions, a board, Boards, a profile, Notifications, Search and Profile settings stand still on both.
+
+### Weight
+
+Compressed, as a member's page loads it.
+
+| | `main` | The phone layout | This branch |
+| --- | --- | --- | --- |
+| Styles | 112.9 KB | 133.5 KB | 127.0 KB |
+| Scripts | 77.0 KB | 79.0 KB | 78.3 KB |
+| Discussions, a page of HTML | 8.9 KB | 9.1 KB | 8.1 KB |
+| A topic | 23.2 KB | 23.6 KB | 22.3 KB |
+| The Inbox | 15.0 KB | 15.0 KB | 13.8 KB |
+
+The computer layout takes 6.5 KB of styles away again, because the rules it replaces are deleted.
+
+## Every control has a place
+
+Every button, link, menu, field and form was listed on `main` and on this branch and compared: 145 pages for four people (an administrator, two members and a visitor) and 96 less common ones for eight, such as private, archived and hidden boards, polls, held and deleted posts, a published brief, pictures, link previews, a suspended member and a group's owner. Each was compared at 1280 and at 861px, and 39 opened menus, panels and boxes at 1280px. What is no longer in the same place is in the [decision's table](../../adr/0078-slimmer-computer-layout.md#what-leaves-a-computers-page), with where it went.
+
+On a tablet held sideways (1024 × 768, by touch) every control of 238 pages was measured. Four were smaller than a finger needs, on phones too, and now have their full area.
+
+The phone's pages were compared picture by picture with the phone layout's branch: 91 pages at 390 and 320px and 96 less common ones at 390px. What differs is listed under [Also changed on phones](../../adr/0078-slimmer-computer-layout.md#also-changed-on-phones).
+
+
+## Checks
+
+On Linux with PHP 8.3.6, MariaDB 10.11.14, PHPUnit 11.5.56, Playwright 1.61.1 and Chrome for Testing 159.0.8154.112.
+
+- **PHPUnit, the whole suite:** 4,219 tests, 1 of them skipped, in three parts side by side, each on a database of its own. Two in `AppSearchTest` failed: they still described Search's choices as a computer's links. They now say what the page does, and that file passes.
+- **Built files:** `composer check:forum`, `composer check:icon-catalogue` and `npm run check:assets` say they are current, and the 35 checks of `npm run test:assets` pass.
+- **This change's own browser checks:** `tests/browser/desk-layout*.spec.ts`, ten files, at 1280px: 222 pass. `tests/browser/phone-layout*.spec.ts`, seven files, at phone width: 230 pass.
+- **The forum's older browser checks:** 126 files ran at phone width and at 1280px, those that change settings, drafts, uploads or the member list on data of their own. Every failure left also happens on `main`. Where this layout is meant to differ, the older check now says what the page shows.
+- **After the review:** 28 of those older files, and the draft and upload files, ran again on the result at both sizes: the ones that open New topic, a list, a topic, Search, a menu of the header or a message after an action. Again only what fails on `main` is left. Two checks met the new question about another board's topic and now answer it. `member-surfaces` 129, which fails on `main` because it expects an older header, has this layout's sizes and passes. `thread-navigation` U8 fails at phone width in a database that the tag files have used, because they reorder the tags, and passes in one of its own.
+
+### Fail on `main` too
+
+The list in the [phone layout's evidence](../slimmer-phone-layout/README.md#fail-on-main-too) holds here as well. `members-people-remediation` 103 (at both widths) and 321 join it; that file runs on a database of its own. `thread-mobile-recovery` 311 fails now and then on both.
+
+`create-menu-subheader` without scripts at 861px fails on `main` and passes here.
+
+### Review
+
+One fresh review read the whole change against its plan before it was finished. It found nothing critical, three faults to fix and eight small ones:
+
+- **New message** reached under the window's edge while an announcement was up.
+- **New topic** waited a second for an editor that an operator had switched off, and its plain form put **Create topic** below the first screen.
+- **New** on a board opened an unfinished topic for another board without asking.
+- Small ones: the Subjects menu was cut at 420px, a Search result was read by key in another order than it was drawn, a post's and a conversation's name were hard to hit, Following had lost the sentence that says what it lists, a message after an action touched the header, and two passages said something untrue.
+
+Everything that a page got wrong has a check that failed before its fix. One is left: with the Tab key, React, Quote and **Accept answer** come after a post's text although they are drawn above it, as on `main`.
+
+## Seen on `main` too, and left for their own changes
+
+- `.env.example` sets `UPLOADS_PATH=` to nothing, so a new installation writes uploads under `/2026/12` at the root of the disk (`src/Core/Env.php`, `config/config.php`).
+- Marking a topic read from a board returns to the top of the board.
+- The initials in the smallest pictures are 8 to 9px, and the links in a brief's list of sources can be 6 to 10px wide.
+- A table in a narrow post breaks inside words, which PR #123 rebuilds.
+- Paper prints the header and the side list.
+- A theme package that sets `--surface` but not `--surface-page` leaves pages white.
+- The date under a topic's title never says its year, and people's names in **Participants** are only in a tooltip.
+
+## Not verified
+
+- Installed Safari and Firefox, and automated WebKit and Firefox: the checks of this change ran in Chromium.
+- A real tablet or phone, and a real on-screen keyboard.
+- What a screen reader says. The names of the controls and the Tab order were checked.
+- An installed theme package.
