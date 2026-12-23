@@ -149,31 +149,25 @@ final class ProfileController extends Controller
             // Each query applies the public/attributable guard before its limit.
             // Opening posts already appear as topics, never again as replies.
             if ($activityFilter !== 'posts') {
-                foreach ($this->renderBlankExcerpts($threadRepo->recentByUser($profileId, 6), 'excerpt_html', 'excerpt_body') as $thread) {
+                foreach ($threadRepo->recentByUser($profileId, 6) as $thread) {
                     $recentActivity[] = [
                         'kind' => 'threads', 'id' => (int) $thread['id'],
                         'title' => $thread['title'],
                         'url' => '/t/' . (int) $thread['id'] . '-' . $thread['slug'],
                         'created_at' => $thread['created_at'],
-                        'excerpt_html' => $thread['excerpt_html'],
-                        'board_slug' => $thread['board_slug'],
                         'board_name' => $thread['board_name'],
-                        'count' => (int) $thread['reply_count'],
                     ];
                 }
             }
             if ($activityFilter !== 'threads') {
-                foreach ($this->renderBlankExcerpts($postRepo->recentRepliesByUser($profileId, 6), 'body_html', 'body') as $post) {
+                foreach ($postRepo->recentRepliesByUser($profileId, 6) as $post) {
                     $recentActivity[] = [
                         'kind' => 'posts', 'id' => (int) $post['id'],
                         // Titles are stored without an added "Re: " prefix.
                         'title' => $post['thread_title'],
                         'url' => '/t/' . (int) $post['thread_id'] . '-' . $post['thread_slug'] . '#p' . (int) $post['id'],
                         'created_at' => $post['created_at'],
-                        'excerpt_html' => $post['body_html'],
-                        'board_slug' => $post['board_slug'],
                         'board_name' => $post['board_name'],
-                        'count' => (int) $post['commend_count'],
                     ];
                 }
             }

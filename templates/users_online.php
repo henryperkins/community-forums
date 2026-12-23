@@ -71,13 +71,12 @@ $queryFor = static function (array $over) use ($filter, $search): string {
             <form class="users-online-search phone-field" method="get" action="/users-online" role="search">
                 <?php if ($filter !== ''): ?><input type="hidden" name="filter" value="<?= $e($filter) ?>"><?php endif; ?>
                 <label class="users-online-field">
-                    <?= $this->partial('partials/icon', ['name' => 'search', 'class' => 'users-online-field-icon']) ?>
                     <input id="presence-q" name="q" type="search" value="<?= $e($search) ?>" placeholder="Find a member" aria-label="Find a member" autocomplete="off">
                 </label>
                 <?php if ($search !== ''): ?>
                     <a class="users-online-clear" href="<?= $e($queryFor(['q' => '', 'page' => ''])) ?>">Clear</a>
                 <?php endif; ?>
-                <button class="btn btn-small" type="submit"><span class="wide-word">Search</span><span class="phone-mark"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span></button>
+                <button type="submit"><span class="sr-only">Search</span><?= $this->partial('partials/icon', ['name' => 'search']) ?></button>
             </form>
 
             <?php // The lit filter carries the same number, so a phone only reads the tally out. ?>

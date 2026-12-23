@@ -44,7 +44,7 @@ final class AppPresenceDirectoryTest extends TestCase
     /** The profile's own avatar cell — not the topbar's dot, nor the rail's. */
     private function profileAvatar(Response $response): string
     {
-        return $this->region($response->body(), 'profile-avatar', 'profile-id');
+        return $this->region($response->body(), 'profile-avatar', 'profile-who');
     }
 
     private function region(string $html, string $from, string $to): string

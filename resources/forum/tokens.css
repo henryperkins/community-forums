@@ -128,8 +128,6 @@
     --stage-raised: var(--surface-raised);
     --stage-ink: var(--text);
     --stage-accent: var(--focus-ring);
-    --cover-accent: #bfdbfe;
-    --presence-on-cover: #86efac;
 
     /* Compatibility ramps for structural components awaiting individual cleanup. */
     --parchment-50: #ffffff;

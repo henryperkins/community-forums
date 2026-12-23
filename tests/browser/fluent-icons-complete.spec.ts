@@ -34,8 +34,8 @@ test.describe.configure({ mode: 'serial' });
 const MEMBER = 'fluent-notices@retro.test';
 const ADMIN = 'admin@retro.test';
 // Inline SVG that is not an icon: the community's default mark, a poll
-// result's bar, a branding colour swatch and the retired profile ornament.
-const ARTWORK = ['forum-bar-mark', 'auth-brand-star', 'admin-bar-star', 'brand-mark', 'poll-result-progress', 'branding-revision-swatch', 'profile-cover-star'];
+// result's bar and a branding colour swatch.
+const ARTWORK = ['forum-bar-mark', 'auth-brand-star', 'admin-bar-star', 'brand-mark', 'poll-result-progress', 'branding-revision-swatch'];
 const ACTION_ICONS: Record<string, string> = {
   bold: 'text-bold', italic: 'text-italic', strike: 'text-strikethrough', code: 'code', quote: 'quote', h2: 'heading',
   list: 'list-bullet', orderedList: 'list-numbered', codeblock: 'code-block', spoiler: 'spoiler', link: 'link', task: 'task-list',
@@ -257,10 +257,8 @@ test('marks keep their own sizes while buttons follow the icon size', async ({ p
     await page.goto(topic!);
     await measure('way back', page.locator('.thread-head .phone-back > .icon'));
     await measure('search', page.locator('.forum-bar-search > .icon'));
-    await page.goto('/users-online');
-    await measure('online', page.locator('.users-online-field-icon'));
     await page.goto('/u/admin?tab=threads');
-    await measure('affix', page.locator('.input-affix-icon .icon').first());
+    await measure('field', page.locator('.profile-find > button > .icon'));
     await page.goto('/drafts');
     await measure('drafts', page.locator('.account-draft-sync .icon'));
     await page.goto('/compose');
@@ -268,7 +266,7 @@ test('marks keep their own sizes while buttons follow the icon size', async ({ p
     const art = `0 0 ${px} ${px}`;
     expect(marks).toEqual({
       'way back': { width: px, viewBox: art }, search: { width: 16, viewBox: art },
-      online: { width: 14, viewBox: art }, affix: { width: 14, viewBox: art },
+      field: { width: 16, viewBox: art },
       drafts: { width: 12, viewBox: art }, lock: { width: 11, viewBox: art },
     });
     await page.locator('.board-rail-item.is-locked').first().screenshot({ path: shot(info.project.name, `rail-lock-${size}`) });

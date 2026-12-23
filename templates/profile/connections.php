@@ -13,7 +13,7 @@ $listUrl = '/u/' . $profile['username'] . '/' . ($mode === 'followers' ? 'follow
 if ($current_user !== null):
     $this->start('subheader_leading');
 ?>
-    <h1 class="forum-page-title"><?= $e($heading) ?> <span class="muted"><span class="wide-label">· </span><a href="/u/<?= $e($profile['username']) ?>">@<?= $e($profile['username']) ?></a></span></h1>
+    <h1 class="forum-page-title"><?= $e($heading) ?> <span class="muted"><a href="/u/<?= $e($profile['username']) ?>">@<?= $e($profile['username']) ?></a></span></h1>
 <?php
     $this->stop();
 endif;
@@ -21,7 +21,7 @@ endif;
 <div class="read-main read-pad connections">
     <?php if ($current_user === null): ?>
     <header class="board-header">
-        <h1><?= $e($heading) ?> <span class="muted"><span class="wide-label">· </span><a href="/u/<?= $e($profile['username']) ?>">@<?= $e($profile['username']) ?></a></span></h1>
+        <h1><?= $e($heading) ?> <span class="muted"><a href="/u/<?= $e($profile['username']) ?>">@<?= $e($profile['username']) ?></a></span></h1>
     </header>
     <?php endif; ?>
     <?php if (empty($people)): ?>
@@ -39,8 +39,7 @@ endif;
                         <a class="person-name" href="/u/<?= $e($person['username']) ?>"><?= $e($pd) ?></a>
                         <span class="person-facts">
                             <span class="handle">@<?= $e($person['username']) ?></span>
-                            <span class="phone-only">·</span>
-                            <span class="muted person-rep"><span class="profile-number"><?= number_format((int) ($person['reputation'] ?? 0)) ?></span> reputation</span>
+                            · <span class="profile-number"><?= number_format((int) ($person['reputation'] ?? 0)) ?></span> reputation
                         </span>
                     </span>
                     <?php if (!empty($can_remove_followers)): ?>

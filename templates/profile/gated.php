@@ -8,7 +8,7 @@ $this->section('description', 'This profile is visible to signed-in members.');
 $this->section('composer', '0');
 ?>
 <div class="profile profile-gated">
-    <section class="profile-gated-card card">
+    <section class="profile-gated-card">
         <?= $this->partial('partials/icon', ['name' => 'lock', 'class' => 'profile-gated-ic']) ?>
         <h1>This seat is kept private</h1>
         <p>@<?= $e($username) ?> shows their activity only to <span class="profile-gated-audience">signed-in members</span>.</p>

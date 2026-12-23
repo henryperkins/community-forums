@@ -109,8 +109,8 @@ async function typeFindings(page: Page): Promise<TypeFinding[]> {
 
     for (const element of document.body.querySelectorAll(labels)) {
       if (element.closest('.sr-only, .visually-hidden') || !visible(element)) continue;
-      // A phone reads a profile's numbers as a line, so what follows each one is its unit: "8 posts", "3 followers".
-      if (window.innerWidth <= 860 && element.closest('.profile-stats')) continue;
+      // A profile's numbers read as a line, so what follows each one is its unit: "8 posts", "3 followers".
+      if (element.closest('.profile-stats')) continue;
       const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim();
       const start = text.replace(/^[^\p{L}\p{N}@#]+/u, '');
       if (/^\p{Ll}/u.test(start)) findings.push({ kind: 'lower-case label', text, where: describe(element), value: start.slice(0, 1) });

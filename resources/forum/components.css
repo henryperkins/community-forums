@@ -237,12 +237,6 @@
     outline: 2px solid var(--accent); outline-offset: 1px;
     box-shadow: var(--shadow-inset), inset 0 0 0 1px var(--gold-200), 0 0 0 3px var(--focus-ring);
 }
-.input-pill { border-radius: var(--radius-pill); background: var(--surface-page); padding: 8px 15px; }
-/* Leading icon (Input `icon`): a decorative glyph in the field's left padding. */
-.input-affix { position: relative; display: block; }
-.input-affix-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--text-faint); pointer-events: none; }
-.input-affix-icon .icon { width: 14px; height: 14px; }
-.input-affix > .input { padding-left: 35px; }
 
 /* ── Engraved frames ──────────────────────────────────────────────────────
    These frames used to cut their corners at 45°: a clip-path octagon whose
@@ -420,17 +414,6 @@
 .gem-gold::before  { background: var(--gold-600); }
 .gem-gold:checked  { border-color: var(--gold-500); background: var(--gold-100); }
 
-/* ── Segmented control (Hall / Watch) ────────────────────────────────────── */
-.segmented { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface-sunken); border-radius: var(--radius-pill); border: 1px solid var(--border-hair); }
-.segmented-item {
-    appearance: none; border: 0; cursor: pointer;
-    font-family: var(--font-label); font-size: max(var(--text-floor), .78rem); letter-spacing: .03em;
-    color: var(--text-muted); background: transparent;
-    border-radius: var(--radius-pill); padding: 5px 15px;
-}
-.segmented-item:hover { color: var(--text-strong); text-decoration: none; }
-.segmented-item.is-active { background: var(--brand); color: var(--brand-contrast, var(--parchment-50)); }
-
 /* ── Inbox filter tabs (Marcellus pills) ─────────────────────────────────── */
 .inbox-tabs { display: inline-flex; gap: 6px; }
 .inbox-tab {
@@ -440,19 +423,6 @@
 }
 .inbox-tab:hover { background: var(--surface-sunken); text-decoration: none; }
 .inbox-tab.is-active { background: var(--brand); color: var(--brand-contrast, var(--parchment-50)); font-weight: var(--weight-medium); border-color: var(--brand); }
-/* Underline-style tabs (sort / profile) */
-.text-tabs { display: inline-flex; gap: 4px; }
-.text-tab { font-family: var(--font-label); font-size: max(var(--text-floor), .8rem); letter-spacing: .03em; color: var(--text-muted); padding: 8px 14px; cursor: pointer; background: none; border: 0; }
-.text-tab:hover { color: var(--text-strong); text-decoration: none; }
-.text-tab.is-active { color: var(--text-strong); font-weight: var(--weight-semibold); box-shadow: inset 0 -2px 0 var(--accent-2); }
-/* Ruled (Tabs `ruled`): a page's own sections on a full-width hairline, the
-   active mark sitting on the rule. The admin sub-sections, the board-index
-   panes and the profile each drew this row by hand. Marcellus ships one weight,
-   so a ruled tab is marked by ink and rule, not by a synthesized bold that
-   also nudges its neighbours. */
-.text-tabs.is-ruled { display: flex; flex-wrap: wrap; box-shadow: inset 0 -1px 0 var(--border-hair); }
-.text-tabs.is-ruled .text-tab.is-active { font-weight: inherit; }
-
 /* ── Admin chrome — the unifying bar across every Admin template ───────────
    Two rows in one sticky block. The area tier deliberately uses the PILL
    register (as the forum topbar does for primary nav) so it never reads as a

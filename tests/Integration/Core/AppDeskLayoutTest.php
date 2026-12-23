@@ -406,4 +406,66 @@ final class AppDeskLayoutTest extends TestCase
         self::assertSame('In Repairs A strap that gave way', self::words($this->one($dom, './/details[' . self::class('writing-reference') . ']/summary', $reply)));
         self::assertSame(1, $dom->query('.//span[@data-composer-counter-slot]', $reply)->length, 'the count ends the line under the words');
     }
+
+    public function test_a_profile_is_printed_once_for_every_width(): void
+    {
+        $author = $this->makeUser(['username' => 'moss', 'display_name' => 'Moss Vale']);
+        $this->db->run("UPDATE users SET created_at = '2026-06-18 09:00:00', location = 'Kendal', pronouns = 'she/her', website = 'https://moss.example/walks/', bio = 'Walks first.', reputation = 1204 WHERE id = ?", [(int) $author['id']]);
+        $board = $this->makeBoard($this->makeCategory(), ['slug' => 'repairs', 'name' => 'Repairs and care']);
+        $topic = $this->makeThread($board, $author, 'A strap that gave way', 'It was the stitching.');
+        $this->db->run('UPDATE threads SET created_at = ? WHERE id = ?', [gmdate('Y-m-d H:i:s', time() - 2 * 3600 - 60), (int) $topic['thread_id']]);
+        $this->actingAs($this->makeAdmin(['username' => 'desk_profile_admin']));
+
+        foreach (['', 'threads', 'posts', 'commends', 'connections'] as $tab) {
+            $dom = $this->dom($this->get('/u/moss', $tab === '' ? [] : ['tab' => $tab]));
+            $profile = $this->one($dom, '//div[@class="profile"]');
+            foreach (['wide-label', 'wide-word', 'wide-only', 'phone-label', 'phone-only', 'phone-mark'] as $copy) {
+                self::assertSame(0, $dom->query('.//*[' . self::class($copy) . ']', $profile)->length, "$tab: $copy, a second copy for one width");
+            }
+        }
+
+        // Who it is: a face, a name, a line of facts and a line of numbers.
+        $dom = $this->dom($this->get('/u/moss'));
+        $head = $this->one($dom, '//header[@class="profile-cover"]');
+        self::assertSame(['profile-avatar', 'profile-who', 'profile-stats', 'profile-aside'], self::parts($head));
+        $who = $this->one($dom, './/div[@class="profile-who"]', $head);
+        self::assertSame(['Moss Vale Legend', '@moss · she/her', 'Joined Jun 2026 · Kendal', 'moss.example/walks (opens in a new tab)'], array_map(self::words(...), iterator_to_array($dom->query('./*', $who), false)));
+        $joined = $this->one($dom, './p[@class="profile-meta"]/time', $who);
+        self::assertSame(['2026-06-18T09:00:00+00:00', 'Jun 18, 2026'], [$joined->getAttribute('datetime'), $joined->getAttribute('title')], 'the day is one point away');
+        self::assertSame(['1 post', '0 followers', '0 following', '1,204 reputation'], array_map(
+            fn (DOMElement $number): string => self::words($this->one($dom, './dd', $number)) . ' ' . self::words($this->one($dom, './dt', $number)),
+            iterator_to_array($dom->query('.//dl[@class="profile-stats"]/div', $head), false),
+        ));
+        self::assertSame('No active sanctions. Member record', self::words($this->one($dom, '//section[@aria-label="Moderator context"]')));
+        $tabs = $this->one($dom, '//nav[@aria-label="Profile activity"]');
+        self::assertSame([['Overview', 'Topics', 'Posts', 'Commends', 'Connections'], 0], [array_map(self::words(...), iterator_to_array($dom->query('./a', $tabs), false)), $dom->query('.//*[' . self::class('icon') . ']', $tabs)->length]);
+
+        // What it did: what, where and when, and no second step to read it.
+        $activity = $this->one($dom, '//section[@id="recent-activity"]');
+        self::assertSame(0, $dom->query('.//button | .//*[@hidden]', $activity)->length);
+        $row = $this->one($dom, './/li', $activity);
+        self::assertSame(['Topic in Repairs and care', 'A strap that gave way', '2 hours ago2h'], array_map(self::words(...), iterator_to_array($dom->query('./*', $row), false)));
+        self::assertSame('2h', self::words($this->one($dom, './time/span[@aria-hidden="true"]', $row)));
+        self::assertSame('Repairs and care', self::words($this->one($dom, '//ul[@class="profile-active-boards"]//a[@href="/c/repairs"]')));
+
+        // A row that nobody commended says nothing about it.
+        $dom = $this->dom($this->get('/u/moss', ['tab' => 'threads']));
+        self::assertSame(0, $dom->query('//*[@class="profile-row-commends"]')->length);
+        $commends = $this->dom($this->get('/u/moss', ['tab' => 'commends']));
+        self::assertSame(['profile-commend-list', 'profile-regard-note'], self::parts($this->one($commends, '//div[@class="profile-commends"]')), 'what the reputation means follows the posts that earned it');
+    }
+
+    public function test_a_search_field_has_its_mark_for_a_button_at_every_width(): void
+    {
+        $this->makeThread($this->makeBoard($this->makeCategory(), ['slug' => 'repairs']), $author = $this->makeUser(['username' => 'moss']), 'A strap');
+        $this->actingAs($author);
+        foreach (['/u/moss?tab=threads' => 'Search', '/u/moss?tab=connections' => 'Search', '/search' => 'Search', '/tags' => 'Filter', '/users-online' => 'Search'] as $url => $word) {
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $dom = $this->dom($this->get((string) parse_url($url, PHP_URL_PATH), $query));
+            $button = $this->one($dom, '//*[' . self::class('phone-field') . ']/button[@type="submit"]');
+            self::assertSame($word, self::words($this->one($dom, './span[@class="sr-only"]', $button)), $url);
+            self::assertSame($word, self::words($button), "$url: the mark adds no words of its own");
+            self::assertSame(1, $dom->query('./*[' . self::class('icon-search') . ']', $button)->length, $url);
+        }
+    }
 }

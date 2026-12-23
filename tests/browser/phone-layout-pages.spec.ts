@@ -1058,7 +1058,7 @@ test.describe('a profile', () => {
 
   const HEAD = {
     face: '.profile-avatar .monogram', name: '.profile-name', facts: '.profile-who', numbers: '.profile-stats',
-    follow: '[data-follow] > .btn', message: '.profile-message', more: '.profile-actions .dm-menu > summary', tabs: '.profile-tabs', card: '.profile-rep',
+    follow: '[data-follow] > .btn', message: '.profile-message', more: '.profile-actions .dm-menu > summary', tabs: '.profile-tabs',
   };
   const PEOPLE = { row: '', face: '.monogram', name: 'a', facts: '.profile-conn-meta, .person-facts, a + span', remove: 'form > button' };
   /** The same people, on the reader's profile, on Connections and on the page a removal goes back to. */
@@ -1076,7 +1076,7 @@ test.describe('a profile', () => {
       expect(await page.locator(HEAD.name).evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]), where).toEqual(['22px', '700']);
       expect(head.name.left, where).toBe(MARGIN + 56 + 12);
 
-      const numbers = await rowsOf(page, '.profile-stats > div:not(.wide-only)', { row: '', link: 'a' });
+      const numbers = await rowsOf(page, '.profile-stats > div', { row: '', link: 'a' });
       expect(numbers.map((number) => number.row!.text.replace(/[\d,]+/, '')), where).toEqual(['posts', 'followers', 'following', 'reputation']);
       expect(numbers.filter((number) => number.link).length, `${where}: followers and following lead to the lists`).toBe(2);
       for (const { row } of numbers) { expect([row!.left >= MARGIN, row!.right <= width - MARGIN], where).toEqual([true, true]); }
@@ -1211,6 +1211,7 @@ test.describe('a profile', () => {
       expect([head.face.left, head.face.width, head.note.left, head.note.right <= width - MARGIN + 1], where).toEqual([MARGIN, 56, MARGIN, true]);
       await expect(page.locator('.profile-cover-note')).toHaveText('Log in to follow Wren or send a message.');
       await expect(page.locator('.profile-cover-note a')).toHaveAttribute('href', '/login?next=/u/wren');
+      await expect(page.locator('.profile-cover-note a'), 'a link inside a sentence').toHaveCSS('text-decoration-line', 'underline');
       expect(await sideways(page), where).toBe(0);
       await page.goto('/u/wren?tab=connections');
       await expect(page.locator('.profile-conn-card')).toHaveCount(2);

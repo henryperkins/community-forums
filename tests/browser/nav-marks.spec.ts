@@ -471,23 +471,14 @@ test('after a preview marks a topic read, its row menu offers Mark unread with t
   expect(await state(), 'the server renders the same toggle').toEqual(['Mark unread', 'read:hidden', 'unread:shown']);
 });
 
-test('profile tabs lead with their marks; on a phone they are words on one row and nothing scrolls sideways', async ({ page }, info) => {
+test('profile tabs are words on one row and nothing scrolls sideways', async ({ page }, info) => {
   await ready(page);
   const px = await width(page, info);
   await page.goto('/u/galadriel');
   const tabs = page.locator('.profile-tabs .profile-tab');
   await expect(tabs).toHaveCount(5);
-  const marked = [
-    ['Overview', 'icon-user'], ['Topics', 'icon-discussions'], ['Posts', 'icon-comment'],
-    ['Commends', 'icon-commend-star'], ['Connections', 'icon-users'],
-  ];
-  if (isPhone(info)) {
-    await expect(tabs).toHaveText(marked.map(([text]) => new RegExp(`^\\s*${text}\\s*$`)));
-    for (const mark of await tabs.locator('.label-mark').all()) await expect(mark).toBeHidden();
-  } else {
-    const leads = await expectMarkedItems(tabs, `the profile tabs at ${px} px`, false);
-    expect(leads.map((lead) => [lead.text, lead.icon])).toEqual(marked);
-  }
+  await expect(tabs).toHaveText(['Overview', 'Topics', 'Posts', 'Commends', 'Connections']);
+  await expect(tabs.locator('svg')).toHaveCount(0);
   const strip = page.locator('.profile-tabs');
   expect(await strip.evaluate((el) => el.scrollWidth - el.clientWidth), 'the strip holds its tabs').toBeLessThanOrEqual(0);
   const tops = new Set<number>();

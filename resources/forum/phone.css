@@ -393,7 +393,7 @@
     .forum-subheader { max-inline-size: calc(var(--page-measure) + 2 * var(--gutter)); }
 }
 /* A list starts right under the line. */
-.main > .read-pad:is(.board-view, .discussion-view, .tag-view) { padding-block-start: 0; }
+.main > .read-pad:is(.board-view, .discussion-view, .tag-view, .connections) { padding-block-start: 0; }
 /* What a list means, or where else it leads, is said once, after it. */
 :is(.tag-view > [data-tag-follow-help], .notification-prose, .lb-note, .profile-regard-note, .connections-note),
 .settings-pane .is-list > :is(p.muted, .account-note) {
@@ -459,7 +459,7 @@
     :is(.leaderboard, .read-main) > .board-header:has(> h1) { margin: 0; padding: 0; border: 0; }
     :is(.leaderboard, .read-main) > .board-header > h1, :is(.users-online-hero, .directory-light-pane) > h1 { margin: 0; padding-block: 10px; font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
     .page-tools { display: flex; align-items: center; flex: none; max-inline-size: 100%; }
-    .main > .read-pad:is(.connections, :has(> .directory-light-pane)) { padding-block-start: 0; }
+    .main > .read-pad:has(> .directory-light-pane) { padding-block-start: 0; }
 }
 
 /* ── While the scripts load ─────────────────────────────────────────────────
@@ -616,19 +616,28 @@
 .subject-shortcuts .discussion-related-tag { display: block; position: relative; padding-inline-start: calc(var(--space-3) + 10px + var(--space-2)); }
 .subject-shortcuts a > .icon { position: absolute; inset-inline-start: calc(var(--space-3) + (10px - var(--icon-size)) / 2); }
 .discussion-filter-panel .discussion-filter-form { padding: 0 var(--space-3) var(--space-1); }
+/* A search field is one box, on a phone from margin to margin. The mark at its
+   end is its button, and the box, not its words, shows the focus. */
+.phone-field { display: flex; flex-flow: row nowrap; align-items: stretch; gap: 0; margin: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.phone-field > label:has(> input) { display: contents; }
+.phone-field input { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; min-block-size: 44px; padding: 0 var(--space-1) 0 14px; border: 0; background: none; box-shadow: none; font-size: max(1.0625rem, var(--text-field-min)); }
+.phone-field > button { display: grid; place-items: center; flex: none; inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); }
+.phone-field > button .icon { display: block; inline-size: 20px; block-size: 20px; }
+.phone-field:has(input:is([aria-invalid="true"], :user-invalid)) { border-color: var(--danger); }
+.phone-field:has(input:focus-visible) { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); }
+.phone-field input:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
+.phone-field > button:focus-visible { outline-offset: -3px; }
+@media (width > 860px) {
+    .phone-field { max-inline-size: 24rem; }
+    .phone-field input { min-block-size: 34px; font-size: max(.9375rem, var(--text-field-min)); }
+    .phone-field > button { inline-size: 36px; min-inline-size: 36px; min-block-size: 34px; }
+    .phone-field > button .icon { inline-size: 16px; block-size: 16px; }
+}
+@media (width > 860px) and (pointer: coarse) {
+    .phone-field input { min-block-size: 44px; }
+    .phone-field > button { inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; }
+}
 @media (max-width: 860px) {
-    /* A search field is one box from margin to margin. The mark at its end is
-       its button, and the box, not its words, shows the focus. */
-    .phone-field { display: flex; flex-flow: row nowrap; align-items: stretch; gap: 0; margin: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-raised); }
-    .phone-field > label:has(> input) { display: contents; }
-    .phone-field .input-affix-icon { display: none; }
-    .phone-field input { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; min-block-size: 44px; padding: 0 var(--space-1) 0 14px; border: 0; background: none; box-shadow: none; font-size: max(1.0625rem, var(--text-field-min)); }
-    .phone-field > button { display: grid; place-items: center; flex: none; inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); }
-    .phone-field > button .icon { display: block; inline-size: 20px; block-size: 20px; }
-    .phone-field:has(input:is([aria-invalid="true"], :user-invalid)) { border-color: var(--danger); }
-    .phone-field:has(input:focus-visible) { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); }
-    .phone-field input:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
-    .phone-field > button:focus-visible { outline-offset: -3px; }
     @media (max-width: 352px) {
         :is(.discussion-lens a, .dm-listpane-filters .pill, .page-tools > .phone-pair a, .inbox-select-mode) { padding-inline: 6px; }
         :is(.discussion-control, .phone-menu, .phone-fold) > summary { padding-inline: 4px; }
@@ -675,7 +684,10 @@
 .board-empty { text-align: center; }
 :is(.board-empty-headline, .inbox-empty-title, .search-empty-title, .search-initial-state > p:first-of-type, .profile-panel-empty > :is(h2, h3)) { margin: var(--space-2) 0 2px; font-size: 1.0625rem; font-weight: var(--weight-semibold); }
 .board-empty-sub { margin: 0 0 var(--space-4); color: var(--text-muted); }
-.profile-panel-empty { border: 0; border-radius: 0; background: none; }
+.profile-panel-empty { color: var(--text-muted); text-align: center; }
+.profile-panel-empty > :is(h2, h3) { color: var(--text-strong); line-height: 1.25; }
+.profile-panel-empty > p { max-inline-size: 42ch; margin: 7px auto 0; font-size: .95rem; line-height: 1.5; }
+.profile-panel-empty .btn { margin-block-start: var(--space-4); }
 
 /* ── Boards ─────────────────────────────────────────────────────────────────
    The page's name, what the boards are ordered by and how many topics each one
@@ -2736,203 +2748,278 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 
 /* ── A profile ──────────────────────────────────────────────────────────────
    Who they are, in the page's own colors: their face, their name, a line of
-   facts and a line of numbers. What you can do with them is one line, and what
-   they wrote and whom they follow are rows between hairlines, like everywhere
-   else. The dark card is a computer's. */
-@media (max-width: 860px) {
-    .profile { padding-block-end: 0; }
-    .profile-cover {
-        --face: min(3.5rem, 64px);
-        display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px;
-        margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-body);
-    }
-    .profile-cover-canvas, .profile-tab > .label-mark { display: none; }
-    .profile-avatar { flex: none; align-self: start; inline-size: var(--face); }
-    .profile-avatar .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; box-shadow: none; font-size: min(1.25rem, 24px); }
-    .profile-avatar .presence-dot { inset: auto 0 0 auto; background: var(--presence); box-shadow: 0 0 0 2px var(--surface-page); }
-    .profile-avatar .presence-dot.is-away { background: var(--presence-away); }
+   facts, a line of numbers and what you can do with them. What they wrote and
+   whom they follow are rows between hairlines, like everywhere else. */
+.profile { max-inline-size: var(--page-measure); }
+.profile-cover { --face: min(3.5rem, 64px); display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; color: var(--text-body); }
+.profile-avatar { position: relative; flex: none; align-self: start; inline-size: var(--face); }
+.profile-avatar .monogram { inline-size: 100%; block-size: auto; aspect-ratio: 1; font-size: min(1.25rem, 24px); }
+.profile-avatar .presence-dot { position: absolute; inset: auto 0 0 auto; inline-size: 14px; block-size: 14px; border-radius: 50%; background: var(--presence); box-shadow: 0 0 0 2px var(--surface-page); }
+.profile-avatar .presence-dot.is-away { background: var(--presence-away); }
 
-    .profile-cover .profile-id { display: contents; }
+.profile-who { color: var(--text-muted); font-size: var(--text-floor); line-height: 1.45; overflow-wrap: anywhere; }
+.profile-name { margin: 0; overflow-wrap: break-word; color: var(--text-strong); font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+.profile-tier { display: inline-block; margin-inline-start: 4px; padding: 1px 8px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-body); font-size: var(--text-floor); font-weight: var(--weight-medium); line-height: 1.5; }
+.profile-handle, .profile-meta { display: inline; margin: 0; }
+.profile-handle::after { content: " · "; }
+.profile-web { margin: 0; }
+.profile-web a { position: relative; color: var(--accent); }
+
+.profile-cover .profile-stats { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 6px 0; }
+.profile-cover .profile-stats > div { position: relative; display: flex; flex-direction: row-reverse; align-items: baseline; gap: 3px; padding-block: 5px; line-height: 1.5; }
+.profile-cover .profile-stats :is(dt, dt a) { color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+.profile-cover .profile-stats dt a:hover { color: var(--text-strong); }
+.profile-cover .profile-stats dt a::after { content: ""; position: absolute; inset: 0; }
+.profile-cover .profile-stats dd { margin: 0; color: var(--text-strong); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-semibold); }
+
+/* What you can do: Follow and Message, then the rest behind the mark at the end.
+   One of them is filled: Message, or Follow where it stands alone. */
+.profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; }
+.profile-actions > form { display: flex; margin: 0; }
+.profile-actions .btn {
+    position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-block-size: 44px;
+    padding: 0 12px; border: 0; background: none; box-shadow: none; color: var(--text-strong); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-semibold); letter-spacing: normal; white-space: nowrap;
+}
+.profile-actions .btn::before {
+    content: ""; position: absolute; inset: 2px 0; z-index: -1; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-raised);
+}
+.profile-actions .btn:hover::before { background: var(--surface-sunken); }
+.profile-actions :is(.profile-message, form:not(:has(~ .profile-message)) > .btn-accent) { color: var(--accent-contrast); }
+.profile-actions :is(.profile-message, form:not(:has(~ .profile-message)) > .btn-accent)::before { border-color: transparent; background: var(--accent); }
+.profile-actions :is(.profile-message, form:not(:has(~ .profile-message)) > .btn-accent):hover { color: var(--brand-primary-hover-contrast, var(--accent-contrast)); }
+.profile-actions :is(.profile-message, form:not(:has(~ .profile-message)) > .btn-accent):hover::before { background: var(--brand-primary-hover, var(--brand-hover)); }
+.profile-actions .btn .icon { inline-size: 16px; block-size: 16px; }
+.profile-actions .dm-menu { margin-inline: auto calc(-1 * var(--mark-outset)); }
+.profile-actions .dm-iconbtn { border: 0; background: none; color: var(--text-body); }
+.profile-actions .dm-iconbtn:hover { background: var(--surface-sunken); color: var(--text-strong); }
+.profile-actions .dm-iconbtn > .icon { inline-size: 20px; block-size: 20px; }
+.profile-actions .dm-menu-item { min-block-size: 44px; font-size: .9375rem; }
+/* A visitor's way in, or what a block means. */
+.profile-cover-note { min-inline-size: 0; margin: 0; color: var(--text-muted); font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+.profile-cover-note a { position: relative; color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
+@media (max-width: 860px), (pointer: coarse) {
+    .profile-cover .profile-stats dt a::after { inset: min(0px, 50% - 22px) 0; }
+    /* The site's target reaches up over the facts, never down over the numbers. */
+    .profile-web a::after { content: ""; position: absolute; inset: calc(100% - 44px) 0 0; }
+    .profile-cover-note a::after { content: ""; position: absolute; inset: calc(50% - 22px) 0; min-inline-size: 44px; }
+}
+
+.profile-badges { margin: 0; }
+.profile-badges-label { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.badge-row { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0; padding: 0; list-style: none; }
+.badge-row > li { min-inline-size: 0; max-inline-size: 100%; }
+.badge-info > .badge-chip { position: relative; isolation: isolate; display: flex; align-items: center; gap: 6px; inline-size: fit-content; min-block-size: 44px; padding: 0 10px; border: 0; background: none; color: var(--text-body); font-size: var(--text-floor); list-style: none; cursor: pointer; }
+.badge-info > .badge-chip::-webkit-details-marker { display: none; }
+.badge-info > .badge-chip::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-pill); background: var(--surface-sunken); }
+.badge-star { flex: none; inline-size: 13px; block-size: 13px; color: var(--star); }
+.badge-disclosure { flex: none; inline-size: 12px; block-size: 12px; }
+.badge-info[open] .badge-disclosure { transform: rotate(180deg); }
+/* Its words wrap at the badge's width, so the badges beside it stay where they were. */
+.badge-description { inline-size: 0; min-inline-size: 100%; margin: 0 0 var(--space-2); color: var(--text-muted); font-size: .93rem; line-height: 1.5; overflow-wrap: anywhere; }
+
+.profile-moderator { display: flex; flex-flow: row wrap; align-items: center; gap: 0 6px; min-block-size: 44px; color: var(--text-muted); font-size: var(--text-floor); }
+.profile-moderator > .icon { flex: none; inline-size: 16px; block-size: 16px; }
+.profile-moderator a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--accent); font-weight: var(--weight-medium); text-decoration: none; }
+.profile-moderator a:hover { text-decoration: underline; }
+
+/* Every section is a word over one rule, and the lit one is underlined. */
+.profile-tabs { display: flex; flex-wrap: wrap; box-shadow: inset 0 -1px var(--border-soft); }
+.profile-tab { display: inline-flex; flex: none; align-items: center; min-block-size: 44px; color: var(--text-muted); text-decoration: none; }
+.profile-tab:hover { color: var(--text-strong); text-decoration: none; }
+.profile-tab[aria-current="page"] { box-shadow: inset 0 -2px var(--accent); color: var(--accent); font-weight: var(--weight-semibold); }
+
+.profile-bio .prose { max-inline-size: 66ch; font-size: 1rem; }
+:is(.profile-activity-heading, .profile-commend-list, .profile-details > section) > h2 { margin: 0; padding-block: 11px; color: var(--text-strong); font-size: 1.0625rem; font-weight: 700; line-height: 1.3; }
+.profile-activity-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+
+/* What, where and when. The whole row opens it. */
+:is(.profile-rows, .profile-activity-rows, .profile-commend-rows, .profile-active-boards, .profile-conn-grid, .people-list) { margin: 0; padding: 0; list-style: none; }
+:is(.profile-activity-row, .profile-row, .profile-commend-rows > li) { position: relative; padding: 10px 0; border-block-start: 1px solid var(--border-soft); }
+:is(.profile-activity-row, .profile-row) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; }
+:is(.profile-activity-title, .profile-row-title, .profile-commend-body a) { color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-medium); line-height: 1.35; overflow-wrap: anywhere; text-decoration: none; }
+:is(.profile-activity-title, .profile-row-title, .profile-commend-body a):hover { color: var(--accent); text-decoration: none; }
+:is(.profile-activity-title, .profile-row-title, .profile-commend-body a, .profile-active-boards a)::after { content: ""; position: absolute; inset: 0; }
+.profile-activity-title, .profile-row-title { grid-area: 1 / 1; }
+:is(.profile-activity-kind, .profile-row-board, .profile-row-commends, .profile-commend-count, .profile-list-count, .profile-pager-label) { color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+.profile-activity-kind { grid-area: 2 / 1 / auto / -1; overflow-wrap: anywhere; }
+:is(.profile-activity-row, .profile-row) time { grid-area: 1 / 2; justify-self: end; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+.profile-row-body, .profile-row-meta { display: contents; }
+.profile-row-excerpt { grid-area: 2 / 1 / auto / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 2px 0 0; color: var(--text-body); font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+.profile-row-board { grid-area: 3 / 1; overflow-wrap: anywhere; }
+.profile-row:not(:has(.profile-row-commends)) .profile-row-board { grid-column: 1 / -1; }
+.profile-row-commends, .profile-commend-count { display: inline-flex; flex: none; align-items: center; gap: 5px; }
+:is(.profile-row-commends, .profile-commend-count) > .star-marker { flex: none; inline-size: 13px; block-size: 13px; color: var(--star); }
+.profile-row-commends { grid-area: 3 / 2; justify-self: end; }
+.profile-commend-rows > li { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; }
+.profile-commend-body { min-inline-size: 0; }
+.profile-commend-body a { display: block; }
+.profile-number, .profile-row-commends, .profile-commend-count, .profile-active-boards > li > span, .profile-cover .profile-stats dd { font-variant-numeric: tabular-nums; }
+
+.profile-list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0; }
+.profile-list-tools > .profile-sort { order: 1; }
+.profile-list-count { order: 2; margin-inline-start: auto; }
+
+/* What they say about themselves, and the boards they write in. */
+.profile-overview-aside { container: profile-details / inline-size; margin-block-start: 14px; padding-block-start: 4px; border-block-start: 1px solid var(--border-soft); }
+.profile-details > section + section { border-block-start: 1px solid var(--border-soft); padding-block-start: 4px; }
+@container profile-details (min-width: 540px) {
+    .profile-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    .profile-details > section:only-child { grid-column: 1 / -1; }
+    .profile-details > section + section { padding: 0 0 0 24px; border-block-start: 0; border-inline-start: 1px solid var(--border-soft); }
+}
+.profile-custom-fields { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 6px 16px; margin: 0; padding-block-end: 12px; }
+.profile-custom-fields > div { display: contents; }
+.profile-custom-fields :is(dt, dd) { margin: 0; color: var(--text-body); font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+.profile-custom-fields dt { color: var(--text-muted); }
+.profile-active-boards > li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-block-size: 44px; }
+.profile-active-boards a { color: var(--text-body); font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; text-decoration: none; }
+.profile-active-boards a:hover { color: var(--accent); text-decoration: none; }
+.profile-active-boards > li > span { color: var(--text-muted); font-size: var(--text-floor); }
+
+.profile-pager { display: flex; align-items: center; gap: 0 12px; margin: 0; border-block-start: 1px solid var(--border-soft); }
+.profile-pager .btn { display: inline-flex; flex: none; align-items: center; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); }
+.profile-pager .btn.is-disabled { color: var(--text-muted); opacity: 1; }
+
+.profile-gated-card { padding: var(--space-6) 0; text-align: center; }
+.profile-gated-ic { inline-size: 34px; block-size: 34px; color: var(--text-muted); }
+.profile-gated-card > h1 { margin: var(--space-2) 0 0; color: var(--text-strong); font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+.profile-gated-card > p:not(.profile-gated-actions) { max-inline-size: 44ch; margin: 9px auto 0; color: var(--text-muted); font-size: 1rem; line-height: 1.55; text-wrap: pretty; }
+.profile-gated-actions { margin: 22px 0 0; }
+.profile-gated-audience { white-space: nowrap; }
+
+@media (max-width: 860px) {
     /* From 1.5 times the text size on a name whose longest word needs the whole
        line goes under the picture. */
-    .profile-who {
-        flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; max-inline-size: max(100% - var(--face) - 12px, min((1rem - 24px) * 100, 100%));
-        color: var(--text-muted); font-size: var(--text-floor); line-height: 1.45; overflow-wrap: anywhere;
-    }
-    .profile-cover .profile-name { display: block; margin: 0; overflow-wrap: break-word; color: var(--text-strong); font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
-    .profile-tier { display: inline-block; margin-inline-start: 2px; padding: 1px 7px; border: 0; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-body); font-weight: var(--weight-medium); }
-    .profile-handle, .profile-meta { display: inline; margin: 0; color: inherit; line-height: inherit; opacity: 1; }
-    .profile-handle::after { content: " · "; }
-    .profile-meta .phone-label { display: inline; }
-    /* Its target reaches up over the facts, never down over the numbers' links. */
-    .profile-cover .profile-web { margin: 0; }
-    .profile-cover .profile-web a { color: var(--accent); }
-    .profile-cover .profile-web a::after { inset: calc(100% - 44px) 0 0; inline-size: auto; block-size: auto; transform: none; }
-
-    .profile-cover .profile-stats { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 0 12px; margin: 6px 0; }
-    .profile-stats > div { position: relative; display: flex; flex-direction: row-reverse; align-items: baseline; gap: 3px; padding-block: 5px; line-height: 1.5; }
-    .profile-cover .profile-stats :is(dt, dt a) { position: static; color: var(--text-muted); text-decoration: none; }
-    .profile-stats .phone-label { display: inline; }
-    .profile-cover .profile-stats dd { margin: 0; color: var(--text-strong); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-semibold); }
-
-    /* Follow and Message share the line; the rest is behind the mark at its end. */
-    .profile-aside { flex: 0 0 100%; position: relative; align-items: stretch; gap: 0; min-inline-size: 0; margin: 0; }
-    .profile-cover .profile-actions { position: static; flex-wrap: wrap; justify-content: flex-start; gap: 0 8px; color: inherit; }
+    .profile-who { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; max-inline-size: max(100% - var(--face) - 12px, min((1rem - 24px) * 100, 100%)); }
+    .profile-name, .profile-gated-card > h1 { font-size: var(--text-display-lg); }
+    .profile-tier { margin-inline-start: 2px; padding-inline: 7px; }
+    .profile-web a { word-break: break-all; }
+    .profile-cover .profile-stats { flex: 0 0 100%; }
+    /* Follow and Message share the line. */
+    .profile-aside { display: flex; flex: 0 0 100%; flex-direction: column; align-items: stretch; position: relative; min-inline-size: 0; }
     .profile-actions > :is(form, .btn) { flex: 1 1 5rem; max-inline-size: 12.5rem; }
     .profile-actions > form > .btn { flex: 1; }
-    .profile-cover .profile-actions .btn {
-        position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-block-size: 44px;
-        padding: 0 12px; border: 0; background: none; box-shadow: none; color: var(--text-strong); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-semibold); letter-spacing: normal; white-space: nowrap;
-    }
-    .profile-cover .profile-actions .btn::before {
-        content: ""; position: absolute; inset: 2px 0; z-index: -1; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-raised);
-    }
-    .profile-cover .profile-actions .btn:hover::before { background: var(--surface-sunken); }
-    /* One of them is filled: Message, or Follow where it stands alone. */
-    .profile-cover .profile-actions :is(.profile-message, form:not(:has(~ .profile-message)) > .btn-accent) { color: var(--accent-contrast); }
-    .profile-cover .profile-actions :is(.profile-message, form:not(:has(~ .profile-message)) > .btn-accent)::before { border-color: transparent; background: var(--accent); }
-    .profile-cover .profile-actions :is(.profile-message, form:not(:has(~ .profile-message)) > .btn-accent):hover { color: var(--brand-primary-hover-contrast, var(--accent-contrast)); }
-    .profile-cover .profile-actions :is(.profile-message, form:not(:has(~ .profile-message)) > .btn-accent):hover::before { background: var(--brand-primary-hover, var(--brand-hover)); }
-    .profile-cover .profile-actions .btn .icon { inline-size: 16px; block-size: 16px; }
-    .profile-cover .dm-menu { margin-inline: auto calc(-1 * var(--mark-outset)); }
-    .profile-cover .dm-iconbtn { border: 0; background: none; color: var(--text-body); }
-    .profile-cover .dm-iconbtn:hover { background: var(--surface-sunken); color: var(--text-strong); }
-    .profile-cover .dm-iconbtn > .icon { inline-size: 20px; block-size: 20px; }
-    .profile-cover .dm-menu-pop { inset-inline: auto 0; inline-size: min(17rem, 100%); }
-    .profile-cover .dm-menu-item { min-block-size: 44px; font-size: .9375rem; }
-
-    /* A visitor's way in, or what a block means with its menu beside it. */
-    .profile-cover-note { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; padding-block: 11px; color: var(--text-muted); font-size: .9375rem; line-height: 1.45; text-align: start; }
-    .profile-cover-note a { color: var(--accent); }
+    .profile-actions .dm-menu { position: static; }
+    .profile-actions .dm-menu-pop { inset-inline: auto 0; inline-size: min(17rem, 100%); }
+    /* A block's note has its menu beside it. */
+    .profile-cover-note { flex: 1 1 0; padding-block: 11px; }
     .profile-aside:has(> .profile-actions + .profile-cover-note) { flex-flow: row-reverse nowrap; align-items: center; }
     .profile-actions:has(+ .profile-cover-note) { flex: none; }
-
-    .profile-badges { display: block; margin: 0; }
-    .profile-badges-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-    .profile-badges .badge-row { gap: 0 8px; }
-    .badge-info > .badge-chip { position: relative; isolation: isolate; align-items: center; min-block-size: 44px; padding: 0 10px; border: 0; background: none; font-family: inherit; }
-    .badge-info > .badge-chip::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-pill); background: var(--surface-sunken); }
-    .badge-info .badge-name { align-self: center; }
-    .badge-description { margin: 0 0 var(--space-2); }
-
-    .profile-moderator { flex-flow: row wrap; align-items: center; gap: 0 6px; min-block-size: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-muted); }
-    .profile-moderator-copy { flex: 1 1 0; min-inline-size: min(11rem, calc(100% - 2rem)); font-size: var(--text-floor); }
-    .profile-moderator a { display: inline-flex; align-items: center; min-block-size: 44px; margin: 0; color: var(--accent); font-family: inherit; font-weight: var(--weight-medium); letter-spacing: normal; text-decoration: none; }
-
-    /* Five words on one line from 360px up; the lit one is underlined. On a wide
-       page they stay together at the start. */
-    .profile-tabs {
-        --tab-pad: clamp(2px, 2px + (100vw - 360px) / 15, 4px);
-        justify-content: space-between; gap: 0; margin: 0 calc(-1 * var(--tab-pad)); padding-inline-end: max(0px, 100% - 30rem); box-shadow: inset 0 -1px var(--border-soft);
-    }
-    .profile-tab { padding: 0 var(--tab-pad); font-family: inherit; font-size: clamp(var(--text-floor), 3.9vw, .9375rem); letter-spacing: normal; text-decoration: none; }
-    .profile .text-tabs.is-ruled .profile-tab.is-active { box-shadow: inset 0 -2px var(--accent); color: var(--accent); font-weight: var(--weight-semibold); }
-
-    .profile-overview, .profile-list, .profile-commends, .profile-connections { padding: 0; }
-    .profile-overview, .profile-overview-main { display: block; }
+    .profile-moderator-copy { flex: 1 1 0; min-inline-size: min(11rem, calc(100% - 2rem)); }
+    /* Five words on one line from 360px up. On a wide page they stay together at
+       the start. */
+    .profile-tabs { --tab-pad: clamp(2px, 2px + (100vw - 360px) / 15, 4px); justify-content: space-between; margin: 0 calc(-1 * var(--tab-pad)); padding-inline-end: max(0px, 100% - 30rem); }
+    .profile-tab { padding: 0 var(--tab-pad); font-size: clamp(var(--text-floor), 3.9vw, .9375rem); }
     .profile-bio { margin-block-start: 12px; }
-    .profile-bio .prose { font-size: 1rem; line-height: 1.45; }
-    :is(.profile-activity-heading, .profile-commend-list, .profile-overview-aside) > h2, .profile-details h2 {
-        margin: 0; padding-block: 11px; color: var(--text-strong); font-family: inherit; font-size: var(--text-title); font-weight: 700; line-height: 1.3; letter-spacing: normal;
-    }
+    .profile-bio .prose { line-height: 1.45; }
     .profile-activity { margin-block-start: 4px; }
-    .profile-activity-heading { gap: 0 12px; margin: 0; }
-    .profile-activity .phone-pair { display: flex; margin-inline: -10px; }
-    .profile-activity .phone-pair a { padding: 0 10px; border: 0; border-radius: var(--radius-md); }
-
-    /* What, where and when. The whole row opens it. */
-    :is(.profile-activity-row, .profile-row, .profile-commend-rows > li, .profile-active-boards > li) { position: relative; border: 0; }
-    :is(.profile-activity-row, .profile-row, .profile-commend-rows > li) { border-block-start: 1px solid var(--border-soft); }
-    :is(.profile-activity-title, .profile-row-title, .profile-commend-body a, .profile-active-boards a)::after { content: ""; position: absolute; inset: 0; }
-    :is(.profile-activity-line, .profile-rows-lg .profile-row) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; min-block-size: 0; padding: 10px 0; }
-    :is(.profile-activity-title, .profile-rows-lg .profile-row-title, .profile-commend-body a) { color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; overflow-wrap: anywhere; }
-    .profile-activity-title { grid-area: 1 / 1; overflow: visible; white-space: normal; }
-    .profile-activity-kind { grid-area: 2 / 1 / auto / -1; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); letter-spacing: normal; line-height: 1.5; text-transform: none; overflow-wrap: anywhere; }
-    :is(.profile-activity-line, .profile-row) time { grid-area: 1 / 2; justify-self: end; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
-    .profile-row .profile-row-body, .profile-row .profile-row-meta { display: contents; }
-    .profile-row-title { grid-area: 1 / 1; }
-    .profile-row-excerpt { grid-area: 2 / 1 / auto / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 2px 0 0; color: var(--text-body); font-size: .9375rem; line-height: 1.45; }
-    .profile-row-board { grid-area: 3 / 1; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); letter-spacing: normal; line-height: 1.5; overflow-wrap: anywhere; }
-    .profile-row:not(:has(.profile-row-commends:not(.wide-only))) .profile-row-board { grid-column: 1 / -1; }
-    .profile-row-board > .phone-label { display: inline; }
-    .profile-row-commends, .profile-commend-count { min-inline-size: 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-variant-numeric: tabular-nums; }
-    .profile-row-commends { grid-area: 3 / 2; justify-self: end; }
-
-    .profile-list-tools { gap: 0 12px; margin: 0; }
+    .profile-activity .phone-pair { margin-inline: -10px; }
+    .profile-activity .phone-pair a { padding: 0 10px; }
+    :is(.profile-activity-title, .profile-row-title, .profile-commend-body a) { font-weight: var(--weight-semibold); }
     .profile-find { flex: 1 0 100%; margin-block-start: 12px; }
-    .profile-list-tools > .profile-sort { order: 1; }
-    .profile-list-count { order: 2; margin-inline-start: auto; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); letter-spacing: normal; }
-
-    /* What the reputation means goes after the posts that earned it. */
-    .profile-commends { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
-    .profile-regard-card { order: 1; padding: 0; border: 0; border-radius: 0; background: none; text-align: start; }
-    .profile-commend-rows > li { flex-direction: row-reverse; justify-content: space-between; gap: 12px; padding: 10px 0; }
-    .profile-commend-body a { display: block; }
-
-    .profile-overview-aside.card { margin-block-start: 14px; padding: 4px 0 0; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none; box-shadow: none; }
-    .profile-details > section + section { border-color: var(--border-soft); }
-    @container profile-details (width < 540px) {
-        .profile-details { gap: 0; }
-        .profile-details > section + section { padding-block-start: 4px; }
-    }
-    .profile-custom-fields { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 6px 16px; padding-block-end: 12px; }
-    .profile-custom-fields > div { display: contents; }
-    .profile-custom-fields dt, .profile-custom-fields dd { margin: 0; font-family: inherit; font-size: .9375rem; letter-spacing: normal; line-height: 1.45; overflow-wrap: anywhere; }
-    .profile-custom-fields dt { color: var(--text-muted); }
-    .profile-active-boards { gap: 0; }
-    .profile-active-boards > li { align-items: center; min-block-size: 44px; }
-    .profile-active-boards a { color: var(--text-body); font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
-    .profile-active-boards > li > span { color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-variant-numeric: tabular-nums; }
-
-    .profile-pager { gap: 12px; margin: 0; border-block-start: 1px solid var(--border-soft); }
-    .profile-pager .btn { flex: none; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); }
+    .profile-conn-tools { margin-block-end: 12px; }
+    .profile-pager { justify-content: space-between; }
     .profile-pager .btn:last-child { justify-content: flex-end; }
-    .profile-pager .btn.is-disabled { color: var(--text-muted); opacity: 1; }
-    .profile-pager-label { color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); letter-spacing: normal; }
-
-    .profile-conn-tools { display: block; margin: 0 0 12px; }
-    .profile-conn-search { inline-size: 100%; }
-
-    .profile-gated { padding: 0; }
-    .profile-gated-card.card { padding: var(--space-6) 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-    .profile-gated-card h1 { margin-block-start: var(--space-2); font-size: var(--text-display-lg); font-weight: 700; line-height: 1.25; }
 }
-/* The page's own focus ring, now that the card is gone. */
-@media (max-width: 860px) and (forced-colors: none) {
-    .profile-cover :focus-visible { outline-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--focus-contrast); }
+@media (width > 860px) {
+    /* What you can do ends the lines of words, and the numbers have the next one.
+       Where the lines are short it goes under the numbers. */
+    .profile { container: profile / inline-size; }
+    .profile-cover {
+        --face: min(4.5rem, 80px); position: relative; align-items: start; gap: 0 16px;
+        min-block-size: calc(var(--space-2) + var(--face)); padding: var(--space-2) 0 0 calc(var(--face) + 16px);
+    }
+    .profile-avatar { position: absolute; inset: var(--space-2) auto auto 0; }
+    .profile-avatar .monogram { font-size: min(1.5rem, 28px); }
+    .profile-avatar .presence-dot { inset: auto 3px 3px auto; }
+    .profile-who { flex: 1 1 min(20rem, 100%); min-inline-size: 0; font-size: .9375rem; }
+    .profile-tier { vertical-align: 3px; }
+    .profile-web { display: inline; }
+    .profile-web::before { content: " · "; }
+    .profile-cover .profile-stats { order: 1; flex: 0 0 100%; gap: 0 18px; margin: 0; }
+    .profile-cover .profile-stats > div { align-items: center; gap: 4px; min-block-size: 24px; padding-block: 0; }
+    .profile-cover .profile-stats :is(dt, dt a) { font-size: .9375rem; }
+    .profile-aside { display: contents; }
+    .profile-actions { flex: none; margin-block-start: 4px; }
+    .profile-actions .btn { padding: 0 16px; }
+    .profile-actions .dm-menu { margin-inline-start: 0; }
+    .profile-actions .btn::before { inset: 4px 0; }
+    .profile-actions .dm-menu-pop { inset-inline: auto var(--mark-outset); inline-size: 17rem; }
+    .profile-cover-note { order: 2; flex: 0 0 100%; padding-block-start: 6px; }
+    .profile-badges { margin-block-start: 6px; }
+    .profile-moderator, .profile-moderator a { min-block-size: 36px; }
+    .profile-moderator a { margin-inline-start: 8px; }
+    .profile-tabs { gap: 0 24px; }
+    .profile-tab { font-size: .9375rem; }
+    .profile-overview { padding-block-start: var(--space-4); }
+    .profile-bio .prose { line-height: 1.5; }
+    .profile-bio + .profile-activity { margin-block-start: 4px; }
+    .profile-activity .phone-pair { margin-inline-end: calc(-1 * var(--pair-pad)); }
+    .profile-list, .profile-connections { padding-block-start: var(--space-2); }
+    .profile-find, .profile-conn-search { flex: 1 1 min(12rem, 100%); max-inline-size: 20rem; }
+    .profile-list-tools > .profile-sort { margin-inline-start: 0; }
+    .profile-conn-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+    .profile-active-boards > li { min-block-size: 34px; }
+    .profile-active-boards :is(a, li > span) { font-size: .9375rem; }
+    .profile-pager { gap: 0 24px; }
 }
-@media (max-width: 860px) and (forced-colors: active) {
-    .profile-cover .profile-actions .btn { border: 0; }
-    .profile-cover .profile-actions .btn::before, .badge-info > .badge-chip::before { border: 1px solid ButtonText; }
-    .profile .text-tabs.is-ruled .profile-tab.is-active { border-block-end: 2px solid Highlight; }
+@container profile (width < 40rem) {
+    .profile-actions:has(> .dm-menu):has(> :is(form, .btn)) { order: 1; flex: 0 0 100%; margin-block-start: 0; }
+}
+/* A computer has room for a second column: what they are busy with. */
+@container profile (width >= 44rem) {
+    .profile-overview:not(.is-single) { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 0 var(--space-8); align-items: start; }
+    .profile-overview-aside { margin: 0; padding: 0; border: 0; }
+    .profile-details > section > h2 { padding-block: 0 6px; }
+    .profile-details > section + section { margin-block-start: var(--space-4); padding-block-start: var(--space-4); }
+    .profile-overview-main > .profile-activity:first-child { margin-block-start: -11px; }
+    .profile-custom-fields { display: block; padding: 0; }
+    .profile-custom-fields > div { display: block; padding-block: 4px; }
+    .profile-custom-fields dt { font-size: var(--text-floor); }
+}
+@media (width > 860px) and (pointer: coarse) {
+    .profile-cover .profile-stats > div, .profile-moderator, .profile-moderator a, .profile-active-boards > li { min-block-size: 44px; }
+    .profile-tab { position: relative; }
+    .profile-tab::before { content: ""; position: absolute; inset: 0 -12px; }
+}
+@media (forced-colors: active) {
+    .profile-actions .btn { border: 0; }
+    .profile-actions .btn::before, .badge-info > .badge-chip::before { border: 1px solid ButtonText; }
+    .profile-tabs { border-block-end: 1px solid CanvasText; }
+    .profile-tab[aria-current="page"] { border-block-end: 2px solid Highlight; }
 }
 
 /* ── People ─────────────────────────────────────────────────────────────────
    Followers and followed members, on a profile, on their own page and on
    Connections: their face, their name, their handle and reputation. Anywhere
    on a row opens their profile, and Remove keeps a target of its own. */
-@media (max-width: 860px) {
-    .profile-conn-grid, .people-list, .directory-people-list { display: block; margin: 0; }
-    :is(.profile-conn-card, .person-row, .directory-people-list > li) {
-        position: relative; display: flex; flex-flow: row wrap; align-items: center; gap: 0 12px;
-        padding: 9px 0; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none;
+.profile-conn-grid, .people-list, .directory-people-list { display: block; margin: 0; }
+:is(.profile-conn-card, .person-row, .directory-people-list > li) {
+    position: relative; display: flex; flex-flow: row wrap; align-items: center; gap: 0 12px;
+    padding: 9px 0; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none;
+}
+:is(.profile-conn-card, .person-row, .directory-people-list > li) > .monogram { flex: none; inline-size: min(2.5rem, 44px); block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
+/* Enlarged words take the line, and Remove the next one. */
+:is(.profile-conn-id, .person-id, .directory-people-list > li > span:not(.monogram)) { display: block; flex: 1 1 min(9rem, calc(100% - 56px)); min-inline-size: 0; }
+:is(.profile-conn-id > a, .person-name, .directory-people-list > li > span > a) { display: block; color: var(--text-strong); font-family: inherit; font-size: 1rem; font-weight: var(--weight-medium); line-height: 1.35; overflow: visible; overflow-wrap: anywhere; text-decoration: none; white-space: normal; }
+:is(.profile-conn-id > a, .person-name, .directory-people-list > li > span > a):hover { color: var(--accent); }
+:is(.profile-conn-id > a, .person-name, .directory-people-list > li > span > a)::after { content: ""; position: absolute; inset: 0; }
+:is(.profile-conn-meta, .person-facts, .directory-people-list > li > span > span) { display: block; margin: 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); letter-spacing: normal; line-height: 1.45; overflow: visible; overflow-wrap: anywhere; white-space: normal; }
+:is(.profile-conn-card, .person-row, .directory-people-list > li) > form { position: relative; z-index: 1; margin: 0 0 0 auto; }
+:is(.profile-conn-card, .person-row, .directory-people-list > li) .linkbtn { min-inline-size: 44px; min-block-size: 44px; padding: 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-medium); letter-spacing: normal; }
+:is(.profile-conn-card, .person-row, .directory-people-list > li) .linkbtn:hover { color: var(--danger); }
+/* The page's name says whose they are, which leads to that profile. */
+.connections > .board-header > h1 { display: block; }
+:is(.forum-page-title > :is(.muted, .directory-identity), .connections > .board-header > h1 > .muted) > a { position: relative; color: var(--accent); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-medium); letter-spacing: normal; text-decoration: none; overflow-wrap: anywhere; }
+:is(.forum-page-title > :is(.muted, .directory-identity), .connections > .board-header > h1 > .muted) > a::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
+.directory-connections-pane > .empty, .directory-connections-pane > .directory-signin-state { margin: 0; padding-block: var(--space-6); }
+/* Two beside each other where there is room, under one line from edge to edge. */
+@media (width > 860px) {
+    .profile-conn-grid, .people-list, .directory-people-list {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 0 var(--space-8);
+        border-block-start: 1px solid var(--border-soft);
     }
-    :is(.profile-conn-card, .person-row, .directory-people-list > li) > .monogram { flex: none; inline-size: min(2.5rem, 44px); block-size: auto; aspect-ratio: 1; font-size: min(var(--text-floor), 20px); }
-    /* Enlarged words take the line, and Remove the next one. */
-    :is(.profile-conn-id, .person-id, .directory-people-list > li > span:not(.monogram)) { display: block; flex: 1 1 min(9rem, calc(100% - 56px)); min-inline-size: 0; }
-    :is(.profile-conn-id > a, .person-name, .directory-people-list > li > span > a) { display: block; color: var(--text-strong); font-family: inherit; font-size: 1rem; font-weight: var(--weight-medium); line-height: 1.35; overflow: visible; overflow-wrap: anywhere; white-space: normal; }
-    :is(.profile-conn-id > a, .person-name, .directory-people-list > li > span > a)::after { content: ""; position: absolute; inset: 0; }
-    :is(.profile-conn-meta, .person-facts, .directory-people-list > li > span > span) { margin: 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); letter-spacing: normal; line-height: 1.45; overflow: visible; overflow-wrap: anywhere; white-space: normal; }
-    :is(.profile-conn-card, .person-row, .directory-people-list > li) > form { position: relative; z-index: 1; margin: 0 0 0 auto; }
-    :is(.profile-conn-card, .person-row, .directory-people-list > li) .linkbtn { min-inline-size: 44px; min-block-size: 44px; padding: 0; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-medium); letter-spacing: normal; }
-    .person-facts { display: block; }
-    .person-facts > * { color: inherit; font: inherit; white-space: normal; }
-
-    /* The page's name says whose they are, which leads to that profile. */
-    .connections > .board-header > h1 { display: block; }
-    :is(.forum-page-title > :is(.muted, .directory-identity), .connections > .board-header > h1 > .muted) > a { position: relative; color: var(--accent); font-family: inherit; font-size: .9375rem; font-weight: var(--weight-medium); letter-spacing: normal; text-decoration: none; overflow-wrap: anywhere; }
-    :is(.forum-page-title > :is(.muted, .directory-identity), .connections > .board-header > h1 > .muted) > a::after { content: ""; position: absolute; inset: calc(50% - 22px) -4px; min-inline-size: 44px; }
-    .directory-connections-pane > .empty, .directory-connections-pane > .directory-signin-state { margin: 0; padding-block: var(--space-6); }
+    :is(.profile-conn-card, .person-row, .directory-people-list > li) { margin-block-start: -1px; }
 }
 
 /* ── Settings ───────────────────────────────────────────────────────────────

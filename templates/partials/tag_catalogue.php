@@ -1,8 +1,8 @@
 <form class="tag-catalogue-filter phone-field" method="get" action="<?= $embedded ? '/' : '/tags' ?>" role="search" aria-label="Filter tags">
     <?php if ($embedded): ?><input type="hidden" name="pane" value="tags"><?php endif; ?>
-    <label class="wide-word" for="tag-query">Filter tags</label>
+    <label class="sr-only" for="tag-query">Filter tags</label>
     <input id="tag-query" type="search" name="q" value="<?= $e($q) ?>" placeholder="Find a tag">
-    <button class="btn-secondary" type="submit"><span class="wide-word">Filter</span><span class="phone-mark"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span></button>
+    <button type="submit"><span class="sr-only">Filter</span><?= $this->partial('partials/icon', ['name' => 'search']) ?></button>
 </form>
 <?php if ($tags): ?>
     <?php

@@ -224,10 +224,15 @@ final class AppAnonymousPostingTest extends TestCase
         $this->posting()->reply($this->userEntity($carl), $t['thread_id'], ['body' => 'visiblecarlreply']);
         $this->posting()->reply($this->userEntity($carl), $t['thread_id'], ['body' => 'secretcarlreply', 'is_anonymous' => '1']);
 
-        $resp = $this->get('/u/carl');
-        $this->assertStatus(200, $resp);
-        $this->assertSeeText($resp, 'visiblecarlreply');     // the normal reply is listed
-        $this->assertDontSeeText($resp, 'secretcarlreply');  // the anonymous reply is withheld
+        // The overview lists one reply, and Posts quotes only that one.
+        $overview = $this->get('/u/carl');
+        $this->assertStatus(200, $overview);
+        self::assertSame(1, substr_count($overview->body(), 'class="profile-activity-row"'));
+        $this->assertDontSeeText($overview, 'secretcarlreply');
+        $posts = $this->get('/u/carl', ['tab' => 'posts']);
+        $this->assertStatus(200, $posts);
+        $this->assertSeeText($posts, 'visiblecarlreply');     // the normal reply is listed
+        $this->assertDontSeeText($posts, 'secretcarlreply');  // the anonymous reply is withheld
     }
 
     public function test_anonymous_reply_is_excluded_from_the_following_feed(): void

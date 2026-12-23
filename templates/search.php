@@ -55,7 +55,7 @@ $showCount = $submitted && $error === null && ($results !== [] || !$matching_tag
                        aria-label="Search forums" aria-describedby="search-query-help<?= $error !== null ? ' search-query-error' : '' ?>"
                        <?= $error !== null ? 'aria-invalid="true" ' : '' ?><?= $tag_options === [] && $active_tags === [] ? 'required ' : '' ?>minlength="3"
                        placeholder="A phrase, a title, a member…" autofocus>
-                <button class="btn" type="submit"><span class="wide-word">Search</span><span class="phone-mark"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span></button>
+                <button type="submit"><span class="sr-only">Search</span><?= $this->partial('partials/icon', ['name' => 'search']) ?></button>
             </div>
             <input type="hidden" name="scope" value="<?= $e($scope) ?>">
             <input type="hidden" name="order" value="<?= $e($order) ?>">
