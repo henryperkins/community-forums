@@ -98,7 +98,7 @@ if ($openedElsewhere) {
 <article class="thread thread-conversation thread-study" data-thread-study data-thread-id="<?= (int) $thread['id'] ?>">
     <div class="thread-scroll">
     <header class="thread-head thread-study-head">
-        <a class="phone-back" href="<?= $e($backUrl) ?>"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span><span class="sr-only">Back to </span><?= $e($backName) ?></span></a>
+        <a class="page-back" href="<?= $e($backUrl) ?>"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span><span class="sr-only">Back to </span><?= $e($backName) ?></span></a>
         <?php /* One row, one order, at every width: Star, Watch, Topic tools
                  (thread-view audit U1), beside the way back. Star and Watch are
                  the reader's own settings and each has this one home; the drawer

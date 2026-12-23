@@ -300,7 +300,7 @@ test.describe('U18 · 44px links that keep their rows', () => {
     test.skip(info.project.name === 'mobile', 'a phone\'s is checked in phone-layout.spec.ts');
     await signInReader(page);
     await page.goto(`${fixture.short_topic}?return=${encodeURIComponent('/discussions')}`);
-    const back = page.locator('.thread-head .phone-back');
+    const back = page.locator('.thread-head .page-back');
     await expect(back).toHaveText('Back to Discussions');
     expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     // The board, which the way back doesn't name, is a link in the line of facts (ADR 0078).
@@ -315,7 +315,7 @@ test.describe('U18 · 44px links that keep their rows', () => {
     await back.evaluate((link) => { link.lastElementChild!.lastChild!.textContent = 'Long board name '.repeat(5); });
     const at = await page.evaluate(() => {
       const range = document.createRange();
-      range.selectNodeContents(document.querySelector('.thread-head .phone-back')!.lastElementChild!.lastChild!);
+      range.selectNodeContents(document.querySelector('.thread-head .page-back')!.lastElementChild!.lastChild!);
       const rows = [...range.getClientRects()], actions = document.querySelector('.thread-facts-actions')!.getBoundingClientRect();
       return {
         lines: new Set(rows.map((row) => Math.round(row.top))).size, end: Math.max(...rows.map((row) => row.right)),

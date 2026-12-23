@@ -1,18 +1,23 @@
-/* The phone layout (ADR 0077).
-   At 860px and narrower the forum has one layout: a slim header, one quiet line
-   of tools, and one kind of topic row on Discussions, a board and the Inbox. It
-   lives here, last in the theme, instead of being spread over the desktop rules
-   it replaces. 861px and wider is untouched.
+/* The layout (ADRs 0077, 0078).
+   The forum has one layout: a slim header, one quiet line for a page's name and
+   tools, and one kind of topic row on Discussions, a board and the Inbox. It
+   lives here, last in the theme, instead of being spread over the older rules
+   it replaces.
 
-   Headings and reading text step one size down from a computer's, through the
-   same tokens every page already uses. Body text and labels keep theirs.
+   A rule without a media query holds at every width. What only a phone does
+   stands under (max-width: 860px), what only a computer does under
+   (width > 860px), next to the rule it belongs to. A phone's headings and
+   reading text are one size down from a computer's, through the tokens every
+   page already uses. Body text and labels are the same.
 
    What holds everywhere below:
-   - Nothing is written smaller than --text-floor (14px), and a field keeps 16px.
-   - A control keeps its 44px target. Only the box drawn inside it is smaller:
-     --drawn-inset takes it from 44px to 32px. A link in a row's second line is
-     at least --row-link-min-size (24px) high.
-   - What leaves a page's first screen stays one tap away, without scripts too.
+   - Nothing is written smaller than --text-floor (14px), and a field keeps 16px
+     wherever a finger can tap it.
+   - By touch every control has a 44px target. Only the box drawn inside it is
+     smaller: --drawn-inset takes it from 44px to 32px. With a mouse a control
+     may be as small as it is drawn. A link in a row's second line is at least
+     --row-link-min-size (24px) high.
+   - What leaves a page's first screen stays one step away, without scripts too.
    - Text starts at --gutter; an unread dot sits in that margin.
    - Nothing is pinned at 480px of height or less. */
 
@@ -390,20 +395,20 @@
 .page-toolbar { flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--space-4); }
 .page-toolbar > .forum-page-title { padding-block: 8px; }
 /* The name keeps the line's height when what is chosen or searched goes under it. */
-.page-toolbar:has(> :is(.phone-pair, .phone-field, .search-form)) > .forum-page-title:not(.sr-only) { padding-block: max(4px, (var(--page-line) - 1.25em) / 2); }
+.page-toolbar:has(> :is(.plain-choices, .list-search, .search-form)) > .forum-page-title:not(.sr-only) { padding-block: max(4px, (var(--page-line) - 1.25em) / 2); }
 /* A field may be narrower than the words it could hold. */
-.page-toolbar > .phone-field { min-inline-size: 0; }
+.page-toolbar > .list-search { min-inline-size: 0; }
 @media (width > 860px) {
     .forum-subheader { max-inline-size: calc(var(--page-measure) + 2 * var(--gutter)); }
     /* What can be chosen stands beside the name. A search field and the list's
        other tools end the line. */
-    .page-toolbar:has(> :is(.phone-pair, .page-tools, .phone-field, .search-form)) { justify-content: flex-start; }
-    .page-toolbar > .forum-page-title:has(+ :is(.phone-pair, .page-tools, .phone-field, .search-form)) { flex: 0 1 auto; }
-    .page-toolbar > .forum-page-title:has(+ :is(.phone-pair, .page-tools)) { margin-inline-end: var(--pair-pad); }
-    .page-toolbar > .phone-field { flex: 1 1 min(10rem, 100%); max-inline-size: 20rem; margin-block: 5px; margin-inline-start: auto; }
+    .page-toolbar:has(> :is(.plain-choices, .page-tools, .list-search, .search-form)) { justify-content: flex-start; }
+    .page-toolbar > .forum-page-title:has(+ :is(.plain-choices, .page-tools, .list-search, .search-form)) { flex: 0 1 auto; }
+    .page-toolbar > .forum-page-title:has(+ :is(.plain-choices, .page-tools)) { margin-inline-end: var(--pair-pad); }
+    .page-toolbar > .list-search { flex: 1 1 min(10rem, 100%); max-inline-size: 20rem; margin-block: 5px; margin-inline-start: auto; }
 }
 @media (max-width: 860px) {
-    .page-toolbar > .forum-page-title:not(.sr-only) ~ :is(.phone-pair, .phone-field) { flex: 1 0 100%; }
+    .page-toolbar > .forum-page-title:not(.sr-only) ~ :is(.plain-choices, .list-search) { flex: 1 0 100%; }
 }
 /* A list starts right under the line. */
 .main > .read-pad:is(.board-view, .discussion-view, .tag-view, .connections, .notifications-view, .feed) { padding-block-start: 0; }
@@ -426,22 +431,22 @@
 .wide-label:where(:not([aria-hidden])), .page-tools { display: contents; }
 /* What changes a row stays folded under it, behind a word that says how it
    stands. */
-.phone-fold > summary { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-block-size: 44px; list-style: none; cursor: pointer; }
-.phone-fold > summary::-webkit-details-marker { display: none; }
-.phone-fold > summary > .icon { flex: none; inline-size: 14px; block-size: 14px; }
+.row-fold > summary { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-block-size: 44px; list-style: none; cursor: pointer; }
+.row-fold > summary::-webkit-details-marker { display: none; }
+.row-fold > summary > .icon { flex: none; inline-size: 14px; block-size: 14px; }
 .phone-label, .phone-mark { display: none; }
 /* The way back to the list a page belongs to. Its mark lines up with the page's
    text; the target reaches into the margin. A computer draws it where a page has
    no other way back. */
-.phone-back {
+.page-back {
     display: inline-flex; align-items: center; gap: 2px; min-inline-size: 44px; min-block-size: 44px; margin-inline-start: calc(-1 * min(14px, var(--gutter)));
     color: var(--text-body); font-size: .9375rem; line-height: 1.3; text-decoration: none;
 }
-.phone-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
+.page-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
 @media (width > 860px) {
-    .phone-only, .phone-back { display: none; }
-    .phone-back { gap: var(--space-1); }
-    .phone-back > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); margin-inline-start: 10px; }
+    .phone-only, .page-back { display: none; }
+    .page-back { gap: var(--space-1); }
+    .page-back > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); margin-inline-start: 10px; }
 }
 @media (max-width: 860px) {
     .wide-label, .wide-only { display: none; }
@@ -508,19 +513,19 @@
 .inbox-select-mode { display: none; }
 .discussion-controls, .discussion-filters { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; min-block-size: 44px; margin: 0; }
 /* A pair hangs its ground in the margin, so its first word starts at the text's edge. */
-.discussion-lens, .dm-listpane-filters, .phone-pair { flex-wrap: nowrap; gap: 0; margin-inline: calc(-1 * min(var(--pair-hang), var(--gutter))) auto; border: 0; background: none; isolation: isolate; }
-:is(.discussion-lens a, .dm-listpane-filters .pill, .phone-pair a, .inbox-select-mode) {
+.discussion-lens, .dm-listpane-filters, .plain-choices { flex-wrap: nowrap; gap: 0; margin-inline: calc(-1 * min(var(--pair-hang), var(--gutter))) auto; border: 0; background: none; isolation: isolate; }
+:is(.discussion-lens a, .dm-listpane-filters .pill, .plain-choices a, .inbox-select-mode) {
     position: relative; min-inline-size: 44px; min-block-size: 44px; padding: 0 var(--pair-pad); border: 0; border-radius: var(--radius-md); background: none; box-shadow: none;
     color: var(--text-body); font-size: var(--tool-size); font-weight: var(--weight-regular);
 }
-:is(.discussion-lens a, .dm-listpane-filters .pill, .phone-pair a):hover { background: none; color: var(--text-strong); text-decoration: none; }
-:is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked)) { background: none; color: var(--text-strong); font-weight: var(--weight-semibold); }
-:is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked))::before {
+:is(.discussion-lens a, .dm-listpane-filters .pill, .plain-choices a):hover { background: none; color: var(--text-strong); text-decoration: none; }
+:is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .plain-choices a[aria-current="page"], .inbox-select-mode:has(:checked)) { background: none; color: var(--text-strong); font-weight: var(--weight-semibold); }
+:is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .plain-choices a[aria-current="page"], .inbox-select-mode:has(:checked))::before {
     content: ""; position: absolute; inset: var(--pair-ground); z-index: -1; border-radius: var(--radius-pill); background: var(--surface-sunken);
 }
-.phone-pair { display: flex; flex: 0 1 auto; flex-wrap: wrap; margin-block: 0; margin-inline-start: calc(-1 * min(var(--pair-pad), var(--gutter))); padding: 0; }
-.phone-pair a { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 4px; text-decoration: none; }
-.phone-pair-count { color: var(--accent); font-weight: 700; }
+.plain-choices { display: flex; flex: 0 1 auto; flex-wrap: wrap; margin-block: 0; margin-inline-start: calc(-1 * min(var(--pair-pad), var(--gutter))); padding: 0; }
+.plain-choices a { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 4px; text-decoration: none; }
+.plain-choices-count { color: var(--accent); font-weight: 700; }
 /* A line's last mark ends where the rows under it do. */
 .page-tools > .notification-action-menu { margin-inline-end: calc((var(--icon-size) - 44px) / 2); }
 .forum-subheader .notification-action-menu > summary { border: 0; background: none; color: var(--text-muted); }
@@ -528,13 +533,13 @@
 .forum-subheader .notification-action-menu > summary > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); }
 /* The way to change what a page shows. */
 .page-toolbar-link { display: inline-flex; align-items: center; min-block-size: 44px; font-size: var(--text-fine); }
-:is(.discussion-control, .phone-menu, .phone-fold) > summary {
+:is(.discussion-control, .plain-menu, .row-fold) > summary {
     gap: 3px; min-inline-size: 44px; min-block-size: 44px; padding-inline: var(--menu-pad); border: 0; background: none;
     color: var(--text-muted); font-size: var(--tool-size); white-space: nowrap;
 }
-:is(.discussion-control, .phone-menu, .phone-fold) > summary .icon { inline-size: 14px; block-size: 14px; }
-:is(.discussion-control, .phone-menu, .phone-fold):last-of-type > summary { margin-inline-end: calc(-1 * var(--menu-pad)); }
-:is(.discussion-control, .phone-menu) > summary:hover { background: none; color: var(--text-strong); }
+:is(.discussion-control, .plain-menu, .row-fold) > summary .icon { inline-size: 14px; block-size: 14px; }
+:is(.discussion-control, .plain-menu, .row-fold):last-of-type > summary { margin-inline-end: calc(-1 * var(--menu-pad)); }
+:is(.discussion-control, .plain-menu) > summary:hover { background: none; color: var(--text-strong); }
 .inbox-menu-panel > [aria-current="true"], .inbox-menu-panel > form > [aria-pressed="true"] { background: var(--brand-subtle); color: var(--on-brand-subtle); }
 /* What a menu holds beside its choices stands under a line of its own. */
 .inbox-menu-panel > .menu-setting { position: relative; margin-block-start: 9px; }
@@ -649,35 +654,35 @@
 .discussion-filter-panel .discussion-filter-form { padding: 0 var(--space-3) var(--space-1); }
 /* A search field is one box, on a phone from margin to margin. The mark at its
    end is its button, and the box, not its words, shows the focus. */
-.phone-field { display: flex; flex-flow: row nowrap; align-items: stretch; gap: 0; margin: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-raised); }
-.phone-field > label:has(> input) { display: contents; }
-.phone-field input { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; min-block-size: 44px; padding: 0 var(--space-1) 0 14px; border: 0; background: none; box-shadow: none; font-size: max(1.0625rem, var(--text-field-min)); }
-.phone-field > button { display: grid; place-items: center; flex: none; inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); }
-.phone-field > button .icon { display: block; inline-size: 20px; block-size: 20px; }
-.phone-field:has(input:is([aria-invalid="true"], :user-invalid)) { border-color: var(--danger); }
-.phone-field:has(input:focus-visible) { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); }
-.phone-field input:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
-.phone-field > button:focus-visible { outline-offset: -3px; }
+.list-search { display: flex; flex-flow: row nowrap; align-items: stretch; gap: 0; margin: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.list-search > label:has(> input) { display: contents; }
+.list-search input { flex: 1 1 0; min-inline-size: 0; max-inline-size: none; min-block-size: 44px; padding: 0 var(--space-1) 0 14px; border: 0; background: none; box-shadow: none; font-size: max(1.0625rem, var(--text-field-min)); }
+.list-search > button { display: grid; place-items: center; flex: none; inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); }
+.list-search > button .icon { display: block; inline-size: 20px; block-size: 20px; }
+.list-search:has(input:is([aria-invalid="true"], :user-invalid)) { border-color: var(--danger); }
+.list-search:has(input:focus-visible) { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); }
+.list-search input:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
+.list-search > button:focus-visible { outline-offset: -3px; }
 @media (width > 860px) {
-    .phone-field { max-inline-size: 24rem; }
-    .phone-field input { min-block-size: 34px; font-size: max(.9375rem, var(--text-field-min)); }
-    .phone-field > button { inline-size: 36px; min-inline-size: 36px; min-block-size: 34px; }
-    .phone-field > button .icon { inline-size: 16px; block-size: 16px; }
+    .list-search { max-inline-size: 24rem; }
+    .list-search input { min-block-size: 34px; font-size: max(.9375rem, var(--text-field-min)); }
+    .list-search > button { inline-size: 36px; min-inline-size: 36px; min-block-size: 34px; }
+    .list-search > button .icon { inline-size: 16px; block-size: 16px; }
 }
 @media (width > 860px) and (pointer: coarse) {
-    .phone-field input { min-block-size: 44px; }
-    .phone-field > button { inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; }
+    .list-search input { min-block-size: 44px; }
+    .list-search > button { inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; }
 }
 @media (max-width: 860px) {
     @media (max-width: 352px) {
-        :is(.discussion-lens a, .dm-listpane-filters .pill, .page-tools > .phone-pair a, .inbox-select-mode) { padding-inline: 6px; }
-        :is(.discussion-control, .phone-menu, .phone-fold) > summary { padding-inline: 4px; }
-        :is(.discussion-control, .phone-menu, .phone-fold):last-of-type > summary { margin-inline-end: -4px; }
+        :is(.discussion-lens a, .dm-listpane-filters .pill, .page-tools > .plain-choices a, .inbox-select-mode) { padding-inline: 6px; }
+        :is(.discussion-control, .plain-menu, .row-fold) > summary { padding-inline: 4px; }
+        :is(.discussion-control, .plain-menu, .row-fold):last-of-type > summary { margin-inline-end: -4px; }
     }
 
     /* On a phone the Inbox's view and its order are one menu. Messages has the
        same line: which conversations, then their search. */
-    .forum-subheader:has(:is(.inbox-toolbar, .dm-listpane-head, .page-toolbar > .sr-only + .phone-pair)) { min-block-size: 44px; padding: 0 4px 0 var(--gutter); }
+    .forum-subheader:has(:is(.inbox-toolbar, .dm-listpane-head, .page-toolbar > .sr-only + .plain-choices)) { min-block-size: 44px; padding: 0 4px 0 var(--gutter); }
     /* So has Search: its field, and what the answers are chosen by. */
     .forum-subheader:has(.search-toolbar) { padding-block-start: 10px; }
     .forum-subheader .inbox-view-bar > .inbox-scope-menu, .forum-subheader .inbox-view-bar > .inbox-sort-menu { display: none; }
@@ -695,22 +700,22 @@
     /* The chevron has room of its own at the end, so it follows the last word. */
     .forum-subheader .inbox-compact-menu > summary > .icon { align-self: center; inline-size: 14px; block-size: 14px; margin: 0 -20px 0 0; }
     .forum-subheader :is(.inbox-actions, .dm-search-menu) > summary { border: 0; background: none; }
-    .page-tools > .phone-pair { margin-inline: 0; }
+    .page-tools > .plain-choices { margin-inline: 0; }
     .page-tools > .notification-action-menu { margin-inline-end: calc(-1 * var(--mark-outset)); }
     .forum-subheader .notification-action-menu > summary { color: var(--text-body); }
     .forum-subheader .notification-action-menu > summary > .icon { inline-size: 20px; block-size: 20px; }
 }
 @media (forced-colors: active) {
-    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked)) { forced-color-adjust: none; background: none; color: HighlightText; }
-    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .phone-pair a[aria-current="page"], .inbox-select-mode:has(:checked))::before { background: Highlight; }
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .plain-choices a[aria-current="page"], .inbox-select-mode:has(:checked)) { forced-color-adjust: none; background: none; color: HighlightText; }
+    :is(.discussion-lens a[aria-current="page"], .dm-listpane-filters .pill[aria-current="page"], .plain-choices a[aria-current="page"], .inbox-select-mode:has(:checked))::before { background: Highlight; }
     :is(.discussion-chip, .discussion-create) { border: 0; }
     :is(.discussion-chip, .search-form .chip-row a)::before { border: 1px solid ButtonText; }
-    .phone-field:has(input:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+    .list-search:has(input:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 /* Without scripts a menu opens in its line and moves what follows down. */
 @media (max-width: 860px) and (scripting: none) {
-    .phone-menu[open] { flex-basis: 100%; }
-    .phone-menu[open] > .inbox-menu-panel { position: static; inline-size: 100%; max-inline-size: 100%; margin-block-start: var(--space-1); }
+    .plain-menu[open] { flex-basis: 100%; }
+    .plain-menu[open] > .inbox-menu-panel { position: static; inline-size: 100%; max-inline-size: 100%; margin-block-start: var(--space-1); }
 }
 
 /* ── Nothing to show ────────────────────────────────────────────────────────
@@ -964,7 +969,7 @@
 }
 @media (max-width: 860px) {
     .board-view { --name-size: var(--text-display-lg); --name-pad: 12px; max-inline-size: none; }
-    .board-identity .phone-back { position: relative; z-index: 1; order: 1; flex: none; min-block-size: var(--name-line); }
+    .board-identity .page-back { position: relative; z-index: 1; order: 1; flex: none; min-block-size: var(--name-line); }
     /* The name asks for 7.5rem; where there is less, Follow goes under it. */
     .board-identity h1 { flex: 1 1 min(7.5rem, calc(100% - 44px)); margin-inline: -7px var(--space-2); }
     /* Drawn 32px high in a 44px target. */
@@ -1013,7 +1018,7 @@
 @media (max-width: 860px) {
     .tag-toolbar { --name-size: min(var(--text-display-sm), 11.5vw); --name-pad: 12px; }
     .tag-toolbar > .subject-title { flex: 1 1 min(7.5rem, calc(100% - 44px)); margin-inline-start: calc(-7px - var(--space-2)); }
-    .tag-toolbar .phone-back { position: relative; z-index: 1; flex: none; min-block-size: var(--name-line); }
+    .tag-toolbar .page-back { position: relative; z-index: 1; flex: none; min-block-size: var(--name-line); }
     .tag-toolbar .header-follow > button {
         display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); min-inline-size: 44px; padding: 0;
         color: var(--accent); font-size: var(--text-floor); font-weight: var(--weight-semibold); text-decoration: none;
@@ -1440,8 +1445,8 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     position: relative; display: flex; flex-wrap: wrap; align-items: center;
     margin: 0; padding: 0 0 10px; border: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: calc(24 / 14);
 }
-.thread-study-head > .phone-back { flex: 1 1 0; color: inherit; }
-.thread-study-head > .phone-back > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.thread-study-head > .page-back { flex: 1 1 0; color: inherit; }
+.thread-study-head > .page-back > span { min-inline-size: 0; overflow-wrap: anywhere; }
 .thread-facts-actions { display: flex; flex: none; align-items: center; }
 .thread-facts-actions :is(.star-btn, .thread-watch-open, .topic-tools-open) { margin: 0; border: 0; background: none; color: var(--text-muted); }
 .thread-watch-open > .icon-bell { color: var(--accent); }
@@ -1494,8 +1499,8 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 
 @media (width > 860px) {
     .thread-study-head { padding-block-end: 14px; }
-    .thread-study-head > .phone-back { display: inline-flex; flex-basis: 9rem; margin-block: 2px; }
-    .thread-study-head > .phone-back:hover { color: var(--text-strong); text-decoration: none; }
+    .thread-study-head > .page-back { display: inline-flex; flex-basis: 9rem; margin-block: 2px; }
+    .thread-study-head > .page-back:hover { color: var(--text-strong); text-decoration: none; }
     /* The last word ends where the text does. A panel opens under its own words,
        at the end of the column. */
     .thread-facts-actions { position: static; flex-wrap: wrap; justify-content: flex-end; max-inline-size: 100%; margin: 2px calc(-1 * var(--menu-pad)) 2px auto; }
@@ -1894,7 +1899,7 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 .writing-form[data-writing-layout="page"] .writing-context-line > .compose-details-section,
 .writing-form[data-writing-layout="page"] .writing-context-line > .writing-reference,
 .writing-form[data-writing-layout="page"] .writing-edit-topic { flex: 1 1 7rem; min-inline-size: 0; }
-.writing-form[data-writing-layout="page"] .writing-context-line > [data-writing-phone-identity], .writing-form[data-writing-layout="page"] .writing-edit-author { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 40%; margin-inline-start: auto; }
+.writing-form[data-writing-layout="page"] .writing-context-line > [data-writing-who], .writing-form[data-writing-layout="page"] .writing-edit-author { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 40%; margin-inline-start: auto; }
 .writing-form[data-writing-layout="page"] .writing-context-line summary { display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px; max-inline-size: 100%; min-block-size: 44px; padding: 0; color: var(--text-body); font: var(--weight-regular) .9375rem/1.3 var(--font-ui); }
 .writing-form[data-writing-layout="page"] .writing-context-line summary:focus-visible { outline-offset: -2px; }
 .writing-form[data-writing-layout="page"] .writing-context-line summary > .icon { flex: none; color: var(--text-muted); }
@@ -1923,7 +1928,7 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 @container writing-line (max-width: 15rem) {
     .writing-form[data-writing-layout="page"] .writing-context-line > .compose-details-section,
     .writing-form[data-writing-layout="page"] .writing-context-line > .writing-reference,
-    .writing-form[data-writing-layout="page"] .writing-context-line > [data-writing-phone-identity],
+    .writing-form[data-writing-layout="page"] .writing-context-line > [data-writing-who],
     .writing-form[data-writing-layout="page"] .writing-edit-topic,
     .writing-form[data-writing-layout="page"] .writing-edit-author { flex: 1 1 100%; max-inline-size: 100%; }
     .writing-form[data-writing-layout="page"] :is(.compose-details-dest, .compose-details-dest [data-compose-details-dest], .compose-details-dest [data-compose-details-tags]) { display: inline; white-space: normal; }
@@ -2685,7 +2690,7 @@ body[data-route="search"] .main { overflow: visible; }
 .search-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
 .search-count { flex: none; max-inline-size: 100%; padding-block: var(--space-1); color: var(--text-muted); font-size: var(--text-floor); font-variant-numeric: tabular-nums; line-height: 1.5; }
 .search-menus { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; min-inline-size: 0; margin-inline: -6px; }
-.search-menus > .phone-menu > summary { margin-inline: 0; padding-inline: 6px; }
+.search-menus > .plain-menu > summary { margin-inline: 0; padding-inline: 6px; }
 .search-menus > :last-child { margin-inline-start: auto; }
 .search-subjects > button { display: flex; align-items: center; gap: var(--space-2); overflow-wrap: anywhere; }
 .search-subjects .primary-tag-dot { flex: none; inline-size: 10px; block-size: 10px; border: 0; background: var(--tag-border); }
@@ -2703,7 +2708,7 @@ body[data-route="search"] .main { overflow: visible; }
     .search-form { display: flex; flex: 1 1 min(22rem, 100%); flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); }
     .search-input-row { flex: 1 1 min(16rem, 100%); max-inline-size: 28rem; margin-block: 10px; }
     .search-tools { flex: 0 1 auto; margin-inline-start: auto; }
-    .search-menus > .phone-menu > summary { padding-inline: 10px; }
+    .search-menus > .plain-menu > summary { padding-inline: 10px; }
     .search-menus { margin-inline: -10px; }
     .search-menus > :last-child { margin-inline-start: 0; }
     /* A subject that is on, or what is wrong, stands under the words it is about. */
@@ -3011,8 +3016,8 @@ body[data-route="search"] .main { overflow: visible; }
     .profile-bio { margin-block-start: 12px; }
     .profile-bio .prose { line-height: 1.45; }
     .profile-activity { margin-block-start: 4px; }
-    .profile-activity .phone-pair { margin-inline: -10px; }
-    .profile-activity .phone-pair a { padding: 0 10px; }
+    .profile-activity .plain-choices { margin-inline: -10px; }
+    .profile-activity .plain-choices a { padding: 0 10px; }
     :is(.profile-activity-title, .profile-row-title, .profile-commend-body a) { font-weight: var(--weight-semibold); }
     .profile-find { flex: 1 0 100%; margin-block-start: 12px; }
     .profile-conn-tools { margin-block-end: 12px; }
@@ -3052,7 +3057,7 @@ body[data-route="search"] .main { overflow: visible; }
     .profile-overview { padding-block-start: var(--space-4); }
     .profile-bio .prose { line-height: 1.5; }
     .profile-bio + .profile-activity { margin-block-start: 4px; }
-    .profile-activity .phone-pair { margin-inline-end: calc(-1 * var(--pair-pad)); }
+    .profile-activity .plain-choices { margin-inline-end: calc(-1 * var(--pair-pad)); }
     .profile-list, .profile-connections { padding-block-start: var(--space-2); }
     .profile-find, .profile-conn-search { flex: 1 1 min(12rem, 100%); max-inline-size: 20rem; }
     .profile-list-tools > .profile-sort { margin-inline-start: 0; }
@@ -3360,17 +3365,17 @@ a.account-row-name::after { content: ""; position: absolute; inset: 0; }
 [data-passkey-panel] > ul { margin: 0 0 12px; padding: 0; list-style: none; }
 
 /* The row keeps its line, and what changes it opens under the whole of it. */
-.phone-fold { flex: none; margin-inline-start: auto; }
-.phone-fold[open] { flex: 1 0 100%; }
-.phone-fold > summary { inline-size: fit-content; margin-inline-start: auto; }
-.phone-fold[open] > summary > .icon { rotate: 180deg; }
-.phone-fold > form { margin: 0; }
-.phone-fold > form:first-of-type { margin-block-start: var(--space-2); }
-.phone-fold > form + form { margin-block-start: 12px; }
-.phone-fold > form:last-of-type { margin-block-end: 12px; }
+.row-fold { flex: none; margin-inline-start: auto; }
+.row-fold[open] { flex: 1 0 100%; }
+.row-fold > summary { inline-size: fit-content; margin-inline-start: auto; }
+.row-fold[open] > summary > .icon { rotate: 180deg; }
+.row-fold > form { margin: 0; }
+.row-fold > form:first-of-type { margin-block-start: var(--space-2); }
+.row-fold > form + form { margin-block-start: 12px; }
+.row-fold > form:last-of-type { margin-block-end: 12px; }
 @supports selector(::details-content) {
-    .phone-fold, .session-agent-details { display: contents; }
-    .phone-fold::details-content, .session-agent-details::details-content { order: 9; flex: 1 0 100%; min-inline-size: 0; }
+    .row-fold, .session-agent-details { display: contents; }
+    .row-fold::details-content, .session-agent-details::details-content { order: 9; flex: 1 0 100%; min-inline-size: 0; }
 }
 
 /* Your boards: each on one line, with its star and Mute at the end. */

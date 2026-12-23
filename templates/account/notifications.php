@@ -105,7 +105,7 @@ if ($old !== []) { $pause_all_email = ($old['pause_all_email'] ?? '') === '1'; }
                         <?php if ($rejected): ?>
                             <?php foreach (($subscription_errors ?? []) as $error): ?><p class="field-error" role="alert"><?= $e($error) ?></p><?php endforeach; ?>
                         <?php endif; ?>
-                        <details class="phone-fold"<?= $rejected ? ' open' : '' ?>>
+                        <details class="row-fold"<?= $rejected ? ' open' : '' ?>>
                         <summary><span class="sr-only">Delivery for <?= $e($controlLabel) ?>: </span><?= $e(label_text($frequency)) ?><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
                         <form class="stacked" method="post" action="<?= $action ?>">
                             <?= $this->csrfField() ?>

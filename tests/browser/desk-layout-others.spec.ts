@@ -123,7 +123,7 @@ test.describe('every list', () => {
         const where = `${route} at ${width}px with 32px text`;
         await expect.poll(() => sideways(page), where).toBeLessThanOrEqual(0);
         expect(await crushedLines(page, '.main'), where).toEqual([]);
-        const tools = await page.locator('.forum-subheader').evaluate((line) => Array.from(line.querySelectorAll<HTMLElement>('h1, .phone-pair > a, .phone-field, summary, .search-count')).filter((el) => el.checkVisibility()).map((el, i) => {
+        const tools = await page.locator('.forum-subheader').evaluate((line) => Array.from(line.querySelectorAll<HTMLElement>('h1, .plain-choices > a, .list-search, summary, .search-count')).filter((el) => el.checkVisibility()).map((el, i) => {
           const box = el.getBoundingClientRect();
           return { name: `${i} ${el.className || el.tagName}`, left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
         }));
@@ -136,7 +136,7 @@ test.describe('every list', () => {
 
 test.describe('notifications', () => {
   const PARTS = { row: '', icon: '.notification-icon .icon', message: '.notification-message', time: 'time', topic: '.notification-context', dot: '.notification-unread-dot' };
-  const TOOLS = { name: NAME, all: '.notification-toolbar .phone-pair > a:nth-child(1)', unread: '.notification-toolbar .phone-pair > a:nth-child(2)', more: '.notification-action-menu > summary', mark: '.notification-action-menu > summary > .icon' };
+  const TOOLS = { name: NAME, all: '.notification-toolbar .plain-choices > a:nth-child(1)', unread: '.notification-toolbar .plain-choices > a:nth-child(2)', more: '.notification-action-menu > summary', mark: '.notification-action-menu > summary > .icon' };
   test.beforeEach(async ({ page }) => { await signInAs(page, READER); });
 
   test('are one line each: what kind, who did what to which topic, and when', async ({ page }) => {
@@ -190,7 +190,7 @@ test.describe('notifications', () => {
     const words = (await drawnWords(page.locator('.main'))).replace(/\s+/g, ' ');
     await page.goto('/?pane=notices');
     expect((await drawnWords(page.locator('.main'))).replace(/\s+/g, ' '), 'one list, however you came to it').toBe(words);
-    await expect(page.locator('.notification-toolbar .phone-pair a[aria-current="page"]')).toHaveText('All');
+    await expect(page.locator('.notification-toolbar .plain-choices a[aria-current="page"]')).toHaveText('All');
 
     for (const [route, unread] of [['/notifications', /\/notifications\?filter=unread$/], ['/?pane=notices', /pane=notices&filter=unread$/]] as const) {
       await page.goto(route);
@@ -313,7 +313,7 @@ test.describe('search', () => {
 
 test.describe('following', () => {
   const PARTS = { row: '', face: '.monogram', who: '.feed-who', time: '.post-time', title: '.feed-thread', words: '.feed-excerpt', board: '.feed-board' };
-  const view = (which: number) => `.feed-toolbar .phone-pair > a:nth-child(${which})`;
+  const view = (which: number) => `.feed-toolbar .plain-choices > a:nth-child(${which})`;
   let saved = '';
   test.beforeAll(() => { saved = fixture('setup').saved; });
   test.beforeEach(async ({ page }) => { await signInAs(page, READER); });
@@ -365,7 +365,7 @@ test.describe('following', () => {
     await page.goto('/feed');
     await page.locator(view(2)).click();
     await expect(page).toHaveURL(/view=latest$/);
-    await expect(page.locator('.feed-toolbar .phone-pair a[aria-current="page"]')).toHaveText('Latest');
+    await expect(page.locator('.feed-toolbar .plain-choices a[aria-current="page"]')).toHaveText('Latest');
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Latest');
     await page.locator(view(1)).click();
     await page.getByRole('link', { name: /Older/ }).click();

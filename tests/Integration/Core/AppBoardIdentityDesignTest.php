@@ -38,7 +38,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         $identityEnd = strpos($body, '</header>', $identityStart);
         self::assertNotFalse($identityEnd);
         $identity = substr($body, $identityStart, $identityEnd - $identityStart);
-        $this->assertOrder($identity, ['class="phone-back" href="/?pane=boards"', '<h1><span class="hash">#</span>Board Identity</h1>',
+        $this->assertOrder($identity, ['class="page-back" href="/?pane=boards"', '<h1><span class="hash">#</span>Board Identity</h1>',
             'A board with a distinct purpose.', 'data-follow-board', 'data-board-details']);
         // That a board is public and how much it holds is under Board details, with
         // the category the board files under and what following it does.

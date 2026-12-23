@@ -278,7 +278,7 @@ test('a long board name wraps, over its page and in the way back to it, for gues
             await page.goto(route);
             await appearance(page, theme, large);
             // A board is named by its own heading, and on a topic by the way back to it (ADRs 0077, 0078).
-            const boardName = page.locator(route === board.topic ? '.thread-head .phone-back' : '.board-view h1');
+            const boardName = page.locator(route === board.topic ? '.thread-head .page-back' : '.board-view h1');
             await expect(boardName).toBeVisible();
             await expect(boardName).toContainText(board.name);
             const at = await boardName.evaluate(el => ({ right: el.getBoundingClientRect().right, inner: el.clientWidth, words: el.scrollWidth, page: document.documentElement.scrollWidth }));

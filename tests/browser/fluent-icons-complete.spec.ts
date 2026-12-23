@@ -255,7 +255,7 @@ test('marks keep their own sizes while buttons follow the icon size', async ({ p
       marks[name] = { width: box.width, viewBox: box.viewBox };
     };
     await page.goto(topic!);
-    await measure('way back', page.locator('.thread-head .phone-back > .icon'));
+    await measure('way back', page.locator('.thread-head .page-back > .icon'));
     await measure('search', page.locator('.forum-bar-search > .icon'));
     await page.goto('/u/admin?tab=threads');
     await measure('field', page.locator('.profile-find > button > .icon'));

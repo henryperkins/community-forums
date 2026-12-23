@@ -487,7 +487,7 @@ final class AppAccountConsoleTest extends TestCase
         $this->actingAs($this->makeUser());
         $this->setFeatureFlags(['drafts' => false, 'oauth' => false, 'account_lifecycle' => false, 'appeals' => false]);
         $response = $this->get('/settings/security');
-        self::assertSame(1, preg_match('~<details class="settings-mobile-nav phone-menu" data-inbox-menu-align="end" data-settings-mobile-nav>\s*<summary>All settings<svg[^>]*>.*?</svg>\s*</summary>\s*<nav[^>]+>(.*?)</nav>~s', $response->body(), $matches));
+        self::assertSame(1, preg_match('~<details class="settings-mobile-nav plain-menu" data-inbox-menu-align="end" data-settings-mobile-nav>\s*<summary>All settings<svg[^>]*>.*?</svg>\s*</summary>\s*<nav[^>]+>(.*?)</nav>~s', $response->body(), $matches));
         self::assertSame(trim($this->settingsNav($response)), trim($matches[1]));
         self::assertStringNotContainsString('href="/appeals"', $matches[1]);
         self::assertStringNotContainsString('href="/drafts"', $matches[1]);

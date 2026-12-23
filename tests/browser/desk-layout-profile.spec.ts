@@ -132,7 +132,7 @@ test.describe('a profile', () => {
 
   test('has what they wrote at the start and what they are busy with beside it', async ({ page }) => {
     await signInAs(page, READER);
-    const sections = { page: '.profile', tabs: '.profile-tabs', bio: '.profile-bio .prose', main: '.profile-overview-main', aside: '.profile-overview-aside', name: '#recent-activity-heading', choices: '.profile-activity .phone-pair', row: '.profile-activity-row', busy: '.profile-active-boards > li' };
+    const sections = { page: '.profile', tabs: '.profile-tabs', bio: '.profile-bio .prose', main: '.profile-overview-main', aside: '.profile-overview-aside', name: '#recent-activity-heading', choices: '.profile-activity .plain-choices', row: '.profile-activity-row', busy: '.profile-active-boards > li' };
     for (const width of [1280, 1024]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/u/wren');
@@ -259,7 +259,7 @@ test.describe('a profile', () => {
         expect(await splitWords(page, '.main'), where).toEqual([]);
         const boxes = Object.entries(await drawn(page, HEAD)).filter(([name]) => !['page', 'dot', 'rank', 'handle', 'joined', 'web'].includes(name)).map(([name, box]) => ({ name, ...box! }) as Box);
         expect(overlaps(boxes), where).toEqual([]);
-        expect(await page.locator('.profile-tab, .phone-pair > a, .profile-message, [data-follow] > .btn').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent!.trim())), where).toEqual([]);
+        expect(await page.locator('.profile-tab, .plain-choices > a, .profile-message, [data-follow] > .btn').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent!.trim())), where).toEqual([]);
         expect(await printedOver(page, '.main'), where).toEqual([]);
       }
     }

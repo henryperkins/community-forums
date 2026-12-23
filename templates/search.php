@@ -24,7 +24,7 @@ $showCount = $submitted && $error === null && ($results !== [] || !$matching_tag
 <div class="page-toolbar search-toolbar">
     <h1 class="forum-page-title">Search forums</h1>
     <form class="search-form" method="get" action="/search" role="search" aria-label="Search forums">
-        <div class="search-input-row phone-field">
+        <div class="search-input-row list-search">
             <input class="search-query-well" type="search" enterkeyhint="search" name="q" value="<?= $e($query) ?>"
                    aria-label="Search forums" aria-describedby="search-query-help<?= $error !== null ? ' search-query-error' : '' ?>"
                    <?= $error !== null ? 'aria-invalid="true" ' : '' ?><?= $tag_options === [] && $active_tags === [] ? 'required ' : '' ?>minlength="3"

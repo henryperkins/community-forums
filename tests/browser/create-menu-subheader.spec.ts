@@ -238,7 +238,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
     } else {
         expect(g.first, `${route}: skip destination starts at row`).toBe(true);
         // On a phone the page may start with its own way back, or its title may only be read out. A conversation starts with it wherever it has no list beside it.
-        if ((phone && g.rowPhone) || (width <= 900 && g.rowPhone === 'none')) expect(g.rowHeight, route).toBe(g.rowPhone === 'read' ? 1 : 0);
+        // A line of tools whose name alone is only read out keeps its height.
+        if (g.rowPhone === 'none' ? width <= 900 : phone && g.rowPhone === 'read') expect(g.rowHeight, route).toBe(g.rowPhone === 'read' ? 1 : 0);
         else expect(g.rowHeight, route).toBeGreaterThanOrEqual(44);
     }
     let noPageScroll = true;
@@ -263,13 +264,13 @@ async function contract(page: Page, route: string, width: number, theme: string,
     if (route === topic) {
         // One way back stands in for the path above a topic (ADRs 0077, 0078).
         await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
-        await expect(page.locator('.phone-back')).toHaveAccessibleName('Back to General');
+        await expect(page.locator('.page-back')).toHaveAccessibleName('Back to General');
         await expect(page.locator('main h1')).toHaveCount(1);
     }
     if (route === '/c/general') {
         await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
         // The way back stands before the name on a phone; a computer's header has Boards on it (ADRs 0077, 0078).
-        if (phone) await expect(page.locator('.board-identity .phone-back')).toHaveAccessibleName('Back to Boards');
+        if (phone) await expect(page.locator('.board-identity .page-back')).toHaveAccessibleName('Back to Boards');
         else await expect(page.locator('.forum-bar-surfaces').getByRole('link', { name: 'Boards', exact: true })).toBeVisible();
         await expect(page.locator('main h1')).toHaveCount(1);
     }

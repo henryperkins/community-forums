@@ -46,7 +46,7 @@ foreach ($groups as $group) {
 </nav>
 <?php /* A phone has no room for the list beside the page, whose own heading names
          the section, so there this opens it over the page like every other menu. */ ?>
-<details class="settings-mobile-nav phone-menu" data-inbox-menu-align="end" data-settings-mobile-nav>
+<details class="settings-mobile-nav plain-menu" data-inbox-menu-align="end" data-settings-mobile-nav>
     <summary>All settings<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
     <nav class="settings-rail" aria-label="Settings sections" data-menu-panel>
         <?= $this->partial('partials/settings_nav_links', ['groups' => $groups, 'active' => $active]) ?>

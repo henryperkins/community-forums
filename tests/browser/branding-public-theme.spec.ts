@@ -66,7 +66,7 @@ async function pair(locator: Locator, drawn?: '::before') {
 }
 /** The chosen feed view with its colours: both views stand beside each other, the chosen one on a ground of its own. */
 async function chosenFeedView(page: Page) {
-  const chosen = page.locator('.feed-toolbar .phone-pair a[aria-current="page"]');
+  const chosen = page.locator('.feed-toolbar .plain-choices a[aria-current="page"]');
   await expect(chosen).toHaveText('Following');
   return pair(chosen, '::before');
 }

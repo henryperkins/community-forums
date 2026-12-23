@@ -14,9 +14,9 @@ $nothing = empty($page['items']) && $unread === 0 && empty($page['before']) && !
 <div class="page-toolbar notification-toolbar">
     <h1 class="forum-page-title" data-notification-heading aria-label="<?= $unread > 0 ? 'Notifications, ' . $unread . ' unread' : 'Notifications' ?>">Notifications</h1>
     <div class="page-tools">
-    <nav class="phone-pair" aria-label="Notification history">
+    <nav class="plain-choices" aria-label="Notification history">
         <a href="<?= $e($url('all')) ?>"<?= $filter === 'all' ? ' aria-current="page"' : '' ?>>All</a>
-        <a href="<?= $e($url('unread')) ?>"<?= $filter === 'unread' ? ' aria-current="page"' : '' ?>>Unread <span class="phone-pair-count" data-notification-count<?= $unread === 0 ? ' hidden' : '' ?>><?= $unread > 99 ? '99+' : $unread ?></span></a>
+        <a href="<?= $e($url('unread')) ?>"<?= $filter === 'unread' ? ' aria-current="page"' : '' ?>>Unread <span class="plain-choices-count" data-notification-count<?= $unread === 0 ? ' hidden' : '' ?>><?= $unread > 99 ? '99+' : $unread ?></span></a>
     </nav>
     <details class="inbox-menu notification-action-menu" name="inbox-controls" data-inbox-menu data-inbox-menu-align="end">
         <summary aria-label="Notification actions"><?= $this->partial('partials/icon', ['name' => 'more-horizontal']) ?></summary>

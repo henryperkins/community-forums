@@ -43,7 +43,7 @@ final class AppReadingOriginTest extends TestCase
     /** Where the topic's way back leads when that is the list it was opened from; null when it is the topic's own board. */
     private function back(Response $response): ?string
     {
-        $url = $this->xpath($response)->query('//header//a[@class="phone-back"]')->item(0)?->getAttribute('href');
+        $url = $this->xpath($response)->query('//header//a[@class="page-back"]')->item(0)?->getAttribute('href');
         self::assertNotNull($url, 'every topic has a way back');
 
         return str_starts_with($url, '/c/') ? null : $url;

@@ -231,14 +231,14 @@ $profileExcerpt = static function (string $html): string {
             <form class="profile-list-tools" method="get" action="<?= $e($profileUrl) ?>">
                 <input type="hidden" name="tab" value="<?= $e($activeTab) ?>">
                 <?php if ($activeSort !== 'newest'): ?><input type="hidden" name="sort" value="<?= $e($activeSort) ?>"><?php endif; ?>
-                <div class="profile-find phone-field">
+                <div class="profile-find list-search">
                     <label class="profile-search">
                         <input class="input" type="search" enterkeyhint="search" name="q" value="<?= $e($q) ?>" placeholder="Search this member's activity" aria-label="Search this member's activity">
                     </label>
                     <button type="submit"><span class="sr-only">Search</span><?= $this->partial('partials/icon', ['name' => 'search']) ?></button>
                 </div>
                 <span class="profile-list-count"><span class="profile-number"><?= number_format($listTotal) ?></span> <?= $listTotal === 1 ? 'entry' : 'entries' ?></span>
-                <nav class="profile-sort phone-pair" aria-label="Order">
+                <nav class="profile-sort plain-choices" aria-label="Order">
                     <a<?= $activeSort === 'newest' ? ' aria-current="page"' : '' ?> href="<?= $e($listUrl(['sort' => 'newest', 'page' => 1])) ?>">Newest</a>
                     <a<?= $activeSort === 'commends' ? ' aria-current="page"' : '' ?> href="<?= $e($listUrl(['sort' => 'commends', 'page' => 1])) ?>">Most commended</a>
                 </nav>
@@ -314,11 +314,11 @@ $profileExcerpt = static function (string $html): string {
     <?php elseif ($activeTab === 'connections'): ?>
         <div class="profile-connections">
             <div class="profile-conn-tools">
-                <nav class="profile-seg phone-pair" aria-label="Connections">
+                <nav class="profile-seg plain-choices" aria-label="Connections">
                     <a<?= $connMode === 'followers' ? ' aria-current="page"' : '' ?> href="<?= $e($connUrl(['c' => 'followers', 'cq' => '', 'page' => 1])) ?>">Followers <span class="profile-number"><?= number_format($followers) ?></span></a>
                     <a<?= $connMode === 'following' ? ' aria-current="page"' : '' ?> href="<?= $e($connUrl(['c' => 'following', 'cq' => '', 'page' => 1])) ?>">Following <span class="profile-number"><?= number_format((int) ($following_count ?? 0)) ?></span></a>
                 </nav>
-                <form class="profile-conn-search phone-field" method="get" action="<?= $e($profileUrl) ?>">
+                <form class="profile-conn-search list-search" method="get" action="<?= $e($profileUrl) ?>">
                     <input type="hidden" name="tab" value="connections">
                     <input type="hidden" name="c" value="<?= $e($connMode) ?>">
                     <label class="profile-search">

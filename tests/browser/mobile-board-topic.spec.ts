@@ -132,7 +132,7 @@ for (const javaScriptEnabled of [true, false]) {
       await topic.click();
       const other = await context.newPage();
       await other.goto(href.pathname);
-      await expect(other.locator('.thread-head .phone-back')).toHaveAttribute('href', '/c/ti-briefs');
+      await expect(other.locator('.thread-head .page-back')).toHaveAttribute('href', '/c/ti-briefs');
       await other.close();
       await page.bringToFront();
       const back = page.getByRole('link', { name: /Back to / });

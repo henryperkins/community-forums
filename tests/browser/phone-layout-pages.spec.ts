@@ -34,7 +34,7 @@ test.describe('notifications', () => {
   });
 
   const PARTS = { row: '', icon: '.notification-icon .icon', message: '.notification-message', time: 'time', topic: '.notification-context', dot: '.notification-unread-dot' };
-  const LINE = { name: '.forum-page-title', all: '.notification-toolbar .phone-pair > a:nth-child(1)', unread: '.notification-toolbar .phone-pair > a:nth-child(2)', more: '.notification-action-menu > summary' };
+  const LINE = { name: '.forum-page-title', all: '.notification-toolbar .plain-choices > a:nth-child(1)', unread: '.notification-toolbar .plain-choices > a:nth-child(2)', more: '.notification-action-menu > summary' };
 
   test('start under one line with their name, All, Unread and the page\'s menu', async ({ page }) => {
     for (const width of PHONES) {
@@ -109,7 +109,7 @@ test.describe('notifications', () => {
   test('keep every control of the page', async ({ page }) => {
     await page.goto('/notifications');
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Notifications, 2 unread');
-    const pair = page.locator('.notification-toolbar .phone-pair');
+    const pair = page.locator('.notification-toolbar .plain-choices');
     await expect(pair.locator('a[aria-current="page"]')).toHaveText('All');
     await expect(pair.locator('a').nth(1)).toHaveText(/^Unread\s*2$/);
 
@@ -403,7 +403,7 @@ test.describe('following', () => {
     await signInAs(page, 'perry@retro.test');
   });
 
-  const view = (which: number) => `.feed-toolbar .phone-pair > a:nth-child(${which})`;
+  const view = (which: number) => `.feed-toolbar .plain-choices > a:nth-child(${which})`;
   const LINE = { following: view(1), latest: view(2) };
   const PARTS = { row: '', face: '.monogram', who: '.feed-who', time: '.post-time', title: '.feed-thread', words: '.feed-excerpt', board: '.feed-board' };
 
@@ -495,10 +495,10 @@ test.describe('following', () => {
   test('keeps both views, older pages, saved feeds and what an empty one says', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto('/feed');
-    await expect(page.locator('.feed-toolbar .phone-pair a[aria-current="page"]')).toHaveText('Following');
+    await expect(page.locator('.feed-toolbar .plain-choices a[aria-current="page"]')).toHaveText('Following');
     await tapAt(page, LINE.latest);
     await expect(page).toHaveURL(/view=latest$/);
-    await expect(page.locator('.feed-toolbar .phone-pair a[aria-current="page"]')).toHaveText('Latest');
+    await expect(page.locator('.feed-toolbar .plain-choices a[aria-current="page"]')).toHaveText('Latest');
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Latest');
     await tapAt(page, LINE.following);
     const older = page.getByRole('link', { name: /Older/ });
@@ -512,7 +512,7 @@ test.describe('following', () => {
     expect(await page.locator('.forum-page-title').evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight])).toEqual(['22px', '700']);
     expect(name.left).toBe(MARGIN);
     expect([manage.height >= 44, manage.right <= 390 - MARGIN + 1]).toEqual([true, true]);
-    await expect(page.locator('.feed-toolbar .phone-pair')).toHaveCount(0);
+    await expect(page.locator('.feed-toolbar .plain-choices')).toHaveCount(0);
     await expect(page.getByText('Recent activity in topics matching all selected tags.')).toBeVisible();
     for (const link of [page.locator('.feed').getByRole('link', { name: 'Field notes', exact: true }), page.locator('.feed').getByRole('link', { name: 'Questions', exact: true })]) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -766,7 +766,7 @@ test.describe('a tag', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'mobile', 'the phone layout'); });
 
   const LINE = {
-    back: '.phone-back', chevron: '.phone-back > .icon', square: 'h1 .primary-tag-dot', name: 'h1', follow: '.header-follow > button', about: '.tag-description',
+    back: '.page-back', chevron: '.page-back > .icon', square: 'h1 .primary-tag-dot', name: 'h1', follow: '.header-follow > button', about: '.tag-description',
     create: '.discussion-create', all: '.discussion-lens > a:first-child', order: '.discussion-control > summary', subjects: '.discussion-control ~ .discussion-control > summary', first: '.discussion-row',
   };
   const PARTS = { row: '', title: '.discussion-title', subject: '.discussion-tag' };
@@ -1234,7 +1234,7 @@ test.describe('a profile', () => {
         const parts = Object.entries(await drawn(page, HEAD)).filter(([name]) => name !== 'name').map(([name, box]) => ({ name, ...box! }) as Box);
         expect(overlaps(parts), where).toEqual([]);
         // A tab, a choice and an action keep their words inside themselves.
-        const spilled = await page.locator('.profile-tab, .phone-pair > a, .profile-message, [data-follow] > .btn').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent!.trim()));
+        const spilled = await page.locator('.profile-tab, .plain-choices > a, .profile-message, [data-follow] > .btn').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent!.trim()));
         expect(spilled, where).toEqual([]);
       }
       for (const [route, list] of LISTS) {

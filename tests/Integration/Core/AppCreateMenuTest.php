@@ -85,7 +85,7 @@ final class AppCreateMenuTest extends TestCase
         $dom = $this->dom($response->body());
         self::assertSame(0, $dom->query('//*[@data-subheader] | //nav[@aria-label="Breadcrumb"]')->length);
         self::assertSame(1, $dom->query('//main//h1')->length);
-        self::assertSame(1, $dom->query('//header//a[@class="phone-back"][@href="/c/' . $board['slug'] . '"]')->length);
+        self::assertSame(1, $dom->query('//header//a[@class="page-back"][@href="/c/' . $board['slug'] . '"]')->length);
 
         $response = $this->get('/c/' . $board['slug']);
         $this->assertStatus(200, $response);

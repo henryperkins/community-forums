@@ -28,7 +28,7 @@ final class AppThreadViewStudyTest extends TestCase
         $body = $page->body();
 
         $this->assertStatus(200, $page);
-        self::assertStringContainsString('<a class="phone-back" href="/c/' . $board['slug'] . '">', $body);
+        self::assertStringContainsString('<a class="page-back" href="/c/' . $board['slug'] . '">', $body);
         self::assertStringContainsString('data-thread-study', $body);
         self::assertStringNotContainsString('data-board-identity', $body);
         self::assertStringNotContainsString('board-identity', $body);
@@ -107,7 +107,7 @@ final class AppThreadViewStudyTest extends TestCase
         foreach ([[], ['board_page' => 1], ['from_board' => $board['id']], ['from_board' => 9999, 'board_page' => 1],
                   ['from_board' => [$board['id']], 'board_page' => 1], ['from_board' => $board['id'], 'board_page' => '1e2'],
                   ['from_board' => $board['id'], 'board_page' => '-1']] as $input) {
-            self::assertStringContainsString('class="phone-back" href="/c/destination"', $this->get($url, $input)->body());
+            self::assertStringContainsString('class="page-back" href="/c/destination"', $this->get($url, $input)->body());
         }
     }
 
@@ -120,7 +120,7 @@ final class AppThreadViewStudyTest extends TestCase
         $id = (int) $topic['thread_id'];
         $url = '/t/' . $id . '-' . $topic['slug'];
         $this->threads()->setBoard($id, (int) $dest['id']);
-        $this->assertSeeText($this->get($url, ['from_board' => $source['id'], 'board_page' => '2']), 'class="phone-back" href="/c/new-board"');
+        $this->assertSeeText($this->get($url, ['from_board' => $source['id'], 'board_page' => '2']), 'class="page-back" href="/c/new-board"');
         $clamped = $this->get('/c/new-board', ['page' => '99']);
         $this->assertStatus(200, $clamped);
         $this->assertSeeText($clamped, 'id="board-topic-' . $id . '"');

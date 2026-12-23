@@ -669,7 +669,7 @@
 .thread-row-activity > time { color: var(--text-faint); }
 
 /* ── Post ─────────────────────────────────────────────────────────────────────
-   How a post is laid out is in phone.css (ADRs 0077, 0078). */
+   How a post is laid out is in layout.css (ADRs 0077, 0078). */
 .post-author { text-decoration: none; }
 .post-author:hover { color: var(--brand); text-decoration: none; }
 .post-body { font-size: 1.0625rem; line-height: 1.62; color: var(--text-body); }

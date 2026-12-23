@@ -380,7 +380,7 @@ test.describe('a board', () => {
   test.afterAll(() => { fixture('cleanup'); });
 
   const PARTS = {
-    back: '.board-identity .phone-back', name: '.board-identity h1', follow: '[data-follow-board]', about: '.board-identity-description',
+    back: '.board-identity .page-back', name: '.board-identity h1', follow: '[data-follow-board]', about: '.board-identity-description',
     count: '.board-topics-heading h2', order: '.board-topics-order', unread: '[data-board-unread]', read: '[data-mark-board-read]',
     info: '.board-details > summary', panel: '.board-details-panel', facts: '.board-identity-facts', first: '.board-topics-list .thread-title',
   };
@@ -511,7 +511,7 @@ test.describe('a topic', () => {
   test.afterAll(() => { fixture('cleanup'); });
 
   const PARTS = {
-    back: '.thread-head .phone-back', star: '.thread-head .star-btn', watch: '.thread-watch-open', tools: 'button.topic-tools-open',
+    back: '.thread-head .page-back', star: '.thread-head .star-btn', watch: '.thread-watch-open', tools: 'button.topic-tools-open',
     title: '.thread-study-title', status: '.thread-status-chip', answer: '.thread-answer-link', byline: '.thread-byline', people: '.thread-participants-rule > summary',
     head: '.thread-study-head', words: '.post-op .post-body p', dock: '.thread-dock', box: '.thread-dock .composer-box', panel: '.thread-watch-panel',
   };

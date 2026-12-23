@@ -354,7 +354,7 @@ test.describe('without JavaScript', () => {
     await page.screenshot({ path: shot('nojs-board-scrolled.png', info.project.name) });
     // The filter that the stuck rail intercepted (notifications-unified:139).
     await page.goto('/notifications');
-    const unread = page.locator('.phone-pair').getByRole('link', { name: /^Unread/ });
+    const unread = page.locator('.plain-choices').getByRole('link', { name: /^Unread/ });
     await unread.tap();
     await expect(page).toHaveURL(/filter=unread/);
     await expect(unread).toBeVisible();

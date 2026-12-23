@@ -11,7 +11,7 @@
 <?php $this->start('subheader_leading'); ?>
 <div class="page-toolbar">
     <h1 class="forum-page-title">Tags</h1>
-    <form class="tag-catalogue-filter phone-field" method="get" action="<?= $embedded ? '/' : '/tags' ?>" role="search" aria-label="Filter tags">
+    <form class="tag-catalogue-filter list-search" method="get" action="<?= $embedded ? '/' : '/tags' ?>" role="search" aria-label="Filter tags">
         <?php if ($embedded): ?><input type="hidden" name="pane" value="tags"><?php endif; ?>
         <label class="sr-only" for="tag-query">Filter tags</label>
         <input id="tag-query" type="search" name="q" value="<?= $e($q) ?>" placeholder="Find a tag">

@@ -24,7 +24,7 @@ $rank = static fn (array $tag): array => TagTaxonomy::normalizeKind($tag['kind']
     : [1, 0];
 usort($subjects, static fn (array $a, array $b): int => $rank($a) <=> $rank($b) ?: strcasecmp((string) $a['name'], (string) $b['name']));
 $menu = function (string $name, string $summary, string $group, array $options, string $current): void { ?>
-    <details class="inbox-menu phone-menu" name="inbox-controls" data-inbox-menu>
+    <details class="inbox-menu plain-menu" name="inbox-controls" data-inbox-menu>
         <summary aria-label="<?= $this->e($summary) ?>: <?= $this->e($options[$current]) ?>"><?= $this->e($options[$current]) ?><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
         <div class="inbox-menu-panel" role="group" aria-label="<?= $this->e($group) ?>">
             <?php foreach ($options as $value => $label): ?>
@@ -39,7 +39,7 @@ $menu = function (string $name, string $summary, string $group, array $options, 
     <div class="search-menus">
     <?php $menu('scope', 'Show', 'Scope', $scopes, $scope); ?>
     <?php if ($subjects !== []): ?>
-    <details class="inbox-menu phone-menu" name="inbox-controls" data-inbox-menu>
+    <details class="inbox-menu plain-menu" name="inbox-controls" data-inbox-menu>
         <summary>Subjects<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
         <div class="inbox-menu-panel search-subjects" role="group" aria-label="Filter by tag">
             <?php foreach ($subjects as $subject): ?>

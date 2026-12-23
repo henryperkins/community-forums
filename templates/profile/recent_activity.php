@@ -2,7 +2,7 @@
 <section class="profile-activity" id="recent-activity" aria-labelledby="recent-activity-heading">
     <div class="profile-activity-heading">
         <h2 id="recent-activity-heading">Recent activity</h2>
-        <nav class="phone-pair" aria-label="Show">
+        <nav class="plain-choices" aria-label="Show">
             <?php foreach (['all' => 'All', 'threads' => 'Topics', 'posts' => 'Replies'] as $key => $label): ?>
                 <a<?= $filter === $key ? ' aria-current="page"' : '' ?> href="<?= $e($profile_url . ($key === 'all' ? '' : '?activity=' . $key) . '#recent-activity') ?>"><?= $label ?></a>
             <?php endforeach; ?>

@@ -186,7 +186,7 @@ final class AppPhoneLayoutTest extends TestCase
             $dom = $this->dom($this->get('/c/' . $slug));
             // The board has its own way back, so its page has no title row.
             self::assertSame(0, $dom->query('//*[@data-subheader]')->length, $slug);
-            $back = $this->one($dom, '//header[@data-board-identity]//a[' . self::class('phone-back') . ']');
+            $back = $this->one($dom, '//header[@data-board-identity]//a[' . self::class('page-back') . ']');
             self::assertSame('/?pane=boards', $back->getAttribute('href'));
             self::assertSame('Back to Boards', trim($back->textContent));
             // Public is said once, behind the info mark; anything else is printed as well.
@@ -341,7 +341,7 @@ final class AppPhoneLayoutTest extends TestCase
             foreach ($origins as [$query, $url, $name, $elsewhere]) {
                 $dom = $this->dom($this->get('/t/' . $id . '-' . $topic['slug'], $query));
                 self::assertSame(0, $dom->query('//*[@data-subheader]')->length, $name . ': no title row over the topic');
-                $back = $this->one($dom, '//header[' . self::class('thread-head') . ']/*[1][self::a][' . self::class('phone-back') . ']');
+                $back = $this->one($dom, '//header[' . self::class('thread-head') . ']/*[1][self::a][' . self::class('page-back') . ']');
                 self::assertSame($url, $back->getAttribute('href'));
                 self::assertSame('Back to ' . $name, trim($back->textContent));
 
@@ -492,7 +492,7 @@ final class AppPhoneLayoutTest extends TestCase
             $line = $this->one($dom, '//*[@data-subheader]//div[' . self::class('notification-toolbar') . ']');
             $name = $this->one($dom, './h1', $line);
             self::assertSame(['Notifications', 'Notifications, 29 unread'], [self::words($name), $name->getAttribute('aria-label')], $path);
-            $pair = $this->one($dom, './/nav[' . self::class('phone-pair') . '][@aria-label="Notification history"]', $line);
+            $pair = $this->one($dom, './/nav[' . self::class('plain-choices') . '][@aria-label="Notification history"]', $line);
             $links = iterator_to_array($dom->query('./a', $pair), false);
             self::assertSame(['All', 'Unread 29'], array_map(self::words(...), $links), $path);
             self::assertSame(['page', ''], array_map(static fn (DOMElement $link): string => $link->getAttribute('aria-current'), $links), $path);
@@ -589,12 +589,12 @@ final class AppPhoneLayoutTest extends TestCase
             $introductions = $dom->query('//div[' . self::class('feed') . ']/header')->length;
             if ($current === null) {
                 self::assertSame('forum-page-title', $title->getAttribute('class'), 'a saved feed has only its name to go by');
-                self::assertSame(0, $dom->query('//nav[' . self::class('phone-pair') . ']')->length);
+                self::assertSame(0, $dom->query('//nav[' . self::class('plain-choices') . ']')->length);
                 self::assertSame('Manage saved feeds', self::words($this->one($dom, './/a[@href="/settings/boards"]', $line)));
                 self::assertSame(1, $introductions, 'a saved feed says what it gathers');
             } else {
                 self::assertSame('forum-page-title sr-only', $title->getAttribute('class'), 'the lit view already says which one this is');
-                $pair = $this->one($dom, './nav[' . self::class('phone-pair') . '][@aria-label="Feed views"]', $line);
+                $pair = $this->one($dom, './nav[' . self::class('plain-choices') . '][@aria-label="Feed views"]', $line);
                 $views = iterator_to_array($dom->query('./a', $pair), false);
                 self::assertSame(['Following', 'Latest'], array_map(self::words(...), $views), $name);
                 self::assertSame(['/feed?view=following', '/feed?view=latest'], array_map(static fn (DOMElement $view): string => $view->getAttribute('href'), $views), $name);
@@ -625,7 +625,7 @@ final class AppPhoneLayoutTest extends TestCase
         (new SettingRepository($this->db))->set('features', ['expanded_feeds' => false]);
         $dom = $this->dom($this->get('/feed'));
         self::assertSame('forum-page-title', $this->one($dom, '//*[@data-subheader]//h1')->getAttribute('class'));
-        self::assertSame(0, $dom->query('//nav[' . self::class('phone-pair') . '] | //*[@data-subheader]//details')->length);
+        self::assertSame(0, $dom->query('//nav[' . self::class('plain-choices') . '] | //*[@data-subheader]//details')->length);
     }
 
     public function test_top_contributors_have_plain_ranks_and_what_the_list_means_after_it(): void
@@ -644,7 +644,7 @@ final class AppPhoneLayoutTest extends TestCase
             self::assertSame(['Week', 'Month', 'All time'], array_map(self::words(...), iterator_to_array($dom->query('./a', $choices), false)), $who);
             self::assertSame('All time', self::words($this->one($dom, './a[@aria-current="page"]', $choices)), $who);
             // Both choose on the page's line: a visitor sees that there is more than one list, a member opens a menu.
-            $home = '//*[@data-subheader]//' . ($user === null ? 'nav[' . self::class('phone-pair') . ']' : 'details[' . self::class('phone-menu') . ']//nav');
+            $home = '//*[@data-subheader]//' . ($user === null ? 'nav[' . self::class('plain-choices') . ']' : 'details[' . self::class('plain-menu') . ']//nav');
             $this->one($dom, $home . '[@aria-label="Leaderboard windows"]');
             self::assertSame(0, $dom->query('./*[not(self::ol or self::p)]', $page)->length, $who . ': the list, then its note');
 
@@ -664,7 +664,7 @@ final class AppPhoneLayoutTest extends TestCase
             if ($user !== null) { $this->actingAs($user); }
 
             $dom = $this->dom($this->get('/tags'));
-            $form = $this->one($dom, '//*[@data-subheader]//form[' . self::class('tag-catalogue-filter') . '][' . self::class('phone-field') . '][@role="search"]');
+            $form = $this->one($dom, '//*[@data-subheader]//form[' . self::class('tag-catalogue-filter') . '][' . self::class('list-search') . '][@role="search"]');
             self::assertSame('sr-only', $this->one($dom, './label[@for="tag-query"]', $form)->getAttribute('class'), "$who: the label is read out");
             self::assertSame('Find a tag', $this->one($dom, './input[@id="tag-query"]', $form)->getAttribute('placeholder'), $who);
             $this->assertSearchMark($dom, $form, 'Filter');
@@ -672,9 +672,9 @@ final class AppPhoneLayoutTest extends TestCase
             $dom = $this->dom($this->get('/users-online'));
             $line = $this->one($dom, '//*[@data-subheader]//div[' . self::class('users-online-toolbar') . ']');
             self::assertSame('Who is online', self::words($this->one($dom, './h1', $line)), $who);
-            $choices = $this->one($dom, './nav[' . self::class('phone-pair') . '][@aria-label="Filter by presence"]', $line);
+            $choices = $this->one($dom, './nav[' . self::class('plain-choices') . '][@aria-label="Filter by presence"]', $line);
             self::assertSame(3, $dom->query('./a/span[' . self::class('users-online-filter-count') . ']', $choices)->length, $who);
-            $form = $this->one($dom, './form[' . self::class('users-online-search') . '][' . self::class('phone-field') . ']', $line);
+            $form = $this->one($dom, './form[' . self::class('users-online-search') . '][' . self::class('list-search') . ']', $line);
             $this->assertSearchMark($dom, $form, 'Search');
             self::assertStringContainsString('sr-only', $this->one($dom, './*[@data-users-online-count][@aria-live]', $line)->getAttribute('class'), "$who: the lit choice has the number");
             self::assertSame(0, $dom->query('//*[@data-users-online]//header')->length, "$who: nothing stands before the people");
@@ -708,7 +708,7 @@ final class AppPhoneLayoutTest extends TestCase
         $guest = $this->dom($this->get('/tags/gates'));
         $line = $this->one($guest, $heading);
         self::assertSame(['Back to Tags', 'Gates'], array_map(self::words(...), iterator_to_array($guest->query('./*', $line), false)));
-        self::assertSame('/tags', $this->one($guest, './a[' . self::class('phone-back') . ']', $line)->getAttribute('href'));
+        self::assertSame('/tags', $this->one($guest, './a[' . self::class('page-back') . ']', $line)->getAttribute('href'));
         self::assertSame('Every way in and out.', self::words($this->one($guest, '//div[' . self::class('tag-view') . ']/p[' . self::class('tag-description') . ']')));
         self::assertSame('New topic', self::words($this->one($guest, '//div[@class="discussion-controls"]/a[@class="discussion-create"]')));
         self::assertSame(0, $guest->query('//*[@data-tag-follow-help] | //*[normalize-space(text())="Save as feed"]')->length);
@@ -834,7 +834,7 @@ final class AppPhoneLayoutTest extends TestCase
         $this->actingAs($fan);
         $overview = $this->dom($this->get('/u/ada'));
         self::assertSame('About', self::words($this->one($overview, '//section[@class="profile-bio"]/h2[@class="sr-only"]')));
-        self::assertSame(['All', 'Topics', 'Replies'], array_map(self::words(...), iterator_to_array($overview->query('//section[@id="recent-activity"]//nav[' . self::class('phone-pair') . ']/a'), false)));
+        self::assertSame(['All', 'Topics', 'Replies'], array_map(self::words(...), iterator_to_array($overview->query('//section[@id="recent-activity"]//nav[' . self::class('plain-choices') . ']/a'), false)));
         $row = $this->one($overview, '//li[@class="profile-activity-row"]');
         self::assertSame('Topic in Notes from the field', self::words($this->one($overview, './span[@class="profile-activity-kind"]', $row)));
         $this->assertShortTime($overview, $this->one($overview, './time', $row), '2h', '2 hours ago');
@@ -845,10 +845,10 @@ final class AppPhoneLayoutTest extends TestCase
         foreach (['threads', 'posts'] as $tab) {
             $dom = $this->dom($this->get('/u/ada', ['tab' => $tab]));
             $form = $this->one($dom, '//form[@class="profile-list-tools"]');
-            $field = $this->one($dom, './div[' . self::class('phone-field') . ']', $form);
+            $field = $this->one($dom, './div[' . self::class('list-search') . ']', $form);
             $this->one($dom, './label/input[@name="q"]', $field);
             $this->assertSearchMark($dom, $field, 'Search');
-            self::assertSame(['Newest', 'Most commended'], array_map(self::words(...), iterator_to_array($dom->query('./nav[' . self::class('phone-pair') . ']/a', $form), false)), $tab);
+            self::assertSame(['Newest', 'Most commended'], array_map(self::words(...), iterator_to_array($dom->query('./nav[' . self::class('plain-choices') . ']/a', $form), false)), $tab);
             $row = $this->one($dom, '//li[@class="profile-row"]');
             self::assertSame('Notes from the field', self::words($this->one($dom, './/span[@class="profile-row-board"]', $row)), $tab);
             $this->assertShortTime($dom, $this->one($dom, './/time', $row), '2h', '2 hours ago', $tab);
@@ -873,9 +873,9 @@ final class AppPhoneLayoutTest extends TestCase
         $this->actingAs($ada);
 
         $dom = $this->dom($this->get('/u/ada', ['tab' => 'connections']));
-        $views = iterator_to_array($dom->query('//nav[' . self::class('phone-pair') . '][@aria-label="Connections"]/a'), false);
+        $views = iterator_to_array($dom->query('//nav[' . self::class('plain-choices') . '][@aria-label="Connections"]/a'), false);
         self::assertSame(['Followers 1', 'Following 0'], array_map(self::words(...), $views));
-        $form = $this->one($dom, '//form[' . self::class('profile-conn-search') . '][' . self::class('phone-field') . ']');
+        $form = $this->one($dom, '//form[' . self::class('profile-conn-search') . '][' . self::class('list-search') . ']');
         $this->one($dom, './label/input[@name="cq"]', $form);
         $this->assertSearchMark($dom, $form, 'Search');
         $person = $this->one($dom, '//li[@class="profile-conn-card"]');
@@ -899,7 +899,7 @@ final class AppPhoneLayoutTest extends TestCase
         $dom = $this->dom($this->get('/', ['pane' => 'connections']));
         $name = $this->one($dom, '//h1[@class="forum-page-title"]');
         self::assertSame('Connections @ada', self::words($name));
-        $lists = $this->one($dom, '//*[@data-subheader]//nav[' . self::class('phone-pair') . '][@aria-label="Connection lists"]');
+        $lists = $this->one($dom, '//*[@data-subheader]//nav[' . self::class('plain-choices') . '][@aria-label="Connection lists"]');
         self::assertSame(['Followers 1', 'People you follow 0'], array_map(self::words(...), iterator_to_array($dom->query('./a', $lists), false)));
 
         $page = $this->one($dom, '//section[@data-connection-mode="followers"]');
@@ -968,7 +968,7 @@ final class AppPhoneLayoutTest extends TestCase
         $dom = $this->dom($this->get('/settings/notifications'));
         self::assertSame('#Field notes', self::words($this->one($dom, './/a[@href="/c/field-notes"]', $row($dom))));
         self::assertSame('Email only', self::words($this->one($dom, './/*[' . self::class('account-row-meta') . ']', $row($dom))), 'how it is delivered, without opening it');
-        $fold = $this->one($dom, './details[' . self::class('phone-fold') . ']', $row($dom));
+        $fold = $this->one($dom, './details[' . self::class('row-fold') . ']', $row($dom));
         self::assertFalse($fold->hasAttribute('open'));
         self::assertSame('Delivery for #Field notes: Daily', self::words($this->one($dom, './summary', $fold)));
         self::assertSame('Daily', self::phoneWords($dom, $this->one($dom, './summary', $fold)));
@@ -983,7 +983,7 @@ final class AppPhoneLayoutTest extends TestCase
 
         // A choice that was turned down is open where it was made, with the reason over it.
         $dom = $this->dom($this->post('/settings/notifications/subscriptions/' . $id, ['frequency' => 'hourly', 'in_app' => '1']), 422);
-        $fold = $this->one($dom, './details[' . self::class('phone-fold') . ']', $row($dom));
+        $fold = $this->one($dom, './details[' . self::class('row-fold') . ']', $row($dom));
         self::assertTrue($fold->hasAttribute('open'));
         self::assertSame('Choose Instant, Daily, or Off.', self::words($this->one($dom, './p[@role="alert"]', $row($dom))));
     }

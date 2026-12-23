@@ -111,7 +111,7 @@ $shellDescribedBy = array_values(array_filter([
         <div class="writing-context-line">
             <?php if ($shellThreadComposer): ?><strong class="writing-inline-label"><span class="writing-inline-name">Your reply</span><span class="writing-inline-topic"><?= $e((string) ($inline_topic ?? '')) ?></span></strong><?php endif; ?>
             <?php if (($writing_context_slot ?? null) instanceof \Closure): ?><?php $writing_context_slot(); ?><?php endif; ?>
-            <span data-writing-phone-identity></span>
+            <span data-writing-who></span>
         </div>
     <?php endif; ?>
     <?php if ($shellWrapperSlot !== null && $shellContext === 'new_thread'): ?><?php $shellWrapperSlot(); ?><?php endif; ?>

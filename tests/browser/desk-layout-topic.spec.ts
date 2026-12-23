@@ -25,7 +25,7 @@ const TEXT = LEFT + 40 + 14;
 const LINE = 56 + 24;
 
 const HEAD = {
-  back: '.phone-back', star: '.star-btn', watch: '.thread-watch-open', tools: '.topic-tools-open', title: 'h1',
+  back: '.page-back', star: '.star-btn', watch: '.thread-watch-open', tools: '.topic-tools-open', title: 'h1',
   state: '.thread-status-chip', answer: '.thread-answer-link', subject: '[data-tag-kind="primary"]', tag: '[data-tag-kind="secondary"]', who: '.thread-byline', faces: '.thread-participants',
   lock: '.thread-lock-notice',
 };
@@ -63,7 +63,7 @@ test.describe('a topic\'s head', () => {
       expect(part.height, `${part.text}: target`).toBeGreaterThanOrEqual(44);
     }
     inOrder(line, 'the first line');
-    expect((await wordsOf(page.locator('.thread-head .phone-back'))).left, 'after its mark').toBeCloseTo(LEFT + 16, 0);
+    expect((await wordsOf(page.locator('.thread-head .page-back'))).left, 'after its mark').toBeCloseTo(LEFT + 16, 0);
     expect((await wordsOf(page.locator('button.topic-tools-open'))).right, 'the last word ends where the column does').toBeCloseTo(RIGHT, 0);
 
     expect([on.title!.size, on.title!.weight, on.title!.left, on.title!.lines]).toEqual([26, 700, LEFT, 1]);
@@ -92,7 +92,7 @@ test.describe('a topic\'s head', () => {
   test('is read by key in the order it is drawn', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(`${at.solved}?return=/discussions`);
-    await page.locator('.thread-head .phone-back').focus();
+    await page.locator('.thread-head .page-back').focus();
     const seen: string[] = [];
     let last = { top: 0, left: 0 };
     for (let i = 0; i < 9; i++) {
@@ -138,7 +138,7 @@ test.describe('a topic\'s head', () => {
 
   test('leads back to where the reader came from, and names the board when that is elsewhere', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
-    const title = 'Moving the weekly digest to Monday mornings', back = page.locator('.thread-head .phone-back');
+    const title = 'Moving the weekly digest to Monday mornings', back = page.locator('.thread-head .page-back');
     const board = page.locator(HEAD.who).getByRole('link', { name: 'Field notes' });
     for (const [from, name, elsewhere] of [['/discussions', 'Discussions', true], ['/c/phone-rows', 'Field notes', false], ['/tags/phone-ideas', 'Ideas', true]] as const) {
       await page.goto(from);
@@ -503,7 +503,7 @@ test.describe('for everyone', () => {
     test('has whole targets, and folds a post\'s tools into its menu', async ({ page }) => {
       await signInAs(page, 'perry@retro.test');
       await page.goto(at.mine);
-      for (const control of ['.phone-back', '.star-btn', '.thread-watch-open', 'button.topic-tools-open']) {
+      for (const control of ['.page-back', '.star-btn', '.thread-watch-open', 'button.topic-tools-open']) {
         const box = await answers(page.locator(`.thread-head ${control}`));
         expect(box.height, control).toBeGreaterThanOrEqual(44);
         expect(box.width, control).toBeGreaterThanOrEqual(44);

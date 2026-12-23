@@ -210,7 +210,7 @@ final class ForumRuntimeAssetTest extends TestCase
 
     public function test_the_settings_sections_suit_a_finger_and_a_low_window(): void
     {
-        $source = (string) file_get_contents(self::ROOT . '/resources/forum/phone.css');
+        $source = (string) file_get_contents(self::ROOT . '/resources/forum/layout.css');
         self::assertSame(1, preg_match('/\/\* ── Settings ─.*?(?=\/\* ── On paper ─)/su', $source, $section), 'The settings styles are missing.');
         $css = $section[0];
 
@@ -279,7 +279,7 @@ final class ForumRuntimeAssetTest extends TestCase
         self::assertSame([], $unnamed);
 
         $askedOfThePage = [];
-        foreach (self::styleRules((string) file_get_contents(self::ROOT . '/resources/forum/phone.css')) as [$selectors]) {
+        foreach (self::styleRules((string) file_get_contents(self::ROOT . '/resources/forum/layout.css')) as [$selectors]) {
             array_push($askedOfThePage, ...self::askedOfThePageOnTheWay($selectors));
         }
         self::assertSame([], $askedOfThePage);

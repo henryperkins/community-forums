@@ -52,7 +52,7 @@ if (!empty($can_post)) {
              board (ADRs 0077, 0078). Its access and its state are printed where
              they are out of the ordinary; the rest is under Board details. */ ?>
     <header class="board-identity" data-board-identity>
-        <a class="phone-back" href="/?pane=boards"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span class="sr-only">Back to Boards</span></a>
+        <a class="page-back" href="/?pane=boards"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span class="sr-only">Back to Boards</span></a>
         <h1><span class="hash">#</span><?= $e($board['name']) ?></h1>
         <?php if (!empty($board['description'])): ?><p class="board-identity-description"><?= $e($board['description']) ?></p><?php endif; ?>
         <?php if ($access['icon'] !== null || $archived): ?>

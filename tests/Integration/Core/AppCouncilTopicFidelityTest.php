@@ -110,7 +110,7 @@ final class AppCouncilTopicFidelityTest extends TestCase
         // The header's Boards section opens the directory, so the topic itself
         // needs one way back: to its board (ADR 0078).
         $xpath = $this->xpath($resp->body());
-        $back = $xpath->query('//header//a[@class="phone-back"]')->item(0);
+        $back = $xpath->query('//header//a[@class="page-back"]')->item(0);
         self::assertInstanceOf(\DOMElement::class, $back);
         self::assertSame(['/c/audit-trails', 'Back to audit-trails'], [$back->getAttribute('href'), trim($back->textContent)]);
         self::assertSame(1, $xpath->query('//nav//a[@href="/?pane=boards"]')->length);

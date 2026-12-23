@@ -1912,7 +1912,7 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
 .thread-conversation { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* The document owns thread scrolling, including native post fragments. A short
    topic still fills the pane; longer topics grow around the sticky reply dock.
-   How the topic, its posts and the dock look is in resources/forum/phone.css
+   How the topic, its posts and the dock look is in resources/forum/layout.css
    (ADRs 0077, 0078). */
 .thread-scroll { flex: 1 0 auto; min-width: 0; padding-bottom: 12px; }
 .thread-dock #reply.composer, .thread-dock .joinbar { margin: 0; }
@@ -9003,7 +9003,7 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 .board-header > .muted { margin: 0; max-width: 70ch; line-height: 1.5; }
 .empty { padding: 28px 0; }
 
-/* How a board (/c/{slug}) and its rows look is in resources/forum/phone.css
+/* How a board (/c/{slug}) and its rows look is in resources/forum/layout.css
    (ADRs 0077, 0078).
    "Mark unread from here" answers in the row it returns to (thread-view audit
    U9): the flash's own plate under the row's text, closed by the row's padding
@@ -9998,7 +9998,7 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 /* ══ Thread View — The Study ═════════════════════════════════════════════ */
 :root { --keyboard-inset: 0px; }
 
-/* How a topic's head and its posts look is in resources/forum/phone.css
+/* How a topic's head and its posts look is in resources/forum/layout.css
    (ADRs 0077, 0078). */
 .thread-status-chip,
 .thread-state-chip { display: inline-flex; align-items: center; white-space: nowrap; }
@@ -13934,7 +13934,7 @@ body.thread-restructure-open { overflow: hidden; }
    AccountSettings.dc.html gives every account pane one card shell and, for the
    list panes, one ruled row. The row is the slice's load-bearing primitive —
    four consumers: subscriptions (:377), connections (:395), sessions (:418)
-   and blocked members (:435). How a row is laid out is in phone.css. */
+   and blocked members (:435). How a row is laid out is in layout.css. */
 .account-ruled-list {
     list-style: none;
     margin: 0;
@@ -14330,7 +14330,7 @@ a.account-row-name:hover {
     .lb-more-foot .lb-confirm { margin-left: 0; }
 }
 
-/* Living Brief - curator-only empty state, which one line opens (phone.css). */
+/* Living Brief - curator-only empty state, which one line opens (layout.css). */
 .living-brief-empty-panel { display: grid; gap: var(--space-2); min-width: 0; }
 .living-brief-empty-copy {
     margin: 0;
@@ -15981,7 +15981,7 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
    carry: the sticky desktop rail and the phone drawer, the persisted rail-closed
    state, the account menu, the operator's logo, and the two controls production
    keeps where the design draws none. Sizes, spacing and what gives way first are
-   in resources/forum/phone.css, for a phone and a computer (ADRs 0077, 0078).  */
+   in resources/forum/layout.css, for a phone and a computer (ADRs 0077, 0078).  */
 
 /* The layer stacks the bar at 20, which the design's own shell never contests;
    ours carries page controls at 30 (the post toolbar, the phone directory bar),

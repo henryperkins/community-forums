@@ -120,7 +120,7 @@ $view = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, 'peek'
                 <?php $this->start('subheader_leading'); ?>
                 <div class="page-toolbar directory-toolbar">
                     <h1 class="forum-page-title">Connections <span class="directory-identity"><a href="/u/<?= $e($current_user->username()) ?>">@<?= $e($current_user->username()) ?></a></span></h1>
-                    <nav class="directory-connection-tabs phone-pair" aria-label="Connection lists">
+                    <nav class="directory-connection-tabs plain-choices" aria-label="Connection lists">
                         <a href="/?pane=connections&amp;connection=followers"<?= $mode === 'followers' ? ' aria-current="page"' : '' ?>>Followers <?= (int) ($follower_count ?? 0) ?></a>
                         <a href="/?pane=connections&amp;connection=following"<?= $mode === 'following' ? ' aria-current="page"' : '' ?>>People you follow <?= (int) ($following_count ?? 0) ?></a>
                     </nav>

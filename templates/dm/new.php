@@ -53,7 +53,7 @@ $dmNewWrapper = function () use ($to, $title, $errors, $allowGroups, $dmNewInsta
                     'draft_source' => $draft_source ?? '',
                     'submit_label' => 'Send',
                     // On a phone the box under the names rests on one line, as
-                    // a conversation's does (.dm-letter in phone.css), and
+                    // a conversation's does (.dm-letter in layout.css), and
                     // opens on words that came back or that are missing.
                     'form_class' => 'dm-form dm-letter',
                     'expanded' => !empty($errors['body']) || trim((string) $body) !== '',

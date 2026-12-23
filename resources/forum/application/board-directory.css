@@ -1,4 +1,4 @@
 /* Boards: the page stays where it is behind the phone's sheet. The rest is in
-   resources/forum/phone.css (ADRs 0077, 0078). */
+   resources/forum/layout.css (ADRs 0077, 0078). */
 body.directory-view-open { overflow: hidden; }
 body.directory-view-open[data-route="boards"] .main { overflow: hidden; }

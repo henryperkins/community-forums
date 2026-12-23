@@ -1,6 +1,6 @@
 
 /* Subject navigation sits in the main pane when the permanent rail is unavailable.
-   What the lists look like is in resources/forum/phone.css (ADRs 0077, 0078). */
+   What the lists look like is in resources/forum/layout.css (ADRs 0077, 0078). */
 .subject-entry { display: none; }
 #first-primary-tag { scroll-margin-block-start: calc(var(--topbar-pinned-h) + 3em); }
 .discussion-lens { display: inline-flex; }

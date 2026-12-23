@@ -336,7 +336,7 @@ export const writerButtons = (page: Page, form: string) => page.locator(`${form}
 
 /** On a phone what changes a row folds under it; a computer shows it already. */
 export async function unfold(part: Locator): Promise<void> {
-  const fold = part.first().locator('xpath=ancestor::details[contains(@class, "phone-fold")][1]');
+  const fold = part.first().locator('xpath=ancestor::details[contains(@class, "row-fold")][1]');
   const summary = fold.locator(':scope > summary');
   if (await fold.getAttribute('open') === null && await summary.isVisible()) { await summary.click(); }
 }

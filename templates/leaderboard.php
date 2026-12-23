@@ -14,9 +14,9 @@ $this->stop();
         <h1 class="forum-page-title">Top contributors</h1>
         <?php if (!empty($ledger_on) && $current_user === null): ?>
             <?php // A visitor sees at once that there is more than one list. ?>
-            <nav class="phone-pair" aria-label="Leaderboard windows"><?= $this->block('leaderboard_window_links') ?></nav>
+            <nav class="plain-choices" aria-label="Leaderboard windows"><?= $this->block('leaderboard_window_links') ?></nav>
         <?php elseif (!empty($ledger_on)): ?>
-            <details class="inbox-menu phone-menu leaderboard-window-menu" name="inbox-controls" data-inbox-menu data-inbox-menu-align="end">
+            <details class="inbox-menu plain-menu leaderboard-window-menu" name="inbox-controls" data-inbox-menu data-inbox-menu-align="end">
                 <summary aria-label="Leaderboard window: <?= $e($windowLabels[$window]) ?>"><?= $e($windowLabels[$window]) ?><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
                 <nav class="inbox-menu-panel" aria-label="Leaderboard windows"><?= $this->block('leaderboard_window_links') ?></nav>
             </details>

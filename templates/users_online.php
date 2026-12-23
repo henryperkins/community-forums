@@ -50,14 +50,14 @@ $queryFor = static function (array $over) use ($filter, $search): string {
 <?php $this->start('subheader_leading'); ?>
 <div class="page-toolbar users-online-toolbar">
     <h1 class="forum-page-title">Who is online</h1>
-    <nav class="users-online-filters phone-pair" aria-label="Filter by presence">
+    <nav class="users-online-filters plain-choices" aria-label="Filter by presence">
         <?php foreach ($tabs as $tab): ?>
             <a class="users-online-filter" href="<?= $e($queryFor(['filter' => $tab['value'], 'page' => ''])) ?>"<?= $filter === $tab['value'] ? ' aria-current="page"' : '' ?>><?= $e($tab['label']) ?><span class="users-online-filter-count"><?= (int) $tab['count'] ?><?= $e($suffix) ?></span></a>
         <?php endforeach; ?>
     </nav>
 
     <?php // GET, so a search never mutates state and the result is linkable. ?>
-    <form class="users-online-search phone-field" method="get" action="/users-online" role="search">
+    <form class="users-online-search list-search" method="get" action="/users-online" role="search">
         <?php if ($filter !== ''): ?><input type="hidden" name="filter" value="<?= $e($filter) ?>"><?php endif; ?>
         <label class="users-online-field">
             <input id="presence-q" name="q" type="search" value="<?= $e($search) ?>" placeholder="Find a member" aria-label="Find a member" autocomplete="off">

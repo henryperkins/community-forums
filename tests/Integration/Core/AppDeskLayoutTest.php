@@ -307,20 +307,20 @@ final class AppDeskLayoutTest extends TestCase
 
         $dom = $this->dom($this->get($path));
         $head = $this->one($dom, '//header[' . self::class('thread-head') . ']');
-        self::assertSame(['phone-back', 'thread-study-title', 'thread-facts'], array_slice(self::parts($head), 0, 3));
+        self::assertSame(['page-back', 'thread-study-title', 'thread-facts'], array_slice(self::parts($head), 0, 3));
 
         $this->actingAs($author);
         $this->assertStatus(303, $this->post('/posts/' . $reply . '/accept', ['thread_id' => (string) $id]));
         $this->actingAs($this->makeUser(['username' => 'reader']));
         $dom = $this->dom($this->get($path));
         $head = $this->one($dom, '//header[' . self::class('thread-head') . ']');
-        self::assertSame(['phone-back', 'thread-facts-actions', 'thread-study-title', 'thread-facts'], array_slice(self::parts($head), 0, 4));
+        self::assertSame(['page-back', 'thread-facts-actions', 'thread-study-title', 'thread-facts'], array_slice(self::parts($head), 0, 4));
         $facts = $this->one($dom, './div[' . self::class('thread-facts') . ']', $head);
         self::assertSame(['thread-study-chips', 'thread-facts-identity'], self::parts($facts));
         self::assertSame(['thread-study-tags', 'thread-byline', 'thread-disclosure-wrap'], self::parts($this->one($dom, './div[2]', $facts)));
         // The way back is the only one, and says where it leads.
         self::assertSame(0, $dom->query('//*[' . self::class('breadcrumb') . ' or ' . self::class('discussion-return') . ']')->length);
-        self::assertSame('Back to Repairs', self::words($this->one($dom, './a[' . self::class('phone-back') . ']', $head)));
+        self::assertSame('Back to Repairs', self::words($this->one($dom, './a[' . self::class('page-back') . ']', $head)));
 
         // A tag follows the state here, and on a phone the opening post it describes; only one of the two is drawn.
         $rows = $dom->query('//div[' . self::class('thread-study-tags') . ']');
@@ -462,7 +462,7 @@ final class AppDeskLayoutTest extends TestCase
         foreach (['/u/moss?tab=threads' => 'Search', '/u/moss?tab=connections' => 'Search', '/search' => 'Search', '/tags' => 'Filter', '/users-online' => 'Search'] as $url => $word) {
             parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
             $dom = $this->dom($this->get((string) parse_url($url, PHP_URL_PATH), $query));
-            $button = $this->one($dom, '//*[' . self::class('phone-field') . ']/button[@type="submit"]');
+            $button = $this->one($dom, '//*[' . self::class('list-search') . ']/button[@type="submit"]');
             self::assertSame($word, self::words($this->one($dom, './span[@class="sr-only"]', $button)), $url);
             self::assertSame($word, self::words($button), "$url: the mark adds no words of its own");
             self::assertSame(1, $dom->query('./*[' . self::class('icon-search') . ']', $button)->length, $url);

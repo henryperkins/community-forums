@@ -13,7 +13,7 @@ $hasViews = !isset($saved_feed) && !empty($expanded_feeds);
     <div class="page-toolbar feed-toolbar">
         <h1 class="forum-page-title<?= $hasViews ? ' sr-only' : '' ?>"><?= $e($feedHeading) ?></h1>
         <?php if ($hasViews): ?>
-            <nav class="phone-pair" aria-label="Feed views">
+            <nav class="plain-choices" aria-label="Feed views">
                 <?php foreach (['following' => 'Following', 'latest' => 'Latest'] as $view => $label): ?>
                     <a href="/feed?view=<?= $view ?>"<?= $feed_view === $view ? ' aria-current="page"' : '' ?>><?= $label ?></a>
                 <?php endforeach; ?>

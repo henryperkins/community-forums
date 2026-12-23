@@ -218,7 +218,7 @@ $secPanelFocus = $secOrphaned === [];
                         </div>
                         <?php // A phone folds what changes a passkey under its name (ADR 0077). What
                               // was turned down stands open, as it was typed. ?>
-                        <details class="phone-fold"<?= $refused !== null ? ' open' : '' ?>>
+                        <details class="row-fold"<?= $refused !== null ? ' open' : '' ?>>
                         <summary>Edit<span class="sr-only"> passkey <?= $e($passkeyName) ?></span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
                         <form method="post" action="/settings/security/passkeys/<?= (int) $pk['id'] ?>/rename" class="stacked">
                             <?= $this->csrfField() ?>

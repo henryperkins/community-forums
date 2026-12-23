@@ -2934,7 +2934,7 @@
             discard.className = embedded ? 'linkbtn danger' : 'btn btn-secondary btn-small';
             discard.textContent = embedded ? 'Remove' : 'Discard';
             if (embedded) {
-                // A phone only reads out the rest (phone.css, .wide-word).
+                // A phone only reads out the rest (layout.css, .wide-word).
                 var copy = document.createElement('span');
                 copy.className = 'wide-word';
                 copy.textContent = ' local copy';
@@ -5221,7 +5221,7 @@
         var preview = find('.composer-preview-toggle');
         var aside = find('.composer-format-aside');
         var line = find('.writing-context-line');
-        var who = find('[data-writing-phone-identity]');
+        var who = find('[data-writing-who]');
         var headerSubmit = find('[data-writing-header-submit]');
         var identity = find('.writing-identity');
         var send = find('.composer-send');

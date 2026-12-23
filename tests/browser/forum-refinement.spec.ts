@@ -219,16 +219,11 @@ test('link-style controls centre their labels', async ({ page }, info) => {
       : { 'order and previews': '[data-directory-menu] > summary' }),
   });
   await visit(page, '/search?q=welcome');
-  if (info.project.name === 'mobile') {
-    // Phones choose both in menus on the line above the answers.
-    for (const [group, name] of [['scope', 'Scope'], ['search order', 'Order']]) {
-      const menu = `.search-tools details:has([aria-label="${name}"])`;
-      await expectCentred(page, { [`${group} menu`]: `${menu} > summary` });
-      await page.locator(`${menu} > summary`).click();
-      await expectCentred(page, { [group]: `${menu} button` });
-    }
-  } else {
-    await expectCentred(page, { scope: '.search-scope-options a', 'search order': '.search-order-options a' });
+  for (const [group, name] of [['scope', 'Scope'], ['search order', 'Order']]) {
+    const menu = `.search-tools details:has([aria-label="${name}"])`;
+    await expectCentred(page, { [`${group} menu`]: `${menu} > summary` });
+    await page.locator(`${menu} > summary`).click();
+    await expectCentred(page, { [group]: `${menu} button` });
   }
   await login(page, 'admin@retro.test');
   await visit(page, '/admin/users');

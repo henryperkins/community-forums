@@ -10,7 +10,7 @@ $showFollowHelp = $current_user !== null && $expanded_feeds
 ?>
 <?php $this->start('subheader_leading'); ?>
     <div class="page-toolbar tag-toolbar">
-        <a class="phone-back" href="/tags"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span class="sr-only">Back to Tags</span></a>
+        <a class="page-back" href="/tags"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span class="sr-only">Back to Tags</span></a>
         <h1 class="subject-title forum-page-title"><?php if ($isPrimaryTag): ?><span aria-hidden="true" class="primary-tag-dot" data-tag-kind="primary" data-tag-tone="<?= $e(\App\Support\TagTaxonomy::normalizeTone($tag['tone'] ?? null)) ?>"></span><?php endif; ?><?= $e($tag['name']) ?></h1>
         <?php if ($current_user !== null && !empty($expanded_feeds)): ?>
             <form class="header-follow" method="post" action="/tags/<?= $e($tag['slug']) ?>/follow">
