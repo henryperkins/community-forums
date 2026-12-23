@@ -16751,14 +16751,6 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
    restated here, where the unlayered register wins by source order at equal
    specificity (ADR 0029 follow-up). */
 
-/* The queue is the --list-w rail (410px); the topic being read takes the rest.
-   Inside the shared --maxw frame the bridge's minmax(430px, 660px) queue left
-   the pane about 340px with the board rail open, a reading column narrower than
-   a phone's, while the queue's titles sat on half-empty lines. */
-@media (min-width: 1280px) {
-    body.is-reading-open .inbox-shell { grid-template-columns: minmax(360px, var(--list-w)) minmax(0, 1fr); }
-    body.is-reading-open .inbox-list { padding-inline: var(--space-4); }
-}
 /* position: relative makes the pane the containing block for whatever is
    absolutely placed inside it. The reply box's live region is a visually hidden
    span placed against <body> otherwise, beyond this scroller's reach: on a phone
@@ -16799,24 +16791,9 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
 @media (prefers-color-scheme: dark) {
     [data-theme="system"] :is(.thread-row-select, .inbox-select-all) input { color-scheme: dark; }
 }
-/* Every For You row carries a reason, so the bridge's gold on all of them
-   stopped marking where to look (the One Gold Rule). A subscription the member
-   set up once (a watched topic or board, a followed board or tag, their own
-   star) reads as the quiet sunken tag; a direct call (assigned, mentioned, a
-   reply to their topic) keeps the design's gold. */
-.thread-row-inbox .thread-row-chips .chip-reason:not(.is-direct) {
-    border-color: var(--border-hair);
-    background: var(--surface-sunken);
-    color: var(--text-muted);
-}
-/* 10px between the meta's items, but 2px between its lines: wherever the line
-   wraps (a phone, the narrow queue beside the reading pane) the bridge's
-   uniform 10px gap opened a hole inside one row's metadata wider than the gap
-   between rows. */
-.thread-row-inbox .thread-meta { row-gap: 2px; }
-/* Every Inbox control is a 44px target (ADR 0044), its pager included; the
-   shared numbered strip measured 30 by 39px. Scoped to the Inbox: the board,
-   topic and tag pagers keep their own geometry. */
+/* The Inbox's pager keeps the 44px targets it was given in ADR 0044; the
+   shared numbered strip measured 30 by 39px. The board, topic and tag pagers
+   keep their own geometry. */
 [data-inbox] .pagination .page {
     display: inline-flex;
     align-items: center;
@@ -16827,11 +16804,10 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
 
 
 /* The inbox reading pane's composer, kept outside the generated bridge above.
-   From 1280px the pane is the column the --list-w queue leaves inside the --maxw
-   frame, about 600px with the board rail open, where the full formatting row
-   fits. Should the pane ever be narrower than 30rem (it was about 340px while the
-   queue took up to 660px), the composer lays out there as it does on a narrow
-   screen. Its formatting row keeps the essentials and the named "More formatting"
+   From 1280px the pane is what the --list-w list leaves of the page, about 560px
+   of text beside an open side list, where the full formatting row fits. Should it
+   ever be narrower than 30rem, as with a much larger text size, the composer lays
+   out there as it does on a narrow screen. Its formatting row keeps the essentials and the named "More formatting"
    overflow (COMPOSER.md, Responsive overflow), or Spoiler and Link clip off the
    pane's edge with no way to reach them. Unlike the phone rule the row stays
    unclipped, so the desktop hover tips above it still show. The meta row takes
@@ -16874,9 +16850,6 @@ html:not(.has-js) .inbox-view-bar > .inbox-menu { position: static; }
    DESIGN.md records for new work. The transfer stays verbatim (the fidelity
    test pins it), so the application register lifts them here instead. */
 .inbox-scope-group-label { font-size: var(--text-chip); }
-.thread-row-inbox .thread-row-chips .chip { font-size: var(--text-chip); }
-/* Keep the inclusion cue a step above the status pills beside it. */
-.thread-row-inbox .thread-row-chips .chip-reason { font-size: var(--text-eyebrow); }
 .inbox-preview-tier { font-size: var(--text-chip); }
 
 /* ══ Member chrome — what the layer cannot express ═══════════════════════════
@@ -17202,8 +17175,6 @@ body:is([data-route="boards"], [data-route="search"], [data-route="compose"], [d
 .main:has(> .dm-shell) { padding: 0; }
 .main > .dm-shell { margin: 0; width: 100%; height: calc(100dvh - var(--topbar-h) - var(--subheader-h)); }
 .main > .dm-shell[data-dm-conversation] { height: auto; min-height: calc(100dvh - var(--topbar-h) - var(--subheader-h)); }
-.main > .inbox-shell { height: calc(100vh - var(--topbar-h) - var(--subheader-h)); height: calc(100dvh - var(--topbar-h) - var(--subheader-h)); }
-.inbox-reading.is-open { height: 100%; }
 .dm-compose-panel[hidden] { display: none; }
 /* A page that draws its own margin takes back the one around it. */
 .main > .forum-subheader { margin: calc(-1 * var(--page-gap)) calc(-1 * var(--gutter)) var(--page-gap); }
@@ -17240,11 +17211,6 @@ body:is([data-route="boards"], [data-route="search"], [data-route="compose"], [d
 .page-toolbar { display: flex; align-items: center; min-width: 0; gap: var(--space-3); }
 .page-toolbar > .forum-page-title { flex: 1 1 auto; min-width: 0; }
 .page-toolbar-controls { display: flex; align-items: center; flex: none; gap: var(--space-2); min-width: 0; }
-.forum-subheader .inbox-title-line { flex: none; flex-direction: column; align-items: flex-start; gap: 0; }
-.forum-subheader .inbox-title-line .badge {
-    padding: 0; border: 0; background: transparent; color: var(--gold-ink);
-    font-family: var(--font-label); font-size: var(--text-chip); line-height: 1.4; text-transform: none;
-}
 .forum-subheader .inbox-view-bar { flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-end; min-width: 0; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
 .forum-subheader .inbox-actions { flex: none; margin: 0; }
 .forum-subheader .inbox-menu > summary { min-width: 44px; min-height: 44px; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-fine); white-space: nowrap; }
@@ -17300,17 +17266,6 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
 .tag-card :is(.tag-name, .tag-desc) { overflow-wrap: anywhere; }
 @container member-page-row (max-width: 760px) {
     .page-toolbar { gap: var(--space-1); }
-    .inbox-toolbar .inbox-view-bar { gap: var(--space-1); }
-    .inbox-toolbar .inbox-scope-menu { flex: none; min-width: 44px; }
-    .inbox-toolbar .inbox-scope-menu > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-1); padding: var(--space-1) var(--space-2); }
-    .inbox-toolbar .inbox-control-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .inbox-toolbar .inbox-selected-scope { grid-column: 1; white-space: nowrap; }
-    .inbox-toolbar .inbox-scope-count { grid-column: 1; font-size: var(--text-chip); }
-    .inbox-toolbar .inbox-scope-menu > summary > .icon { grid-column: 2; grid-row: 1 / 3; }
-    .inbox-toolbar .inbox-sort-menu { flex: none; }
-    .inbox-toolbar .inbox-order-full { display: none; }
-    .inbox-toolbar .inbox-order-short { display: inline; }
-    .inbox-toolbar .inbox-actions > summary > .icon { display: block; }
     .page-toolbar-controls { gap: var(--space-1); }
     .toolbar-control-prefix { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .search-toolbar .forum-page-title { font-size: var(--text-size-body); }
@@ -17319,12 +17274,6 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
     .forum-subheader-leading > .forum-page-title { font-size: var(--text-title); }
 }
 @container member-page-row (max-width: 460px) {
-    .inbox-view-bar > :is(.inbox-scope-menu, .inbox-sort-menu) { display: none; }
-    .inbox-view-bar > .inbox-compact-menu { display: block; flex: 1; min-width: 0; }
-    .forum-subheader .inbox-compact-menu > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-1); padding: var(--space-1) var(--space-2); white-space: normal; }
-    .inbox-compact-menu .inbox-selected-scope { grid-column: 1; white-space: normal; overflow-wrap: anywhere; }
-    .inbox-compact-menu .inbox-compact-meta { grid-column: 1; color: var(--text-muted); font-size: var(--text-chip); line-height: 1.4; }
-    .inbox-compact-menu > summary > .icon { grid-column: 2; grid-row: 1 / 3; }
     .forum-subheader .dm-lock-eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .forum-subheader .dm-listpane-title { font-size: var(--text-thread); }
     .forum-subheader .dm-listpane-filters .pill { min-width: 44px; width: auto; padding-inline: var(--space-2); flex-direction: column; font-size: var(--text-chip); line-height: 1.2; }
@@ -17449,68 +17398,8 @@ html:not(.has-js) .inbox-bulk-menu > .inbox-menu-panel { left: auto; right: 0; m
 .inbox-visibility-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .inbox-help-panel [data-inbox-keyboard-help][hidden] { display: none; }
 
-/* Inbox remains one toolbar row as text grows. Reuse its 760/460px steps in
-   font-relative units so larger text reaches the compact controls sooner.
-   Keep gutters bounded: enlarging text need not double the space around it. */
 .thread-row-inbox .thread-meta { white-space: normal; }
 .thread-row-inbox .thread-meta > *, .thread-row-inbox .row-who > * { min-width: 0; overflow-wrap: anywhere; }
-@container member-page-row (max-width: 47.5rem) {
-    .inbox-toolbar,
-    .inbox-toolbar .inbox-view-bar { gap: min(var(--space-1), 4px); }
-    .inbox-toolbar .inbox-scope-menu { flex: none; min-width: 44px; }
-    .inbox-toolbar .inbox-scope-menu > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 min(var(--space-1), 4px); padding: min(var(--space-1), 4px) min(var(--space-2), 8px); }
-    .inbox-toolbar .inbox-control-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .inbox-toolbar .inbox-selected-scope { grid-column: 1; white-space: normal; overflow-wrap: normal; }
-    .inbox-toolbar .inbox-scope-count { grid-column: 1; font-size: var(--text-chip); }
-    .inbox-toolbar .inbox-scope-menu > summary > .icon { grid-column: 2; grid-row: 1 / 3; }
-    .inbox-toolbar .inbox-order-full { display: none; }
-    .inbox-toolbar .inbox-order-short { display: inline; }
-}
-@container member-page-row (max-width: 28.75rem) {
-    .inbox-toolbar,
-    .inbox-toolbar .inbox-view-bar { gap: min(var(--space-1), 2px); }
-    .inbox-toolbar .inbox-title-line { flex: 0 1 auto; min-width: min-content; }
-    .inbox-toolbar .forum-page-title { font-size: var(--text-size-body); white-space: nowrap; }
-    .inbox-toolbar .inbox-title-line .badge { max-width: 100%; white-space: normal; }
-    .inbox-toolbar .inbox-view-bar > :is(.inbox-scope-menu, .inbox-sort-menu) { display: none; }
-    .inbox-toolbar .inbox-view-bar > .inbox-compact-menu { display: block; flex: 1; min-width: 0; }
-    .forum-subheader .inbox-toolbar .inbox-compact-menu > summary { display: flex; flex-wrap: wrap; gap: 0 min(var(--space-1), 4px); padding: min(var(--space-1), 4px); white-space: normal; }
-    .inbox-toolbar .inbox-compact-menu .inbox-selected-scope { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; }
-    .inbox-toolbar .inbox-compact-meta { display: flex; flex: 1 1 min-content; flex-wrap: wrap; min-width: 0; gap: 0 min(var(--space-1), 4px); }
-    .inbox-toolbar .inbox-compact-meta > span { min-width: 0; overflow-wrap: anywhere; }
-    .inbox-toolbar .inbox-compact-meta > [aria-hidden] { display: none; }
-    .inbox-toolbar .inbox-compact-meta .inbox-scope-count { white-space: normal; }
-    .inbox-toolbar .inbox-compact-menu > summary > .icon { flex: none; align-self: flex-end; margin-inline-start: auto; }
-}
-/* From about 150% text on a phone, a view or sort word can be wider than the
-   room beside the title, and wider system fonts reach that sooner. The words
-   stay whole: the row packs from its end and stacks a wrapped line above
-   (row-reverse, wrap-reverse), so the title, packed last, moves up and the
-   controls keep the full width below it, as the Messages heading does. The
-   orders keep the drawn order the reading order: title, view, actions. Each
-   item breaks lines at its narrowest whole-word width; the view then takes
-   most of the spare room and the title the rest, up to its natural width. */
-@container member-page-row (max-width: 16rem) {
-    .inbox-toolbar { flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-end; }
-    .inbox-toolbar > .inbox-actions { order: 1; }
-    .inbox-toolbar > .inbox-view-bar { order: 2; flex: 4 1 0; min-width: auto; }
-    .inbox-toolbar > .inbox-title-line { order: 3; flex: 1 1 0; min-width: min-content; max-width: max-content; }
-    .inbox-toolbar .inbox-compact-menu .inbox-selected-scope,
-    .inbox-toolbar .inbox-compact-meta > span { overflow-wrap: break-word; }
-}
-/* At 320px with enlarged text, reserve room for Needs Answer beside
-   the title and the two 44px actions, in fonts narrow enough for its
-   words to fit there. The toolbar already supplies a gap. */
-@container member-page-row (max-width: 10rem) {
-    .inbox-toolbar .inbox-title-line .badge { margin-inline: 0; }
-    .forum-subheader .inbox-toolbar .inbox-compact-menu > summary { padding-inline: 2px; }
-}
-@media (max-width: 860px) {
-    .forum-subheader:has(.inbox-toolbar) {
-        padding-inline: clamp(4px, 50% - 5rem, min(var(--space-2), 8px));
-        gap: min(var(--space-1), 4px);
-    }
-}
 .snooze-row { display: grid; gap: var(--space-2); width: 100%; }
 .snooze-choice { min-height: 44px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-hair); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-body); font-family: var(--font-label); font-size: var(--text-fine); }
 .forum-subheader .dm-listpane-filters .pill { min-height: 44px; border-radius: var(--radius-md); }
@@ -17613,38 +17502,6 @@ html[data-dm-switch="1"] .dm-shell[data-dm-conversation] [data-dm-messages] {
     .inbox-switch-thumb,
     .inbox-visibility-toggle[aria-checked="true"] .inbox-switch-thumb { border: 1px solid CanvasText; background: CanvasText; forced-color-adjust: none; }
 }
-/* Beside an open reading pane the queue is the --list-w rail (410px), where
-   the desktop row's avatar and trailing star and menu left a title about 100px
-   and broke it a word to a line. There the row drops the avatar and gives the
-   title and excerpt its full width; the star and menu stand on the meta line,
-   the way a mail client's narrow list carries its flag, so the row spends no
-   line of its own on two 44px targets. */
-@media (min-width: 1280px) {
-    body.is-reading-open .thread-row-inbox > .monogram,
-    body.is-reading-open .thread-row-inbox > .avatar-wrap { display: none; }
-    body.is-reading-open .thread-row.thread-row-inbox {
-        display: grid;
-        grid-template-columns: 44px 7px minmax(0, 1fr) 44px 44px;
-        grid-template-areas:
-            "select dot head head head"
-            "select dot snip snip snip"
-            "select dot meta star menu";
-        /* The density's own gap (10px, 9px compact) separates the columns; the
-           title, excerpt and meta lines stack as the flex row stacked them. */
-        row-gap: 0;
-        align-items: start;
-    }
-    body.is-reading-open .thread-row-inbox .thread-row-main { display: contents; }
-    body.is-reading-open .thread-row-inbox .thread-row-select { grid-area: select; }
-    body.is-reading-open .thread-row-inbox .unread-slot { grid-area: dot; }
-    body.is-reading-open .thread-row-inbox .thread-title-line { grid-area: head; min-width: 0; }
-    body.is-reading-open .thread-row-inbox .thread-snippet { grid-area: snip; min-width: 0; }
-    body.is-reading-open .thread-row-inbox .thread-meta { grid-area: meta; align-self: center; min-width: 0; }
-    body.is-reading-open .thread-row-inbox .thread-row-star { grid-area: star; }
-    body.is-reading-open .thread-row-inbox .thread-row-menu { grid-area: menu; }
-    html:not(.has-js) body.is-reading-open .thread-row-menu[open] { grid-column: 1 / -1; grid-row: 4; }
-}
-
 /* ══ Presence: rail rows, the /users-online directory, dots ══════════════════
    ADR 0031, pruned on 2026-09-12 against the presence handoff (design mirror,
    `_archive/design_handoff_presence/README.md`). The design system took the

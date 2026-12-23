@@ -58,12 +58,13 @@ async function expectSharedRow(page: Page, inbox = false) {
   await expect(page.locator('main h1')).toHaveCount(1);
   const compact = inbox && await page.locator('.inbox-compact-menu').isVisible();
   // A phone's header already names the page's section, so there that heading is
-  // only read out. New stands in the header at every width (ADR 0077).
+  // only read out, and so is the Inbox's, whose view stands for its name. New
+  // stands in the header at every width (ADRs 0077, 0078).
   const named = await row.locator('h1').evaluate(heading => {
     for (let part: Element | null = heading; part; part = part.parentElement) if (getComputedStyle(part).clipPath !== 'none') return false;
     return true;
   });
-  if (page.viewportSize()!.width > 860) expect(named).toBe(true);
+  if (page.viewportSize()!.width > 860) expect(named).toBe(!inbox);
   await expect(page.locator('[data-create-trigger]')).toHaveCount(1);
   await expect(page.locator('.forum-bar [data-create-trigger]')).toBeVisible();
   const selectors = [
@@ -105,8 +106,7 @@ async function expectSharedRow(page: Page, inbox = false) {
     await expect(page.locator('[data-inbox] h1, [data-inbox] .inbox-list-head, [data-inbox] [data-inbox-scope-menu], [data-inbox] .inbox-sort-menu, [data-inbox] .inbox-actions')).toHaveCount(0);
     await expect(row.locator('[data-inbox-current-count]:visible')).toHaveCount(1);
     await expect(row.locator('[data-inbox-current-count]:visible')).toBeVisible();
-    await expect(row.locator('[data-inbox-count-label]:visible')).toHaveText(/^(topic|topics)$/);
-    await expect(scopeMenu(page).locator(':scope > summary')).toHaveAccessibleName(/Show:/);
+    await expect(scopeMenu(page).locator(':scope > summary')).toHaveAccessibleName(/^Show: .+, \d+ topics?\b/);
     await expect(sortMenu(page).locator(':scope > summary')).toHaveAccessibleName(/Sort:/);
   }
 }

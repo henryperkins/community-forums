@@ -194,7 +194,7 @@ test('follow a subject and use its personalized rail shortcut', async ({ page })
   await expect(shortcut).toHaveAttribute('aria-current', 'page');
   await expect(shortcut).toHaveClass(/\bis-active\b/);
   await page.locator('.tag-view').getByRole('link', { name: 'For You' }).click();
-  await expect(page.getByText('Because you follow Accessibility', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('You follow Accessibility', { exact: true }).first()).toBeVisible();
   await inspect(page, 'for-you-dark-large');
   await page.setViewportSize({ width: 390, height: 844 });
   await inspect(page, 'for-you-dark-large-390');
@@ -429,7 +429,7 @@ for (const width of [320, 390]) {
       await inspect(page, width === 320 ? 'native-member-discussions-320' : undefined, false);
       await page.goto('/tags/accessibility');
       await page.locator('.tag-view').getByRole('link', { name: 'For You' }).click();
-      await expect(page.getByText('Because you follow Accessibility', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('You follow Accessibility', { exact: true }).first()).toBeVisible();
       await inspect(page, undefined, false);
       await fromSubject(page, '/tags/accessibility');
       const form = page.locator('form[data-composer-context=new_thread]');

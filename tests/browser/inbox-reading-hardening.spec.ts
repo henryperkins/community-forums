@@ -169,15 +169,15 @@ test('the queue is the list rail and the topic being read takes the rest of the 
         list: w('[data-inbox-list]'),
         reading: w('[data-inbox-reading]'),
         preview: w('.inbox-preview'),
-        title: Math.round(row.querySelector('.thread-title-line')!.getBoundingClientRect().width),
+        title: Math.round(row.querySelector('.thread-title-text')!.getBoundingClientRect().width),
         monogram: Array.from(row.querySelectorAll(':scope > .monogram, :scope > .avatar-wrap')).filter((el) => el.getClientRects().length > 0).length,
       };
     });
-    // DESIGN.md: the topic list is 410px (--list-w).
-    expect(seen.list).toBe(410);
+    // The topic list is 408px (--list-w, ADR 0078).
+    expect(seen.list).toBe(408);
     expect(seen.reading).toBeGreaterThanOrEqual(560);
     expect(seen.preview).toBeGreaterThanOrEqual(480);
-    // Beside the pane the row gives its title the row's width, not the avatar's leftovers.
+    // A row gives its title the row's width, and no picture stands before it.
     expect(seen.monogram).toBe(0);
     expect(seen.title).toBeGreaterThan(250);
     await capture(page, info, `split-${width}`);
@@ -302,16 +302,16 @@ test('the whole queue row opens its preview, and its controls keep their own cli
   const second = rows.nth(1);
   const id = await second.getAttribute('data-thread-id');
 
-  // A checkbox is a control: ticking it selects, it does not read. On a phone
-  // the checkboxes wait for Select (ADR 0077).
-  if (!desktop) await page.locator('[data-inbox-select-mode]').check();
+  // A checkbox is a control: ticking it selects, it does not read. The
+  // checkboxes wait for Select (ADRs 0077, 0078).
+  await page.locator('[data-inbox-select-mode]').check();
   await second.locator('.thread-row-select input').check();
   await expect(page.locator('[data-inbox-reading-content] [data-inbox-preview]')).toHaveCount(0);
   await second.locator('.thread-row-select input').uncheck();
 
   // The meta line's time is not a link, but it is the row: it opens the topic.
-  // On a phone the title's link lies over the whole row, the time included.
-  await second.locator('.thread-meta time').first().click({ force: !desktop });
+  // The title's link lies over the whole row, the time included.
+  await second.locator('.thread-meta time').first().click({ force: true });
   await expect(page.locator(`[data-inbox-reading-content] [data-inbox-preview="${id}"]`)).toBeVisible();
   await expect(second).toHaveClass(/\bis-active\b/);
   if (!desktop) await expect(page.locator('[data-inbox-reading]')).toHaveClass(/\bis-open\b/);
@@ -413,9 +413,21 @@ test('the queue meta wraps in lines, and the pager is a 44px target', async ({ p
   await page.setViewportSize(info.project.name === 'desktop' ? { width: 1440, height: 900 } : { width: 320, height: 700 });
   await signIn(page);
   await page.goto('/inbox?scope=unread&order=active');
-  const meta = page.locator('[data-inbox-row] .thread-meta').first();
-  await expect(meta).toHaveCSS('row-gap', '2px');
-  await expect(meta).toHaveCSS('column-gap', '10px');
+  // Its facts stand on lines as close as a paragraph's, with a clear space between two on one line.
+  const facts = await page.locator('[data-inbox-row]').evaluateAll(rows => rows.map(row => [...row.querySelectorAll('.chip, .row-who, .row-count')].flatMap(fact => {
+    const words = document.createRange();
+    words.selectNodeContents(fact);
+    const boxes = [...words.getClientRects()].filter(box => box.width > 1 && box.height > 1);
+    if (!boxes.length) return [];
+    const top = Math.min(...boxes.map(box => box.top)), bottom = Math.max(...boxes.map(box => box.bottom));
+    return [{ left: Math.min(...boxes.map(box => box.left)), right: Math.max(...boxes.map(box => box.right)), middle: (top + bottom) / 2 }];
+  })));
+  expect(facts.length).toBeGreaterThan(1);
+  for (const row of facts) for (const [i, fact] of row.entries()) for (const other of row.slice(i + 1)) {
+    const apart = Math.abs(fact.middle - other.middle);
+    if (apart < 4) expect(Math.max(fact.left, other.left) - Math.min(fact.right, other.right)).toBeGreaterThanOrEqual(9.5);
+    else expect(Math.abs(apart / Math.round(apart / 24) - 24), JSON.stringify(row)).toBeLessThanOrEqual(3);
+  }
 
   const pages = page.locator('[data-inbox] .pagination .page');
   expect(await pages.count(), 'precondition: the Unread scope spans pages').toBeGreaterThan(1);

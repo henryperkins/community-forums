@@ -21,49 +21,51 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
         <?php endif; ?>
     </div>
     <?= $this->partial('partials/inbox_view_controls', compact('scope', 'order', 'scopeLabel', 'orderLabel', 'available', 'scope_counts', 'total')) ?>
-    <?php if (!empty($threads)): ?>
-        <?php /* A phone shows the rows' checkboxes while this is on; a wider screen always shows them (ADR 0077). */ ?>
-        <label class="inbox-select-mode"><input type="checkbox" data-inbox-select-mode<?= $selectedIds !== [] ? ' checked' : '' ?>><span>Select</span></label>
-    <?php endif; ?>
-                <details class="inbox-actions inbox-menu" name="inbox-controls" data-inbox-menu data-inbox-menu-align="end">
-                    <summary aria-label="Inbox actions"><?= $this->partial('partials/icon', ['name' => 'more-horizontal']) ?></summary>
-                    <div class="inbox-menu-panel">
-                        <?php if (!empty($threads)): ?>
-                            <form class="inbox-mark-all" method="post" action="/inbox/bulk">
-                                <?= $this->csrfField() ?>
-                                <input type="hidden" name="scope" value="<?= $e($scope) ?>">
-                                <input type="hidden" name="order" value="<?= $e($order) ?>">
-                                <input type="hidden" name="page" value="<?= (int) $page ?>">
-                                <input type="hidden" name="action" value="read">
-                                <?php foreach ($threads as $thread): ?><input type="hidden" name="thread_ids[]" value="<?= (int) $thread['id'] ?>"><?php endforeach; ?>
-                                <button type="submit"><?= $this->partial('partials/icon', ['name' => 'mark-read', 'class' => 'label-mark']) ?><span>Mark this page read</span></button>
-                            </form>
-                        <?php endif; ?>
-                        <details class="inbox-help">
-                            <summary><?= $this->partial('partials/icon', ['name' => 'info', 'class' => 'label-mark']) ?><span>Help</span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
-                            <div class="inbox-help-panel" data-inbox-help-content>
-                            <header class="inbox-help-head"><h2 id="inbox-help-heading">Inbox help</h2><button type="button" data-inbox-help-close hidden aria-label="Close Inbox help"><?= $this->partial('partials/icon', ['name' => 'x']) ?></button></header>
-                            <p>The view chooses which topics appear. Sorting changes their order.</p>
-                            <?php if (!empty($features['topic_workflow'])): ?><p>Til tomorrow hides a topic for 24 hours. Turn Show in Inbox off to hide it until you restore it. Find either kind in Snoozed.</p><?php endif; ?>
-                            <div class="inbox-keyboard-help" data-inbox-keyboard-help hidden>
-                                <p>Keyboard shortcuts</p>
-                                <p>Focus a topic title or the preview heading to use these shortcuts.</p>
-                                <dl>
-                                    <div><dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>Move between topics</dd></div>
-                                    <div><dt><kbd>Enter</kbd></dt><dd>Open topic</dd></div>
-                                    <div><dt><kbd>e</kbd></dt><dd>Mark read</dd></div>
-                                    <?php if ($current_user !== null && $current_user->isActive()): ?>
-                                        <div><dt><kbd>s</kbd></dt><dd>Star topic</dd></div>
-                                        <?php if (!empty($features['topic_workflow'])): ?><div><dt><kbd>#</kbd></dt><dd>Til tomorrow</dd></div><?php endif; ?>
-                                    <?php endif; ?>
-                                </dl>
-                            </div>
-                            </div>
-                        </details>
-                        <button type="button" class="inbox-help-open" data-inbox-help-open hidden><?= $this->partial('partials/icon', ['name' => 'info', 'class' => 'label-mark']) ?><span>Help</span><?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?></button>
+    <div class="inbox-tools">
+        <?php if (!empty($threads)): ?>
+            <?php /* The rows show their checkboxes while this is on (ADRs 0077, 0078). */ ?>
+            <label class="inbox-select-mode"><input type="checkbox" data-inbox-select-mode<?= $selectedIds !== [] ? ' checked' : '' ?>><span>Select</span></label>
+        <?php endif; ?>
+        <details class="inbox-actions inbox-menu" name="inbox-controls" data-inbox-menu data-inbox-menu-align="end">
+            <summary aria-label="Inbox actions"><?= $this->partial('partials/icon', ['name' => 'more-horizontal']) ?></summary>
+            <div class="inbox-menu-panel">
+                <?php if (!empty($threads)): ?>
+                    <form class="inbox-mark-all" method="post" action="/inbox/bulk">
+                        <?= $this->csrfField() ?>
+                        <input type="hidden" name="scope" value="<?= $e($scope) ?>">
+                        <input type="hidden" name="order" value="<?= $e($order) ?>">
+                        <input type="hidden" name="page" value="<?= (int) $page ?>">
+                        <input type="hidden" name="action" value="read">
+                        <?php foreach ($threads as $thread): ?><input type="hidden" name="thread_ids[]" value="<?= (int) $thread['id'] ?>"><?php endforeach; ?>
+                        <button type="submit"><?= $this->partial('partials/icon', ['name' => 'mark-read', 'class' => 'label-mark']) ?><span>Mark this page read</span></button>
+                    </form>
+                <?php endif; ?>
+                <details class="inbox-help">
+                    <summary><?= $this->partial('partials/icon', ['name' => 'info', 'class' => 'label-mark']) ?><span>Help</span><?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></summary>
+                    <div class="inbox-help-panel" data-inbox-help-content>
+                    <header class="inbox-help-head"><h2 id="inbox-help-heading">Inbox help</h2><button type="button" data-inbox-help-close hidden aria-label="Close Inbox help"><?= $this->partial('partials/icon', ['name' => 'x']) ?></button></header>
+                    <p>The view chooses which topics appear. Sorting changes their order.</p>
+                    <?php if (!empty($features['topic_workflow'])): ?><p>Til tomorrow hides a topic for 24 hours. Turn Show in Inbox off to hide it until you restore it. Find either kind in Snoozed.</p><?php endif; ?>
+                    <div class="inbox-keyboard-help" data-inbox-keyboard-help hidden>
+                        <p>Keyboard shortcuts</p>
+                        <p>Focus a topic title or the preview heading to use these shortcuts.</p>
+                        <dl>
+                            <div><dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>Move between topics</dd></div>
+                            <div><dt><kbd>Enter</kbd></dt><dd>Open topic</dd></div>
+                            <div><dt><kbd>e</kbd></dt><dd>Mark read</dd></div>
+                            <?php if ($current_user !== null && $current_user->isActive()): ?>
+                                <div><dt><kbd>s</kbd></dt><dd>Star topic</dd></div>
+                                <?php if (!empty($features['topic_workflow'])): ?><div><dt><kbd>#</kbd></dt><dd>Til tomorrow</dd></div><?php endif; ?>
+                            <?php endif; ?>
+                        </dl>
+                    </div>
                     </div>
                 </details>
-    <?= $this->partial('partials/pane_switch', ['pane' => 'reading', 'return' => $request_return_url]) ?>
+                <button type="button" class="inbox-help-open" data-inbox-help-open hidden><?= $this->partial('partials/icon', ['name' => 'info', 'class' => 'label-mark']) ?><span>Help</span><?= $this->partial('partials/icon', ['name' => 'chevron-right']) ?></button>
+            </div>
+        </details>
+        <?= $this->partial('partials/pane_switch', ['pane' => 'reading', 'return' => $request_return_url]) ?>
+    </div>
 </div>
 <?php $this->stop(); ?>
 <div class="inbox-shell" data-inbox data-inbox-url="<?= $e($currentUrl) ?>" data-inbox-scope="<?= $e($scope) ?>" data-inbox-order="<?= $e($order) ?>">
@@ -73,8 +75,8 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
             <p role="status" aria-live="polite" aria-atomic="true" data-inbox-status></p>
             <div class="inbox-recovery" data-inbox-recovery hidden>
                 <button class="btn btn-small" type="button" data-inbox-retry>Try again</button>
-                <a class="btn btn-small" data-inbox-full-topic>Open full topic</a>
-                <button class="btn btn-small" type="button" data-inbox-return-preview hidden>Return to previous topic</button>
+                <a class="btn btn-small btn-secondary" data-inbox-full-topic>Open full topic</a>
+                <button class="btn btn-small btn-secondary" type="button" data-inbox-return-preview hidden>Return to previous topic</button>
             </div>
         </div>
         <template data-inbox-empty-template><?= $this->partial('partials/inbox_empty', compact('emptyTitle', 'scope', 'order')) ?></template>
@@ -119,7 +121,6 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
                         'order' => $order,
                         'workflow_enabled' => !empty($features['topic_workflow']),
                         'selected' => isset($selectedIds[(int) $thread['id']]),
-                        'show_avatars' => $show_avatars ?? true,
                     ]) ?>
                 <?php endforeach; ?>
             </ul>
@@ -127,7 +128,7 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
             <?= $this->partial('partials/inbox_empty', compact('emptyTitle', 'scope', 'order')) ?>
         <?php endif; ?>
 
-        <?php if ($total > 0): ?><p class="inbox-shown-count">Showing <?= count($threads) ?> of <?= (int) $total ?> topics</p><?php endif; ?>
+        <?php if ($pages > 1): ?><p class="inbox-shown-count">Showing <?= count($threads) ?> of <?= (int) $total ?> topics</p><?php endif; ?>
         <?= $this->partial('partials/pagination', [
             'page' => $page,
             'pages' => $pages,
@@ -144,7 +145,7 @@ $selectedIds = array_fill_keys($selected_thread_ids ?? [], true);
             <div class="inbox-empty">
                 <?= $this->partial('partials/icon', ['name' => 'inbox', 'class' => 'inbox-empty-star']) ?>
                 <p class="inbox-empty-title">Choose a topic</p>
-                <p class="muted" data-inbox-preview-prompt="Choose a topic to read it here. Your place in the list is kept.">Open a topic to read the full discussion.</p>
+                <p class="muted" data-inbox-preview-prompt="It opens here, and your place in the list is kept.">Open a topic to read the full discussion.</p>
             </div>
         </div>
     </section>

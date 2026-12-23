@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, middle, outOfReach, pinnedInPage, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, wordsOf,
-  type Fixture, type Part, type Rect,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  type Fixture, type Part,
 } from './phone-layout-helpers';
 
 /**
@@ -43,12 +43,6 @@ const DOCK = {
   dock: '.thread-dock', box: '.thread-dock .composer-box', face: '.thread-dock .writing-rest-avatar .monogram', mark: '.thread-dock .writing-rest-mark',
   expand: '.thread-dock .reply-expand-bar', format: '.thread-dock .composer-tool-toggle', send: '.thread-dock .composer-send',
 };
-
-const level = (part: Rect, line: Rect | number, what: string, by = 2) => expect(Math.abs(middle(part) - (typeof line === 'number' ? line : middle(line))), what).toBeLessThanOrEqual(by);
-const inOrder = (parts: Part[], where: string) => parts.forEach((part, i) => {
-  if (i > 0) { expect(parts[i - 1]!.right, `${where}: ${part.text} comes after ${parts[i - 1]!.text}`).toBeLessThanOrEqual(part.left + .5); }
-});
-const style = (part: Locator, of: string) => part.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), of);
 
 let at: Fixture;
 test.beforeAll(() => { at = fixture('setup'); });
@@ -217,13 +211,14 @@ test.describe('a post', () => {
     }
     // A day's name draws the line for the post after it, and the sample's times may pass midnight.
     const rules = await page.locator('.post-stream > .post').evaluateAll((all) => all.map((el) => el.previousElementSibling?.matches('.post-day-divider') ? 'a day' : getComputedStyle(el).borderTopWidth));
-    rules.forEach((rule, i) => expect(i === 2 ? ['0px'] : ['1px', 'a day'], `post ${i + 1}: a rule between two people`).toContain(rule));
+    rules.forEach((rule, i) => expect([i === 2 ? '0px' : '1px', 'a day'], `post ${i + 1}: a rule between two people`).toContain(rule));
     expect(await style(page.locator('.post-op .post-body'), 'line-height')).toBe('26.35px');
     await expect(page.locator('.post-op .post-time-link')).toHaveAccessibleName(/^[A-Z][a-z]{2} \d+ at \d\d:\d\d$/);
     await expect(page.locator('.post-op .post-time'), 'point at it for the rest').toHaveAttribute('title', /^[A-Z][a-z]{2} \d+, \d{4} at \d\d:\d\d UTC$/);
 
     await page.goto(at.mine);
-    expect((await posts(page))[1]!.post!.height, 'a one-line reply').toBeLessThanOrEqual(84);
+    // With the line above it, which is a day's name when the two were written on different days.
+    expect((await posts(page))[1]!.post!.height, 'a one-line reply').toBeLessThanOrEqual(85);
   });
 
   test('stands closer to the next with the Compact setting', async ({ page }) => {

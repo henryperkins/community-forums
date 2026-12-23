@@ -9,7 +9,7 @@
  *                     'board'   the canonical index at /c/{slug}; activity sits in a right-hand rail
  *                     'inbox'   the personal queue at /inbox; selection, a star toggle and a row menu are slots
  *   show_board        bool    default presentation: name the board in the meta line
- *   show_avatars      bool    default and Inbox presentations: render the author's monogram (default true)
+ *   show_avatars      bool    default presentation: render the author's monogram (default true)
  *   read_toggle       bool    board presentation: the gutter marker is a read/unread form
  *   return_to         string  where the row's forms return to
  *   order             string  inbox presentation: 'commended' prints the commend count
@@ -63,7 +63,7 @@ $boardName = (string) ($t['board_name'] ?? $t['board_slug'] ?? '');
 $titleMarks = ($pinned ? '<span class="thread-mark is-pinned" role="img" aria-label="Pinned" title="Pinned">' . $this->partial('partials/icon', ['name' => 'pin']) . '</span>' : '')
     . ($locked ? '<span class="thread-mark is-locked" role="img" aria-label="Locked" title="Locked">' . $this->partial('partials/icon', ['name' => 'lock']) . '</span>' : '');
 $titleMarks = $titleMarks === '' ? '' : '<span class="thread-marks">' . $titleMarks . '</span>';
-// A board's and an Inbox row have no column for the star, so it follows the title (ADRs 0077, 0078).
+// A board's row and a phone's Inbox row have no place for the star's button, so a star follows the title (ADRs 0077, 0078).
 $starMark = $starred
     ? '<span class="thread-star-mark" title="Starred" role="img" aria-label="Starred">' . $this->partial('partials/icon', ['name' => 'commend-star']) . '</span>'
     : '';
@@ -127,11 +127,6 @@ $starMarker = $starred
 $readToggle = ($read_toggle ?? false) && $boardPresentation;
 $returnTo = (string) ($return_to ?? '');
 $canWrite = ($current_user ?? null) !== null && $current_user->isActive();
-$excerpt = '';
-if ($inboxPresentation) {
-    $excerpt = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($t['excerpt_html'] ?? ''))) ?? '');
-    $excerpt = mb_strimwidth($excerpt, 0, 180, '…');
-}
 ?>
 <li class="<?= $rowClasses ?>"<?php if ($inboxPresentation): ?> data-inbox-row data-thread-id="<?= $threadId ?>" data-inbox-unread="<?= $inboxUnread ? '1' : '0' ?>" data-inbox-starred="<?= $starred ? '1' : '0' ?>" data-board-slug="<?= $e($t['board_slug']) ?>"<?php elseif ($inboxUnread): ?> data-inbox-unread="1"<?php endif; ?>>
     <?php if ($inboxPresentation): ?>
@@ -160,7 +155,7 @@ if ($inboxPresentation) {
     <?php elseif ($unread): ?>
         <span class="unread-dot" title="Unread" role="img" aria-label="Unread"></span>
     <?php endif; ?>
-    <?php if (!$boardPresentation && ($show_avatars ?? true)): ?><?= $this->partial('partials/monogram', ['name' => $a['mono_name'], 'username' => $a['mono_seed'], 'avatar_path' => $a['avatar_path']]) ?><?php endif; ?>
+    <?php if ($presentation === 'default' && ($show_avatars ?? true)): ?><?= $this->partial('partials/monogram', ['name' => $a['mono_name'], 'username' => $a['mono_seed'], 'avatar_path' => $a['avatar_path']]) ?><?php endif; ?>
     <div class="thread-row-main">
         <?php if ($boardPresentation): ?>
             <span class="thread-title-line">
@@ -198,7 +193,6 @@ if ($inboxPresentation) {
                 ?>
                 <?php if (trim($rowPills) !== ''): ?><span class="thread-row-chips"><?= $rowPills ?></span><?php endif; ?>
             </div>
-            <?php if ($excerpt !== ''): ?><p class="thread-snippet"><?= $e($excerpt) ?></p><?php endif; ?>
         <?php else: ?>
             <div class="thread-row-chips">
                 <?php if ($pinned): ?><span class="chip chip-pinned">Pinned</span><?php endif; ?>
@@ -275,7 +269,7 @@ if ($inboxPresentation) {
                     <button type="submit"><span class="label-mark" data-read-mark="read"<?= $unread ? '' : ' hidden' ?>><?= $this->partial('partials/icon', ['name' => 'mark-read']) ?></span><span class="label-mark" data-read-mark="unread"<?= $unread ? ' hidden' : '' ?>><?= $this->partial('partials/icon', ['name' => 'unread']) ?></span><span data-read-label><?= $unread ? 'Mark read' : 'Mark unread' ?></span></button>
                 </form>
                 <?php /* A phone's row has no star button, so the star is an action here (ADR 0077). Wider screens
-                         hide this one. It carries no shortcut hook: s belongs to the button beside the title. */ ?>
+                         hide this one. It carries no shortcut hook: s belongs to the button beside this menu. */ ?>
                 <?php if ($canWrite): ?>
                     <form class="thread-row-menu-star" method="post" action="/t/<?= $threadId ?>/star">
                         <?= $this->csrfField() ?>

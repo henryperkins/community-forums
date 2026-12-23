@@ -181,7 +181,7 @@ test('the inline preview explains itself when ready and the enhanced rail preser
   await expect(page.getByRole('link', { name: shortcutsTitle, exact: true })).toBeVisible();
 
   await visit(page, '/inbox?scope=mine');
-  const prompt = page.getByText('Choose a topic to read it here. Your place in the list is kept.');
+  const prompt = page.getByText('It opens here, and your place in the list is kept.');
   await expect(prompt).toBeVisible();
   const topic = page.locator('[data-inbox-preview-url]').first();
   await expect(topic).toHaveAttribute('href', /^\/t\/\d+-/);

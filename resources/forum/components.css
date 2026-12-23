@@ -647,7 +647,6 @@
 }
 .thread-title:hover { text-decoration: none; color: var(--brand); }
 .thread-unread .thread-title { font-weight: var(--weight-semibold); }
-.thread-snippet { color: var(--text-muted); margin: 5px 0 0; font-size: .98rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .thread-meta { font-family: var(--font-label); font-size: max(var(--text-floor), .75rem); letter-spacing: .02em; color: var(--text-faint); margin-top: 7px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .thread-board, .thread-board .hash { color: var(--gold-ink); text-decoration: none; }
 .thread-meta .reaction-n { font-size: max(var(--text-floor), .75rem); }
@@ -670,7 +669,6 @@
 .thread-list.is-compact .thread-title { order: 1; flex: 1; min-width: 0; font-size: 1rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .thread-list.is-compact .thread-row-chips { order: 2; flex: 0 0 auto; margin-bottom: 0; }
 .thread-list.is-compact .thread-meta { order: 3; flex: 0 0 auto; margin-top: 0; white-space: nowrap; }
-.thread-list.is-compact .thread-snippet { display: none; }
 /* Author shows as a prominent byline in comfortable density, and folds into the
    meta line in compact — so the person is present at both densities. */
 .thread-list.is-compact .thread-meta-author { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); }
@@ -692,7 +690,6 @@
 .thread-list.is-board .thread-row:hover { box-shadow: none; transform: none; background: var(--surface-sunken); }
 .thread-list.is-board .thread-row::before { left: -4px; width: 2px; }
 .thread-list.is-board .thread-row > .monogram, .thread-list.is-board .thread-row > .avatar-wrap > .monogram { width: 32px; height: 32px; font-size: .74rem; }
-.thread-list.is-board .thread-snippet { display: none; }
 .thread-list.is-board .thread-row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; }
 .thread-list.is-board .thread-title { order: 1; flex: 0 1 auto; font-size: 1.04rem; line-height: 1.3; }
 .thread-list.is-board .thread-row-chips { order: 2; flex: 0 0 auto; margin-bottom: 0; }

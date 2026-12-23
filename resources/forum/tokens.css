@@ -204,7 +204,8 @@
     --maxw: 1440px;
     /* Wider with larger text, up to about a quarter of the window. */
     --sidebar-w: clamp(232px, 14.5rem, 26vw);
-    --list-w: 410px;
+    /* The Inbox's list beside its reading pane. Larger text widens it too. */
+    --list-w: clamp(408px, 25.5rem, 36vw);
     --pane-w: 320px;
     --pane-min: 260px;
     --topbar-h: 56px;

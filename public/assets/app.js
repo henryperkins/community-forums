@@ -2732,7 +2732,7 @@
                     syncSelection();
                 });
             }
-            // A phone shows the checkboxes while Select is on. Leaving it drops the
+            // The checkboxes show while Select is on. Leaving it drops the
             // selection, so no topic stays selected out of sight.
             var selectMode = document.querySelector('[data-inbox-select-mode]');
             if (selectMode) {

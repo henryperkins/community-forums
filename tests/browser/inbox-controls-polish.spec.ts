@@ -80,12 +80,15 @@ async function capture(page: Page, project: string, name: string) {
   await page.screenshot({ path: path.join(directory, `${name}.png`), animations: 'disabled' });
 }
 
-async function targetAtLeast44(target: Locator) {
+async function targetAtLeast(target: Locator, width: number, height: number) {
   const box = await target.boundingBox();
-  expect(box, await target.getAttribute('aria-label') ?? await target.textContent() ?? 'control').not.toBeNull();
-  expect(box!.height).toBeGreaterThanOrEqual(44);
-  expect(box!.width).toBeGreaterThanOrEqual(44);
+  const name = await target.getAttribute('aria-label') ?? await target.textContent() ?? 'control';
+  expect(box, name).not.toBeNull();
+  expect(box!.height, name).toBeGreaterThanOrEqual(height);
+  expect(box!.width, name).toBeGreaterThanOrEqual(width);
 }
+
+const targetAtLeast44 = (target: Locator) => targetAtLeast(target, 44, 44);
 
 async function contained(page: Page, panel: Locator) {
   await expect(panel).toBeVisible();
@@ -98,12 +101,14 @@ async function contained(page: Page, panel: Locator) {
   expect(await panel.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
 }
 
-// Phones have a layout of their own (ADR 0077): the lit section names the page, a
-// row's star is in its menu, and the checkboxes wait for Select.
+// On a phone a row's star is in its menu (ADR 0077). At every width the view and
+// its count stand for the page's name, and the checkboxes wait for Select. With a
+// mouse the header's New is 36px high, and a row's star and menu are 28 by 32
+// (ADR 0078).
 const onPhone = (page: Page) => page.viewportSize()!.width <= 860;
 
 async function startSelecting(page: Page) {
-  if (onPhone(page)) await page.locator('[data-inbox-select-mode]').check();
+  await page.locator('[data-inbox-select-mode]').check();
 }
 
 async function toolbarFits(page: Page) {
@@ -111,8 +116,8 @@ async function toolbarFits(page: Page) {
   const choices = await page.locator('.inbox-compact-menu').isVisible()
     ? ['.inbox-compact-menu > summary']
     : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary'];
-  const selectors = [...(onPhone(page) ? [] : ['h1']), ...choices, ...(onPhone(page) ? ['.inbox-select-mode'] : []), '.inbox-actions > summary'];
-  await targetAtLeast44(page.locator('.forum-bar [data-create-trigger]'));
+  const selectors = [...choices, '.inbox-select-mode', '.inbox-actions > summary'];
+  await targetAtLeast(page.locator('.forum-bar [data-create-trigger]'), 44, onPhone(page) ? 44 : 36);
   const geometry = await row.evaluate((element, selectors) => {
     const bounds = element.getBoundingClientRect();
     return {
@@ -133,7 +138,7 @@ async function toolbarFits(page: Page) {
     expect(box.x, box.selector).toBeGreaterThanOrEqual(geometry.left - 1);
     expect(box.right, box.selector).toBeLessThanOrEqual(geometry.right + 1);
     if (index) expect(box.x, `${box.selector} overlaps previous control`).toBeGreaterThanOrEqual(geometry.controls[index - 1].right - 1);
-    if (box.selector !== 'h1') expect(box.height, box.selector).toBeGreaterThanOrEqual(44);
+    expect(box.height, box.selector).toBeGreaterThanOrEqual(44);
   }
   await expect(row.locator('[data-inbox-unread-count]')).toBeVisible();
   await expect(page.locator('[data-inbox-current-count]:visible')).toBeVisible();
@@ -188,22 +193,19 @@ test('long scope and order labels preserve one row, counts and readable content 
         const row = topicRow(page);
         await expect(row).toBeVisible();
         const rowBox = (await row.boundingBox())!;
-        // Beside an open reading pane, and on a phone, the copy's wrapper renders
-        // no box of its own (display: contents, ADR 0072): the title's column is
-        // the width the copy keeps.
-        const main = row.locator('.thread-row-main');
-        const copy = await main.evaluate((element) => getComputedStyle(element).display) === 'contents'
-          ? row.locator(onPhone(page) ? '.thread-title-text' : '.thread-title-line') : main;
-        const contentBox = (await copy.boundingBox())!;
+        // The copy's wrappers render no box of their own (display: contents):
+        // the title's column is the width the copy keeps (ADRs 0077, 0078).
+        const contentBox = (await row.locator('.thread-title-text').boundingBox())!;
         if (width < 400) expect(contentBox.width, 'Topic copy must retain useful width beside its controls').toBeGreaterThan(rowBox.width * 0.6);
-        await targetAtLeast44(row.locator('[data-inbox-row-menu] > summary'));
+        const mark = onPhone(page) ? [44, 44] as const : [28, 32] as const;
+        await targetAtLeast(row.locator('[data-inbox-row-menu] > summary'), ...mark);
         if (onPhone(page)) {
           await expect(row.locator('.star-toggle')).toBeHidden();
-          await expect(page.locator('.inbox-select-all')).toBeHidden();
-          await startSelecting(page);
         } else {
-          await targetAtLeast44(row.locator('.star-toggle'));
+          await targetAtLeast(row.locator('.star-toggle'), ...mark);
         }
+        await expect(page.locator('.inbox-select-all')).toBeHidden();
+        await startSelecting(page);
         await expect(page.locator('.inbox-select-all')).toContainText('Select all on this page');
         await expect(page.locator('.inbox-select-all')).toBeVisible();
       }
@@ -540,13 +542,9 @@ test('long unbroken topic text stays within its content column at default and la
         await expect(link).toBeVisible();
         await capture(page, info.project.name, `unbroken-title-${width}-${theme}`);
         const geometry = await link.evaluate(element => {
-          // Beside an open reading pane (1440px) the row's wrapper renders no box
-          // of its own (display: contents) and the title line is the title's
-          // column in the row grid, so that is the column it must stay within.
-          let main = element.closest('.thread-row-main')!;
-          if (getComputedStyle(main).display === 'contents') main = element.closest('.thread-title-line')!;
-          // A phone's title line renders no box either: the title's text has the column (ADR 0077).
-          if (getComputedStyle(main).display === 'contents') main = element.closest('.thread-title-text')!;
+          // The row's wrappers render no box of their own (display: contents):
+          // the title's text has the column it must stay within (ADRs 0077, 0078).
+          const main = element.closest('.thread-title-text')!;
           const box = main.getBoundingClientRect();
           const rowStyle = getComputedStyle(element.closest('[data-inbox-row]')!);
           const range = document.createRange();
@@ -559,7 +557,7 @@ test('long unbroken topic text stays within its content column at default and la
         });
         expect(geometry.main.scroll, JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.main.client + 1);
         expect(geometry.row.borderRadius, 'Inbox dividers must stay straight through the final cascade').toBe('0px');
-        if (!onPhone(page)) expect(geometry.row.borderLeftWidth, 'Selection spacing must retain the one-pixel border width').toBe('1px');
+        expect(geometry.row.borderLeftWidth, 'Nothing stands at a row\'s side for selecting it to move').toBe('0px');
         for (const line of geometry.text) {
           expect(line.x).toBeGreaterThanOrEqual(geometry.main.x - 1);
           expect(line.right).toBeLessThanOrEqual(geometry.main.right + 1);

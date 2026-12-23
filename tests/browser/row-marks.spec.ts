@@ -481,7 +481,7 @@ test('targets in a phone row keep their floors and do not overlap', async ({ pag
   expect(overlaps(select, menu)).toBe(false);
 });
 
-test('row marks keep their own size; the bell follows the icon setting', async ({ page }, info) => {
+test('row marks keep their own size; the side list follows the icon setting', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Measured once; the phone draws the same marks.');
   await ready(page);
   const measure = async () => {
@@ -493,7 +493,9 @@ test('row marks keep their own size; the bell follows the icon setting', async (
       mark: await width(page.locator('[data-inbox-row] .thread-mark .icon').first()),
       pill: await width(pill),
       pillFont: await pill.evaluate((svg) => parseFloat(getComputedStyle(svg.closest('.chip')!).fontSize)),
+      // The header's own marks are 20px at either setting (ADR 0078).
       bell: await width(page.locator('.forum-bar [data-bell] .icon')),
+      side: await width(page.locator('.board-rail [data-menu-link="tags"] .icon')),
     };
   };
   const standard = await measure();
@@ -501,11 +503,12 @@ test('row marks keep their own size; the bell follows the icon setting', async (
   await expect(page.locator('html')).toHaveAttribute('data-icon-size', 'large');
   const large = await measure();
   for (const sizes of [standard, large]) {
-    expect(sizes.count).toBe(16);
-    expect(sizes.mark).toBe(16);
+    expect(sizes.count).toBe(14);
+    expect(sizes.mark).toBe(14);
     expect(sizes.pill).toBe(sizes.pillFont);
   }
-  expect(large.bell).toBeGreaterThan(standard.bell);
+  expect([standard.bell, large.bell]).toEqual([20, 20]);
+  expect(large.side).toBeGreaterThan(standard.side);
   await setAppearance(page, 'icon_size', 'standard');
 });
 

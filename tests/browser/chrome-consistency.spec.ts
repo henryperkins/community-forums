@@ -191,7 +191,7 @@ test('the inbox reading pane keeps every formatting command reachable inside the
 
   const wholeRow = ['Bold', 'Italic', 'Strike', 'Inline code', 'Quote', 'Heading', 'Bullet list', 'Numbered list', 'Code block', 'Spoiler', 'Link'];
 
-  // With the board rail open the queue is the --list-w column (410px) and the
+  // With the board rail open the queue is the --list-w column (408px) and the
   // pane takes the rest of --maxw, about 600px: room for the whole row. Below
   // 30rem the pane would keep the essentials and name its overflow (the
   // container rule AppInboxRemediationTest pins); the split no longer gets there.

@@ -99,7 +99,7 @@ final class AppTagFirstJourneyTest extends TestCase
             self::assertCount(0, $dom->query($currentRail));
             self::assertCount(1, $dom->query('//header//a[@data-primary-route="discussions" and @aria-current="page"]'));
         }
-        $this->assertSeeText($this->get('/inbox', ['scope' => 'for_you']), 'Because you follow Accessibility');
+        $this->assertSeeText($this->get('/inbox', ['scope' => 'for_you']), 'You follow Accessibility');
         $this->assertSeeText($this->get('/tags'), 'class="tag-followed">Following');
         $checked = 'name="tag_ids[]" value="' . $subject . '" checked';
         $this->assertSeeText($this->get('/compose', ['tag' => 'accessibility']), $checked);
@@ -245,9 +245,9 @@ final class AppTagFirstJourneyTest extends TestCase
         }
         $repo->setForThread($id, array_values($tags), (int) $owner['id']);
         $inbox = fn () => $this->get('/inbox', ['scope' => 'for_you', 'order' => 'newest']);
-        $this->assertSeeText($inbox(), 'Because you follow Accessibility');
+        $this->assertSeeText($inbox(), 'You follow Accessibility');
         $repo->update($tags['accessibility'], 'accessibility', 'Accessibility', null, true, 'hidden');
-        $this->assertSeeText($inbox(), 'Because you follow Keyboard');
+        $this->assertSeeText($inbox(), 'You follow Keyboard');
         $repo->update($tags['keyboard'], 'keyboard', 'Keyboard', null, false);
         $this->assertDontSeeText($inbox(), 'Unique tagged discussion');
         $repo->update($tags['keyboard'], 'keyboard', 'Keyboard', null, true);

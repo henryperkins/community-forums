@@ -110,7 +110,7 @@ final class AppAvatarDisplayTest extends TestCase
         $this->assertDontSeeText($preview, '/media/9002');
     }
 
-    public function test_inbox_rows_show_the_starter_and_board_and_discovery_rows_show_the_subject(): void
+    public function test_rows_name_the_starter_in_words_and_draw_no_picture(): void
     {
         $board = $this->makeBoard($this->makeCategory(), ['slug' => 'avatar-rows']);
         $this->db->run('UPDATE boards SET tags_enabled = 1 WHERE id = ?', [(int) $board['id']]);
@@ -127,9 +127,11 @@ final class AppAvatarDisplayTest extends TestCase
         $threadRow = '//li[contains(concat(" ", @class, " "), " thread-row ")]';
         $inbox = $this->get('/inbox', ['scope' => 'starred', 'order' => 'active']);
         $this->assertStatus(200, $inbox);
-        self::assertSame(1, $this->xpath($inbox)->query($threadRow . '/' . self::avatar('/media/9003'))->length, "The Inbox row draws the starter's avatar.");
+        // Every list leads with its titles and names the starter in words (ADR 0078).
+        $xp = $this->xpath($inbox);
+        self::assertStringContainsString('row_alice', $xp->query($threadRow . '//*[contains(concat(" ", @class, " "), " row-who ")]')->item(0)?->textContent ?? '');
+        self::assertSame(0, $xp->query($threadRow . '//' . self::avatar('/media/9003'))->length);
 
-        // A board's row leads with its title and names the starter in words (ADR 0078).
         $res = $this->get('/c/' . $board['slug']);
         $this->assertStatus(200, $res);
         $xp = $this->xpath($res);

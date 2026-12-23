@@ -68,8 +68,9 @@ final class AppSharedSubheaderTest extends TestCase
             self::assertCount($dmsEnabled ? 1 : 0, $dom->query('//header[@class="forum-bar"]//*[@data-create-menu]'));
             self::assertCount(1, $dom->query('//*[@data-create-trigger]'), 'Creation belongs to the header at every width (ADR 0077).');
             self::assertCount(0, $dom->query('//*[@data-inbox]//*[@data-create-trigger]'));
-            foreach (['@data-inbox-current-count', '@data-inbox-count-label'] as $predicate) {
-                self::assertSame(2, $dom->query('//*[@data-subheader]//*[' . $predicate . ']')->length, 'Wide and compact controls carry matching current metadata.');
+            // The wide control draws the count alone, and both read it out with its noun (ADR 0078).
+            foreach (['@data-inbox-current-count' => 2, '@data-inbox-count-label' => 1] as $predicate => $times) {
+                self::assertSame($times, $dom->query('//*[@data-subheader]//*[' . $predicate . ']')->length, $predicate);
                 self::assertSame(0, $dom->query('//*[@data-inbox]//*[' . $predicate . ']')->length);
             }
             $compact = $dom->query('//*[@data-subheader]//*[contains(concat(" ", @class, " "), " inbox-compact-menu ")]')->item(0);

@@ -190,7 +190,18 @@ export const overlaps = (boxes: Box[]) => boxes.flatMap((a, i) => boxes.slice(i 
   .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
   .map((b) => `${a.name} and ${b.name}`));
 
-export type Part = Rect & { size: number; weight: number; lines: number; color: string; text: string };
+export type Part = Rect & { size: number; weight: number; lines: number; color: string; text: string; end: number };
+
+/** A part stands on this line, or on the line of another part. */
+export const level = (part: Rect, line: Rect | number, what: string, by = 2) => expect(Math.abs(middle(part) - (typeof line === 'number' ? line : middle(line))), what).toBeLessThanOrEqual(by);
+
+/** Each part ends before the next one starts. */
+export const inOrder = (parts: Part[], where: string) => parts.forEach((part, i) => {
+  if (i > 0) { expect(parts[i - 1]!.right, `${where}: ${part.text} comes after ${parts[i - 1]!.text}`).toBeLessThanOrEqual(part.left + .5); }
+});
+
+/** What a style of this part comes to. */
+export const style = (part: Locator, of: string) => part.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name), of);
 
 /** The named parts of every row, in order. A part that is hidden, clipped or absent is null, and '' names the row itself. */
 export const rowsOf = <Name extends string>(page: Page, row: string, parts: Record<Name, string>) => page.locator(row).evaluateAll((items, all) => {
@@ -201,15 +212,16 @@ export const rowsOf = <Name extends string>(page: Page, row: string, parts: Reco
     inside.selectNodeContents(el);
     const { left, right, top, bottom, width, height } = (style.display === 'inline' ? inside : el).getBoundingClientRect();
     const words: string[] = [], lines = new Set<number>();
+    let end = left;
     for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
       const node = walk.currentNode, range = document.createRange();
       if (!seen(node.parentElement!) && getComputedStyle(node.parentElement!).display !== 'contents') { continue; }
       range.selectNodeContents(node);
       words.push(node.textContent!);
-      Array.from(range.getClientRects()).filter((box) => box.width > 1).forEach((box) => lines.add(Math.round(box.bottom)));
+      Array.from(range.getClientRects()).filter((box) => box.width > 1).forEach((box) => { lines.add(Math.round(box.bottom)); end = Math.max(end, box.right); });
     }
     return {
-      left, right, top, bottom, width, height, color: style.color, size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
+      left, right, top, bottom, width, height, end, color: style.color, size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
       lines: lines.size, text: words.join('').replace(/\s+/g, ' ').trim(),
     };
   };

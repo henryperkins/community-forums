@@ -1211,14 +1211,15 @@ test.describe('topic rows', () => {
     await expect(page.locator('[data-inbox-sweep]')).toBeHidden();
   });
 
-  test('keep the star button and the checkboxes on a computer', async ({ page }) => {
+  test('keep the star button on a computer, where the checkboxes wait for Select too', async ({ page }) => {
     for (const width of [861, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(LISTS.inbox.url);
       const row = page.locator('[data-inbox-row]').filter({ has: page.getByRole('link', { name: 'Moving the weekly digest to Monday mornings', exact: true }) });
       await expect(row.getByRole('button', { name: /^Star /, pressed: true })).toBeVisible();
+      await expect(row.getByRole('checkbox')).toBeHidden();
+      await page.locator('.inbox-select-mode').click();
       await expect(row.getByRole('checkbox')).toBeVisible();
-      await expect(page.locator('.inbox-select-mode')).toBeHidden();
       await expect(row.locator('.thread-star-mark')).toBeHidden();
       await row.getByLabel(/^More actions for/).click();
       await expect(row.getByRole('button', { name: 'Mark unread' })).toBeVisible();

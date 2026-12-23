@@ -444,13 +444,12 @@
     :root { --page-line: 48px; }
     .forum-page-title { font-size: var(--text-display-lg); }
     /* The lit section already names Search and Discussions, and a topic starts
-       with its own way back, so those names leave the screen. So does the
-       Inbox's line while a topic is open in it. */
-    .forum-subheader[data-phone="read"], .main:has(.inbox-reading.is-open) > .forum-subheader {
+       with its own way back, so those names leave the screen. */
+    .forum-subheader[data-phone="read"] {
         position: absolute; inline-size: 1px; block-size: 1px; min-block-size: 0; margin: 0; padding: 0;
         overflow: hidden; clip-path: inset(50%); border: 0;
     }
-    .forum-subheader[data-phone="read"] .page-toolbar-controls, .main:has(.inbox-reading.is-open) .inbox-toolbar > :is(.inbox-view-bar, .inbox-select-mode, .inbox-actions) { display: none; }
+    .forum-subheader[data-phone="read"] .page-toolbar-controls { display: none; }
     .forum-subheader[data-phone="none"] { display: none; }
     .main:has(> .forum-subheader[data-phone="none"]) { --subheader-h: 0px; }
     .forum-subheader[data-phone="tools"] { min-block-size: 44px; }
@@ -528,6 +527,59 @@
 .discussion-create {
     gap: var(--space-1); margin-inline-end: auto; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: var(--tool-size); font-weight: var(--weight-semibold);
 }
+/* The Inbox: which topics and how many stands for the page's name, which is only
+   read out. Then come their order, Select, the page's actions and the reading
+   pane's button. The last three take a line of their own, together, once a word
+   leaves them no room. */
+.forum-subheader .inbox-title-line { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.inbox-title-line > .forum-page-title { white-space: nowrap; }
+.forum-subheader .inbox-toolbar { flex-flow: row wrap; justify-content: flex-end; gap: 0; }
+.forum-subheader .inbox-view-bar { flex: 1 1 0; justify-content: flex-start; gap: 0; min-inline-size: min-content; }
+.inbox-tools { display: flex; flex: none; align-items: center; }
+@media (width > 860px) {
+    .inbox-toolbar { --tool-w: 44px; }
+    .inbox-view-bar > .inbox-scope-menu { flex: 0 1 auto; min-inline-size: min-content; margin-inline-end: auto; }
+    .inbox-view-bar > .inbox-sort-menu { flex: none; }
+    .inbox-toolbar .inbox-menu > summary { gap: 3px; min-inline-size: 44px; min-block-size: 44px; padding: 0 var(--menu-pad); border: 0; background: none; color: var(--text-muted); font-size: var(--tool-size); }
+    .inbox-toolbar .inbox-menu > summary:hover { background: none; color: var(--text-strong); }
+    .inbox-toolbar .inbox-menu > summary > .icon { inline-size: 14px; block-size: 14px; }
+    .inbox-toolbar .inbox-scope-menu > summary {
+        gap: 6px; margin-inline-start: -6px; padding: 0 6px;
+        color: var(--text-strong); font-size: 1.5rem; font-weight: 700; line-height: 1.2; white-space: normal;
+    }
+    .inbox-toolbar .inbox-scope-count { color: var(--accent); font: inherit; font-weight: var(--weight-semibold); }
+    /* A mark is drawn in the middle of its button, and the last one ends where
+       the topics under it do. */
+    .inbox-toolbar :is(.inbox-actions > summary, .forum-bar-railtoggle) { inline-size: var(--tool-w); min-inline-size: var(--tool-w); block-size: 44px; padding: 0; }
+    .inbox-toolbar :is(.inbox-actions > summary, .forum-bar-railtoggle) > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); }
+}
+@media (861px <= width < 1280px) {
+    .inbox-tools > .inbox-actions { margin-inline-end: calc((var(--icon-size) - var(--tool-w)) / 2); }
+    /* The topics end beside their scroll bar, so the line keeps as much room as one takes. */
+    .inbox-tools::after { content: ""; flex: none; block-size: 0; overflow: hidden; scrollbar-gutter: stable; scrollbar-width: thin; }
+    /* Without scripts a menu opens under its own control here too. Beside the
+       reading pane it stands under the line, where the list is as wide as it. */
+    html:not(.has-js) .inbox-toolbar .inbox-menu { position: relative; }
+    html:not(.has-js) .inbox-toolbar .inbox-menu > .inbox-menu-panel { inset: calc(100% + 8px) 0 auto auto; max-inline-size: none; }
+    html:not(.has-js) .inbox-toolbar .inbox-scope-menu > .inbox-menu-panel { inset-inline: 0 auto; }
+}
+@media (width >= 1280px) {
+    /* From here on the line is as wide as the list beside the reading pane,
+       whether or not the pane is open, so no control moves when it is. */
+    .inbox-toolbar { --tool-w: 36px; }
+    .inbox-toolbar .inbox-scope-menu > summary { font-size: 1.125rem; }
+    .is-tight .inbox-order-full { display: none; }
+    .is-tight .inbox-order-short { display: inline; }
+    .inbox-tools > .forum-bar-panel-form { display: flex; margin-inline-end: calc((var(--icon-size) - var(--tool-w)) / 2); }
+    .inbox-toolbar .forum-bar-railtoggle { background: none; color: var(--text-muted); }
+    .inbox-toolbar .forum-bar-railtoggle:hover { background: none; color: var(--text-strong); }
+    .inbox-toolbar .forum-bar-railtoggle.is-on:not(:hover) { background: none; color: var(--accent); }
+}
+@media (width >= 1280px) and (pointer: coarse) {
+    .inbox-toolbar { --tool-w: 44px; }
+    .inbox-order-full { display: none; }
+    .inbox-order-short { display: inline; }
+}
 /* A filter that is on takes a line of its own, under the tools. */
 .discussion-chips { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
 :is(.discussion-chip, .search-form .chip-row a) { position: relative; isolation: isolate; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 0; background: none; font-size: var(--text-floor); }
@@ -580,14 +632,9 @@
         :is(.discussion-control, .phone-menu, .phone-fold):last-of-type > summary { margin-inline-end: -4px; }
     }
 
-    /* The Inbox: which topics, how many, then Select and the page's actions,
-       which take a line of their own once a word leaves them no room.
-       Messages has the same line: which conversations, then their search. */
+    /* On a phone the Inbox's view and its order are one menu. Messages has the
+       same line: which conversations, then their search. */
     .forum-subheader:has(:is(.inbox-toolbar, .dm-listpane-head, .page-toolbar > .phone-pair)) { min-block-size: 44px; padding: 0 4px 0 var(--gutter); border-block-end: 0; }
-    .forum-subheader .inbox-title-line { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-    .forum-subheader .inbox-toolbar { flex-flow: row wrap; justify-content: flex-end; gap: 0; }
-    .forum-subheader .inbox-toolbar > * { order: 0; }
-    .forum-subheader .inbox-view-bar { flex: 1 1 0; justify-content: flex-start; min-inline-size: min-content; }
     .forum-subheader .inbox-view-bar > .inbox-scope-menu, .forum-subheader .inbox-view-bar > .inbox-sort-menu { display: none; }
     .forum-subheader .inbox-view-bar > .inbox-compact-menu { display: block; flex: 0 1 auto; min-inline-size: min-content; }
     .forum-subheader .inbox-compact-menu > summary {
@@ -885,7 +932,7 @@
    wrapping line and nothing is printed twice. A state is its mark and its word
    in its own ink; a subject is its colored square and its name. The boxes both
    had are what crowded the list. */
-.main { --row-pad: 9px; --row-aside: 2.5rem; --row-count: 2.75rem; --fact-gap: 12px; --dot-start: calc(var(--gutter) - 16px); }
+.main { --row-pad: 9px; --row-end: var(--gutter); --row-aside: 2.5rem; --row-count: 2.75rem; --fact-gap: 12px; --dot-start: calc(var(--gutter) - 16px); }
 .has-wide-count { --row-count: 3.75rem; }
 @media (max-width: 860px) {
     .main { --row-pad: 10px; --row-aside: 2.25rem; --row-count: 3rem; --fact-gap: 10px; --dot-start: 4px; }
@@ -896,17 +943,17 @@
     display: block; margin: 0 calc(-1 * var(--gutter)); padding: 0; border: 0; background: none;
 }
 :is(.discussion-list, .board-view .board-topics-list, .inbox-thread-list)::after {
-    content: ""; display: block; margin-inline: var(--gutter); border-block-start: 1px solid var(--border-soft);
+    content: ""; display: block; margin-inline: var(--gutter) var(--row-end); border-block-start: 1px solid var(--border-soft);
 }
 .main .discussion-row, .main .thread-row-board, .main .thread-row-inbox {
     position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0;
-    min-block-size: 0; margin: 0; padding: var(--row-pad) var(--gutter);
+    min-block-size: 0; margin: 0; padding-block: var(--row-pad); padding-inline: var(--gutter) var(--row-end);
     border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
     color: var(--text-muted); font-size: var(--text-floor); line-height: calc(24 / 14); white-space: normal;
 }
 /* The rule above a row, inside the text's edges. */
 .main .discussion-row::before, .main .thread-row-board::before, .main .thread-row-inbox::before {
-    content: ""; position: absolute; display: block; inset: 0 var(--gutter) auto;
+    content: ""; position: absolute; display: block; inset-block: 0 auto; inset-inline: var(--gutter) var(--row-end);
     inline-size: auto; block-size: 0; border-block-start: 1px solid var(--border-soft); background: none;
 }
 /* The title's line ends here, so it can give the time all the room it asks for. */
@@ -959,7 +1006,7 @@
 .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) [data-thread-feedback] { position: relative; z-index: 2; }
 
 :is(.discussion-activity, .thread-row-board .row-time, .thread-row-inbox .row-time) {
-    order: 1; flex: none; align-self: baseline; min-inline-size: var(--row-aside); margin-inline-start: var(--space-4); color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: end;
+    order: 1; flex: none; align-self: baseline; min-inline-size: var(--row-aside); margin-inline-start: auto; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: end;
 }
 .discussion-activity-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -1040,10 +1087,11 @@
 @media (width > 860px) {
     /* No taller than the title they stand beside. */
     .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) :is(.discussion-replies, .discussion-activity, .row-count, .row-time) { line-height: 1.25rem; }
+    .main :is(.discussion-replies, .thread-row-board .row-count, .thread-row-inbox .row-count) { margin-inline-end: var(--space-4); }
     /* A topic's ground reaches from the side list to the edge of the page, and
        takes a color while the pointer is on it. */
     @media (hover: hover) {
-        .main :is(.discussion-row, .thread-row-board):hover { background: var(--surface-sunken); }
+        .main :is(.discussion-row, .thread-row-board, .thread-row-inbox:not(.is-active, :has([data-inbox-select]:checked))):hover { background: var(--surface-sunken); }
         /* A read topic says nothing by itself: its ring waits for the pointer or a key. */
         .thread-row-board:not(:hover) .unread-toggle:not(:focus-visible) > .unread-ring { opacity: 0; }
     }
@@ -1052,13 +1100,44 @@
     .unread-toggle:hover > .unread-ring { background: radial-gradient(circle, var(--accent) 3px, transparent 4px); }
     /* A second tag is a plain word there, as it always was on a board. */
     .main .discussion-row .discussion-tag > .icon { display: none; }
-    .thread-row-inbox .thread-star-mark, .thread-row-menu-star { display: none; }
-    .main .thread-row-inbox > :is(.thread-row-select, .thread-row-star, .thread-row-menu:not([open])) { position: relative; z-index: 2; }
+    /* An Inbox row ends its last line with the star's button and the menu, as
+       high as the line is. Who and where fills the line and keeps the room for
+       them, so neither is ever alone on one. */
+    .main .thread-row-inbox .thread-title-text > .thread-star-mark, .thread-row-menu-star { display: none; }
+    .main .thread-row-inbox { --row-tool: 28px; --row-tool-h: 32px; --tools-room: calc(2 * var(--row-tool) - 5px); padding-inline-start: calc(var(--gutter) + var(--select-room)); }
+    .main .thread-row-inbox .row-who { padding-inline-end: var(--tools-room); }
+    .main .thread-row-inbox > .thread-row-star { position: relative; z-index: 2; order: 10; flex: none; align-self: center; display: flex; margin-block: calc((1.5rem - var(--row-tool-h)) / 2); margin-inline-start: calc(-1 * var(--tools-room)); }
+    .main .thread-row-inbox > .thread-row-menu { order: 11; flex: none; align-self: center; margin-block: calc((1.5rem - var(--row-tool-h)) / 2); margin-inline-end: -5px; }
+    .main .thread-row-inbox > .thread-row-menu:not([open]) { position: relative; z-index: 2; }
+    .main .thread-row-inbox :is(.star-toggle, .thread-row-menu > summary) { inline-size: var(--row-tool); block-size: var(--row-tool-h); border-radius: var(--radius-md); color: var(--text-muted); }
+    .main .thread-row-inbox .star-toggle[aria-pressed="true"] { color: var(--star); }
+    .main .thread-row-inbox :is(.star-toggle, .thread-row-menu > summary):hover { background: none; color: var(--text-strong); }
+    .main .thread-row-inbox :is(.star-toggle, .thread-row-menu > summary) > .icon { inline-size: var(--icon-size); block-size: var(--icon-size); }
+    /* The menu's mark, not its target, ends where the row's words do. */
+    .main .thread-row-inbox .thread-row-menu > summary { display: flex; justify-content: flex-end; padding-inline-end: 5px; }
+    /* Without scripts an open menu is part of the row. Its button stays where it
+       was, and what it offers stands under the row's words. */
+    html:not(.has-js) .main .thread-row-inbox > .thread-row-star:has(+ .thread-row-menu[open]) { margin-inline-end: calc(var(--row-tool) - 5px); }
+    html:not(.has-js) .main .thread-row-inbox > .thread-row-menu[open] { position: relative; flex: 0 0 100%; inline-size: auto; margin: 0; }
+    html:not(.has-js) .main .thread-row-inbox > .thread-row-menu[open] > summary { position: absolute; inset-inline-end: -5px; inset-block-end: calc(100% + (1.5rem - var(--row-tool-h)) / 2); }
+}
+@media (width > 860px) and (pointer: coarse) {
+    .main .thread-row-inbox { --row-tool: 44px; --row-tool-h: 44px; }
+}
+@media (width >= 1280px) {
+    /* Beside the reading pane a topic says why it is here on a line of its own,
+       and the replies stand with the tools at the end of the last one. */
+    .is-reading-open .thread-row-inbox.has-wide-count { --row-count: 4.5rem; }
+    .is-reading-open .main .thread-row-inbox { --tools-room: calc(var(--row-count) + 6px + 2 * var(--row-tool) - 5px); }
+    .is-reading-open .thread-row-inbox .thread-title-text { margin-inline-end: 8px; }
+    .is-reading-open .main .thread-row-inbox .chip { line-height: 1.25rem; }
+    .is-reading-open .thread-row-inbox .thread-meta::before { content: ""; order: 7; flex: 0 0 100%; }
+    .is-reading-open .main .thread-row-inbox .row-count { order: 9; align-self: center; margin-inline: calc(-1 * var(--tools-room)) 6px; }
+    .is-reading-open .main .thread-row-inbox > .thread-row-star { margin-inline-start: 0; }
 }
 @media (max-width: 860px) {
     .main :is(.discussion-row, .thread-row-board, .thread-row-inbox) { --count-room: clamp(0px, var(--row-count) - (1rem - 24px) * 100, var(--row-count)); }
     :is(.discussion-title-text, .thread-row-board .thread-title-line, .thread-row-inbox .thread-title-text) { margin-inline-end: 8px; }
-    :is(.discussion-activity, .thread-row-board .row-time, .thread-row-inbox .row-time) { margin-inline-start: auto; }
     /* The dot and the heavier title already say it is new. */
     .main .discussion-row .chip-new { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* One subject. The topic lists every tag. */
@@ -1073,24 +1152,15 @@
     /* Only unread rows have the control: a topic offers "Mark unread from here". */
     .main .thread-row-board .unread-toggle:has(.unread-ring) { display: none; }
 
-    /* What an Inbox row leaves out there: the author's picture, the star's own
-       column and the excerpt. A star follows the title instead. */
-    .main .thread-row-inbox > :is(.monogram, .avatar-wrap, .thread-row-star), .main .thread-row-inbox .thread-snippet { display: none; }
-
-    /* The Inbox row keeps its menu at the end, level with the row's middle, and
-       its checkbox in front while topics are being selected. */
-    .inbox-list { --select-room: 32px; padding: 0 var(--gutter) var(--space-6); }
+    /* An Inbox row has no button for the star: a star follows the title, and the
+       menu sets it. The menu stands at the row's end, level with its middle. */
+    .main .thread-row-inbox > .thread-row-star { display: none; }
     .main .thread-row-inbox { padding-inline: calc(var(--gutter) + var(--select-room)) calc(var(--gutter) + 36px); }
     .main .thread-row-inbox .thread-row-menu { position: absolute; inset-inline-end: 2px; inset-block-start: calc(50% - 22px); inline-size: 44px; margin: 0; }
     .main .thread-row-inbox .thread-row-menu:not([open]) { z-index: 2; }
-    /* An open one may reach up over the header, as every menu may. */
-    .main .thread-row-inbox .thread-row-menu[open] { z-index: calc(var(--z-chrome) + 2); }
     .main .thread-row-inbox .thread-row-menu > summary { inline-size: 44px; block-size: 44px; border: 0; }
-    .main .thread-row-inbox .thread-row-select { position: absolute; z-index: 2; inset-inline-start: 2px; inset-block-start: calc(50% - 22px); inline-size: 44px; block-size: 44px; }
-    :is(.thread-row-inbox .thread-row-select, .inbox-select-all) input { inline-size: 20px; block-size: 20px; }
-    .inbox-select-all { min-block-size: 44px; gap: var(--space-3); margin-inline-start: -2px; padding: 0; font-size: var(--text-floor); }
-    .main .thread-row-inbox:is(.is-active, :has([data-inbox-select]:checked)) { background: var(--brand-subtle); }
-    .main .thread-row-inbox.is-cursor { box-shadow: inset 0 0 0 1px var(--accent-2); }
+    .main .thread-row-inbox .thread-row-select { inset-inline-start: 2px; inset-block-start: calc(50% - 22px); }
+    .inbox-select-all { margin-inline-start: -2px; }
     @media (hover: hover) {
         .main .thread-row-inbox:not(.is-active, :has([data-inbox-select]:checked)):hover { background: var(--surface-soft); }
     }
@@ -1109,50 +1179,143 @@
 @media (forced-colors: active) {
     .main :is(.discussion-row, .thread-row-board) .primary-tag-dot { border: 2px solid currentColor; }
 }
+/* What is chosen in the Inbox stands on the forum's blue, and so does the topic
+   that is open. An open menu may reach up over the header, as every menu may. */
+.main .thread-row-inbox:is(.is-active, :has([data-inbox-select]:checked)) { background: var(--brand-subtle); }
+.main .thread-row-inbox.is-cursor { box-shadow: inset 0 0 0 1px var(--accent-2); }
+.main .thread-row-inbox .thread-row-menu[open] { z-index: calc(var(--z-chrome) + 2); }
+/* A checkbox is 20px in a target of 44px, level with the title. The words make
+   room for it, and one that chooses the whole page stands above the others. */
+.inbox-list { --select-room: 32px; }
+.main .thread-row-inbox .thread-row-select { position: absolute; z-index: 2; inline-size: 44px; block-size: 44px; }
+:is(.thread-row-inbox .thread-row-select, .inbox-select-all) input { inline-size: 20px; block-size: 20px; }
+.inbox-select-all { min-block-size: 44px; gap: var(--space-3); padding: 0; font-size: var(--text-floor); }
+@media (width > 860px) {
+    /* The open topic's own ground says where the keyboard stands, too. */
+    .main .thread-row-inbox.is-active { box-shadow: none; }
+    .main .thread-row-inbox .thread-row-select { inset-inline-start: calc(var(--gutter) - 12px); inset-block-start: calc(var(--row-pad) + 1.35rem / 2 - 22px); }
+    .inbox-select-all > input { margin: 0; }
+}
+@media (forced-colors: active) {
+    .main .thread-row-inbox.is-active { outline: 2px solid Highlight; outline-offset: -2px; }
+}
 /* Checkboxes wait for Select, and stay while a topic is selected. */
 @supports selector(:has(a)) {
+    .forum-subheader .inbox-select-mode { display: inline-flex; align-items: center; flex: none; cursor: pointer; isolation: isolate; }
+    .forum-subheader .inbox-select-mode:not(:has(:checked), :hover) { color: var(--text-muted); }
+    .inbox-select-mode > input { position: absolute; inset: 0; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; cursor: inherit; }
+    .inbox-select-mode:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -4px; }
+    .main:not(:has(:is([data-inbox-select-mode], [data-inbox-select]):checked)) .inbox-list { --select-room: 0px; }
+    .main:not(:has(:is([data-inbox-select-mode], [data-inbox-select]):checked)) :is(.thread-row-inbox .thread-row-select, .inbox-select-all) { display: none; }
     @media (max-width: 860px) {
-        .forum-subheader .inbox-select-mode { display: inline-flex; align-items: center; flex: none; padding-inline: var(--space-3); cursor: pointer; isolation: isolate; }
+        .forum-subheader .inbox-select-mode { padding-inline: var(--space-3); }
         .forum-subheader .inbox-select-mode:not(:has(:checked)) { color: var(--accent); }
-        /* Select keeps the room for the menu beside it, so both wrap together. */
-        .forum-subheader .inbox-select-mode:has(+ .inbox-actions) { margin-inline-end: 44px; }
-        .forum-subheader .inbox-select-mode + .inbox-actions { margin-inline-start: -44px; }
-        .inbox-select-mode > input { position: absolute; inset: 0; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; cursor: inherit; }
-        .inbox-select-mode:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -4px; }
-        .main:not(:has(:is([data-inbox-select-mode], [data-inbox-select]):checked)) .inbox-list { --select-room: 0px; }
-        .main:not(:has(:is([data-inbox-select-mode], [data-inbox-select]):checked)) :is(.thread-row-inbox .thread-row-select, .inbox-select-all) { display: none; }
     }
 }
 
 /* ── The Inbox ──────────────────────────────────────────────────────────────
-   On a computer the list and the topic beside it each fill the screen and
-   scroll by themselves. A phone shows one of them, as long as it is, and the
-   page scrolls it, so only the sections stay. What sticks to the top of the
-   list sticks right under them. A topic opened here takes the place of the list
-   and of its tools, and starts with its way back, like a topic's own page. */
+   On a computer it is one screen: the list scrolls under its line, and from
+   1280px the topic being read stands beside both and scrolls by itself. A phone
+   shows one of them, as long as it is, and the page scrolls it, so only the
+   sections stay. A topic opened where there is no room beside the list takes the
+   place of the list and of its line, and starts with its way back, like a
+   topic's own page. What sticks to the top of the list sticks right under what
+   is over it. */
+.main > .inbox-shell { block-size: auto; }
+.inbox-list { padding: 0 var(--gutter) var(--space-6); }
+.inbox-list, .inbox-reading { background: var(--surface-page); }
 .inbox-preview-header h2 { overflow-wrap: anywhere; }
-@media (max-width: 860px) {
-    .main > .inbox-shell, .inbox-reading.is-open { block-size: auto; }
-    .inbox-list, .inbox-reading { overflow: visible; background: var(--surface-page); scrollbar-gutter: auto; }
-    .inbox-reading.is-open { padding: 0; }
-    :is(.inbox-feedback.is-active, .inbox-sweep) { inset-block-start: var(--topbar-pinned-h); }
+/* What is selected stands on the selected rows' own blue; its edge was green.
+   The rows pass under it, so it is as wide as they are. */
+.inbox-sweep { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter) calc(var(--gutter) - var(--mark-outset)); border-color: transparent; border-inline: 0; border-radius: 0; }
+.inbox-sweep > button { font-size: var(--text-floor); }
+/* A topic on its way is said in a note over the list, which stays where it is. */
+.inbox-feedback.is-active:has(> .inbox-recovery[hidden]) { display: flow-root; block-size: 0; margin: 0; padding: 0; border: 0; background: none; }
+.inbox-feedback.is-active:has(> .inbox-recovery[hidden]) > p {
+    inline-size: fit-content; max-inline-size: 100%; margin: var(--space-2) auto 0; padding: var(--space-2) 14px;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-md);
+}
+@media (max-width: 1279px) {
+    .main:has(.inbox-reading.is-open) > .forum-subheader {
+        position: absolute; inline-size: 1px; block-size: 1px; min-block-size: 0; margin: 0; padding: 0;
+        overflow: hidden; clip-path: inset(50%); border: 0;
+    }
+    .main:has(.inbox-reading.is-open) .inbox-toolbar > :is(.inbox-view-bar, .inbox-tools) { display: none; }
     .has-js .inbox-reading.is-open .inbox-mobile-back {
-        position: static; gap: 2px; min-inline-size: 44px; margin: 0; margin-inline-start: calc(var(--gutter) - min(14px, var(--gutter))); padding: 0;
+        position: static; gap: 2px; min-inline-size: 44px; margin: 0; padding: 0;
         background: none; color: var(--text-body); font-size: .9375rem; line-height: 1.3; letter-spacing: normal;
     }
+}
+@media (width > 860px) {
+    body[data-route="inbox"] .main { display: grid; grid-template: auto auto minmax(8rem, 1fr) / minmax(0, 1fr); }
+    body[data-route="inbox"] .main > .forum-subheader { grid-area: 1 / 1; margin: 0; }
+    body[data-route="inbox"] .main > .flash { grid-area: 2 / 1; margin: 0 var(--row-end) var(--space-2) var(--gutter); }
+    .main > .inbox-shell { grid-area: 3 / 1; grid-template-rows: minmax(0, 1fr); min-block-size: 0; }
+    /* The topics end one margin before the page does, and no line of them is
+       longer than a page's. */
+    :is(.inbox-thread-list, .inbox-sweep) { max-inline-size: calc(var(--page-measure) + 2 * var(--gutter)); }
+    .inbox-sweep { margin-block: 0; padding-inline-end: calc(var(--row-end) - 5px); }
+    .inbox-sweep > .inbox-clear-selection { justify-content: flex-end; padding-inline-end: 5px; }
+    /* The line's own rule: the first topic's scrolls away. */
+    .inbox-list::before { content: ""; position: sticky; inset-block-start: 0; z-index: 3; display: block; max-inline-size: var(--page-measure); margin-block-end: -1px; border-block-start: 1px solid var(--border-soft); }
+
+    /* A topic in the pane is laid out like one on its own page: the same column,
+       the title, then posts whose words stand beside their writer's picture. */
+    .inbox-reading > [data-inbox-reading-content] { max-inline-size: calc(780px + 2 * 32px); padding: 0 32px; }
+    .inbox-preview { padding-block-end: 72px; }
+    .inbox-preview-kicker { flex-wrap: nowrap; gap: var(--fact-gap); min-block-size: 44px; padding-inline-end: 8rem; font-size: var(--text-floor); }
+    .inbox-preview-kicker :is(.hash, [aria-hidden]) { display: none; }
+    .inbox-preview-kicker > a { min-inline-size: 0; overflow-wrap: anywhere; }
+    .inbox-preview-kicker > time { flex: none; }
+    .inbox-preview-open { position: absolute; inset-block-start: 0; inset-inline-end: 0; margin: 0; font-size: var(--text-floor); }
+    .inbox-preview-header h2 { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+    .inbox-preview-attribution { align-items: flex-start; gap: 0 var(--space-2); margin: 10px 0 0; padding: 14px 0 0; border: 0; border-block-start: 1px solid var(--border-soft); line-height: 1.5rem; }
+    .inbox-preview-posts > li { gap: 14px; padding: 14px 0 16px; border-block-start: 1px solid var(--border-soft); }
+    .inbox-preview-posts { gap: 0; margin: 16px 0 0; }
+    :is(.inbox-preview-attribution, .inbox-preview-posts) .monogram { inline-size: min(2.5rem, 56px); block-size: min(2.5rem, 56px); font-size: min(1rem, 22px); }
+    .inbox-preview-attribution > .monogram { margin: 0 6px -1rem 0; }
+    .inbox-preview-header:has(> .inbox-preview-attribution > .monogram) + .inbox-preview-lede { margin-inline-start: calc(min(2.5rem, 56px) + 14px); }
+    .inbox-preview-byline { align-items: baseline; gap: 0 var(--space-2); line-height: 1.5rem; }
+    :is(.inbox-preview-author, .inbox-preview-byline > span:first-child) { color: var(--text-strong); font-size: 1rem; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+    .inbox-preview-tier { padding: 0; background: none; font-size: var(--text-floor); }
+    .inbox-preview-count { font-size: var(--text-floor); }
+    .inbox-preview-byline > time { order: 1; margin-inline-start: auto; font-size: var(--text-floor); }
+    :is(.inbox-preview-lede, .inbox-preview-posts .formatted-content) { margin-block: 2px 0; font-size: 1.0625rem; line-height: 1.55; }
+    .inbox-empty { padding: 0 var(--space-5); }
+    .inbox-empty-star.icon { inline-size: 28px; block-size: 28px; }
+    .inbox-empty .inbox-empty-title { margin: 6px 0 4px; font-size: 1.0625rem; font-weight: var(--weight-semibold); }
+    .inbox-empty .muted { font-size: .9375rem; }
+}
+@media (861px <= width < 1280px) {
+    /* Its scroll bar keeps its place, so the line above can end where it does. */
+    .inbox-list { scrollbar-gutter: stable; }
+    .has-js .inbox-reading.is-open .inbox-mobile-back { margin-inline-start: calc(max(32px, (100% - 780px) / 2) - 14px); }
+    .inbox-mobile-back > .icon { flex: none; inline-size: var(--icon-size); block-size: var(--icon-size); margin-inline-start: 10px; }
+}
+@media (width >= 1280px) {
+    /* The words of the list start 24px in and end 16px before the pane, where the
+       scroll bar has its room. */
+    body[data-route="inbox"] .main { --gutter: 24px; --tool-size: var(--text-floor); --menu-pad: 6px; --pair-pad: 6px; }
+    body[data-route="inbox"] .main > .forum-subheader { max-inline-size: var(--list-w); padding-inline: var(--gutter) 16px; }
+    .inbox-list { scrollbar-gutter: auto; }
+    body.is-reading-open[data-route="inbox"] .main { --row-end: max(0px, 100% - (var(--list-w) - 16px)); grid-template-columns: var(--list-w) minmax(0, 1fr); }
+    body.is-reading-open .main > .inbox-shell { display: contents; }
+    body.is-reading-open .inbox-list { grid-area: 3 / 1; border: 0; }
+    body.is-reading-open .inbox-list::before { inline-size: calc(var(--list-w) - 16px - var(--gutter)); margin-inline-end: calc(-1 * var(--gutter)); }
+    body.is-reading-open .inbox-sweep { padding-inline-end: max(0px, 100% + 2 * var(--gutter) - (var(--list-w) - 16px) - 5px); }
+    body.is-reading-open .inbox-feedback.is-active { margin-inline-end: calc(100% + var(--gutter) + 16px - var(--list-w)); }
+    body.is-reading-open .inbox-reading { display: block; grid-area: 1 / 2 / -1 / 3; border-inline-start: 1px solid var(--border-soft); }
+    body.is-reading-open .inbox-preview-kicker { min-block-size: var(--page-line); }
+    body.is-reading-open .inbox-preview-open { inset-block-start: 6px; }
+}
+@media (max-width: 860px) {
+    .inbox-reading.is-open { block-size: auto; padding: 0; }
+    .inbox-list, .inbox-reading { overflow: visible; scrollbar-gutter: auto; }
+    :is(.inbox-feedback.is-active, .inbox-sweep) { inset-block-start: var(--topbar-pinned-h); }
+    .has-js .inbox-reading.is-open .inbox-mobile-back { margin-inline-start: calc(var(--gutter) - min(14px, var(--gutter))); }
     .inbox-mobile-back > .icon { flex: none; inline-size: 20px; block-size: 20px; margin-inline-start: 7px; }
     .inbox-reading > [data-inbox-reading-content] { min-block-size: 0; margin: 0; padding: 0 var(--gutter) var(--space-6); }
     .inbox-preview-author { flex: 1 1 auto; inline-size: min-content; min-inline-size: 0; }
-    /* What is selected stands on the selected rows' own blue; its edge was green.
-       The rows pass under it, so it is as wide as they are. */
-    .inbox-sweep { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter) calc(var(--gutter) - var(--mark-outset)); border-color: transparent; border-inline: 0; border-radius: 0; }
-    .inbox-sweep > button { font-size: var(--text-floor); }
-    /* A topic on its way is said in a note over the list, which stays where it is. */
-    .inbox-feedback.is-active:has(> .inbox-recovery[hidden]) { display: flow-root; block-size: 0; margin: 0; padding: 0; border: 0; background: none; }
-    .inbox-feedback.is-active:has(> .inbox-recovery[hidden]) > p {
-        inline-size: fit-content; max-inline-size: 100%; margin: var(--space-2) auto 0; padding: var(--space-2) 14px;
-        border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-md);
-    }
 }
 
 /* ── A topic ────────────────────────────────────────────────────────────────

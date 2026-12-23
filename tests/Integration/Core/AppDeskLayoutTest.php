@@ -104,9 +104,11 @@ final class AppDeskLayoutTest extends TestCase
         $this->actingAs($this->makeUser(['username' => 'reader']));
 
         $dom = $this->dom($this->get('/inbox', ['scope' => 'watching', 'order' => 'newest']));
-        $tools = $this->one($dom, '//main//div[@data-subheader]//div[' . self::class('inbox-toolbar') . ']');
-        $parts = self::parts($tools);
-        self::assertSame(['inbox-actions', 'reading'], array_slice($parts, -2), implode(', ', $parts));
+        $line = $this->one($dom, '//main//div[@data-subheader]//div[' . self::class('inbox-toolbar') . ']');
+        self::assertSame(['inbox-title-line', 'inbox-view-bar', 'inbox-tools'], self::parts($line));
+        // They wrap together, so no button is ever alone on a line.
+        $tools = $this->one($dom, './div[' . self::class('inbox-tools') . ']', $line);
+        self::assertSame(['inbox-actions', 'reading'], self::parts($tools));
         $switch = $this->one($dom, './form[@data-panel-form="reading"]', $tools);
         self::assertSame('/inbox?scope=watching&order=newest', $dom->evaluate('string(./input[@name="return"]/@value)', $switch));
         self::assertSame('Reading pane', $this->one($dom, './button', $switch)->getAttribute('aria-label'));
