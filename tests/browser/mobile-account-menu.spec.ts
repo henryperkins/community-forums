@@ -92,7 +92,8 @@ test('Create topic target is at least 44px in both axes without narrow overflow'
     const box = (await button.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    // The page scrolls as one, so beside a classic scrollbar it is narrower than its window (ADR 0077).
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     results.push({ width, box });
   }
   await info.attach('target-measurements', { body: JSON.stringify({ browser: browser.version(), results }, null, 2), contentType: 'application/json' });

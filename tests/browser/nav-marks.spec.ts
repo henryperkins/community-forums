@@ -435,6 +435,7 @@ test('the Actions and More menus lead every action with its mark, and Help shows
         const bulk = page.locator('.inbox-bulk-menu');
         await expect(bulk.locator('> summary')).toBeVisible();
         await bulk.locator('> summary').click();
+        await expect(bulk.locator('> .inbox-menu-panel')).toBeVisible();
         const bulkActions = bulk.locator('> .inbox-menu-panel button:visible');
         const bulkLeads = await expectMarkedItems(bulkActions, `the Actions menu at ${label}`);
         expect(bulkLeads.map((lead) => lead.icon)).toEqual(['icon-unread', 'icon-commend-star', 'icon-snooze', 'icon-hidden']);

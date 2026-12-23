@@ -66,9 +66,11 @@ test('H1 long scroll and topic focus', async ({ page }) => {
     for (const url of ['/discussions', board]) {
       await page.goto(url);
       const titles = page.locator(url === board ? '.thread-row-board .thread-title' : '.discussion-title');
-      for (const y of [550, 780, 900]) {
+      // The last of the three is the end of a list that is shorter than that.
+      const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      for (const [i, y] of [550, 780, 900].map(n => Math.min(n, end)).entries()) {
         await scroll(page, y);
-        if (y === 900) await capture(page, (url === board ? 'board' : 'discussions') + '-' + width);
+        if (i === 2) await capture(page, (url === board ? 'board' : 'discussions') + '-' + width);
         const box = (await page.locator(bar).boundingBox())!;
         expect.soft(Math.abs(box.y + nameRow), url + ' ' + width + 'px at ' + y).toBeLessThanOrEqual(1);
       }

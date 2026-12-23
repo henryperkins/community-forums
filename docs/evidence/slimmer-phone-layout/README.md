@@ -121,7 +121,7 @@ The numbers are lines in the files on `main`. "×2" fails at both widths.
 | --- | --- |
 | `a11y` | 192, 319, 492, 567 |
 | `account-settings-repairs` | 405, 484 |
-| `admin-appearance-followup`, `admin-dashboard`, `content-console` | 250; 472; 98 and 339 |
+| `admin-appearance-followup`, `admin-dashboard`, `content-console` | 155 at 1280px and 250; 472; 98 and 339 |
 | `auth-polish` | 126 ×2, 229 ×2 |
 | `avatar-display`, `members-select-contrast`, `members-people-remediation` | 133; 81; 43 |
 | `board-index-remediation` | 92, 113 |
