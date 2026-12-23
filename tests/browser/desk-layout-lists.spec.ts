@@ -186,6 +186,7 @@ test.describe('Discussions', () => {
     await expect(panel.getByRole('heading', { name: 'Related tags' })).toBeVisible();
     await expect(panel.getByLabel('Tag', { exact: true })).toBeVisible();
     expect(await outOfReach(panel)).toEqual([]);
+    expect(await panel.evaluate((el) => el.scrollHeight - el.clientHeight), 'the menu is whole where the window has the room').toBe(0);
     const box = await panel.evaluate((el) => { const { left, right, top, bottom } = el.getBoundingClientRect(); return { left, right, top, bottom }; });
     expect(box.left >= LIST && box.right <= END + 13 && box.bottom <= 800, `the menu ends with its line: ${JSON.stringify(box)}`).toBe(true);
     expect((await listed(page))[0]!.row!.top, 'a menu moves nothing').toBe(rows[0]!.row!.top);

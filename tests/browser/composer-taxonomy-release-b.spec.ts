@@ -132,6 +132,8 @@ test('a board change keeps the tag prefill in the address', async ({ page }) => 
 test('a rejected tag set reopens Topic details on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signInAs(page, data.members.default);
+  // The check above leaves tags for another board, which New in this one would ask about first (ADR 0078).
+  await resetDrafts(page);
   await page.goto(`/compose?board=${data.boards.open.slug}`);
   const form = page.locator('#compose-topic-form');
   // Six native boxes: the enhanced picker stops at five.

@@ -14,17 +14,17 @@ In a window of 1280 × 800 the first topic on Discussions started 359px down the
 | Page, same data, 1280 × 800 | First item starts at | Whole items on the first screen |
 | --- | --- | --- |
 | Discussions | 359 → 121px | 5 → 9 |
-| A board | 485 → 147px | 3 → 6, which is all of them |
+| A board | 467 → 147px | 3 → 6, which is all of them |
 | A topic's first words | 453 → 258px | 0 → 2 above the reply box |
 | A solved topic's first words | 435 → 226px | 1 → 4, which is all of them |
 | The Inbox | 213 → 121px | 3 → 6, which is all of them |
 | Boards, the first topic | 469 → 160px | 5 → 6, which is all of them |
 | A conversation | | 2 → 6 above the message box, which is all of them |
-| Search results | 530 → 217px | 2 → 4 |
-| Following | 233 → 132px | 3 → 7 |
-| Top contributors | 237 → 125px | 8 → 10 |
+| Search results | 530 → 168px | 2 → 4 |
+| Following | 233 → 124px | 3 → 7 |
+| Top contributors | 230 → 124px | 8 → 10 |
 | A tag | 521 → 165px | 3 → 3 |
-| A profile's activity | 576 → 288px | |
+| A profile's activity | 623 → 331px | |
 | Profile settings, the first field | 644 → 269px | 1 → 7 |
 
 ## One layout
@@ -65,7 +65,8 @@ New topic, a full-screen reply and a full-screen correction are one 780px column
 - Which board and which tags were a column of their own, **Topic details**. They are two lines above the words now, and the note about who can post stands beside the board.
 - A full-screen reply names its topic on its second line. Choosing it shows the topic's context, beside the column from 1152px.
 - The tag list, the emoji box and the menus open over the page, so the words never move.
-- Until its scripts have arranged it, for a second at most, New topic is not drawn, so nothing jumps. Without scripts it is a plain form in the same column.
+- Until its scripts have arranged it, for a second at most, New topic is not drawn, so nothing jumps. It waits only for a script that its page brings. With scripts or the rich editor switched off it is a plain form in the same column, drawn at once, and with a handful of subjects **Create topic** is in sight in a window of 1024 × 800.
+- **New** on a board asks first when an unfinished topic for another board is waiting, as the board's own button did: resume it, go back, or discard it and start here. The form under the question is that board's own. A topic that was saved without a board, or for one that can no longer be chosen, opens and asks for a board.
 - In a window 480px high or less a full-screen reply or correction starts at the window's top edge, over the header.
 
 ## What leaves a computer's page
@@ -74,10 +75,10 @@ Every button, link, menu and field was compared with `main` on 145 pages for an 
 
 | What | Where it is now |
 | --- | --- |
-| A page's own **New topic** on Discussions, a tag and a board | **New** in the header, which starts a topic in the board or with the tag you are in. An empty or unlisted board keeps its button |
+| A page's own **New topic** on Discussions, a tag and a board | **New** in the header, which starts a topic in the board or with the tag you are in. An empty board keeps its button, and so does Discussions for a visitor, whose header has no **New** |
 | Discussions and Boards in the side list; five people and what each is doing | The header; Members online |
-| **Browse by subject**, and **Filter by tag** on Search | **Subjects** |
-| The column headings on Discussions, and the line about row size | The row size is the last line of the order menu |
+| **Browse by subject**, **Search within …**, **Save as feed** and the related tags over a list of topics, and **Filter by tag** on Search | **Subjects** |
+| The column headings on Discussions, and the line about row size | The row size is the last line of a member's order menu |
 | The path above a board or a topic, **Forum index** in it, and the second way back beside it | One way back, which names where you came from. A topic names its board on the line under its title when the way back leads elsewhere |
 | The bar and the **Topics** heading that followed you down a board | **New** in the header starts a topic in that board; **Follow** is at the top of the page |
 | A board's category, and **Public** on a public board | Board details. A private or archived board says so on its page |
@@ -113,10 +114,16 @@ A phone's pages stay as [ADR 0077](0077-slimmer-phone-layout.md) describes them.
 - The choice that is not in use is written in the page's ink. A theme package that lightens only quiet text had left it at 1.35:1.
 - **Remove preview**, a post's short time and the related topics under a Living Brief answer a finger as widely as every other control. A long related topic wraps instead of being cut.
 - A row whose title carries a pin or a lock is as tall as its neighbors, 4px less. The box of a removed post is 8px less, and some role labels, marks and lines moved by a pixel or two.
+- Following says what it lists after its topics, as the other lists do.
+- **Subjects** is as tall as the room under it. It stopped at 420px, just where the choice of any other tag began.
+- What was just done to a topic, such as "Thread locked.", stands clear of the header instead of touching it.
+- Without scripts, a tag's description on New topic is no longer smaller than 14px.
 
 And at every width:
 
 - A theme package can lay a picture behind the page. It no longer runs under topic lists or the words you are typing: those stand on the page's own color, which `BrandPalette` now pairs with the text there.
+- **New** on a board asks about an unfinished topic for another board, and New topic no longer waits a second for an editor that is switched off.
+- A result on Search is printed in the order it is drawn, so the Tab key takes its title first in every browser.
 - **Escape** with a menu open in the header closes that menu, not the correction behind it, and it closes the **New message** window from its message box.
 - An unread dot, a pin, a reply count and a time keep their tooltips although the whole row is one link.
 
@@ -151,7 +158,8 @@ ADR 0060 (icons and their size) and 0065 (subject colors) stand as they are. The
 - One copy of each part serves both widths. `.phone-only` and `.wide-only` remain where one can't, and only one is ever shown or read out.
 - `resources/forum/layout.css` comes last and is unlayered, so it decides over the older rules. Change what a page looks like there; an older rule that it replaces should be deleted, not overridden again.
 - `body` says `is-reading-open` on every page. A rule for the Inbox beside its pane names the Inbox as well.
-- A control that only appears on pointing must also appear on keyboard focus, stand still by touch, and be reachable without scripts. The layout checks press Tab through each page and compare the order with the drawing.
+- A control that only appears on pointing must also appear on keyboard focus, stand still by touch, and be reachable without scripts.
+- Print things in the order they are drawn. The layout checks press Tab through Discussions, Boards, a topic's head, Messages, Search, a profile and settings, and compare the two. One exception stands as on `main`: React, Quote and **Accept answer** are printed after a post's text and reactions, so the Tab key comes back up to them.
 - A reader who used a control in a row may need one more click. The table above says which.
 
 ## Checks

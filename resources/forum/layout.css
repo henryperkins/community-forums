@@ -26,7 +26,7 @@
         --text-display-xl: 1.625rem; --text-display-lg: 1.375rem; --text-display-md: 1.25rem; --text-display-sm: 1.1875rem;
         --text-title: 1.0625rem;
     }
-    .prose, .post-body, .formatted-content, .living-brief-body, .composer-preview { line-height: 1.5; }
+    .prose, .post-body, .formatted-content, .composer-preview { line-height: 1.5; }
 }
 
 /* ── The header ─────────────────────────────────────────────────────────────
@@ -419,7 +419,7 @@
 /* A page to be read keeps the width of one. */
 .content-page > section { max-inline-size: var(--measure-prose); }
 /* What a list means, or where else it leads, is said once, after it. */
-:is(.tag-view > [data-tag-follow-help], .notification-prose, .lb-note, .profile-regard-note, .connections-note),
+:is(.tag-view > [data-tag-follow-help], .notification-prose, .feed-note, .lb-note, .profile-regard-note, .connections-note),
 .settings-pane .is-list > :is(p.muted, .account-note) {
     max-inline-size: none; margin: 0; padding: 14px max(0px, 100% - 34rem) 14px 0; border: 0; border-block-start: 1px solid var(--border-soft); border-radius: 0; background: none;
     color: var(--text-muted); font-size: var(--text-floor); font-style: normal; line-height: 1.5;
@@ -490,7 +490,7 @@
 @media (scripting: enabled) {
     [data-thread-study]:not([data-thread-enhanced]) :is(.thread-restructure, .post-native-disclosure:not(.post-deleted-disclosure)):not([open]) { animation: folded-until-late 1ms 4s backwards; }
     /* A form that was turned down is there at once, with the field to correct. */
-    .compose-topic-form:not([data-writing-layout]):not(:has([autofocus])) { animation: unseen-until-late 1ms 1s backwards; }
+    .compose-topic-form[data-awaits-composer]:not([data-writing-layout]):not(:has([autofocus])) { animation: unseen-until-late 1ms 1s backwards; }
 }
 
 /* ── Tools ──────────────────────────────────────────────────────────────────
@@ -638,6 +638,9 @@
 
 /* Every subject is one tap away in its menu. What the list itself leads to comes
    first, and the tags related to it last. */
+/* The subjects end with the choice of any other tag, so they take the room there
+   is, and not the height at which a menu starts to scroll. */
+.discussion-filter-panel { max-block-size: max(15rem, 100dvh - var(--topbar-h) - var(--page-line) - var(--space-4)); }
 .discussion-filter-panel > a + :not(a) { margin-block-start: var(--space-2); padding-block-start: var(--space-2); border-block-start: 1px solid var(--border-soft); }
 .subject-shortcuts { display: block; margin-block-end: var(--space-2); padding-block-end: var(--space-2); border-block-end: 1px solid var(--border-soft); }
 .subject-shortcuts h2 { margin: 0; padding: var(--space-1) var(--space-3); color: var(--text-muted); font-size: var(--text-floor); font-weight: var(--weight-semibold); }
@@ -1279,14 +1282,6 @@
     /* Without scripts an open menu is part of the row and sits under it. */
     html:not(.has-js) .main .thread-row-inbox .thread-row-menu[open] { position: static; order: 11; flex: 0 0 100%; inline-size: auto; }
     html:not(.has-js) .main .thread-row-inbox .thread-row-menu[open] > summary { position: absolute; z-index: 2; inset-inline-end: 2px; inset-block-start: 0; }
-
-    /* A Search result's title is drawn before the board it is printed after. The
-       other rows are printed in the order they are drawn, and must not take this
-       rule: Chromium leaves a menu that is itself an item of such a box out of the
-       Tab order. */
-    @supports (reading-flow: flex-visual) {
-        .search-result { reading-flow: flex-visual; }
-    }
 }
 @media (forced-colors: active) {
     .main :is(.discussion-row, .thread-row-board) .primary-tag-dot { border: 2px solid currentColor; }
@@ -1441,6 +1436,8 @@
 .thread-scroll { inline-size: 100%; max-inline-size: var(--measure); margin-inline: auto; }
 body[data-route="thread"] .main { padding-block: 0 var(--space-6); }
 body[data-route="thread"] .main:has(.thread-dock) { padding-block-end: 0; }
+/* What was just done stands clear of the header, as wide as the topic. */
+body[data-route="thread"] .main > .flash { margin-block-start: var(--page-gap); margin-inline: max(0px, (100% - 780px) / 2); }
 body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - var(--topbar-h)); }
 .thread-study-head {
     position: relative; display: flex; flex-wrap: wrap; align-items: center;
@@ -1644,7 +1641,7 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
 
     .post-byline { grid-area: var(--head-row) / 2; align-self: start; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-inline-size: 0; line-height: 1.5rem; }
     .post-who { min-inline-size: 0; overflow-wrap: anywhere; }
-    .post-who > .post-author { font-size: 1rem; line-height: inherit; }
+    .post-who > .post-author { padding-block: 4px; font-size: 1rem; line-height: inherit; }
     .post-time-link { grid-area: var(--head-row) / 4; align-self: start; min-block-size: 1.5rem; }
     .post-toolbar-quick { grid-area: var(--head-row) / 3; align-self: start; display: flex; gap: 2px; margin: calc((1.5rem - var(--tool)) / 2) var(--space-2); }
     .post-menu { grid-area: var(--head-row) / 5; align-self: start; margin-block: calc((1.5rem - var(--tool)) / 2); margin-inline: calc(22px - var(--tool) / 2) calc(14px - var(--tool) / 2); }
@@ -1825,6 +1822,31 @@ body[data-route="compose"] .main > .flash { margin: 8px max(var(--gutter), (100%
 @media (max-width: 860px) and (scripting: none) {
     body[data-route="compose"] :is(.app-shell, .main) { block-size: auto; overflow: visible; }
 }
+/* Without the script that arranges it, a computer's form keeps its order, and
+   its details are low enough that the words and Create topic are on the first
+   screen: the board, and who can post there, on one line, the tags side by side. */
+@media (width > 860px) {
+    .compose-topic-form:not([data-writing-layout]) .compose-details-section { margin-block-end: var(--space-3); padding-block: 0; }
+    .compose-topic-form:not([data-writing-layout]) .compose-details-section[open] .compose-details-dest { display: none; }
+    .compose-topic-form:not([data-writing-layout]) .compose-details-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); padding: 0 0 var(--space-2); }
+    .compose-topic-form:not([data-writing-layout]) .compose-details-body > * { flex: 0 0 100%; margin: 0; }
+    .compose-topic-form:not([data-writing-layout]) .compose-details-body > :is(.compose-board-field, .compose-board-label, .writing-fixed-board) { flex: 0 1 auto; max-inline-size: none; }
+    .compose-topic-form:not([data-writing-layout]) .compose-details-body > .compose-board-helper { flex: 1 1 12rem; }
+    .compose-topic-form:not([data-writing-layout]) :is(.compose-board-field, .compose-board-control-row) { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-3); margin: 0; }
+    .compose-topic-form:not([data-writing-layout]) .compose-board-select { padding-inline-end: 2.25rem; }
+    .compose-topic-form:not([data-writing-layout]) .compose-board-switch-native { flex: none; margin: 0; }
+    .compose-topic-form:not([data-writing-layout]) .composer-tags { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); padding: var(--space-3) 0 0; border: 0; }
+    .compose-topic-form:not([data-writing-layout]) .composer-tags > legend { float: left; margin: 0; padding: 0; color: var(--text-strong); font-weight: var(--weight-semibold); }
+    .compose-topic-form:not([data-writing-layout]) .composer-tags-hint { margin: 0; }
+    .compose-topic-form:not([data-writing-layout]) .composer-tags:not(.is-unavailable) > .composer-tags-controls { display: contents; }
+    .compose-topic-form:not([data-writing-layout]) .composer-tags-controls > :not(.composer-tags-hint) { flex: 1 1 100%; }
+    .compose-topic-form:not([data-writing-layout]) :is(.composer-tags-primary, .composer-tags-secondary[open]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); column-gap: var(--space-3); }
+    .compose-topic-form:not([data-writing-layout]) :is(.composer-tags-group-label, .composer-tags-secondary > summary) { grid-column: 1 / -1; }
+    /* A tag with a long description stays low, and its neighbors start on its first line. */
+    .compose-topic-form:not([data-writing-layout]) .composer-tag-choice { align-self: start; line-height: 1.3; }
+}
+/* What a tag means isn't smaller than any other line. */
+.composer-tag-choice small { font-size: var(--text-fine); }
 body[data-route="compose"]:has([data-writing-layout="page"]) { display: flex; flex-direction: column; min-block-size: 100dvh; }
 body[data-route="compose"] .app-shell:has([data-writing-layout="page"]) { flex: 1 0 auto; inline-size: 100%; block-size: auto; min-block-size: 0; overflow: visible; }
 body[data-route="compose"] .main:has([data-writing-layout="page"]),
@@ -2396,7 +2418,6 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 :is(.dm-letter, .dm-quick) .dm-suggest { margin: 0; padding: 0 0 6px; border: 0; }
 :is(.dm-letter, .dm-quick) .dm-chip { position: relative; isolation: isolate; min-block-size: 44px; padding: 0 0 0 10px; border: 0; background: none; line-height: 1.3; }
 :is(.dm-letter, .dm-quick) .dm-chip::before { content: ""; position: absolute; inset: var(--drawn-inset) 0; z-index: -1; border-radius: var(--radius-pill); background: var(--brand-subtle); }
-:is(.dm-letter, .dm-quick) .dm-chip.is-invalid::before { border: 1px solid var(--danger); background: none; }
 :is(.dm-letter, .dm-quick) .dm-chip-x:hover { background: none; }
 :is(.dm-letter, .dm-quick) .field-hint { margin: 10px var(--gutter) 0; font-size: var(--text-floor); }
 :is(.dm-letter, .dm-quick) .field-error:not(.composer-box *) { margin: 6px var(--gutter) 0; }
@@ -2475,10 +2496,14 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 @media (width > 860px) {
     /* The list's line and the list stand in one column, and the conversation
        beside them has the page's whole height. The rows are the page's own, so
-       the list starts right under its line however high its words make it. Only
-       a conversation may grow past a short window: then the page scrolls. */
-    body[data-route="messages"] .main { display: grid; grid-template: auto minmax(8rem, 1fr) / minmax(0, 1fr); block-size: max(100dvh - var(--topbar-h), var(--subheader-h) + 8rem); }
-    body[data-route="messages"] .main:has(> .dm-shell[data-dm-conversation]) { block-size: auto; min-block-size: calc(100dvh - var(--topbar-h)); }
+       the list starts right under its line however high its words make it. What
+       stands above them, such as an announcement, takes its height from both.
+       Only a conversation may grow past a short window: then the page scrolls. */
+    body[data-route="messages"] { display: flex; flex-direction: column; min-block-size: 100dvh; }
+    body[data-route="messages"] > .app-shell { flex: 1 0 0; grid-template-rows: minmax(0, 1fr); inline-size: 100%; min-block-size: calc(var(--page-line) + 8rem); }
+    body[data-route="messages"] > .app-shell:has(> .main > .dm-shell[data-dm-conversation]) { flex-basis: auto; grid-template-rows: minmax(min-content, 1fr); min-block-size: 0; }
+    body[data-route="messages"] > .app-shell > .board-rail { contain: size; }
+    body[data-route="messages"] .main { display: grid; grid-template: auto minmax(8rem, 1fr) / minmax(0, 1fr); }
     body[data-route="messages"] .main > .forum-subheader { grid-area: 1 / 1; margin: 0; padding-inline: 24px 0; }
     .main > .dm-shell { grid-area: 1 / 1 / -1 / -1; grid-template-rows: var(--subheader-h) minmax(0, 1fr); grid-template-rows: subgrid; block-size: auto; min-block-size: 0; background: none; }
     .dm-listpane { grid-area: 2 / 1; }
@@ -2509,6 +2534,9 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 
     .dm-thread-head { align-items: center; min-block-size: var(--page-line); padding: 4px var(--gutter-end) 4px var(--gutter); }
     .dm-thread-head-compose { padding-inline: var(--gutter); }
+    /* The name leads to a profile, from a line of 24px or more. */
+    .dm-thread-head:not(.dm-thread-head-compose) .dm-thread-title { line-height: max(1.25em, 24px); }
+    .dm-thread-title > a { padding-block: 4px; }
     .dm-back { margin-inline-start: calc((var(--icon-size) - 44px) / 2); }
     .dm-thread-actions { margin-inline-end: calc((var(--icon-size) - 44px) / 2); }
     .dm-iconbtn:is(:hover, .is-active) { border-color: transparent; background: none; }
@@ -2729,7 +2757,7 @@ body[data-route="search"] .main { overflow: visible; }
 .search-result-title { font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; overflow-wrap: anywhere; }
 .search-result-title::after { content: ""; position: absolute; inset: 0; }
 .search-result-snippet { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-inline-size: none; margin: 2px 0 0; font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
-.search-result-byline { order: 1; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
+.search-result-byline { flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; color: var(--text-muted); font-size: var(--text-floor); line-height: 1.5; }
 .search-result-byline > a { position: relative; z-index: 1; align-content: center; min-block-size: var(--row-link-min-size); color: inherit; overflow-wrap: anywhere; }
 @media (width > 860px) {
     /* The name stays on the first line when the choices go under the field. */

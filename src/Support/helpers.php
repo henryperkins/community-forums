@@ -224,11 +224,12 @@ if (!function_exists('short_datetime')) {
 
 if (!function_exists('post_short_datetime')) {
     /**
-     * {@see post_datetime} for a phone, where a post's name, badges and time
-     * share one line (ADR 0077): the elapsed form for a week ("3h", "2d"), then
-     * the day ("Dec 10"), with the year once it is not the current one. The full
-     * form stays beside it for screen readers. The clock is read once when $now
-     * is omitted, so the elapsed form and the year suffix cannot split a unit.
+     * {@see post_datetime} where the time shares a line with a name or a title,
+     * as on a post and in a list (ADRs 0077, 0078): the elapsed form for a week
+     * ("3h", "2d"), then the day ("Dec 10"), with the year once it is not the
+     * current one. The full form stays beside it for screen readers. The clock is
+     * read once when $now is omitted, so the elapsed form and the year suffix
+     * cannot split a unit.
      */
     function post_short_datetime(?string $utcDateTime, ?int $now = null): string
     {

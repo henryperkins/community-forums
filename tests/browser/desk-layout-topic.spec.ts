@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   answers, crushedLines, drawn, drawnWords, enlarge, fixture, holdsStill, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
-  type Fixture, type Part,
+  type Fixture, type Part, type Rect,
 } from './phone-layout-helpers';
 
 /**
@@ -182,6 +182,21 @@ test.describe('a topic\'s head', () => {
     await expect(page.locator('.thread-status-chip.is-open')).toBeHidden();
     expect(await drawnWords(page.locator('.thread-facts'))).toMatch(/^Perry[^·]* · [A-Z][a-z]{2} \d{1,2} · 1 /);
   });
+
+  test('says what a curator just did between the header and the topic', async ({ page }) => {
+    await signInAs(page, 'admin@retro.test');
+    for (const width of [1280, 861]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(at.mine);
+      for (const said of ['Thread locked.', 'Thread unlocked.']) {
+        await page.locator('form[action$="/lock"]').evaluate((form) => (form as HTMLFormElement).requestSubmit());
+        await expect(page.locator('.main > .flash')).toHaveText(said);
+      }
+      const { bar, note, topic } = await drawn(page, { bar: '.forum-bar', note: '.main > .flash', topic: '.thread-head' }) as Record<string, Rect>;
+      expect([note.left, note.right], `${width}px: as wide as the topic`).toEqual([topic.left, topic.right]);
+      expect([note.top - bar.bottom, topic.top - note.bottom], `${width}px: clear of both`).toEqual([12, 16]);
+    }
+  });
 });
 
 test.describe('a post', () => {
@@ -213,6 +228,7 @@ test.describe('a post', () => {
     await page.goto(at.solved);
     const all = await posts(page);
     expect(all).toHaveLength(4);
+    expect((await answers(page.locator('.post-author').first())).height, 'a name leads to the profile').toBeGreaterThanOrEqual(24);
     for (const [i, { post, picture, name, badge, standing, edited, time, menu, body }] of all.entries()) {
       const which = `post ${i + 1}`;
       expect([body!.left, body!.right, body!.size], `${which}: the text has what the column leaves it`).toEqual([TEXT, RIGHT, 17]);

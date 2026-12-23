@@ -2124,8 +2124,9 @@
         var gap = 8;
         panel.style.maxWidth = Math.max(0, document.documentElement.clientWidth - margin * 2) + 'px';
         var triggerRect = trigger.getBoundingClientRect();
-        // The settings sections fill a phone, so they scroll in the room under
-        // their control rather than cover it, unless that is only a sliver.
+        // A long menu, such as the settings sections on a phone or a list's
+        // subjects, takes the room under its control and scrolls there rather
+        // than cover it, unless that is only a sliver.
         if (panel.hasAttribute('data-menu-panel')) {
             panel.style.maxHeight = Math.max(240, window.innerHeight - triggerRect.bottom - gap - margin) + 'px';
         }
@@ -2883,11 +2884,16 @@
                 var checkbox = control.querySelector('input[type="checkbox"]');
                 if (checkbox) { checkbox.disabled = !anonymousAllowed; if (!anonymousAllowed) { checkbox.checked = false; } }
             });
-            if (replaceUrl && slug) {
+            // An address that names a board names the one the topic is for, also
+            // when a saved topic for another board has been opened here. A reload
+            // then has nothing to ask (composer.js, draftForOtherBoard).
+            var namedBoard = composeForm && composeForm.dataset.composeNamedBoard;
+            if (slug && (replaceUrl || namedBoard && namedBoard !== option.value)) {
                 var url = '/compose?board=' + encodeURIComponent(slug);
                 if (composeReturn) { url += '&return=' + encodeURIComponent(composeReturn.value); }
                 if (composeTagQuery !== '') { url += '&' + composeTagQuery; }
                 history.replaceState(history.state, '', url);
+                if (namedBoard) { composeForm.dataset.composeNamedBoard = option.value; }
             }
             // A restore/initial render is never a member edit.
             if (replaceUrl) { composeSelect.dispatchEvent(new Event('input', { bubbles: true })); }

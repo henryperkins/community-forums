@@ -134,13 +134,18 @@ $composeWrapper = function () use (
     <?php endif; ?>
     <?php
 };
-$composeFormAttrs = [];
+// composer.js arranges the form, which isn't drawn before that (layout.css, "While
+// the scripts load"). Without the script (layout.php) there is nothing to wait for.
+$composeFormAttrs = empty($features['rich_composer']) ? [] : ['data-awaits-composer' => '1'];
 if ($composeFixedBoard) {
     $eligibleBoardNames = array_column(array_filter($boards, static fn (array $row): bool => !empty($row['can_post'])), 'name', 'id');
     $composeFormAttrs['data-compose-eligible-boards'] = json_encode((object) $eligibleBoardNames, JSON_THROW_ON_ERROR);
     $composeFormAttrs['data-compose-fixed-board'] = (string) (int) $selected_board;
     $composeFormAttrs['data-compose-fixed-board-slug'] = $composeSelectedSlug;
     $composeFormAttrs['data-compose-fixed-board-name'] = $composeSelectedName;
+}
+if (!empty($named_board)) {
+    $composeFormAttrs['data-compose-named-board'] = (string) (int) $selected_board;
 }
 if ($composeCrossBoard !== null) {
     $composeFormAttrs['data-cross-board-blocked'] = '1';

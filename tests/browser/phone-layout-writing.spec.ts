@@ -777,6 +777,25 @@ test.describe('now and then', () => {
     await expect(page.locator('[data-compose-title]')).toHaveValue('Which socks?');
   });
 
+  test('New in a board asks first about a topic begun on another', async ({ page }) => {
+    await TOPIC.open(page);
+    await page.locator('[data-compose-title]').fill('Which socks?');
+    await editor(page, TOPIC).tap();
+    await page.keyboard.type('Wool, always.');
+    await expect(page.locator(STATUS(TOPIC))).toContainText('Saved to your account');
+    await page.goto('/c/feedback');
+    await page.locator('.forum-bar [data-create-trigger]').tap();
+    await page.locator('.create-menu-panel').getByRole('link', { name: 'New topic', exact: true }).tap();
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    await expect(ask).toContainText('Account draft for #Field notes. Which socks?');
+    await expect(page.locator('[data-compose-title]')).toHaveValue('');
+    await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', true);
+    await ask.getByRole('button', { name: 'Discard previous draft and start here' }).tap();
+    await expect(page.locator(TOPIC.form)).toHaveJSProperty('inert', false);
+    await expect(page.locator(TOPIC.line), 'the topic is for the board that was open').toContainText('Feedback');
+    await expect(editor(page, TOPIC)).toHaveText('');
+  });
+
   test('a correction resumed from a conflict has its page to itself', async ({ page }) => {
     await EDIT.open(page);
     await editor(page, EDIT).tap();

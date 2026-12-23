@@ -2014,6 +2014,11 @@
             var prefilledOnly = !localAtOpen && form.querySelector('[data-compose-prefilled-tag]')
                 && !initial.body && !initial.fields.title && !initial.fields.is_anonymous;
             var rejected = !!form.closest('[data-compose-rejected]');
+            if (!localAtOpen && draftForOtherBoard(form, remote)) {
+                if (editedSinceOpen || form._rbEditedBeforeEnhance || Object.keys(touchedFields).length) { renderConflict(server); }
+                else { askOnOwnForm(form); }
+                return;
+            }
             var sharedBase = !!(localAtOpen && localAtOpen.version === 1
                 && (localAtOpen.account_base === source || sameFormState(localAtOpen, remote)));
             if (!localAtOpen && !rejected && (!draftHasContent(initial) || prefilledOnly || nativeSource === source)) {
@@ -2288,6 +2293,24 @@
     }
     var draftMessages = {checking:'Checking draft…', account:'Saved to your account', device:'Saved on this device',
         unsaved:'Unsaved in this tab', discarded:'Draft discarded', empty:''};
+    // New opens the form for the board it was pressed in, and another board can
+    // be chosen there. An unfinished topic for a different board never takes the
+    // form's place: the board's own form asks about it (fixedDraftGate). A topic
+    // that was saved without a board, or for one that can't be chosen here, still
+    // opens and asks for a board: the board's own form could only discard it.
+    function draftForOtherBoard(form, state) {
+        var board = form.dataset.composeNamedBoard, id = board && draftHasContent(state) && state.fields.board_id;
+        return !!id && id !== board && Array.prototype.some.call(form.elements.board_id.options, function (option) {
+            return option.value === id && !option.disabled;
+        });
+    }
+    function askOnOwnForm(form) {
+        var url = new URL(location.href);
+        form._rbLeaving = form.inert = true;
+        url.searchParams.set('board', form.closest('[data-compose]').getAttribute('data-compose-selected-board'));
+        url.searchParams.set('origin', 'board');
+        location.replace(url.href);
+    }
     function fixedDraftGate(form, key, resolved, retryLookup) {
         var board = form.dataset.composeFixedBoard;
         var surface = form.closest('[data-compose]');
@@ -5786,8 +5809,14 @@
 
     function enhance(form, prefs) {
         var ta = form.querySelector('.composer-input');
-        if (!ta) { return; }
+        if (!ta || form._rbLeaving) { return; }
         if (!ta.hasAttribute('data-rb-enhanced') && !form._rbPendingDraftFields) {
+            if (form.dataset.composeNamedBoard && draftsEnabled() && !form.hasAttribute('data-no-draft')
+                && ta.value === ta.defaultValue && form.elements.title.value === form.elements.title.defaultValue
+                && draftForOtherBoard(form, readLocalDraft(draftKeyFor(draftUser(), draftContext(form))))) {
+                askOnOwnForm(form);
+                return;
+            }
             form._rbEarlyDraftEdits = {};
             form._rbInitialDraft = draftSnapshot(form, ta.value);
             if (draftsEnabled() && !form.hasAttribute('data-no-draft')) { setDraftAssurance(form, 'checking'); }

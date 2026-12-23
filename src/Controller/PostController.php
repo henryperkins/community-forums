@@ -561,6 +561,14 @@ final class PostController extends Controller
             $old['tag_ids'] = [];
         }
 
+        // New in a board, or in one of its topics, opens the form for that board
+        // and lets the member choose another. The page says which board it was
+        // asked for, so that composer.js can ask before it opens an unfinished
+        // topic for a different one.
+        $namedBoard = $request->method() === 'GET' && !$resuming && !$fixedBoard
+            && is_string($requested)
+            && in_array(trim($requested), [(string) $selected['slug'], (string) $selected['id']], true);
+
         $composeReturn = $request->isPost()
             ? $this->localReturn($request, '')
             : self::localPath($request->query('return'), '');
@@ -594,6 +602,7 @@ final class PostController extends Controller
             'compose_boards' => $fixedBoard ? null : $boards,
             'compose_return' => $composeReturn,
             'fixed_board' => $fixedBoard,
+            'named_board' => $namedBoard,
             'cross_board_draft' => $crossBoardDraft,
             'selected_board' => $missingDestination ? 0 : (int) $selected['id'],
             'selected_board_row' => $selected,

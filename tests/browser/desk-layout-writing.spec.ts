@@ -4,7 +4,7 @@ import {
   crushedLines, drawn, drawnWords, enlarge, fixture, holdScripts, inOrder, level, middle, outOfReach, printedOver, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part,
 } from './phone-layout-helpers';
-import { setWysiwygComposer } from './thread-member-safety-helpers';
+import { setFeature, setWysiwygComposer } from './thread-member-safety-helpers';
 
 /**
  * The pages a member writes on, on a computer (ADR 0078): New topic, a reply
@@ -501,6 +501,94 @@ test.describe('New topic', () => {
     await expect(page.locator('.compose-title-input')).toHaveValue('Which socks?');
   });
 
+  /** New topic from the header of the page that is open. */
+  async function pressNew(page: Page) {
+    await page.locator('.forum-bar [data-create-trigger]').click();
+    await page.locator('.forum-bar .create-menu-panel').getByRole('link', { name: 'New topic', exact: true }).click();
+  }
+  /** An unfinished topic for Field notes. */
+  async function beginTopic(page: Page, saved: string) {
+    await TOPIC.open(page);
+    await page.locator('.compose-title-input').fill('Which socks?');
+    await editor(page, TOPIC).click();
+    await page.keyboard.insertText('Wool, always.');
+    await expect(page.locator(`${TOPIC.form} [data-writing-status]`)).toContainText(saved);
+  }
+  const forgetDevice = (page: Page) => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('rb-')).forEach((key) => localStorage.removeItem(key)));
+
+  for (const [where, saved] of [['in the account and on this device', 'both'], ['in the account alone', 'account'], ['on this device alone', 'device']] as const) {
+    test(`New in a board asks first about a topic begun on another, saved ${where}`, async ({ page }) => {
+      if (saved === 'device') { setFeature('server_drafts', false); }
+      try {
+        await beginTopic(page, saved === 'device' ? 'Saved on this device' : 'Saved to your account');
+        await page.goto('/c/feedback');
+        if (saved === 'account') { await forgetDevice(page); }
+        await pressNew(page);
+        const ask = page.getByRole('region', { name: 'Topic draft recovery' }), title = page.locator('.compose-title-input');
+        await expect(ask).toContainText('Which socks?');
+        await expect(ask).toContainText('#Field notes');
+        await expect(page.locator(`${TOPIC.form} .composer-send`), 'nothing can be sent before the answer').toBeHidden();
+        await expect(title, 'and nothing of it is in the form').toHaveValue('');
+        await ask.getByRole('button', { name: 'Discard previous draft and start here' }).click();
+        await expect(ask).toContainText('Previous draft discarded.');
+        await expect(page.locator('.writing-fixed-board'), 'the topic is for the board that was open').toHaveText('Feedback');
+        await expect(title).toHaveValue('');
+        await expect(editor(page, TOPIC)).toHaveText('');
+        await expect(page.locator(`${TOPIC.form} .composer-send`)).toBeVisible();
+      } finally { if (saved === 'device') { setFeature('server_drafts', null); } }
+    });
+  }
+
+  test('New brings an unfinished topic back in its own board and where no board is open, with the board picked for it', async ({ page }) => {
+    await beginTopic(page, 'Saved to your account');
+    const title = page.locator('.compose-title-input'), board = page.locator('[data-compose-board-select]');
+    await page.goto(at.board);
+    await pressNew(page);
+    await expect(title).toHaveValue('Which socks?');
+    await expect(board.locator('option:checked')).toHaveText('Field notes');
+    await board.selectOption({ label: 'Feedback' });
+    await expect(page).toHaveURL(/board=feedback/);
+    await page.reload();
+    await ready(page, TOPIC);
+    await expect(title, 'the topic is the one being written, so there is nothing to ask').toHaveValue('Which socks?');
+    await expect(board.locator('option:checked')).toHaveText('Feedback');
+    await page.goto('/discussions');
+    await pressNew(page);
+    await expect(title).toHaveValue('Which socks?');
+    await expect(board.locator('option:checked')).toHaveText('Feedback');
+    await expect(page.getByRole('region', { name: 'Topic draft recovery' })).toHaveCount(0);
+  });
+
+  test('words typed before the account has answered stay, with the topic for another board beside them', async ({ page }) => {
+    await beginTopic(page, 'Saved to your account');
+    await page.goto('/c/feedback');
+    await forgetDevice(page);
+    let answer = () => {};
+    const typed = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/api/drafts/~2Fthreads', async (route) => {
+      if (route.request().method() === 'GET') { await typed; }
+      await route.continue();
+    });
+    await pressNew(page);
+    await ready(page, TOPIC);
+    await page.locator('.compose-title-input').fill('A bench by the lake');
+    answer();
+    const both = page.locator('.composer-draft-sync.is-conflict');
+    await expect(both.getByRole('region', { name: 'In this browser' })).toContainText('A bench by the lake');
+    await expect(both.getByRole('region', { name: 'On the server' })).toContainText('Which socks?');
+    await expect(page.locator('.compose-title-input')).toHaveValue('A bench by the lake');
+    await expect(editor(page, TOPIC), 'nothing is mixed into it').toHaveText('');
+    await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('Feedback');
+    await page.unrouteAll({ behavior: 'wait' });
+    await both.getByRole('button', { name: 'Use account copy' }).click();
+    await expect(page.locator('.compose-title-input')).toHaveValue('Which socks?');
+    await expect(page, 'the address follows the board').toHaveURL(/board=phone-rows/);
+    await expect(page.locator(`${TOPIC.form} [data-writing-status]`)).toContainText('Saved to your account');
+    await page.reload();
+    await ready(page, TOPIC);
+    await expect(page.locator('.compose-title-input'), 'so a reload has nothing to ask').toHaveValue('Which socks?');
+  });
+
   test('sets the two versions of a draft beside each other on a ground of their own', async ({ page }) => {
     await TOPIC.open(page);
     await page.locator('.compose-title-input').fill('Boots that dry overnight');
@@ -652,27 +740,53 @@ test('emoji to choose from open under the tools on each of them', async ({ page 
   }
 });
 
+/** New topic before, or without, the script that arranges it: the same fields in the same order, each in its box, down to Create topic on the first screen. */
+async function plainForm(page: Page) {
+  for (const [width, url] of [[1280, '/compose?board=phone-rows'], [1024, '/compose?board=phone-rows'], [861, '/compose?board=phone-rows'], [1280, '/compose?board=phone-rows&origin=board']] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(url);
+    const where = `${url} at ${width}px`, side = await column(page, TOPIC, width);
+    const on = await drawn(page, {
+      back: TOPIC.back, name: TOPIC.name, title: '.compose-title-input', board: ':is(.compose-board-select, .writing-fixed-board)', post: '.compose-board-helper', tags: '.composer-tags', words: `${TOPIC.form} textarea.composer-input`, send: `${TOPIC.form} .composer-send`,
+    });
+    level(on.name!, LINE, `${where}: the same first line`, 1);
+    level(on.back!, LINE, where, 1);
+    (['title', 'board', 'tags', 'words', 'send'] as const).reduce((above, name) => { expect(on[name]!.top, `${where}: ${name} under ${above}`).toBeGreaterThanOrEqual(on[above]!.bottom - 1); return name; });
+    for (const name of ['title', 'words'] as const) {
+      expect(on[name]!.left, `${where}: ${name} in the column`).toBeGreaterThanOrEqual(side.left);
+      expect(on[name]!.right, `${where}: ${name} in the column`).toBeLessThanOrEqual(side.right);
+    }
+    if (width < 1024 && on.post!.top >= on.board!.bottom - 1) { expect(on.tags!.top, `${where}: who can post stands under the board, where there is no room`).toBeGreaterThanOrEqual(on.post!.bottom); }
+    else { level(on.post!, middle(on.board!), `${where}: who can post stands beside the board`, 1); }
+    expect(on.tags!.right, `${where}: the tags in the column`).toBeLessThanOrEqual(side.right);
+    const choices = (await rowsOf(page, '.composer-tags-primary .composer-tag-choice', { box: '' })).map(({ box }) => box!);
+    level(choices[0]!, choices[1]!, `${where}: tags stand side by side`, 1);
+    expect(Math.min(...choices.map(({ height }) => height)), `${where}: whole targets`).toBeGreaterThanOrEqual(44);
+    expect(await page.locator('.compose-title-input').evaluate((el) => getComputedStyle(el).borderTopWidth), `${where}: fields keep their boxes`).not.toBe('0px');
+    expect(on.send!.height, where).toBeGreaterThanOrEqual(44);
+    // A narrow window gives the tags one more line; what is typed there is still in view.
+    expect(width < 1024 ? on.words!.top + 160 : on.send!.bottom, `${where}: Create topic is on the first screen`).toBeLessThanOrEqual(800);
+    expect(await sideways(page), where).toBeLessThanOrEqual(0);
+    expect(await smallestText(page, TOPIC.holder), where).toBeGreaterThanOrEqual(14);
+    expect(await splitWords(page, TOPIC.holder), where).toEqual([]);
+    const cut = await page.locator('.app-shell, .main').evaluateAll((boxes) => boxes.filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.className));
+    expect(cut, `${where}: the page scrolls as one, to its last line`).toEqual([]);
+  }
+}
+
 test.describe('without scripts', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('New topic is a plain form in the same column', async ({ page }) => {
-    for (const [width, url] of [[1280, '/compose?board=phone-rows'], [1024, '/compose?board=phone-rows'], [1280, '/compose?board=phone-rows&origin=board']] as const) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(url);
-      const where = `${url} at ${width}px`, side = await column(page, TOPIC, width);
-      const on = await drawn(page, { back: TOPIC.back, name: TOPIC.name, title: '.compose-title-input', words: `${TOPIC.form} textarea.composer-input`, send: `${TOPIC.form} .composer-send`, tags: '.composer-tags' });
-      level(on.name!, LINE, `${where}: the same first line`, 1);
-      level(on.back!, LINE, where, 1);
-      for (const name of ['title', 'words'] as const) {
-        expect(on[name]!.left, `${where}: ${name} in the column`).toBeGreaterThanOrEqual(side.left);
-        expect(on[name]!.right, `${where}: ${name} in the column`).toBeLessThanOrEqual(side.right);
-      }
-      expect(on.tags!.right, `${where}: the tags in the column`).toBeLessThanOrEqual(side.right);
-      expect(await page.locator('.compose-title-input').evaluate((el) => getComputedStyle(el).borderTopWidth), `${where}: fields keep their boxes`).not.toBe('0px');
-      expect(on.send!.height, where).toBeGreaterThanOrEqual(44);
-      expect(await sideways(page), where).toBeLessThanOrEqual(0);
-      const cut = await page.locator('.app-shell, .main').evaluateAll((boxes) => boxes.filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.className));
-      expect(cut, `${where}: the page scrolls as one, to its last line`).toEqual([]);
-    }
-  });
+  test('New topic is a plain form in the same column', async ({ page }) => { await plainForm(page); });
+});
+
+test('New topic is a plain form at once when the forum\'s editor is switched off', async ({ page }) => {
+  setFeature('rich_composer', false);
+  try {
+    await plainForm(page);
+    await page.goto('/compose?board=phone-rows', { waitUntil: 'commit' });
+    // No script will arrange it, so it doesn't wait for one.
+    expect(await page.locator(`${TOPIC.form} .composer-send`).evaluate((el) => el.checkVisibility({ visibilityProperty: true }))).toBe(true);
+    expect(await page.locator(TOPIC.form).evaluate((el) => el.getAnimations().length)).toBe(0);
+  } finally { setFeature('rich_composer', null); }
 });

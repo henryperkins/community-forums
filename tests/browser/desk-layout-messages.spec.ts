@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openNewMessage } from './create-menu-helpers';
 import {
-  crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style, wholeMessages, wordsOf, writerButtons,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style, wholeMessages, wordsOf, writerButtons,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -223,6 +223,8 @@ test.describe('a conversation', () => {
         expect(on.picture!.left, where).toBeCloseTo(left, 0);
         level(on.picture!, LINE, `${where}: picture`);
         expect([on.name!.size, on.name!.weight, on.name!.lines], where).toEqual([17, 700, 1]);
+        // 24px, counted in whole steps from a middle that falls between two of them.
+        if (route !== at.group) { expect((await answers(page.locator('.dm-thread-title > a'))).height, `${where}: the name leads to the profile`).toBeGreaterThanOrEqual(23); }
         expect(on.name!.left, where).toBeCloseTo(left + 48, 0);
         expect(on.facts!.text, where).toMatch(facts);
         expect([on.facts!.size, on.facts!.lines], where).toEqual([14, 1]);
@@ -612,6 +614,30 @@ test.describe('for everyone', () => {
     await expect(page.locator('.dm-composer .composer-box')).toBeInViewport();
   });
 
+  /** What stands above the page takes its height from the page, so what sends a message is never under the window's edge. */
+  const endsWithTheWindow = async (page: Page) => {
+    fixture('announce');
+    try {
+      for (const [width, height] of [[1280, 800], [880, 700], [1280, 420]] as const) {
+        await page.setViewportSize({ width, height });
+        for (const url of ['/messages', '/messages/new', at.long]) {
+          const where = `${url} at ${width} by ${height}px`;
+          await page.goto(url);
+          // In a window this short New message may scroll in its own pane, when it has no scripts to save room with.
+          if (height < 480 && url === '/messages/new') { await page.locator('.dm-letter .composer-send').scrollIntoViewIfNeeded(); }
+          const on = await drawn(page, { said: '.site-announcement', side: '.app-shell > .board-rail', list: '.dm-listpane', pane: '.dm-threadpane', send: ':is(.dm-composer, .dm-letter) .composer-send' });
+          expect(on.said!.top, `${where}: the announcement is under the header`).toBe(56);
+          expect(on.side!.top, where).toBeCloseTo(on.said!.bottom, 0);
+          for (const part of ['side', 'list', 'pane'] as const) { if (on[part]) { expect(on[part]!.bottom, `${where}: ${part}`).toBeCloseTo(height, 0); } }
+          expect(Math.round(on.send ? on.send.bottom : 0), `${where}: Send`).toBeLessThanOrEqual(height);
+          expect(Boolean(on.send), where).toBe(url !== '/messages');
+          expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `${where}: the page doesn't scroll`).toBeLessThanOrEqual(0);
+        }
+      }
+    } finally { fixture('quiet'); }
+  };
+  test('ends where the window does under an announcement', async ({ page }) => { await endsWithTheWindow(page); });
+
   test.describe('by touch', () => {
     test.use({ hasTouch: true, viewport: { width: 1024, height: 768 } });
 
@@ -649,5 +675,7 @@ test.describe('for everyone', () => {
       await expect(page.locator('.dm-compose input[name="to"]')).toBeInViewport();
       await expect(page.locator('.dm-compose .composer-send')).toBeInViewport();
     });
+
+    test('ends where the window does under an announcement', async ({ page }) => { await endsWithTheWindow(page); });
   });
 });

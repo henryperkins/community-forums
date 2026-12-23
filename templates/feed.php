@@ -72,10 +72,15 @@ $hasViews = !isset($saved_feed) && !empty($expanded_feeds);
             <?php endforeach; ?>
         </ul>
 
+        <?php if ($page > 1 || !empty($has_more)): ?>
         <nav class="pager" aria-label="Pagination">
             <?php $pageBase = isset($saved_feed) ? '/feeds/saved/' . (int) $saved_feed['id'] . '?' : '/feed?view=' . rawurlencode($feed_view ?? 'following') . '&'; ?>
             <?php if ($page > 1): ?><a class="btn btn-small" href="<?= $e($pageBase) ?>page=<?= $page - 1 ?>">← Newer</a><?php endif; ?>
             <?php if (!empty($has_more)): ?><a class="btn btn-small" href="<?= $e($pageBase) ?>page=<?= $page + 1 ?>">Older →</a><?php endif; ?>
         </nav>
+        <?php endif; ?>
+        <?php if (!isset($saved_feed)): ?>
+            <p class="feed-note"><?= ($feed_view ?? 'following') === 'latest' ? 'Recent visible community activity.' : (!empty($expanded_feeds) ? 'Recent activity from people, boards, and tags you follow.' : 'Recent activity from people you follow.') ?></p>
+        <?php endif; ?>
     <?php endif; ?>
 </div>

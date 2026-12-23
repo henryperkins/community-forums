@@ -131,8 +131,8 @@ test('member shell shortcuts persist panels and suppress while typing', async ({
   await page.goto('/compose?board=general');
 
   if (info.project.name === 'desktop') {
-    await expect(page.locator('.forum-bar')).toHaveCSS('height', '62px');
-    await expect(page.locator('.board-rail')).toHaveCSS('width', '272px');
+    await expect(page.locator('.forum-bar')).toHaveCSS('height', '56px');
+    await expect(page.locator('.board-rail')).toHaveCSS('width', '232px');
 
     const body = page.locator('body');
     await expect(body).toHaveClass(/is-rail-open/);
@@ -157,7 +157,7 @@ test('member shell shortcuts persist panels and suppress while typing', async ({
     await page.reload();
     await expect(body).toHaveClass(/is-reading-closed/);
   } else {
-    await expect(page.locator('.forum-bar')).toHaveCSS('height', '108px');
+    await expect(page.locator('.forum-bar')).toHaveCSS('height', '93px');
     await expectNoOverflow(page);
   }
 });
@@ -320,14 +320,18 @@ test('compose destination picker, select, anonymity, and draft status stay synch
   }
 
   // The shared new-topic draft restores its destination as well as its title.
-  // Its General anonymity state must not be mistaken for Feedback's state.
+  // Its General anonymity state must not be mistaken for Feedback's state, so a
+  // link to write on Feedback asks about it first (ADR 0078).
   await expect.poll(() => page.evaluate(() => {
     const saved = localStorage.getItem('rb-draft-state:alice:/threads');
     return saved ? JSON.parse(saved).fields.title : null;
   })).toBe('A draft title');
   await page.goto('/compose?board=feedback');
+  const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+  await expect(ask).toContainText('A draft title');
+  await expect(page.locator('[data-compose-title]')).toHaveValue('');
+  await ask.getByRole('link', { name: /^Resume/ }).click();
   await expect(page.locator('[data-compose-board-select] option:checked')).toHaveText('General');
-  await expect(page).toHaveURL(/\/compose\?board=general$/);
   await expect(page.locator('[data-compose-title]')).toHaveValue('A draft title');
   await openPostingIdentity(page.locator('#compose-topic-form'));
   await expect(page.locator('.composer-anonymous-chip')).toBeVisible();

@@ -91,6 +91,8 @@ test.describe('every list', () => {
       ['/notifications', '.notification-row:last-child', '.notification-prose', 'Topics you follow are in your inbox. Notification settings'],
       ['/leaderboard', '.leaderboard-row:last-child', '.lb-note', 'Members are ranked by the appreciation they receive. It is recognition only: it unlocks nothing, and you can keep yourself off this list at any time.'],
       ['/?pane=connections', '.directory-people-list > li:last-child', '.connections-note', 'Read new topics from people you follow in the Following feed.'],
+      ['/feed', '.feed-item:last-child', '.feed-note', 'Recent activity from people, boards, and tags you follow.'],
+      ['/feed?view=latest', '.feed-item:last-child', '.feed-note', 'Recent visible community activity.'],
     ] as const) {
       await page.goto(route);
       await expect(page.locator(note), route).toHaveText(words);
@@ -259,6 +261,20 @@ test.describe('search', () => {
     const topic = (await first.locator('.search-result-title').getAttribute('href'))!;
     await page.mouse.click(box.x + box.width - 20, box.y + box.height / 2);
     await expect(page).toHaveURL(new RegExp(`${topic.replace(/[/?#.]/g, '\\$&')}$`));
+  });
+
+  test('takes a result’s title before its board with the Tab key, as they are drawn', async ({ page }) => {
+    await signInAs(page, READER);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/search?q=notes');
+    const rows = page.locator('.search-result');
+    const [title, board, next] = [rows.first().locator('.search-result-title'), rows.first().locator('.search-result-byline a'), rows.nth(1).locator('.search-result-title')];
+    expect((await board.boundingBox())!.y).toBeGreaterThan((await title.boundingBox())!.y);
+    await title.focus();
+    for (const stop of [board, next]) {
+      await page.keyboard.press('Tab');
+      await expect(stop).toBeFocused();
+    }
   });
 
   test('takes typed words along with a choice, and says what is on and what is wrong', async ({ page }) => {

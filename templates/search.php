@@ -65,9 +65,9 @@ $showCount = $submitted && $error === null && ($results !== [] || !$matching_tag
                     <?php foreach ($results as $result): ?>
                         <?php $kind = $result['type'] === 'post' ? 'Reply' : 'Topic'; ?>
                         <li class="search-result">
-                            <p class="search-result-byline"><span><?= $e($kind) ?> in</span><a href="/c/<?= $e($result['board_slug']) ?>"><?= $e($result['board_name']) ?></a></p>
                             <a class="search-result-title" href="<?= $e($result['url']) ?>"><?= $e($result['title']) ?></a>
                             <?php if (($result['snippet'] ?? '') !== ''): ?><p class="search-result-snippet"><?= $result['snippet'] /* HTML-safe plain text from SearchService */ ?></p><?php endif; ?>
+                            <p class="search-result-byline"><span><?= $e($kind) ?> in</span><a href="/c/<?= $e($result['board_slug']) ?>"><?= $e($result['board_name']) ?></a></p>
                         </li>
                     <?php endforeach; ?>
                 </ol>

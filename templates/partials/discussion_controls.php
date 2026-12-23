@@ -60,7 +60,7 @@ $addRelated = static fn (string $slug): string => $discussionUrl([...$activeSlug
     <?php if ($filter_tags !== [] || $subjects !== [] || $leads !== []): ?>
         <details class="inbox-menu discussion-control" name="discovery-controls" data-inbox-menu data-inbox-menu-align="end">
             <summary><?php if ($active_tags === [] && $subjects === []): ?><?= $this->partial('partials/icon', ['name' => 'tag']) ?>Filter by tag<?php else: ?>Subjects<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?><?php endif; ?></summary>
-            <div class="inbox-menu-panel discussion-filter-panel">
+            <div class="inbox-menu-panel discussion-filter-panel" data-menu-panel>
                 <?php foreach ($leads as $href => $words): ?>
                     <a href="<?= $e($href) ?>"><?= $e($words) ?></a>
                 <?php endforeach; ?>
