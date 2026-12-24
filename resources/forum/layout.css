@@ -3010,7 +3010,7 @@ body[data-route="search"] .main { overflow: visible; }
 .profile-row-commends, .profile-commend-count { display: inline-flex; flex: none; align-items: center; gap: 5px; }
 :is(.profile-row-commends, .profile-commend-count) > .star-marker { flex: none; inline-size: 13px; block-size: 13px; color: var(--star); }
 .profile-row-commends { grid-area: 3 / 2; justify-self: end; }
-.profile-commend-rows > li { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; }
+.profile-commend-rows > li { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; min-block-size: 44px; }
 .profile-commend-body { min-inline-size: 0; }
 .profile-commend-body a { display: block; }
 .profile-number, .profile-row-commends, .profile-commend-count, .profile-active-boards > li > span, .profile-cover .profile-stats dd { font-variant-numeric: tabular-nums; }
@@ -3502,7 +3502,7 @@ a.org-folder-name::after { content: ""; position: absolute; inset: 0 0 auto; blo
 .settings-pane .account-draft-main, .settings-pane .account-draft-meta { display: contents; }
 .settings-pane .account-draft-title { order: 1; flex: 1 1 min(9rem, 100%); min-inline-size: 0; margin: 0; font-family: inherit; font-size: 1rem; font-weight: var(--weight-semibold); line-height: 1.35; overflow-wrap: anywhere; }
 .settings-pane .account-draft-when { order: 2; flex: none; align-self: baseline; color: var(--text-muted); font-size: var(--text-floor); }
-.settings-pane .account-draft-snippet { order: 3; flex: 1 0 100%; font-size: .9375rem; line-height: 1.45; }
+.settings-pane .account-draft-snippet { order: 3; flex: 1 0 100%; max-inline-size: none; font-size: .9375rem; line-height: 1.45; }
 .settings-pane .account-draft-dest { order: 4; flex: none; max-inline-size: 100%; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); line-height: 1.5; }
 .settings-pane .account-draft-chip { order: 5; margin-inline-start: -12px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-muted); font-family: inherit; font-size: var(--text-floor); font-weight: var(--weight-regular); letter-spacing: normal; line-height: 1.5; text-transform: none; }
 .settings-pane .account-draft-chip::before { content: "·"; margin-inline: 6px; }

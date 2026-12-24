@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseInsert, openPostingIdentity } from './composer-discussion-helpers';
 import {
-  crushedLines, drawn, drawnWords, enlarge, fixture, holdScripts, inOrder, level, middle, outOfReach, printedOver, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  crushedLines, drawn, drawnWords, enlarge, fixture, holdScripts, inOrder, level, middle, outOfReach, printedOver, quietPresence, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 import { setFeature, setWysiwygComposer } from './thread-member-safety-helpers';
@@ -123,6 +123,7 @@ test.beforeAll(({}, info) => { if (info.project.name === 'desktop') { at = fixtu
 test.afterAll(({}, info) => { if (info.project.name === 'desktop') { fixture('cleanup'); setWysiwygComposer(false); } });
 test.beforeEach(async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'a computer\'s layout');
+  await quietPresence(page);
   await signInAs(page, 'perry@retro.test');
   await forget(page);
 });
@@ -377,6 +378,7 @@ test.describe('New topic', () => {
     await expect(helper).toHaveText(/can post/);
     await board.selectOption({ label: 'General' });
     await expect(page).toHaveURL(/board=general/);
+    await page.waitForLoadState();
     await expect(page.locator('.compose-board-picker.is-active')).toContainText('General');
     const on = await fields(page), mark = (await drawn(page, { mark: '.compose-board-select-wrap > .icon' })).mark!;
     const word = await board.evaluate((el: HTMLSelectElement) => { const probe = document.createElement('span'), look = getComputedStyle(el); probe.style.setProperty('font', look.font); probe.style.setProperty('position', 'absolute'); probe.textContent = el.selectedOptions[0]!.textContent!.trim(); document.body.append(probe); const { width } = probe.getBoundingClientRect(); probe.remove(); return width; });

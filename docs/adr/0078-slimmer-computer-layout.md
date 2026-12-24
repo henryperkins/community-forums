@@ -118,6 +118,7 @@ A phone's pages stay as [ADR 0077](0077-slimmer-phone-layout.md) describes them.
 - **Subjects** is as tall as the room under it. It stopped at 420px, just where the choice of any other tag began.
 - What was just done to a topic, such as "Thread locked.", stands clear of the header instead of touching it.
 - Without scripts, a tag's description on New topic is no longer smaller than 14px.
+- On a tablet held upright, Drafts says where a draft goes under its words. It had slipped up beside them.
 
 And at every width:
 

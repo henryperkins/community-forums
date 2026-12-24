@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openNewMessage } from './create-menu-helpers';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style, wholeMessages, wordsOf, writerButtons,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wholeMessages, wordsOf, writerButtons,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -65,6 +65,7 @@ const opacity = async (part: Locator) => Number(await style(part, 'opacity'));
 let at: Fixture;
 test.beforeEach(async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'a computer\'s layout');
+  await quietPresence(page);
   await signInAs(page, 'perry@retro.test');
 });
 

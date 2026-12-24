@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  crushedLines, drawn, drawnWords, enlarge, fixture, level, middle, outOfReach, overlaps, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  crushedLines, drawn, drawnWords, enlarge, fixture, level, middle, outOfReach, overlaps, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Box, type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -35,7 +35,7 @@ const paint = (page: Page, selector: string) => page.locator(selector).first().e
 
 test.beforeAll(() => { fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
-test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'the computer layout'); });
+test.beforeEach(async ({ page }, info) => { test.skip(info.project.name !== 'desktop', 'the computer layout'); await quietPresence(page); });
 
 test.describe('a profile', () => {
   test('starts with who it is, their numbers and what you can do, on the page itself', async ({ page }) => {

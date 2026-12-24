@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, enlarge, fixture, level, middle, outOfReach, pinnedInPage, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style,
+  answers, crushedLines, drawn, enlarge, fixture, level, middle, outOfReach, pinnedInPage, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style,
   type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -43,7 +43,7 @@ const inLine = (on: Partial<Record<string, Rect>>, names: string[], where: strin
 
 test.beforeAll(() => { fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
-test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); });
+test.beforeEach(async ({ page }, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); await quietPresence(page); });
 
 test.describe('Boards', () => {
   test('has its name, the order and how many topics each board shows on one line, and the boards under it', async ({ page }) => {

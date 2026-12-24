@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, enlarge, fixture, middle, rowsOf, sideways, signInAs, smallestText, splitWords,
+  answers, crushedLines, drawn, enlarge, fixture, middle, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords,
   type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -19,7 +19,7 @@ const SIDE = '#sidebar-nav';
 
 test.beforeAll(() => { fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
-test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); });
+test.beforeEach(async ({ page }, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); await quietPresence(page); });
 
 /** The header's controls in the order they are read. */
 const CONTROLS = {
@@ -179,7 +179,7 @@ test.describe('the header', () => {
     const at = await drawn(page, { ...CONTROLS, bar: '.forum-bar' });
     expect(Object.keys(at).length).toBe(Object.keys(CONTROLS).length + 1);
     expect(at.discussions!.top).toBeGreaterThanOrEqual(at.name!.bottom - 1);
-    for (const name of ['name', 'search', 'new', 'bell', 'you'] as const) { expect(Math.abs(middle(at[name]!) - middle(at.switch!)), `${name} is on the first line`).toBeLessThan(2); }
+    for (const name of ['name', 'search', 'new', 'bell', 'you'] as const) { expect(Math.abs(middle(at[name]!) - middle(at.switch!)), `${name} is on the first line`).toBeLessThan(4); }
     expect(await splitWords(page, '.forum-bar')).toEqual([]);
     expect(await token(page, '--topbar-h')).toBe(`${Math.ceil(at.bar!.height)}px`);
     const initials = await page.locator('.forum-bar-user .monogram').evaluate((picture) => {

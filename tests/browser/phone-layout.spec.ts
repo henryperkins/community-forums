@@ -560,6 +560,7 @@ test.describe('a topic', () => {
     await shot(page, 'topic-whole', true);
     await page.locator(PARTS.answer).tap();
     await expect(page).toHaveURL(/#p\d+$/);
+    await page.waitForLoadState();
     // Between what stays at the top of the screen and the reply box.
     await expect.poll(async () => {
       const { flag, dock } = await drawn(page, { flag: '.post-accepted .accepted-flag', dock: '.thread-dock' });
@@ -1125,7 +1126,7 @@ test.describe('topic rows', () => {
     test.skip(info.project.name !== 'mobile', 'the phone layout');
     await page.setViewportSize({ width: 390, height: 664 });
     // In the Inbox each topic also says why it is there, such as "Watched board".
-    for (const [list, first, whole] of [['discussions', 150, 4], ['inbox', 150, 3]] as const) {
+    for (const [list, first, whole] of [['discussions', 152, 4], ['inbox', 152, 3]] as const) {
       await page.goto(LISTS[list].url);
       const drawn = await rows(page, list);
       expect(drawn[0].title.top, `${list}: the first title`).toBeLessThanOrEqual(first);

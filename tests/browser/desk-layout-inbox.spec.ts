@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 
@@ -62,6 +62,7 @@ test.beforeAll(() => { at = fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
 test.beforeEach(async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'a computer\'s layout');
+  await quietPresence(page);
   await signInAs(page, 'perry@retro.test');
 });
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, overlaps, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, overlaps, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Box, type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -40,7 +40,7 @@ const plain = async (page: Page, where: string) => {
 // Members online, which these checks would reach by opening so many pages.
 test.beforeEach(async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the computer layout');
-  await page.route('**/presence?format=json', (route) => route.abort());
+  await quietPresence(page);
 });
 test.beforeAll(() => { fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
@@ -291,6 +291,7 @@ test.describe('search', () => {
     expect(await outOfReach(panel(2)), 'every subject can be reached').toEqual([]);
     await panel(2).getByRole('button', { name: 'Exports', exact: true }).click();
     await expect(page).toHaveURL(/tag=phone-exports$/);
+    await page.waitForLoadState();
     await expect(page.locator(FIELD)).toHaveValue('season');
     const chip = page.getByRole('link', { name: 'Remove Exports' });
     const at = await drawn(page, { field: TOOLS.field, chip: '.search-form .chip', rows: '.search-results' }) as Record<string, Rect>;
@@ -457,6 +458,7 @@ test.describe('top contributors', () => {
     expect(await outOfReach(menu.locator('.inbox-menu-panel'))).toEqual([]);
     await menu.getByRole('link', { name: 'Week' }).click();
     await expect(page).toHaveURL(/window=week$/);
+    await page.waitForLoadState();
     await expect(page.locator('.lb-name').filter({ hasText: 'Oona Hale' }), 'whose appreciation is older').toHaveCount(0);
     const first = (await page.locator('.leaderboard-row').first().boundingBox())!;
     await page.mouse.click(first.x + first.width / 2, first.y + first.height / 2);

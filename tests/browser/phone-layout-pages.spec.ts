@@ -256,6 +256,7 @@ test.describe('search', () => {
     for (const box of await Promise.all((await subjects.all()).map((button) => button.boundingBox()))) { expect(box!.height).toBeGreaterThanOrEqual(44); }
     await panel(2).getByRole('button', { name: 'Exports', exact: true }).tap();
     await expect(page).toHaveURL(/tag=phone-exports$/);
+    await page.waitForLoadState();
     await expect(page.locator(FIELD)).toHaveValue('export');
     const chip = page.getByRole('link', { name: 'Remove Exports' });
     const [on, field, tools] = await Promise.all([chip, page.locator('.search-input-row'), page.locator('.search-tools')].map((part) => part.boundingBox()));
@@ -498,6 +499,7 @@ test.describe('following', () => {
     await expect(page.locator('.feed-toolbar .plain-choices a[aria-current="page"]')).toHaveText('Following');
     await tapAt(page, LINE.latest);
     await expect(page).toHaveURL(/view=latest$/);
+    await page.waitForLoadState();
     await expect(page.locator('.feed-toolbar .plain-choices a[aria-current="page"]')).toHaveText('Latest');
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Latest');
     await tapAt(page, LINE.following);
@@ -614,6 +616,7 @@ test.describe('top contributors', () => {
     }
     await periods.filter({ hasText: 'Week' }).tap();
     await expect(page).toHaveURL(/window=week$/);
+    await page.waitForLoadState();
     await expect(page.locator(LINE.period)).toHaveAccessibleName('Leaderboard window: Week');
     await expect(page.locator('.lb-name').filter({ hasText: 'Wren' })).toBeVisible();
     await expect(page.locator('.lb-name').filter({ hasText: 'Oona Hale' }), 'whose appreciation is older').toHaveCount(0);
@@ -728,6 +731,7 @@ test.describe('tags', () => {
       await field(page).fill('export');
       await page.getByRole('button', { name: 'Filter', exact: true }).tap();
       await expect(page).toHaveURL(/\/tags\?q=export$/);
+      await page.waitForLoadState();
       await expect(field(page)).toHaveValue('export');
       const [found, ...others] = await rowsOf(page, '.tag-catalogue-list > li', PARTS);
       expect([found.name!.text, others], who).toEqual(['Exports', []]);
@@ -855,6 +859,7 @@ test.describe('a tag', () => {
     await menu(page).locator('summary').tap();
     await menu(page).getByRole('link', { name: 'Add Ideas' }).tap();
     await expect(page).toHaveURL(/\/discussions\?tags=phone-ideas,phone-questions$/);
+    await page.waitForLoadState();
 
     // Two tags are a filter, so each can be taken off; the rest stays in the menu.
     await expect(page.locator('.discussion-chip')).toHaveText(['Ideas', 'Questions']);
@@ -910,7 +915,7 @@ test.describe('a tag', () => {
       const where = `${width}px`;
       const at = await drawn(page, LINE) as Record<string, Rect>;
       expect(Object.keys(at), where).toEqual(['back', 'chevron', 'square', 'name', 'about', 'create', 'order', 'subjects', 'first']);
-      expect([at.back.top, at.chevron.left <= MARGIN, at.about.left], where).toEqual([WHOLE_HEADER, true, MARGIN]);
+      expect([Math.round(at.back.top), at.chevron.left <= MARGIN, at.about.left], where).toEqual([WHOLE_HEADER, true, MARGIN]);
       expect([at.create.left, at.create.top - at.about.bottom <= 8, at.create.top], where).toEqual([MARGIN, true, at.order.top]);
       expect(at.create.right, where).toBeLessThanOrEqual(at.order.left);
       expect(await sideways(page), where).toBe(0);
@@ -995,6 +1000,7 @@ test.describe('members online', () => {
     await page.getByLabel('Find a member').fill('wren');
     await page.getByRole('button', { name: 'Search', exact: true }).last().tap();
     await expect(page).toHaveURL(/q=wren$/);
+    await page.waitForLoadState();
     await expect(page.locator(`${ROWS} .presence-name-text`)).toHaveText(['Wren']);
     await expect(page.locator('[data-users-online-count]')).toHaveText('1 member');
     await expect(page.locator(choice(1)), 'the lit choice counts what was found').toHaveText('Everyone here1');
@@ -1003,6 +1009,7 @@ test.describe('members online', () => {
     await shot(page, 'members-online-search');
     await tapAt(page, '.users-online-clear');
     await expect(page).toHaveURL(/\/users-online$/);
+    await page.waitForLoadState();
 
     const notes = page.locator('.presence-guidance-card');
     await expect(notes).toHaveCount(3);

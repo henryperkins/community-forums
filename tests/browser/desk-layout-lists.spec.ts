@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, middle, outOfReach, overPicture, pinnedInPage, printedOver, rowsOf, sideways, signInAs, smallestText, splitWords,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, middle, outOfReach, overPicture, pinnedInPage, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords,
   type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -38,7 +38,7 @@ const inLine = (at: Partial<Record<string, Rect>>, names: string[], where: strin
 
 test.beforeAll(() => { fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
-test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); });
+test.beforeEach(async ({ page }, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); await quietPresence(page); });
 
 test.describe('Discussions', () => {
   const PARTS = {

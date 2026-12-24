@@ -39,6 +39,13 @@ export async function signInAs(page: Page, email: string) {
   sessions.set(email, await page.context().cookies());
 }
 
+/**
+ * A member's page asks who is online as soon as it is open, and the forum answers
+ * one address 120 times in five minutes. A file that opens many pages doesn't ask:
+ * Members online shares that limit, and would refuse the file that comes after.
+ */
+export const quietPresence = (page: Page) => page.route('**/presence?format=json', (route) => route.abort());
+
 export async function scrollTo(page: Page, y: number) {
   await page.evaluate((top) => window.scrollTo(0, top), y);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);

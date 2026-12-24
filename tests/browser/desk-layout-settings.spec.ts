@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, level, middle, overlaps, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, level, middle, overlaps, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Box, type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -49,7 +49,7 @@ const token = (page: Page, name: string) => page.evaluate((variable) => {
 
 test.beforeAll(() => { fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
-test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'the computer layout'); });
+test.beforeEach(async ({ page }, info) => { test.skip(info.project.name !== 'desktop', 'the computer layout'); await quietPresence(page); });
 
 test.describe('every settings page', () => {
   test.beforeEach(async ({ page }) => { await signInAs(page, READER); });
@@ -512,7 +512,8 @@ test.describe('drafts and appeals', () => {
     const rows = await rowsOf(page, '.account-draft-row', { row: '', title: '.account-draft-title', time: 'time', words: '.account-draft-snippet', where: '.account-draft-dest', chip: '.account-draft-chip', resume: '.account-draft-actions a', discard: '.account-draft-actions button' });
     expect(rows.map(({ title }) => title!.text)).toEqual(['Walking the old railway in two days', 'Untitled draft']);
     for (const { title, time, words, where, resume, discard } of rows) {
-      expect([title!.left, title!.size, title!.weight, words!.left, where!.left, where!.size], title!.text).toEqual([pane.left, 16, 600, pane.left, pane.left, 14]);
+      // The words have the whole line in every font: Windows' narrow one once let where it goes slip up beside them.
+      expect([title!.left, title!.size, title!.weight, words!.left, words!.right, where!.left, where!.size], title!.text).toEqual([pane.left, 16, 600, pane.left, pane.right, pane.left, 14]);
       expect([Math.round(time!.right), time!.top < title!.bottom, /^\d+[mhd]$/.test(time!.text)], `${title!.text}: when, at the end of the name's line`).toEqual([pane.right, true, true]);
       level(resume!, where!, `${title!.text}: one line`);
       expect([discard!.left >= resume!.right - 1, discard!.right <= pane.right + 8.5, discard!.right >= pane.right - 1], title!.text).toEqual([true, true, true]);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, holdsStill, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, holdsStill, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, quietPresence, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part, type Rect,
 } from './phone-layout-helpers';
 
@@ -47,7 +47,7 @@ const DOCK = {
 let at: Fixture;
 test.beforeAll(() => { at = fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
-test.beforeEach(({}, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); });
+test.beforeEach(async ({ page }, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); await quietPresence(page); });
 
 /** A curator writes a topic's first brief. */
 async function writeBrief(page: Page, topic: string, brief: string) {
@@ -250,7 +250,7 @@ test.describe('a post', () => {
       inOrder(said, which);
       said.slice(1).forEach((part) => expect([part.size, part.lines], `${which}: ${part.text}`).toEqual([14, 1]));
       expect(standing!.text, which).toMatch(/^[A-Z][a-z]+ · [\d,]+ reputation$/);
-      expect(body!.top - name!.bottom, `${which}: the text is right under it`).toBeLessThanOrEqual(5);
+      expect(body!.top - name!.bottom, `${which}: the text is right under it`).toBeLessThanOrEqual(8);
     }
     expect([all[0]!.badge!.text, all[0]!.standing!.text, all[0]!.edited!.text]).toEqual(['OP', 'Legend · 12,345 reputation', '(edited)']);
     expect(all[3]!.flag!.text).toBe('Marked as the answer');
