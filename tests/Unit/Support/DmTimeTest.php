@@ -52,6 +52,24 @@ final class DmTimeTest extends TestCase
         }
     }
 
+    public function test_both_forms_change_units_at_the_same_instant(): void
+    {
+        $now = strtotime('2026-12-23 12:00:00 UTC');
+        foreach ([
+            [59, 'now', 'just now'],
+            [60, '1m', '1 minute ago'],
+            [3599, '59m', '59 minutes ago'],
+            [3600, '1h', '1 hour ago'],
+            [86399, '23h', '23 hours ago'],
+            [86400, '1d', 'yesterday'],
+            [6 * 86400, '6d', '6 days ago'],
+            [7 * 86400, 'Dec 16', 'Dec 16'],
+        ] as [$seconds, $short, $long]) {
+            $at = gmdate('Y-m-d H:i:s', $now - $seconds);
+            self::assertSame([$short, $long], [DmTime::label($at, 'short', $now), DmTime::label($at, 'relative', $now)], $seconds . ' s');
+        }
+    }
+
     public function test_the_first_week_counts_the_days_the_long_form_names(): void
     {
         foreach (range(2, 6) as $days) {

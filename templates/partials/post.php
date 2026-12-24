@@ -14,6 +14,9 @@ $a = mask_author($p['author_display_name'] ?? null, $p['author_username'] ?? nul
 $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
     . ((int) ($page ?? 1) > 1 ? '?page=' . (int) $page : '')
     . '#p' . (int) $p['id'];
+// One clock for both lengths of this post's time, so a year boundary cannot
+// split the wide and phone forms.
+$postNow = time();
 ?>
 <?php $accepted = $accepted ?? false; ?>
 <?php // A grouped post is a consecutive reply by the same (non-anonymous) author —
@@ -38,7 +41,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
           // (thread-view audit U6). Grouped replies keep theirs: the visible
           // name is dropped, not the post. The masked label keeps an anonymous
           // author anonymous. ?>
-    <h2 class="sr-only post-heading" id="post-heading-<?= (int) $p['id'] ?>"><?= (int) $p['is_op'] === 1 ? 'Opening post' : 'Reply' ?> by <?= $e($a['label']) ?>, <?= $e(post_datetime($p['created_at'])) ?></h2>
+    <h2 class="sr-only post-heading" id="post-heading-<?= (int) $p['id'] ?>"><?= (int) $p['is_op'] === 1 ? 'Opening post' : 'Reply' ?> by <?= $e($a['label']) ?>, <?= $e(post_datetime($p['created_at'], $postNow)) ?></h2>
     <?php if ($show_avatars ?? true): ?>
         <?php if ($grouped): ?><span class="post-avatar-spacer" aria-hidden="true"></span>
         <?php else: ?>
@@ -94,7 +97,7 @@ $permalink = '/t/' . (int) $thread['id'] . '-' . (string) $thread['slug']
                   // stamp links to the post's own address, the one the menu's
                   // "Open post link" copies (thread-view audit O5). A phone draws
                   // a shorter stamp and still reads this one out (ADR 0077). ?>
-            <a class="post-time-link" href="<?= $e($permalink) ?>"><time class="post-time" datetime="<?= $e(iso_datetime($p['created_at'])) ?>" title="<?= $e(human_datetime($p['created_at'])) ?>"><span class="wide-word"><?= $e(post_datetime($p['created_at'])) ?></span><span class="phone-label" aria-hidden="true"><?= $e(post_short_datetime($p['created_at'])) ?></span></time></a>
+            <a class="post-time-link" href="<?= $e($permalink) ?>"><time class="post-time" datetime="<?= $e(iso_datetime($p['created_at'])) ?>" title="<?= $e(human_datetime($p['created_at'])) ?>"><span class="wide-word"><?= $e(post_datetime($p['created_at'], $postNow)) ?></span><span class="phone-label" aria-hidden="true"><?= $e(post_short_datetime($p['created_at'], $postNow)) ?></span></time></a>
             <?php if (!empty($p['edited_at'])): ?><time class="muted post-edited" datetime="<?= $e(iso_datetime($p['edited_at'])) ?>" title="<?= $e(human_datetime($p['edited_at'])) ?>">(edited)</time><?php endif; ?>
         </div>
         <p class="post-copy-status" data-post-copy-status role="status" aria-atomic="true"></p>

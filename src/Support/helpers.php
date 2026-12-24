@@ -101,8 +101,10 @@ if (!function_exists('post_datetime')) {
      * when it is not the current one, so an ordinary reading day stays on one
      * line without ever mislabelling an old post. The unabbreviated UTC value
      * remains available through the element's datetime/title attributes.
+     * Pass the same $now as {@see post_short_datetime} so the wide and phone
+     * forms share one year boundary (post.php does).
      */
-    function post_datetime(?string $utcDateTime): string
+    function post_datetime(?string $utcDateTime, ?int $now = null): string
     {
         if ($utcDateTime === null || $utcDateTime === '') {
             return '';
@@ -111,7 +113,8 @@ if (!function_exists('post_datetime')) {
         if ($ts === false) {
             return '';
         }
-        return gmdate(gmdate('Y', $ts) === gmdate('Y') ? 'M j \a\t H:i' : 'M j, Y \a\t H:i', $ts);
+        $now ??= time();
+        return gmdate(gmdate('Y', $ts) === gmdate('Y', $now) ? 'M j \a\t H:i' : 'M j, Y \a\t H:i', $ts);
     }
 }
 
@@ -224,10 +227,12 @@ if (!function_exists('post_short_datetime')) {
      * {@see post_datetime} for a phone, where a post's name, badges and time
      * share one line (ADR 0077): the elapsed form for a week ("3h", "2d"), then
      * the day ("Dec 10"), with the year once it is not the current one. The full
-     * form stays beside it for screen readers.
+     * form stays beside it for screen readers. The clock is read once when $now
+     * is omitted, so the elapsed form and the year suffix cannot split a unit.
      */
     function post_short_datetime(?string $utcDateTime, ?int $now = null): string
     {
+        $now ??= time();
         $parts = elapsed_datetime_parts($utcDateTime, $now);
         if ($parts === null) {
             return '';
@@ -236,7 +241,7 @@ if (!function_exists('post_short_datetime')) {
             return short_datetime($utcDateTime, $now);
         }
         $ts = strtotime($utcDateTime . ' UTC');
-        return gmdate(gmdate('Y', $ts) === gmdate('Y', $now ?? time()) ? 'M j' : 'M j, Y', $ts);
+        return gmdate(gmdate('Y', $ts) === gmdate('Y', $now) ? 'M j' : 'M j, Y', $ts);
     }
 }
 

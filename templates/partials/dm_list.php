@@ -66,6 +66,7 @@ $dmRowQuery = $dmRowParams !== [] ? '?' . http_build_query($dmRowParams) : '';
             <?php endif; ?>
         </div>
     <?php else: ?>
+        <?php $dmNow = time(); ?>
         <ul class="dm-list">
             <?php foreach ($dmConversations as $c): ?>
                 <?php
@@ -90,8 +91,8 @@ $dmRowQuery = $dmRowParams !== [] ? '?' . http_build_query($dmRowParams) : '';
                         <?php if (!empty($c['is_unread'])): ?><span class="sr-only">Unread. </span><?php endif; ?>
                         <?= $this->partial('partials/monogram', ['name' => $rowName, 'username' => $seed, 'avatar_path' => $isGroup ? null : ($c['other_avatar_path'] ?? null), 'gilt' => $isGroup]) ?>
                         <span class="dm-row-top"><span class="dm-other"><?= $e($rowName) ?></span></span>
-                        <?= $this->partial('partials/dm_time', ['at' => $c['last_message_at'] ?? null, 'class' => 'dm-time']) ?>
-                        <?= $this->partial('partials/dm_time', ['at' => $c['last_message_at'] ?? null, 'class' => 'dm-time phone-label', 'mode' => 'short', 'read_out' => false]) ?>
+                        <?= $this->partial('partials/dm_time', ['at' => $c['last_message_at'] ?? null, 'class' => 'dm-time', 'now' => $dmNow]) ?>
+                        <?= $this->partial('partials/dm_time', ['at' => $c['last_message_at'] ?? null, 'class' => 'dm-time phone-label', 'mode' => 'short', 'read_out' => false, 'now' => $dmNow]) ?>
                         <span class="dm-preview"><?php if ((int) ($c['last_sender_id'] ?? 0) === $current_user->id()): ?><span class="dm-preview-you">You:</span> <?php endif; ?><?= $e(mb_strimwidth($rowPreview, 0, 120, '…')) ?></span>
                         <?php if (!empty($c['is_unread'])): ?><span class="dm-unread-dot" aria-hidden="true"></span><?php endif; ?>
                     </a>

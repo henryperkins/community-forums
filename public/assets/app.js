@@ -3413,8 +3413,9 @@
         return date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate();
     }
     var dmHour12 = null;
-    function dmTimeLabel(iso, mode) {
-        var date = new Date(iso), now = new Date();
+    function dmTimeLabel(iso, mode, now) {
+        var date = new Date(iso);
+        now = now || new Date();
         if (!Number.isFinite(date.getTime())) { return ''; }
         var days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000);
         var dayLabel = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
@@ -3450,8 +3451,11 @@
         return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 19).replace('T', ' ') + ' UTC' : '';
     }
     function localiseDmTimes(root) {
+        // One instant for every label in the pass, so the two times on a row
+        // change units together.
+        var now = new Date();
         root.querySelectorAll('time[data-dm-time]').forEach(function (time) {
-            time.textContent = dmTimeLabel(time.dateTime, time.dataset.dmTime);
+            time.textContent = dmTimeLabel(time.dateTime, time.dataset.dmTime, now);
         });
     }
     localiseDmTimes(document);

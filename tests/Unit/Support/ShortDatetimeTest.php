@@ -82,6 +82,17 @@ final class ShortDatetimeTest extends TestCase
         self::assertSame('1 year ago', relative_datetime(self::ago(365 * 86400 + 3600)));
     }
 
+    public function test_a_posts_wide_and_phone_forms_share_the_given_year(): void
+    {
+        $at = '2025-12-20 12:00:00';
+        $before = gmmktime(23, 59, 59, 12, 31, 2025);
+        $after = gmmktime(0, 0, 0, 1, 1, 2026);
+        self::assertSame('Dec 20 at 12:00', post_datetime($at, $before));
+        self::assertSame('Dec 20', post_short_datetime($at, $before));
+        self::assertSame('Dec 20, 2025 at 12:00', post_datetime($at, $after));
+        self::assertSame('Dec 20, 2025', post_short_datetime($at, $after));
+    }
+
     public function test_a_posts_short_time_is_elapsed_for_a_week_and_then_its_day(): void
     {
         $now = gmmktime(12, 0, 0, 1, 20, 2020);

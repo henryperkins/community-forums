@@ -184,7 +184,7 @@ The follow-up used disposable fixtures, separate databases and evidence director
 | Separate real HTTP publication and feature-flag probes on final assets across Chromium, WebKit and Firefox | 12 passed, covering actual valid drafts on selectable and fixed boards with scripts off, native board updates retaining both fields, explicit creation after Return, ready-editor creation and three-link layouts using operator feature flags |
 | `composer check:forum`, `composer check:icon-catalogue`, `npm run check:assets`, `npm run test:assets` | All current, all 35 Worker checks passed |
 
-The generated application assets under test are `app-27ed70bf26cb186d.js`, `composer-1156ed24a0276b18.js` and `forum-theme-style-BXh11Nbz.css`. The original broad browser evidence above is retained as a record of the submission. This follow-up reran the affected and related cases, including regressions the original run missed.
+The original broad browser evidence above is retained as a record of the submission. The 2026-12-23 follow-up reran the affected and related cases, including regressions the original run missed; its earlier asset names were superseded by the rebuilds in `19c1f2d3` and `4dcc45c5`. The current generated assets are recorded in the 2026-12-24 follow-up below.
 
 ### Captures after review
 
@@ -193,6 +193,31 @@ The generated application assets under test are `app-27ed70bf26cb186d.js`, `comp
 - [Messages off, three links at 320px and doubled text in Firefox](review-130/header-three-links-dms-off-firefox.png)
 - [Selected photo on the 320px settings page in WebKit](review-130/photo-selected-320-webkit.png)
 - [Status history reached and opened by keyboard in Chromium at 390px](review-130/status-history-keyboard-390-chromium.png)
+
+## PR #130 review follow-up (2026-12-24)
+
+Review against `4dcc45c5` found that the evidence README still named assets from before `19c1f2d3`, and that the two time forms on a conversation row could read the clock separately across a unit boundary.
+
+- `templates/partials/dm_list.php` reads the clock once for the list and passes that instant through `dm_time.php` to both `DmTime::label()` calls; `public/assets/app.js` passes one `Date` from `localiseDmTimes()` to `dmTimeLabel()`.
+- `post_short_datetime()` resolves `$now` once, and `templates/partials/post.php` passes one instant to both `post_datetime()` and `post_short_datetime()`, so the wide and phone forms share a year boundary.
+- Unit tests pin the DM time forms at explicit `$now` unit boundaries, the partial's forwarding of `$now`, and the post forms on both sides of New Year.
+
+### Verification
+
+This run used Linux PHP 8.5.4, MariaDB 11.8.10, PHPUnit 11.5.56 and Playwright 1.61.1 (Chromium 149.0.7827.55, WebKit 26.5, Firefox 151.0). Browser runs used the seeded `retroboards_e2e` database and disposable evidence directories. On this Linux host `system-ui` resolves to DejaVu Sans; a few layout assertions that wrap text at 320–360px failed with those wider metrics, and passed when `FONTCONFIG_FILE` mapped `system-ui` to the Arial-metric Liberation Sans used for the focused reruns below.
+
+| Check | Result |
+| --- | --- |
+| Full Linux `vendor/bin/phpunit --display-skipped` on the final application files | 4,206 tests, 77,832 assertions, two errors in untouched `ContentAccountingRaceTest` under MariaDB 11.8.10 (`ER_CHECKREAD` 1020), one deliberate skip, eight pre-existing PHP 8.5 deprecations |
+| Unit suite (`vendor/bin/phpunit --testsuite unit`) | 917 tests, 46,272 assertions, no failures (eight pre-existing PHP 8.5 deprecations) |
+| `phone-layout-writing.spec.ts` in Chromium | 43 passed and 41 design skips on default fonts; the two Linux font-metric failures passed when rerun with Liberation Sans |
+| `phone-layout-messages.spec.ts` in Chromium | 18 passed on default fonts; the two Linux font-metric failures passed when rerun with Liberation Sans |
+| Affected Chromium checks in `phone-layout.spec.ts` (reader's place in Inbox; post byline/time) and `composer-taxonomy-release-b.spec.ts` (refused-tags panel) | Passed (the post byline/time case passed with Liberation Sans after its default-font failure) |
+| Focused WebKit checks (new-topic Return/panel, slash list, timezone pair, refused-tags panel, Inbox place, post byline/time) | 11 passed, 10 design skips |
+| Focused Firefox probe (DM time pair in New York, post time label, key code 229 Return in title) | 2 probes passed |
+| `composer check:forum`, `composer check:icon-catalogue`, `npm run check:assets`, `npm run test:assets` | All current; all 35 Worker checks passed |
+
+The generated application assets under test are `app-8b5f1cf1cd39d40a.js`, `composer-cdf08f01d879e64d.js` and `forum-theme-style-BXh11Nbz.css`.
 
 ## Not verified
 

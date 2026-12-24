@@ -70,6 +70,17 @@ final class RowPartialsTest extends TestCase
         self::assertSame('', trim(self::render('partials/row_time', ['at' => ''])));
     }
 
+    public function test_a_conversation_time_uses_the_given_instant_for_both_forms(): void
+    {
+        $now = strtotime('2026-12-23 12:00:00 UTC');
+        $at = gmdate('Y-m-d H:i:s', $now - 3599);
+        $long = self::dom(self::render('partials/dm_time', ['at' => $at, 'class' => 'dm-time', 'now' => $now]));
+        $short = self::dom(self::render('partials/dm_time', ['at' => $at, 'class' => 'dm-time phone-label', 'mode' => 'short', 'read_out' => false, 'now' => $now]));
+        self::assertSame('59 minutes ago', $long->evaluate('normalize-space(//time)'));
+        self::assertSame('59m', $short->evaluate('normalize-space(//time)'));
+        self::assertSame('true', $short->evaluate('string(//time/@aria-hidden)'));
+    }
+
     public function test_each_workflow_state_keeps_its_word_and_gains_its_mark(): void
     {
         foreach ([
