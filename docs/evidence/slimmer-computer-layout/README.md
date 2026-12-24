@@ -101,13 +101,13 @@ Compressed, as a member's page loads it.
 
 | | `main` | The phone layout | This branch |
 | --- | --- | --- | --- |
-| Styles | 112.9 KB | 133.5 KB | 127.0 KB |
-| Scripts | 77.0 KB | 79.0 KB | 78.3 KB |
-| Discussions, a page of HTML | 8.9 KB | 9.1 KB | 8.1 KB |
-| A topic | 23.2 KB | 23.6 KB | 22.3 KB |
-| The Inbox | 15.0 KB | 15.0 KB | 13.8 KB |
+| Styles | 112.9 KB | 133.5 KB | 127.6 KB |
+| Scripts | 77.0 KB | 79.3 KB | 78.7 KB |
+| Discussions, a page of HTML | 8.7 KB | 8.9 KB | 8.1 KB |
+| A topic | 23.1 KB | 23.4 KB | 22.3 KB |
+| The Inbox | 14.8 KB | 14.8 KB | 13.8 KB |
 
-The computer layout takes 6.5 KB of styles away again, because the rules it replaces are deleted.
+The computer layout takes 5.9 KB of styles away again, because the rules it replaces are deleted.
 
 ## Every control has a place
 
@@ -120,14 +120,28 @@ The phone's pages were compared picture by picture with the phone layout's branc
 
 ## Checks
 
-On Linux with PHP 8.3.6, MariaDB 10.11.14, PHPUnit 11.5.56, Playwright 1.61.1 and Chrome for Testing 159.0.8154.112.
+On Linux with PHP 8.3.6, MariaDB 10.11.14, PHPUnit 11.5.56, Playwright 1.61.1 and Chrome for Testing 159.0.8154.112. Firefox is 162.0.2 and WebKit is WebKitGTK 2.52.6.
 
 - **PHPUnit, the whole suite:** 4,219 tests, 1 of them skipped, in three parts side by side, each on a database of its own. Two in `AppSearchTest` failed: they still described Search's choices as a computer's links. They now say what the page does, and that file passes.
 - **Built files:** `composer check:forum`, `composer check:icon-catalogue` and `npm run check:assets` say they are current, and the 35 checks of `npm run test:assets` pass.
-- **This change's own browser checks:** `tests/browser/desk-layout*.spec.ts`, ten files, at 1280px: 222 pass. `tests/browser/phone-layout*.spec.ts`, seven files, at phone width: 230 pass.
-- **In the letters of other systems:** the forum is drawn in each computer's own interface font, so the 222 checks also ran in Selawik, which Microsoft drew to the measures of Windows' Segoe UI, and the 230 in Android's Roboto. In both, 145 pages were compared row by row with Inter's at 861, 1024, 1280 and 1920px. This found two faults, now fixed: on Drafts, "New topic" slipped up beside a draft's words, and a row on a profile's Commends list was 43px high by touch. All checks pass in both. In DejaVu Sans, a wide font that some Linux desktops use, a few lines wrap earlier and nothing is cut or covered. On Linux the browser checks now always draw in Inter, or in Liberation Sans where Inter is not installed (`tests/browser/fonts.conf`), and pass in either.
+- **This change's own browser checks:** `tests/browser/desk-layout*.spec.ts`, ten files, at 1280px: 225 pass. `tests/browser/phone-layout*.spec.ts`, seven files, at phone width: 230 pass.
+- **In the letters of other systems:** the forum is drawn in each computer's own interface font, so the 222 checks that existed then also ran in Selawik, which Microsoft drew to the measures of Windows' Segoe UI, and the 230 in Android's Roboto. In both, 145 pages were compared row by row with Inter's at 861, 1024, 1280 and 1920px. This found two faults, now fixed: on Drafts, "New topic" slipped up beside a draft's words, and a row on a profile's Commends list was 43px high by touch. All checks pass in both. In DejaVu Sans, a wide font that some Linux desktops use, a few lines wrap earlier and nothing is cut or covered. On Linux the browser checks now always draw in Inter, or in Liberation Sans where Inter is not installed (`tests/browser/fonts.conf`), and pass in either.
 - **The forum's older browser checks:** 126 files ran at phone width and at 1280px, those that change settings, drafts, uploads or the member list on data of their own. Every failure left also happens on `main`. Where this layout is meant to differ, the older check now says what the page shows.
 - **After the review:** 28 of those older files, and the draft and upload files, ran again on the result at both sizes: the ones that open New topic, a list, a topic, Search, a menu of the header or a message after an action. Again only what fails on `main` is left. Two checks met the new question about another board's topic and now answer it. `member-surfaces` 129, which fails on `main` because it expects an older header, has this layout's sizes and passes. `thread-navigation` U8 fails at phone width in a database that the tag files have used, because they reorder the tags, and passes in one of its own.
+- **After the fixes that Firefox and WebKit led to** (below): the 225 checks, 56 of the 230 at phone width, 17 older files that open the reply box, New topic or a list at 1280px, and the draft and upload files at both sizes. Again only what fails on `main` is left. `composer-shell` asks whether a reply box grows with its text; it now does so in a window where the box has room to grow.
+
+### In Firefox and in Safari's engine
+
+145 pages at 861, 1024, 1280 and 1920px, and 153 menus and folds at 861 and 1280px, were opened in Firefox and in WebKit and compared with Chromium. Nothing is wider than its window, cut off or covered. WebKit draws native menus 52px high instead of 44, breaks a few lines elsewhere and, on Linux, has no passkeys. 24 everyday steps end the same in WebKit: a reply, bold words, the menus, the Inbox, the Tab key, search, a new topic and a message.
+
+170 of the 222 checks that existed then pass in Firefox as they are written. The other 52 need what Playwright can't do in an installed Firefox, such as touch, high contrast and a page without JavaScript, or measure more finely than Firefox places things. Each reason was read, and none is a fault of a page.
+
+Four faults came out of it and are fixed:
+
+- **A window that crosses a breakpoint, on `main` too.** Safari before 26.5 keeps the styles of the old width ([WebKit bug 310086](https://bugs.webkit.org/show_bug.cgi?id=310086)). Of 17 pages turned from upright to sideways, 13 kept the layout for a tablet held upright until the next page. `app.js` now asks for the layout again. Of 212 turns, 61 used to end in another layout than a new page has. 9 still differ, by the moment they were measured or the number of people online. The check for it runs in Chromium, which never had the fault.
+- **The opened reply box, on `main` too.** It had a scroll bar with one line in it, in every browser, because the editor kept its usual height in a lower box. It now takes the room there is, and scrolls when a reply is longer.
+- **A draft with two versions.** On New topic the buttons that settle it were under the window's edge. They stay in sight.
+- **New topic's tags.** In WebKit they stood under the word "Tags". They stand beside it.
 
 ### Fail on `main` too
 
@@ -158,7 +172,7 @@ Everything that a page got wrong has a check that failed before its fix. One is 
 
 ## Not verified
 
-- Installed Safari and Firefox, and automated WebKit and Firefox: the checks of this change ran in Chromium.
+- Installed Safari. WebKit on Linux has its engine, but not its fonts and controls or a tablet's own behavior.
 - A real tablet or phone, and a real on-screen keyboard.
 - What a screen reader says. The names of the controls and the Tab order were checked.
 - An installed theme package.

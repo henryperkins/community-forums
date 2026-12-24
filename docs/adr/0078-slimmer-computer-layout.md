@@ -48,7 +48,7 @@ In a window of 1280 × 800 the first topic on Discussions started 359px down the
 | Discussions | The name with **All** and **Unread**, then the order (with the row size) and **Subjects**. A topic is two lines: its title with the replies and the time in columns at the end, then its state, tags, author and board |
 | A board | The name with **Follow** and **Board details**; under it what the board is for, how many topics and unread, and **Mark all read**. Pointing at a topic shows the ring that marks it read or unread |
 | A tag | The same line, then the tools of Discussions |
-| A topic | The way back with **Star**, **Watch** and **Tools** on one line; the title; one line with the state, tags, author, day, replies and who took part. A post is a picture beside its words, and rank and reputation follow the author's name. React, quote, edit and accept appear when you point at a post, and its ⋯ is always there. What a curator can do with a published Living Brief is one line under it. The reply box rests on one 44px line |
+| A topic | The way back with **Star**, **Watch** and **Tools** on one line; the title; one line with the state, tags, author, day, replies and who took part. A post is a picture beside its words, and rank and reputation follow the author's name. React, quote, edit and accept appear when you point at a post, and its ⋯ is always there. What a curator can do with a published Living Brief is one line under it. The reply box rests on one 44px line. Opened, it scrolls only when a reply is longer than its room |
 | Inbox | From 1280px the list is 408px wide and the topic opens beside it; below that it takes the list's place. The view, its order, **Select**, the page's menu and the reading pane's switch share one line. A row gives the title, why the topic is there and its state, then who and where with the replies, the star and ⋯ |
 | Boards | The order and how many topics to show are two menus. A board is one line with its description and counts, and each of its topics is one line. What Boards is for comes before the list for a visitor and after it for a member |
 | Messages | From 901px the conversations, the conversation and its details stand side by side on one ground. A conversation starts with one line saying who it is with. The message box is one line until you use it. Pointing at a message shows its ⋯ |
@@ -65,6 +65,7 @@ New topic, a full-screen reply and a full-screen correction are one 780px column
 - Which board and which tags were a column of their own, **Topic details**. They are two lines above the words now, and the note about who can post stands beside the board.
 - A full-screen reply names its topic on its second line. Choosing it shows the topic's context, beside the column from 1152px.
 - The tag list, the emoji box and the menus open over the page, so the words never move.
+- When a draft has two versions, the buttons that settle it stay in sight under the two.
 - Until its scripts have arranged it, for a second at most, New topic is not drawn, so nothing jumps. It waits only for a script that its page brings. With scripts or the rich editor switched off it is a plain form in the same column, drawn at once, and with a handful of subjects **Create topic** is in sight in a window of 1024 × 800.
 - **New** on a board asks first when an unfinished topic for another board is waiting, as the board's own button did: resume it, go back, or discard it and start here. The form under the question is that board's own. A topic that was saved without a board, or for one that can no longer be chosen, opens and asks for a board.
 - In a window 480px high or less a full-screen reply or correction starts at the window's top edge, over the header.
@@ -127,6 +128,7 @@ And at every width:
 - A result on Search is printed in the order it is drawn, so the Tab key takes its title first in every browser.
 - **Escape** with a menu open in the header closes that menu, not the correction behind it, and it closes the **New message** window from its message box.
 - An unread dot, a pin, a reply count and a time keep their tooltips although the whole row is one link.
+- A tablet or a large phone that is turned gets the layout for its new width at once. Safari before 26.5 kept the old one until the next page ([WebKit bug 310086](https://bugs.webkit.org/show_bug.cgi?id=310086)), on `main` too, so `app.js` asks for the layout again after every change of width. That can go when no reader has such a Safari any more.
 
 ## What this amends
 
@@ -151,7 +153,7 @@ ADR 0060 (icons and their size) and 0065 (subject colors) stand as they are. The
 - A theme package's picture still runs under posts, Boards and the other pages, and a package that sets `--surface` but not `--surface-page` still leaves those pages white.
 - Tables whose cells break inside words in a narrow post, which PR #123 rebuilds.
 - Paper still prints the header and the side list.
-- Installed Safari and Firefox. The checks ran in Chromium.
+- Installed Safari. The checks run in Chromium, and the pages were also compared in Firefox and in WebKit on Linux.
 
 ## Consequences
 
