@@ -361,6 +361,29 @@ test.describe('a page', () => {
       }
     }
   });
+
+  test('turned sideways or upright, it has the layout it opens with there', async ({ page }) => {
+    // Safari before 26.5 kept the old width's styles until the next page (WebKit bug 310086).
+    const made = fixture('setup'), upright = { width: 820, height: 1180 }, aside = { width: 1180, height: 820 };
+    const look = () => page.evaluate((parts) => parts.map((part) => {
+      const el = document.querySelector(part);
+      const { left, top, width } = el?.checkVisibility() ? el.getBoundingClientRect() : new DOMRect();
+      return `${part} ${left}, ${top}, ${width} wide`;
+    }), ['.forum-bar-search', SIDE, '#main', '.forum-subheader', '.forum-subheader h1']);
+    await signInAs(page, 'perry@retro.test');
+    for (const path of ['/discussions', '/', '/c/phone-rows', '/tags', '/inbox', '/messages', made.solved, '/u/wren', '/search?q=notes', '/compose', '/settings']) {
+      for (const [from, to] of [[upright, aside], [aside, upright]] as const) {
+        await page.setViewportSize(to);
+        await page.goto(path);
+        const opened = await look();
+        await page.setViewportSize(from);
+        await page.goto(path);
+        await page.setViewportSize(to);
+        await expect.poll(look, `${path}, ${from.width}px to ${to.width}px`).toEqual(opened);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.style.minHeight), 'what makes Safari look again is gone').toBe('');
+  });
 });
 
 test.describe('menus and buttons', () => {

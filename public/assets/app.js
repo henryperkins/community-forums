@@ -7,6 +7,20 @@
     // off-canvas nav drawer) without ever trapping no-JS users behind them.
     document.documentElement.classList.add('has-js');
 
+    // Safari before 26.5 (WebKit bug 310086) keeps the old width's styles when
+    // the window crosses a breakpoint, if the page has both a size container
+    // and a viewport unit, as every page here does: an iPad turned sideways
+    // kept the phone's layout until the next page. It reads the media queries
+    // again before a layout that no container's styles are part of, so the root
+    // asks for one. This listener stays the first, so that the others measure
+    // the new layout.
+    window.addEventListener('resize', function () {
+        var root = document.documentElement;
+        root.style.minHeight = '1px';
+        root.getBoundingClientRect();
+        root.style.minHeight = '';
+    });
+
     // Enlarged phone text can add a primary-route line. Measure the content
     // height for the drawer and pane offsets; CSS owns an independent minimum
     // so a later reduction in text size can shrink the bar again.
