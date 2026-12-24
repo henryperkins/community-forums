@@ -2084,11 +2084,12 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
 @media (width > 860px) {
     .compose-topic-form[data-writing-layout="page"] > .compose-title-field { column-gap: 0; }
     .compose-topic-form[data-writing-layout="page"] .compose-title-count { margin-inline-start: 10px; }
-    .writing-form[data-writing-layout="page"] .composer-tags { display: flex; align-items: flex-start; min-block-size: 48px; border-block-end: 1px solid var(--border-soft); border-radius: 0; }
-    .writing-form[data-writing-layout="page"] .composer-tags > legend { float: left; display: flex; align-items: center; flex: none; min-block-size: 47px; margin: 0; padding: 0; }
+    /* A block and not a flex box, where Safari keeps the legend on a line of its own. */
+    .writing-form[data-writing-layout="page"] .composer-tags { display: flow-root; min-block-size: 48px; border-block-end: 1px solid var(--border-soft); border-radius: 0; }
+    .writing-form[data-writing-layout="page"] .composer-tags > legend { float: left; display: flex; align-items: center; min-block-size: 47px; margin: 0; padding: 0; }
     .writing-form[data-writing-layout="page"] .composer-tags-optional { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
     .writing-form[data-writing-layout="page"] .composer-tags > .composer-tags-unavailable { margin: 0; line-height: 47px; }
-    .writing-form[data-writing-layout="page"] .composer-tags-controls { position: relative; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); flex: 1 1 0; min-inline-size: 0; min-block-size: 47px; }
+    .writing-form[data-writing-layout="page"] .composer-tags-controls { position: relative; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-inline-size: 0; min-block-size: 47px; }
     .writing-form[data-writing-layout="page"] .composer-tags:not(.is-unavailable) > .composer-tags-controls { display: flex; }
     .writing-form[data-writing-layout="page"] .composer-tags-hint { margin: 0; }
     .writing-form[data-writing-layout="page"] #err-tag_ids { flex: 0 0 100%; margin: 6px 0 0; }
@@ -2157,6 +2158,8 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .writing-form[data-writing-layout="page"][data-writing-preview-open] .composer-input-wrap { display: none; }
 }
 @media (width > 860px) {
+    /* What settles two versions of a draft stays in sight while they are compared. */
+    .writing-form[data-writing-layout="page"] .is-conflict > .composer-draft-sync-actions { position: sticky; inset-block-end: 0; padding-block: var(--space-2); background: var(--surface-review); }
     /* The words and their preview break where the post will break them. */
     .writing-form[data-writing-layout="page"] :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { padding-inline-end: max(12px, 100% - var(--measure-prose)); }
     .writing-form[data-writing-layout="page"] .composer-preview > :not(pre, table) { max-inline-size: var(--measure-prose); }

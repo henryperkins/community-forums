@@ -611,6 +611,9 @@ test.describe('New topic', () => {
     expect(says!.left - ground!.left, 'its words keep clear of its edge').toBe(12);
     expect([mine!.box!.left - ground!.left, ground!.right - theirs!.box!.right]).toEqual([12, 12]);
     level(mine!.box!, theirs!.box!, 'the two versions', 1);
+    const settle = page.locator(`${conflict} .composer-draft-sync-actions button`);
+    expect(await settle.count()).toBeGreaterThan(1);
+    for (const button of await settle.all()) { await expect(button, 'what settles it is in sight while they are compared').toBeInViewport({ ratio: 1 }); }
   });
 
   test('is not drawn before its scripts have arranged it, so nothing jumps', async ({ page }) => {
