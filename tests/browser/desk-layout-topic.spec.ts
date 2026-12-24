@@ -3,6 +3,7 @@ import {
   answers, crushedLines, drawn, drawnWords, enlarge, fixture, holdsStill, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, quietPresence, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part, type Rect,
 } from './phone-layout-helpers';
+import { setWysiwygComposer } from './thread-member-safety-helpers';
 
 /**
  * A topic on a computer (ADR 0078): one 780px column. The way back shares its
@@ -192,6 +193,7 @@ test.describe('a topic\'s head', () => {
         await page.locator('form[action$="/lock"]').evaluate((form) => (form as HTMLFormElement).requestSubmit());
         await expect(page.locator('.main > .flash')).toHaveText(said);
       }
+      await page.waitForLoadState();
       const { bar, note, topic } = await drawn(page, { bar: '.forum-bar', note: '.main > .flash', topic: '.thread-head' }) as Record<string, Rect>;
       expect([note.left, note.right], `${width}px: as wide as the topic`).toEqual([topic.left, topic.right]);
       expect([note.top - bar.bottom, topic.top - note.bottom], `${width}px: clear of both`).toEqual([12, 16]);
@@ -461,6 +463,38 @@ test.describe('the reply box', () => {
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await page.locator('.thread-dock').getByRole('button', { name: 'Discard draft' }).click();
   });
+
+  for (const rich of [true, false]) {
+    test(`scrolls for a long reply and not for a short one, ${rich ? 'in the rich editor' : 'as plain text'}`, async ({ page }) => {
+      setWysiwygComposer(rich);
+      try {
+        await signInAs(page, 'perry@retro.test');
+        const pane = page.locator('.thread-dock .composer-input-wrap');
+        const words = page.locator(rich ? '.thread-dock .ProseMirror' : '.thread-dock textarea.composer-input');
+        /** How far the pane and the editor in it scroll. */
+        const scrolls = async () => [await pane.evaluate((box) => box.scrollHeight - box.clientHeight), await words.evaluate((box) => box.scrollHeight - box.clientHeight)];
+        for (const width of [1280, 861]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto(at.solved);
+          await expect(words).toBeVisible();
+          await page.locator('.thread-dock .composer-box').click();
+          await expect(page.locator('#reply')).toHaveClass(/is-expanded/);
+          await expect(words).toBeFocused();
+          await page.keyboard.type('One line');
+          expect(await scrolls(), `${width}px: one line`).toEqual([0, 0]);
+          const room = (await pane.boundingBox())!;
+          await page.getByRole('heading', { level: 1 }).click();
+          await page.mouse.click(room.x + room.width / 2, room.y + room.height - 6);
+          await expect(words, `${width}px: the whole box takes a click`).toBeFocused();
+          for (let line = 2; line <= 14; line++) { await page.keyboard.press('Shift+Enter'); await page.keyboard.type(`Line ${line}`); }
+          expect((await scrolls()).filter((far) => far > 0).length, `${width}px: fourteen lines have one scroll bar`).toBe(1);
+          expect(await words.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop), `${width}px: with less than a line left under the one being written`).toBeLessThan(26);
+          expect((await drawn(page, DOCK)).dock!.height, `${width}px: and leave the topic its room`).toBeLessThanOrEqual(368);
+          await page.locator('.thread-dock').getByRole('button', { name: 'Discard draft' }).click();
+        }
+      } finally { setWysiwygComposer(false); }
+    });
+  }
 
   test('keeps its controls when it has the whole window', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');

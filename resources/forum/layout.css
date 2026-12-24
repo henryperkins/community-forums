@@ -1744,6 +1744,14 @@ body[data-route="thread"] .thread-conversation { min-block-size: calc(100dvh - v
     .thread-dock { --dock-end-space: max(12px, env(safe-area-inset-bottom)); padding-block-start: 10px; background: var(--surface-raised); }
     /* The words in an open box stand as far apart as on a page to write on. */
     .writing-form :is(textarea.composer-input, .wysiwyg-composer .ProseMirror) { line-height: 1.5; }
+    /* The editor would like its usual height, which an empty strut asks for, and
+       takes what the dock leaves: a short reply has nothing to scroll, a long one
+       has one scroll bar, and a click anywhere in that room reaches the words. */
+    .reply-expand-disclosure:not([open]) + #reply.is-expanded .composer-input-wrap { display: flex; }
+    .reply-expand-disclosure:not([open]) + #reply.is-expanded .composer-input-wrap::before { content: ''; contain: size; contain-intrinsic-block-size: var(--writing-height); }
+    .reply-expand-disclosure:not([open]) + #reply.is-expanded .composer-input-wrap > :is(.wysiwyg-composer, textarea.composer-input) { flex: 1; min-inline-size: 0; min-block-size: 0; }
+    .reply-expand-disclosure:not([open]) + #reply.is-expanded :is(.wysiwyg-composer:not([hidden]), .milkdown) { display: flex; flex-direction: column; }
+    .reply-expand-disclosure:not([open]) + #reply.is-expanded :is(.milkdown, .ProseMirror) { flex: 1 1 auto; min-block-size: 0; }
 }
 @media (scripting: enabled) {
     .reply-composer:is([data-composer-dock], :where(:not(:focus-within):not(:has(.composer-input:not(:placeholder-shown))))):not(.is-expanded) { --rest-line: calc(max(44px, 2.75rem) - 2px); }

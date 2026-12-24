@@ -484,21 +484,27 @@ test('an open tool toggle cannot be reopened by WebKit focus ordering', async ({
 
 test('a reply box grows with its text up to its limit', async ({ page, isMobile }) => {
   test.skip(isMobile, 'a phone keeps the box to what the keyboard leaves');
+  // A lower window has no room for the box to grow: about 40% of it, and never
+  // under 23rem, is the box's from the start.
+  await page.setViewportSize({ width: 1280, height: 1080 });
   setWysiwygComposer(false);
   await login(page);
-  const textarea = (await openReplyComposer(page)).locator('textarea.composer-input');
+  const form = await openReplyComposer(page);
+  const textarea = form.locator('textarea.composer-input');
   await textarea.fill('One line.');
-  const height = () => textarea.evaluate((element) => element.getBoundingClientRect().height);
-  const short = await height();
+  const heights = async () => Promise.all([textarea, form.locator('.composer-input-wrap')].map((box) => box.evaluate((element) => element.getBoundingClientRect().height)));
+  const [short] = await heights();
   await textarea.fill(Array.from({ length: 24 }, (_, line) => `Line ${line + 1}`).join('\n'));
-  await expect.poll(height).toBeGreaterThan(short);
+  await expect.poll(async () => (await heights())[0]).toBeGreaterThan(short + 40);
+  const [words, pane] = await heights();
+  expect(words, 'the words have the whole box, which scrolls once').toBeCloseTo(pane, 0);
   const grown = await textarea.evaluate((element) => ({
     max: parseFloat(getComputedStyle(element).maxBlockSize),
     supported: CSS.supports('field-sizing', 'content'),
     mode: getComputedStyle(element).getPropertyValue('field-sizing'),
     heightOverride: element.style.height,
   }));
-  expect(await height()).toBeLessThanOrEqual(grown.max + 0.5);
+  expect(words).toBeLessThanOrEqual(grown.max + 0.5);
   if (grown.supported) {
     expect(grown).toMatchObject({ mode: 'content', heightOverride: '' });
   } else {
