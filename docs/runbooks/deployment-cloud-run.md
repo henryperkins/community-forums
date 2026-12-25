@@ -1,9 +1,15 @@
 # RetroBoards — Cloud Run deployment runbook
 
 Operating procedure for the production origin: the PHP app on **Google Cloud
-Run**, created 2026-10-09 and decided in ADR 0047. Everything on the Google side
-lives in project `rising-woods-449718-v6` (number `616731728350`), region
-**us-east4**, next to the Cloud SQL instance.
+Run**, decided in ADR 0047. Everything on the Google side lives in project
+`gen-lang-client-0728802797` (number `694206832770`), region **us-east4**, next to the
+Cloud SQL instance. Commands below assume it is gcloud's current project
+(`gcloud config set project gen-lang-client-0728802797`).
+
+From 2026-10-09 the origin ran in project `rising-woods-449718-v6` (number
+`616731728350`). The owner stopped using that project on 2026-12-20 and the
+origin moved (§12). Dated records below that name the old project, its
+`imladris-boards` instance or its buckets are history.
 
 The Cloudflare **Worker** is still the front door: canonical host, static
 assets, the visitor's IP, and the domains. Its current procedure and the retired
@@ -29,20 +35,21 @@ container's history are in [`deployment-cloudflare.md`](deployment-cloudflare.md
 | --- | --- | --- |
 | Front door | Cloudflare Worker `retroboards` on `forum.candidary.online` | Forwards dynamic requests to `ORIGIN_URL` with an ID token (`worker/origin.mjs`) |
 | Origin | Cloud Run service `retroboards` | Image from `Dockerfile`, Apache on 8080, gen2, 1 vCPU / 1 GiB, concurrency 16, **0–1 instances**, startup CPU boost, IAM-only |
-| URL | `https://retroboards-616731728350.us-east4.run.app` | Also answers as `retroboards-3h5icvhrwq-uk.a.run.app`; neither is reachable without a token |
-| Database | Cloud SQL `imladris-boards` (MySQL 8.4, `db-f1-micro`, 10 GB HDD, no automated backups; recreated empty 2026-10-18 after the owner deleted the original) | **Private IP only** (`10.113.240.5` on `default`): the project enforces `constraints/sql.restrictPublicIp`, so the service and every job use Direct VPC egress (`default` subnet, private ranges only; `configure.sh`, `monitoring/configure.py`). `retroboards_app` was created with `gcloud sql users create`, so it holds `cloudsqlsuperuser` rather than the older `ALL ON retroboards.*` grant. Through Cloud Run's built-in connector: Unix socket `DB_SOCKET=/cloudsql/rising-woods-449718-v6:us-east4:imladris-boards`. **No authorized networks**: nothing reaches it by IP |
-| `/data` | Bucket `rising-woods-449718-v6-retroboards-data` | Cloud Storage FUSE volume, `uid=33;gid=33` (www-data); holds `media/` and `packages/` |
+| URL | `https://retroboards-694206832770.us-east4.run.app` | Not reachable without a token |
+| Database | Cloud SQL `retroboards-db` (MySQL 8.4, `db-f1-micro`, 10 GB SSD, deletion protection; daily backups at 07:00 UTC kept 7 days, plus 7 days of binary logs for point-in-time recovery) | **Private IP only**, on `default` through private services access (range `google-managed-services-default`). The service and every job reach it over Direct VPC egress (`default` subnet, private ranges only; `configure.sh`, `monitoring/configure.py`). `bootstrap.sh` created it (§1a). `retroboards_app` came from the Cloud SQL API, so it holds `cloudsqlsuperuser`, as in the previous project. Through Cloud Run's built-in connector: Unix socket `DB_SOCKET=/cloudsql/gen-lang-client-0728802797:us-east4:retroboards-db`. Nothing reaches it by IP |
+| `/data` | Bucket `gen-lang-client-0728802797-retroboards-data` | Cloud Storage FUSE volume, `uid=33;gid=33` (www-data); holds `media/` and `packages/` |
 | Cron | Cloud Run jobs `retroboards-cron-{5m,6h,0310,0700}` | Started by Cloud Scheduler entries of the same names (§4) |
-| Images | `us-east4-docker.pkg.dev/rising-woods-449718-v6/retroboards/app` | Tagged with the commit SHA and `latest`; cleanup keeps the newest 10, deletes the rest after 30 days |
+| Images | `us-east4-docker.pkg.dev/gen-lang-client-0728802797/retroboards/app` | Tagged with the commit SHA and `latest`; cleanup keeps the newest 10, deletes the rest after 30 days |
 | Deploys | Cloud Build trigger `retroboards-main` (us-east4) | GitHub push webhook → `deploy/cloudrun/cloudbuild.yaml` (§3, §5) |
 
 Secrets (Secret Manager), read only by the accounts that need each value:
 
 | Secret | Env var | Notes |
 | --- | --- | --- |
-| `retroboards-app-key` | `APP_KEY` | Generated 2026-10-09 for the move; the container's key was unreadable (Cloudflare secrets are write-only) |
-| `imladris-boards-app-password` | `DB_PASSWORD` | `retroboards_app`; app runtime and the aggregate monitoring collector read it |
-| `retroboards-cloudflare-email-token` | `MAIL_CLOUDFLARE_API_TOKEN` | Version 1 stored 2026-10-09; email-only account permission (§7) |
+| `retroboards-app-key` | `APP_KEY` | Created by `bootstrap.sh`, unless the previous project's key was copied in first to keep its data readable (§1a) |
+| `retroboards-db-app-password` | `DB_PASSWORD` | `retroboards_app`; app runtime and the aggregate monitoring collector read it. Created by `bootstrap.sh` |
+| `retroboards-db-root-password` | — | MySQL `root`. Created by `bootstrap.sh`; nothing reads it at runtime |
+| `retroboards-cloudflare-email-token` | `MAIL_CLOUDFLARE_API_TOKEN` | Added by hand with the §7 prompt; email-only account permission. Until it exists the outbox holds mail |
 | `retroboards-deploy-webhook` | — | The deploy webhook's shared secret (§5) |
 
 Service accounts, each holding only what it uses:
@@ -55,6 +62,52 @@ Service accounts, each holding only what it uses:
 | `retroboards-deploy` | Cloud Build: push images, `run.developer`, act as `retroboards-app` and `retroboards-monitor`, write build logs |
 | `retroboards-monitor` | Read database aggregates through the connector with the existing app DB credential; view cron executions and Cloud SQL backup metadata (§8). No app key, mail token or data bucket access |
 | `retroboards-browser-ci` | Write browser build logs and create synthetic artifacts in its private CI bucket (§5a). No production secrets, database, deployment or invocation rights |
+
+`bootstrap.sh` creates the first four accounts and their project, bucket,
+registry and secret roles; `configure.sh` grants the invoker roles.
+`monitoring/configure.py` and `browser-ci/configure.py` create the last two.
+
+## 1a. Setting up a project
+
+`deploy/cloudrun/bootstrap.sh` creates, once, everything the other scripts
+expect: the APIs, private services access on `default`, the database and its
+users, the uploads bucket, the image registry and its cleanup policy, four
+service accounts with their roles, and the generated secrets. It converges, so
+a rerun after a failure carries on. It prints no secret: generated values go
+from a pipe into Secret Manager, and the database passwords reach the Cloud SQL
+API on stdin.
+
+```sh
+deploy/cloudrun/bootstrap.sh
+# The service and jobs do not exist yet, so the first build stops after the push.
+sed '/  - id: deploy-service/,$d' deploy/cloudrun/cloudbuild.yaml > build-only.yaml
+gcloud builds submit --no-source --region=us-east4 --config=build-only.yaml \
+  --substitutions=_SHA="$(git rev-parse origin/main)"
+IMAGE=us-east4-docker.pkg.dev/gen-lang-client-0728802797/retroboards/app:<SHA> \
+  deploy/cloudrun/configure.sh
+```
+
+`configure.sh` then creates the service, which migrates the empty database on
+boot, and the cron jobs with their schedules. Pause the schedules until the
+Worker sends traffic to the new service, so it does no cron work early:
+
+```sh
+for job in retroboards-cron-5m retroboards-cron-6h retroboards-cron-0310 retroboards-cron-0700; do
+  gcloud scheduler jobs pause "$job" --location=us-east4
+done
+```
+
+An empty database gives the first admin account to whoever finishes `/setup`
+first. Finish it through an authenticated local proxy before the Worker points
+at the service: `gcloud run services proxy retroboards --region=us-east4
+--port=8080`, then open `http://localhost:8080/setup`.
+
+To carry an existing forum over instead, copy its `APP_KEY` into
+`retroboards-app-key` before running `bootstrap.sh`, so its encrypted settings
+stay readable. Once the instance exists, import a `gcloud sql export sql` dump
+of the old database with `gcloud sql import sql retroboards-db <gs://…>
+--database=retroboards`; the instance's service account needs read access to
+the dump. Copy the old bucket's objects into `gen-lang-client-0728802797-retroboards-data`.
 
 ## 2. The request path and the visitor's IP
 
@@ -171,7 +224,7 @@ gcloud scheduler jobs pause|resume retroboards-cron-5m --location=us-east4
 `configure.sh` does not change whether a schedule is paused. A schedule it
 creates starts enabled.
 
-## 5. The deploy trigger (one-time setup, done 2026-10-09)
+## 5. The deploy trigger (one-time setup per project)
 
 | Part | Value |
 | --- | --- |
@@ -179,6 +232,12 @@ creates starts enabled.
 | Shared secret | Secret Manager `retroboards-deploy-webhook` v1; the Cloud Build service agent can read it |
 | API key | "retroboards deploy webhook", restricted to the Cloud Build API |
 | GitHub | Repository webhook `694510717`, `push` events, JSON, whose URL carries the key and the secret |
+
+The table records the setup done on 2026-10-09 in the previous project. In
+`gen-lang-client-0728802797` the same parts are set up again as part of the move
+(§12): the secret, an API key restricted to the Cloud Build API, the trigger
+(`configure.sh` imports it once the secret exists) and the repository webhook,
+whose URL must then name the new project's trigger.
 
 A webhook trigger cannot read the repository without a GitHub App connection,
 so the trigger holds an **inline copy** of `cloudbuild.yaml`. After editing that
@@ -271,11 +330,11 @@ Rotate it:
 
 ```sh
 gcloud iam service-accounts keys create /path/new-key.json \
-  --iam-account=retroboards-edge@rising-woods-449718-v6.iam.gserviceaccount.com
+  --iam-account=retroboards-edge@gen-lang-client-0728802797.iam.gserviceaccount.com
 npx wrangler secret put GCP_INVOKER_KEY < /path/new-key.json && shred -u /path/new-key.json
 curl -sS https://forum.candidary.online/healthz    # {"status":"ok","database":"ok"}
-gcloud iam service-accounts keys list --iam-account=retroboards-edge@rising-woods-449718-v6.iam.gserviceaccount.com --managed-by=user
-gcloud iam service-accounts keys delete <OLD_KEY_ID> --iam-account=retroboards-edge@rising-woods-449718-v6.iam.gserviceaccount.com
+gcloud iam service-accounts keys list --iam-account=retroboards-edge@gen-lang-client-0728802797.iam.gserviceaccount.com --managed-by=user
+gcloud iam service-accounts keys delete <OLD_KEY_ID> --iam-account=retroboards-edge@gen-lang-client-0728802797.iam.gserviceaccount.com
 ```
 
 `wrangler secret put` refuses when the newest Worker version is not the
@@ -292,9 +351,10 @@ through the existing `CloudflareMailer` and native `EmailOpsService` path.
 `MAIL_CLOUDFLARE_ACCOUNT_ID=a77e479f6736120eadd99973dbeb705e` is ordinary
 account configuration in `env.yaml`; it is not a credential. The email-only
 API token requires **Email Sending: Edit** on that account and is mapped from
-Google Secret Manager to `MAIL_CLOUDFLARE_API_TOKEN`. Version 1 of
-`retroboards-cloudflare-email-token` was stored on 2026-10-09 and the
-`retroboards-app` account has runtime read access. `configure.sh` applies this
+Google Secret Manager to `MAIL_CLOUDFLARE_API_TOKEN`. In the previous project,
+version 1 of `retroboards-cloudflare-email-token` was stored on 2026-10-09. In
+this project it is added once with the prompt below and given to the
+`retroboards-app` account. `configure.sh` applies this
 configuration to the web service and all four cron jobs.
 
 **Recipient verification, 2026-10-09:** a native operator test using the
@@ -355,7 +415,7 @@ To rotate the token:
      printf '\n'
      [ -n "$retroboards_email_token" ] || exit 1
      printf '%s' "$retroboards_email_token" | gcloud secrets versions add retroboards-cloudflare-email-token \
-       --project=rising-woods-449718-v6 --data-file=-
+       --project=gen-lang-client-0728802797 --data-file=-
    )
    ```
 
@@ -364,15 +424,15 @@ To rotate the token:
 
    ```bash
    printf '%s' "$retroboards_email_token" | gcloud secrets create retroboards-cloudflare-email-token \
-     --project=rising-woods-449718-v6 --replication-policy=automatic --data-file=-
+     --project=gen-lang-client-0728802797 --replication-policy=automatic --data-file=-
    ```
 
    Then grant runtime read access once:
 
    ```sh
    gcloud secrets add-iam-policy-binding retroboards-cloudflare-email-token \
-     --project=rising-woods-449718-v6 \
-     --member=serviceAccount:retroboards-app@rising-woods-449718-v6.iam.gserviceaccount.com \
+     --project=gen-lang-client-0728802797 \
+     --member=serviceAccount:retroboards-app@gen-lang-client-0728802797.iam.gserviceaccount.com \
      --role=roles/secretmanager.secretAccessor
    ```
 
@@ -388,7 +448,7 @@ To rotate the token:
 ```sh
 curl -sS https://forum.candidary.online/healthz
 curl -sS -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
-  https://retroboards-616731728350.us-east4.run.app/healthz/    # direct; note the slash
+  https://retroboards-694206832770.us-east4.run.app/healthz/    # direct; note the slash
 ```
 
 **Logs**: Apache's access and error logs reach Cloud Logging through the
@@ -413,16 +473,22 @@ Measured on the first boot: about 1.5 s from instance start to a passing
 startup probe. One warm instance (`--min-instances=1`) removes this. At the
 idle rates it costs about $13/month for 1 vCPU / 1 GiB.
 
-**Database access** from a workstation: run the Cloud SQL Auth Proxy (v2) with
-your gcloud credentials. That is the only way in: the instance has had no
-authorized networks since 2026-10-09, so a direct connection by IP times out.
-A Unix socket path
-must stay under 108 bytes, so bind it in a short directory, or use TCP:
+**Database access**: the instance has only a private address, so a
+workstation cannot reach it, with or without the Cloud SQL Auth Proxy. Run a
+console command against production as one execution of a cron job with its
+arguments overridden. The override applies to that execution only; the job's
+saved command does not change. Its output lands in the job's logs:
 
 ```sh
-cloud-sql-proxy --token "$(gcloud auth print-access-token)" --port 13306 \
-  rising-woods-449718-v6:us-east4:imladris-boards
+gcloud run jobs execute retroboards-cron-5m --region=us-east4 --wait \
+  --args=retroboards-console-batch,audit:accepted-answers
+gcloud logging read 'resource.type="cloud_run_job" AND labels."run.googleapis.com/execution_name"="<EXECUTION>"' \
+  --order=asc --format='value(textPayload)'
 ```
+
+Use only read-only commands this way unless a change has been reviewed. A
+failed execution of a real cron job also raises the failed-execution alert
+(§8, monitoring).
 
 `retroboards_app` is `REQUIRE NONE` since the move. The connector's link is
 encrypted end to end, but MySQL does not see it as a TLS session
@@ -486,8 +552,9 @@ The owner approved retirement on 2026-10-09. Production has used Cloud Run
 since the move; the old `ForumContainer` and R2 bucket are no longer a recovery
 path. Deleting the Durable Object class removes its state, and deleting
 `retroboards-data` removes the pre-move uploads that were deliberately not
-migrated. Keep the Google Cloud Storage bucket
-`rising-woods-449718-v6-retroboards-data`, which holds current uploads.
+migrated. The Google Cloud Storage bucket that held uploads then,
+`rising-woods-449718-v6-retroboards-data`, stayed; uploads now live in the
+current project's bucket (§1).
 
 The retirement change removes the `ForumContainer` class, the
 `@cloudflare/containers` dependency, the `containers` / `durable_objects`
@@ -567,8 +634,8 @@ production service/jobs/schedules.
 Create the backup and select its successful numeric ID:
 
 ```sh
-gcloud sql backups create --instance=imladris-boards --project=rising-woods-449718-v6
-gcloud sql backups list --instance=imladris-boards --project=rising-woods-449718-v6
+gcloud sql backups create --instance=retroboards-db --project=gen-lang-client-0728802797
+gcloud sql backups list --instance=retroboards-db --project=gen-lang-client-0728802797
 ```
 
 Use a fresh target name and verify the guards before any restore:
@@ -576,14 +643,15 @@ Use a fresh target name and verify the guards before any restore:
 ```bash
 recover_sql="retroboards-recovery-$(date -u +%Y%m%d%H%M%S)"
 recover_backup_id='SUCCESSFUL_BACKUP_ID'
-[[ "$recover_sql" =~ ^retroboards-recovery-[0-9]+$ && "$recover_sql" != imladris-boards ]] || exit 1
+[[ "$recover_sql" =~ ^retroboards-recovery-[0-9]+$ && "$recover_sql" != retroboards-db ]] || exit 1
 [[ "$recover_backup_id" =~ ^[0-9]+$ ]] || exit 1
-gcloud sql instances create "$recover_sql" --project=rising-woods-449718-v6 \
+gcloud sql instances create "$recover_sql" --project=gen-lang-client-0728802797 \
   --region=us-east4 --database-version=MYSQL_8_4 --edition=ENTERPRISE \
-  --tier=db-f1-micro --storage-size=10 --ssl-mode=ENCRYPTED_ONLY --no-deletion-protection
-gcloud sql backups restore "$recover_backup_id" --project=rising-woods-449718-v6 \
-  --backup-instance=imladris-boards --restore-instance="$recover_sql"
-gcloud sql instances describe "$recover_sql" --project=rising-woods-449718-v6 \
+  --tier=db-f1-micro --storage-size=10 --ssl-mode=ENCRYPTED_ONLY --no-deletion-protection \
+  --network=default --no-assign-ip
+gcloud sql backups restore "$recover_backup_id" --project=gen-lang-client-0728802797 \
+  --backup-instance=retroboards-db --restore-instance="$recover_sql"
+gcloud sql instances describe "$recover_sql" --project=gen-lang-client-0728802797 \
   --format='json(state,settings.ipConfiguration,settings.tier)'
 ```
 
@@ -611,7 +679,7 @@ source backup, production uploads and Secret Manager versions. The temporary
 runtime can use the existing app account for a bounded rehearsal; that account's
 production access is not proof of a separate disaster-recovery identity.
 
-**2026-10-09 rehearsal:** backup `1791528734171` was retained successfully;
+**2026-10-09 rehearsal (previous project):** backup `1791528734171` was retained successfully;
 the isolated restore passed 116 table checks, 198 zero-orphan FK checks, 83
 migrations, full column-schema equality and selected stable totals. Private
 HTTP/database health and unauthenticated denial passed. Three live zero-byte
@@ -649,3 +717,38 @@ ran 6.5 minutes. The forum answered 503 for 1 minute 42 seconds of it
 through the Worker was unchanged: 10-request medians of 24 ms for `/` and
 21 ms for `/login`, against 24 and 24 ms before. Scaling back up is the same
 command with `--tier=db-g1-small` and the same short restart.
+
+## 12. Move to `gen-lang-client-0728802797` (December 2026)
+
+On 2026-12-20 the owner said he would no longer use `rising-woods-449718-v6`,
+so the origin moved to his current project, `gen-lang-client-0728802797`, in
+the same organization. That project enforces neither
+`constraints/sql.restrictPublicIp` nor
+`constraints/iam.disableServiceAccountKeyCreation`; it does enforce
+`constraints/sql.restrictAuthorizedNetworks` and storage public access
+prevention. The database keeps the previous design anyway: a private address
+only, reached over Direct VPC egress.
+
+The move, in order. Each step is reversible until the Worker change:
+
+1. `bootstrap.sh`, the build-only first image and `configure.sh` (§1a), with
+   the schedules paused.
+2. Data: either a fresh database with `/setup` finished through the local
+   proxy, or the old project's database, uploads and `APP_KEY` carried over
+   (§1a). Carrying over needs one more sign-in to the account that owns the old
+   project.
+3. Private checks: `/healthz/` through an identity token (§8), a sign-in and a
+   page through the proxy, and one manual execution of each cron job.
+4. The Worker: a new `retroboards-edge` key from this project goes into
+   `GCP_INVOKER_KEY` with `npx wrangler versions secret put` (§6), then the
+   change that sets `ORIGIN_URL` to
+   `https://retroboards-694206832770.us-east4.run.app` merges and Workers
+   Builds deploys both together. Resume the schedules.
+5. Deploys: set up the trigger and point the repository webhook at it (§5).
+   Until then, Cloud Run deploys of this project are manual (§3).
+6. Email: add the Cloudflare email token (§7) and run `configure.sh`.
+7. Monitoring: run `monitoring/configure.py` against this project (§8).
+
+The old project's service, jobs and schedules keep running until it is shut
+down. If it is still reachable at step 4, pause its schedules so two projects
+never run the cron work for the same forum.

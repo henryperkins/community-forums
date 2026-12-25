@@ -1,9 +1,9 @@
 {
   "substitutions": {
     "_SHA": "",
-    "_BUCKET": "rising-woods-449718-v6-retroboards-browser-evidence"
+    "_BUCKET": "gen-lang-client-0728802797-retroboards-browser-evidence"
   },
-  "serviceAccount": "projects/rising-woods-449718-v6/serviceAccounts/retroboards-browser-ci@rising-woods-449718-v6.iam.gserviceaccount.com",
+  "serviceAccount": "projects/gen-lang-client-0728802797/serviceAccounts/retroboards-browser-ci@gen-lang-client-0728802797.iam.gserviceaccount.com",
   "options": {
     "logging": "CLOUD_LOGGING_ONLY",
     "substitutionOption": "ALLOW_LOOSE"
