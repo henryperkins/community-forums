@@ -41,16 +41,8 @@
       "sha256": "9045b6f6aca4f01b3fb3403ea9ff6daa58faf4f957889ee426e59fab77e5052f",
       "immutable": true
     },
-    "/assets/dist/app-ea59841fe7d00c90.js": {
-      "sha256": "ea59841fe7d00c90075cc7bb10193957e293e1c4a76c906de4242f5eb8726444",
-      "immutable": true
-    },
     "/assets/dist/app-style-BSPFYpcv.css": {
       "sha256": "ffc0d87e5c8e37a983f11e252cbd99178d6b929ea40dbf1273b000f916115dd0",
-      "immutable": true
-    },
-    "/assets/dist/app-style-CzhwV4vT.css": {
-      "sha256": "c9778f1f90ff9d85e1e057d666ac96f30a9a8ec6bcabb0c3e4d6caf61bb80c60",
       "immutable": true
     },
     "/assets/dist/app-style-DmPqKRWa.css": {
@@ -59,10 +51,6 @@
     },
     "/assets/dist/app-style-S9Slk-Bg.css": {
       "sha256": "92e92f28fae749d563f2003ea95fdd7b2e6d92fbf8e79b1ca23a1fe04d67564b",
-      "immutable": true
-    },
-    "/assets/dist/composer-9fc0ec190bfe0350.js": {
-      "sha256": "9fc0ec190bfe03503454bc8a440e46640a7e2b9dc737efaf2ee579e14d6ad753",
       "immutable": true
     },
     "/assets/dist/composer-cdf08f01d879e64d.js": {
@@ -91,10 +79,6 @@
     },
     "/assets/dist/forum-theme-style-n4A98Z5D.css": {
       "sha256": "a52cf2e4b11d05e2953caef3077ae941f47a7abb006fe0783105365d1d3d3ff8",
-      "immutable": true
-    },
-    "/assets/dist/forum-theme-style-vZgiWV2p.css": {
-      "sha256": "a1789142b53b3fc392bb2609c3472c4f688714815a752ed4b6e2491067b7e265",
       "immutable": true
     },
     "/assets/dist/milkdown-adapter-BZrfKmtd.js": {
@@ -186,25 +170,25 @@
         "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
         "/assets/dist/wysiwyg-composer-DsWi90ds.js"
       ]
-    },
-    {
-      "version": "d9a6abf1dd6c7954",
-      "files": [
-        "/assets/dist/app-ea59841fe7d00c90.js",
-        "/assets/dist/app-style-CzhwV4vT.css",
-        "/assets/dist/composer-9fc0ec190bfe0350.js",
-        "/assets/dist/conversation-entry-74964ff3b56c482d.js",
-        "/assets/dist/forum-base-style-BsSNlRAU.css",
-        "/assets/dist/forum-theme-style-vZgiWV2p.css",
-        "/assets/dist/milkdown-adapter-BZrfKmtd.js",
-        "/assets/dist/passkeys-abc14d1e680e3beb.js",
-        "/assets/dist/tour-22625e758b3946b3.js",
-        "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
-        "/assets/dist/wysiwyg-composer-DsWi90ds.js"
-      ]
     }
   ],
   "deployedReleases": [
+    {
+      "version": "55671e7184bd7335",
+      "files": [
+        "/assets/dist/app-8b5f1cf1cd39d40a.js",
+        "/assets/dist/app-style-DmPqKRWa.css",
+        "/assets/dist/composer-cdf08f01d879e64d.js",
+        "/assets/dist/conversation-entry-74964ff3b56c482d.js",
+        "/assets/dist/forum-base-style-BsSNlRAU.css",
+        "/assets/dist/forum-theme-style-BXh11Nbz.css",
+        "/assets/dist/milkdown-adapter-BZrfKmtd.js",
+        "/assets/dist/passkeys-abc14d1e680e3beb.js",
+        "/assets/dist/tour-a7ff315f30ae37aa.js",
+        "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
+        "/assets/dist/wysiwyg-composer-DsWi90ds.js"
+      ]
+    },
     {
       "version": "4656ea74b7e19ce7",
       "files": [
@@ -230,22 +214,6 @@
         "/assets/dist/conversation-entry-74964ff3b56c482d.js",
         "/assets/dist/forum-base-style-BsSNlRAU.css",
         "/assets/dist/forum-theme-style-D6Z_u9vv.css",
-        "/assets/dist/milkdown-adapter-BZrfKmtd.js",
-        "/assets/dist/passkeys-abc14d1e680e3beb.js",
-        "/assets/dist/tour-22625e758b3946b3.js",
-        "/assets/dist/wysiwyg-composer-6aYAJBzX.css",
-        "/assets/dist/wysiwyg-composer-DsWi90ds.js"
-      ]
-    },
-    {
-      "version": "d9a6abf1dd6c7954",
-      "files": [
-        "/assets/dist/app-ea59841fe7d00c90.js",
-        "/assets/dist/app-style-CzhwV4vT.css",
-        "/assets/dist/composer-9fc0ec190bfe0350.js",
-        "/assets/dist/conversation-entry-74964ff3b56c482d.js",
-        "/assets/dist/forum-base-style-BsSNlRAU.css",
-        "/assets/dist/forum-theme-style-vZgiWV2p.css",
         "/assets/dist/milkdown-adapter-BZrfKmtd.js",
         "/assets/dist/passkeys-abc14d1e680e3beb.js",
         "/assets/dist/tour-22625e758b3946b3.js",
