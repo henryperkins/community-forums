@@ -456,6 +456,12 @@ test.describe('top contributors', () => {
     await menu.locator('summary').click();
     await expect(menu.getByRole('link')).toHaveText(['Week', 'Month', 'All time']);
     expect(await outOfReach(menu.locator('.inbox-menu-panel'))).toEqual([]);
+    const active = menu.locator('a[aria-current="page"]');
+    await expect(active).toHaveText('All time');
+    expect(await style(active, 'background-color'), 'the chosen period is marked').not.toBe(await style(menu.getByRole('link', { name: 'Week' }), 'background-color'));
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect(await style(active, 'outline-style'), 'and keeps a mark without color').toBe('solid');
+    await page.emulateMedia({ forcedColors: 'none' });
     await menu.getByRole('link', { name: 'Week' }).click();
     await expect(page).toHaveURL(/window=week$/);
     await page.waitForLoadState();

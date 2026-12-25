@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openNewMessage } from './create-menu-helpers';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, inOrder, level, middle, outOfReach, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wholeMessages, wordsOf, writerButtons,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, forgetDrafts, inOrder, level, middle, outOfReach, printedOver, quietPresence, rowsOf, sideways, signInAs, smallestText, splitWords, style, wholeMessages, wordsOf, writerButtons,
   type Fixture, type Part,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -29,6 +29,8 @@ const LINE = 56 + 28;
 const BLUE = 'rgb(29, 78, 216)';
 const TINT = 'rgb(232, 239, 255)';
 const NONE = 'rgba(0, 0, 0, 0)';
+/** Windows' Segoe UI rounds a one-pixel inset to 1.03125px. */
+const FONT_ROUNDING = 1.5;
 
 const TOOLS = {
   all: '.dm-listpane-filters .pill:nth-child(1)', unread: '.dm-listpane-filters .pill:nth-child(2)', search: '.dm-search-menu > summary', write: '[data-new-message]',
@@ -91,7 +93,7 @@ test.describe('the conversations', () => {
         expect(part.height, `${where}: ${part.text || 'a mark'}: target`).toBeGreaterThanOrEqual(44);
       }
       inOrder(Object.values(on) as Part[], where);
-      expect(Math.abs((await wordsOf(page.locator(TOOLS.all))).left - START - from), `${where}: the first word starts where the conversations do`).toBeLessThan(1);
+      expect(Math.abs((await wordsOf(page.locator(TOOLS.all))).left - START - from), `${where}: the first word starts where the conversations do`).toBeLessThanOrEqual(FONT_ROUNDING);
       expect(await style(page.locator('.dm-filter-n'), 'color'), `${where}: how many, in the forum's blue`).toBe(BLUE);
       const { mark } = await drawn(page, { mark: `.dm-listpane-head ${TOOLS.write} > .icon` });
       expect(mark!.right, `${where}: the last mark ends where their times do`).toBeCloseTo(rows[0]!.time!.right, 0);
@@ -413,9 +415,12 @@ test.describe('writing', () => {
 
   test('keeps what was written, and says so beside how to send it', async ({ page }) => {
     const under = async () => (await rowsOf(page, '.dm-composer', { box: '.composer-box', cue: '.composer-send-cue', state: '.composer-meta-draft', discard: '.composer-discard-slot > *' }))[0]!;
+    const context = new URL(at.talk, 'http://localhost').pathname;
+    await forgetDrafts(page, [context]);
     for (const width of [1280, 1024]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(at.talk);
+      await expect(page.locator('.dm-composer .ProseMirror')).toBeVisible();
       await page.locator('.dm-composer .composer-box').click();
       await expect(page.locator('.dm-composer .ProseMirror')).toBeFocused();
       const where = `${width}px`;
@@ -434,10 +439,12 @@ test.describe('writing', () => {
       expect(await printedOver(page, '.dm-composer'), where).toEqual([]);
       await page.locator('.dm-composer').getByRole('button', { name: 'Discard draft' }).click();
       await expect(page.locator('.dm-composer .ProseMirror')).toHaveText('');
+      await forgetDrafts(page, [context]);
     }
   });
 
   test('starts a new message in a window, and goes back to the mark that opened it', async ({ page }) => {
+    await forgetDrafts(page, ['/messages']);
     await page.goto('/messages');
     const mark = page.locator(`.dm-listpane-head ${TOOLS.write}`), dialog = page.getByRole('dialog', { name: 'New message' }), to = dialog.locator('.dm-to-input');
     await mark.click();
@@ -482,9 +489,11 @@ test.describe('writing', () => {
     await dialog.getByRole('link', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('[data-create-trigger]:visible'), 'New gets it back when New had it').toBeFocused();
+    await forgetDrafts(page, ['/messages']);
   });
 
   test('has a page for a new message with the same lines', async ({ page }) => {
+    await forgetDrafts(page, ['/messages']);
     await page.goto('/messages/new');
     const { left, right } = await page.locator('.dm-threadpane').evaluate((pane) => { const { left, right } = pane.getBoundingClientRect(); return { left: left + pane.clientLeft + 24, right: right - 24 }; });
     const parts = await drawn(page, {
@@ -507,11 +516,13 @@ test.describe('writing', () => {
     await expect(page.locator('.dm-compose .dm-chip')).toHaveCount(2);
     const group = await drawn(page, { hint: '.dm-compose .field-hint', title: '.dm-compose [data-dm-group-title]' });
     expect(group.title!.top).toBeGreaterThanOrEqual(group.hint!.bottom);
+    await expect(page.locator('.dm-compose .ProseMirror')).toBeVisible();
     await page.locator('.dm-compose .composer-box').click();
     await expect(page.locator('.dm-compose .ProseMirror')).toBeFocused();
     const open = (await drawn(page, { box: '.dm-compose .composer-box' })).box!;
     expect([open.height > 90, open.bottom <= 800]).toEqual([true, true]);
     expect(await printedOver(page, '.dm-threadpane')).toEqual([]);
+    await forgetDrafts(page, ['/messages']);
   });
 });
 
@@ -526,7 +537,7 @@ test.describe('for everyone', () => {
       const where = `${width}px`, on = await tools(page), [row] = await conversations(page), end = await pageEnd(page);
       expect((await drawn(page, { pane: '.dm-threadpane' })).pane, `${where}: only the list`).toBeUndefined();
       for (const part of Object.values(on) as Part[]) { level(part, LINE, `${where}: ${part.text || 'a mark'} is on the line`, 1); }
-      expect(Math.abs((await wordsOf(page.locator(TOOLS.all))).left - row!.picture!.left), `${where}: the line starts where the rows do`).toBeLessThan(1);
+      expect(Math.abs((await wordsOf(page.locator(TOOLS.all))).left - row!.picture!.left), `${where}: the line starts where the rows do`).toBeLessThanOrEqual(FONT_ROUNDING);
       expect(end - row!.time!.right, `${where}: the list has the whole page`).toBeLessThanOrEqual(40);
 
       for (const route of [at.long, '/messages/new']) {
@@ -613,6 +624,20 @@ test.describe('for everyone', () => {
     const { words } = await drawn(page, { words: '.dm-scroll' });
     expect(words!.height, 'the words keep a readable height').toBeGreaterThanOrEqual(128);
     await expect(page.locator('.dm-composer .composer-box')).toBeInViewport();
+  });
+
+  test('gives a first-run member one New message action in the list above a phone', async ({ page }) => {
+    await page.context().clearCookies();
+    await signInAs(page, 'nimrodel@retro.test');
+    for (const width of [390, 860, 861, 900, 901, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/messages');
+      const where = `${width}px`, actions = page.locator('.dm-list-empty-first .dm-empty-actions');
+      await expect(page.locator('.dm-list-empty-first'), where).toBeVisible();
+      if (width > 860) { await expect(actions, where).toBeHidden(); }
+      else { await expect(actions, where).toBeVisible(); }
+      await expect(page.locator('.dm-listpane-head a[href="/messages/new"]:visible, .dm-list-empty-first a[href="/messages/new"]:visible'), `${where}: one way to start`).toHaveCount(1);
+    }
   });
 
   /** What stands above the page takes its height from the page, so what sends a message is never under the window's edge. */

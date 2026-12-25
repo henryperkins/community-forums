@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  answers, crushedLines, drawn, drawnWords, enlarge, fixture, holdsStill, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, quietPresence, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
+  answers, crushedLines, drawn, drawnWords, enlarge, fixture, forgetDrafts, holdsStill, inOrder, level, middle, outOfReach, pinnedInPage, printedOver, quietPresence, readingMeasure, rowsOf, sideways, signInAs, smallestText, splitWords, style, wordsOf,
   type Fixture, type Part, type Rect,
 } from './phone-layout-helpers';
 import { setWysiwygComposer } from './thread-member-safety-helpers';
@@ -49,6 +49,9 @@ let at: Fixture;
 test.beforeAll(() => { at = fixture('setup'); });
 test.afterAll(() => { fixture('cleanup'); });
 test.beforeEach(async ({ page }, info) => { test.skip(info.project.name !== 'desktop', 'a computer\'s layout'); await quietPresence(page); });
+
+/** The account-draft context a reply uses, without the topic's slug. */
+const replyContext = (path: string) => `/t/${path.match(/^\/t\/(\d+)/)![1]}/reply`;
 
 /** A curator writes a topic's first brief. */
 async function writeBrief(page: Page, topic: string, brief: string) {
@@ -437,6 +440,8 @@ test.describe('a post', () => {
 test.describe('the reply box', () => {
   test('rests on one line across the foot of the page, and opens where it stands', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
+    const context = replyContext(at.solved);
+    await forgetDrafts(page, [context]);
     await page.goto(at.solved);
     const rest = await drawn(page, DOCK);
     expect([rest.dock!.left, rest.dock!.right, rest.dock!.bottom]).toEqual([LIST, PAGE, 800]);
@@ -462,6 +467,7 @@ test.describe('the reply box', () => {
     expect(await printedOver(page, '.thread-dock')).toEqual([]);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await page.locator('.thread-dock').getByRole('button', { name: 'Discard draft' }).click();
+    await forgetDrafts(page, [context]);
   });
 
   for (const rich of [true, false]) {
@@ -469,6 +475,8 @@ test.describe('the reply box', () => {
       setWysiwygComposer(rich);
       try {
         await signInAs(page, 'perry@retro.test');
+        const context = replyContext(at.solved);
+        await forgetDrafts(page, [context]);
         const pane = page.locator('.thread-dock .composer-input-wrap');
         const words = page.locator(rich ? '.thread-dock .ProseMirror' : '.thread-dock textarea.composer-input');
         /** How far the pane and the editor in it scroll. */
@@ -491,6 +499,7 @@ test.describe('the reply box', () => {
           expect(await words.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop), `${width}px: with less than a line left under the one being written`).toBeLessThan(26);
           expect((await drawn(page, DOCK)).dock!.height, `${width}px: and leave the topic its room`).toBeLessThanOrEqual(368);
           await page.locator('.thread-dock').getByRole('button', { name: 'Discard draft' }).click();
+          await forgetDrafts(page, [context]);
         }
       } finally { setWysiwygComposer(false); }
     });

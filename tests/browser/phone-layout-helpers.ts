@@ -40,6 +40,28 @@ export async function signInAs(page: Page, email: string) {
 }
 
 /**
+ * Removes the account and device copies of drafts in these composer contexts.
+ * A layout check then starts with an empty composer even when an earlier check
+ * left its discard pending for Undo.
+ */
+export async function forgetDrafts(page: Page, contexts: string[]): Promise<void> {
+  await page.goto('/drafts');
+  const token = await page.locator('[name="_token"]').first().inputValue();
+  for (const context of contexts) {
+    const key = encodeURIComponent(context).replace(/%/g, '~');
+    const discarded = await page.request.post(`/api/drafts/${key}/discard`, { form: { _token: token } });
+    expect(discarded.ok(), `discard ${context}`).toBe(true);
+  }
+  await page.evaluate(() => {
+    for (const storage of [localStorage, sessionStorage]) {
+      for (const key of Object.keys(storage)) {
+        if (key.startsWith('rb-draft')) { storage.removeItem(key); }
+      }
+    }
+  });
+}
+
+/**
  * A member's page asks who is online as soon as it is open, and the forum answers
  * one address 120 times in five minutes. A file that opens many pages doesn't ask:
  * Members online shares that limit, and would refuse the file that comes after.

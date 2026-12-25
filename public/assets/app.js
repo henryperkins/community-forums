@@ -1937,9 +1937,15 @@
         var row = fact && !fact.closest('a, button') && fact.closest('.discussion-row, .thread-row, [data-directory-topic]');
         var link = row && row.querySelector('.discussion-title, .thread-title, :scope > a');
         if (!link) { return; }
+        // Synthetic clicks lose the modifiers in WebKit, so a modified click
+        // replaces this tab instead of opening one of its own.
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+            event.preventDefault();
+            window.open(link.href, '_blank', 'noopener');
+            return;
+        }
         link.dispatchEvent(new MouseEvent('click', {
-            bubbles: true, cancelable: true, view: window,
-            ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, altKey: event.altKey
+            bubbles: true, cancelable: true, view: window
         }));
     });
     var panelField = function (kind) { return kind === 'reading' ? 'inbox_reading_open' : 'rail_open'; };

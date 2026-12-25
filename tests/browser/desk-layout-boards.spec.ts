@@ -238,6 +238,17 @@ test.describe('Boards', () => {
     await expect(page, 'and a click there opens the topic').toHaveURL(/\/t\/\d+/);
   });
 
+  test('opens a modified click on a topic time in another tab, leaving the board list open', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    await page.goto(at('category'));
+    const current = page.url(), time = page.locator('[data-directory-topic] .row-time').first();
+    const opened = page.context().waitForEvent('page');
+    await time.click({ modifiers: ['ControlOrMeta'] });
+    const tab = await opened;
+    await expect(tab).toHaveURL(/\/t\/\d+/);
+    await expect(page, 'the board list stays in this tab').toHaveURL(current);
+  });
+
   test('scrolls as a page, and is read by key in the order it is drawn', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto(at('category', 5));

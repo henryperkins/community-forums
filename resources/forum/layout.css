@@ -541,7 +541,7 @@
 :is(.discussion-control, .plain-menu, .row-fold) > summary .icon { inline-size: 14px; block-size: 14px; }
 :is(.discussion-control, .plain-menu, .row-fold):last-of-type > summary { margin-inline-end: calc(-1 * var(--menu-pad)); }
 :is(.discussion-control, .plain-menu) > summary:hover { background: none; color: var(--text-strong); }
-.inbox-menu-panel > [aria-current="true"], .inbox-menu-panel > form > [aria-pressed="true"] { background: var(--brand-subtle); color: var(--on-brand-subtle); }
+.inbox-menu-panel > :is(.is-active, [aria-current="true"], [aria-current="page"]), .inbox-menu-panel > form > [aria-pressed="true"] { background: var(--brand-subtle); color: var(--on-brand-subtle); }
 /* What a menu holds beside its choices stands under a line of its own. */
 .inbox-menu-panel > .menu-setting { position: relative; margin-block-start: 9px; }
 .inbox-menu-panel > .menu-setting::before { content: ""; position: absolute; inset: -5px 0 auto; border-block-start: 1px solid var(--border-soft); }
@@ -2542,6 +2542,8 @@ body[data-route="compose"] .compose-surface:has([data-writing-layout="page"]) { 
     .dm-row.active .monogram { background: var(--surface-page); }
     .dm-preview { display: block; text-overflow: ellipsis; white-space: nowrap; }
     .dm-list-empty { padding: var(--space-3) 20px 0 24px; }
+    /* Above a phone the list's header mark is the one way to start a message. */
+    .dm-list-empty-first .dm-empty-actions, .dm-list-empty-first .dm-empty-note { display: none; }
 
     .dm-thread-head { align-items: center; min-block-size: var(--page-line); padding: 4px var(--gutter-end) 4px var(--gutter); }
     .dm-thread-head-compose { padding-inline: var(--gutter); }

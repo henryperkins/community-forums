@@ -142,6 +142,23 @@ test.describe('Discussions', () => {
     }
   });
 
+  test('opens a modified click on a fact in another tab, and leaves the list where it was', async ({ page }) => {
+    await signInAs(page, 'perry@retro.test');
+    for (const [list, row] of [['/discussions', '.discussion-row'], ['/c/phone-rows', '.thread-row-board']] as const) {
+      for (const fact of ['.row-time', '.is-locked']) {
+        await page.goto(list);
+        const current = page.url();
+        const target = page.locator(row, { hasText: 'Read this first: how we write up a trip' }).locator(fact);
+        const opened = page.context().waitForEvent('page');
+        await target.click({ modifiers: ['ControlOrMeta'] });
+        const tab = await opened;
+        await expect(tab, `${list} ${fact}: in a tab of its own`).toHaveURL(/\/t\/\d+-read-this-first/);
+        await expect(page, `${list} ${fact}: the list stays in this tab`).toHaveURL(current);
+        await tab.close();
+      }
+    }
+  });
+
   test('is read by key in the order it is drawn', async ({ page }) => {
     await signInAs(page, 'perry@retro.test');
     await page.goto('/discussions');

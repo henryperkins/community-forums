@@ -8620,7 +8620,6 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
    the focus order entirely. */
 @media (min-width: 901px) {
     .dm-shell { grid-template-columns: var(--dm-list-w) minmax(0, 1fr); }
-    .dm-list-empty-first .dm-empty-actions, .dm-list-empty-first .dm-empty-note { display: none; }
 }
 @media (min-width: 1400px) {
     .dm-shell.has-rail { grid-template-columns: var(--dm-list-w) minmax(0, 1fr); }
