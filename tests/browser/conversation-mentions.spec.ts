@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { switchEditorMode } from './composer-discussion-helpers';
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 function php(code: string): string {
@@ -91,7 +92,7 @@ test('textarea insertion leaves following punctuation and whitespace intact', as
 
 test('source mirror marks only known prose handles and follows textarea geometry and scrolling', async ({ page }, info) => {
   const { form, input, menu } = await reply(page, true);
-  await form.getByRole('button', { name: 'Source', exact: true }).click();
+  await switchEditorMode(form);
   const source = form.locator('textarea.composer-input');
   await source.fill('@');
   await expect(menu).toBeVisible();
@@ -123,7 +124,7 @@ test('source mirror marks only known prose handles and follows textarea geometry
   expect(markGeometry).toEqual(['0px', '0px']);
   await source.evaluate((ta: HTMLTextAreaElement) => { ta.scrollTop = 0; ta.scrollLeft = 0; ta.dispatchEvent(new Event('scroll')); });
   await capture(page, info, 'conversation-mention-source-wash');
-  await form.getByRole('button', { name: 'Rich text', exact: true }).click();
+  await switchEditorMode(form, 'Rich text');
   await expect(mirror).toBeHidden();
   await expect(input).toBeVisible();
 });
@@ -131,7 +132,7 @@ test('source mirror marks only known prose handles and follows textarea geometry
 for (const rich of [false, true]) {
   test(`${rich ? 'rich source' : 'textarea'} email, code, fences and empty # never open the picker`, async ({ page }) => {
     const { form, menu } = await reply(page, rich);
-    if (rich) await form.getByRole('button', { name: 'Source', exact: true }).click();
+    if (rich) await switchEditorMode(form);
     const input = form.locator('textarea.composer-input');
     for (const text of ['mail@', '`@', '```\n@', '~~~\n@', '``code\n@', '``code ` literal\n@', '   ```php\n@', '    @', '\t@', '> ~~~\n> @', '- ```\n  @', '- > ```\n  > @', '> - > ~~~\n>   > @', '- - ```\n    @', '#', ':']) {
       await input.fill(text);
@@ -154,7 +155,7 @@ for (const rich of [false, true]) {
 
   test(`${rich ? 'rich source' : 'textarea'} block boundaries and nested list prose restore all reference pickers and highlights`, async ({ page }) => {
     const { form, menu } = await reply(page, rich);
-    if (rich) await form.getByRole('button', { name: 'Source', exact: true }).click();
+    if (rich) await switchEditorMode(form);
     const input = form.locator('textarea.composer-input');
     for (const trigger of ['@', '#gener', ':smil']) {
       for (const prefix of ['stray `text\n\n', 'stray `text\n\n## Heading\n', 'stray `text\n- new item ', '> ~~~\n> code\n\n', '- ```\n  code\n\n', '- item\n    - nested ', '- item\n    continuation ', 'paragraph\n    continuation ']) {
@@ -218,10 +219,10 @@ test('rich line-final mentions serialize canonical handles and handoff whitespac
     const source = form.locator('textarea.composer-input');
     await expect(source).toHaveValue(new RegExp(handle + ' $'));
     expect(await source.inputValue()).not.toContain('&#x20;');
-    await form.getByRole('button', { name: 'Source', exact: true }).click();
+    await switchEditorMode(form);
     await expect(source).toBeVisible();
     expect(await source.inputValue()).not.toContain('&#x20;');
-    await form.getByRole('button', { name: 'Rich text', exact: true }).click();
+    await switchEditorMode(form, 'Rich text');
     await expect(input).toBeVisible();
   }
   await form.getByRole('button', { name: 'Reply', exact: true }).click();
@@ -240,7 +241,7 @@ test('rich line-final mentions serialize canonical handles and handoff whitespac
   await post.locator('[data-post-disclosure-open^="post-edit-"]').filter({ visible: true }).click();
   const edit = post.locator('form.composer[data-composer-context=edit]');
   await expect(edit.locator('.ProseMirror')).toBeVisible();
-  await edit.getByRole('button', { name: 'Source', exact: true }).click();
+  await switchEditorMode(edit);
   await expect(edit.locator('textarea.composer-input')).toHaveValue(stored);
 });
 

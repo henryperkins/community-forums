@@ -137,7 +137,7 @@ only the community's boards and public presence. **Inbox** is a primary topbar
 destination. **Following** remains its own `/feed` personalized discovery
 surface and is available from the signed-in identity/secondary menu. It must not
 return as a pane or row set on the non-personalized Board Index. A feed item
-shows who + what (started a thread in `#board` / replied in {thread}), a snippet,
+shows who + what (started a topic in {board} / replied in {topic}), a snippet,
 time, and reactions; it respects blocks and profile privacy.
 
 **Profile activity** (finalising the USER.md §5.1 stub): a member's own profile has Overview / Threads / Posts / Reactions tabs — their recent activity.

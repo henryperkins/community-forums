@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { unfold } from './phone-layout-helpers';
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 
@@ -139,6 +140,7 @@ test.describe('passkeys (P5-11 Gate A browser evidence)', () => {
       .locator('[data-passkey-panel] li')
       .filter({ hasText: 'Evidence key' })
       .locator('[data-passkey-revoke-form]');
+    await unfold(revokeForm);
     await revokeForm.locator('input[name="current_password"]').fill('password123');
     await revokeForm.locator('button[type="submit"]').click();
     await expect(page.locator('[data-passkey-panel]')).not.toContainText('Evidence key');

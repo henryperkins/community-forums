@@ -113,12 +113,18 @@ test.afterAll(async ({}, info) => {
     }, null, 2) + '\n');
 });
 async function contract(page: Page, route: string, width: number, theme: string, large: boolean, signedIn: boolean, dms = true, javaScriptEnabled = true) {
+    // A phone (ADR 0077) keeps creation in the header too, drops the title row where the
+    // page starts with its own way back, and lets the page scroll instead of its lists.
+    const phone = width <= 860;
     await page.goto(route);
     await appearance(page, theme, large, signedIn);
     const hasHeader = await page.locator('header.forum-bar').count() > 0;
     const leading = (route === '/' && signedIn) || route === '/c/general' || route === topic;
+    // Only a page that gives a heading or tools of its own has a title row.
+    const emptyRow = ['/compose', '/u/menu_member', '/missing-create-menu-page'].includes(route) || (!dms && route.startsWith('/messages'));
+    const hasRow = leading || (signedIn && !emptyRow);
     const row = page.locator('[data-subheader]');
-    await expect(row, route).toHaveCount(hasHeader && (signedIn || leading) ? 1 : 0);
+    await expect(row, route).toHaveCount(hasHeader && hasRow ? 1 : 0);
     const result = { route, finalRoute: new URL(page.url()).pathname, width, height: 844, theme, fontSize: large ? 'large' : 'medium',
         state: !signedIn ? 'guest' : dms ? 'member' : 'member-dms-off', javaScriptEnabled, hasHeader };
     if (!hasHeader) {
@@ -127,9 +133,8 @@ async function contract(page: Page, route: string, width: number, theme: string,
     }
     // The full-page phone composer supplies its own Back link and actions.
     if (route === '/compose' && signedIn) {
-        await expect(row).toBeHidden();
         await expect(page.locator('[data-compose-cancel]')).toBeVisible();
-        if (width <= 860) {
+        if (phone) {
             await expect(page.locator('header.forum-bar')).toBeHidden();
             await expect(page.locator('[data-create-trigger]:visible')).toHaveCount(0);
             expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -139,9 +144,9 @@ async function contract(page: Page, route: string, width: number, theme: string,
     }
     await expect(page.locator('.forum-bar-compose')).toHaveCount(0);
     if (signedIn) {
-        const owner = width <= 860 ? row : page.locator('.forum-bar-right');
+        const owner = page.locator('.forum-bar-right');
         const trigger = owner.locator('[data-create-trigger]');
-        await expect(page.locator('[data-create-trigger]:visible'), route).toHaveCount(1);
+        await expect(page.locator('[data-create-trigger]'), route).toHaveCount(1);
         await expect(trigger).toBeVisible();
         await expect(page.locator('[data-create-menu]:visible')).toHaveCount(dms ? 1 : 0);
         await expect(owner.locator('a[href^="/compose"]')).toHaveAttribute('href',
@@ -151,15 +156,15 @@ async function contract(page: Page, route: string, width: number, theme: string,
         const box = (await trigger.boundingBox())!;
         expect(box.height, route).toBeGreaterThanOrEqual(44);
         expect(box.width, route).toBeGreaterThanOrEqual(44);
-        if (width <= 860) {
+        if (phone) {
             expect(box.width, route).toBe(44);
             await expect(trigger.locator('.create-label')).toBeHidden();
             await expect(trigger.locator('.icon').first()).toBeVisible();
             if (dms)
                 await expect(trigger.locator('.icon').last()).toBeHidden();
             if (route === '/inbox') {
-                const firstRow = page.locator('.forum-bar :is(.nav-toggle, .forum-bar-brand, .forum-bar-search, .forum-bar-bell, .identity-menu > summary):visible');
-                await expect(firstRow).toHaveCount(javaScriptEnabled ? 5 : 4);
+                const firstRow = page.locator('.forum-bar :is(.nav-toggle, .forum-bar-brand, .forum-bar-search, [data-create-trigger], .forum-bar-bell, .identity-menu > summary):visible');
+                await expect(firstRow).toHaveCount(javaScriptEnabled ? 6 : 5);
                 if (!javaScriptEnabled) {
                     // The native rail is stacked above the page, so it has no drawer opener.
                     await expect(page.locator('.forum-bar .nav-toggle:visible')).toHaveCount(0);
@@ -195,11 +200,11 @@ async function contract(page: Page, route: string, width: number, theme: string,
     }
     else
         await expect(page.locator('[data-create-trigger]')).toHaveCount(0);
-    const expectedHeaderHeight = width <= 860 ? 116 : 72;
+    const expectedHeaderHeight = phone ? 93 : 72;
     const header = page.locator('header.forum-bar');
-    // Four member routes wrap to another line on narrow phones rather than
-    // shrinking below the text floor (ADR 0069). A wrapped bar is taller than
-    // 116px, and --topbar-h still covers it; otherwise the bar keeps 116px.
+    // Four member routes pair up on narrow phones rather than shrinking below
+    // the text floor (ADR 0077). A wrapped bar is taller than 93px, and
+    // --topbar-h still covers it; otherwise the bar keeps 93px.
     // From 861px a bar whose one row would overflow puts its routes on a
     // second row instead (ADR 0073), held to the same rule against 72px.
     await expect.poll(async () => header.evaluate((el, expected) => {
@@ -223,42 +228,27 @@ async function contract(page: Page, route: string, width: number, theme: string,
         roomBottom: document.querySelector('.dm-shell,.inbox-shell')?.getBoundingClientRect().bottom,
         row: document.querySelector('[data-subheader]')?.getBoundingClientRect().bottom,
         rowHeight: document.querySelector('[data-subheader]')?.getBoundingClientRect().height,
+        rowPhone: document.querySelector('[data-subheader]')?.getAttribute('data-phone'),
         dock: document.querySelector('.dm-shell[data-dm-conversation] .dm-composer')?.getBoundingClientRect().bottom,
         send: send?.bottom, sendVisibleIntersection };
     });
     expect(g.sw, `${route}: horizontal overflow`).toBeLessThanOrEqual(g.w);
-    if (signedIn || leading)
+    if (!hasRow) {
+        expect(await page.locator('#main').evaluate(el => getComputedStyle(el).getPropertyValue('--subheader-h').trim()), route).toBe('0px');
+    } else {
         expect(g.first, `${route}: skip destination starts at row`).toBe(true);
-    if (signedIn) {
-        const emptyRow = route === '/u/menu_member' || route === '/missing-create-menu-page' || (!dms && route.startsWith('/messages'));
-        if (route === '/compose') {
-            expect(g.rowHeight, route).toBe(0);
-        } else if (width > 860 && emptyRow) {
-            expect(g.rowHeight, route).toBe(0);
-            expect(await row.evaluate(el => getComputedStyle(el.parentElement!).getPropertyValue('--subheader-h').trim())).toBe('0px');
-        } else {
-            expect(g.rowHeight, route).toBeGreaterThanOrEqual(44);
-        }
+        // On a phone the page may start with its own way back, or its title may only be read out.
+        if (phone && g.rowPhone) expect(g.rowHeight, route).toBe(g.rowPhone === 'read' ? 1 : 0);
+        else expect(g.rowHeight, route).toBeGreaterThanOrEqual(44);
     }
     let noPageScroll = true;
     if (g.room !== undefined) {
-        expect(g.room, `${route}: room below row`).toBeGreaterThanOrEqual(g.row! - 1);
-        noPageScroll = g.sh <= g.h + 1;
-        if (!javaScriptEnabled && width <= 860 && route === conversation) {
-            if (!noPageScroll) {
-                const label = `native-limit-${width}-${theme}-${large ? 'large' : 'normal'}-no-js`;
-                await capture(page, `${label}-viewport`, 'mobile', false);
-                await capture(page, `${label}-full-page`, 'mobile', true);
-            }
-            expect.soft(g.sh, `${route}: room adds no page scroll`).toBeLessThanOrEqual(g.h + 1);
-        } else
-            expect(g.sh, `${route}: room adds no page scroll`).toBeLessThanOrEqual(g.h + 1);
+        expect(g.room, `${route}: room below row`).toBeGreaterThanOrEqual((g.row ?? 0) - 1);
+        noPageScroll = phone || g.sh <= g.h + 1;
+        expect(noPageScroll, `${route}: room adds no page scroll`).toBe(true);
         if (g.dock !== undefined) {
             expect(g.dock, `${route}: composer within room`).toBeLessThanOrEqual(g.roomBottom! + 1);
-            if (!javaScriptEnabled && width <= 860 && route === conversation)
-                expect.soft(g.dock, `${route}: composer dock`).toBeLessThanOrEqual(g.h + 1);
-            else
-                expect(g.dock, `${route}: composer dock`).toBeLessThanOrEqual(g.h + 1);
+            expect(g.dock, `${route}: composer dock`).toBeLessThanOrEqual(g.h + 1);
             expect(g.send, `${route}: Send within viewport`).toBeLessThanOrEqual(g.h + 1);
             expect(g.sendVisibleIntersection, `${route}: Send visibly docked`).toBeGreaterThanOrEqual(0.99);
         }
@@ -269,6 +259,10 @@ async function contract(page: Page, route: string, width: number, theme: string,
             await expect(row.locator('[data-directory-context]')).toHaveCount(0);
             await expect(page.locator('[data-sidebar] [data-directory-nav]')).toHaveCount(1);
             await expect(row.locator('[data-directory-nav]')).toHaveCount(0);
+        } else if (phone) {
+            // One way back stands in for the path above a board or a topic.
+            await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
+            await expect(page.locator('.phone-back')).toHaveAccessibleName(route === topic ? 'Back to General' : 'Back to Boards');
         } else {
             await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(1);
             await expect(row.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(1);
@@ -324,13 +318,17 @@ test('keyboard creation, shared menu dismissal and Messages focus/draft recovery
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-create-menu]:visible')).not.toHaveAttribute('open', '');
     await page.keyboard.press('Escape');
-    const viewport = page.viewportSize()!;
+    const viewport = page.viewportSize()!, phone = viewport.width <= 860;
     await page.setViewportSize({ ...viewport, height: 400 });
+    if (phone) await page.goto('/c/general');
     await page.locator('[data-create-trigger]:visible').click();
     await expect(page.locator('[data-create-menu]:visible > .create-menu-panel')).toBeVisible();
-    await page.locator('[data-inbox-list]').evaluate(el => { el.scrollTop = el.scrollHeight; });
-    await expect(page.locator('[data-create-menu]:visible')).not.toHaveAttribute('open', '');
-    await page.setViewportSize(viewport);
+    // The Inbox's list scrolls at computer width; on a phone every page scrolls as a page.
+    if (phone) await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    else await page.locator('[data-inbox-list]').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(page.locator('[data-create-menu]')).not.toHaveAttribute('open', '');
+    // A phone writes a new message on a page of its own (create-menu-regressions.spec.ts); the rest is about the window over Messages.
+    await page.setViewportSize({ ...viewport, width: Math.max(viewport.width, 900) });
     await page.goto('/messages');
     await openNewMessage(page);
     await expect(page).toHaveURL(/\/messages$/);

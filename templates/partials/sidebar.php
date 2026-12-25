@@ -15,6 +15,11 @@
  * On /compose the rail is the destination picker: a row is a GET button that
  * selects a board, the chosen row says "posting here", and a board the viewer
  * may not post to is shown locked rather than quietly missing.
+ *
+ * On a phone the rail is the side menu (ADR 0077). The header right above it
+ * already has Discussions and Boards, so the menu is subjects, then boards, then
+ * people: every tag closes the subjects, and Connections and one line that says
+ * who is online close the menu. Explore and the roster are the computer's.
  */
 // presence_snapshot is a CLOSURE, not an array: the roster is built only for the
 // templates that actually render it, never for a JSON endpoint or a plain page.
@@ -26,6 +31,9 @@ $presenceCapped = !empty($presence['capped']);
 $presenceLimit = max(1, (int) ($presence['rail_limit'] ?? 5));
 $presenceShown = array_slice($presenceMembers, 0, $presenceLimit);
 $presenceMore = max(0, $presenceTotal - count($presenceShown));
+// The poller rebuilds a changed row in app.js, so it has to know what
+// presence_person.php decided about the "Show avatars" preference.
+$presenceAvatars = is_callable($rail_avatars ?? null) ? ($rail_avatars)() : true;
 
 $composeMode = is_array($compose_boards ?? null);
 $composeBoardMap = [];
@@ -68,10 +76,11 @@ $unreadPill = static function (int $unread) use ($e): string {
 ?>
 <nav class="board-rail" id="sidebar-nav" data-sidebar aria-label="Boards" tabindex="<?= $this->block('account_settings', '') === '1' ? '0' : '-1' ?>">
     <div class="nav-drawer-heading">
-        <span><?= $e($site_name) ?></span>
+        <?php // Only where the header has to cut the name short (app.js). ?>
+        <span class="nav-drawer-name" hidden><?= $e($site_name) ?></span>
         <a class="nav-close" data-nav-close href="#main" aria-label="Close board rail"><?= $this->partial('partials/icon', ['name' => 'x']) ?></a>
     </div>
-    <div class="board-rail-directory" data-directory-nav>
+    <div class="board-rail-directory wide-only" data-directory-nav>
         <span class="board-rail-cat">Explore</span>
         <?php foreach ($directoryLinks as $key => $link): ?>
             <a class="board-rail-item<?= $directoryPane === $key ? ' is-active' : '' ?>" data-directory-link="<?= $e($key) ?>" href="<?= $key === 'discussions' ? '/discussions' : '/?pane=' . $e($key) ?>"<?= $directoryPane === $key ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => $link['icon'], 'class' => 'label-mark']) ?><span class="board-rail-name"><?= $e($link['label']) ?></span></a>
@@ -96,6 +105,11 @@ $unreadPill = static function (int $unread) use ($e): string {
                 <?php $active = ($active_tag_slug ?? null) === $followedTag['slug']; ?>
                 <a class="board-rail-item<?= $active ? ' is-active' : '' ?>" href="/tags/<?= $e(rawurlencode((string) $followedTag['slug'])) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'tag', 'class' => 'label-mark']) ?><span class="board-rail-name"><?= $e($followedTag['name']) ?></span></a>
             <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+    <?php if (!empty($features['tags'])): ?>
+        <div class="board-rail-directory board-rail-subjects phone-only">
+            <a class="board-rail-item<?= $directoryPane === 'tags' ? ' is-active' : '' ?>" data-menu-link="tags" href="/tags"<?= $directoryPane === 'tags' ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'tag', 'class' => 'label-mark']) ?><span class="board-rail-name">All tags</span></a>
         </div>
     <?php endif; ?>
     <?php $organization = !$composeMode && is_callable($organization_nav ?? null) ? $organization_nav() : []; ?>
@@ -160,17 +174,35 @@ $unreadPill = static function (int $unread) use ($e): string {
         <?php endforeach; ?>
     <?php endif; ?>
 
+    <?php if (!empty($features['community']) || !empty($features['presence'])): ?>
+        <div class="board-rail-people phone-only">
+            <?php if (!empty($features['community'])): ?>
+                <a class="board-rail-item<?= $directoryPane === 'connections' ? ' is-active' : '' ?>" data-menu-link="connections" href="/?pane=connections"<?= $directoryPane === 'connections' ? ' aria-current="page"' : '' ?>><?= $this->partial('partials/icon', ['name' => 'users', 'class' => 'label-mark']) ?><span class="board-rail-name">Connections</span></a>
+            <?php endif; ?>
+            <?php if (!empty($features['presence'])): ?>
+                <?php // The roster in one line, with the pictures of those of its rows who are here now. The poll that refreshes the roster refreshes it too. ?>
+                <a class="board-rail-item<?= $railPath === '/users-online' ? ' is-active' : '' ?>" data-menu-link="online" href="/users-online"<?= $railPath === '/users-online' ? ' aria-current="page"' : '' ?>>
+                    <span class="label-mark presence-dot presence-dot-bare" aria-hidden="true"></span>
+                    <span class="board-rail-name" data-presence-words><?= $presenceHere === 0 ? 'No one' : $presenceHere . ($presenceCapped ? '+' : '') ?> online</span>
+                    <span class="board-rail-faces" data-presence-faces aria-hidden="true">
+                        <?php foreach ($presenceAvatars ? $presenceShown : [] as $member): ?>
+                            <?php if (($member['state'] ?? '') === 'online'): ?>
+                                <?= $this->partial('partials/monogram', ['name' => ($member['display_name'] ?? '') !== '' ? $member['display_name'] : $member['username'], 'username' => $member['username'], 'avatar_path' => $member['avatar_path'] ?? null]) ?>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </span>
+                </a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
     <?php if (!empty($features['presence'])): ?>
-        <div class="board-rail-foot">
+        <div class="board-rail-foot wide-only">
             <?php
-            // The widget is NEVER hidden, with or without JavaScript: it carries the
-            // shell's only route to /users-online, so hiding it on an empty roster
-            // would remove the one way to go and look. The poll updates it in place.
-            ?>
-            <?php
-            // The poller rebuilds a changed row in app.js, so it has to know what
-            // presence_person.php decided about the "Show avatars" preference.
-            $presenceAvatars = is_callable($rail_avatars ?? null) ? ($rail_avatars)() : true;
+            // A computer never hides the widget, with or without JavaScript: it
+            // carries the shell's only route to /users-online there, so hiding it
+            // on an empty roster would remove the one way to go and look. The poll
+            // updates it in place.
             ?>
             <?php
             // A labelled region, not a heading: the rail comes before <main>, and

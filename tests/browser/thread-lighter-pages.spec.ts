@@ -295,17 +295,12 @@ async function heightWithout(page: Page, element: Locator, css: string): Promise
   return { now, without };
 }
 
-/**
- * Switches off anything that makes a topic's crumbs taller than their text on a
- * screen wider than 760px, where this stage makes them 44px targets (thread-view
- * audit U18). On a phone the board's crumb was a 44px row before this stage
- * (theme.css), so there only padding and margins are switched off.
- */
-const CRUMB_REACH_OFF = '@media (width > 760px) { .forum-subheader .breadcrumb a { min-block-size: 0 !important; } }'
-  + ' .forum-subheader .breadcrumb a { padding-block: 0 !important; margin-block: 0 !important; }';
+/** Switches off what makes a topic's crumbs, 44px targets, taller than their text (thread-view audit U18). */
+const CRUMB_REACH_OFF = '.forum-subheader .breadcrumb a { min-block-size: 0 !important; padding-block: 0 !important; margin-block: 0 !important; }';
 
 test.describe('U18 · 44px links that keep their rows', () => {
   test('the breadcrumb and Back to Discussions are 44px links, and the subheader does not grow', async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'a phone has one way back in their place (ADR 0077), checked in phone-layout.spec.ts');
     await signInReader(page);
     await page.goto(`${fixture.short_topic}?return=${encodeURIComponent('/discussions')}`);
     const links = page.locator('.forum-subheader :is(.breadcrumb a, .discussion-return)');
@@ -325,10 +320,8 @@ test.describe('U18 · 44px links that keep their rows', () => {
 
     // A board name as long as the forum allows (80 characters) wraps as it did
     // before, and the subheader is still exactly as tall.
-    if (info.project.name === 'desktop') {
-      await page.setViewportSize({ width: 900, height: 800 });
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    }
+    await page.setViewportSize({ width: 900, height: 800 });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const board = page.locator('.forum-subheader .breadcrumb-board');
     await board.evaluate((link) => {
       // Give both measurements the same wrapping constraint across system fonts.
@@ -351,8 +344,7 @@ test.describe('U18 · 44px links that keep their rows', () => {
     // The rule stays on the topic page. A tag's page, whose crumb a heading
     // follows in the subheader, keeps the crumb and the height it had.
     await page.goto('/tags/keyboards');
-    const tag = await heightWithout(page, page.locator('.forum-subheader'),
-      '.forum-subheader .breadcrumb a { min-block-size: 0 !important; padding-block: 0 !important; margin-block: 0 !important; }');
+    const tag = await heightWithout(page, page.locator('.forum-subheader'), CRUMB_REACH_OFF);
     expect(Math.abs(tag.now - tag.without)).toBeLessThanOrEqual(0.5);
   });
 
@@ -511,8 +503,8 @@ test.describe('O5 · lighter repeated chrome', () => {
     });
     const grouped = await gapAbove(second);
     const ungrouped = await gapAbove(last);
-    // 12px left below the post above, a 32px time row and the 8px row gap.
-    expect(grouped.gap, JSON.stringify(grouped)).toBeLessThanOrEqual(53);
+    // 10px left below the post above, then 2px, a 20px time line and 12px: as tall as the ⋯.
+    expect(grouped.gap, JSON.stringify(grouped)).toBeLessThanOrEqual(44.5);
     expect(grouped.gap).toBeLessThan(ungrouped.gap - 20);
     // The ⋯ keeps its 44px and rises only into the space the post above leaves.
     expect(grouped.menu.height).toBeGreaterThanOrEqual(44);
@@ -523,15 +515,12 @@ test.describe('O5 · lighter repeated chrome', () => {
     await page.locator(`#p${second}`).evaluate((post) => post.scrollIntoView({ block: 'center' }));
     await shot(page, info, 'o5-grouped-reply');
 
-    // After an accepted answer, a card with its own edge, the reply keeps its
-    // 44px row and its ⋯ stays clear of the card.
-    const afterCard = await page.locator(`#p${second}`).evaluate((post) => {
-      const above = post.previousElementSibling as HTMLElement;
-      above.classList.add('post-accepted');
-      const menu = post.querySelector('[data-post-menu] > summary')!.getBoundingClientRect();
-      return { menuTop: menu.top, cardBottom: above.getBoundingClientRect().bottom, head: post.querySelector('.post-head')!.getBoundingClientRect().height };
-    });
-    expect(afterCard.menuTop, JSON.stringify(afterCard)).toBeGreaterThanOrEqual(afterCard.cardBottom);
-    expect(afterCard.head).toBeGreaterThanOrEqual(44);
+    // An accepted answer is no card on a phone (ADR 0077): it is a post under a
+    // green line of words, so the ⋯ of the reply after it lies as it does here.
+    await page.locator(`#p${second}`).evaluate((post) => (post.previousElementSibling as HTMLElement).classList.add('post-accepted'));
+    const afterAnswer = await gapAbove(second);
+    expect(afterAnswer.menu.height).toBeGreaterThanOrEqual(44);
+    expect(afterAnswer.menu.top, JSON.stringify(afterAnswer)).toBeGreaterThanOrEqual(afterAnswer.aboveEnd - 0.5);
+    expect(afterAnswer.menu.bottom).toBeLessThanOrEqual(afterAnswer.bodyTop + 0.5);
   });
 });

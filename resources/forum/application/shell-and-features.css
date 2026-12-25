@@ -14,7 +14,7 @@ html {
     scrollbar-gutter: stable;
     /* .forum-bar is position:sticky, so an unpadded #post-N permalink scrolls the
        post to y=0 — underneath the bar. Pad the scroll port by the bar itself. */
-    scroll-padding-block-start: calc(var(--topbar-h) + 12px);
+    scroll-padding-block-start: calc(var(--topbar-pinned-h) + 12px);
 }
 /* Reserve the sticky dock during native focus/fragment scrolling. app.js
    measures its changing height; the fallback also covers the native form while
@@ -1662,8 +1662,8 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 }
 .tour-popover h3 { margin: 0 0 6px; font-size: 1.05em; }
 .tour-popover p { margin: 0 0 12px; color: var(--text-muted); }
-.tour-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
-.tour-actions .tour-progress { margin-right: auto; color: var(--text-muted); font-size: max(var(--text-floor), 0.85em); }
+.tour-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+.tour-actions .tour-progress { margin-right: auto; white-space: nowrap; color: var(--text-muted); font-size: max(var(--text-floor), 0.85em); }
 .tour-highlight { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 /* Beside its target, tour.js supplies left/top; the bottom-centre rest above is
    what remains whenever the target is too large or there is no room. */
@@ -1882,17 +1882,6 @@ a:hover { text-decoration: underline; text-decoration-color: var(--gold-500); }
 .nav-toggle[hidden], .nav-close, .nav-drawer-heading { display: none; }
 body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error pages → no dead control */
 
-/* Floating "new topic" affordance (mobile, board context). */
-.fab {
-    display: none; position: fixed; right: 18px; bottom: 22px; z-index: 45;
-    width: 56px; height: 56px; border-radius: 50%;
-    align-items: center; justify-content: center;
-    background: var(--brand); color: var(--accent-contrast);
-    box-shadow: var(--shadow-lg), var(--gilt);
-}
-.fab:hover { background: var(--brand-hover); text-decoration: none; }
-.fab svg { width: 24px; height: 24px; }
-
 @media (max-width: 860px) and (scripting: enabled) {
     .nav-toggle:not([hidden]) { display: inline-flex; }
     body[data-nav-ready] [data-nav-fallback] { display: none; }
@@ -1936,7 +1925,6 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
     }
 }
 @media (max-width: 860px) {
-    .fab { display: inline-flex; }
     /* The directory also scrolls with the document on phones. */
     :root body[data-route="boards"] .app-shell { height: auto; min-height: calc(100dvh - var(--topbar-h)); }
 
@@ -1944,9 +1932,8 @@ body.variant-plain .nav-toggle { display: none; }  /* no rail on auth/error page
        reading pane actually runs out of room — and live with the rest of the
        surface in the member-surfaces block below. */
 
-    /* Comfortable touch targets + room for the FAB. */
     .inbox-tab { min-height: 44px; }
-    .main { padding: 16px 14px 88px; }
+    .main { padding: var(--page-gap) var(--gutter) var(--space-6); }
     .thread-title { font-size: 1.1rem; }
 }
 
@@ -2081,12 +2068,6 @@ body[data-route="thread"] .thread-conversation {
    the preview has no inner scroller, and that clip hid every later reply and
    the reply box while the wheel scrolled the shell off the page instead. */
 @media (max-width: 860px) {
-    body[data-route="thread"] .main { padding-bottom: 16px; }
-    body[data-route="thread"] .thread-conversation {
-        min-height: calc(100vh - var(--topbar-h) - 32px);
-        min-height: calc(100dvh - var(--topbar-h) - 32px);
-    }
-    .thread-dock { margin-top: 8px; padding-top: 8px; }
     /* No side inset of its own: the content column already pads by 18px, and the
        two together left a 360px phone's reply box too narrow for its "More
        formatting" control. The back link keeps its place by its own margin. */
@@ -2114,7 +2095,7 @@ body[data-route="thread"] .thread-conversation {
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-format-slot,
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-upload-tray,
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-start,
-    :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-end > :not(.composer-send),
+    :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-end > :is([data-composer-actions-end-slot], .composer-cancel, .btn-ghost),
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-meta-row,
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) [data-composer-after-box],
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .wysiwyg-source-toggle { display: none; }
@@ -2171,7 +2152,7 @@ body[data-route="thread"] .thread-conversation {
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-format-slot,
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-upload-tray,
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-start,
-    .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-end > :not(.composer-send),
+    .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-actions-end > :is([data-composer-actions-end-slot], .composer-cancel, .btn-ghost),
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .composer-meta-row,
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) [data-composer-after-box],
     .dm-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) .wysiwyg-source-toggle { display: none; }
@@ -2405,7 +2386,7 @@ body[data-route="thread"] .thread-conversation {
         grid-row: 1;
         align-self: start;
         position: sticky;
-        top: calc(var(--topbar-h) + 22px);
+        top: calc(var(--topbar-pinned-h) + 22px);
         width: 232px;
     }
 }
@@ -2591,9 +2572,8 @@ body[data-route="thread"] .thread-conversation {
 .profile-active-boards { list-style: none; display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; }
 .profile-active-boards li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .profile-active-boards a { font-size: .93rem; color: var(--text-body); text-decoration: none; }
-.profile-active-boards a::first-letter { color: var(--gold-ink); }
 .profile-active-boards a:hover { color: var(--accent); }
-.profile-active-boards span { font-family: var(--font-meta); font-size: max(var(--text-floor), .76rem); color: var(--text-faint); }
+.profile-active-boards li > span { font-family: var(--font-meta); font-size: max(var(--text-floor), .76rem); color: var(--text-faint); }
 
 .profile-rows,
 .profile-commend-rows,
@@ -2637,12 +2617,14 @@ body[data-route="thread"] .thread-conversation {
 
 .profile-list { padding-top: 22px; }
 .profile-list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 4px; }
+/* A phone sets each of these pairs in one box or on one line (phone.css). */
+.profile-find, .person-id, .person-facts { display: contents; }
 .profile-search { flex: 1 1 240px; min-width: 0; max-width: 380px; }
 /* Generic .input and its focus rule are unlayered; return these properties to
    Input pill + affix, including its inset focus ring, without copying values. */
 .profile-search .input { padding: revert-layer; border-radius: revert-layer; background: revert-layer; }
 .profile-search .input:focus { box-shadow: revert-layer; }
-.profile-list-tools > .btn,
+.profile-find > .btn,
 .profile-conn-search > .btn { flex: 0 0 auto; align-self: stretch; }
 .profile-list-count { flex: 0 0 auto; font-family: var(--font-label); font-size: max(var(--text-floor), .74rem); letter-spacing: .04em; color: var(--text-faint); }
 .profile-sort { margin-left: auto; }
@@ -8811,6 +8793,8 @@ textarea.textarea-engraved {
 }
 .dm-presence { display: inline-flex; align-items: center; gap: 5px; vertical-align: baseline; }
 .dm-presence .presence-dot-bare { width: 7px; height: 7px; flex: 0 0 auto; }
+/* The dot that joins it to a handle has the same room on both sides. */
+.dm-presence > [aria-hidden="true"]:first-child:not(.presence-dot-bare) { margin-inline-start: 5px; }
 .dm-presence.is-online .presence-dot-bare { background: var(--success); }
 .dm-presence.is-away .presence-dot-bare { background: var(--warning); }
 .dm-thread-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
@@ -8850,7 +8834,7 @@ textarea.textarea-engraved {
     display: flex;
     flex-direction: column;
 }
-.dm-menu form { display: contents; }
+.dm-menu form:not(.dm-confirm-step) { display: contents; }
 .dm-menu-item {
     display: flex;
     align-items: center;
@@ -9987,7 +9971,7 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
    the .board-identity block above. */
 .board-view .board-identity-sticky {
     position: sticky;
-    top: var(--topbar-h);
+    top: var(--topbar-pinned-h);
     z-index: 6;
     height: 0;
     overflow: visible;
@@ -10045,23 +10029,6 @@ form[data-submit-once] button[aria-disabled="true"] { opacity: .55; cursor: prog
 }
 /* No JS: nothing toggles .is-condensed, so the slab stays the only masthead. */
 html:not(.has-js) .board-view .board-identity-sticky { display: none; }
-/* The phone's floating New topic hands over to the condensed bar's: while the bar
-   shows its own New topic, the floating button slides away instead of covering
-   the rows' counts and titles. It stays the phone's keyboard path (the bar's
-   copy is pointer-only), so keyboard focus brings it back. A short screen hides
-   the bar, so there the button stays. */
-.board-view .fab { transition: opacity var(--dur-base) var(--ease-calm), transform var(--dur-base) var(--ease-calm); }
-@media (height > 480px) {
-    .board-view.is-condensed .fab:not(:focus-visible) {
-        opacity: 0;
-        transform: translateY(calc(100% + 22px));
-        pointer-events: none;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .board-view .fab { transition: none; }
-}
-
 /* The two banners share the archived chassis: a quiet well with a gold rule
    stating that the sentence is about this board, not about your topic. */
 .board-view .joinbar {
@@ -10087,7 +10054,7 @@ html:not(.has-js) .board-view .board-identity-sticky { display: none; }
     /* No allowance for the bar's gold rule: box-sizing is border-box here, so
        the rule sits INSIDE --board-condensed-h. Adding for it would leave a
        2px band of scrolling rows visible between the two sticky elements. */
-    top: calc(var(--topbar-h) + var(--board-condensed-h));
+    top: calc(var(--topbar-pinned-h) + var(--board-condensed-h));
     z-index: 4;
     display: grid;
     grid-template-columns: var(--board-row-cols);
@@ -10099,7 +10066,7 @@ html:not(.has-js) .board-view .board-identity-sticky { display: none; }
     background: var(--surface-page);
     border-bottom: 1px solid var(--border-soft);
 }
-html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
+html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-pinned-h); }
 .board-view .board-topics-heading-main {
     grid-column: 1 / 4;
     display: flex;
@@ -10935,12 +10902,6 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
     .sm-grid {
         grid-template-columns: 1fr;
     }
-    .read-pad {
-        padding: 22px 18px 48px;
-    }
-    .main > .read-main {
-        margin: -24px -16px -24px;
-    }
     .tag-card {
         width: 100%;
     }
@@ -10966,151 +10927,11 @@ html:not(.has-js) .board-view .board-topics-heading { top: var(--topbar-h); }
 }
 
 @media (max-width: 680px) {
-    /* The condensed bar grows for the touch floor, so the topics header that
-       sticks beneath it has to know the new height. */
-    .board-view { --board-condensed-h: max(52px, 2rem); }
-    .board-view.read-pad { max-width: none; }
-    .board-view .board-identity { grid-template-columns: minmax(0, 1fr); padding: 18px 18px 16px; }
-    .board-view .board-identity h1 { font-size: 2rem; }
-    .board-view .board-identity-aside { align-items: flex-start; width: 100%; }
-    /* Facts wrap and read left-to-right; the leading rule would otherwise hang
-       off the start of the line with nothing to divide. */
-    .board-view .board-identity-facts { flex-wrap: wrap; gap: 10px 0; }
-    .board-view .board-identity-facts > div { text-align: left; }
-    .board-view .board-identity-facts dd { justify-content: flex-start; font-size: .95rem; }
-    .board-view .board-identity-facts > div:first-child { padding-left: 0; border-left: 0; }
-    /* Follow shrinks to an outline chip on the slab; the FAB already carries New
-       topic at this width, which puts the first topic back above the fold. */
-    .board-view .board-identity-actions { width: auto; }
-    .board-view .board-identity-actions form,
-    .board-view .board-identity-actions .btn { flex: 1; }
-    /* The shell's touch-target floor, not the desktop 36px — both follow states. */
-    .board-view .board-identity-actions .btn { min-height: 44px; }
-    /* :not(.btn-on) so Following keeps the shared on-state at this width: this
-       rule ties .board-identity-actions .btn-on on specificity and would win on
-       source order, silently making Followed look identical to not-followed. */
-    .board-view .board-identity-actions .btn-secondary:not(.btn-on) {
-        border-color: var(--green-100);
-        background: transparent;
-        color: #FAF6EC;
-    }
-    .board-view .board-identity-actions [data-board-new-topic] { display: none; }
-    /* The condensed bar survives at this width, so its duplicate takes the touch
-       floor too; 46px cannot hold a 44px chip, so the bar grows to suit. */
-    .board-view .board-identity-condensed { min-height: var(--board-condensed-h); }
-    .board-view .board-identity-condensed .btn { min-height: 44px; }
-    .board-view .board-identity-follow-note { text-align: left; }
-    /* The row is 2-D here, so the header stops being a column ruler and becomes
-       an ordinary stacked heading. */
-    /* The list goes full-bleed at this width, so the header that rules it has
-       to as well — otherwise rows scroll past its ends, 18px proud on each
-       side, and the sticky bar stops reading as the list's own head. */
-    .board-view .board-topics-heading {
-        display: flex;
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 5px;
-        margin-inline: -18px;
-        padding-inline: 18px;
-    }
-    .board-view .board-topics-heading-main,
-    .board-view .board-topics-heading-aside { width: 100%; justify-content: flex-start; }
-    .board-view .board-topics-order { margin: 0; }
-    /* Rows run edge to edge with their padding inside, so the whole band is the
-       tap target and the divider reads as a list rather than a stack of cards. */
-    .board-view .board-topics-list {
-        margin-inline: -18px;   /* cancels .read-pad's 18px gutter at this width */
-        border-top: 1px solid var(--border-hair);
-    }
-    /* Three lines beside the gutter and the monogram (ADR 0072): the title and
-       its marks with the star; the tags with the status pill at the right; then
-       one closing line, the author on the left and the count and the short
-       time on the right. The copy column is display: contents, so its title,
-       tags and byline place themselves and nothing is printed twice. Two
-       content-sized tracks let the middle line and the closing line split at
-       their own points: the pill spans both and the star's, the count and
-       the time the last two, and the byline the copy track and the first, so
-       a wide pill never narrows the byline. The copy absorbs the leftover, so
-       a long name truncates and never pushes the count off. */
-    .board-view .thread-row-board {
-        grid-template-columns: 10px 32px minmax(0, 1fr) auto auto 18px;
-        grid-template-areas:
-            "gutter mono title  title  title    star"
-            "gutter mono tags   status status   status"
-            "gutter mono byline byline activity activity";
-        column-gap: 11px;
-        row-gap: 0;
-        min-height: 68px;
-        padding: 11px 18px;
-    }
-    /* A topic with no tags and no status leaves the middle line empty, so the
-       lines are spaced by their own top margins, not a row gap: an empty line
-       then costs nothing. */
-    .board-view .thread-row-board .board-topic-tags,
-    .board-view .thread-row-board .thread-row-status > .chip { margin-block-start: var(--space-1); }
-    .board-view .thread-row-board > .unread-slot { grid-area: gutter; align-self: start; margin-top: 5px; }
-    .board-view .thread-row-board > .monogram { grid-area: mono; align-self: start; width: 32px; height: 32px; font-size: .6rem; }
-    .board-view .thread-row-board .thread-row-main { display: contents; }
-    .board-view .thread-row-board .thread-row-main > [data-thread-feedback] { grid-column: byline-start / -1; }
-    .board-view .thread-row-board .thread-title-line { grid-area: title; }
-    .board-view .thread-row-board .board-topic-tags { grid-area: tags; align-self: center; }
-    .board-view .thread-row-board .thread-row-status { grid-area: status; align-self: center; justify-content: flex-end; }
-    .board-view .thread-row-board .thread-row-star { grid-area: star; align-self: start; }
-    .board-view .thread-row-board .thread-meta {
-        grid-area: byline;
-        align-self: center;
-        min-width: 0;
-        margin-top: var(--space-1);
-        gap: 0 7px;
-        font-size: max(var(--text-floor), .8rem);
-    }
-    .board-view .thread-row-board .thread-meta-author { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .board-view .board-topics.is-flat .thread-row-board {
-        grid-template-columns: 10px minmax(0, 1fr) auto auto 18px;
-        grid-template-areas:
-            "gutter title  title  title    star"
-            "gutter tags   status status   status"
-            "gutter byline byline activity activity";
-        min-height: 60px;
-    }
-    .board-view .thread-row-board:active { background: var(--surface-raised); }
-    .board-view .thread-row-activity { grid-area: activity; align-self: center; margin-top: var(--space-1); }
     .pagination-board { flex-wrap: wrap; }
-}
-
-/* Beside a status pill, the tags line of the narrowest phone is too short
-   for one long tag name, so the pill takes a line of its own under the tags,
-   still at the right. */
-@media (max-width: 374px) {
-    .board-view .thread-row-board {
-        grid-template-areas:
-            "gutter mono title  title  title    star"
-            "gutter mono tags   tags   tags     tags"
-            "gutter mono status status status   status"
-            "gutter mono byline byline activity activity";
-    }
-    .board-view .board-topics.is-flat .thread-row-board {
-        grid-template-areas:
-            "gutter title  title  title    star"
-            "gutter tags   tags   tags     tags"
-            "gutter status status status   status"
-            "gutter byline byline activity activity";
-    }
 }
 
 @media (max-width: 430px) {
     .sidebar .rail-route-detail { display: none; }
-    .board-view .board-identity-actions { align-items: stretch; flex-direction: column; }
-    .board-view .board-identity-actions form,
-    .board-view .board-identity-actions .btn { width: 100%; }
-    /* An archived board's two facts and Follow board share a row on a phone
-       (release 3 follow-up). */
-    .board-view .board-identity-facts > div { padding-inline: var(--space-2); }
-}
-
-@media (max-width: 860px) {
-    .board-index.read-main,
-    .board-view.read-main { margin-inline: -14px; }
 }
 
 .thread-intelligence-admin .ti-attention {
@@ -11687,10 +11508,6 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 .star-btn .icon-commend-star { flex: 0 0 auto; width: 13px; height: 13px; color: var(--star); }
 /* While its own request is in flight the star keeps focus and shows it is busy. */
 .star-btn[aria-disabled="true"] { cursor: progress; }
-/* The third control is "Topic tools" where there is room and "Tools" on a
-   phone, so Star, Watch and it share one row. The long label is clipped there,
-   not removed: it stays the control's name. */
-.topic-tools-label-short { display: none; }
 /* The reader's watch (thread-view audit U1): the head's second control, with
    the star's and the tools button's pill. Its words state what is set; the
    frequency is quieter than the state, and the chevron turns over while the
@@ -11761,7 +11578,7 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
 .thread-watch-panel > :not(.thread-watch-inbox) ~ .thread-watch-inbox { padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-hair); }
 /* What Star, Watch and Inbox visibility did is said under the controls. Landing
    on it leaves the title's last line and the controls in view below the top bar. */
-.thread-head > [data-thread-feedback] { margin-block-start: var(--space-2); scroll-margin-block-start: calc(var(--topbar-h, 0px) + var(--control-min-size) + var(--space-12)); }
+.thread-head > [data-thread-feedback] { margin-block-start: var(--space-2); scroll-margin-block-start: calc(var(--topbar-pinned-h, 0px) + var(--control-min-size) + var(--space-12)); }
 .post-stream { gap: 0; }
 .first-unread-divider {
     display: flex;
@@ -11858,32 +11675,6 @@ a.topic-tools-open, button.topic-tools-open { display: inline-flex; align-items:
    max(48px, 8ch), which allows for different system-ui faces and keeps grouped
    replies aligned. A short line height keeps the column one small line taller. */
 .regard-block .regard-label { font-size: max(var(--text-floor), .5rem); line-height: 1.2; }
-/* Below 360px the word is not drawn. At 320 x 667 it made the opening post's
-   author column one line taller and pushed the first paragraph under the
-   collapsed reply dock, which the phone layout keeps it above (mobile boards
-   plan, 6 December 2026). The word is aria-hidden, and the block's tooltip and
-   hidden text already say "{n} reputation". */
-@media (max-width: 359px) {
-    .regard-block .regard-label { display: none; }
-}
-/* Below 360px a post's rank is not drawn either. "Newcomer" (thread-view audit,
-   owner decision 7) no longer fits beside a typical name there, and the head's
-   third line pushed the opening paragraph under the collapsed reply dock. The
-   rank is cosmetic (COMMUNITY §8) and stays on the member's profile; it is
-   clipped rather than removed, so a screen reader still hears it. */
-@media (max-width: 359px) {
-    .post-head .post-title-chip {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        padding: 0;
-        margin: -1px;
-        border: 0;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-}
 .post-day-divider { display: flex; align-items: center; gap: 14px; margin: 26px 0 12px; }
 .post-day-divider span { flex: 1; height: 1px; background: var(--border-hair); }
 .post-day-divider time { color: var(--text-faint); font: max(var(--text-floor), .66rem) var(--font-label); }
@@ -12532,7 +12323,7 @@ body.thread-restructure-open { overflow: hidden; }
 :is(.topic-tools-body, .thread-restructure-dialog) [data-thread-feedback] { scroll-margin-block: var(--space-3); }
 @media (scripting: none) {
     :is(.topic-tools-body, .thread-restructure-dialog) [data-thread-feedback] {
-        scroll-margin-block-start: calc(var(--topbar-h) + var(--space-12));
+        scroll-margin-block-start: calc(var(--topbar-pinned-h) + var(--space-12));
     }
 }
 .thread-status-history > summary { color: var(--accent); text-decoration: underline; }
@@ -12578,8 +12369,8 @@ body.thread-restructure-open { overflow: hidden; }
 [data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar { box-shadow: var(--shadow-md); }
 [data-thread-enhanced="1"] .post:hover .post-toolbar > :not(.post-menu),
 [data-thread-enhanced="1"] .post:focus-within .post-toolbar > :not(.post-menu),
-[data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar > :not(.post-menu),
-[data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar > :not(.post-menu) {
+[data-thread-enhanced="1"] .post:has([data-post-menu][open]) .post-toolbar > :is(.post-toolbar-reactions, .post-toolbar-button, .post-toolbar-accept),
+[data-thread-enhanced="1"] .post:has(.reaction-add[open]) .post-toolbar > :is(.post-toolbar-reactions, .post-toolbar-button, .post-toolbar-accept) {
     width: var(--control-min-size);
     height: var(--control-min-size);
     overflow: visible;
@@ -12914,32 +12705,6 @@ body.thread-restructure-open { overflow: hidden; }
 @keyframes study-slide-in { from { transform: translateX(104%); } to { transform: translateX(0); } }
 
 @media (max-width: 768px) {
-    .thread-study-title { font-size: 1.75rem; max-width: none; }
-    /* On a phone the byline and the participants disclosure share a line, and
-       Star, Watch and Tools share the next (thread-view audit U1, M5). The
-       controls clear the 44px touch target and sit closer, with less inner
-       padding, so "Starred", "Not watching" and "Tools" still share the row
-       at 360px. The Watch panel starts at the row's start there, under the
-       control's line, at the row's width or 22rem; the frequency and the
-       chevron leave the pill, and the frequency stays in the control's
-       name. */
-    .thread-facts-actions :is(.topic-tools-open, .star-btn, .thread-watch-open) { min-height: 44px; padding-inline: var(--space-2); }
-    .thread-facts .thread-participants-rule { padding-left: 0; border-left: 0; }
-    .thread-facts-actions { column-gap: var(--space-1); }
-    .thread-watch-panel { inset-inline-start: 0; inline-size: min(22rem, 100%); }
-    .thread-watch-open > :is(.thread-watch-dot, .thread-watch-chevron) { display: none; }
-    .thread-watch-open > .thread-watch-detail,
-    .topic-tools-open > .topic-tools-label {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-    .topic-tools-open > .topic-tools-label-short { display: inline; }
     @media (scripting: enabled) {
         [data-thread-enhanced] .topic-tools:not([hidden]),
         .topic-tools:target:not([hidden]) {
@@ -12982,33 +12747,6 @@ body.thread-restructure-open { overflow: hidden; }
         padding: var(--space-4) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
     }
 }
-/* Below 360px "Starred", "Not watching" and "Tools" no longer fit one line, and
-   at 320 × 667 the labelled row took two lines of its own and pushed the opening
-   paragraph under the collapsed reply dock, which the phone layout keeps it
-   above (mobile boards plan, 6 December 2026). There the row stops owning a
-   line: it sits beside the participants disclosure when it fits and takes its
-   own line otherwise, and it never shrinks the byline. Star and Watch show
-   their marks without their words, each a 44px square, the star at the icon
-   size like the bell and the Tools mark beside it; the marks carry the
-   state in their shape (outline or filled star, bell or bell-off), and the
-   words are clipped, not removed, so they stay the controls' names. "Tools"
-   keeps its word. */
-@media (max-width: 359px) {
-    .thread-facts-actions { flex: 0 0 auto; }
-    .thread-facts-actions :is(.star-btn, .thread-watch-open) { min-inline-size: 44px; justify-content: center; padding-inline: 0; }
-    .thread-facts-actions .star-btn .icon-commend-star { inline-size: var(--icon-size); block-size: var(--icon-size); }
-    .thread-facts-actions .star-btn > span,
-    .thread-watch-open > .thread-watch-state {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-}
 @keyframes study-sheet-in { from { transform: translateY(104%); } to { transform: translateY(0); } }
 
 /* — Narrow-or-coarse post actions.
@@ -13042,6 +12780,8 @@ body.thread-restructure-open { overflow: hidden; }
         box-shadow: none;
         background: transparent;
     }
+    /* Nor does pointing at the post, a tap in it, or its open menu bring the pill back. */
+    [data-thread-enhanced="1"] :is(.post:hover, .post:focus-within, .post:has(:is([data-post-menu], .reaction-add)[open])) .post-toolbar { border-color: transparent; background: transparent; box-shadow: none; }
     .post-grouped .post-toolbar { top: 0; }
     /* Everything the pill holds but ⋯ (react, quote or edit, accept) is a
        row of the menu here. */
@@ -13088,36 +12828,6 @@ body.thread-restructure-open { overflow: hidden; }
     .post-menu-touch > form > button,
     .post-menu-confirm > summary,
     .post-menu-reported { min-height: 44px; }
-}
-
-/* On a narrow reading pane, identity is a compact byline. Prose and attachments
-   use the full measure below it rather than paying for an empty avatar rail.
-   The identity column may pass 35% only to hold the word "reputation" whole
-   at large text (5rem is one line of it; U11, ADR 0074); at default text the
-   cap is unchanged. */
-@media (max-width: 860px) {
-    .post:not(.post-deleted) { display: grid; grid-template-columns: fit-content(max(35%, 5rem)) minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-2); }
-    .post:not(.post-deleted) > .post-main { display: contents; }
-    .post-main > * { grid-column: 1 / -1; min-width: 0; }
-    .post-avatar { grid-column: 1; grid-row: 1; width: auto; min-width: 0; }
-    .post-avatar-spacer { display: none; }
-    .post-main > .post-head { grid-column: 2; grid-row: 1; align-self: center; margin: 0; padding-inline-end: 48px; }
-    .post:not(:has(> .post-avatar)) .post-head { grid-column: 1 / -1; }
-    .post-main > .post-toolbar { position: relative; grid-column: 2; grid-row: 1; justify-self: end; align-self: start; top: auto; right: auto; }
-    .post-accepted > .post-main > .accepted-flag { grid-row: 1; margin: 0; }
-    .post-accepted > .post-avatar,
-    .post-accepted > .post-main > :is(.post-head, .post-toolbar) { grid-row: 2; }
-    .post-main > .post-body { margin: 0; }
-    /* O5 (thread-view audit): a reply that continues the post right above it
-       (same author, grouped) starts closer to it. Its head row holds only the
-       time and the ⋯ target, so the row shrinks from 44px to 32px with the time
-       at its top, and the ⋯ keeps its 44px by rising 12px into the post above's
-       bottom padding, as D10 lifts the pill on desktop. Only directly after a
-       post without a card of its own: a divider or notice between them has no
-       padding to rise into, and an accepted answer's card has an edge the ⋯
-       would cover. */
-    .post:not(.post-accepted) + .post-grouped > .post-main > .post-head { min-height: 32px; align-items: flex-start; }
-    .post:not(.post-accepted) + .post-grouped > .post-main > .post-toolbar { margin-block-start: -12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -15916,16 +15626,18 @@ body.thread-restructure-open { overflow: hidden; }
     gap: var(--space-3) var(--space-4);
 }
 .account-subscription-row > .account-row-main,
+.account-subscription-row > .phone-fold,
 .account-subscription-row > .field-error { grid-column: 1 / -1; }
-.account-subscription-row > form { min-width: 0; }
-.account-subscription-row > form:last-child { align-self: end; }
+/* The two forms sit in the fold a phone keeps closed; a computer lays them out
+   as parts of the row itself (phone.css, .phone-fold). */
+.account-subscription-row form { min-width: 0; }
+.account-subscription-row form:last-child { align-self: end; }
 @container account-subscriptions (max-width: 32rem) {
     /* Global and local sidebars can leave a narrow pane even on a tablet.
        Give the title a full row before the delivery controls and off action. */
     .account-subscription-list .account-subscription-row { grid-template-columns: minmax(0, 1fr); }
     .account-subscription-row > .account-row-main { flex: none; }
-    .account-subscription-row > form { min-width: 0; }
-    .account-subscription-row > form:last-child { justify-self: start; }
+    .account-subscription-row form:last-child { justify-self: start; }
 }
 .account-row-name {
     display: inline-flex;
@@ -16362,14 +16074,13 @@ a.account-row-name:hover {
    reads as an absence, not a published card; raised rather than sunken so the
    nested .lb-more-body (itself sunken) keeps its contrast. */
 .living-brief-empty {
-    display: grid;
-    gap: var(--space-2);
     min-width: 0;
     padding: var(--space-4);
     border: 1px dashed var(--border-hair);
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
 }
+.living-brief-empty-panel { display: grid; gap: var(--space-2); min-width: 0; }
 .living-brief-empty-eyebrow {
     margin: 0;
     color: var(--text-muted);
@@ -18318,56 +18029,6 @@ span.label-mark { display: inline-flex; }
        icon size rather than as the field's 13px adornment. */
     .forum-bar-search > .icon { width: var(--icon-size); height: var(--icon-size); }
 }
-@media (max-width: 860px) {
-    /* The phone bar. The design's phone steps (1080 / 900 / 720) assume a bar
-       with no hamburger or account seat; ours carries both. Every control on the first row is a 44px target with 8px between
-       targets. Spacing uses the bar's available width, including the space a
-       classic scrollbar takes. The outer gutter eases to 4px, the gaps to 4px,
-       and the counted bell's inner padding yields before any target does.
-       The inline-size container measures this row for its descendants;
-       the bar's own gap uses its percentage width rather than viewport units. */
-    .forum-bar {
-        container: forum-bar / inline-size;
-        --bar-gap: clamp(4px, calc((100cqw - 304px) / 5), 8px);
-        column-gap: clamp(4px, calc((100% - 304px) / 5), 8px);
-        padding-inline: clamp(4px, calc((100% - 300px) / 2), 8px);
-    }
-    .forum-bar > .nav-toggle { margin-right: 0; }
-    .forum-bar-right { gap: var(--bar-gap); }
-    .forum-bar-searchwrap { flex: 0 0 44px; min-width: 44px; }
-    .forum-bar-search { width: 44px; height: 44px; padding: 0; justify-content: center; }
-    .forum-bar-user { min-width: 44px; min-height: 44px; justify-content: center; }
-    /* The drawer replaces the persisted toggle on a phone, and the divider that
-       sets the toggles apart from the actions goes with it. */
-    .forum-bar-panel-form, .forum-bar-divider { display: none; }
-    .brand-logo { margin-block: 8px; }
-    /* A guest's pair keeps the 44px floor; Log in keeps its fill. */
-    .forum-bar-signup, .forum-bar-signin { display: inline-flex; align-items: center; min-height: 44px; }
-    .forum-bar-signup { padding-inline: var(--space-1); }
-    .forum-bar-signin { padding-block: 0; padding-inline: var(--space-2); }
-}
-/* At the drawer breakpoint, keep complete primary route labels on a second
-   row instead of squeezing them behind the persistent controls (ADR 0042).
-   The labels keep the desktop's 13px and the 44px floor. The shared height
-   also moves the drawer, scrim, and scroll offsets below both rows.
-   Admin/auth layouts without member chrome retain their height. CSS draws
-   this row last; app.js moves it last in the reading order too, so Tab and a
-   screen reader's swipe go row by row. */
-@media (max-width: 860px) {
-    :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-h: 108px; --member-bar-min-h: 108px; }
-    /* Text enlargement can require another route line. The bar owns its
-       content height; app.js measures it for drawer and pane offsets. Keep
-       the minimum separate from the measurement so reducing text can shrink. */
-    .forum-bar { height: auto; min-height: var(--member-bar-min-h, 62px); flex-basis: auto; flex-wrap: wrap; align-content: center; row-gap: 0; padding-block: 5px; }
-    .forum-bar-surfaces { order: 1; flex: 0 0 100%; min-width: 0; flex-wrap: wrap; justify-content: center; gap: var(--bar-gap); overflow: visible; padding: 4px 0; }
-    /* Large text and two capped counts still fit the narrow row: keep the
-       labels' type size and let their horizontal padding yield with the gaps. */
-    .forum-bar-surface { min-height: 44px; padding: 0 clamp(6px, calc((100cqw - 288px) / 4), 10px); font-size: max(var(--text-floor), .82rem); }
-    /* A bar with one route (a guest's, or a member's with Inbox and Messages
-       switched off) would spend the second row on Boards alone, the place the
-       lockup already leads. It keeps one row at the shared 62px height. */
-    .forum-bar-surfaces:not(:has(.forum-bar-surface + .forum-bar-surface)) { display: none; }
-}
 /* From 861px the bar keeps one row while it fits and takes its content's
    height, so enlarged text grows the row instead of spilling out of it; the
    theme's 72px minimum is the standard bar's height. Where the row would still
@@ -18542,11 +18203,11 @@ body:is([data-route="boards"], [data-route="search"], [data-route="compose"], [d
 .inbox-reading.is-open { height: 100%; }
 .dm-compose-panel[hidden] { display: none; }
 @media (max-width: 860px) {
-    .forum-subheader { padding-inline: var(--space-4); }
-    .main > .forum-subheader { margin: -16px -14px 16px; }
-    /* Answer the actual 14px main gutter; the older -16px cancellation made
-       board/tag pages 4px wider than the phone's content column. */
-    .main > .read-main { margin-inline: -14px; }
+    .forum-subheader { padding-inline: var(--gutter); }
+    /* A page that draws its own margin takes back the one around it. */
+    .main > .forum-subheader { margin: calc(-1 * var(--page-gap)) calc(-1 * var(--gutter)) var(--page-gap); }
+    .main > .read-main { margin: calc(-1 * var(--page-gap)) calc(-1 * var(--gutter)) calc(-1 * var(--space-6)); }
+    .read-pad { padding: var(--page-gap) var(--gutter) var(--space-6); }
     body:is([data-route="boards"], [data-route="search"], [data-route="compose"], [data-route="inbox"]) .main > .forum-subheader,
     .main:has(> .dm-shell) > .forum-subheader { margin-inline: 0; }
     .create-trigger { width: 44px; height: 44px; padding: 0; }
@@ -18710,7 +18371,7 @@ html:not(.has-js) .forum-subheader :is(.inbox-actions, .dm-search-menu, .notific
 :is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary):not([hidden]):has(> .label-mark) {
     display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: var(--space-2);
 }
-:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary):has(> .label-mark) > :not(.label-mark) { grid-column: 2; }
+:is(.inbox-menu-panel, .thread-row-menu-panel, .topic-tools-section-body, .thread-watch-panel) :is(button, summary) > .label-mark ~ :not(.label-mark) { grid-column: 2; }
 /* The switch's track and Help's chevron keep the end of their row; the
    switch's note starts under its label. Help's disclosure, without scripts,
    turns its chevron as the other menus' triggers do. */
@@ -18795,7 +18456,7 @@ html:not(.has-js) .inbox-bulk-menu > .inbox-menu-panel { left: auto; right: 0; m
    font-relative units so larger text reaches the compact controls sooner.
    Keep gutters bounded: enlarging text need not double the space around it. */
 .thread-row-inbox .thread-meta { white-space: normal; }
-.thread-row-inbox .thread-meta > * { min-width: 0; overflow-wrap: anywhere; }
+.thread-row-inbox .thread-meta > *, .thread-row-inbox .row-who > * { min-width: 0; overflow-wrap: anywhere; }
 @container member-page-row (max-width: 47.5rem) {
     .inbox-toolbar,
     .inbox-toolbar .inbox-view-bar { gap: min(var(--space-1), 4px); }
@@ -18954,57 +18615,6 @@ html[data-dm-switch="1"] .dm-shell[data-dm-conversation] [data-dm-messages] {
     :is(.inbox-menu-panel, .thread-row-menu-panel, .create-menu-panel, .inbox-sweep, .inbox-help-dialog) { animation: none !important; }
     .inbox-switch-thumb,
     .inbox-visibility-toggle[aria-checked="true"] .inbox-switch-thumb { border: 1px solid CanvasText; background: CanvasText; forced-color-adjust: none; }
-}
-/* On a phone the row takes the reading-pane grid below (ADR 0072): the title
-   and its pills, the excerpt, then the meta line with the star and the row
-   menu beside it, so the two 44px targets spend no line of their own. */
-@media (max-width: 760px) {
-    .thread-row.thread-row-inbox {
-        display: grid;
-        grid-template-columns: 44px 7px minmax(0, 1fr) 44px 44px;
-        grid-template-areas:
-            "select dot head head head"
-            "select dot snip snip snip"
-            "select dot meta star menu";
-        gap: 0 var(--space-2);
-        align-items: start;
-    }
-    .thread-row-inbox .thread-row-main { display: contents; }
-    .thread-row-inbox .thread-row-select { grid-area: select; }
-    .thread-row-inbox .unread-slot { grid-area: dot; min-height: 44px; }
-    .thread-row-inbox .thread-title-line { grid-area: head; min-width: 0; }
-    .thread-row-inbox .thread-snippet { grid-area: snip; min-width: 0; }
-    .thread-row-inbox .thread-meta { grid-area: meta; align-self: center; min-width: 0; font-size: var(--text-fine); }
-    .thread-row-inbox .thread-row-star { grid-area: star; align-self: end; }
-    .thread-row-inbox .thread-row-menu { grid-area: menu; align-self: end; }
-    html:not(.has-js) .thread-row-menu[open] { grid-column: 1 / -1; grid-row: 4; align-self: start; }
-    /* The row ends with one closing line, as every topic list does on a phone:
-       the board takes the line above (an empty full-width item ordered after it
-       breaks the line), then the author on the left, truncated if long, and the
-       count and the time on the right. Visual order stays the reading order.
-       A row's notes (commends, an assignment, a snooze) follow on a line of
-       their own, broken the same way and only when there is one, so a note
-       never takes the author's room: beside the time a short note left the
-       name a few pixels. */
-    .thread-row-inbox .thread-meta > * { order: 2; }
-    .thread-row-inbox .thread-meta > .thread-meta-board { order: 0; }
-    .thread-row-inbox .thread-meta::after { content: ""; order: 1; flex-basis: 100%; }
-    .thread-row-inbox .thread-meta-author { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .thread-row-inbox .thread-meta:has(> .thread-meta-commends, > .thread-meta-aside)::before { content: ""; order: 3; flex-basis: 100%; }
-    .thread-row-inbox .thread-meta > :is(.thread-meta-commends, .thread-meta-aside) { order: 4; }
-}
-/* On the narrowest phones two 44px targets beside the meta line would leave
-   the board and the author a few letters, so the star and the row menu take
-   a line of their own under the closing line, at the right. */
-@media (max-width: 374px) {
-    .thread-row.thread-row-inbox {
-        grid-template-areas:
-            "select dot head head head"
-            "select dot snip snip snip"
-            "select dot meta meta meta"
-            "select dot .    star menu";
-    }
-    html:not(.has-js) .thread-row-menu[open] { grid-row: 5; }
 }
 /* Beside an open reading pane the queue is the --list-w rail (410px), where
    the desktop row's avatar and trailing star and menu left a title about 100px
@@ -19222,9 +18832,6 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 .forum-bar [data-bell] { flex: 0 0 auto; width: auto; min-width: 40px; gap: 5px; padding-inline: 11px; }
 .forum-bar [data-bell] > .bell-count { position: static; }
 .forum-bar [data-bell]:hover { background: var(--surface-sunken); color: var(--text-body); }
-@media (max-width: 860px) {
-    .forum-bar [data-bell] { min-width: 44px; height: 44px; padding-inline: clamp(0px, calc((100cqw - 297px) / 2), 8px); }
-}
 @media (min-width: 861px) and (pointer: coarse) {
     .forum-bar [data-bell] { min-width: 44px; height: 44px; }
 }
@@ -19265,10 +18872,6 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
     border-radius: 1px;
     pointer-events: none;
 }
-@media (max-width: 860px) {
-    .forum-bar-surface.is-active::after { right: 10px; left: 10px; bottom: 6px; }
-    .forum-bar [data-bell].is-active::after { right: 8px; left: 8px; bottom: 6px; }
-}
 
 
 /* Discussion writing views share the native form, editor and action. */
@@ -19291,7 +18894,6 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 .reply-expand-bar::-webkit-details-marker { display: none; }
 .reply-stage-lead { min-inline-size: 0; }
 .reply-stage-inline-label { min-inline-size: 0; overflow: hidden; color: var(--text-strong); font-weight: var(--weight-semibold); }
-.reply-expand-bar .reply-stage-topic { display: block; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reply-expand-bar .reply-expand-close-label,
 .reply-expand-disclosure[open] :is(.reply-stage-inline-label, .reply-expand-open-label) { display: none; }
 .reply-expand-disclosure[open] .reply-expand-close-label { display: inline-flex; }
@@ -19431,9 +19033,10 @@ a.users-online-page:hover { background: var(--surface-sunken); text-decoration: 
 .composer-link-dialog input { min-inline-size: 0; inline-size: 100%; }
 .composer-preview-status:not(:empty) { padding: var(--space-2); }
 .composer-preview-status[hidden], .composer-preview-status [hidden], .composer-draft-sync [hidden] { display: none; }
+/* Half of a narrow phone at most, unless the reader's own text size needs more. */
 @media (max-width: 360px) and (scripting: enabled) {
     :root:not([data-compact-writing]) .thread-dock .reply-expand-disclosure:not([open]) + #reply.is-expanded {
-        max-block-size: calc(50dvh - 44px - var(--space-3) - var(--dock-end-space) - 1px);
+        max-block-size: calc(min(var(--thread-dock-available-height, 100dvh - var(--topbar-h) - 8px), max(50dvh, 20rem)) - var(--space-3) - var(--dock-end-space) - 1px);
     }
 }
 

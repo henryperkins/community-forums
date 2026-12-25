@@ -8,8 +8,12 @@
  *
  * Optional: body_name, body_label, form_id, form_class, expanded, body_error,
  * body_error_focus, identity, allow_anonymous, anonymous_boards, anonymous_checked,
- * anonymous_disclosure, no_draft, no_wysiwyg, thread_composer, wrapper_slot,
- * header_slot, below_input_slot, before_submit_slot, hidden_fields, draft_source.
+ * anonymous_disclosure, no_draft, no_wysiwyg, thread_composer, inline_topic,
+ * wrapper_slot, header_slot, below_input_slot, before_submit_slot, hidden_fields,
+ * draft_source.
+ *
+ * inline_topic is the topic's title. A phone's open reply covers the topic while
+ * the keyboard is up, so the line above its text then names it.
  *
  * body_error_focus (default true) decides whether an errored body claims the
  * 422 re-render's autofocus. A mount whose wrapper/header carries its own
@@ -104,7 +108,7 @@ $shellDescribedBy = array_values(array_filter([
     <?php if ($shellWrapperSlot !== null && $shellContext !== 'new_thread'): ?><?php $shellWrapperSlot(); ?><?php endif; ?>
     <?php if ($discussionWriter): ?>
         <div class="writing-context-line">
-            <?php if ($shellThreadComposer): ?><strong class="writing-inline-label">Your reply</strong><?php endif; ?>
+            <?php if ($shellThreadComposer): ?><strong class="writing-inline-label"><span class="writing-inline-name">Your reply</span><span class="writing-inline-topic"><?= $e((string) ($inline_topic ?? '')) ?></span></strong><?php endif; ?>
             <?php if (($writing_context_slot ?? null) instanceof \Closure): ?><?php $writing_context_slot(); ?><?php endif; ?>
             <span data-writing-phone-identity></span>
         </div>

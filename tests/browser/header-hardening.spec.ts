@@ -217,7 +217,8 @@ test('a wide operator logo scales down on the first row', async ({ page }, info)
       });
       const where = `${width}px`;
       expect(m.header.top).toBe(0);
-      expect(m.header.bottom - m.header.top, `${where}: two default-size rows`).toBe(116);
+      // The name's 48px row, the 44px row of sections and the rule under them (ADR 0077).
+      expect(m.header.bottom - m.header.top, `${where}: two default-size rows`).toBe(93);
       expect(m.opener.top, `${where}: the drawer opener is whole`).toBeGreaterThanOrEqual(0);
       expect(m.brand.bottom, `${where}: the logo stays on the first row`).toBeLessThanOrEqual(m.routes.top + 1);
       expect(m.seat.bottom, `${where}: the account seat stays on the first row`).toBeLessThanOrEqual(m.routes.top + 1);
@@ -268,7 +269,8 @@ test('the pane toggles name the pane and appear only where it can show', async (
     await page.goto('/inbox');
     await expect(page.locator('[data-panel-form="rail"]')).toBeHidden();
     const before = await bodyState();
-    await page.locator('h1').first().click();
+    // A phone's Inbox reads its heading out without drawing it, so put focus on the page itself.
+    await page.locator('#main').focus();
     await page.keyboard.press('Control+b');
     await page.waitForTimeout(400);
     expect(posts).toEqual([]);

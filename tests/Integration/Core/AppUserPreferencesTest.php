@@ -255,7 +255,7 @@ final class AppUserPreferencesTest extends TestCase
         $this->assertSeeText($appearance, 'choice-card-title">System</span>'); // default theme option rendered
         // Slice 16 took the design's card descriptions verbatim, which carry no
         // terminal period (AccountSettings.dc.html:287).
-        $this->assertSeeText($appearance, 'choice-card-desc">Match your device</span>');
+        $this->assertSeeText($appearance, 'choice-card-desc wide-word">Match your device</span>');
         $reading = $this->get('/settings/preferences');
         $this->assertStatus(200, $reading);
         self::assertStringContainsString('<option value="20" selected>20</option>', $reading->body());
@@ -282,6 +282,9 @@ final class AppUserPreferencesTest extends TestCase
         self::assertStringContainsString('outside lists, quotes, and code', $settings);
         self::assertStringContainsString('always sends', $settings);
         self::assertStringContainsString('Start with the preview pane open (source mode)', $settings);
+        // Only a phone's narrow line may end inside a key combination (ADR 0077).
+        self::assertStringContainsString('<kbd>Cmd</kbd>+<wbr class="phone-only"><kbd>Enter</kbd>', $settings);
+        self::assertSame(substr_count($settings, '<wbr'), substr_count($settings, '<wbr class="phone-only">'));
     }
 
     public function test_explicit_saved_off_enter_to_send_round_trips_unchanged(): void

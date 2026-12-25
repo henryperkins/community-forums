@@ -1,4 +1,4 @@
-import { openPostingIdentity } from './composer-discussion-helpers';
+import { openPostingIdentity, switchEditorMode } from './composer-discussion-helpers';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -397,7 +397,7 @@ test('delayed rich adapter preserves text entered through the first-paint textar
     await expect(textarea).toHaveValue(complete);
     expect(await textarea.evaluate((element: HTMLTextAreaElement) => [element.selectionStart, element.selectionEnd])).toEqual([12, 12]);
     await expect(textarea).toBeFocused();
-    await form.getByRole('button', { name: 'Rich text', exact: true }).click();
+    await switchEditorMode(form, 'Rich text');
     const richEditor = form.locator('.wysiwyg-composer .ProseMirror');
     await expect(richEditor).toBeVisible();
     await expect(richEditor).toContainText(complete);
@@ -442,7 +442,12 @@ test('no JavaScript retains the natural rail, readable thread, and full native f
     expect(natural.scrollHeight).toBeLessThanOrEqual(natural.clientHeight + 1);
     expect(natural.conversationClipped).toBe(false);
     expect(natural.railPosition).not.toBe('fixed');
+    // Topic tools opens from its link without scripts, and closes the same way.
+    await expect(page.locator('[data-topic-tools]')).toBeHidden();
+    await page.locator('[data-topic-tools-fallback]').click();
     await expect(page.locator('[data-topic-tools]')).toBeVisible();
+    await page.locator('[data-topic-tools-fallback-close]').click();
+    await expect(page.locator('[data-topic-tools]')).toBeHidden();
     const form = page.locator('#reply');
     await openPostingIdentity(form);
     await expect(form.locator('.composer-anonymous-disclosure')).toBeVisible();

@@ -476,6 +476,111 @@ test('device-only and legacy destinations must be chosen before composing on a f
   await expect(choice.getByRole('link',{name:/Resume/})).toHaveCount(0);
 });
 
+async function acknowledgeDuringUndo(page: Page, beforeAcknowledgement?: () => Promise<void>) {
+  await start(page);
+  const written = latch(), acknowledge = latch();
+  await page.route('**' + endpoint, async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    written.release();
+    await acknowledge.wait;
+    await route.fulfill({response});
+  });
+  const device = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), stateKey);
+  try {
+    await title(page).fill('Which boots?');
+    await body(page).fill('For wet ground.');
+    await written.wait;
+    await form(page).getByRole('button',{name:'Discard draft'}).click();
+    await expect(form(page).getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+    if (beforeAcknowledgement) await beforeAcknowledgement();
+  } finally {
+    acknowledge.release();
+  }
+  // The acknowledgement adds account metadata to this same device write.
+  await expect.poll(async () => (await device())?.account_base).toBeTruthy();
+  if (beforeAcknowledgement) {
+    // The sibling may have supplied the local metadata first. Wait for this
+    // form's own acknowledgement before committing the discard.
+    await expect.poll(() => form(page).evaluate(el => (el as HTMLElement & {_rbDraftBase?: string})._rbDraftBase))
+      .toBe((await device()).account_base);
+  }
+  return device;
+}
+
+test('an autosave acknowledged during Undo does not resurrect a discarded topic on another board', async ({page}) => {
+  const device = await acknowledgeDuringUndo(page);
+  await page.goto('/drafts');
+  expect(await device()).toBeNull();
+  expect(await page.evaluate(k => localStorage.getItem(k), deviceKey)).toBeNull();
+  await expect.poll(() => row(page)).toBeNull();
+  await open(page, '/compose?board=feedback');
+  await expect(title(page)).toHaveValue('');
+  await expect(body(page)).toHaveValue('');
+  await expect(form(page).locator('[data-compose-board-select] option:checked')).toHaveText('Feedback');
+});
+
+test('a tab that only opens the held draft during Undo does not restore it after Discard', async ({page,context}) => {
+  const device = await acknowledgeDuringUndo(page, async () => {
+    const held = await page.evaluate(k => JSON.parse(localStorage.getItem(k)!), stateKey);
+    const sibling = await context.newPage();
+    try {
+      await open(sibling);
+      await expect(title(sibling)).toHaveValue(held.fields.title);
+      await expect(status(sibling)).toHaveText('Saved to your account');
+      const observed = await sibling.evaluate(k => JSON.parse(localStorage.getItem(k)!), stateKey);
+      const account = await row(sibling);
+      expect(observed).toEqual({...held, account_base:`${account.id}:${account.revision}`});
+    } finally {
+      await sibling.close();
+    }
+  });
+  await page.goto('/drafts');
+  expect(await device()).toBeNull();
+  expect(await page.evaluate(k => localStorage.getItem(k), deviceKey)).toBeNull();
+  await expect.poll(() => row(page)).toBeNull();
+  await open(page, '/compose?board=feedback');
+  await expect(title(page)).toHaveValue('');
+  await expect(body(page)).toHaveValue('');
+  await expect(form(page).locator('[data-compose-board-select] option:checked')).toHaveText('Feedback');
+});
+
+test('an autosave acknowledged during Undo leaves a newer identical topic from another tab intact', async ({page,context}) => {
+  const device = await acknowledgeDuringUndo(page);
+  const held = await device();
+  const sibling = await context.newPage();
+  await open(sibling);
+  await expect(title(sibling)).toHaveValue(held.fields.title);
+  await title(sibling).fill('Other boots?');
+  await expect(status(sibling)).toHaveText('Saved to your account');
+  await title(sibling).fill(held.fields.title);
+  await expect.poll(async () => (await row(sibling))?.title).toBe(held.fields.title);
+  await expect(status(sibling)).toHaveText('Saved to your account');
+  const newer = await device();
+  expect(newer.device_write).not.toBe(held.device_write);
+  expect(newer.account_base).not.toBe(held.account_base);
+  expect(newer.fields).toEqual(held.fields);
+  expect(newer.body).toBe(held.body);
+  const account = await row(sibling);
+  await page.goto('/drafts');
+  expect(await device()).toEqual(newer);
+  expect(await row(sibling)).toEqual(account);
+  await sibling.close();
+});
+
+test('Undo after the autosave acknowledgement restores the saved topic and its revision', async ({page}) => {
+  const device = await acknowledgeDuringUndo(page);
+  const saved = await device();
+  await form(page).getByRole('button',{name:'Undo',exact:true}).click();
+  await expect(title(page)).toHaveValue(saved.fields.title);
+  await expect(body(page)).toHaveValue(saved.body);
+  await page.goto('/drafts');
+  expect(await device()).toEqual(saved);
+  const account = await row(page);
+  expect(`${account.id}:${account.revision}`).toBe(saved.account_base);
+});
+
 test('clearing every field survives an unavailable account discard and a fresh navigation', async ({page}) => {
   await start(page);
   const original=await completeDraft(page,'Previous body must not reappear');

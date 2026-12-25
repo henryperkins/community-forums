@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { switchEditorMode } from './composer-discussion-helpers';
 
 export const root = path.resolve(__dirname, '../..');
 export const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWP4z8AAAAMBAQCc479ZAAAAAElFTkSuQmCC', 'base64');
@@ -28,8 +29,8 @@ export async function reply(page: Page, mode = 'rich') {
     // interaction after the owning adapter has installed its mode control.
     await expect(form.locator('.wysiwyg-source-toggle')).toBeAttached();
     await form.locator('.ProseMirror:visible, textarea[name=body]:visible').first().click();
-    await expect(form.locator('.wysiwyg-source-toggle')).toBeVisible();
-    if (await form.locator('.wysiwyg-source-toggle').textContent() === 'Rich text') await form.locator('.wysiwyg-source-toggle').click();
+    await expect(form.getByRole('button', { name: 'Format', exact: true })).toBeVisible();
+    if (await form.locator('.wysiwyg-source-toggle').textContent() === 'Rich text') await switchEditorMode(form, 'Rich text');
     await expect(form.locator('.ProseMirror')).toBeVisible();
   }
   return form;

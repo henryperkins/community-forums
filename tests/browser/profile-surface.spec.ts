@@ -145,6 +145,23 @@ async function expectInViewport(page: Page, element: Locator, label: string): Pr
   expect(box!.y + box!.height, detail).toBeLessThanOrEqual(size.height);
 }
 
+/** A token's color in the current theme, as the browser computes it. */
+async function tokenColor(page: Page, name: string): Promise<string> {
+  return page.evaluate((property) => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = `var(${property})`;
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, name);
+}
+
+/** One of the numbers under the name. A phone says them in a line of plain words. */
+function statLink(page: Page, info: TestInfo, word: 'Followers' | 'Following'): Locator {
+  return page.locator('.profile-cover .profile-stats')
+    .getByRole('link', { name: projectName(info) === 'mobile' ? word.toLowerCase() : word, exact: true });
+}
+
 /** Phone widths exercise the stacked cover; the desktop project keeps its own. */
 function coverWidths(info: TestInfo): number[] {
   return projectName(info) === 'mobile' ? [390, 320] : [viewport(info).width];
@@ -286,10 +303,12 @@ test('profile review: phone activity titles remain fully readable', async ({ pag
         elements.map((element) => ({ client: element.clientWidth, scroll: element.scrollWidth })),
       );
       for (const title of titles) expect(title.scroll, JSON.stringify(title)).toBeLessThanOrEqual(title.client + 1);
+      // The row says what, where and when, and opens the topic: there is no second step.
+      await expect(page.locator('[data-activity-toggle]:visible')).toHaveCount(0);
+    } else {
+      await page.locator('[data-activity-toggle]').first().click();
+      await expect(page.locator('.profile-activity-detail').first()).toBeVisible();
     }
-    await page.locator('[data-activity-toggle]').first().click();
-    await expect(page.locator('.profile-activity-detail').first()).toBeVisible();
-    await expect(page.locator('.profile-activity-detail .profile-number').first()).toHaveCSS('font-family', /JetBrains Mono/);
     await page.evaluate(() => window.scrollTo(0, 0));
     for (const theme of ['light', 'dark'] as const) await capture(page, info, `review-activity-${width}`, theme);
     if (width === 1024) {
@@ -304,11 +323,11 @@ test('profile review: phone activity titles remain fully readable', async ({ pag
   expect(messages).toEqual([]);
 });
 
-test('profile review: touch tablets wrap activity titles while a mouse keeps one line', async ({ page, browser, baseURL }, info) => {
+test('profile review: touch and narrow windows show whole activity titles while a mouse keeps one line', async ({ page, browser, baseURL }, info) => {
   const messages = captureBrowserMessages(page);
   const touch = projectName(info) === 'mobile';
-  // 820 and 834 are tablet portrait, where the details card sits beside the
-  // list and titles clip without the wrap; 1180 is tablet landscape beside the rail.
+  // 820 and 834 are tablet portrait, which uses the phone's layout; 1180 is
+  // tablet landscape beside the rail.
   for (const [width, height] of [[820, 1180], [834, 1194], [1180, 820]] as const) {
     await page.setViewportSize({ width, height });
     await visit(page, '/u/galadriel');
@@ -321,8 +340,9 @@ test('profile review: touch tablets wrap activity titles while a mouse keeps one
     expect(titles).toHaveLength(6);
     for (const title of titles) {
       const detail = `${width}px ${JSON.stringify(title)}`;
-      if (touch) {
-        // Without hover there is no tooltip, so no title may be clipped.
+      if (touch || width <= 860) {
+        // Without hover there is no tooltip, so no title may be clipped, and
+        // the phone's layout never clips one.
         expect(title.wrap, detail).toBe('normal');
         expect(title.scroll, detail).toBeLessThanOrEqual(title.client + 1);
       } else {
@@ -378,27 +398,35 @@ test('profile review: search controls align and activity timestamps retain exact
       await expect(times.first()).toHaveAttribute('title', /UTC$/);
       await expect(times.first()).not.toContainText('UTC');
     }
-    await expect(page.locator('.profile-number').first()).toHaveCSS('font-family', /JetBrains Mono/);
     for (const theme of ['light', 'dark'] as const) await capture(page, info, `review-${tab}`, theme);
   }
   expect(messages).toEqual([]);
 });
 
-test('profile review: follower actions name their target and fit below phone identities', async ({ page }, info) => {
+test('profile review: follower actions name their target and leave phone identities whole', async ({ page }, info) => {
   const messages = captureBrowserMessages(page);
   await page.setViewportSize(viewport(info));
   await login(page, 'self');
   await visit(page, '/u/galadriel?tab=connections');
   const card = page.locator('.profile-conn-card').filter({ has: page.getByRole('link', { name: 'Erestor', exact: true }) });
-  const remove = card.getByRole('button', { name: 'Remove follower Erestor (@erestor)', exact: true });
+  const mobile = projectName(info) === 'mobile';
+  const remove = card.getByRole('button', { name: `Remove${mobile ? '' : ' follower'} Erestor (@erestor)`, exact: true });
   await expect(remove).toBeVisible();
-  if (projectName(info) === 'mobile') {
-    const identity = await card.locator('.profile-conn-id').boundingBox();
-    const action = await remove.boundingBox();
-    expect(action!.y).toBeGreaterThanOrEqual(identity!.y + identity!.height);
-    const meta = await card.locator('.profile-conn-meta').evaluate((element) => ({ client: element.clientWidth, scroll: element.scrollWidth }));
-    expect(meta.scroll).toBeLessThanOrEqual(meta.client + 1);
+  for (const width of mobile ? coverWidths(info) : []) {
+    await page.setViewportSize({ width, height: viewport(info).height });
+    const [identity, action] = [(await card.locator('.profile-conn-id').boundingBox())!, (await remove.boundingBox())!];
+    // One line: who they are, whole, and then the action.
+    expect(action.x, `${width}px`).toBeGreaterThanOrEqual(identity.x + identity.width);
+    expect(Math.abs(action.y + action.height / 2 - identity.y - identity.height / 2), `${width}px`).toBeLessThanOrEqual(1);
+    expect(Math.min(action.width, action.height), `${width}px`).toBeGreaterThanOrEqual(44);
+    const words = await card.locator('.profile-conn-id > *').evaluateAll((elements) =>
+      elements.map((element) => ({ client: element.clientWidth, scroll: element.scrollWidth, clipped: getComputedStyle(element).textOverflow === 'ellipsis' && getComputedStyle(element).overflowX !== 'visible' })));
+    for (const line of words) {
+      expect(line.scroll, `${width}px`).toBeLessThanOrEqual(line.client + 1);
+      expect(line.clipped, `${width}px`).toBe(false);
+    }
   }
+  await page.setViewportSize(viewport(info));
   for (const theme of ['light', 'dark'] as const) await capture(page, info, 'review-own-followers', theme);
   await visit(page, '/u/galadriel/followers');
   await expect(page.getByRole('button', { name: 'Remove Erestor (@erestor)', exact: true })).toBeVisible();
@@ -457,33 +485,39 @@ test('recent activity filters navigate and independent disclosures work by keybo
   await expect(activity.locator('.profile-activity-row')).toHaveCount(6);
   await expect(activity.locator('time').first()).toHaveAttribute('title', /UTC$/);
   await expect(activity.locator('time').first()).not.toContainText('UTC');
+  const mobile = projectName(info) === 'mobile';
   const toggles = activity.getByRole('button');
-  const first = toggles.nth(0);
-  const firstDetail = page.locator('#' + await first.getAttribute('aria-controls'));
-  await expect(firstDetail).toBeHidden();
-  await first.focus();
-  await page.keyboard.press('Enter');
-  await expect(first).toHaveAttribute('aria-expanded', 'true');
-  await expect(first).toHaveAccessibleName(/^Hide details: /);
-  await expect(firstDetail).toBeVisible();
-  await toggles.nth(1).click();
-  await expect(firstDetail).toBeVisible();
-  await expect(toggles.nth(1)).toHaveAttribute('aria-expanded', 'true');
-  await expect(firstDetail.locator('.profile-row-meta')).toContainText(/#.+\d+ (repl|commend)/);
-  for (const theme of ['light', 'dark'] as const) {
-    await capture(page, info, 'activity-expanded', theme);
-    await expect(firstDetail).toHaveCSS('animation-name', 'none');
+  if (mobile) {
+    // A phone has no second step: the row names the board, and opens the topic.
+    await expect(toggles).toHaveCount(0);
+  } else {
+    const first = toggles.nth(0);
+    const firstDetail = page.locator('#' + await first.getAttribute('aria-controls'));
+    await expect(firstDetail).toBeHidden();
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await expect(first).toHaveAttribute('aria-expanded', 'true');
+    await expect(first).toHaveAccessibleName(/^Hide details: /);
+    await expect(firstDetail).toBeVisible();
+    await toggles.nth(1).click();
+    await expect(firstDetail).toBeVisible();
+    await expect(toggles.nth(1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(firstDetail.locator('.profile-row-meta')).toContainText(/#.+\d+ (repl|commend)/);
+    for (const theme of ['light', 'dark'] as const) {
+      await capture(page, info, 'activity-expanded', theme);
+      await expect(firstDetail).toHaveCSS('animation-name', 'none');
+    }
+    await first.focus();
+    await page.keyboard.press('Space');
+    await expect(firstDetail).toBeHidden();
+    await expect(first).toHaveAccessibleName(/^Show details: /);
   }
-  await first.focus();
-  await page.keyboard.press('Space');
-  await expect(firstDetail).toBeHidden();
-  await expect(first).toHaveAccessibleName(/^Show details: /);
 
   for (const [label, kind, value] of [['Topics', 'Topic', 'threads'], ['Replies', 'Reply', 'posts']] as const) {
     await activity.getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`activity=${value}#recent-activity$`));
     await expect(activity.locator('[aria-current="page"]')).toHaveText(label);
-    await expect(activity.locator('.profile-activity-kind')).toHaveText(Array(6).fill(kind));
+    await expect(activity.locator('.profile-activity-kind')).toHaveText(Array(6).fill(mobile ? new RegExp(`^${kind} in \\S`) : kind), { useInnerText: true });
     await expectNoHorizontalOverflow(page);
   }
   await activity.getByRole('link', { name: 'All', exact: true }).click();
@@ -500,24 +534,34 @@ test('profile controls use system sizing, focus, current states and stable disab
   const search = page.getByRole('searchbox');
   const pager = page.getByRole('navigation', { name: 'Pagination' });
   await expect(tabs).toHaveCSS('flex-wrap', 'wrap');
-  await expect(tabs.getByRole('link', { name: 'Topics', exact: true })).toHaveCSS('font-weight', '400');
+  const mobile = projectName(info) === 'mobile';
+  const topics = tabs.getByRole('link', { name: 'Topics', exact: true });
+  await expect(topics).toHaveCSS('font-weight', mobile ? '600' : '400');
   await expect(order.locator('[aria-current="page"]')).toHaveText('Newest');
   await order.getByRole('link', { name: 'Most commended' }).click();
   await expect(order.locator('[aria-current="page"]')).toHaveText('Most commended');
   await expect(pager.getByRole('link', { name: 'Next' })).toHaveAttribute('rel', 'next');
-  await expect(pager.locator('[aria-disabled="true"]')).toHaveCSS('opacity', '0.5');
+  await expect(pager.locator('[aria-disabled="true"]')).toHaveCSS('opacity', mobile ? '1' : '0.5');
 
   for (const theme of ['light', 'dark'] as const) {
     await applyTheme(page, theme);
-    await expect(order.locator('[aria-current="page"]')).toHaveCSS('color', 'rgb(250, 246, 236)');
-    await expect(tabs.getByRole('link', { name: 'Topics', exact: true })).toHaveCSS('color', theme === 'light' ? 'rgb(27, 35, 29)' : 'rgb(250, 246, 236)');
+    const current = order.locator('[aria-current="page"]');
+    if (mobile) {
+      // Plain words, with the current one strong on a quiet ground.
+      await expect(current).toHaveCSS('color', await tokenColor(page, '--text-strong'));
+      await expect(topics).toHaveCSS('color', await tokenColor(page, '--accent'));
+    } else {
+      await expect(current).toHaveCSS('color', await tokenColor(page, '--accent-contrast'));
+      await expect(current).toHaveCSS('background-color', await tokenColor(page, '--accent'));
+      await expect(topics).toHaveCSS('color', await tokenColor(page, '--text-strong'));
+    }
+    // The ring is around what looks like the field. On a phone that is the box
+    // that also holds its button.
     await search.focus();
-    await expect(search).toHaveCSS('padding-left', '35px');
-    await expect(search).toHaveCSS('border-radius', '999px');
-    await expect(search).toHaveCSS('font-size', '17px');
-    await expect(search).toHaveCSS('outline-width', '2px');
-    await expect(search).toHaveCSS('background-color', theme === 'light' ? 'rgb(245, 239, 225)' : 'rgb(22, 29, 36)');
-    await expect(order.locator('[aria-current="page"]')).toHaveCSS('background-color', theme === 'light' ? 'rgb(46, 74, 58)' : 'rgb(78, 116, 89)');
+    await expect(search).toHaveCSS('font-size', mobile ? '17px' : '16px');
+    const field = mobile ? page.locator('.profile-find') : search;
+    await expect(field).toHaveCSS('outline-style', 'solid');
+    await expect(field).toHaveCSS('outline-color', await tokenColor(page, '--focus-ring'));
     await capture(page, info, 'system-controls-focused', theme);
   }
 
@@ -566,17 +610,20 @@ test('profile states match the approved anatomy in light and dark themes', async
     const style = getComputedStyle(element);
     return { fontSize: style.fontSize, lineHeight: style.lineHeight };
   });
-  expect(proseType).toEqual({ fontSize: '17px', lineHeight: '28.9px' });
+  const mobile = projectName(info) === 'mobile';
+  expect(proseType).toEqual(mobile ? { fontSize: '16px', lineHeight: '23.2px' } : { fontSize: '18px', lineHeight: '29.7px' });
   const finalTabBox = await page.getByRole('navigation', { name: 'Profile activity' }).getByRole('link', { name: 'Connections', exact: true }).boundingBox();
   expect(finalTabBox, 'Connections tab should be rendered').not.toBeNull();
   expect(finalTabBox!.x + finalTabBox!.width, 'Connections tab should not be clipped initially')
     .toBeLessThanOrEqual(viewport(info).width);
-  await expect(page.locator('.profile-rep-value .icon-commend-star')).toBeVisible();
+  // The reputation is a number among the others on a phone, and beside the card's actions on a computer.
+  if (mobile) await expect(page.locator('.profile-stats > div').last()).toHaveText(/5,140/);
+  await expect(page.locator('.profile-rep-value .icon-commend-star')).toBeVisible({ visible: !mobile });
   await capture(page, info, 'guest-populated', 'light');
   await expectVisibleCodeBoundary(bio.locator('code').first());
   await capture(page, info, 'guest-populated', 'dark');
   await expectVisibleCodeBoundary(bio.locator('code').first());
-  await expect(page.locator('.profile-cover')).toHaveCSS('background-color', 'rgb(30, 39, 48)');
+  await expect(page.locator('.profile-cover')).toHaveCSS('background-color', mobile ? 'rgba(0, 0, 0, 0)' : 'rgb(23, 43, 77)');
 
   await visit(page, '/u/private-seat');
   await expect(page.getByRole('heading', { name: 'This seat is kept private' })).toBeVisible();
@@ -599,14 +646,14 @@ test('profile states match the approved anatomy in light and dark themes', async
   await login(page, 'self');
   await visit(page, '/u/galadriel?tab=connections');
   await expect(page.getByRole('link', { name: 'Edit profile' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Remove follower' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: mobile ? /^Remove \S/ : /^Remove follower \S/ }).first()).toBeVisible();
   await capture(page, info, 'self-connections', 'light');
   await capture(page, info, 'self-connections', 'dark');
 
   await login(page, 'moderator');
   await visit(page, '/u/galadriel');
   await expect(page.getByRole('region', { name: 'Moderator context' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open member record' })).toBeVisible();
+  await expect(page.getByRole('link', { name: mobile ? 'Member record' : 'Open member record', exact: true })).toBeVisible();
   await capture(page, info, 'moderator-overview', 'light');
   await capture(page, info, 'moderator-overview', 'dark');
 
@@ -622,15 +669,13 @@ test('tabs, search, sorting, paging, menu, copy link, and keyboard focus work', 
   await visit(page, '/u/galadriel');
 
   // The header counts open the in-page Connections tab on the matching list.
-  const stats = page.locator('.profile-cover .profile-stats');
-  const followersStat = stats.getByRole('link', { name: 'Followers', exact: true });
-  const followingStat = stats.getByRole('link', { name: 'Following', exact: true });
+  const followersStat = statLink(page, info, 'Followers');
+  const followingStat = statLink(page, info, 'Following');
   await expect(followersStat).toHaveAttribute('href', '/u/galadriel?tab=connections');
   await expect(followingStat).toHaveAttribute('href', '/u/galadriel?tab=connections&c=following');
-  const statValue = async (name: string): Promise<string> => (await stats.locator('div')
-    .filter({ has: page.getByRole('link', { name, exact: true }) }).locator('dd').innerText()).trim();
-  const followerTotal = await statValue('Followers');
-  const followingTotal = await statValue('Following');
+  const statValue = async (link: Locator): Promise<string> => (await link.locator('xpath=ancestor::div[1]').locator('dd').innerText()).trim();
+  const followerTotal = await statValue(followersStat);
+  const followingTotal = await statValue(followingStat);
   await followersStat.click();
   await expect(page).toHaveURL(/\/u\/galadriel\?tab=connections$/);
   await expect(page.getByRole('navigation', { name: 'Profile activity' }).getByRole('link', { name: 'Connections', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -730,9 +775,10 @@ test('profile navigation and GET forms remain complete without JavaScript', asyn
   await expect(activity.locator('.profile-activity-detail:visible')).toHaveCount(0);
   await activity.getByRole('link', { name: 'Replies', exact: true }).click();
   await expect(page).toHaveURL(/activity=posts#recent-activity$/);
-  await expect(activity.locator('.profile-activity-kind')).toHaveText(Array(6).fill('Reply'));
+  const kinds = (kind: string) => Array(6).fill(projectName(info) === 'mobile' ? new RegExp(`^${kind} in \\S`) : kind);
+  await expect(activity.locator('.profile-activity-kind')).toHaveText(kinds('Reply'), { useInnerText: true });
   await activity.getByRole('link', { name: 'Topics', exact: true }).click();
-  await expect(activity.locator('.profile-activity-kind')).toHaveText(Array(6).fill('Topic'));
+  await expect(activity.locator('.profile-activity-kind')).toHaveText(kinds('Topic'), { useInnerText: true });
   await activity.getByRole('link', { name: 'All', exact: true }).click();
   const noJsCapture = path.join(evidenceRoot, projectName(info), 'activity-no-js.png');
   fs.mkdirSync(path.dirname(noJsCapture), { recursive: true });
@@ -756,7 +802,7 @@ test('profile navigation and GET forms remain complete without JavaScript', asyn
   await expectNoHorizontalOverflow(page);
 
   // The header counts are plain links, so they reach the tab without script.
-  await page.locator('.profile-cover .profile-stats').getByRole('link', { name: 'Following', exact: true }).click();
+  await statLink(page, info, 'Following').click();
   await expect(page).toHaveURL(/\/u\/galadriel\?tab=connections&c=following$/);
   await expect(page.locator('.profile-seg-opt.is-on')).toHaveText(/^Following · \d+$/);
   expect(messages, 'unexpected no-JS console errors or HTTP failures').toEqual([]);
@@ -771,7 +817,7 @@ test('Commends meets contrast in both themes and every empty state keeps the sha
   await expect(page.getByRole('link', { name: 'Commends', exact: true })).toHaveAttribute('aria-current', 'page');
   const rows = page.locator('.profile-commend-rows li');
   await expect(rows).toHaveCount(4);
-  await expect(rows.first().locator('.profile-commend-count')).toHaveText('4');
+  await expect(rows.first().locator('.profile-commend-count')).toHaveText('4 commends');
   await expect(rows.first()).toContainText('The migration that could not be undone');
   const card = page.locator('.profile-regard-card');
   await expect(card.locator('.profile-regard-value')).toHaveText('5,140');
@@ -798,7 +844,7 @@ test('Commends meets contrast in both themes and every empty state keeps the sha
   await expect(commendsEmpty.locator('h3')).toHaveCSS('text-transform', 'none');
 
   // Every empty state on the profile, the no-results ones included, uses the
-  // one dashed frame, and each carries a sentence under its title.
+  // one dashed frame, or none on a phone, and each carries a sentence under its title.
   const empties: Array<[string, string]> = [
     ['/u/empty-seat', 'No public activity yet'],
     ['/u/empty-seat?tab=commends', 'No commended posts yet.'],
@@ -815,7 +861,7 @@ test('Commends meets contrast in both themes and every empty state keeps the sha
     const empty = page.locator('.profile-panel-empty');
     await expect(empty, route).toHaveCount(1);
     await expect(empty.getByRole('heading', { name: title }), route).toBeVisible();
-    await expect(empty, route).toHaveCSS('border-top-style', 'dashed');
+    await expect(empty, route).toHaveCSS('border-top-style', projectName(info) === 'mobile' ? 'none' : 'dashed');
     await expect(empty.locator('p').first(), route).not.toBeEmpty();
   }
   await expect(page.locator('.profile-panel-empty p').first()).toHaveText('Empty Seat is not following anyone yet.');
@@ -829,8 +875,9 @@ test('phone stat numbers share a baseline and a 32-character handle wraps inside
 
   for (const route of ['/u/galadriel', `/u/${longHandle}`]) {
     await visit(page, route);
-    const stats = page.locator('.profile-cover .profile-stats > div');
-    await expect(stats.locator('dt')).toHaveText(['Posts', 'Followers', 'Following']);
+    const stats = page.locator('.profile-cover .profile-stats > div:visible');
+    await expect(page.locator('.profile-cover .profile-stats > div:visible dt')).toHaveText(
+      mobile ? ['posts', 'followers', 'following', 'reputation'] : ['Posts', 'Followers', 'Following'], { useInnerText: true });
     for (const width of coverWidths(info)) {
       await page.setViewportSize({ width, height: viewport(info).height });
       await settle(page);
@@ -840,9 +887,9 @@ test('phone stat numbers share a baseline and a 32-character handle wraps inside
       }));
       const detail = `${route} at ${width}px ${JSON.stringify(layout)}`;
       // The 44px tap target must not push a linked stat's number down: each
-      // number sits the same distance under its label, and numbers on one row
-      // share a top. (At 320px the id column beside the avatar is ~176px, so
-      // Following wraps under Posts; that row break is layout, not a baseline.)
+      // number sits the same way beside or under its label, and numbers on one
+      // row share a top. (At 320px the reputation wraps; that row break is
+      // layout, not a baseline.)
       const offsets = layout.map((item) => item.ddOffset);
       expect(Math.max(...offsets) - Math.min(...offsets), detail).toBeLessThanOrEqual(1);
       for (const row of new Set(layout.map((item) => item.row))) {

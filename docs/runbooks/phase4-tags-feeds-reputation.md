@@ -105,12 +105,13 @@ order and retains its tone and position for later promotion. These edits keep
 tag IDs, assignments and follows. A merge keeps the destination tag's own
 kind, tone and position. [Admin behavior](../adr/0065-tag-taxonomy-and-visual-hierarchy.md) · [Phone and desktop evidence](../evidence/tag-taxonomy-r4/README.md)
 
-To check curation on a phone, open Boards signed out with the drawer closed.
+To check curation on a phone, open Boards signed out with the side menu closed.
 Follow **Browse by subject**, open the first Primary tag, open a topic, then
-use **Back to tag** to return to its row. In unfiltered Discussions, check
-the first three subjects against **Primary / Order**. Changing the display
-order updates both entries. Demoting the last public Primary removes them.
-The catalogue itself still opens from a bookmarked fragment.
+use the link above its title, which names the tag, to return to its row. In
+Discussions, open **Subjects** and check that it lists every Primary subject in
+the order of **Primary / Order**. Changing the display order updates both
+entries. Demoting the last public Primary removes them. The catalogue itself
+still opens from a bookmarked fragment.
 
 ## Choose the public home
 

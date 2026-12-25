@@ -249,6 +249,63 @@ final class ForumRuntimeAssetTest extends TestCase
         self::assertSame([], $collisions, 'app.css re-declares a property the component layer already sets on a console class.');
     }
 
+    /**
+     * ADR 0077: a browser restyles an element that a style asked `:has()` about
+     * on the way to another whenever something in it changes, with each letter
+     * typed. One style that ends in "anything" (`*`, `:not(.x)`, `:first-child`)
+     * makes that everything inside, in a long topic every post. So a style that
+     * asks `:has()` on its way names what it ends in, and the phone layout never
+     * asks it of the whole page on the way to something in it: the page holds the
+     * header and the side menu too.
+     */
+    public function test_a_style_that_asks_has_on_its_way_names_what_it_ends_in(): void
+    {
+        $asked = 0;
+        $unnamed = [];
+        foreach (['forum-base.css', 'app.css', 'forum-theme.css'] as $file) {
+            foreach (self::styleRules((string) file_get_contents(self::ROOT . '/public/assets/' . $file)) as [$selectors]) {
+                foreach (self::selectorEnds($selectors) as [$way, $end]) {
+                    if (str_contains($way, ':has(')) {
+                        $asked++;
+                        if (!self::namesAnElement($end)) {
+                            $unnamed[] = $file . ': ' . $way . $end;
+                        }
+                    }
+                }
+            }
+        }
+
+        self::assertGreaterThan(50, $asked);
+        self::assertSame([], $unnamed);
+
+        $askedOfThePage = [];
+        foreach (self::styleRules((string) file_get_contents(self::ROOT . '/resources/forum/phone.css')) as [$selectors]) {
+            array_push($askedOfThePage, ...self::askedOfThePageOnTheWay($selectors));
+        }
+        self::assertSame([], $askedOfThePage);
+    }
+
+    /**
+     * What the rule above leaves alone: a style of the page itself. The header's
+     * height before scripts run is one (`:root:has(…)`), and a letter typed
+     * restyles as much with those styles as without them.
+     */
+    public function test_the_page_may_be_asked_has_about_itself_but_not_on_the_way_to_something_in_it(): void
+    {
+        foreach ([
+            ':root:has(.a + .b)' => false,
+            'html:has(.a :focus)' => false,
+            'body[data-route="compose"]:has([data-b])' => false,
+            'html .a:has(.b) .c' => false,
+            'html:has(.a) .b' => true,
+            ':root[data-c]:has(.a) > *' => true,
+            'body:has(.a, .b) .c .d' => true,
+            ':is(html:has(.a), .b) .c' => true,
+        ] as $style => $onTheWay) {
+            self::assertSame($onTheWay ? [$style] : [], self::askedOfThePageOnTheWay($style), $style);
+        }
+    }
+
     /** @return array<string, string> light, explicit dark and system dark token blocks */
     private static function forumRegisters(): array
     {
@@ -322,6 +379,65 @@ final class ForumRuntimeAssetTest extends TestCase
         }
 
         return $rules;
+    }
+
+    /**
+     * Every way a selector list can end, as [what leads there, the last part].
+     * A last part that is only `:is(…)` or `:where(…)` ends in each of its choices.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private static function selectorEnds(string $selectors, string $way = ''): array
+    {
+        $ends = [];
+        // Commas and combinators inside brackets belong to the part they are in.
+        $bracketed = '(?:[^\s,>+~()\[\]]|\[[^\]]*\]|(\((?:[^()]++|(?1))*\)))';
+        preg_match_all('/' . $bracketed . '+|[\s>+~]+|,/', $selectors, $parts);
+        $selector = [];
+        foreach ([...$parts[0], ','] as $part) {
+            if ($part !== ',') {
+                $selector[] = $part;
+                continue;
+            }
+            while ($selector !== [] && trim(end($selector)) === '') {
+                array_pop($selector);
+            }
+            $end = (string) array_pop($selector);
+            $lead = $way . ltrim(implode('', $selector));
+            $selector = [];
+            if (preg_match('/^:(?:is|where)\((.*)\)$/s', $end, $choices) === 1) {
+                array_push($ends, ...self::selectorEnds($choices[1], $lead));
+            } else {
+                $ends[] = [$lead, $end];
+            }
+        }
+
+        return $ends;
+    }
+
+    /** @return list<string> the styles in a selector list that ask `:has()` of the whole page on the way to something in it */
+    private static function askedOfThePageOnTheWay(string $selectors): array
+    {
+        $asked = [];
+        foreach (self::selectorEnds($selectors) as [$way, $end]) {
+            if (preg_match('/(?:^|[\s>+~(,])(?:html|body|:root)[^\s>+~]*:has\(/', $way) === 1) {
+                $asked[] = $way . $end;
+            }
+        }
+
+        return $asked;
+    }
+
+    /** Whether one part of a selector has a class, id, attribute or element name of its own. */
+    private static function namesAnElement(string $part): bool
+    {
+        $named = preg_replace('/::?[\w-]+(\((?:[^()]++|(?1))*\))?/', '', $part);
+        if (preg_match('/[\w.#\[]/', (string) $named) === 1) {
+            return true;
+        }
+
+        return preg_match('/:(?:is|where)(\((?:[^()]++|(?1))*\))/', $part, $choices) === 1
+            && array_filter(self::selectorEnds(substr($choices[1], 1, -1)), static fn (array $end): bool => !self::namesAnElement($end[1])) === [];
     }
 
     /** @return array<string, array<string, true>> bare single-class selector => declared properties */

@@ -1,6 +1,7 @@
 import { expect, test, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import path from 'node:path';
+import { switchEditorMode } from './composer-discussion-helpers';
 import { accepted, body, choose, fixture, imageFile, login, media, reply, root, setBody } from './upload-support';
 
 test.skip(!['retroboards_upload_http', 'retroboards_upload_browser'].includes(process.env.DB_DATABASE || ''),
@@ -101,9 +102,9 @@ for (const mode of ['rich', 'source']) {
         '> > ```markdown\n> > ![example](rbup-abc123-def456)\n> > ```',
         '- ~~~markdown\n  ![example](rbup-abc123-def456)\n  ~~~',
       ]) {
-        if (mode === 'rich') await form.locator('.wysiwyg-source-toggle').click();
+        if (mode === 'rich') await switchEditorMode(form);
         await form.locator('textarea[name=body]').fill(markdown);
-        if (mode === 'rich') await form.locator('.wysiwyg-source-toggle').click();
+        if (mode === 'rich') await switchEditorMode(form, 'Rich text');
         await expect(form.locator('.composer-upload-card')).toHaveCount(0);
         await expect(form.locator('.composer-send')).toBeEnabled();
         expect(await body(form)).toContain('rbup-abc123-def456');
@@ -377,11 +378,11 @@ test('source mode switching during transfer preserves the current text and image
   await setBody(form, 'Before switching.');
   await choose(form);
   await expect.poll(() => held.length).toBe(1);
-  await form.locator('.wysiwyg-source-toggle').click();
+  await switchEditorMode(form);
   await form.locator('textarea[name=body]').fill((await body(form)) + '\nEdited in source.');
   await held[0].fulfill({ json: accepted() });
   await expect(form.locator('.composer-upload-card.is-complete')).toBeVisible();
-  await form.locator('.wysiwyg-source-toggle').click();
+  await switchEditorMode(form, 'Rich text');
   await expect(form.locator('.ProseMirror img[src="/media/9001"]')).toBeVisible();
   expect(await body(form)).toContain('Edited in source.');
 });

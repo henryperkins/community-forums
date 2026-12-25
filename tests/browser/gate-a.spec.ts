@@ -1,4 +1,4 @@
-import { chooseInsert, openBoardTopic } from './composer-discussion-helpers';
+import { boardTopicLink, chooseInsert, openBoardTopic, switchEditorMode } from './composer-discussion-helpers';
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
@@ -723,8 +723,7 @@ test('phase 3 composer, drafts, upload, and preferences JS journeys', async ({ p
 
   await openNewTopicComposer(page);
   let composer = page.locator('form.composer').first();
-  const source = composer.getByRole('button', { name: 'Source' });
-  if (await source.isVisible().catch(() => false)) await source.click();
+  if (await composer.locator('.wysiwyg-source-toggle').count()) await switchEditorMode(composer);
   const textarea = composer.locator('textarea.composer-input');
   const toolbar = composer.locator('.composer-toolbar');
   if (await toolbar.isHidden()) {
@@ -869,7 +868,7 @@ test('phase 4 profile media: avatar upload, signature, and admin moderation', as
   });
   await avatarPanel.locator('button[formaction="/settings/avatar"]').click();
   await page.waitForURL(/\/settings\/avatar$/);
-  await expect(page.getByRole('status').getByText('Avatar updated. Other profile edits are not saved.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').getByText('Photo updated. Other profile edits are not saved.', { exact: true })).toBeVisible();
   await expect(page.locator('.profile-media-panel img[src^="/media/"]')).toBeVisible();
 
   await page.locator('textarea[name="signature"]').fill(`Profile media evidence (${info.project.name})`);
@@ -1574,7 +1573,7 @@ test('admin can reorder and archive boards', async ({ page }, info) => {
   await visit(page, '/c/feedback');
   await expect(page.locator('[data-archived-banner]')).toBeVisible();
   await expect(page.locator('[data-board-new-topic]')).toHaveCount(0);
-  await expect(page.locator('[data-board-new-topic-sticky], [data-board-new-topic-fab]')).toHaveCount(0);
+  await expect(page.locator('[data-board-new-topic-sticky]')).toHaveCount(0);
   await shot(page, info, '22-board-archived-readonly');
 
   // Unarchive restores the composer affordance.
@@ -1589,11 +1588,8 @@ test('admin can reorder and archive boards', async ({ page }, info) => {
   await expect(page).toHaveURL(/\/admin\/structure/);
   await visit(page, '/c/feedback');
   await expect(page.locator('[data-board-new-topic]')).toHaveCount(1);
-  // The promoted button ships `hidden` and is unhidden by JS, so at mobile widths
-  // (and before enhancement) the FAB is the opener — assert whichever is present.
-  const promotedTopic = page.locator('[data-board-new-topic]');
-  const mobileTopic = page.locator('[data-board-new-topic-fab]');
-  await expect(await promotedTopic.isVisible() ? promotedTopic : mobileTopic).toBeVisible();
+  // The board's own button at computer width; the header's New control on a phone.
+  await expect(await boardTopicLink(page)).toBeVisible();
   await shot(page, info, '23-board-unarchived');
 });
 

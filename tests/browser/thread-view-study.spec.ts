@@ -1,4 +1,4 @@
-import { openBoardTopic } from './composer-discussion-helpers';
+import { openBoardTopic, switchEditorMode } from './composer-discussion-helpers';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -600,7 +600,7 @@ test('quote inserts exactly once through the source adapter', async ({ page }, i
     // Source is exposed after the reader enters the compact reply dock.
     await form.locator('.wysiwyg-composer .ProseMirror').click();
     await expect(form).toHaveClass(/is-expanded/);
-    await form.getByRole('button', { name: 'Source' }).click();
+    await switchEditorMode(form);
     const reply = form.locator('textarea[name="body"]');
     await expect(reply).toBeVisible();
     await reply.fill('');
@@ -642,7 +642,7 @@ test('Study layout matches desktop and mobile geometry', async ({ page }, info) 
   // Document scrolling and the sticky dock share that width without an inner
   // gutter. It was 860px with prose capped separately at 70ch, so the byline
   // ran 200px past its own sentence.
-  await expect(thread).toHaveCSS('width', info.project.name === 'desktop' ? '646px' : '362px');
+  await expect(thread).toHaveCSS('width', info.project.name === 'desktop' ? '646px' : '358px');
   const box = await thread.boundingBox();
   expect(box).not.toBeNull();
   expect(box!.width).toBeLessThanOrEqual(646);
@@ -767,6 +767,8 @@ test('coarse pointers keep post actions in the byline across the mobile shell br
       // requiring the wider layout's absolute positioning below 861px.
       const overlap = await post.evaluate((element) => {
         const bar = element.querySelector('[data-post-toolbar]')!.getBoundingClientRect();
+        // The byline holds what is drawn; its 44px target may reach past a one-line byline (ADR 0077).
+        const mark = element.querySelector('[data-post-toolbar] [data-post-menu] > summary .icon')!.getBoundingClientRect();
         const body = element.querySelector('.post-body')!.getBoundingClientRect();
         const head = element.querySelector('.post-head')!.getBoundingClientRect();
         // The monogram shares the first row; its entire desktop author rail
@@ -774,8 +776,8 @@ test('coarse pointers keep post actions in the byline across the mobile shell br
         const avatar = element.querySelector('.post-avatar > :first-child')?.getBoundingClientRect();
         return {
           body: bar.bottom > body.top && bar.top < body.bottom && bar.right > body.left && bar.left < body.right,
-          withinByline: bar.top >= Math.min(head.top, avatar?.top ?? head.top) - 1
-            && bar.bottom <= Math.max(head.bottom, avatar?.bottom ?? head.bottom) + 1,
+          withinByline: mark.top >= Math.min(head.top, avatar?.top ?? head.top) - 1
+            && mark.bottom <= Math.max(head.bottom, avatar?.bottom ?? head.bottom) + 1,
         };
       });
       expect(overlap.body).toBe(false);
@@ -924,9 +926,11 @@ test('light and dark Study surfaces retain readable semantic colors', async ({ p
       const chip = element.querySelector('.thread-status-chip')!;
       const titleStyle = getComputedStyle(title);
       const chipStyle = getComputedStyle(chip);
+      // A phone prints the status as words on the page (ADR 0077).
+      const chipGround = chipStyle.backgroundColor === 'rgba(0, 0, 0, 0)' ? pageBackground : chipStyle.backgroundColor;
       return {
         title: contrast(titleStyle.color, pageBackground),
-        chip: contrast(chipStyle.color, chipStyle.backgroundColor),
+        chip: contrast(chipStyle.color, chipGround),
       };
     });
     expect(semanticContrast.title).toBeGreaterThanOrEqual(4.5);
@@ -941,8 +945,13 @@ test('light and dark Study surfaces retain readable semantic colors', async ({ p
         });
         return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
       };
+      const pageProbe = document.createElement('span');
+      pageProbe.style.background = 'var(--surface-page)';
+      document.body.appendChild(pageProbe);
+      const ground = style.backgroundColor === 'rgba(0, 0, 0, 0)' ? getComputedStyle(pageProbe).backgroundColor : style.backgroundColor;
+      pageProbe.remove();
       const foreground = luminance(style.color);
-      const background = luminance(style.backgroundColor);
+      const background = luminance(ground);
       return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
     });
     expect(toolsContrast).toBeGreaterThanOrEqual(4.5);

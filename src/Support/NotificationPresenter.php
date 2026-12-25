@@ -38,7 +38,7 @@ final class NotificationPresenter
         $appeal = $type === 'mod' && empty($n['thread_id']) && empty($n['post_id']) && empty($n['conversation_id']);
         $message = match ($type) {
             'reply' => $actor . ($named ? ' replied to' : ' replied'),
-            'new_thread' => $actor . ' started a thread',
+            'new_thread' => $actor . ' started a topic',
             'new_post' => $actor . ($named ? ' posted in' : ' posted'),
             'mention' => $actor . ($named ? ' mentioned you in' : ' mentioned you'),
             'reaction' => $actor . ' reacted to your post',

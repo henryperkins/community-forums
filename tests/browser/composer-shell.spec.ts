@@ -236,7 +236,10 @@ test('contained anatomy uses the format row and named action slots', async ({ pa
     const values: string[] = [];
     for (const theme of ['light', 'dark']) {
       html.setAttribute('data-theme', theme);
-      values.push(getComputedStyle(document.querySelector('.composer-box')!).backgroundColor);
+      // On a phone the words stand on the page itself.
+      let ground: Element | null = document.querySelector('.composer-box');
+      while (ground?.parentElement && getComputedStyle(ground).backgroundColor === 'rgba(0, 0, 0, 0)') ground = ground.parentElement;
+      values.push(getComputedStyle(ground!).backgroundColor);
     }
     return values;
   });
@@ -479,7 +482,7 @@ test('an open tool toggle cannot be reopened by WebKit focus ordering', async ({
   await expect(toggle).toBeFocused();
 });
 
-test('draft counter preview and textarea auto-growth stay inside the shell', async ({ page }, info) => {
+test('draft counter preview and textarea auto-growth stay inside the shell', async ({ page, isMobile }, info) => {
   setWysiwygComposer(false);
   setComposingPrefs({ showPreview: true });
   await login(page);
@@ -497,22 +500,31 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   // topic — so it grows only once the text is taller than that floor. Eight
   // lines never are on a phone; the growth contract is exercised above it.
   expect(initialHeight).toBeGreaterThanOrEqual(floor - 0.5);
-  await textarea.fill(Array.from({ length: 24 }, (_, line) => `Line ${line + 1}`).join('\n'));
-  await expect.poll(() => textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight);
-  const ceiling = await textarea.evaluate((element) => ({
-    height: element.getBoundingClientRect().height,
-    max: parseFloat(getComputedStyle(element).maxBlockSize),
-  }));
-  expect(ceiling.height).toBeLessThanOrEqual(ceiling.max + 0.5);
-  const nativeSizing = await textarea.evaluate((element) => ({
-    supported: CSS.supports('field-sizing', 'content'),
-    mode: getComputedStyle(element).getPropertyValue('field-sizing'),
-    heightOverride: element.style.height,
-  }));
-  if (nativeSizing.supported) {
-    expect(nativeSizing).toMatchObject({ mode: 'content', heightOverride: '' });
+  if (isMobile) {
+    // The writing page of a phone gives the words all that is left of the
+    // screen from the start, so a longer text scrolls there and the page stays.
+    await textarea.fill(Array.from({ length: 48 }, (_, line) => `Line ${line + 1}`).join('\n'));
+    await expect.poll(() => textarea.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    expect(await textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThanOrEqual(initialHeight);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1);
   } else {
-    expect(nativeSizing.heightOverride).toMatch(/^\d+px$/);
+    await textarea.fill(Array.from({ length: 24 }, (_, line) => `Line ${line + 1}`).join('\n'));
+    await expect.poll(() => textarea.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight);
+    const ceiling = await textarea.evaluate((element) => ({
+      height: element.getBoundingClientRect().height,
+      max: parseFloat(getComputedStyle(element).maxBlockSize),
+    }));
+    expect(ceiling.height).toBeLessThanOrEqual(ceiling.max + 0.5);
+    const nativeSizing = await textarea.evaluate((element) => ({
+      supported: CSS.supports('field-sizing', 'content'),
+      mode: getComputedStyle(element).getPropertyValue('field-sizing'),
+      heightOverride: element.style.height,
+    }));
+    if (nativeSizing.supported) {
+      expect(nativeSizing).toMatchObject({ mode: 'content', heightOverride: '' });
+    } else {
+      expect(nativeSizing.heightOverride).toMatch(/^\d+px$/);
+    }
   }
 
   await textarea.fill('a'.repeat(18_000));
@@ -537,8 +549,11 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
 
   const previewToggle = form.locator('.composer-preview-toggle');
   const preview = form.locator('.composer-preview');
-  await expect(previewToggle).toHaveAttribute('aria-expanded', 'true');
+  // Preview takes the words' place on a phone's page, so there it opens when
+  // asked and never by itself.
+  await expect(previewToggle).toHaveAttribute('aria-expanded', String(!isMobile));
   await textarea.fill('**preview shell**\n\n`inline code`\n\n```text\npreview code block\n```');
+  if (isMobile) await previewToggle.click();
   await expect(preview.locator('strong')).toHaveText('preview shell', { timeout: 5000 });
   await expect(preview.locator('pre code')).toContainText('preview code block');
 
@@ -560,10 +575,12 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
       contained: box.left >= parentBox.left - 1 && box.right <= parentBox.right + 1,
     };
   });
-  expect(
-    Math.abs(previewMeasure.maxContentWidth - previewMeasure.proseMeasure),
-    JSON.stringify(previewMeasure),
-  ).toBeLessThanOrEqual(1);
+  if (!isMobile) {
+    expect(
+      Math.abs(previewMeasure.maxContentWidth - previewMeasure.proseMeasure),
+      JSON.stringify(previewMeasure),
+    ).toBeLessThanOrEqual(1);
+  }
   expect(previewMeasure.contained, JSON.stringify(previewMeasure)).toBe(true);
 
   for (const theme of ['light', 'dark'] as const) {
@@ -593,7 +610,7 @@ test('draft counter preview and textarea auto-growth stay inside the shell', asy
   }
   await previewToggle.click();
   await expect(preview).toBeHidden();
-  expect(await page.evaluate(() => localStorage.getItem('rb-composer:preview'))).toBe('closed');
+  expect(await page.evaluate(() => localStorage.getItem('rb-composer:preview'))).toBe(isMobile ? null : 'closed');
 
   await visit(page, '/messages/new');
   form = page.locator('form[data-composer-instance="dm-new-page"]');
@@ -1468,10 +1485,11 @@ test('phone Format and Insert menus list icon rows that fit above the keyboard',
   }
 });
 
-// The writing view's tools sit near the top of the screen: the new-topic page
-// on a desktop and the expanded reply on a phone. Their menus open below the
-// toggle there, where the room is, rather than under the header above it.
-test('writing view Format and Insert menus open below their toggle and fit', async ({ page, isMobile }) => {
+// On a desktop the writing view's tools sit near the top of the screen, so
+// their menus open below the toggle, where the room is, rather than under the
+// header above it. On a phone they are the page's last line, so the menus open
+// above it.
+test('writing view Format and Insert menus open where the room is and fit', async ({ page, isMobile }) => {
   setWysiwygComposer(false);
   await login(page);
   let form: Locator;
@@ -1494,11 +1512,11 @@ test('writing view Format and Insert menus open below their toggle and fit', asy
       const box = panel.getBoundingClientRect();
       const viewport = window.visualViewport!;
       return {
-        below: box.top >= opener.bottom - 1,
-        onScreen: box.bottom <= viewport.offsetTop + viewport.height + 1,
+        side: box.top >= opener.bottom - 1 ? 'below' : box.bottom <= opener.top + 1 ? 'above' : 'over',
+        onScreen: box.top >= viewport.offsetTop - 1 && box.bottom <= viewport.offsetTop + viewport.height + 1,
         scrolls: panel.scrollHeight > panel.clientHeight + 1,
       };
-    }), name).toEqual({ below: true, onScreen: true, scrolls: false });
+    }), name).toEqual({ side: isMobile ? 'above' : 'below', onScreen: true, scrolls: false });
     await (isMobile ? toggle.tap() : toggle.click());
     await expect(menu).toBeHidden();
   }

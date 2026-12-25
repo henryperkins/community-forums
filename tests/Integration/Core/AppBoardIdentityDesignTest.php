@@ -39,7 +39,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         self::assertStringContainsString('<p class="eyebrow">Board identity</p>', $body);
         // The facts are a labelled register, not an interpunct-separated line:
         // each value names itself, so "24" is never read as the post count.
-        self::assertStringContainsString('<dl class="board-identity-facts" aria-label="Board facts">', $body);
+        self::assertStringContainsString('<dl class="board-identity-facts is-ordinary" aria-label="Board facts">', $body);
         self::assertStringContainsString('data-board-fact="topics"', $body);
         self::assertStringContainsString('data-board-fact="posts"', $body);
         self::assertStringContainsString('data-board-fact="visibility"', $body);
@@ -48,7 +48,8 @@ final class AppBoardIdentityDesignTest extends TestCase
         self::assertMatchesRegularExpression('~<dd><svg class="icon icon-public label-mark"[^>]*>.*?</svg>\\s*Public</dd>~s', $body);
         self::assertStringContainsString('data-board-topics', $body);
         self::assertStringContainsString('>Latest activity<', $body);
-        self::assertStringContainsString('>Topics <span data-board-fact="topics">1</span></h2>', $body);
+        // A phone writes the same count as "1 topic" (ADR 0077).
+        self::assertStringContainsString('<span class="wide-label">Topics <span data-board-fact="topics">1</span></span><span class="phone-label">1 topic</span></h2>', $body);
         self::assertStringContainsString('Pinned first, then last post', $body);
         self::assertStringContainsString("Following affects your discovery feed; it does not change this board's order.", $body);
         self::assertStringContainsString('thread-row-board', $body);
@@ -64,7 +65,7 @@ final class AppBoardIdentityDesignTest extends TestCase
         self::assertNotFalse($identityStart);
         $identityEnd = strpos($body, '</header>', $identityStart);
         self::assertNotFalse($identityEnd);
-        $this->assertOrder(substr($body, $identityStart, $identityEnd - $identityStart), ['Follow board', 'New topic']);
+        $this->assertOrder(substr($body, $identityStart, $identityEnd - $identityStart), ['data-follow-board', 'New topic']);
     }
 
     public function test_board_rows_keep_one_left_edge_and_lead_with_the_title(): void

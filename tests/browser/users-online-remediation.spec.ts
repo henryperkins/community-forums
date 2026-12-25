@@ -37,14 +37,18 @@ function shot(name: string, project: string) {
   return path.join(dir, name);
 }
 
+/** Who is online beside every page: a computer's rail lists five people, a phone's menu counts them on one row (ADR 0077). */
+const onPhone = () => test.info().project.name === 'mobile';
+const onlinePart = (page: Page) => page.locator(onPhone() ? '[data-menu-link="online"]' : '[data-presence]');
+
 /**
  * Below the rail's breakpoint the sidebar is translated off-canvas behind the
  * nav toggle. Playwright's toBeVisible() still passes for a transformed element
- * with a box, so a mobile assertion against [data-presence] would measure
- * something nobody can see. Open it first, and prove it actually moved.
+ * with a box, so a mobile assertion against it would measure something nobody
+ * can see. Open it first, and prove it actually moved.
  */
 async function openRailIfOffCanvas(page: Page) {
-  const widget = page.locator('[data-presence]');
+  const widget = onlinePart(page);
   const box = await widget.boundingBox();
   if (box && box.x >= 0) { return; }
   await page.locator('.nav-toggle[data-nav-toggle]').click();
@@ -130,9 +134,11 @@ test('the directory is a styled grid, not a default bulleted list', async ({ pag
   await expect(grid).toBeVisible();
 
   // `.users-online-list` used to be the class here and it had zero rules, so the
-  // browser fell back to list-item layout with a bullet.
+  // browser fell back to list-item layout with a bullet. A phone has one column
+  // of rows with a line between them (ADR 0077).
   const display = await grid.evaluate((el) => getComputedStyle(el).display);
-  expect(display).toBe('grid');
+  expect(display).toBe(onPhone() ? 'block' : 'grid');
+  await expect(grid.locator('.presence-row').nth(1)).toHaveCSS('border-top-width', onPhone() ? '1px' : '0px');
   const marker = await grid.evaluate((el) => getComputedStyle(el).listStyleType);
   expect(marker).toBe('none');
 
@@ -143,7 +149,7 @@ test('the directory is a styled grid, not a default bulleted list', async ({ pag
 test('the name and the handle no longer collide on one line', async ({ page }) => {
   await page.goto('/users-online');
 
-  const row = page.locator('[data-presence-row]').first();
+  const row = page.locator('.users-online [data-presence-row]').first();
   const name = row.locator('.presence-name');
   const sub = row.locator('.presence-sub');
 
@@ -167,7 +173,7 @@ test('the presence dot has a real size on this page', async ({ page }) => {
   expect(box.width).toBeGreaterThan(4);
   expect(box.height).toBeGreaterThan(4);
 
-  const rowDot = page.locator('[data-presence-row] .presence-dot').first();
+  const rowDot = page.locator('.users-online [data-presence-row] .presence-dot').first();
   const rowBox = (await rowDot.boundingBox())!;
   expect(rowBox.width).toBeGreaterThan(4);
   expect(rowBox.height).toBeGreaterThan(4);
@@ -205,6 +211,7 @@ test('away members render a different dot from here-now members, in both registe
 // ── The [hidden] trap ───────────────────────────────────────────────────────
 
 test('[hidden] genuinely hides a presence element now', async ({ page }) => {
+  test.skip(onPhone(), 'a phone\'s menu has one row for this, and nothing hides it');
   await page.goto('/');
 
   await openRailIfOffCanvas(page);
@@ -229,8 +236,9 @@ test('the widget survives an empty roster, because it holds the only link to the
   // would take the only route to /users-online with it.
   await openRailIfOffCanvas(page);
   await pollNow(page);
-  await expect(page.locator('[data-presence]')).toBeVisible();
-  await expect(page.locator('[data-presence] .presence-all')).toHaveAttribute('href', '/users-online');
+  const widget = onlinePart(page);
+  await expect(widget).toBeVisible();
+  await expect(onPhone() ? widget : widget.locator('.presence-all')).toHaveAttribute('href', '/users-online');
 });
 
 // ── Server / poller parity: the reflow ──────────────────────────────────────
@@ -239,19 +247,22 @@ test('the rail does not reflow when the poll lands', async ({ page }, testInfo) 
   await page.goto('/');
 
   await openRailIfOffCanvas(page);
-  const widget = page.locator('[data-presence]');
-  const limit = Number(await widget.getAttribute('data-presence-limit'));
+  const widget = onlinePart(page);
+  const limit = Number(await page.locator('[data-presence]').getAttribute('data-presence-limit'));
   expect(limit).toBeGreaterThan(0);
 
-  const rowsBefore = await page.locator('[data-presence-row]').count();
+  // A phone shows pictures of those of the same people who are here now.
+  const people = widget.locator(onPhone() ? '[data-presence-faces] > .monogram' : '[data-presence-row]');
+  const rowsBefore = await people.count();
   const boxBefore = (await widget.boundingBox())!;
-  expect(rowsBefore).toBe(limit);
+  if (onPhone()) { expect(rowsBefore).toBeGreaterThan(0); expect(rowsBefore).toBeLessThanOrEqual(limit); }
+  else expect(rowsBefore).toBe(limit);
 
   await pollNow(page);
 
   // The server rendered 6 and the poller rendered 20, so about a second after
   // load the rail grew from 264px to 595px under the reader.
-  const rowsAfter = await page.locator('[data-presence-row]').count();
+  const rowsAfter = await people.count();
   const boxAfter = (await widget.boundingBox())!;
   expect(rowsAfter).toBe(rowsBefore);
   expect(Math.abs(boxAfter.height - boxBefore.height)).toBeLessThan(2);
@@ -261,6 +272,7 @@ test('the rail does not reflow when the poll lands', async ({ page }, testInfo) 
 });
 
 test('an unchanged row keeps its node, so the live region stays quiet', async ({ page }) => {
+  test.skip(onPhone(), 'the rows and the live region are a computer\'s');
   await page.goto('/');
 
   await openRailIfOffCanvas(page);
@@ -280,6 +292,7 @@ test('an unchanged row keeps its node, so the live region stays quiet', async ({
 });
 
 test('a member whose state changes replaces their row instead of duplicating it', async ({ page }) => {
+  test.skip(onPhone(), 'the rows are a computer\'s');
   // The two poll tests above both poll an UNCHANGED roster, so they exercise
   // only the signature-match branch — and passed happily while the replace
   // branch leaked a row on every cycle. This one flips a signature.
@@ -321,6 +334,12 @@ test('the rail states how many members it is not showing', async ({ page }) => {
   await page.goto('/users-online');
   await openRailIfOffCanvas(page);
 
+  if (onPhone()) {
+    // The one row says how many are here in all, so it leaves no one out.
+    const all = await page.locator('[data-presence-count]').textContent();
+    await expect(onlinePart(page).locator('[data-presence-words]')).toHaveText(`${all} online`);
+    return;
+  }
   const more = page.locator('[data-presence-more]');
   // Server-rendered, so it is right with JavaScript off — where the badge used
   // to read "9" above six names with no affordance at all.
@@ -335,7 +354,7 @@ test.describe('with JavaScript disabled', () => {
 
   test('the roll filters, searches and pages as plain links and a GET form', async ({ page }, testInfo) => {
     await page.goto('/users-online');
-    await expect(page.locator('[data-presence-row]').first()).toBeVisible();
+    await expect(page.locator('.users-online [data-presence-row]').first()).toBeVisible();
     await settled(page);
 
     await page.screenshot({ path: shot('04-directory-nojs.png', testInfo.project.name), fullPage: true });

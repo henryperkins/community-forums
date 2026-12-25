@@ -473,6 +473,7 @@ test('D2 · A same-content autosave conflict during Undo preserves the independe
   await reply.editor.fill(original);
   await expect.poll(reply.serverBody).toBe(original);
   await expect(reply.assurance).toHaveText('Saved to your account');
+  const opening = await reply.serverRow();
 
   const otherPage = await page.context().newPage();
   const otherReply = await openDraftReply(otherPage, false);
@@ -482,6 +483,8 @@ test('D2 · A same-content autosave conflict during Undo preserves the independe
   await expect.poll(otherReply.serverBody).toBe(discarded);
   await expect(otherReply.assurance).toHaveText('Saved to your account');
   const independent=await otherReply.serverRow();
+  const independentDevice = await otherReply.localState();
+  expect(independentDevice.account_base).toBe(`${independent.id}:${independent.revision}`);
 
   let acknowledge!: () => void;
   let allowResponse!: () => void;
@@ -501,6 +504,9 @@ test('D2 · A same-content autosave conflict during Undo preserves the independe
     await reply.editor.fill(discarded);
     await page.clock.fastForward(800);
     await conflicted;
+    const staleDevice = await reply.localState();
+    expect(staleDevice.device_write).not.toBe(independentDevice.device_write);
+    expect(staleDevice.account_base).toBe(`${opening.id}:${opening.revision}`);
     await reply.discard.click();
     await expect(reply.undo).toBeVisible();
     await resumeUndoTimer(reply.undo);
@@ -511,7 +517,21 @@ test('D2 · A same-content autosave conflict during Undo preserves the independe
     const surviving=await reply.serverRow();
     expect([surviving.id,surviving.revision,surviving.body]).toEqual([independent.id,independent.revision,discarded]);
     await expect(reply.markdown).toHaveValue('');
-    expect(await reply.localBody()).toBeNull();
+    // The other editor remains open. Its independent device copy can heal
+    // after the stale copy is cleared, even when both have the same words.
+    await expect.poll(reply.localState).toMatchObject({
+      body: discarded, fields: independentDevice.fields,
+      account_base: `${independent.id}:${independent.revision}`,
+      device_write: expect.stringMatching(/.+/),
+    });
+    const healed = await reply.localState();
+    expect(healed.device_write).not.toBe(staleDevice.device_write);
+    expect(healed.device_write).not.toBe(independentDevice.device_write);
+    expect(await reply.localBody()).toBe(discarded);
+    const clearKey = `rb-draft-cleared:elladan:${await reply.form.getAttribute('action')}`;
+    const clears = await page.evaluate(key => JSON.parse(localStorage.getItem(key) || '[]'), clearKey);
+    expect(clears).toContainEqual(expect.objectContaining({ token: staleDevice.device_write, phase: 'done' }));
+    expect(clears).not.toContainEqual(expect.objectContaining({ token: independentDevice.device_write }));
   } finally {
     allowResponse();
     await otherPage.close();

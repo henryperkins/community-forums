@@ -195,7 +195,7 @@ final class AppForumIndexViewingTest extends TestCase
         self::assertStringContainsString('<title>Tags · RetroBoards</title>', $tags);
         $this->assertDirectoryPane($tags, 'tags');
         self::assertStringContainsString('data-directory-tag="evidence"', $tags);
-        self::assertStringContainsString('1 topic', $tags);
+        self::assertStringContainsString('1 topic', strip_tags($tags));
 
         $guestNotices = $this->get('/', ['pane' => 'notices'])->body();
         self::assertStringContainsString('<title>Notifications · RetroBoards</title>', $guestNotices);

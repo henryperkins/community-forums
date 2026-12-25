@@ -292,7 +292,7 @@ final class AppBrandIdentityTest extends TestCase
         $this->assertStatus(200, $page);
         $body = $page->body();
         foreach (['Light' => 'light', 'Dark' => 'dark'] as $label => $mode) {
-            self::assertStringContainsString('<span class="choice-card-title">' . $label . '</span><span class="choice-card-desc">Forum · ' . $mode . ' backgrounds</span>', $body);
+            self::assertStringContainsString('<span class="choice-card-title">' . $label . '</span><span class="choice-card-desc wide-word">Forum · ' . $mode . ' backgrounds</span>', $body);
         }
         self::assertStringContainsString('<span class="choice-card-title">System</span>', $body);
         self::assertStringNotContainsString('Parchment', $body);

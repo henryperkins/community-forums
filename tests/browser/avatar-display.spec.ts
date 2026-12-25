@@ -140,8 +140,8 @@ test('an uploaded avatar replaces the monogram wherever the member is drawn', as
   await login(page, 'alice');
   await page.goto('/settings/account');
   await page.locator('[name="avatar"]').setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: portrait });
-  await page.locator('button').filter({ hasText: /^Upload avatar$/ }).click();
-  await expect(page.getByText('Avatar updated.', { exact: false })).toBeVisible();
+  await page.locator('button').filter({ hasText: /^Upload photo$/ }).click();
+  await expect(page.getByText('Photo updated.', { exact: false })).toBeVisible();
   const src = await page.locator('.profile-media-panel img.avatar-img').first().getAttribute('src');
   expect(src).toMatch(/^\/media\/\d+$/);
   const seat = page.locator(`.forum-bar-user img.avatar-img[src="${src}"]`);
@@ -235,8 +235,8 @@ test('an uploaded avatar replaces the monogram wherever the member is drawn', as
   // Removal puts the monogram back in the same response.
   await login(page, 'alice');
   await page.goto('/settings/account');
-  await page.locator('button').filter({ hasText: /^Remove avatar$/ }).click();
-  await expect(page.getByText('Avatar removed.', { exact: false })).toBeVisible();
+  await page.locator('button').filter({ hasText: /^Remove photo$/ }).click();
+  await expect(page.getByText('Photo removed.', { exact: false })).toBeVisible();
   await expect(page.locator('.forum-bar-user img')).toHaveCount(0);
   await expect(page.locator('.forum-bar-user span.monogram')).toHaveCount(1);
   await page.goto(topicPath);

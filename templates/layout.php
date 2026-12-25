@@ -100,9 +100,11 @@ $wysiwygComposerOn = $richComposerOn && !empty($features['wysiwyg_composer'])
 <?php if (!empty($composer_completion)): ?><span hidden data-composer-completion="<?= $e(json_encode($composer_completion, JSON_THROW_ON_ERROR)) ?>"></span><?php endif; ?>
 <?php if ($showChrome): ?>
 <?php
-// New topic opens the composer on the board being read: a board page's board,
-// or an authorized topic's. Compose re-checks posting rights and falls back to
-// the first board the member may post in.
+// New topic opens the composer on the board being read, where another board can
+// still be chosen. A board the member may post in hands over its own link, which
+// brings its tag along and works for an unlisted board too. From a topic, or a
+// board they may only read, Compose re-checks posting rights and falls back to
+// the first board that allows it.
 $chromePath = (string) ($request_path ?? '');
 $homePane = $chromePath === '/' && is_string($pane ?? null) ? $pane : null;
 $composeBoard = '';
@@ -113,10 +115,10 @@ if ($variant === 'app' && str_starts_with($chromePath, '/t/')) {
 }
 $createControl = '';
 if (($current_user ?? null) !== null) {
-    $topicHref = $composeBoard === '' ? ($compose_href ?? '/compose') : '/compose?' . http_build_query([
+    $topicHref = $this->block('compose_href') ?: ($composeBoard === '' ? ($compose_href ?? '/compose') : '/compose?' . http_build_query([
         'board' => $composeBoard,
         'return' => $returnUrl,
-    ], '', '&', PHP_QUERY_RFC3986);
+    ], '', '&', PHP_QUERY_RFC3986));
     $createControl = $this->partial('partials/create_control', ['topic_href' => $topicHref]);
 }
 ?>
@@ -135,6 +137,11 @@ if (($current_user ?? null) !== null) {
 <?= $this->partial('partials/announcement_banner') ?>
 <?php endif; ?>
 <?php if ($variant === 'app'): ?>
+    <?php if ($this->block('route', '') === 'compose'): ?>
+        <?php // Enter activates the first submit button in document order, even outside
+              // the form. Keep it disabled ahead of both the board pickers and Create topic. ?>
+        <button type="submit" form="compose-topic-form" hidden disabled></button>
+    <?php endif; ?>
     <div class="app-shell">
         <div class="nav-scrim" data-nav-scrim hidden></div>
         <?= $this->partial('partials/sidebar', [
@@ -148,7 +155,7 @@ if (($current_user ?? null) !== null) {
                 ? (int) ($thread['board_id'] ?? 0) : 0,
         ]) ?>
         <main class="main" id="main" tabindex="-1">
-            <?= $this->partial('partials/subheader', ['create_control' => $createControl]) ?>
+            <?= $this->partial('partials/subheader') ?>
             <?= $this->partial('partials/flash') ?>
             <?= $content ?>
         </main>
@@ -187,7 +194,7 @@ if (($current_user ?? null) !== null) {
     </main>
 <?php else: ?>
     <main class="container" id="main" tabindex="-1">
-        <?= $this->partial('partials/subheader', ['create_control' => $createControl]) ?>
+        <?= $this->partial('partials/subheader') ?>
         <?= $this->partial('partials/flash') ?>
         <?= $content ?>
     </main>

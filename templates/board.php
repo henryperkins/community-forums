@@ -40,6 +40,15 @@ foreach (($composer_tags['query'] ?? []) as $tagParam => $tagVal) {
 }
 $newTopicQuery['return'] = $returnTo;
 $newTopicHref = '/compose?' . http_build_query($newTopicQuery, '', '&', PHP_QUERY_RFC3986);
+// The header's New is a phone's only one, so it starts in the board being read,
+// with the tag its own button brings along. The board can still be changed there,
+// except an unlisted one: no picker names it, so its own button's link stands (ADR 0077).
+if (!empty($can_post)) {
+    $listed = ($board['visibility'] ?? 'public') !== 'hidden';
+    $this->section('compose_href', $listed ? '/compose?' . http_build_query(array_diff_key($newTopicQuery, ['origin' => '']), '', '&', PHP_QUERY_RFC3986) : $newTopicHref);
+}
+// A phone's board starts with its own way back, so the title row leaves it (ADR 0077).
+$this->section('subheader_phone', 'none');
 $this->start('subheader_leading');
 ?>
     <nav class="breadcrumb board-identity-breadcrumb" aria-label="Breadcrumb">
@@ -51,14 +60,17 @@ $this->start('subheader_leading');
 <div class="read-main read-pad board-view">
     <header class="board-identity" data-board-identity>
         <div class="board-identity-copy">
+            <a class="phone-back" href="/?pane=boards"><?= $this->partial('partials/icon', ['name' => 'chevron-left']) ?><span class="sr-only">Back to Boards</span></a>
             <p class="eyebrow"><?= $e($categoryName) ?></p>
             <h1><span class="hash">#</span><?= $e($board['name']) ?></h1>
             <?php if (!empty($board['description'])): ?><p class="board-identity-description"><?= $e($board['description']) ?></p><?php endif; ?>
         </div>
         <div class="board-identity-aside">
             <?php /* Label + value, ruled apart — the facts read as a register
-                     rather than a run-on sentence, and each one names itself. */ ?>
-            <dl class="board-identity-facts" aria-label="Board facts">
+                     rather than a run-on sentence, and each one names itself.
+                     A phone prints them where they are out of the ordinary; that
+                     a board is public it says under Details. */ ?>
+            <dl class="board-identity-facts<?= $accessFact['word'] === 'Public' && !$archived ? ' is-ordinary' : '' ?>" aria-label="Board facts">
                 <div data-board-fact="visibility">
                     <dt>Access</dt>
                     <dd><?= $this->partial('partials/icon', ['name' => $accessFact['icon'], 'class' => 'label-mark']) ?><?= $accessFact['word'] ?></dd>
@@ -75,7 +87,7 @@ $this->start('subheader_leading');
                     <?php if (!empty($can_follow_board)): ?>
                         <form method="post" action="/b/<?= (int) $board['id'] ?>/follow">
                             <?= $this->csrfField() ?>
-                            <button class="btn btn-secondary<?= !empty($is_following_board) ? ' btn-on' : '' ?>" type="submit" data-follow-board aria-pressed="<?= !empty($is_following_board) ? 'true' : 'false' ?>" title="Following affects your discovery feed; it does not change this board's order."><?= !empty($is_following_board) ? 'Following' : 'Follow board' ?></button>
+                            <button class="btn btn-secondary<?= !empty($is_following_board) ? ' btn-on' : '' ?>" type="submit" data-follow-board aria-pressed="<?= !empty($is_following_board) ? 'true' : 'false' ?>" title="Following affects your discovery feed; it does not change this board's order."><?= !empty($is_following_board) ? 'Following' : '<span>Follow<span class="wide-word"> board</span></span>' ?></button>
                         </form>
                     <?php endif; ?>
                     <?php if (!empty($can_post)): ?>
@@ -86,20 +98,24 @@ $this->start('subheader_leading');
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
-            <details class="board-details">
-                <summary><span>Board details</span><?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'disclosure-chevron']) ?></summary>
-                <p data-board-fact="posts"><?= $e(number_format($postCount)) ?> <?= $postCount === 1 ? 'post' : 'posts' ?></p>
-                <?php if (!empty($can_follow_board)): ?>
-                    <p>Following affects your discovery feed; it does not change this board's order.</p>
-                <?php endif; ?>
+            <details class="board-details" data-board-details>
+                <summary><?= $this->partial('partials/icon', ['name' => 'info', 'class' => 'phone-mark']) ?><span class="wide-word">Board details</span><?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'disclosure-chevron']) ?></summary>
+                <div class="board-details-panel">
+                    <p class="board-details-access"><?= $accessFact['word'] ?> board<?= $categoryName === 'Board' ? '' : ' in ' . $e($categoryName) ?></p>
+                    <p data-board-fact="posts"><?= $e(number_format($postCount)) ?> <?= $postCount === 1 ? 'post' : 'posts' ?></p>
+                    <?php if (!empty($can_follow_board)): ?>
+                        <p>Following affects your discovery feed; it does not change this board's order.</p>
+                    <?php endif; ?>
+                </div>
             </details>
         </div>
     </header>
 
     <?php /* A pointer-only echo of the slab for the scrolled state. aria-hidden
-             because the slab's own controls are still in the DOM below; the
-             header link and FAB keep keyboard and touch paths intact. The
-             wrapper is zero-height, so it costs no flow height either way. */ ?>
+             because the slab's own controls are still in the DOM above, which
+             keeps the keyboard path intact. The wrapper is zero-height, so it
+             costs no flow height either way. A phone has no such bar: its
+             header offers New, and the list starts higher (ADR 0077). */ ?>
     <div class="board-identity-sticky" aria-hidden="true">
         <div class="board-identity-condensed">
             <h2><span class="hash">#</span><?= $e($board['name']) ?></h2>
@@ -118,10 +134,10 @@ $this->start('subheader_leading');
     <section class="board-topics<?= ($show_avatars ?? true) ? '' : ' is-flat' ?>" data-board-topics aria-labelledby="board-topics-heading">
         <?php /* The header carries the row's own track list, so its labels rule
                  the columns beneath them instead of merely sitting above them. */ ?>
-        <header class="board-topics-heading">
+        <header class="board-topics-heading<?= $canMarkRead && $unreadCount > 0 ? ' has-unread' : '' ?>">
             <div class="board-topics-heading-main">
                 <p class="eyebrow">Latest activity</p>
-                <h2 id="board-topics-heading">Topics <span data-board-fact="topics"><?= $e(number_format($topicCount)) ?></span></h2>
+                <h2 id="board-topics-heading"><span class="wide-label">Topics <span data-board-fact="topics"><?= $e(number_format($topicCount)) ?></span></span><span class="phone-label"><?= $e(number_format($topicCount)) ?> <?= $topicCount === 1 ? 'topic' : 'topics' ?></span></h2>
                 <p class="board-topics-order">Pinned first, then last post</p>
             </div>
             <div class="board-topics-heading-aside">
@@ -170,8 +186,4 @@ $this->start('subheader_leading');
             ]) ?>
         <?php endif; ?>
     </section>
-
-    <?php if (!empty($can_post)): ?>
-        <a class="fab" href="<?= $e($newTopicHref) ?>" aria-label="Start a new topic" data-board-new-topic-fab><?= $this->partial('partials/icon', ['name' => 'new-topic']) ?></a>
-    <?php endif; ?>
 </div>

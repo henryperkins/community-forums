@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { openSubjects } from './phone-layout-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/tag-discovery-r2');
@@ -32,13 +33,15 @@ test.describe('390 px without JavaScript', () => {
     await expect(links).toHaveText(['Accessibility', 'Keyboards']);
     const subject = links.first();
     const box = await subject.boundingBox();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
+    // The whole row opens the topic, so a link in its second line keeps the 24px floor (ADR 0077).
+    expect(box!.height).toBeGreaterThanOrEqual(24);
     expect(box!.width).toBeGreaterThanOrEqual(44);
     await row.scrollIntoViewIfNeeded();
     await capture(page, 'board-subjects-390');
     await subject.click();
     await expect(page).toHaveURL(/\/tags\/accessibility$/);
 
+    await openSubjects(page);
     const related = page.getByRole('navigation', { name: 'Related tags' }).getByRole('link', { name: /Keyboards/ });
     await expect(related).toHaveAttribute('href', intersection);
     await expect(related).toContainText(/\d+ topics?/);
@@ -50,7 +53,8 @@ test.describe('390 px without JavaScript', () => {
     await page.locator('.discussion-controls').scrollIntoViewIfNeeded();
     await capture(page, 'intersection-390');
 
-    await page.locator('.discussion-search').click();
+    await openSubjects(page);
+    await page.getByRole('link', { name: 'Search within Accessibility, Keyboards', exact: true }).click();
     const form = page.getByRole('search', { name: 'Search forums' });
     await expect(form.locator('input[name=tags]')).toHaveValue('accessibility,keyboards');
     await form.getByRole('searchbox').fill('Mobile layout');
@@ -99,18 +103,18 @@ test.describe('390 px without JavaScript', () => {
 test.describe('shared creation with JavaScript disabled', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('the phone and desktop create controls carry the intersection into New topic', async ({ page }) => {
+  test('the create control carries the intersection into New topic on a phone and a computer', async ({ page }) => {
     await page.goto('/login');
     await page.locator('[name=email]').fill('tagreader@retro.test');
     await page.locator('[name=password]').fill('password123');
     await page.locator('button[type=submit]').click();
     await expect(page).not.toHaveURL(/\/login/);
 
-    for (const [width, region] of [[390, '.forum-subheader'], [1024, '.forum-bar']] as const) {
+    for (const width of [390, 1024]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(intersection);
       await expect(page.locator('[data-create-trigger]:visible')).toHaveCount(1);
-      const menu = page.locator(region + ' [data-create-menu]');
+      const menu = page.locator('.forum-bar [data-create-menu]');
       await menu.locator('summary').click();
       await menu.getByRole('link', { name: 'New topic', exact: true }).click();
       await expect(page).toHaveURL(url => url.pathname === '/compose'
@@ -170,9 +174,10 @@ test.describe('320 px with Large text', () => {
     await expect(page.getByRole('navigation', { name: 'Related tags' })).toHaveCount(0);
     const longChip = page.getByRole('link', { name: 'Remove ' + 'Navigation'.repeat(8) + ' filter' });
     expect((await longChip.locator('.icon').boundingBox())!.width).toBeGreaterThanOrEqual(16);
-    await expect(page.getByRole('link', { name: 'Search within these 5 tags' })).toBeVisible();
     await longChip.scrollIntoViewIfNeeded();
     await capture(page, 'five-tags-320');
+    await openSubjects(page);
+    await expect(page.getByRole('link', { name: 'Search within these 5 tags' })).toBeVisible();
     await longChip.click();
     await expect(page.locator('.discussion-chip')).toHaveCount(4);
     await expect(page.locator('#discussion-tag')).toHaveCount(1);

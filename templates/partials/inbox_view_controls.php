@@ -2,6 +2,8 @@
 <?php
 $choices = compact('scope', 'order', 'available', 'scope_counts');
 $countText = (int) $total . ((int) $total === 1 ? ' topic' : ' topics');
+// A phone's one-line trigger names the order only when it is not the usual one.
+$usualOrder = $order === 'active' ? ' class="is-usual-order"' : '';
 ?>
 <nav class="inbox-view-bar" aria-label="Inbox view">
     <details class="inbox-scope-menu inbox-menu" name="inbox-controls" data-inbox-scope-menu data-inbox-menu>
@@ -28,7 +30,7 @@ $countText = (int) $total . ((int) $total === 1 ? ' topic' : ' topics');
     <details class="inbox-compact-menu inbox-menu" name="inbox-controls" data-inbox-menu>
         <summary aria-label="Show: <?= $e($scopeLabel) ?>, <?= $e($countText) ?>; Sort: <?= $e(ucfirst($orderLabel['full'])) ?>">
             <span class="inbox-selected-scope"><?= $e($scopeLabel) ?></span>
-            <span class="inbox-compact-meta"><span class="inbox-scope-count"><span data-inbox-current-count><?= (int) $total ?></span> <span data-inbox-count-label><?= (int) $total === 1 ? 'topic' : 'topics' ?></span></span><span aria-hidden="true"> · </span><span><?= $e($orderLabel['short']) ?></span></span>
+            <span class="inbox-compact-meta"><span class="inbox-scope-count"><span data-inbox-current-count><?= (int) $total ?></span> <span data-inbox-count-label><?= (int) $total === 1 ? 'topic' : 'topics' ?></span></span><span<?= $usualOrder ?> aria-hidden="true"> · </span><span<?= $usualOrder ?>><?= $e($orderLabel['short']) ?></span></span>
             <?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?>
         </summary>
         <?php /* The panel reads in the order its trigger does: which topics, then

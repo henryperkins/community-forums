@@ -46,9 +46,12 @@ foreach ($groups as $group) {
 <nav class="settings-rail settings-rail-desktop" aria-label="Settings sections">
     <?= $this->partial('partials/settings_nav_links', ['groups' => $groups, 'active' => $active]) ?>
 </nav>
-<details class="settings-mobile-nav" data-settings-mobile-nav>
-    <summary>Settings: <?= $e($activeLabel) ?></summary>
-    <nav class="settings-rail" aria-label="Settings sections">
+<?php /* Where the rail has no room. A phone names the section in the page's own
+         heading, so there this only says what it holds, and app.js opens it over
+         the page like every other menu. */ ?>
+<details class="settings-mobile-nav phone-menu" data-inbox-menu-align="end" data-settings-mobile-nav>
+    <summary><span class="wide-label">Settings: <?= $e($activeLabel) ?></span><span class="phone-label">All settings<?= $this->partial('partials/icon', ['name' => 'chevron-down']) ?></span></summary>
+    <nav class="settings-rail" aria-label="Settings sections" data-menu-panel>
         <?= $this->partial('partials/settings_nav_links', ['groups' => $groups, 'active' => $active]) ?>
     </nav>
 </details>

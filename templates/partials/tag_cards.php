@@ -10,7 +10,7 @@
             <span class="tag-card-copy"><strong><?= $e($tag['name']) ?></strong>
                 <?php if (!empty($tag['description'])): ?><span class="tag-desc"><?= $e($tag['description']) ?></span><?php endif; ?>
             </span>
-            <span class="tag-card-facts"><span class="tag-count"><?= $count ?> topic<?= $count === 1 ? '' : 's' ?></span><?php if ($tag['is_followed']): ?><span class="tag-followed">Followed</span><?php endif; ?></span>
+            <span class="tag-card-facts"><span class="tag-count"><?= $count ?><span class="tag-count-unit"> topic<?= $count === 1 ? '' : 's' ?></span></span><?php if ($tag['is_followed']): ?><span class="tag-followed">Following</span><?php endif; ?></span>
         </a></li>
     <?php endforeach; ?>
 </ul>

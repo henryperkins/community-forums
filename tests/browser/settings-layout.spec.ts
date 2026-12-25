@@ -3,6 +3,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { unfold } from './phone-layout-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const evidence = path.resolve(root, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/settings-layout-2026-10-22');
@@ -150,6 +151,7 @@ test('settings layout remains accessible and grouped in both registers', async (
   for (const route of ['account', 'boards', 'notifications', 'privacy']) {
     await page.goto(`/settings/${route}`);
     if (route === 'boards') await page.locator('.org-manage > summary').click();
+    if (route === 'notifications') await unfold(page.locator('.account-subscription-row form'));
     for (const theme of ['light', 'dark']) {
       await register(page, theme);
       await fits(page);
@@ -159,7 +161,8 @@ test('settings layout remains accessible and grouped in both registers', async (
       const switches = await page.locator('.settings-pane .switchline').evaluateAll(nodes => nodes.map(node => {
         const track = node.querySelector('input')!.getBoundingClientRect();
         const text = node.querySelector('.switch-text')!.getBoundingClientRect();
-        return { display: getComputedStyle(node).display, height: node.getBoundingClientRect().height, separation: text.left - track.right };
+        // A phone puts the switch at the end of its line, a computer before its words.
+        return { display: getComputedStyle(node).display, height: node.getBoundingClientRect().height, separation: Math.max(text.left - track.right, track.left - text.right) };
       }));
       for (const control of switches) {
         expect(control.display).toBe('flex');
@@ -184,8 +187,10 @@ test('settings layout remains accessible and grouped in both registers', async (
         };
       });
       expect(measured.taskGap).toBe(measured.rootSize * 1.5);
-      if (measured.fieldGap !== null) expect(measured.fieldGap).toBe(measured.rootSize);
-      if (measured.organizationGap !== null) expect(measured.organizationGap).toBe(measured.rootSize * 2);
+      // Each group on a phone carries its own space above, so the grid adds none.
+      const phone = info.project.name === 'mobile';
+      if (measured.fieldGap !== null) expect(measured.fieldGap).toBe(phone ? 12 : measured.rootSize);
+      if (measured.organizationGap !== null) expect(measured.organizationGap).toBe(phone ? 0 : measured.rootSize * 2);
       metrics.push({ route, theme, ...measured, switches, boardActionOffsets });
       if (route !== 'privacy') await capture(page, info, `${route}-${theme}`);
     }

@@ -52,7 +52,7 @@ final class AppDiscussionLensTest extends TestCase
         $dom = $this->dom($this->get('/discussions'));
         self::assertSame('discussion-row has-unread-gutter is-unread', $dom->evaluate('string(' . $row($new) . '/@class)'));
         self::assertSame('discussion-row has-unread-gutter', $dom->evaluate('string(' . $row($read) . '/@class)'));
-        self::assertSame(1, $dom->query($row($new) . '/div[@class="discussion-subject"]/div[@class="discussion-headline"]/span[1][@class="unread-dot" and @aria-hidden="true"]')->length);
+        self::assertSame(1, $dom->query($row($new) . '/div[@class="discussion-subject"]/div[@class="discussion-headline"]/span[1][@class="unread-dot" and @role="img" and @aria-label="Unread"]')->length);
         self::assertSame('New topic', $dom->evaluate('string(' . $row($new) . '//span[@class="chip chip-new"])'));
         $jump = '/t/' . $new['thread_id'] . '-' . $new['slug'] . '?' . http_build_query(['unread' => 1, 'return' => '/discussions']);
         self::assertSame($jump, $dom->evaluate('string(' . $row($new) . '//a[@class="discussion-title"]/@href)'));
@@ -193,18 +193,21 @@ final class AppDiscussionLensTest extends TestCase
         self::assertSame('2 minutes ago', $dom->evaluate("string($row//span[@class='discussion-activity']/time/span[@class='sr-only'])"));
 
         $headline = "$row/div[@class='discussion-subject']/div[@class='discussion-headline']";
-        self::assertSame(1, $dom->query("$headline/span[@class='thread-marks']/span[@class='thread-mark is-pinned' and @role='img' and @aria-label='Pinned']")->length);
-        self::assertSame(1, $dom->query("$headline/span[@class='thread-marks']/span[@class='thread-mark is-locked' and @role='img' and @aria-label='Locked']")->length);
+        // The title and its marks are one item, as on a board and in the Inbox (ADR 0077).
+        $marks = "$headline/span[@class='discussion-title-text']/a[@class='discussion-title']/following-sibling::span[@class='thread-marks']";
+        self::assertSame(1, $dom->query("$marks/span[@class='thread-mark is-pinned' and @role='img' and @aria-label='Pinned']")->length);
+        self::assertSame(1, $dom->query("$marks/span[@class='thread-mark is-locked' and @role='img' and @aria-label='Locked']")->length);
         self::assertSame(0, $dom->query("$row//*[contains(@class,'chip-pinned') or contains(@class,'chip-locked')]")->length);
         self::assertSame('Solved', $dom->evaluate("normalize-space($headline/span[@class='chip chip-solved'])"));
         self::assertSame(1, $dom->query("$headline/span[@class='chip chip-solved']/*[local-name()='svg' and @class='icon icon-solved']")->length);
 
         $meta = "$row/div[@class='discussion-subject']/div[@class='discussion-meta']";
-        self::assertSame('by Row Marker', $dom->evaluate("string($meta/span[@class='discussion-author'])"));
-        self::assertSame('by ', $dom->evaluate("string($meta/span[@class='discussion-author']/span[@class='sr-only'])"));
-        self::assertSame(1, $dom->query("$meta/span[@class='discussion-where']/a[@class='discussion-board']")->length);
+        $who = "$meta/span[@class='row-who']";
+        self::assertSame('by Row Marker', $dom->evaluate("string($who/span[@class='discussion-author'])"));
+        self::assertSame('by ', $dom->evaluate("string($who/span[@class='discussion-author']/span[@class='sr-only'])"));
+        self::assertSame(1, $dom->query("$who/a[@class='discussion-board']")->length);
         // With "by" out of sight, the board keeps the sign it wears in every other line of text.
-        self::assertSame('#', $dom->evaluate("string($meta/span[@class='discussion-where']/a[@class='discussion-board']/span[@class='hash'])"));
+        self::assertSame('#', $dom->evaluate("string($who/a[@class='discussion-board']/span[@class='hash'])"));
     }
 
     public function test_newest_sort_dates_rows_by_when_they_opened(): void
@@ -247,7 +250,7 @@ final class AppDiscussionLensTest extends TestCase
         self::assertSame(0, $flat->query('//select[@id="discussion-tag"]/optgroup')->length);
     }
 
-    public function test_unread_lens_drops_phone_subject_shortcuts_and_lists_offer_row_density(): void
+    public function test_the_subject_menu_stays_in_the_unread_lens_and_lists_offer_row_density(): void
     {
         $member = $this->makeUser();
         (new TagRepository($this->db))->create('first', 'First subject', null, (int) $member['id'], 'primary', 'blue', 1);
@@ -255,7 +258,7 @@ final class AppDiscussionLensTest extends TestCase
         $shortcuts = '//nav[@aria-labelledby="discussion-subjects"]';
         $plain = $this->dom($this->get('/discussions'));
         self::assertSame(1, $plain->query($shortcuts)->length);
-        self::assertSame(0, $this->dom($this->get('/discussions', ['unread' => '1']))->query($shortcuts)->length);
+        self::assertSame(1, $this->dom($this->get('/discussions', ['unread' => '1']))->query($shortcuts)->length);
         self::assertSame(['Comfortable rows Change', '/settings/appearance'], [
             $plain->evaluate('normalize-space(//p[@class="discussion-density"])'), $plain->evaluate('string(//p[@class="discussion-density"]/a/@href)'),
         ]);

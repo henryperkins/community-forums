@@ -38,19 +38,24 @@ final class AppCreateMenuTest extends TestCase
             $response = $this->get($path);
             self::assertNotSame('', $response->body(), $path . ' status ' . $response->status());
             $dom = $this->dom($response->body());
-            self::assertSame(1, $dom->query('//main[@id="main"]/*[1][@data-subheader]')->length, $path);
+            // Printed once, in the header (ADR 0077): a page's own row holds
+            // its heading and tools, and a page without a heading has no row.
+            self::assertCount(1, $dom->query('//*[@data-create-trigger]'), $path);
+            self::assertCount(0, $dom->query('//*[@data-subheader]//*[@data-create-trigger]'), $path);
+            foreach ($dom->query('//*[@data-subheader]') as $row) {
+                self::assertNotSame('', trim((string) $row->textContent), $path . ' prints no empty row');
+            }
             $expected = str_starts_with($path, '/c/') || str_starts_with($path, '/t/')
                 ? '/compose?board=create-room&return=' . rawurlencode($path) : '/compose';
-            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
-                $topicLinks = $dom->query($placement . '//a[starts-with(@href,"/compose")]');
-                $messageLinks = $dom->query($placement . '//a[@href="/messages/new"]');
-                self::assertCount(1, $topicLinks, $path);
-                self::assertCount(1, $messageLinks, $path);
-                self::assertSame($expected, $topicLinks->item(0)->getAttribute('href'), $path);
-                self::assertSame($path === '/compose' ? 'page' : '', $topicLinks->item(0)->getAttribute('aria-current'));
-                self::assertSame($path === '/messages/new' ? 'page' : '', $messageLinks->item(0)->getAttribute('aria-current'));
-            }
+            $topicLinks = $dom->query('//header[@class="forum-bar"]//a[starts-with(@href,"/compose")]');
+            $messageLinks = $dom->query('//header[@class="forum-bar"]//a[@href="/messages/new"]');
+            self::assertCount(1, $topicLinks, $path);
+            self::assertCount(1, $messageLinks, $path);
+            self::assertSame($expected, $topicLinks->item(0)->getAttribute('href'), $path);
+            self::assertSame($path === '/compose' ? 'page' : '', $topicLinks->item(0)->getAttribute('aria-current'));
+            self::assertSame($path === '/messages/new' ? 'page' : '', $messageLinks->item(0)->getAttribute('aria-current'));
         }
+        self::assertCount(0, $dom->query('//*[@data-subheader]'), 'an error page has no heading row');
     }
 
     public function test_guests_get_only_leading_content_and_no_empty_band_or_create_control(): void
@@ -99,7 +104,6 @@ final class AppCreateMenuTest extends TestCase
             $dom = $this->dom($response->body());
             self::assertSame(1, $dom->query('//main//h1')->length, $pane . ' retains one page heading.');
             self::assertSame(1, $dom->query('//*[@data-subheader]//h1[starts-with(normalize-space(.), "' . $heading . '")]')->length);
-            self::assertSame(1, $dom->query('//*[@data-subheader]//*[@data-create-trigger]')->length);
             self::assertSame(0, $dom->query('//*[contains(concat(" ", @class, " "), " directory-light-pane ")]//h1')->length);
             if ($pane === 'connections') {
                 self::assertSame(1, $dom->query('//*[@data-subheader]//h1//a[@href="/u/' . $member['username'] . '"]')->length);
@@ -126,11 +130,9 @@ final class AppCreateMenuTest extends TestCase
             self::assertNotSame('', $response->body(), $path . ' status ' . $response->status());
             $dom = $this->dom($response->body());
             self::assertCount(0, $dom->query('//*[@data-create-menu] | //*[@data-new-message]'), $path);
-            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
-                $link = $dom->query($placement . '//a[@data-create-trigger]');
-                self::assertCount(1, $link, $path);
-                self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only&return=%2Fc%2Ftopic-only' : '/compose', $link->item(0)->getAttribute('href'));
-            }
+            $link = $dom->query('//a[@data-create-trigger]');
+            self::assertCount(1, $link, $path);
+            self::assertSame($path === '/c/topic-only' ? '/compose?board=topic-only&return=%2Fc%2Ftopic-only' : '/compose', $link->item(0)->getAttribute('href'));
         }
         self::assertGreaterThan(0, $board['id']);
     }
@@ -167,10 +169,8 @@ final class AppCreateMenuTest extends TestCase
                 'suspended_until' => $status === 'suspended' ? '2999-01-01 00:00:00' : null]);
             $this->actingAs($member);
             $dom = $this->dom($this->get('/missing-create-page')->body());
-            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
-                self::assertCount(1, $dom->query($placement . '//*[@data-create-trigger]'), $status);
-                self::assertCount(1, $dom->query($placement . '//a[@href="/messages/new"]'), $status);
-            }
+            self::assertCount(1, $dom->query('//header[@class="forum-bar"]//*[@data-create-trigger]'), $status);
+            self::assertCount(1, $dom->query('//header[@class="forum-bar"]//a[@href="/messages/new"]'), $status);
         }
     }
 

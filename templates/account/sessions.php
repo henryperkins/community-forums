@@ -6,7 +6,7 @@ $lifetimeDays = (int) ($session_lifetime_days ?? 30);
 ?>
 <div class="settings-screen">
     <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings']) ?>
+        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Sessions']) ?>
         <?= $this->partial('partials/settings_intro') ?>
     </header>
     <div class="settings">
@@ -15,7 +15,7 @@ $lifetimeDays = (int) ($session_lifetime_days ?? 30);
         <div class="settings-pane">
     <section class="scribe-panel is-list">
         <div class="sessions-head">
-            <h2 class="scribe-panel-head">Active sessions &amp; devices</h2>
+            <h2 class="scribe-panel-head wide-word">Active sessions &amp; devices</h2>
             <form class="inline" method="post" action="/settings/sessions/revoke-others">
                 <?= $this->csrfField() ?>
                 <button class="btn btn-secondary btn-small" type="submit">Log out of all other devices</button>
@@ -27,7 +27,7 @@ $lifetimeDays = (int) ($session_lifetime_days ?? 30);
                 <li class="account-ruled-row">
                     <div class="account-row-main">
                         <span class="account-row-name"><?= $e($s['device_label']) ?><?php if ($isCurrent): ?><span class="account-state-chip">This device</span><?php endif; ?></span>
-                        <span class="account-row-meta">IP <?= $e($s['ip'] ?: '—') ?> · last active <?= $e(human_datetime($s['last_seen_at'])) ?></span>
+                        <span class="account-row-meta"><span class="wide-word">IP </span><?= $e($s['ip'] ?: '—') ?> · <span class="wide-word">last active </span><?= $this->partial('partials/event_time', ['at' => $s['last_seen_at'], 'words' => human_datetime($s['last_seen_at'])]) ?></span>
                         <details class="session-agent-details">
                             <summary>Browser details</summary>
                             <p><?= $e($s['user_agent'] ?: 'No browser details reported.') ?></p>

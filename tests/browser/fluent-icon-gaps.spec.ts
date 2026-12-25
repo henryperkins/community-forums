@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page, type TestInfo } from '@playwrigh
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { openSubjects } from './phone-layout-helpers';
 
 /**
  * Fluent icon gaps (ADR 0060 follow-up, 2026-12-12).
@@ -246,7 +247,8 @@ test('the single New topic trigger draws Comment Add when Messages is off', asyn
       await expect(page.locator('[data-create-menu]')).toHaveCount(0);
       await expect(trigger.locator('svg.icon')).toHaveCount(1);
       const icon = trigger.locator('svg.icon-new-topic');
-      await expectDrawn(icon, ARTWORK[size], ARTWORK[size]);
+      // The marks of a phone's header stand without a frame, so they are 20px at either size (ADR 0077).
+      await expectDrawn(icon, info.project.name === 'mobile' ? 20 : ARTWORK[size], ARTWORK[size]);
       await expectInside(icon, trigger);
       await expectInkInBothRegisters(page, icon, async (scheme) => {
         if (size === 'standard' || scheme === 'light') await capture(trigger, info, `new-topic-trigger-${size}-${scheme}`);
@@ -346,6 +348,7 @@ test('a related tag draws Add on its name\'s line and keeps its name', async ({ 
   for (const size of SIZES) {
     iconSize(data.member, size);
     await open(page, '/tags/accessibility', size);
+    await openSubjects(page);
     const related = page.getByRole('navigation', { name: 'Related tags' });
     const link = related.locator('a[data-related-tag="keyboards"]');
     await expect(link).toHaveAccessibleName(/^Add Keyboards \d+ topics?$/);
@@ -357,8 +360,9 @@ test('a related tag draws Add on its name\'s line and keeps its name', async ({ 
     expect(line.text).not.toContain('+');
     // Centred on the name at either icon size. The gap is --space-1 and no
     // more: no space sits before the name for the link's underline to run under.
+    // In a phone's Subjects menu the icon is centred under the subjects' colours.
     expect(Math.abs(line.offset), `icon offset from the name's line: ${line.offset}`).toBeLessThanOrEqual(1);
-    expect(line.gap).toBeCloseTo(4, 0);
+    expect(line.gap).toBeCloseTo(info.project.name === 'mobile' ? 8 - (ARTWORK[size] - 10) / 2 : 4, 0);
     expect(line.height).toBeGreaterThanOrEqual(44);
 
     await expectInkInBothRegisters(page, icon, async (scheme) => {
@@ -489,6 +493,7 @@ test('a long tag name at 320px keeps its icon whole and the page inside the scre
 
   // Add leads the first line of a name that wraps.
   await open(page, `/tags/${data.related.slug}`, 'standard');
+  await openSubjects(page);
   const related = page.getByRole('navigation', { name: 'Related tags' });
   const link = related.locator(`a[data-related-tag="${data.long.slug}"]`);
   await expect(link).toHaveAccessibleName(new RegExp(`^Add ${data.long.name} \\d+ topics?$`));
@@ -496,7 +501,7 @@ test('a long tag name at 320px keeps its icon whole and the page inside the scre
   await expectInside(link.locator('svg.icon-plus'), link);
   const line = await relatedLine(link);
   expect(Math.abs(line.offset), `icon offset from the name's first line: ${line.offset}`).toBeLessThanOrEqual(1);
-  expect(line.gap).toBeCloseTo(4, 0);
+  expect(line.gap).toBeCloseTo(5, 0);
   await expectNoDocumentOverflow(page);
   await capture(related, info, 'long-name-320-related-tag');
 });

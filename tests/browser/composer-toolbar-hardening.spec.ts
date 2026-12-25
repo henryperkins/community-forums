@@ -1,4 +1,4 @@
-import { openBoardTopic } from './composer-discussion-helpers';
+import { openBoardTopic, switchEditorMode } from './composer-discussion-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -76,7 +76,7 @@ test('toolbar reflects active marks across rich and source modes', async ({ page
 
   // Switching modes refreshes from the textarea selection without relying on a
   // document-wide selectionchange listener.
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await expect(bold).toHaveAttribute('aria-pressed', 'false');
   const textarea = form.locator('textarea.composer-input');
   await textarea.evaluate((element: HTMLTextAreaElement) => {
@@ -85,7 +85,7 @@ test('toolbar reflects active marks across rich and source modes', async ({ page
   });
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
 
-  await form.getByRole('button', { name: 'Rich text' }).click();
+  await switchEditorMode(form, 'Rich text');
   await editor.locator('strong').click();
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
 
@@ -133,9 +133,9 @@ test('rich toolbar tells a task item from a bullet', async ({ page }, info) => {
   setWysiwygComposer(true);
   await login(page, 'bob@retro.test');
   const form = await openNewTopicComposer(page);
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await form.locator('textarea.composer-input').fill(['- bullet', '', '- [ ] open', '', '- [x] done'].join('\n'));
-  await form.getByRole('button', { name: 'Rich text' }).click();
+  await switchEditorMode(form, 'Rich text');
   const editor = form.locator('.wysiwyg-composer .ProseMirror');
   await expect(editor.locator('li[data-item-type="task"]')).toHaveCount(2);
 
@@ -197,13 +197,13 @@ test('rich toolbar follows caret movement through every supported format', async
   const form = await openNewTopicComposer(page);
   const editor = form.locator('.wysiwyg-composer .ProseMirror');
   await expect(editor).toBeVisible();
-  await form.getByRole('button', { name: 'Source' }).click();
+  await switchEditorMode(form);
   await form.locator('textarea.composer-input').fill([
     '**bold**', '*italic*', '~~strike~~', '`||literal||`', '> quote', '## heading',
     '- bullet', '1. numbered', '```\n||fenced||\n```', '[linked](https://example.com)',
     '||secret||', 'plain',
   ].join('\n\n'));
-  await form.getByRole('button', { name: 'Rich text' }).click();
+  await switchEditorMode(form, 'Rich text');
   await expect(editor.locator('h2')).toHaveText('heading');
 
   async function placeCaret(selector: string, offset = 1): Promise<void> {

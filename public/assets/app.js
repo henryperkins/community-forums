@@ -69,6 +69,16 @@
         }
     }
 
+    // On a phone the header's first row scrolls away and returns for a keyboard
+    // reader (phone.css). A tap withdraws the mark, so focus that a script
+    // restores after one, as when the drawer closes, does not hold the row.
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Tab') { document.documentElement.setAttribute('data-tab-used', ''); }
+    }, true);
+    document.addEventListener('pointerdown', function () {
+        document.documentElement.removeAttribute('data-tab-used');
+    }, true);
+
     // Older browsers still need an input handler to grow composer textareas.
     if (!window.CSS || !CSS.supports('field-sizing', 'content')) {
         document.addEventListener('input', function (event) {
@@ -599,6 +609,9 @@
         var pSummary = presence.querySelector('[data-presence-summary]');
         var pEmpty = presence.querySelector('[data-presence-empty]');
         var pMore = presence.querySelector('[data-presence-more]');
+        // The side menu says the same in one line on a phone (ADR 0077).
+        var pWords = document.querySelector('[data-presence-words]');
+        var pFaces = document.querySelector('[data-presence-faces]');
         var pLimit = parseInt(presence.getAttribute('data-presence-limit'), 10) || 5;
 
         function presenceRow(u) {
@@ -766,6 +779,14 @@
                 var more = Math.max(0, total - members.length);
                 pMore.textContent = more > 0 ? '+' + more + ' more' : '';
                 pMore.hidden = more === 0;
+            }
+            if (pWords) { pWords.textContent = (here === 0 ? 'No one' : here + suffix) + ' online'; }
+            if (pFaces) {
+                // The pictures the rows above already have, so their colors stay.
+                pFaces.textContent = '';
+                pList.querySelectorAll('[data-presence-state="online"] .monogram').forEach(function (face) {
+                    pFaces.appendChild(face.cloneNode(true));
+                });
             }
             // Deliberately NOT hidden when empty: this widget carries the shell's
             // only link to /users-online, and with JS off it is never hidden, so
@@ -1223,10 +1244,10 @@
     }
 
     // On a wide full-topic header the facepile is already in view. The same
-    // roster becomes a native, initially closed disclosure on a phone.
+    // roster is a native, initially closed disclosure in the phone layout.
     var participantDetails = document.querySelector('.thread-study-head details.thread-participants-rule');
     if (participantDetails) {
-        var wideTopic = window.matchMedia('(min-width: 769px)');
+        var wideTopic = window.matchMedia('(min-width: 861px)');
         var sizeParticipants = function () { participantDetails.open = wideTopic.matches; };
         sizeParticipants();
         wideTopic.addEventListener('change', sizeParticipants);
@@ -1342,13 +1363,19 @@
         }
     }
 
-    // The topic head's Watch control is a native disclosure whose panel floats
-    // over the page, so it dismisses the way the menus do (U1).
-    function closeThreadWatches(except) {
-        var watches = document.querySelectorAll('[data-thread-watch][open]');
-        for (var i = 0; i < watches.length; i++) {
-            if (watches[i] !== except) { watches[i].open = false; }
-        }
+    // A native disclosure whose panel floats over the page dismisses the way
+    // the menus do: the topic head's Watch (U1) and, on a phone, what a board
+    // says about itself (ADR 0077). In the page's flow it stays as it is.
+    function openFloatingPanels() {
+        return Array.prototype.filter.call(document.querySelectorAll('[data-thread-watch][open], [data-board-details][open]'), function (details) {
+            return getComputedStyle(details.lastElementChild).position === 'absolute';
+        });
+    }
+
+    function closeFloatingPanels(except) {
+        openFloatingPanels().forEach(function (details) {
+            if (details !== except) { details.open = false; }
+        });
     }
 
     function closePostMenu(menu, restoreFocus) {
@@ -1552,7 +1579,7 @@
         closePostMenus(clickedMenu);
         // The desktop reaction picker dismisses like the menu (D4).
         closeReactionPickers(target.closest('[data-reaction-picker]'));
-        closeThreadWatches(target.closest('[data-thread-watch]'));
+        closeFloatingPanels(target.closest('[data-thread-watch], [data-board-details]'));
 
         // Keep it cancels a delete, and Keep current answer a change of the
         // accepted answer: the confirmation and its menu close, and focus goes
@@ -1621,6 +1648,11 @@
         if (closer) {
             var closeRoot = closer.closest('[data-thread-study]');
             if (closeRoot) { setTopicTools(closeRoot, false); }
+            // The link to a brief's curator tools leads into a disclosure that a
+            // phone keeps closed, and not every browser opens one for a link.
+            var destination = closer.hash ? document.getElementById(closer.hash.slice(1)) : null;
+            var closedAround = destination && destination.closest('details:not([open])');
+            if (closedAround) { closedAround.open = true; }
             return;
         }
 
@@ -1798,7 +1830,7 @@
                 event.preventDefault();
                 return;
             }
-            var watches = document.querySelectorAll('[data-thread-watch][open]');
+            var watches = openFloatingPanels();
             for (var wi = watches.length - 1; wi >= 0; wi--) {
                 if (!visible(watches[wi])) { continue; }
                 var watchTrigger = watches[wi].querySelector(':scope > summary');
@@ -2129,15 +2161,17 @@
     });
 
     // The directory controls remain native POST forms. With JavaScript they save
-    // through the same endpoint, follow its canonical redirect, then replace only
-    // the board pane so changing the view does not add a document navigation to
-    // the member's history.
+    // through the same endpoint, follow its canonical redirect, then print again
+    // only the boards and the phone's sheet, so changing the view does not add a
+    // document navigation to the member's history. The pane and the sheet keep
+    // their own elements: the sheet carries its behavior, and an open sheet has
+    // made the pane inert and has to be able to give it back.
     var directoryPane = document.querySelector('[data-directory-pane]');
     if (directoryPane && window.fetch && window.FormData && window.history) {
         var directoryRequest = null;
         document.addEventListener('submit', function (event) {
             var form = event.target && event.target.closest
-                ? event.target.closest('[data-directory-pane] form[action="/settings/member-surfaces"]')
+                ? event.target.closest('[data-directory-pane] form[action="/settings/member-surfaces"], [data-directory-view-sheet] form[action="/settings/member-surfaces"]')
                 : null;
             if (!form || (!form.querySelector('input[name="directory_sort"]') && !form.querySelector('input[name="directory_peek"]'))) { return; }
             event.preventDefault();
@@ -2152,6 +2186,9 @@
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             };
             if (request) { options.signal = request.signal; }
+            // A choice made in the sheet closes it, which gives the page back.
+            var choiceSheet = form.closest('[data-directory-view-sheet]');
+            if (choiceSheet) { choiceSheet.open = false; }
             fetch(form.action, options).then(function (response) {
                 if (!response.ok) { throw new Error('Directory preference save failed.'); }
                 return response.text().then(function (html) { return { html: html, url: response.url }; });
@@ -2159,10 +2196,20 @@
                 if (directoryRequest !== request) { return; }
                 var probe = document.createElement('template');
                 probe.innerHTML = result.html;
-                var nextPane = probe.content.querySelector('[data-directory-pane]');
-                if (!nextPane) { throw new Error('Directory response did not contain the board pane.'); }
-                directoryPane.replaceWith(nextPane);
-                directoryPane = nextPane;
+                if (!probe.content.querySelector('[data-directory-pane]')) { throw new Error('Directory response did not contain the board pane.'); }
+                // Focus stays on the choice it was on, which is about to be printed again.
+                var focused = document.activeElement;
+                var focusedBar = focused && focused.closest ? focused.closest('[data-viewbar]') : null;
+                var focusedAxis = focusedBar && ['sort', 'peek'].filter(function (axis) { return focused.hasAttribute('data-directory-' + axis + '-option'); })[0];
+                var focusedChoice = focusedAxis ? '[data-viewbar="' + focusedBar.getAttribute('data-viewbar') + '"] [data-directory-' + focusedAxis + '-option="' + focused.getAttribute('data-directory-' + focusedAxis + '-option') + '"]' : null;
+                ['[data-directory-pane]', '[data-directory-view-sheet] > summary', '.directory-viewbar-mobile-panel'].forEach(function (selector) {
+                    var part = document.querySelector(selector);
+                    var nextPart = probe.content.querySelector(selector);
+                    if (part && nextPart) { part.innerHTML = nextPart.innerHTML; }
+                });
+                directoryPane.removeAttribute('aria-busy');
+                var sameChoice = focusedChoice ? document.querySelector(focusedChoice) : null;
+                if (sameChoice) { sameChoice.focus({ preventScroll: true }); }
                 var nextUrl = new URL(result.url, window.location.href);
                 history.replaceState(history.state, '', nextUrl.pathname + nextUrl.search + nextUrl.hash);
                 directoryRequest = null;
@@ -2187,23 +2234,30 @@
     // and viewport-positioning path. Their links remain the no-JS baseline.
     var inboxMenuSelector = '[data-inbox-menu], [data-inbox-row-menu], [data-create-menu]';
     var openInboxMenuSelector = '[data-inbox-menu][open], [data-inbox-row-menu][open], [data-create-menu][open]';
+    var inboxMenuPanelSelector = '.inbox-menu-panel, .thread-row-menu-panel, .create-menu-panel, [data-menu-panel]';
     var clearInboxMenuPosition = function (menu) {
-        var panel = menu.querySelector('.inbox-menu-panel, .thread-row-menu-panel, .create-menu-panel');
+        var panel = menu.querySelector(inboxMenuPanelSelector);
         menu.removeAttribute('data-inbox-menu-positioned');
         if (!panel) { return; }
         panel.style.removeProperty('left');
         panel.style.removeProperty('top');
         panel.style.removeProperty('max-width');
+        panel.style.removeProperty('max-height');
     };
     var positionInboxMenu = function (menu) {
         if (!menu) { return; }
         var trigger = menu.querySelector(':scope > summary');
-        var panel = menu.querySelector('.inbox-menu-panel, .thread-row-menu-panel, .create-menu-panel');
+        var panel = menu.querySelector(inboxMenuPanelSelector);
         if (!menu || !menu.open || !trigger || !panel) { clearInboxMenuPosition(menu); return; }
         var margin = 8;
         var gap = 8;
         panel.style.maxWidth = Math.max(0, document.documentElement.clientWidth - margin * 2) + 'px';
         var triggerRect = trigger.getBoundingClientRect();
+        // The settings sections fill a phone, so they scroll in the room under
+        // their control rather than cover it, unless that is only a sliver.
+        if (panel.hasAttribute('data-menu-panel')) {
+            panel.style.maxHeight = Math.max(240, window.innerHeight - triggerRect.bottom - gap - margin) + 'px';
+        }
         var panelRect = panel.getBoundingClientRect();
         var alignEnd = menu.matches('[data-inbox-row-menu], [data-inbox-menu-align="end"]');
         var left = alignEnd ? triggerRect.right - panelRect.width : triggerRect.left;
@@ -2270,6 +2324,35 @@
         if (event.target.closest && event.target.closest(inboxMenuSelector)) { return; }
         closeInboxMenus(false);
     }, { capture: true, passive: true });
+    // A phone opens the settings sections over the page, as one of these menus.
+    // On a wider window they open in the page, where scrolling and clicking must
+    // not close them, so there the chooser does not carry the menus' hook.
+    var settingsChooser = document.querySelector('[data-settings-mobile-nav]');
+    if (settingsChooser) {
+        var phoneSettings = window.matchMedia('(max-width: 860px)');
+        var placeSettingsChooser = function () {
+            settingsChooser.toggleAttribute('data-inbox-menu', phoneSettings.matches);
+            if (phoneSettings.matches) { positionInboxMenu(settingsChooser); } else { clearInboxMenuPosition(settingsChooser); }
+        };
+        placeSettingsChooser();
+        phoneSettings.addEventListener('change', placeSettingsChooser);
+    }
+    // A phone keeps your photo to one line. The button that sends a picture, and
+    // the note on what that saves, follow once a file is chosen. Until this has
+    // run they are folded too, and they unfold by themselves when it never does.
+    var photoPanel = document.querySelector('[data-photo-panel]');
+    var photoInput = photoPanel && photoPanel.querySelector('input[type="file"]');
+    var photoFile = photoPanel && photoPanel.querySelector('[data-photo-file]');
+    if (photoInput && photoFile) {
+        var photoKinds = photoFile.textContent;
+        var showPhotoChoice = function () {
+            var file = photoInput.files && photoInput.files[0];
+            photoFile.textContent = file ? file.name : photoKinds;
+            photoPanel.setAttribute('data-photo', file ? 'chosen' : 'ready');
+        };
+        showPhotoChoice();
+        photoInput.addEventListener('change', showPhotoChoice);
+    }
 
     // Help is a separate, nonmodal reading panel. Unsupported browsers and
     // no-JS requests retain the complete native disclosure in page actions.
@@ -2383,10 +2466,27 @@
             if (link) { selectedLink = link; }
             row.scrollIntoView({ block: 'nearest' });
         };
-        var setMobileReading = function (open) {
+        // On a phone the page scrolls the queue, or the topic in its place. Each
+        // keeps its own place on the page, and a new topic opens at its start.
+        var phoneInbox = window.matchMedia('(max-width: 860px)');
+        var places = { queue: 0, topic: 0 };
+        var setMobileReading = function (open, isNew) {
+            var wasOpen = reading.classList.contains('is-open');
+            var place = window.scrollY;
             inboxList.classList.toggle('is-hidden', open);
             reading.classList.toggle('is-open', open);
             if (open && !panelIsOpen('reading')) { renderPanelState('reading', true); }
+            if (!phoneInbox.matches) { return; }
+            if (open !== wasOpen) {
+                places[open ? 'queue' : 'topic'] = place;
+                if (!isNew) { window.scrollTo(0, places[open ? 'topic' : 'queue']); }
+            }
+            if (isNew) {
+                // Its start stands under whatever part of the header stays.
+                var header = document.querySelector('body > .forum-bar');
+                var covered = Math.max(0, header ? header.getBoundingClientRect().bottom : 0) - reading.getBoundingClientRect().top;
+                if (covered > 0) { window.scrollBy(0, -covered); }
+            }
         };
         function canReplaceReply() {
             var form = readingContent.querySelector('[data-reply-stage] form');
@@ -2396,6 +2496,10 @@
                 : !(form.elements.body && form.elements.body.value);
             if (!pending && canLeave) { return true; }
             setMobileReading(true);
+            // After a refused Back the browser still moves the page to where the
+            // list was. The topic is what stays, so it is put back before it is drawn.
+            var place = window.scrollY;
+            window.requestAnimationFrame(function () { window.scrollTo(0, place); });
             setInboxFeedback(pending ? 'Finish or remove the pending image before leaving this reply.'
                 : 'Unsaved in this tab. Keep writing, copy the text, or discard this reply before opening another topic.');
             var shown = readingContent.querySelector('[data-inbox-preview]');
@@ -2581,12 +2685,7 @@
                 if (window.RetroBoardsComposer && typeof window.RetroBoardsComposer.enhanceWithin === 'function') {
                     window.RetroBoardsComposer.enhanceWithin(readingContent);
                 }
-                selectedLink = link || null;
-                reconcileReadRow(link);
-                markActive(link);
-                setMobileReading(true);
-                reading.removeAttribute('aria-busy');
-                reading.scrollTop = 0;
+                // The queue's entry in the history keeps the page where it is now.
                 if (push) {
                     var id = idOf(canonical);
                     var url = new URL(window.location.href);
@@ -2594,6 +2693,12 @@
                     try { history.pushState({ rbInboxTopic: true, href: canonical, endpoint: endpoint }, '', url.toString()); }
                     catch (error) { /* The preview remains usable when history is unavailable. */ }
                 }
+                selectedLink = link || null;
+                reconcileReadRow(link);
+                markActive(link);
+                setMobileReading(true, true);
+                reading.removeAttribute('aria-busy');
+                reading.scrollTop = 0;
                 if (restoreFocus) {
                     var heading = readingContent.querySelector('h2, h1');
                     if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus(); }
@@ -2768,6 +2873,16 @@
                     syncSelection();
                 });
             }
+            // A phone shows the checkboxes while Select is on. Leaving it drops the
+            // selection, so no topic stays selected out of sight.
+            var selectMode = document.querySelector('[data-inbox-select-mode]');
+            if (selectMode) {
+                selectMode.addEventListener('change', function () {
+                    if (selectMode.checked) { return; }
+                    selections.forEach(function (box) { box.checked = false; });
+                    syncSelection();
+                });
+            }
             if (clearSelection) {
                 clearSelection.hidden = false;
                 clearSelection.addEventListener('click', function () {
@@ -2826,9 +2941,28 @@
     if (composeSurface && window.history) {
         var composeSelect = composeSurface.querySelector('[data-compose-board-select]');
         var composeForm = composeSurface.querySelector('[data-composer-context="new_thread"]');
+        // The native body is usable before the optional editor finishes loading.
+        // Resolve the active editor at the keypress so an upgrade keeps working too.
+        var composeTitle = composeForm && composeForm.querySelector('[data-compose-title]');
+        if (composeTitle) {
+            composeTitle.addEventListener('keydown', function (event) {
+                // Safari ends a composition before it reports the Return that
+                // accepted the word. Only the key code still says so.
+                if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey) { return; }
+                event.preventDefault();
+                if (composeForm.hasAttribute('data-writing-preview-open') && window.matchMedia('(max-width: 860px)').matches) {
+                    composeForm.querySelector('.composer-preview-toggle').click();
+                } else if (composeForm._rbComposerAdapter) {
+                    composeForm._rbComposerAdapter.focus();
+                } else {
+                    composeForm.elements.body.focus();
+                }
+            });
+        }
         var composeReturn = composeForm && composeForm.querySelector('input[name="return"]');
         var composeName = composeSurface.querySelector('[data-compose-board-name]');
         var composeDestination = composeSurface.querySelector('[data-compose-details-dest]');
+        var composeMark = composeSurface.querySelector('[data-compose-details-mark]');
         var composeHelper = composeSurface.querySelector('[data-compose-board-helper]');
         // The server's canonical, alias-resolved tag prefill (tag=… or tags=…),
         // kept in the address when the board changes so a reload keeps it.
@@ -2848,7 +2982,8 @@
             composeSelect.value = option.value;
             composeSurface.setAttribute('data-compose-selected-board', slug);
             if (composeForm) { composeForm.setAttribute('data-composer-target-id', option.value); }
-            if (composeDestination) { composeDestination.textContent = option.value ? '#' + name : 'Choose a board'; }
+            if (composeDestination) { composeDestination.textContent = option.value ? name : 'Choose a board'; }
+            if (composeMark) { composeMark.textContent = option.value ? '#' : ''; }
             if (composeName) { composeName.textContent = option.value ? 'Posting to ' + name : 'Choose a board'; }
             if (composeHelper) {
                 var helperText = option.getAttribute('data-board-helper') || '';
@@ -2930,9 +3065,18 @@
         var restoreNavFocus = function () {
             // The opener scrolls away in short landscape. Keep the reader
             // in the visible content instead of focusing a hidden control.
+            // A pinned header brings the opener's row back for a keyboard
+            // reader (phone.css), so there it can always take focus.
             var rect = navToggle.getBoundingClientRect();
-            var target = rect.height && rect.top >= 0 && rect.bottom <= window.innerHeight ? navToggle : navMain;
+            var pinned = memberBar && getComputedStyle(memberBar).position === 'sticky';
+            var target = rect.height && (pinned || (rect.top >= 0 && rect.bottom <= window.innerHeight)) ? navToggle : navMain;
             if (target) { target.focus({ preventScroll: true }); }
+            // After a tap that row stays away. The sections beside it are on
+            // screen, and from there the next Tab leaves the page where it is.
+            if (target === navToggle && navToggle.getBoundingClientRect().bottom < 1) {
+                var section = memberBar.querySelector('.forum-bar-surface.is-active') || memberBar.querySelector('.forum-bar-surface');
+                if (section) { section.focus({ preventScroll: true }); }
+            }
         };
         window.addEventListener('resize', function () {
             // Some mobile browsers reset the document to the top on rotation.
@@ -2943,11 +3087,23 @@
             }
             navOpenWidth = window.innerWidth;
             navOpenTop = window.scrollY;
+            nameInMenu();
         });
         var navLastFocused = document.activeElement;
         document.addEventListener('focusin', function (e) {
             if (e.target !== document.body) { navLastFocused = e.target; }
         });
+        var navName = sidebar.querySelector('.nav-drawer-name');
+        var headerName = document.querySelector('.forum-bar-wordmark');
+        var headerMark = document.querySelector('.forum-bar-mark');
+        // The header right above the menu names the forum. The menu does it only
+        // where the header cuts the name short, or has room for the mark alone.
+        var nameInMenu = function () {
+            if (!navName || !headerName) { return; }
+            var shown = headerName.getClientRects().length > 0;
+            var markAlone = !shown && !!headerMark && headerMark.getClientRects().length > 0;
+            navName.hidden = !markAlone && headerName.scrollWidth <= headerName.clientWidth;
+        };
         var nativeNavOpen = window.location.hash === '#' + sidebar.id;
         var navFallbackFocused = document.activeElement && document.activeElement.matches('[data-nav-fallback], [data-nav-close]');
         var setNav = function (open, restoreFocus) {
@@ -2965,6 +3121,7 @@
             navToggle.setAttribute('aria-label', open ? 'Close board rail' : 'Open board rail');
             if (navScrim) { navScrim.hidden = !open; }
             if (open && !wasOpen) {
+                nameInMenu();
                 navOpenWidth = window.innerWidth;
                 navOpenTop = window.scrollY;
                 var stops = overlayTabStops(sidebar);
@@ -3036,8 +3193,7 @@
         var directoryShell = directorySheet.closest('[data-directory-view-shell]');
         var directorySummary = directorySheet.querySelector(':scope > summary');
         var directoryPanel = directorySheet.querySelector('.directory-viewbar-mobile-panel');
-        var directoryWideBar = document.querySelector('.directory-viewbar');
-        var directoryViewport = window.matchMedia('(max-width: 760px)');
+        var directoryViewport = window.matchMedia('(max-width: 860px)');
         var directorySheetOpen = false;
         var directoryInert = [];
         var directoryLastFocus = document.activeElement;
@@ -3106,6 +3262,8 @@
             // A browser may blur the newly hidden controls before this event.
             var active = document.activeElement === document.body ? directoryLastFocus : document.activeElement;
             var fromSheet = directoryShell.contains(active);
+            // Printed again with every choice, so it is looked up when needed.
+            var directoryWideBar = document.querySelector('.directory-viewbar');
             var fromWideBar = directoryWideBar && directoryWideBar.contains(active);
             var sort = active && active.getAttribute('data-directory-sort-option');
             var peek = active && active.getAttribute('data-directory-peek-option');
@@ -3255,8 +3413,9 @@
         return date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate();
     }
     var dmHour12 = null;
-    function dmTimeLabel(iso, mode) {
-        var date = new Date(iso), now = new Date();
+    function dmTimeLabel(iso, mode, now) {
+        var date = new Date(iso);
+        now = now || new Date();
         if (!Number.isFinite(date.getTime())) { return ''; }
         var days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000);
         var dayLabel = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
@@ -3268,9 +3427,19 @@
             return date.toLocaleTimeString(undefined, { hour: dmHour12 ? 'numeric' : '2-digit', minute: '2-digit' });
         }
         var age = Math.max(0, now - date), n;
+        // Both forms change units at the same moments, so what a phone's row
+        // draws is the time a screen reader is read beside it (ADR 0072). Hours
+        // last 24, or to the end of the 25-hour day when the clocks go back.
+        var inHours = age < 86400000 || days === 0;
+        if (mode === 'short') {
+            if (age < 60000) { return 'now'; }
+            if (age < 3600000) { return Math.floor(age / 60000) + 'm'; }
+            if (inHours) { return Math.floor(age / 3600000) + 'h'; }
+            return days < 7 ? days + 'd' : dayLabel;
+        }
         if (age < 60000) { return 'just now'; }
         if (age < 3600000) { n = Math.floor(age / 60000); return n + ' minute' + (n === 1 ? '' : 's') + ' ago'; }
-        if (days === 0) { n = Math.floor(age / 3600000); return n + ' hour' + (n === 1 ? '' : 's') + ' ago'; }
+        if (inHours) { n = Math.floor(age / 3600000); return n + ' hour' + (n === 1 ? '' : 's') + ' ago'; }
         if (days === 1) { return 'yesterday'; }
         if (days < 7) { return days + ' days ago'; }
         return dayLabel;
@@ -3282,8 +3451,11 @@
         return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 19).replace('T', ' ') + ' UTC' : '';
     }
     function localiseDmTimes(root) {
+        // One instant for every label in the pass, so the two times on a row
+        // change units together.
+        var now = new Date();
         root.querySelectorAll('time[data-dm-time]').forEach(function (time) {
-            time.textContent = dmTimeLabel(time.dateTime, time.dataset.dmTime);
+            time.textContent = dmTimeLabel(time.dateTime, time.dataset.dmTime, now);
         });
     }
     localiseDmTimes(document);
@@ -3331,6 +3503,24 @@
     });
 
     var dmShell = document.querySelector('.dm-shell');
+    // On a phone only the header's sections stay on screen. A conversation and
+    // New message are as tall as what is under them, so they open there, one
+    // header row down. A fragment or an earlier position keeps its own place.
+    var dmOpenedAt = 0;
+    if (dmShell && dmShell.classList.contains('reading') && !location.hash && window.scrollY === 0) {
+        var dmHeader = document.querySelector('body > .forum-bar');
+        var dmHeaderAway = dmHeader ? -parseFloat(window.getComputedStyle(dmHeader).top) : 0;
+        if (dmHeaderAway > 0) {
+            window.scrollTo(0, dmHeaderAway);
+            dmOpenedAt = window.scrollY;
+        }
+    }
+    // A message's choices open under its mark, which can be under the box.
+    document.addEventListener('toggle', function (event) {
+        if (!event.target.open || !event.target.matches || !event.target.matches('details.dm-report')) { return; }
+        var choices = event.target.querySelector('.dm-report-form');
+        if (choices) { choices.scrollIntoView({ block: 'nearest' }); }
+    }, true);
     var dmStream = document.querySelector('[data-dm-messages]');
     var dmScroller = document.querySelector('[data-dm-scroll]');
     if (dmStream && dmScroller && dmShell) {
@@ -3432,6 +3622,12 @@
                 if (followingDmEnd()) { bottomDm(); }
             }).observe(dmScroller);
         }
+        // A picture takes its height when it arrives, after the words around it.
+        ['load', 'error'].forEach(function (settled) {
+            dmStream.addEventListener(settled, function (event) {
+                if (event.target.tagName === 'IMG' && followingDmEnd()) { bottomDm(); }
+            }, true);
+        });
         // On a short screen the page scrolls, and the dock opening from one row
         // can push Send and most of the input below the fold. Once the expanded
         // geometry has applied, bring the whole form into view (nearest, so a
@@ -3477,7 +3673,7 @@
             // visit, using the same document-scroll path as focus expansion.
             // A fragment, parked reader or previous page scroll keeps its place.
             var revealInitialDmDock = function () {
-                if (dmShell.dataset.dmLatest === '1' && !location.hash && window.scrollY === 0 && followingDmEnd()) { revealDmDock(); }
+                if (dmShell.dataset.dmLatest === '1' && !location.hash && window.scrollY === dmOpenedAt && followingDmEnd()) { revealDmDock(); }
             };
             if (document.fonts) { document.fonts.ready.then(revealInitialDmDock); }
             else { revealInitialDmDock(); }
@@ -3938,6 +4134,9 @@
         document.addEventListener('click', function (event) {
             var link = event.target.closest ? event.target.closest('[data-new-message]') : null;
             if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) { return; }
+            // A phone has no room for a window over the page. The link leads to
+            // the page itself, which has the whole screen to write on.
+            if (window.matchMedia('(max-width: 860px)').matches) { return; }
             event.preventDefault();
             closeInboxMenus(false);
             dmCompose.hidden = false;

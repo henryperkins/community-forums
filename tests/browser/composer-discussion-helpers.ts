@@ -15,14 +15,47 @@ export async function openTopicDetails(form: Locator) {
   }
 }
 
+/**
+ * A board's New topic. The header's New control is the only one a phone prints
+ * (ADR 0077); it starts in the board and lets another be chosen. At computer
+ * width the board has its own button too, which fixes the topic there.
+ */
+export async function boardTopicLink(page: Page): Promise<Locator> {
+  const own = page.locator('[data-board-new-topic]').first();
+  if (await own.isVisible()) return own;
+  const menu = page.locator('details[data-create-menu]');
+  if (await menu.count()) {
+    if (!await menu.evaluate(node => (node as HTMLDetailsElement).open)) await menu.locator('summary').click();
+    return menu.getByRole('link', { name: 'New topic', exact: true });
+  }
+  return page.locator('a[data-create-trigger]');
+}
+
+/**
+ * A new topic whose board is fixed, as the board's own button opens it. A phone
+ * doesn't draw that button, so its link is followed there; what a phone presses
+ * instead is `boardTopicLink`.
+ */
 export async function openBoardTopic(page: Page) {
-  const link = page.locator('[data-board-new-topic]:visible, [data-board-new-topic-fab]:visible').first();
-  await expect(link).toHaveAttribute('href', /\/compose\?.*origin=board/);
-  await link.click();
+  const own = page.locator('[data-board-new-topic]').first();
+  await expect(own).toHaveAttribute('href', /\/compose\?.*origin=board/);
+  if (await own.isVisible()) await own.click();
+  else await page.goto((await own.getAttribute('href'))!);
   const form = page.locator('#compose-topic-form');
   await expect(form).toBeVisible();
   await expect(form).toHaveAttribute('data-compose-fixed-board', /^\d+$/);
   return form;
+}
+
+/**
+ * Presses the editor's Source / Rich text switch. On a phone it is a row of the
+ * Format menu (ADR 0077); at computer width it has its own button.
+ */
+export async function switchEditorMode(form: Locator, to: 'Source' | 'Rich text' = 'Source') {
+  const mode = form.locator('.wysiwyg-source-toggle');
+  await expect(mode).toHaveText(to);
+  if (!await mode.isVisible()) { await form.getByRole('button', { name: /^Format(ting)?$/ }).click(); }
+  await mode.click();
 }
 
 export async function chooseInsert(form: Locator, tool: string) {

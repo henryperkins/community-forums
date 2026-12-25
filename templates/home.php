@@ -40,6 +40,8 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
         'peek' => $peek,
     ], $changes));
 };
+$peekLabels = [0 => 'Off', 3 => '3', 5 => '5'];
+$viewSheet = ['sorts' => $sortLabels, 'peeks' => $peekLabels, 'sort' => $sort, 'peek' => $peek, 'view_url' => $viewUrl];
 ?>
 <?php if ($current_user !== null && $pane !== 'notices'): $this->start('subheader_leading'); ?>
     <div class="page-toolbar directory-toolbar">
@@ -50,10 +52,11 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
                 <?php endif; ?>
                 <h1 class="forum-page-title"><?= $e($welcomeHeading) ?></h1>
             </div>
+            <?= $this->partial('partials/directory_view_sheet', $viewSheet) ?>
         <?php elseif ($pane === 'tags'): ?>
             <h1 class="forum-page-title">Tags</h1>
         <?php else: ?>
-            <h1 class="forum-page-title">Connections <span class="directory-identity">· <a href="/u/<?= $e($current_user->username()) ?>">@<?= $e($current_user->username()) ?></a></span></h1>
+            <h1 class="forum-page-title">Connections <span class="directory-identity"><span class="wide-label">· </span><a href="/u/<?= $e($current_user->username()) ?>">@<?= $e($current_user->username()) ?></a></span></h1>
         <?php endif; ?>
     </div>
 <?php $this->stop(); endif; ?>
@@ -61,13 +64,15 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
     <?php if ($pane === 'boards'): ?>
         <section class="forum-directory" data-directory-sort="<?= $e($sort) ?>" data-directory-peek="<?= $peek ?>">
             <?php
-            // Operator welcome copy (ADR 0054), plain text with built-in
-            // defaults. The inbox pointer is navigation, not identity copy, so
-            // it always closes the introduction.
-            $welcomeIntro = is_array($welcome['directory_intro'] ?? null) && $welcome['directory_intro'] !== []
-                ? array_values($welcome['directory_intro'])
-                : \App\Support\BrandIdentity::paragraphs('');
-            $welcomeLast = count($welcomeIntro) - 1;
+            // Operator welcome copy (ADR 0054), plain text with built-in defaults.
+            // On a phone a member meets the boards first and these words after
+            // them; a visitor meets the words first (ADR 0077).
+            $welcomeCopy = [
+                'intro' => is_array($welcome['directory_intro'] ?? null) && $welcome['directory_intro'] !== []
+                    ? array_values($welcome['directory_intro'])
+                    : \App\Support\BrandIdentity::paragraphs(''),
+                'totals' => $totals,
+            ];
             ?>
             <header class="forum-directory__hero">
                 <?php if ($current_user === null): ?>
@@ -75,96 +80,19 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
                     <p class="forum-directory__tagline"><?= $e($welcomeTagline) ?></p>
                     <?php endif; ?>
                     <h1><?= $e($welcomeHeading) ?></h1>
+                    <?= $this->partial('partials/directory_view_sheet', $viewSheet) ?>
                 <?php endif; ?>
-                <?php if (is_callable($primary_tags ?? null) && $primary_tags() !== []): ?>
-                <a class="subject-entry" href="/tags#first-primary-tag">Browse by subject</a>
-                <?php endif; ?>
-                <?php foreach ($welcomeIntro as $i => $paragraph): ?>
-                <p><?= $e($paragraph) ?><?php if ($i === $welcomeLast): ?> Follow your topics in the <a href="/inbox">inbox</a>.<?php endif; ?></p>
-                <?php endforeach; ?>
-                <p class="forum-directory__stats">
-                    <span data-forum-total="boards"><?= (int) $totals['boards'] ?> board<?= (int) $totals['boards'] === 1 ? '' : 's' ?></span>
-                    <span data-forum-total="topics"><?= (int) $totals['topics'] ?> topic<?= (int) $totals['topics'] === 1 ? '' : 's' ?></span>
-                    <span data-forum-total="posts"><?= (int) $totals['posts'] ?> post<?= (int) $totals['posts'] === 1 ? '' : 's' ?></span>
-                </p>
+                <?= $this->partial('partials/directory_welcome', $welcomeCopy + ['on_phone' => $current_user === null]) ?>
             </header>
 
             <div class="directory-viewbar" data-viewbar="wide">
                 <div class="directory-viewbar__choices" role="group" aria-label="Order">
-                    <?php foreach ($sortLabels as $sortKey => $label): ?>
-                        <?php $return = $viewUrl(['sort' => $sortKey]); ?>
-                        <?php if ($current_user !== null): ?>
-                            <form method="post" action="/settings/member-surfaces">
-                                <?= $this->csrfField() ?>
-                                <input type="hidden" name="directory_sort" value="<?= $e($sortKey) ?>">
-                                <input type="hidden" name="return" value="<?= $e($return) ?>">
-                                <button type="submit" data-directory-sort-option="<?= $e($sortKey) ?>" aria-pressed="<?= $sort === $sortKey ? 'true' : 'false' ?>"><?= $e($label) ?></button>
-                            </form>
-                        <?php else: ?>
-                            <a href="<?= $e($return) ?>" data-directory-sort-option="<?= $e($sortKey) ?>"<?= $sort === $sortKey ? ' aria-current="true"' : '' ?>><?= $e($label) ?></a>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
+                    <?= $this->partial('partials/directory_view_options', ['axis' => 'sort', 'options' => $sortLabels, 'current' => $sort, 'view_url' => $viewUrl]) ?>
                 </div>
                 <div class="directory-viewbar__peek" role="group" aria-label="Topic previews">
                     <span>Topic previews</span>
-                    <?php foreach ([0, 3, 5] as $peekValue): ?>
-                        <?php $return = $viewUrl(['peek' => $peekValue]); ?>
-                        <?php if ($current_user !== null): ?>
-                            <form method="post" action="/settings/member-surfaces">
-                                <?= $this->csrfField() ?>
-                                <input type="hidden" name="directory_peek" value="<?= $peekValue ?>">
-                                <input type="hidden" name="return" value="<?= $e($return) ?>">
-                                <button type="submit" data-directory-peek-option="<?= $peekValue ?>" aria-pressed="<?= $peek === $peekValue ? 'true' : 'false' ?>"><?= $peekValue === 0 ? 'Off' : $peekValue ?></button>
-                            </form>
-                        <?php else: ?>
-                            <a href="<?= $e($return) ?>" data-directory-peek-option="<?= $peekValue ?>"<?= $peek === $peekValue ? ' aria-current="true"' : '' ?>><?= $peekValue === 0 ? 'Off' : $peekValue ?></a>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
+                    <?= $this->partial('partials/directory_view_options', ['axis' => 'peek', 'options' => $peekLabels, 'current' => $peek, 'view_url' => $viewUrl]) ?>
                 </div>
-            </div>
-
-            <div data-directory-view-shell>
-            <details class="directory-viewbar-mobile" data-viewbar="narrow" data-directory-view-sheet>
-                <summary>Viewing <strong><?= $e($sortLabels[$sort] ?? $sortLabels['category']) ?></strong><?= $peek > 0 ? ' · ' . $peek . ' previews' : ' · no previews' ?></summary>
-                <div class="directory-viewbar-mobile-panel">
-                    <span class="directory-viewbar__label">Order</span>
-                    <div class="directory-viewbar__choices" role="group" aria-label="Order">
-                        <?php foreach ($sortLabels as $sortKey => $label): ?>
-                            <?php $return = $viewUrl(['sort' => $sortKey]); ?>
-                            <?php if ($current_user !== null): ?>
-                                <form method="post" action="/settings/member-surfaces">
-                                    <?= $this->csrfField() ?>
-                                    <input type="hidden" name="directory_sort" value="<?= $e($sortKey) ?>">
-                                    <input type="hidden" name="return" value="<?= $e($return) ?>">
-                                    <button type="submit" data-directory-sort-option="<?= $e($sortKey) ?>" aria-pressed="<?= $sort === $sortKey ? 'true' : 'false' ?>"><?= $e($label) ?></button>
-                                </form>
-                            <?php else: ?>
-                                <a href="<?= $e($return) ?>" data-directory-sort-option="<?= $e($sortKey) ?>"<?= $sort === $sortKey ? ' aria-current="true"' : '' ?>><?= $e($label) ?></a>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </div>
-                    <span class="directory-viewbar__label">Topic previews</span>
-                    <div class="directory-viewbar__peek" role="group" aria-label="Topic previews">
-                        <?php foreach ([0, 3, 5] as $peekValue): ?>
-                            <?php $return = $viewUrl(['peek' => $peekValue]); ?>
-                            <?php if ($current_user !== null): ?>
-                                <form method="post" action="/settings/member-surfaces">
-                                    <?= $this->csrfField() ?>
-                                    <input type="hidden" name="directory_peek" value="<?= $peekValue ?>">
-                                    <input type="hidden" name="return" value="<?= $e($return) ?>">
-                                    <button type="submit" data-directory-peek-option="<?= $peekValue ?>" aria-pressed="<?= $peek === $peekValue ? 'true' : 'false' ?>"><?= $peekValue === 0 ? 'Off' : $peekValue ?></button>
-                                </form>
-                            <?php else: ?>
-                                <a href="<?= $e($return) ?>" data-directory-peek-option="<?= $peekValue ?>"<?= $peek === $peekValue ? ' aria-current="true"' : '' ?>><?= $peekValue === 0 ? 'Off' : $peekValue ?></a>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </div>
-                    <?php if ($current_user === null): ?>
-                        <p class="directory-guest-note">Choose an order and preview count for this visit. <a href="/login?next=%2F">Log in</a> to save this view.</p>
-                    <?php endif; ?>
-                    <a class="directory-viewbar-mobile-settings" href="/settings/appearance">Row appearance settings</a>
-                </div>
-            </details>
             </div>
 
             <div class="directory-viewbar__meta">
@@ -200,6 +128,11 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+            <?php if ($current_user !== null): ?>
+                <section class="forum-directory__about" aria-label="About these boards">
+                    <?= $this->partial('partials/directory_welcome', $welcomeCopy + ['on_phone' => true]) ?>
+                </section>
+            <?php endif; ?>
         </section>
     <?php elseif ($pane === 'tags'): ?>
         <section class="directory-light-pane directory-tags-pane">
@@ -218,11 +151,11 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
     <?php else: ?>
         <section class="directory-light-pane directory-connections-pane" data-connection-mode="<?= $e((string) ($connection_mode ?? 'followers')) ?>">
             <?php if ($current_user === null): ?><h1>Connections</h1><?php endif; ?>
-            <p>Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
+            <p class="wide-only">Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
             <?php if ($current_user === null): ?>
                 <p class="directory-signin-state"><a href="/login?next=%2F%3Fpane%3Dconnections">Log in</a> to see your followers and the people you follow.</p>
             <?php else: ?>
-                <nav class="directory-connection-tabs" aria-label="Connection lists">
+                <nav class="directory-connection-tabs phone-pair" aria-label="Connection lists">
                     <a href="/?pane=connections&amp;connection=followers"<?= ($connection_mode ?? 'followers') === 'followers' ? ' aria-current="page"' : '' ?>>Followers <?= (int) ($follower_count ?? 0) ?></a>
                     <a href="/?pane=connections&amp;connection=following"<?= ($connection_mode ?? 'followers') === 'following' ? ' aria-current="page"' : '' ?>>People you follow <?= (int) ($following_count ?? 0) ?></a>
                 </nav>
@@ -234,11 +167,11 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
                             <?php $display = ($person['display_name'] ?? '') !== '' ? (string) $person['display_name'] : (string) $person['username']; ?>
                             <li>
                                 <?= $this->partial('partials/monogram', ['name' => $display, 'username' => (string) $person['username'], 'avatar_path' => $person['avatar_path'] ?? null]) ?>
-                                <span><a href="/u/<?= $e((string) $person['username']) ?>"><?= $e($display) ?></a><span>@<?= $e((string) $person['username']) ?> · <?= (int) ($person['reputation'] ?? 0) ?> reputation</span></span>
+                                <span><a href="/u/<?= $e((string) $person['username']) ?>"><?= $e($display) ?></a><span>@<?= $e((string) $person['username']) ?> · <?= number_format((int) ($person['reputation'] ?? 0)) ?> reputation</span></span>
                                 <?php if (($connection_mode ?? 'followers') === 'followers'): ?>
                                     <form method="post" action="/u/<?= $e($current_user->username()) ?>/followers/<?= (int) $person['id'] ?>/remove">
                                         <?= $this->csrfField() ?>
-                                        <button class="linkbtn danger" type="submit">Remove</button>
+                                        <button class="linkbtn danger" type="submit">Remove<span class="sr-only"> <?= $e($display) ?> (@<?= $e((string) $person['username']) ?>)</span></button>
                                     </form>
                                 <?php endif; ?>
                             </li>
@@ -246,6 +179,7 @@ $viewUrl = static function (array $changes = []) use ($sort, $peek): string {
                     </ul>
                 <?php endif; ?>
             <?php endif; ?>
+            <p class="connections-note phone-only">Read new topics from people you follow in the <a href="/feed">Following feed</a>.</p>
         </section>
     <?php endif; ?>
 </div>

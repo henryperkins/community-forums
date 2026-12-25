@@ -84,8 +84,8 @@ final class FeedService
 
         $rows = $this->db->fetchAll(
             "SELECT p.id, p.thread_id, p.user_id, p.is_op, p.body, p.created_at,
-                    t.title AS thread_title, t.slug AS thread_slug, b.slug AS board_slug,
-                    u.username AS author_username, u.display_name AS author_display_name
+                    t.title AS thread_title, t.slug AS thread_slug, b.slug AS board_slug, b.name AS board_name,
+                    u.username AS author_username, u.display_name AS author_display_name, u.avatar_path AS author_avatar_path
              FROM posts p
              JOIN threads t ON t.id = p.thread_id
              JOIN boards b ON b.id = t.board_id
@@ -145,8 +145,8 @@ final class FeedService
 
         $rows = $this->db->fetchAll(
             "SELECT p.id, p.thread_id, p.user_id, p.is_op, p.body, p.created_at,
-                    t.title AS thread_title, t.slug AS thread_slug, b.slug AS board_slug,
-                    u.username AS author_username, u.display_name AS author_display_name
+                    t.title AS thread_title, t.slug AS thread_slug, b.slug AS board_slug, b.name AS board_name,
+                    u.username AS author_username, u.display_name AS author_display_name, u.avatar_path AS author_avatar_path
              FROM posts p
              JOIN threads t ON t.id = p.thread_id
              JOIN boards b ON b.id = t.board_id

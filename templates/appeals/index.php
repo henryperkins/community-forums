@@ -32,7 +32,7 @@
                             <span class="badge"><?= $e(moderation_action_label('delete_post')) ?></span>
                             <span class="muted">
                                 <a href="/t/<?= (int) $post['thread_id'] ?>-<?= $e((string) $post['thread_slug']) ?>"><?= $e((string) $post['thread_title']) ?></a>
-                                <?php if (!empty($post['deleted_at'])): ?> · <?= $e(human_datetime((string) $post['deleted_at'])) ?><?php endif; ?>
+                                <?php if (!empty($post['deleted_at'])): ?> · <?= $this->partial('partials/event_time', ['at' => (string) $post['deleted_at'], 'words' => human_datetime((string) $post['deleted_at'])]) ?><?php endif; ?>
                             </span>
                         </div>
                         <blockquote class="report-excerpt"><?= $e(mb_strimwidth((string) $post['body'], 0, 220, '...')) ?></blockquote>
@@ -50,7 +50,7 @@
                     <li class="report-row is-open">
                         <div class="report-head">
                             <span class="badge"><?= $e(moderation_action_label((string) $log['action'])) ?></span>
-                            <span class="muted"><?= $e(human_datetime((string) $log['created_at'])) ?></span>
+                            <span class="muted"><?= $this->partial('partials/event_time', ['at' => (string) $log['created_at'], 'words' => human_datetime((string) $log['created_at'])]) ?></span>
                         </div>
                         <?php if (($log['reason'] ?? '') !== ''): ?><blockquote class="report-excerpt"><?= $e((string) $log['reason']) ?></blockquote><?php endif; ?>
                         <form method="post" action="/appeals/modlog/<?= (int) $log['id'] ?>" class="appeal-form">
@@ -82,7 +82,7 @@
                     <li class="report-row">
                         <div class="report-head">
                             <span class="badge"><?= $e(label_text((string) $appeal['status'])) ?></span>
-                            <span class="muted"><?= $e((string) $appeal['target_type']) ?> #<?= (int) $appeal['target_id'] ?> · <?= $e(human_datetime($appeal['created_at'])) ?></span>
+                            <span class="muted"><?= $e((string) $appeal['target_type']) ?> #<?= (int) $appeal['target_id'] ?> · <?= $this->partial('partials/event_time', ['at' => (string) $appeal['created_at'], 'words' => human_datetime((string) $appeal['created_at'])]) ?></span>
                         </div>
                         <?php $appealSummary = (string) ($appeal['target_summary'] ?? ''); if ($appealSummary !== '' && $appealSummary === (string) ($appeal['original_action'] ?? '')) { $appealSummary = moderation_action_label($appealSummary); } ?>
                         <?php if ($appealSummary !== ''): ?><p><?= $e($appealSummary) ?></p><?php endif; ?>

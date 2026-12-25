@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { openSubjects } from './phone-layout-helpers';
 
 const root = path.resolve(__dirname, '../..');
 const engine = process.env.E2E_LAYOUT_BROWSER === 'webkit' ? 'webkit' : 'chromium';
@@ -75,6 +76,7 @@ const feedLink = (page: Page, name: string) => page.locator('.saved-feed-card').
 
 async function openCreate(page: Page) {
   await page.goto(intersection);
+  await openSubjects(page);
   await expect(bridge(page)).toHaveAttribute('href', prefilled);
   await bridge(page).click();
   await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === prefilled);
@@ -107,6 +109,7 @@ test.describe('390 px without JavaScript', () => {
   test('saves a two-tag intersection from Discussions after a focused six-tag retry and opens it from the rail', async ({ page }) => {
     await login(page);
     await page.goto(intersection);
+    await openSubjects(page);
     await expect(bridge(page)).toHaveAttribute('href', prefilled);
     await capture(page, '01-discussions-390', page.locator('.discussion-controls'));
     await bridge(page).click();

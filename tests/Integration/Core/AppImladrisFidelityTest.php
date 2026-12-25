@@ -89,7 +89,7 @@ final class AppImladrisFidelityTest extends TestCase
 
         $body = $this->get('/settings/account')->body();
 
-        self::assertStringContainsString('<h2 class="scribe-panel-head">Identity</h2>', $body);
+        self::assertStringContainsString('<h2 class="scribe-panel-head">About you</h2>', $body);
         self::assertStringNotContainsString('<span class="scribe-panel-head">', $body);
     }
 
@@ -227,7 +227,8 @@ final class AppImladrisFidelityTest extends TestCase
             '/settings/blocks' => 'Blocked members',
         ] as $path => $head) {
             $body = $this->get($path)->body();
-            self::assertStringContainsString('<h2 class="scribe-panel-head">' . $head . '</h2>', $body, $path . ' should title its panel with a real heading.');
+            // Where the panel is the whole page, a phone only reads its title out: the page is already called that (ADR 0077).
+            self::assertMatchesRegularExpression('#<h2 class="scribe-panel-head(?: wide-word)?">' . preg_quote($head, '#') . '</h2>#', $body, $path . ' should title its panel with a real heading.');
             self::assertStringNotContainsString('<span class="scribe-panel-head">', $body, $path . ' should not demote a panel head to a span.');
         }
 
@@ -286,8 +287,8 @@ final class AppImladrisFidelityTest extends TestCase
 
         $guestIndex = $this->get('/tags')->body();
         self::assertStringContainsString('Counted Tag', $guestIndex);
-        self::assertStringContainsString('<span class="tag-count">1 topic</span>', $guestIndex);
-        self::assertStringNotContainsString('<span class="tag-count">1 topics</span>', $guestIndex);
+        self::assertStringContainsString('<span class="tag-count">1<span class="tag-count-unit"> topic</span></span>', $guestIndex);
+        self::assertStringNotContainsString('<span class="tag-count">1<span class="tag-count-unit"> topics</span></span>', $guestIndex);
 
         $guestDetail = $this->get('/tags/counted-tag')->body();
         self::assertStringContainsString('Public tagged topic', $guestDetail);
@@ -296,7 +297,7 @@ final class AppImladrisFidelityTest extends TestCase
 
         $this->actingAs($member);
         $memberIndex = $this->get('/tags')->body();
-        self::assertStringContainsString('<span class="tag-count">2 topics</span>', $memberIndex);
+        self::assertStringContainsString('<span class="tag-count">2<span class="tag-count-unit"> topics</span></span>', $memberIndex);
 
         $memberDetail = $this->get('/tags/counted-tag')->body();
         self::assertStringContainsString('Public tagged topic', $memberDetail);
@@ -305,7 +306,7 @@ final class AppImladrisFidelityTest extends TestCase
 
         $this->actingAs($admin);
         $adminIndex = $this->get('/tags')->body();
-        self::assertStringContainsString('<span class="tag-count">2 topics</span>', $adminIndex);
+        self::assertStringContainsString('<span class="tag-count">2<span class="tag-count-unit"> topics</span></span>', $adminIndex);
 
         $adminDetail = $this->get('/tags/counted-tag')->body();
         self::assertStringContainsString('Public tagged topic', $adminDetail);
@@ -335,7 +336,8 @@ final class AppImladrisFidelityTest extends TestCase
             $this->assertStatus(200, $res);
             $body = $res->body();
             self::assertStringContainsString('scribe-panel', $body, $path . ' should sit on the console panel.');
-            self::assertStringContainsString('<h2 class="scribe-panel-head">' . $head . '</h2>', $body, $path . ' should title its panel with a real heading.');
+            // Where the panel is the whole page, a phone only reads its title out: the page is already called that (ADR 0077).
+            self::assertMatchesRegularExpression('#<h2 class="scribe-panel-head(?: wide-word)?">' . preg_quote($head, '#') . '</h2>#', $body, $path . ' should title its panel with a real heading.');
             self::assertStringNotContainsString('<span class="scribe-panel-head">', $body, $path . ' should not demote a panel head to a span.');
             self::assertSame(1, substr_count($body, '<main '), $path . ' should render only the layout main landmark.');
         }
@@ -808,7 +810,7 @@ final class AppImladrisFidelityTest extends TestCase
         self::assertStringContainsString('class="forum-bar-search" href="/search"', $html);
         self::assertStringContainsString('<summary class="forum-bar-user"', $html);
         self::assertStringContainsString('<nav class="board-rail" id="sidebar-nav" data-sidebar aria-label="Boards"', $html);
-        self::assertStringContainsString('<div class="board-rail-foot">', $html);
+        self::assertStringContainsString('<div class="board-rail-foot wide-only">', $html);
     }
 
     public function test_member_surface_presentation_is_semantic_source_owned_and_runtime_complete(): void

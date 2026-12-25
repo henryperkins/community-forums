@@ -43,7 +43,10 @@ $outputs = [
     // These tokens and rules deliberately remain unlayered. They supersede
     // the historical application layer while package and operator styles
     // retain the final position in the document's stylesheet order.
-    'forum-theme.css' => $banner . $tokens . "\n" . $section('theme.css') . "\n" . $section('discovery.css') . "\n" . $section('writing.css'),
+    'forum-theme.css' => $banner . $tokens . "\n" . $section('theme.css') . "\n" . $section('discovery.css') . "\n" . $section('writing.css')
+        // The phone layout replaces the desktop presentation at 860px and
+        // narrower, so it follows everything it replaces (ADR 0077).
+        . "\n" . $section('phone.css'),
 ];
 
 $stale = [];

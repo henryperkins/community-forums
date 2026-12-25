@@ -63,7 +63,13 @@ if ($ladderMessage === '') {
     }
 }
 ?>
-<section class="living-brief-empty" aria-label="<?= $hasHistory ? 'No living brief showing' : 'No living brief yet' ?>">
+<?php /* A phone gets one line that opens this panel: it is a curator's tool, and
+         it used to fill a third of the screen between the opening post and the
+         first reply (ADR 0077). A computer has the room, so its stylesheet shows
+         the panel whole and leaves the line out. */ ?>
+<details class="living-brief-empty">
+    <summary><?= $hasHistory ? 'No brief showing' : 'No brief yet' ?><?= $this->partial('partials/icon', ['name' => 'chevron-right', 'class' => 'disclosure-chevron']) ?></summary>
+    <section class="living-brief-empty-panel" aria-label="<?= $hasHistory ? 'No living brief showing' : 'No living brief yet' ?>">
     <p class="living-brief-empty-eyebrow"><?= $hasHistory ? 'No brief showing' : 'No brief yet' ?></p>
     <?php if ($code === 'initial_post_threshold'): ?>
         <?php /* The count sentence is earned only by the post-count denial. A topic
@@ -145,4 +151,5 @@ if ($ladderMessage === '') {
         'memory_automation_paused' => !empty($memory_automation_paused),
         'can_curate_memory' => true,
     ]) ?>
-</section>
+    </section>
+</details>

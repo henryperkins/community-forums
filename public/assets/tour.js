@@ -55,7 +55,7 @@
         return null;
     }
 
-    function run() {
+    function run(origin) {
         // Re-entry guard: a tour is already on screen (e.g. the auto-start tour
         // for a first-run user) and the Replay button was clicked. Each run()
         // appends its own popover and binds a private document keydown listener
@@ -66,7 +66,11 @@
         if (!steps.length) { return; }
 
         var i = 0;
-        var previousFocus = document.activeElement;
+        // Started from a menu that lies over the page, the tour closes it and
+        // hands the focus back to its control: the item in it is hidden by then.
+        var menu = origin ? origin.closest('[data-inbox-menu]') : null;
+        var previousFocus = menu ? menu.querySelector(':scope > summary') : document.activeElement;
+        if (menu) { menu.removeAttribute('open'); }
         var pop = document.createElement('div');
         pop.className = 'tour-popover';
         pop.setAttribute('role', 'dialog');
@@ -199,7 +203,7 @@
         var t = e.target.closest ? e.target.closest('[data-tour-replay]') : null;
         if (!t) { return; }
         e.preventDefault();
-        record('/onboarding/replay').then(function () { document.body.setAttribute('data-tour', '1'); run(); });
+        record('/onboarding/replay').then(function () { document.body.setAttribute('data-tour', '1'); run(t); });
     });
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -217,6 +221,10 @@
         if (path.indexOf('/admin') === 0 || path.indexOf('/mod') === 0) { return; }
         // Let the action that brought the member here announce its result first.
         if (document.querySelector('[data-thread-feedback]')) { return; }
+        // A phone's New topic is a page without the header, so there is almost
+        // nothing to point at and the card would lie over its tools. The tour
+        // stays due and starts on the next page.
+        if (!resolveTarget('.forum-bar-brand')) { return; }
         if (document.body.getAttribute('data-tour') === '1') { run(); }
     });
 })();

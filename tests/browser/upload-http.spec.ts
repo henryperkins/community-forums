@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { switchEditorMode } from './composer-discussion-helpers';
 import { body, fixture, imageFile, login, reply, root, setBody } from './upload-support';
 
 const baseline = process.env.RB_UPLOAD_BASELINE === '1';
@@ -108,8 +109,9 @@ async function publishImage(page: Page, form: Locator, text: string, rich: boole
   if (rich && !await form.locator('.ProseMirror').isVisible()) {
     if (await form.locator('.ProseMirror').count() === 0) await form.locator('textarea[name=body]').focus();
     await expect(form.locator('.wysiwyg-source-toggle')).toBeAttached();
-    if (!await form.locator('.wysiwyg-source-toggle').isVisible()) await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
-    if (await form.locator('.wysiwyg-source-toggle').textContent() === 'Rich text') await form.locator('.wysiwyg-source-toggle').click();
+    const format = form.getByRole('button', { name: 'Format', exact: true });
+    if (!await format.isVisible()) await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
+    if (await form.locator('.wysiwyg-source-toggle').textContent() === 'Rich text') await switchEditorMode(form, 'Rich text');
     await expect(form.locator('.ProseMirror')).toBeVisible();
   }
   await setBody(form, text);

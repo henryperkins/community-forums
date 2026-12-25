@@ -49,14 +49,14 @@ $queryFor = static function (array $over) use ($filter, $search): string {
 <div class="read-main users-online" data-users-online>
     <div class="users-online-column">
         <header class="users-online-hero">
-            <?php if ($current_user === null): ?><p class="eyebrow">Presence</p><?php endif; ?>
+            <?php if ($current_user === null): ?><p class="eyebrow wide-only">Presence</p><?php endif; ?>
             <?= $this->partial('partials/page_heading', ['heading' => 'Who is online']) ?>
-            <p class="users-online-lede">Members who chose to show their presence and have been here recently. A leaf means here now; amber means stepped away.</p>
+            <p class="users-online-lede wide-only">Members who chose to show their presence and have been here recently. A green dot means here now; amber means stepped away.</p>
         </header>
 
         <?php // Controls: filters with counts, a search that echoes its term, the tally. ?>
         <div class="users-online-controls">
-            <nav class="users-online-filters" aria-label="Filter by presence">
+            <nav class="users-online-filters phone-pair" aria-label="Filter by presence">
                 <?php foreach ($tabs as $tab): ?>
                     <?php $isOn = $filter === $tab['value']; ?>
                     <?php if ($isOn): ?>
@@ -68,7 +68,7 @@ $queryFor = static function (array $over) use ($filter, $search): string {
             </nav>
 
             <?php // GET, so a search never mutates state and the result is linkable. ?>
-            <form class="users-online-search" method="get" action="/users-online" role="search">
+            <form class="users-online-search phone-field" method="get" action="/users-online" role="search">
                 <?php if ($filter !== ''): ?><input type="hidden" name="filter" value="<?= $e($filter) ?>"><?php endif; ?>
                 <label class="users-online-field">
                     <?= $this->partial('partials/icon', ['name' => 'search', 'class' => 'users-online-field-icon']) ?>
@@ -77,10 +77,11 @@ $queryFor = static function (array $over) use ($filter, $search): string {
                 <?php if ($search !== ''): ?>
                     <a class="users-online-clear" href="<?= $e($queryFor(['q' => '', 'page' => ''])) ?>">Clear</a>
                 <?php endif; ?>
-                <button class="btn btn-small" type="submit">Search</button>
+                <button class="btn btn-small" type="submit"><span class="wide-word">Search</span><span class="phone-mark"><?= $this->partial('partials/icon', ['name' => 'search']) ?></span></button>
             </form>
 
-            <span class="users-online-result" aria-live="polite" data-users-online-count><?= $shown === 1 ? '1 member' : $shown . $e($suffix) . ' members' ?></span>
+            <?php // The lit filter carries the same number, so a phone only reads the tally out. ?>
+            <span class="users-online-result wide-word" aria-live="polite" data-users-online-count><?= $shown === 1 ? '1 member' : $shown . $e($suffix) . ' members' ?></span>
         </div>
 
         <?php if ($members === []): ?>
@@ -127,7 +128,7 @@ $queryFor = static function (array $over) use ($filter, $search): string {
         <div class="presence-guidance">
             <div class="presence-guidance-card">
                 <span class="presence-guidance-label"><span class="presence-guidance-dot" aria-hidden="true"></span>Here now</span>
-                <p>Seen in the last few minutes. The leaf is the only mark presence gets.</p>
+                <p>Seen in the last few minutes. The dot is the only mark presence gets.</p>
             </div>
             <div class="presence-guidance-card">
                 <span class="presence-guidance-label"><span class="presence-guidance-dot is-away" aria-hidden="true"></span>Stepped away</span>

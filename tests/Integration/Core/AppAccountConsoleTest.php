@@ -8,6 +8,9 @@ use App\Core\App;
 use App\Core\Response;
 use App\Repository\SettingRepository;
 use App\Repository\WebAuthnCredentialRepository;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\TestCase;
 
@@ -168,7 +171,7 @@ final class AppAccountConsoleTest extends TestCase
         @$document->loadHTML($body);
         $dom = new \DOMXPath($document);
         self::assertSame(1, $dom->query('//main//h1')->length, $path);
-        self::assertSame(1, $dom->query('//*[@data-subheader]//h1[normalize-space(.)="Account settings"]')->length, $path);
+        self::assertSame(1, $dom->query('//*[@data-subheader]//h1/span[@class="wide-label"][normalize-space(.)="Account settings"]')->length, $path);
         self::assertSame(0, $dom->query('//header[contains(concat(" ", @class, " "), " settings-head ")]//h1')->length, $path);
         self::assertSame(1, $dom->query('//header[contains(concat(" ", @class, " "), " settings-head ")]//p[normalize-space(.)="' . self::INTRO . '"]')->length, $path);
         self::assertSame(0, substr_count($body, '<span class="eyebrow">Account</span>'));
@@ -417,6 +420,37 @@ final class AppAccountConsoleTest extends TestCase
         self::assertStringContainsString('Pick a name between 1 and 120 characters.', $response->body());
     }
 
+    /** A phone folds what changes a passkey under its name (ADR 0077), so a refusal opens the one it is about. */
+    public function test_a_refused_passkey_change_comes_back_open_with_what_was_typed(): void
+    {
+        $user = $this->makeUser();
+        $this->actingAs($user);
+        $desk = $this->makePasskey((int) $user['id'], 'Desk key');
+        $this->makePasskey((int) $user['id'], 'Phone key');
+        $typed = trim(str_repeat('Desk key by the window, ', 6));
+
+        // Each passkey by the name in its field, and whether what changes it is open.
+        $folds = function (Response $response): array {
+            $document = new DOMDocument();
+            self::assertTrue($document->loadHTML('<?xml encoding="UTF-8">' . $response->body(), LIBXML_NOERROR | LIBXML_NOWARNING));
+            $dom = new DOMXPath($document);
+            $folds = [];
+            foreach ($dom->query('//li[@class="passkey-row"]/details') as $fold) {
+                self::assertInstanceOf(DOMElement::class, $fold);
+                $folds[$dom->evaluate('string(.//input[@name="nickname"]/@value)', $fold)] = $fold->hasAttribute('open');
+            }
+            return $folds;
+        };
+
+        self::assertEquals(['Desk key' => false, 'Phone key' => false], $folds($this->get('/settings/security')));
+        $refused = $this->post("/settings/security/passkeys/{$desk}/rename", ['nickname' => $typed]);
+        $this->assertStatus(422, $refused);
+        self::assertEquals([$typed => true, 'Phone key' => false], $folds($refused));
+        $refused = $this->post("/settings/security/passkeys/{$desk}/revoke", []);
+        $this->assertStatus(422, $refused);
+        self::assertEquals(['Desk key' => true, 'Phone key' => false], $folds($refused));
+    }
+
     public function test_passkey_revoke_422_keeps_security_active_and_shows_the_error(): void
     {
         $user = $this->makeUser();
@@ -456,7 +490,7 @@ final class AppAccountConsoleTest extends TestCase
         $this->actingAs($this->makeUser());
         $this->setFeatureFlags(['drafts' => false, 'oauth' => false, 'account_lifecycle' => false, 'appeals' => false]);
         $response = $this->get('/settings/security');
-        self::assertSame(1, preg_match('~<details class="settings-mobile-nav" data-settings-mobile-nav>\s*<summary>Settings: Security</summary>\s*<nav[^>]+>(.*?)</nav>~s', $response->body(), $matches));
+        self::assertSame(1, preg_match('~<details class="settings-mobile-nav phone-menu" data-inbox-menu-align="end" data-settings-mobile-nav>\s*<summary><span class="wide-label">Settings: Security</span><span class="phone-label">All settings<svg[^>]*>.*?</svg>\s*</span></summary>\s*<nav[^>]+>(.*?)</nav>~s', $response->body(), $matches));
         self::assertSame(trim($this->settingsNav($response)), trim($matches[1]));
         self::assertStringNotContainsString('href="/appeals"', $matches[1]);
         self::assertStringNotContainsString('href="/drafts"', $matches[1]);

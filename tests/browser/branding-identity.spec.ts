@@ -186,7 +186,9 @@ test('missing, single-mode and removed logos fall back to the house mark', async
       }
       await shot(gp, info, `login-dark-logo-only-${scheme}-device`);
       await gp.goto('/');
-      expect(await visible(gp, scheme === 'dark' ? '.brand-logo' : '.forum-bar-mark')).toBe(1);
+      // A phone's header keeps its first line for the forum's name and draws no mark beside it.
+      const house = (info.project.use.viewport?.width ?? 0) <= 860 ? '.forum-bar-wordmark' : '.forum-bar-mark';
+      expect(await visible(gp, scheme === 'dark' ? '.brand-logo' : house)).toBe(1);
     } finally { await guest.close(); }
   }
 

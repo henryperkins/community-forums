@@ -712,7 +712,7 @@
             function place() {
                 if (panel.hidden) { return; }
                 var viewport = window.visualViewport;
-                var stage = form.closest('.reply-composer-stage');
+                var stage = form.closest('.reply-composer-stage, .post-edit');
                 var header = document.querySelector('.forum-bar');
                 var edge = wrap.getBoundingClientRect();
                 var cover = stage && getComputedStyle(stage).position === 'fixed'
@@ -1000,8 +1000,9 @@
                 formatToggle.setAttribute('data-tip', isOpen ? 'Hide formatting toolbar' : 'Show formatting toolbar');
             }
             var stored = storageRead('rb-composer:format-row');
-            var phoneReply = form.closest('.thread-dock') && window.matchMedia('(max-width: 768px)').matches;
-            var open = stored === 'open' || (stored !== 'closed' && !phoneReply);
+            // A phone's message box opens with one row of buttons.
+            var phoneDock = form.closest('.thread-dock, .dm-threadpane') && window.matchMedia('(max-width: 860px)').matches;
+            var open = stored === 'open' || (stored !== 'closed' && !phoneDock);
             bar.hidden = !open;
             syncFormatToggle(open);
             formatToggle.addEventListener('click', function () {
@@ -1127,6 +1128,22 @@
         if (stored !== 'open' && stored !== 'closed') { stored = null; }
         var open = stored === 'open' || (stored === null && prefs.showPreview && adapterIsSourceMode(adapter, fallback));
         var correction = form.closest('details[data-post-edit-disclosure]');
+        // On a phone's writing page the preview takes the text's place. There it
+        // opens only when asked and is not remembered, so no page starts without
+        // the words; what it does beside the text is kept for elsewhere.
+        var phone = window.matchMedia('(max-width: 860px)');
+        var onPhonePage = inPlace();
+        var openBeside = open;
+        if (onPhonePage) { open = false; }
+        function inPlace() {
+            return phone.matches && (form.dataset.writingLayout || (form.dataset.composerContext === 'new_thread' ? 'page' : '')) === 'page';
+        }
+        function settle() {
+            if (inPlace() === onPhonePage) { updateLabel(); return; }
+            onPhonePage = !onPhonePage;
+            if (onPhonePage) { openBeside = open; }
+            setOpen(!onPhonePage && openBeside, false, true);
+        }
 
         function activeAdapter() { return form._rbComposerAdapter || adapter; }
         function canRender() {
@@ -1169,7 +1186,7 @@
             cancelRender();
             var seq = requestSeq, active = activeAdapter();
             var body = lastBody = active.getMarkdown(), mode = lastMode = active.isSourceMode();
-            if (!body) { message.textContent = ''; return; }
+            if (!body) { message.textContent = onPhonePage ? 'Nothing to preview yet.' : ''; return; }
             function current() {
                 return seq === requestSeq && canRender()
                     && active === activeAdapter() && body === active.getMarkdown() && mode === active.isSourceMode();
@@ -1229,20 +1246,21 @@
         function reconcile(nextAdapter) {
             attach(nextAdapter);
             if (stored === null && !touched) {
-                setOpen(prefs.showPreview && adapterIsSourceMode(nextAdapter, fallback), false, false);
+                openBeside = prefs.showPreview && adapterIsSourceMode(nextAdapter, fallback);
+                if (!onPhonePage) { setOpen(openBeside, false, false); }
             }
             changed();
         }
         toggle.addEventListener('click', function () {
-            touched = true;
+            touched = touched || !onPhonePage;
             var active = activeAdapter();
             if (open) {
-                setOpen(false, true, false);
+                setOpen(false, !onPhonePage, false);
                 if (selection && selection.mode === active.isSourceMode()) { active.restoreSelection(selection.mark); }
                 else { active.focus(); }
             } else {
                 selection = { mode: active.isSourceMode(), mark: active.rememberSelection() };
-                setOpen(true, true, true);
+                setOpen(true, !onPhonePage, true);
             }
         });
         retry.addEventListener('click', renderNow);
@@ -1272,7 +1290,7 @@
         listenWithCleanup(form, form, 'input', changed);
         attach(adapter);
         setOpen(open, false, true);
-        form._rbPreviewController = { reconcile: reconcile, updateLabel: updateLabel };
+        form._rbPreviewController = { reconcile: reconcile, settle: settle };
         addCleanup(form, function () { open = false; cancelRender(); });
     }
 
@@ -1438,6 +1456,20 @@
     function sameLocalRecords(a, b) {
         return a.readable && b.readable && a.body === b.body && a.state === b.state;
     }
+    function sameDeviceWrite(a, b) {
+        if (sameLocalRecords(a,b)) { return true; }
+        if (!a.readable || !b.readable || a.body !== b.body) { return false; }
+        try {
+            var before = JSON.parse(a.state), after = JSON.parse(b.state);
+            if (!before || !after || before.version !== 1 || typeof before.device_write !== 'string'
+                || !before.device_write || before.device_write !== after.device_write) { return false; }
+            // A save acknowledgement (even in another tab) can add or change
+            // the account base of this exact device write without editing it.
+            delete before.account_base;
+            delete after.account_base;
+            return JSON.stringify(before) === JSON.stringify(after);
+        } catch (e) { return false; }
+    }
     function replaceLocalRecords(key, before, after) {
         var companion = draftStateKey(key);
         if (!sameLocalRecords(storedDraft(key), before)) { return false; }
@@ -1500,19 +1532,24 @@
     }
     function writeLocalDraft(key, state, base, before, fresh) {
         before = before || storedDraft(key);
-        if (!draftHasContent(state) && !state.cleared) { return removeLocalDraft(key, before); }
+        if (!draftHasContent(state) && !state.cleared) {
+            return removeLocalDraft(key, before) ? { readable:true, body:null, state:null } : null;
+        }
         var value = {version:1, body:state.body, fields:state.fields};
         var previous = parseDraftState(before.state);
         value.device_write = !fresh && previous && previous.device_write && sameDraftState(previous,state) && before.body === (previous.body || null)
             ? previous.device_write : draftWriteToken();
         if (state.cleared) { value.cleared = true; }
         if (base) { value.account_base = base; }
-        return replaceLocalRecords(key, before, {readable:true, body:state.body || null, state:JSON.stringify(value)});
+        // Return exactly what this writer stored. A later read could belong to another tab.
+        var written = {readable:true, body:state.body || null, state:JSON.stringify(value)};
+        return replaceLocalRecords(key, before, written) ? written : null;
     }
     function writeFormDraft(form, key, state, base, before, fresh) {
         var doneBefore = doneClearedDeviceWriteSeqs(key);
-        if (!writeLocalDraft(key,state,base,before,fresh)) { return; }
-        form._rbLastDeviceWrite = storedDraft(key);
+        var written = writeLocalDraft(key,state,base,before,fresh);
+        if (!written) { return; }
+        form._rbLastDeviceWrite = written;
         form._rbClearedDoneBeforeWrite = doneBefore;
     }
     function localConfirms(key, snapshot) {
@@ -2549,8 +2586,8 @@
             var restoreFocus = !departing && document.activeElement === undo;
             // Another tab can replace this browser's saved copy during Undo.
             var stored = storedDraft(key);
-            if (pending.local && sameLocalRecords(stored, pending.local)) {
-                removeLocalDraft(key, pending.local);
+            if (pending.local && sameDeviceWrite(stored, pending.local)) {
+                removeLocalDraft(key, stored);
             }
             if (serverDrafts) { serverDrafts.discard(departing); }
             updateDiscard();
@@ -2614,7 +2651,7 @@
                 var active = form._rbComposerAdapter || adapter;
                 var snapshot = draftSnapshot(form, active.getMarkdown());
                 var stored = storedDraft(key);
-                var local = form._rbLastDeviceWrite && sameLocalRecords(stored, form._rbLastDeviceWrite)
+                var local = form._rbLastDeviceWrite && sameDeviceWrite(stored, form._rbLastDeviceWrite)
                     && sameDraftState(decodeLocalDraft(stored), snapshot, true) ? stored : null;
                 pendingDiscard = { snapshot: snapshot, local: local, timer: null, remaining: 10000, deadline: 0, hovered: false };
                 if (serverDrafts) { serverDrafts.holdDiscard(snapshot); }
@@ -2886,7 +2923,14 @@
             var discard = document.createElement('button');
             discard.type = 'button';
             discard.className = embedded ? 'linkbtn danger' : 'btn btn-secondary btn-small';
-            discard.textContent = embedded ? 'Remove local copy' : 'Discard';
+            discard.textContent = embedded ? 'Remove' : 'Discard';
+            if (embedded) {
+                // A phone only reads out the rest (phone.css, .wide-word).
+                var copy = document.createElement('span');
+                copy.className = 'wide-word';
+                copy.textContent = ' local copy';
+                discard.appendChild(copy);
+            }
             discard.addEventListener('click', function () {
                 removeLocalDraft(d.key);
                 card.remove();
@@ -3925,7 +3969,12 @@
             });
             form.removeAttribute('data-composer-suggesting');
             clearTimeout(announcementTimer);
-            if (!replacing) { say(''); }
+            if (!replacing) {
+                say('');
+                // The words have their room back. The next list measures again and
+                // brings the line back into view, also when it needs the same room.
+                form.querySelector('.composer-input-wrap')?.style.removeProperty('--writing-words');
+            }
         }
         function dismiss() {
             dismissed = current ? current.key : '';
@@ -3936,9 +3985,33 @@
             var next = candidate();
             return !!next && next.control === ticket.control && next.key === ticket.key;
         }
+        // On a phone's writing page the list stands at the foot, over the tools.
+        // The words end above it, so the line being written stays in view.
+        function standAtFoot(menu) {
+            var words = form.querySelector('.composer-input-wrap'), field = textbox();
+            var line = parseFloat(getComputedStyle(field).lineHeight) || 24, first = menu.querySelector('[role="option"]');
+            // The least that helps is one whole entry under the line being written.
+            var entry = (first ? first.offsetHeight : 32) + 12;
+            var writing = Math.max(2.5 * line + 8, (parseFloat(getComputedStyle(words).minBlockSize) || 0) + 4);
+            var foot = menu.getBoundingClientRect().bottom, top = words.getBoundingClientRect().top;
+            // Enlarged text above a keyboard leaves no place for both and the lines over them.
+            if (foot - top < writing + entry) {
+                words.scrollIntoView({ block: 'start' });
+                top = words.getBoundingClientRect().top;
+            }
+            menu.style.setProperty('--composer-suggest-max-height', Math.round(Math.max(entry, foot - top - writing)) + 'px');
+            var room = Math.round(menu.getBoundingClientRect().top - top - 4) + 'px';
+            if (words.style.getPropertyValue('--writing-words') === room) { return; }
+            words.style.setProperty('--writing-words', room);
+            var caret = (adapter.selectionCoords && adapter.selectionCoords()) || textareaCaret(ta);
+            var hidden = caret.bottom + 4 - field.getBoundingClientRect().bottom;
+            if (hidden > 0) { field.scrollTop += hidden; }
+        }
         function position() {
             if (!current) { return; }
-            if (form.matches('.reply-composer') && document.documentElement.hasAttribute('data-compact-writing') && window.matchMedia('(max-width: 860px)').matches) {
+            var phonePage = form.dataset.writingLayout === 'page' && window.matchMedia('(max-width: 860px)').matches;
+            if (phonePage && window.matchMedia('(max-width: 640px)').matches) { standAtFoot(current.surface.menu); return; }
+            if (!phonePage && form.matches('.reply-composer') && document.documentElement.hasAttribute('data-compact-writing') && window.matchMedia('(max-width: 860px)').matches) {
                 var actions = form.querySelector('.composer-actions-bar').getBoundingClientRect();
                 current.surface.menu.style.setProperty('--writing-list-bottom', Math.round(innerHeight - actions.top) + 'px');
                 return;
@@ -4844,7 +4917,12 @@
             var issue = problem();
             if (report && issue) {
                 if (status) { status.textContent = issue.message; }
-                if (issue.field) { issue.field.focus(); }
+                if (issue.field) {
+                    // A field in a closed panel can't take the focus.
+                    var closed = issue.field.closest('details:not([open])');
+                    if (closed) { closed.open = true; }
+                    issue.field.focus();
+                }
             }
             return !issue;
         }
@@ -4926,10 +5004,18 @@
     // The textarea, the Milkdown document, the local and server drafts, the
     // upload tray, and the editor's rich/source mode are all untouched, so
     // reopening restores the draft exactly as it was left.
-    // A Messages conversation's composer is the same bottom dock; it has no
-    // minimize control, so only the empty/filled rows above apply to it.
-    var DOCK_SELECTOR = '.reply-composer, .dm-composer';
+    // A Messages conversation's composer is the same bottom dock, and so is the
+    // box on the New message page; they have no minimize control, so only the
+    // empty/filled rows above apply to them.
+    var DOCK_SELECTOR = '.reply-composer, .dm-composer, .dm-letter';
     var dockPointerWatch = false;
+
+    // New message asks who it is for in the same form, above its box. Those
+    // fields are not the dock: using them neither opens the box nor keeps an
+    // empty one open.
+    function inDock(form, node) {
+        return form.contains(node) && !node.closest('[data-dm-picker], [data-dm-group-title]');
+    }
 
     function composerIsEmpty(form) {
         // Canonical Markdown, not the textarea: in rich mode the textarea only
@@ -4961,22 +5047,25 @@
         // the click target is settled: shrinking a sticky dock on pointerdown
         // can clamp document scrolling and move the pressed post action before
         // pointerup. Capture keeps an unrelated stopPropagation from hiding it.
-        var pressedDock = null;
+        var pressedDock = null, tapSettles = 0;
         function collapseOutside(target, origin) {
             // Only wireExpansion stamps data-composer-dock, so it alone names a dock.
             var open = document.querySelectorAll('.is-expanded[data-composer-dock="1"]');
             for (var i = 0; i < open.length; i++) {
                 var form = open[i];
-                if (form === origin || form.contains(target)) { continue; }
+                if (form === origin || inDock(form, target)) { continue; }
                 if (form._rbExpansion) { form._rbExpansion.collapseIfEmpty(); }
             }
         }
         document.addEventListener('pointerdown', function (event) {
+            window.clearTimeout(tapSettles);
             dockPointerActive = true;
             // Focusing the resting editor can expand it under the pointer before release.
             pressedDock = event.target.closest('[data-composer-dock]');
+            if (pressedDock && !inDock(pressedDock, event.target)) { pressedDock = null; }
         }, true);
         document.addEventListener('click', function (event) {
+            window.clearTimeout(tapSettles);
             dockPointerActive = false;
             collapseOutside(event.target, event.detail ? pressedDock : null);
             pressedDock = null;
@@ -4984,12 +5073,20 @@
         function releasePointer(event) {
             var origin = pressedDock;
             if (event.type === 'pointercancel') { pressedDock = null; }
-            // A drag or cancelled gesture may produce no click. Native click
-            // dispatch completes before this task; Quote has then filled its dock.
-            window.setTimeout(function () {
+            function settle() {
                 dockPointerActive = false;
                 collapseOutside(event.target, origin);
-            }, 0);
+            }
+            // A finger's click comes after the finger has lifted, in a task of
+            // its own. Folding before it would put something else under the tap,
+            // so the click settles the dock; this is for a tap that brings none.
+            if (event.type === 'pointerup' && (event.pointerType === 'touch' || event.pointerType === 'pen')) {
+                tapSettles = window.setTimeout(settle, 400);
+                return;
+            }
+            // A drag or cancelled gesture may produce no click. Native click
+            // dispatch completes before this task; Quote has then filled its dock.
+            window.setTimeout(settle, 0);
         }
         document.addEventListener('pointerup', releasePointer, true);
         document.addEventListener('pointercancel', releasePointer, true);
@@ -5109,10 +5206,21 @@
         var details = find('[data-compose-details]');
         var formatMenu = find('.composer-tool-panel[aria-label="Format"]');
         var reference = find('.writing-reference');
+        var actions = find('.composer-actions-bar');
+        var statusLine = find('[data-writing-status]');
+        var counter = find('[data-composer-counter-slot]');
+        var after = find('[data-composer-after-box]');
         var detailsAnchor = details && document.createComment('Topic details');
         if (details) { details.before(detailsAnchor); }
+        var afterAnchor = document.createComment('Preview and draft status');
+        after.before(afterAnchor);
         function move(node, parent, before) {
             if (node && parent && node.parentNode !== parent) { parent.insertBefore(node, before || null); }
+        }
+        // Within one parent only the order changes. A part that is in its place
+        // is left there: moving it would take the focus from a button inside.
+        function precede(node, next) {
+            if (node.nextElementSibling !== next) { next.before(node); }
         }
         function layout() {
             var dedicated = topic || !!(expand && expand.open);
@@ -5136,15 +5244,23 @@
             move(send, phonePage ? find('[data-writing-header-submit]') : desktopPage ? find('[data-writing-footer-submit]') : end);
             move(tools, desktopPage ? formatSlot : start);
             move(bar, phonePage ? start : formatSlot, phonePage ? start.firstChild : formatSlot.firstChild);
-            var status = dedicated ? find('[data-writing-status]') : meta;
+            // The tools are the last line of a phone's page. What comes and goes
+            // stands above them, so nothing that appears there moves them.
+            if (phonePage) { precede(statusLine, actions); precede(after, statusLine); }
+            else { precede(actions, statusLine); move(after, afterAnchor.parentNode, afterAnchor.nextSibling); }
+            var status = dedicated ? statusLine : meta;
+            // On a phone Source is one of the Format menu's rows, so it never
+            // keeps a line of the form to itself.
             var compactMenu = narrow.matches && formatMenu;
-            var sourceMenu = compactMenu || (phonePage && form.hasAttribute('data-edit-post-id') && formatMenu);
+            var sourceMenu = phone.matches && formatMenu;
             move(source, sourceMenu || (desktopPage ? find('[data-writing-source]') : status));
             move(preview, desktopPage ? find('[data-writing-preview]') : find('[data-composer-actions-end-slot]'));
             modes.hidden = !desktopPage;
             move(draft, status);
             move(discard, compactMenu || status);
-            form._rbPreviewController?.updateLabel();
+            if (phonePage) { move(counter, statusLine, compactMenu ? null : discard); }
+            else { move(counter, meta, find('[data-writing-footer-submit]')); }
+            form._rbPreviewController?.settle();
         }
         layout();
         // A rejected tag set is the one composer error without an input of its
@@ -5182,14 +5298,39 @@
                     identity.querySelector('summary').focus({ preventScroll: true });
                 }
             });
-            listenWithCleanup(form, document, 'click', function (event) {
-                if (identity.open && !identity.contains(event.target)) { identity.open = false; }
+            closeLikeMenu(identity, function () { return true; });
+        }
+        // A phone's page lays these two over the text as well. A computer keeps
+        // Topic details in the page and the topic's context beside it.
+        [details, reference].forEach(function (panel) {
+            if (panel) { closeLikeMenu(panel, function () { return phone.matches; }, panel === details && unanswered); }
+        });
+        // A refused choice counts until it is changed. The search field's own
+        // change event says nothing about the choice.
+        var refused = !!details && !!details.querySelector('[aria-invalid="true"], .field-error');
+        if (refused) {
+            listenWithCleanup(form, details, 'change', function (event) {
+                if (event.target.matches('select, [type="checkbox"]')) { refused = false; }
             });
-            listenWithCleanup(form, identity, 'keydown', function (event) {
-                if (event.key === 'Escape' && identity.open) {
+        }
+        /** Topic details still says what Create topic waits for: a board, or fewer tags. */
+        function unanswered() {
+            return refused || !!details.querySelector('option:checked[value=""]')
+                || details.querySelectorAll('[data-tag-checkboxes] input:checked:not(:disabled)').length > 5;
+        }
+        // A press outside leaves a panel open while it is needed. Its own line and
+        // Escape are the member's choice and always close it.
+        function closeLikeMenu(panel, applies, needed) {
+            // A tag taken away inside the panel has left the page by now, so the
+            // press is judged by the way it came.
+            listenWithCleanup(form, document, 'click', function (event) {
+                if (panel.open && applies() && !event.composedPath().includes(panel) && !(needed && needed())) { panel.open = false; }
+            });
+            listenWithCleanup(form, panel, 'keydown', function (event) {
+                if (event.key === 'Escape' && panel.open && applies()) {
                     event.stopPropagation();
-                    identity.open = false;
-                    identity.querySelector('summary').focus();
+                    panel.open = false;
+                    panel.querySelector('summary').focus();
                 }
             });
         }
@@ -5277,7 +5418,7 @@
         function collapseIfEmpty() {
             // A dock showing a validation error stays open: folded, the error
             // would sit under an empty one-line input with nothing beside it.
-            if (form.querySelector('.field-error, [aria-invalid="true"]')) { return; }
+            if (Array.prototype.some.call(form.querySelectorAll('.field-error, [aria-invalid="true"]'), function (el) { return inDock(form, el); })) { return; }
             if (form.closest('[data-reply-stage]')?.querySelector('[data-reply-expand-disclosure][open]')) { return; }
             if (isExpanded() && composerIsEmpty(form)) { form.classList.remove('is-expanded'); }
         }
@@ -5286,8 +5427,13 @@
         listenWithCleanup(form, form, 'pointerdown', function (event) {
             tappedPrompt = !isExpanded() && !event.target.closest('button, a, input, select, summary');
         });
-        listenWithCleanup(form, form, 'focusin', function () { foldedByMember = false; expand(false); });
+        listenWithCleanup(form, form, 'focusin', function (event) {
+            if (!inDock(form, event.target)) { return; }
+            foldedByMember = false;
+            expand(false);
+        });
         listenWithCleanup(form, form, 'input', function (event) {
+            if (!inDock(form, event.target)) { return; }
             // A delayed canonical sync belongs to the editor that was just
             // minimized. Only a new writing interaction should reopen it.
             if (!foldedByMember || event.isTrusted || form.contains(document.activeElement)) { expand(false); }
@@ -5302,7 +5448,7 @@
             // folded it — this listener runs after the button's own handler, so
             // without the guard a minimize click would immediately reopen.
             if (!event.target.closest) { return; }
-            if (event.target.closest('.composer-send, [data-composer-minimize]')) { return; }
+            if (event.target.closest('.composer-send, [data-composer-minimize]') || !inDock(form, event.target)) { return; }
             expand(true);
         });
         listenWithCleanup(form, form, 'focusout', function () {
@@ -5313,7 +5459,7 @@
             // form, so one contains() check covers all of them.
             window.setTimeout(function () {
                 if (form._rbComposerDestroyed) { return; }
-                if (form.contains(document.activeElement) || dockPointerActive) { return; }
+                if (inDock(form, document.activeElement) || dockPointerActive) { return; }
                 collapseIfEmpty();
             }, 0);
             // Deliberately no document.hasFocus() guard: tabbing past the last
@@ -5338,7 +5484,7 @@
         // is installed, so its input event cannot expand the dock. Derive the
         // initial presentation from the canonical adapter state and preserve
         // focus that entered the native form while enhancement was loading.
-        if (!composerIsEmpty(form) || form.contains(document.activeElement)) { expand(false); }
+        if (!composerIsEmpty(form) || inDock(form, document.activeElement)) { expand(false); }
         addCleanup(form, function () {
             form._rbExpansion = null;
             form.removeAttribute('data-composer-dock');
@@ -5363,6 +5509,7 @@
         var picker = native.parentElement;
         var hint = picker.querySelector('.composer-tags-hint');
         var board = form.querySelector('[data-compose-board-select]');
+        var summary = form.querySelector('[data-compose-details-tags]');
         var active = -1;
         var matches = [];
         var quiet = false;
@@ -5481,6 +5628,9 @@
                 chips.appendChild(chip);
             });
             limit.textContent = countText(chosen.length);
+            if (summary) {
+                summary.textContent = !enabled ? '' : ' · ' + (chosen.length === 0 ? 'Add tags' : chosen.length + (chosen.length === 1 ? ' tag' : ' tags'));
+            }
             var raw = search.value.trim();
             var query = raw.toLowerCase();
             var allMatches = boxes.filter(function (box) { return !box.disabled; })

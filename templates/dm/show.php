@@ -27,8 +27,15 @@ $leaveAction = !empty($is_owner) && $activeCount > 1 ? null : '/messages/' . (in
 // A rail opened by a failed owner tool closes without script by returning to
 // the conversation; one opened by its #dm-rail anchor closes by leaving it.
 $railCloseHref = !empty($rail_open) ? '/messages/' . (int) $conversation_id : '#';
+// A muted conversation says so after the facts under its name. A phone draws
+// the bell its menu uses; the word is still read out.
+$mutedNote = empty($muted) ? '' : '<span class="dm-muted"><span class="wide-word"> · muted</span><span class="phone-mark" aria-hidden="true">'
+    . $this->partial('partials/icon', ['name' => 'bell-off']) . '</span></span>';
 $this->layout('layout');
 $this->section('title', $title);
+$this->section('route', 'messages');
+// The conversation's own line has the way back to Messages.
+$this->section('subheader_phone', 'none');
 ?>
 <div class="dm-shell reading has-rail<?= !empty($rail_open) ? ' rail-open' : '' ?>" data-dm-conversation="<?= (int) $conversation_id ?>" data-dm-latest="<?= (int) $page === (int) $pages && !empty($can_reply) ? '1' : '0' ?>" data-dm-viewer="<?= $current_user->id() ?>" data-dm-group="<?= !empty($is_group) ? '1' : '0' ?>" data-dm-other="<?= (int) ($other['id'] ?? 0) ?>">
     <?= $this->partial('partials/dm_list', ['conversations' => $conversations ?? [], 'filter' => $filter ?? 'all', 'q' => $q ?? '', 'active_id' => $conversation_id, 'show_avatars' => $show_avatars ?? true, 'heading_tag' => 'h2']) ?>
@@ -39,7 +46,7 @@ $this->section('title', $title);
             <div class="dm-thread-id">
                 <?= $this->partial('partials/monogram', ['name' => !empty($is_group) ? $title : $otherName, 'username' => !empty($is_group) ? ('group-' . (int) $conversation_id) : (string) ($other['username'] ?? $otherName), 'avatar_path' => !empty($is_group) ? null : ($other['avatar_path'] ?? null), 'gilt' => true]) ?>
                 <div>
-                    <span class="dm-thread-eyebrow"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><?= !empty($is_group) ? 'Private group' : 'Private conversation' ?></span>
+                    <span class="dm-thread-eyebrow"><?= $this->partial('partials/icon', ['name' => 'lock']) ?><span class="wide-word"><?= !empty($is_group) ? 'Private group' : 'Private conversation' ?></span></span>
                     <h1 class="dm-thread-title">
                         <?php if (!empty($is_group)): ?>
                             <?= $e($title) ?>
@@ -49,11 +56,11 @@ $this->section('title', $title);
                     </h1>
                     <p class="dm-thread-sub">
                         <?php if (!empty($is_group)): ?>
-                            <?= count(array_filter($participants ?? [], fn ($p) => empty($p['left_at']))) ?> participants<span data-dm-group-presence><?php $here = count(array_filter($presence_states ?? [], fn ($s) => $s === 'online')); ?><?= $here > 0 ? ' · ' . $here . ' here now' : '' ?></span><?= !empty($muted) ? ' · muted' : '' ?>
+                            <?= count(array_filter($participants ?? [], fn ($p) => empty($p['left_at']))) ?> members<span data-dm-group-presence><?php $here = count(array_filter($presence_states ?? [], fn ($s) => $s === 'online')); ?><?= $here > 0 ? ' · ' . $here . ' here now' : '' ?></span><?= $mutedNote ?>
                         <?php elseif ($other !== null): ?>
-                            @<?= $e($other['username']) ?><?= $this->partial('partials/dm_presence', ['user_id' => $other['id'], 'state' => $presence_states[(int) $other['id']] ?? 'offline']) ?><?= !empty($muted) ? ' · muted' : '' ?>
+                            @<?= $e($other['username']) ?><?= $this->partial('partials/dm_presence', ['user_id' => $other['id'], 'state' => $presence_states[(int) $other['id']] ?? 'offline']) ?><?= $mutedNote ?>
                         <?php else: ?>
-                            Open letter<?= !empty($muted) ? ' · muted' : '' ?>
+                            Open letter<?= $mutedNote ?>
                         <?php endif; ?>
                     </p>
                 </div>

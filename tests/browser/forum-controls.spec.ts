@@ -251,8 +251,8 @@ test.describe('native phone header', () => {
     const rail = page.locator('[data-sidebar]');
     await expect(rail).toBeVisible();
     await expect(page.locator('[data-nav-toggle]')).toBeHidden();
-    await rail.getByRole('link', { name: 'Tags', exact: true }).tap();
-    await expect(page).toHaveURL('/?pane=tags');
+    await rail.getByRole('link', { name: 'All tags', exact: true }).tap();
+    await expect(page).toHaveURL('/tags');
     await expect(page.getByRole('heading', { name: 'Tags', exact: true })).toBeVisible();
 
     const menu = page.locator('details.identity-menu');

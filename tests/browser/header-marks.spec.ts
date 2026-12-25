@@ -219,7 +219,7 @@ async function besideItsWord(holder: Locator) {
 
 /** The topic header's pills: each one's mark, the mark's size against the pill's font, and both inks. */
 async function pillsOf(page: Page) {
-  return page.locator('.thread-study-chips > span').evaluateAll((els) => els.map((el) => {
+  return page.locator('.thread-study-chips > span').evaluateAll((els) => els.filter((el) => el.getClientRects().length > 0).map((el) => {
     const first = el.firstElementChild;
     return {
       text: (el.textContent ?? '').trim(),
@@ -311,7 +311,10 @@ test('every header pill leads with its mark, 1em of the pill and in its ink', as
     await page.goto(`/t/${contract.topics[role]}`);
     await expect(page.locator('.thread-study-chips'), `the ${role} topic at ${px} px`).toBeVisible();
     const pills = await pillsOf(page);
-    expect(pills.map((p) => p.icon), `the ${role} topic at ${px} px`).toEqual(icons);
+    // A phone says once that a topic is locked, in the sentence under its head (ADR 0077).
+    const locked = isPhone(info) && icons.includes('icon-lock');
+    expect(pills.map((p) => p.icon), `the ${role} topic at ${px} px`).toEqual(locked ? icons.filter((icon) => icon !== 'icon-lock') : icons);
+    if (locked) await expect(page.locator('.thread-lock-notice').first().locator('.icon-lock')).toBeVisible();
     for (const p of pills) {
       expect(p.tag, `"${p.text}" leads with its mark`).toBe('svg');
       expect(p.hidden, `"${p.text}": the mark is decorative`).toBe('true');
@@ -338,7 +341,8 @@ test('the byline counts replies with the comment mark and keeps the noun for scr
   const count = page.locator('.thread-byline > .row-count');
   await expect(count).toHaveCount(1);
   const lead = await leadOf(count);
-  expect([lead.tag, lead.icon, lead.width, lead.hidden], `${px} px`).toEqual(['svg', 'icon-replies', 16, 'true']);
+  // A phone draws the mark at the size of the byline's 14px figures, as its topic rows do.
+  expect([lead.tag, lead.icon, lead.width, lead.hidden], `${px} px`).toEqual(['svg', 'icon-replies', isPhone(info) ? 14 : 16, 'true']);
   await expect(count.locator('.row-count-n')).toHaveText('42');
   // The noun is clipped from sight but read with the number.
   const noun = await box(count.locator('.row-count-noun'));
@@ -347,39 +351,45 @@ test('the byline counts replies with the comment mark and keeps the noun for scr
   await expect(page.locator('.thread-byline')).not.toContainText('42 replies 42');
 });
 
-test('a long byline wraps as text and keeps 1234 beside its mark on a 320 px phone', async ({ page }, info) => {
+test('a byline keeps 1234 beside its mark and wraps whole words at enlarged text on a 320 px phone', async ({ page }, info) => {
   test.skip(!isPhone(info), 'A 320 px phone.');
   await ready(page);
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto(contract.tally.path);
   const byline = page.locator('.thread-byline');
   await expect(byline).toContainText('Until');
-  const m = await byline.evaluate((el) => {
-    const count = el.querySelector(':scope > .row-count')!;
-    const mark = count.querySelector(':scope > svg')!.getBoundingClientRect();
-    const n = count.querySelector(':scope > .row-count-n')!;
-    const range = document.createRange();
-    range.selectNodeContents(n);
-    const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
-    const style = getComputedStyle(el);
-    return {
-      text: n.textContent, height: el.getBoundingClientRect().height,
-      lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5,
-      numberLines: lines.length, number: lines[0].toJSON() as DOMRect, mark: mark.toJSON() as DOMRect,
-    };
-  });
-  expect(m.text).toBe('1234');
-  expect(m.height, 'the byline wraps').toBeGreaterThan(m.lineHeight * 1.5);
-  expect(m.numberLines, 'the count stays whole').toBe(1);
-  expect(m.mark.right, 'the mark stands before the count').toBeLessThanOrEqual(m.number.left + 0.5);
-  expect(m.number.left - m.mark.right, 'the mark stands beside the count').toBeLessThanOrEqual(8);
-  const middle = m.mark.top + m.mark.height / 2;
-  expect(middle, 'the mark sits on the count\'s line').toBeGreaterThanOrEqual(m.number.top);
-  expect(middle, 'the mark sits on the count\'s line').toBeLessThanOrEqual(m.number.bottom);
-  const summary = await box(page.locator('.thread-participants-rule > summary'));
-  expect(summary.height, 'the participants summary keeps a 44 px target').toBeGreaterThanOrEqual(43.5);
-  await noSidewaysScroll(page, 'the tally at 320 px');
-  await page.locator('.thread-study-head').screenshot({ path: shot('320-tally-header') });
+  // A compact date may let the normal-size byline fit on one line. Enlarge the
+  // text to exercise wrapping without depending on the host's font metrics.
+  for (const root of [16, 32]) {
+    await page.evaluate(px => { document.documentElement.style.fontSize = `${px}px`; }, root);
+    const m = await byline.evaluate((el) => {
+      const count = el.querySelector(':scope > .row-count')!;
+      const mark = count.querySelector(':scope > svg')!.getBoundingClientRect();
+      const n = count.querySelector(':scope > .row-count-n')!;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+      const style = getComputedStyle(el);
+      return {
+        text: n.textContent, height: el.getBoundingClientRect().height,
+        lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5,
+        numberLines: lines.length, number: lines[0].toJSON() as DOMRect, mark: mark.toJSON() as DOMRect,
+      };
+    });
+    expect(m.text).toBe('1234');
+    if (root === 32) expect(m.height, 'enlarged text wraps').toBeGreaterThan(m.lineHeight * 1.5);
+    expect(m.numberLines, 'the count stays whole').toBe(1);
+    expect(m.mark.right, 'the mark stands before the count').toBeLessThanOrEqual(m.number.left + 0.5);
+    expect(m.number.left - m.mark.right, 'the mark stands beside the count').toBeLessThanOrEqual(8);
+    const middle = m.mark.top + m.mark.height / 2;
+    expect(middle, 'the mark sits on the count\'s line').toBeGreaterThanOrEqual(m.number.top);
+    expect(middle, 'the mark sits on the count\'s line').toBeLessThanOrEqual(m.number.bottom);
+    const summary = await box(page.locator('.thread-participants-rule > summary'));
+    expect(summary.height, 'the participants summary keeps a 44 px target').toBeGreaterThanOrEqual(43.5);
+    expect(await byline.evaluate(el => el.scrollWidth - el.clientWidth), 'the byline stays inside its measure').toBeLessThanOrEqual(1);
+    await noSidewaysScroll(page, `the tally at 320 px with ${root}px root text`);
+    await page.locator('.thread-study-head').screenshot({ path: shot(root === 32 ? '320-tally-header-large-text' : '320-tally-header') });
+  }
 });
 
 test('the head\'s Watch and Topic tools\' Status lead with their marks, and the Watch panel starts Snooze and the switch together', async ({ page }, info) => {
@@ -389,7 +399,8 @@ test('the head\'s Watch and Topic tools\' Status lead with their marks, and the 
   // The reader's watch is the head's own control: its bell, then what is set, in words.
   const control = watchControl(page);
   const watch = await leadOf(control);
-  expect([watch.tag, watch.icon, watch.width, watch.hidden], `${px} px: Watch`).toEqual(['svg', 'icon-bell', 16, 'true']);
+  // A phone draws the bell alone, at the header marks' 20 px; its words are read out (ADR 0077).
+  expect([watch.tag, watch.icon, watch.width, watch.hidden], `${px} px: Watch`).toEqual(['svg', 'icon-bell', isPhone(info) ? 20 : 16, 'true']);
   await expect(control, `${px} px: Watch`).toHaveAccessibleName('Watching every reply');
   const panel = await openWatch(page);
   const snooze = panel.locator('.snooze-choice');
@@ -665,6 +676,14 @@ test('a board header leads its access and archive facts with their marks', async
     const response = await page.goto(`/c/${slug}`);
     expect(response?.status(), slug).toBe(200);
     const access = page.locator('.board-identity-facts [data-board-fact="visibility"] dd');
+    if (isPhone(info) && slug === 'general') {
+      // A phone prints what is out of the ordinary; that a board is public it says under Board details (ADR 0077).
+      await expect(access).toBeHidden();
+      await page.locator('.board-details > summary').click();
+      await expect(page.locator('.board-details-access')).toContainText('Public board');
+      await noSidewaysScroll(page, `${slug} at ${px} px`);
+      continue;
+    }
     const lead = await leadOf(access);
     expect([lead.labelMark, lead.icon, lead.width, lead.hidden, lead.text], `${slug} at ${px} px`).toEqual([true, icon, 16, 'true', word]);
     const archive = page.locator('.board-identity-facts [data-board-fact="archive"] dd');
@@ -678,96 +697,35 @@ test('a board header leads its access and archive facts with their marks', async
   }
 });
 
-/**
- * A board header's spacing in px, read from computed styles, so it is the same on any fonts: the aside's
- * column gap (Follow board's distance from the facts on their row); the padding on either side of the
- * rule between the first two facts; the first fact's start and the last fact's end padding; and
- * --space-2, whose computed value is the token as written (.5rem), taken against the root's font size.
- */
-async function factsSpacing(page: Page) {
-  return page.locator('.board-identity-aside').evaluate((aside) => {
-    const px = (value: string | undefined) => (value === undefined ? Number.NaN : parseFloat(value));
-    const token = getComputedStyle(aside).getPropertyValue('--space-2').trim();
-    const length = /^(\d*\.?\d+)(rem|px)$/.exec(token);
-    const unit = length?.[2] === 'rem' ? px(getComputedStyle(document.documentElement).fontSize) : 1;
-    const facts = Array.from(aside.querySelectorAll(':scope > .board-identity-facts > div'), (el) => getComputedStyle(el));
-    return {
-      token,
-      space2: length ? parseFloat(length[1]) * unit : Number.NaN,
-      facts: facts.length,
-      columnGap: px(getComputedStyle(aside).columnGap),
-      aroundRule: [px(facts[0]?.paddingInlineEnd), px(facts[1]?.paddingInlineStart)],
-      ends: [px(facts[0]?.paddingInlineStart), px(facts[facts.length - 1]?.paddingInlineEnd)],
-    };
-  });
-}
-
-test('an archived board keeps Follow board beside its facts on a phone', async ({ page }, info) => {
-  // Release 3 follow-up (D1): from about 361 to 420 px the archived board's two facts pushed Follow
-  // board to the second row, beside Board details, and opening Board details then moved its summary down.
-  // At 390 px the case reads the fix's spacing from computed styles, so without the fix it fails on any
-  // fonts. Whether Follow board then fits beside the facts at 390 px is the fonts' to decide: with Segoe
-  // UI it does; with DejaVu Sans it needs 392 px (400 under Larger icons). So at 390 px the rows are
-  // checked where it fits and annotated where it does not, and at 414 px, where both fit, always.
-  test.skip(!isPhone(info), 'The facts, Follow board and Board details share rows only on a phone.');
+test('an archived board keeps its facts on one line and Follow board beside its name on a phone', async ({ page }, info) => {
+  // Release 3 follow-up (D1): the two facts pushed Follow board to a row beside Board details, and opening
+  // Board details moved its summary down. Follow board now stands beside the board's name, the facts take
+  // the line under it, and Board details opens over the page (ADR 0077).
+  test.skip(!isPhone(info), 'A wide board keeps its facts, Follow board and Board details in one column.');
   await ready(page);
-  // Where the summary starts on the page, so a scroll cannot pass for a move.
-  const topOf = (locator: Locator) => locator.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-  const round = (n: number) => Math.round(n * 100) / 100;
+  const middle = (b: Box) => b.y + b.height / 2;
   for (const icons of ['standard', 'large'] as const) {
     await setAppearance(page, 'icon_size', icons);
     await expect(page.locator('html')).toHaveAttribute('data-icon-size', icons);
-    for (const w of [390, 414]) {
+    for (const w of [390, 320]) {
       const label = `${w} px, ${icons} icons`;
-      const pictures = w === 390 && icons === 'standard';
       await page.setViewportSize({ width: w, height: 844 });
       await page.goto(`/c/${contract.archived.slug}`);
-      const facts = await box(page.locator('.board-identity-facts'));
-      const actions = await box(page.locator('.board-identity-actions'));
-      const details = page.locator('.board-details');
-      const shares = actions.y < facts.y + facts.height;
-      if (w === 390) {
-        // The Rule's values. Without the fix the gap was --space-3 (12 px) and the rule had 22 px on either side.
-        const s = await factsSpacing(page);
-        expect(s.facts, `${label}: the archived board states two facts`).toBe(2);
-        expect(s.columnGap, `${label}: Follow board sits --space-2 (${s.token}, ${s.space2} px) from the facts`).toBe(s.space2);
-        expect(s.aroundRule, `${label}: --space-2 on either side of the rule between the facts`).toEqual([s.space2, s.space2]);
-        expect(s.ends, `${label}: no padding before the first fact or after the last`).toEqual([0, 0]);
-        if (!shares) {
-          const aside = await box(page.locator('.board-identity-aside'));
-          info.annotations.push({
-            type: 'fonts',
-            description: `${label}: Follow board takes the next row with these fonts: the facts (${round(facts.width)} px), `
-              + `the ${s.columnGap} px gap and Follow board (${round(actions.width)} px) need `
-              + `${round(facts.width + s.columnGap + actions.width)} px, and the aside has ${round(aside.width)} px.`,
-          });
-        }
-      }
-      const rows = w === 414 || shares;
-      if (rows) {
-        expect(actions.y, `${label}: Follow board shares the facts' row (its top ${actions.y}, their bottom ${facts.y + facts.height})`)
-          .toBeLessThan(facts.y + facts.height);
-        const below = (await box(details)).y;
-        expect(below, `${label}: Board details takes a row of its own (its top ${below}, Follow board's bottom ${actions.y + actions.height})`)
-          .toBeGreaterThanOrEqual(actions.y + actions.height - 0.5);
-      }
-      if (pictures) {
-        await page.mouse.move(0, 0);
-        await page.locator('header.board-identity').screenshot({ path: shot('390-board-archived-header-follow-up') });
-      }
-      const summary = details.locator(':scope > summary');
-      const closed = await topOf(summary);
-      await summary.click();
-      await expect(details, `${label}: Board details opens`).toHaveJSProperty('open', true);
-      if (rows) {
-        const open = await topOf(summary);
-        expect(Math.abs(open - closed), `${label}: opening Board details moves nothing above it (${closed}, ${open})`).toBeLessThanOrEqual(0.5);
-        await noSidewaysScroll(page, `${label}, Board details open`);
-      }
-      if (pictures) {
-        await page.mouse.move(0, 0);
-        await page.locator('header.board-identity').screenshot({ path: shot('390-board-archived-details-open-follow-up') });
-      }
+      const name = await box(page.locator('.board-identity h1'));
+      const follow = await box(page.locator('[data-follow-board]'));
+      expect(Math.abs(middle(follow) - middle(name)), `${label}: Follow board stands beside the name`).toBeLessThanOrEqual(1);
+      expect(follow.x, `${label}: and after it`).toBeGreaterThanOrEqual(name.x + name.width - 0.5);
+      const facts = page.locator('.board-identity-facts > div');
+      await expect(facts, `${label}: the archived board states two facts`).toHaveCount(2);
+      const [access, archive] = [await box(facts.nth(0)), await box(facts.nth(1))];
+      expect(Math.abs(access.y - archive.y), `${label}: the facts share a line`).toBeLessThanOrEqual(0.5);
+      expect(access.y, `${label}: under the name`).toBeGreaterThanOrEqual(name.y + name.height - 0.5);
+      const parts = () => page.locator('.board-identity h1, [data-follow-board], .board-identity-facts, .board-topics').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY)));
+      const closed = await parts();
+      await page.locator('.board-details > summary').click();
+      await expect(page.locator('.board-details'), `${label}: Board details opens`).toHaveJSProperty('open', true);
+      expect(await parts(), `${label}: opening Board details moves nothing`).toEqual(closed);
+      await noSidewaysScroll(page, `${label}, Board details open`);
     }
   }
   await setAppearance(page, 'icon_size', 'standard');
@@ -781,6 +739,17 @@ test('the participants and Board details summaries end with the chevron and turn
     await page.goto(contract.tally.path);
     await expectDisclosureTurns(page.locator('.thread-participants-rule > summary'), `participants at ${px} px`);
     await expect(page.locator('.thread-participants')).toBeVisible();
+    // A phone's Board details are behind a mark of their own, without a chevron (ADR 0077).
+    await page.goto('/c/general');
+    const summary = page.locator('.board-details > summary');
+    const mark = await leadOf(summary);
+    expect([mark.tag, mark.icon, mark.width, mark.hidden], `Board details at ${px} px`).toEqual(['svg', 'icon-info', 20, 'true']);
+    await expect(summary).toHaveAccessibleName('Board details');
+    await expect(summary.locator('.disclosure-chevron')).toBeHidden();
+    await summary.click();
+    await expect(page.locator('.board-details [data-board-fact="posts"]')).toBeVisible();
+    await noSidewaysScroll(page, `Board details open at ${px} px`);
+    return;
   }
   await page.goto('/c/general');
   await expectDisclosureTurns(page.locator('.board-details > summary'), `Board details at ${px} px`);
@@ -832,7 +801,7 @@ test('a guest\'s status history draws the chevron alone and turns it when open',
   const context = await contextFor(browser, info, true);
   const page = await context.newPage();
   await page.goto(contract.tally.path);
-  const summary = page.locator('.thread-head > .thread-status-history > summary');
+  const summary = page.locator('.thread-head > .thread-disclosure-wrap > .thread-status-history > summary');
   const closed = await statusHistoryOf(summary);
   expect(closed.open, `${px} px: Status history starts closed`).toBe(false);
   expect(closed.display, `${px} px: Status history draws no triangle`).not.toBe('list-item');
@@ -845,11 +814,24 @@ test('a guest\'s status history draws the chevron alone and turns it when open',
     await page.emulateMedia({ colorScheme: scheme });
     await page.locator('.thread-study-head').screenshot({ path: path.join(RELEASE_4, `${px}-guest-status-history-closed-${scheme}.png`) });
   }
-  await summary.click();
+  const stops = await page.locator('a[href]:visible, button:visible, input:visible, select:visible, textarea:visible, summary:visible, [tabindex]:visible').count();
+  for (let step = 0; step <= stops + 6; step++) {
+    await page.keyboard.press('Tab');
+    if (await summary.evaluate(el => el === document.activeElement)) break;
+  }
+  await expect(summary).toBeFocused();
+  await page.keyboard.press('Enter');
   const open = await statusHistoryOf(summary);
   expect(open.open, `${px} px: Status history opens`).toBe(true);
   expect(open.transform, `${px} px: the chevron turns down when open`).toBe(ROTATED);
   await expect(page.locator('.thread-head .thread-status-history-list')).toBeVisible();
+  if (isPhone(info)) {
+    const participantLine = await page.locator('.thread-head .thread-byline').boundingBox();
+    const target = await summary.boundingBox();
+    expect(target!.y, 'the opened target clears the byline').toBeGreaterThanOrEqual(participantLine!.y + participantLine!.height - 1);
+    expect(await summary.evaluate(el => parseFloat(getComputedStyle(el).outlineOffset))).toBeLessThanOrEqual(-3);
+    expect(await summary.evaluate(el => parseFloat(getComputedStyle(el).paddingInlineStart))).toBeGreaterThanOrEqual(6);
+  }
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.locator('.thread-study-head').screenshot({ path: path.join(RELEASE_4, `${px}-guest-status-history-open-${scheme}.png`) });
@@ -940,33 +922,33 @@ test('evidence: the topic and board headers and Topic tools in both registers', 
     for (const [name, slug] of [['general', 'general'], ['private', contract.private.slug], ['archived', contract.archived.slug]] as const) {
       await page.goto(`/c/${slug}`);
       await page.mouse.move(0, 0);
-      await page.locator('header.board-identity').screenshot({ path: shot(`${px}-board-${name}-header-${scheme}`) });
+      // On a phone the page lays out the parts of the head itself, so the head has no box of its own.
+      await page.locator(isPhone(info) ? '.board-view' : 'header.board-identity').screenshot({ path: shot(`${px}-board-${name}-header-${scheme}`) });
     }
   }
   await page.emulateMedia({ colorScheme: 'light' });
 });
 
-test('the Watch control carries its bell on its word\'s line inside the facts row', async ({ page }, info) => {
+test('the Watch control carries its bell on its word\'s line inside the facts row, and alone on a phone', async ({ page }, info) => {
   await ready(page);
   const control = watchControl(page);
   if (isPhone(info)) {
-    // A phone's row states the watch in a word; the frequency stays in the control's name.
-    await page.goto(contract.tally.path);
-    await expect(control).toHaveAccessibleName('Watching every reply');
-    await expect(control.locator('.thread-watch-state')).toBeVisible();
-    const m = await besideItsWord(control);
-    expect([m.icon, m.wordLines], 'a topic the reader watches').toEqual(['icon-bell', 1]);
-    expect(m.markRight, 'the bell stands before its word').toBeLessThanOrEqual(m.wordLeft + 0.5);
-    expect(m.markMiddle, 'the bell sits on its word\'s line').toBeGreaterThanOrEqual(m.wordTop);
-    expect(m.markMiddle, 'the bell sits on its word\'s line').toBeLessThanOrEqual(m.wordBottom);
-    await page.goto(`/t/${contract.topics.decision}`);
-    await expect(control).toHaveAccessibleName('Not watching');
-    expect((await besideItsWord(control)).icon, 'a topic the reader does not watch').toBe('icon-bell-off');
+    // A phone draws the bell alone in its target; the watch and its frequency stay in the control's name.
+    for (const [url, name, icon] of [[contract.tally.path, 'Watching every reply', 'icon-bell'], [`/t/${contract.topics.decision}`, 'Not watching', 'icon-bell-off']] as const) {
+      await page.goto(url);
+      await expect(control).toHaveAccessibleName(name);
+      const [target, mark] = [await box(control), await box(control.locator(':scope > svg').first())];
+      expect((await leadOf(control)).icon, name).toBe(icon);
+      expect([target.width, target.height], `${name}: a 44 px target`).toEqual([44, 44]);
+      expect(Math.abs(target.x + target.width / 2 - mark.x - mark.width / 2), `${name}: the bell is in its middle`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(target.y + target.height / 2 - mark.y - mark.height / 2), `${name}: the bell is in its middle`).toBeLessThanOrEqual(0.5);
+    }
     return;
   }
   // Wide, narrow and under 200% and 400% text (32 and 64 px roots, as text-only zoom gives).
   // At 400% in the narrowest wide layouts the control is wider than its row and wraps its parts.
-  for (const [w, root] of [[1440, ''], [800, ''], [1440, '32px'], [800, '32px'], [769, '64px'], [800, '64px']] as const) {
+  // Up to 860 px the page is a phone's (ADR 0077).
+  for (const [w, root] of [[1440, ''], [900, ''], [1440, '32px'], [900, '32px'], [861, '64px'], [900, '64px']] as const) {
     const percent = root ? (parseFloat(root) / 16) * 100 : 100;
     const label = `${w} px${root ? `, ${percent}% text` : ''}`;
     await page.setViewportSize({ width: w, height: 900 });

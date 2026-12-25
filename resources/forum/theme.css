@@ -29,7 +29,7 @@ p { text-wrap-style: pretty; }
 a { text-underline-offset: .18em; text-decoration-thickness: .08em; text-decoration-color: currentColor; }
 a:hover { text-decoration-color: currentColor; }
 :where(.prose, .post-body, .formatted-content, .page-content, .callout, .field-help, .form-help, .muted) a,
-.forum-directory__hero a, .forum-directory__peek a, .presence-all { text-decoration: underline; }
+:is(.forum-directory__hero, .forum-directory__about) a, .forum-directory__peek a, .presence-all { text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-contrast); }
 /* Your own reaction keeps its 2px edge (U14) while it has focus. */
 .reaction-on:focus-visible { box-shadow: 0 0 0 2px var(--focus-contrast), inset 0 0 0 1px var(--accent-2); }
@@ -75,11 +75,12 @@ a:hover { text-decoration-color: currentColor; }
 .forum-bar-signin, .forum-bar-signup, .admin-tab, .content-category-delete,
 :is(.directory-viewbar__choices, .directory-viewbar__peek, .search-scope-options, .search-order-options) :is(a, button) { align-content: center; }
 .btn, .btn-primary { background: var(--accent); color: var(--accent-contrast); }
-.btn:hover, .btn-primary:hover { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--brand-primary-hover-contrast, var(--accent-contrast)); }
+/* A disabled button keeps its fill under the pointer. */
+.btn:hover:where(:not(:disabled)), .btn-primary:hover:where(:not(:disabled)) { background: var(--brand-primary-hover, var(--brand-hover)); color: var(--brand-primary-hover-contrast, var(--accent-contrast)); }
 .btn-secondary, .btn-ghost, .btn.btn-ghost, .btn.secondary, .star-btn,
 .topic-tools-open, .thread-watch-open, .create-trigger { background: var(--surface-raised); color: var(--accent); border: 1px solid var(--border-strong); }
 .btn-danger, .btn.btn-danger, .btn.danger { background: var(--danger); color: var(--danger-contrast); border-color: var(--danger); }
-.btn-danger:hover, .btn.btn-danger:hover, .btn.danger:hover { background: color-mix(in srgb, var(--danger) 82%, #000); color: var(--danger-contrast); }
+.btn-danger:hover:where(:not(:disabled)), .btn.btn-danger:hover:where(:not(:disabled)), .btn.danger:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--danger) 82%, #000); color: var(--danger-contrast); }
 .input, .input-engraved, .textarea-engraved, select, textarea.input {
     border: 1px solid var(--field-rule); border-radius: var(--radius-md);
     background: var(--surface-raised); color: var(--text); font-size: var(--text-field);
@@ -212,14 +213,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .identity-menu-panel { border: 1px solid var(--border-strong); box-shadow: var(--shadow-md); }
 .identity-menu-panel a, .identity-menu-panel button { min-height: 44px; font-size: 1rem; }
 .forum-subheader { background: var(--surface-page); }
-/* Both native placements keep their reading order when scripts are unavailable. */
-.forum-bar-right > :is(.create-menu, .create-trigger) { display: none; }
-@media (width > 860px) {
-    .forum-bar-right > .create-menu { display: block; }
-    .forum-bar-right > .create-trigger { display: inline-flex; white-space: nowrap; }
-    .forum-subheader > :is(.create-menu, .create-trigger), .forum-subheader[data-create-only] { display: none; }
-    :is(.main, .container):has(> .forum-subheader[data-create-only]) { --subheader-h: 0px; }
-}
 .forum-page-title { font-size: 1rem; font-weight: 600; }
 /* The Messages heading is an h1 or h2, and the heading sizes above outrank the
    application layer's narrow-row size for it, so that size is set here. */
@@ -279,7 +272,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .directory-viewbar__peek > span { font-size: .875rem; }
 .directory-viewbar__density { font-size: .875rem; }
 .directory-viewbar__density a { text-decoration: underline; }
-.forum-directory__hero > p a, .directory-guest-note a { display: inline-block; padding-block: .125rem; }
+:is(.forum-directory__hero, .forum-directory__about) > p a, .directory-guest-note a { display: inline-block; padding-block: .125rem; }
 .forum-directory__groups { gap: 1.75rem; margin-top: 1.25rem; }
 .forum-directory__group h2 { font-size: 1.125rem; font-weight: 600; color: var(--text); margin: 0; padding-block: .5rem; border-bottom: 1px solid var(--border-hair); }
 .forum-directory__group h2::after { content: none; }
@@ -293,8 +286,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .forum-directory__peek li { line-height: 1.5; }
 .forum-directory__peek a { font-size: 1rem; }
 .forum-directory__peek li > span:last-child, .forum-directory__peek-empty { color: var(--text-muted); font-family: var(--font-label); font-size: .875rem; font-style: normal; }
-.directory-viewbar-mobile > summary { min-height: 44px; padding: .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-md); font-size: .875rem; }
-.directory-viewbar-mobile-panel .directory-viewbar__peek { border: 0; background: transparent; padding: 0; display: flex; gap: .375rem; }
+.directory-viewbar-mobile-panel .directory-viewbar__peek { border: 0; background: transparent; padding: 0; }
 .directory-viewbar-mobile-settings { color: var(--accent); text-decoration: underline; font-family: var(--font-label); font-size: var(--text-fine); }
 
 /* Board headers use the same neutral surfaces as the directory. */
@@ -341,6 +333,13 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .spoiler.is-revealed, .spoiler:focus { color: var(--text); background: var(--surface-3); }
 .search-snippet mark { color: var(--on-brand-subtle); background: var(--brand-subtle); }
 .error-list, .mod-count.is-urgent { color: var(--on-danger); background: var(--surface-danger); }
+/* What someone wrote starts and ends with its own words: the room between two
+   blocks is not repeated above the first or under the last, on its own, in a
+   quote, or in the last item of a list. */
+:is(.prose, .post-body, .formatted-content) > :first-child,
+:is(.prose, .post-body, .formatted-content) blockquote > :first-child { margin-block-start: 0; }
+:is(.prose, .post-body, .formatted-content) > :last-child,
+:is(.prose, .post-body, .formatted-content) :is(blockquote, li:last-child) > :last-child { margin-block-end: 0; }
 .thread-title, .thread-row .thread-title { font-size: 1.0625rem; font-weight: 600; line-height: 1.5; color: var(--text); white-space: normal; }
 .thread-row .thread-title:hover { color: var(--accent); text-decoration: underline; }
 .thread-snippet { font-size: 1rem; line-height: 1.5; }
@@ -363,6 +362,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .row-count > .icon { align-self: center; }
 .row-count-noun { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .row-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Who and where is one item on a phone (phone.css); a wide row sets the two apart. */
+.row-who { display: contents; }
 .thread-marks { display: inline-flex; align-items: center; gap: var(--space-1); margin-inline-start: var(--space-1); vertical-align: -.15em; white-space: nowrap; }
 .thread-mark { display: inline-flex; align-items: center; color: var(--text-muted); }
 .thread-mark.is-pinned { color: var(--accent); }
@@ -401,7 +402,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     /* The compact reply must fit the larger reading type and scale with the
        member's font preference. Keep a native textarea with JavaScript off. */
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) :is(.composer-input, .wysiwyg-composer, .wysiwyg-composer .ProseMirror) {
-        height: max(44px, 2.75rem); min-height: max(44px, 2.75rem); max-height: max(44px, 2.75rem);
+        height: var(--rest-line, max(44px, 2.75rem)); min-height: var(--rest-line, max(44px, 2.75rem)); max-height: var(--rest-line, max(44px, 2.75rem));
     }
     :is(.thread-dock, .inbox-preview-reply) .reply-composer:not(.is-expanded):is([data-composer-dock="1"], :not(:focus-within):not(:has(.composer-input:not(:placeholder-shown)))) :is(.composer-input, .wysiwyg-composer .ProseMirror) {
         padding-block: .25rem;
@@ -471,98 +472,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 :root[data-rail="raised"], .brand-preview[data-rail="raised"] { --rail-ground: var(--surface-raised); --rail-hover: var(--surface-sunken); }
 
 @media (max-width: 860px) {
-    :root:has(.forum-bar-surface + .forum-bar-surface) { --topbar-h: 116px; --member-bar-min-h: 116px; }
-    .forum-bar { min-height: var(--member-bar-min-h, 72px); padding-inline: revert-layer; column-gap: revert-layer; }
-    .forum-bar-wordmark { font-size: 1rem; }
-    /* The links reserve their own count space, including when Inbox has no
-       count node or Messages hides its zero. A poll never chooses the layout. */
-    .forum-bar-surface {
-        padding-block: 0;
-        font-size: clamp(var(--text-floor), calc(var(--text-floor) + (100cqw - 366px) / 74), .9375rem);
-        padding-inline: clamp(6px, calc(6px + (100cqw - 366px) / 18.5), .625rem);
-    }
-    .forum-bar-surfaces { column-gap: clamp(4px, calc(4px + (100cqw - 366px) / 18.5), var(--bar-gap, 8px)); }
-    .forum-bar-surface[data-count-name] { grid-template-columns: max-content 2.75rem; }
-    /* Stack the numbers within the same targets on compact phones. A
-       reserved track keeps the label baselines level even at zero. */
-    @container forum-bar (width < 27.5rem) {
-        .forum-bar-surfaces:has([data-count-name]) { justify-content: space-evenly; }
-        .forum-bar-surfaces:has([data-count-name]) .forum-bar-surface {
-            display: inline-grid;
-            grid-template-columns: minmax(2.75rem, max-content);
-            grid-template-rows: 1.25em 1.25em;
-            align-content: center;
-            justify-items: center;
-            gap: 0;
-            line-height: 1.2;
-            padding-inline: var(--space-1);
-        }
-        .forum-bar-surface.is-active::after { bottom: 0; }
-        .forum-bar .forum-bar-count { line-height: 1.15; }
-    }
-    /* When even the labels need two lines, keep the four in source order
-       with a pair on each line and put the numbers back beside them. */
-    @container forum-bar (width < 17.75rem) {
-        .forum-bar-surfaces:has(> :nth-child(4)) {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, max-content));
-            justify-content: center;
-        }
-        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface {
-            grid-template-rows: auto;
-            justify-content: center;
-        }
-        .forum-bar-surfaces:has(> :nth-child(4)) [data-count-name] {
-            grid-template-columns: max-content 2.75rem;
-            column-gap: var(--space-1);
-        }
-    }
-    /* At double text size the pairs still fit if their counts move below.
-       Let exceptional system font metrics wrap within the target. */
-    @container forum-bar (width < 14rem) {
-        .forum-bar-surfaces:has(> :nth-child(4)) .forum-bar-surface {
-            grid-template-columns: minmax(0, 1fr);
-            white-space: normal;
-            overflow-wrap: anywhere;
-            text-align: center;
-            padding-inline: 0;
-        }
-        .forum-bar-surfaces:has(> :nth-child(4)) [data-count-name] {
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-rows: auto 1.25em;
-        }
-    }
-    .board-index[data-directory-pane="boards"] { padding: 1.25rem 1rem 2rem; }
-    .forum-directory__hero h1 { font-size: var(--text-display-md); }
-    .forum-directory__hero > p:not(.forum-directory__stats) { font-size: 1rem; }
-    .forum-directory__board-row > a { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
-    .forum-directory__board-facts { grid-column: 1; grid-row: 3; justify-self: start; padding-block: 0; }
-    .forum-directory__peek li { flex-wrap: wrap; gap: .25rem; }
-    .forum-directory__peek li > span:last-child { flex-basis: 100%; }
-    /* The Inbox caps its gutters to keep the current view readable. */
-    .forum-subheader:not(:has(.inbox-toolbar)) { padding-inline: 1rem; }
     .auth-card { padding: 1.25rem; }
-}
-/* Retain the conservative Release A allowances for system font differences
-   before enhancement and with scripts off (ADR 0071). The container queries
-   above choose the actual arrangement. app.js measures the resulting bar. */
-/* A wrapped bar also pushes the subheader's menus down the page, and nothing
-   measures them without JavaScript either, so their panels give back the
-   height the bar gained (application layer: min(60vh, 420px)). */
-@media (max-width: 439px) {
-    :root:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 163px; }
-    html:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 373px); }
-}
-@media (max-width: 379px) {
-    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) { --topbar-h: 171px; }
-    html[data-font-size="large"]:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(3)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 365px); }
-}
-@media (max-width: 559px) {
-    :root[data-font-size="large"]:has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) { --topbar-h: 175px; }
-    html[data-font-size="large"]:not(.has-js):has(.forum-bar-surfaces > .forum-bar-surface:nth-child(4)) .forum-subheader .inbox-menu-panel { max-height: min(60vh, 361px); }
-}
-@media (max-width: 760px) {
-    .forum-directory .directory-viewbar { display: none; }
 }
 @media (max-height: 480px) {
     /* Use the narrow heading here too so the first conversation can come
@@ -596,6 +506,12 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
     [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .prose a, .post-body a, .formatted-content a { text-decoration: underline; }
     :is(.forum-bar-surface.is-active, .board-rail-item.is-active, .board-rail-route.is-active, [aria-pressed="true"]):focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
+    /* A dot is nothing but its color, which is not drawn here, so its edge draws
+       it: a disc for unread or here now, a ring for away. */
+    .unread-dot, .dm-unread-dot, .notification-unread-dot { box-sizing: border-box; border: 5px solid Highlight; }
+    .presence-dot, .presence-dot-bare, .presence-guidance-dot { box-sizing: border-box; border: 5px solid CanvasText; }
+    .profile-avatar .presence-dot { border-width: 7px; }
+    :is(.presence-dot, .presence-guidance-dot).is-away, .dm-presence.is-away .presence-dot-bare { border-width: 2px; }
 }
 
 /* The same native state governs the submitted identity and its accessible text.
@@ -607,59 +523,22 @@ html[data-reduced-motion="1"] *::after { animation-duration: .001ms !important; 
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-named { display: none; }
 .composer-shell:has([name="is_anonymous"]:enabled:checked):where(:not(.compose-topic-form), [data-compose-fixed-board], :has(option:checked[data-board-anonymous="1"])) .composer-identity-masked { display: contents; }
 
-@media (max-width: 760px) {
-    .forum-directory > .directory-guest-note { display: none; }
-    .forum-directory__board-row > a { min-block-size: 78px; }
-    .forum-directory__groups { margin-block-start: var(--space-2); }
-    .board-index[data-directory-pane="boards"] { padding-block-start: var(--space-3); }
-    .directory-viewbar-mobile-panel .directory-guest-note { margin: 0; }
-    .directory-guest-note a { min-block-size: 44px; align-content: center; }
-}
-
 .board-details { max-inline-size: 48ch; color: var(--text-body); }
 .board-details summary { cursor: pointer; align-content: center; min-block-size: 44px; font-weight: 600; }
 .board-details p { margin: 0 0 var(--space-2); }
 #board-topics-heading [data-board-fact] { color: var(--text-muted); font: inherit; }
 .board-view .board-topics-heading[data-scrolls-with-list] { position: static; }
-@media (max-width: 680px) {
-    .board-view .board-topics { margin-block-start: var(--space-2); }
-    .board-view .board-topics-heading .eyebrow { display: none; }
-    .board-view .board-topics-heading-aside { flex-wrap: wrap; row-gap: 0; }
-    .board-view .board-identity { gap: var(--space-2); padding-block: var(--space-3); }
-    .board-view .board-identity-aside { flex-flow: row wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-    .board-view .board-identity-actions { flex-flow: row wrap; inline-size: auto; }
-    .board-details[open] { flex-basis: 100%; }
-    .board-view .thread-row-board { position: relative; isolation: isolate; }
-    .board-view .thread-row-board .thread-title::after { content: ""; position: absolute; inset: 0; z-index: 1; }
-    .board-view .thread-row-board .unread-toggle { position: relative; z-index: 2; inline-size: 44px; block-size: 44px; margin: -12px -17px; }
-    .board-view .thread-row-board:has(.thread-title:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-}
-/* An archived board's two facts and Follow board share a row on a phone
-   (release 3 follow-up). The gap applies to every board's aside at 430px and
-   below: on a board with one fact it also lets a closed Board details join
-   Follow board's row from a width 8px narrower. Unlayered, and after the
-   680px block, so it outranks that block's gap. */
-@media (max-width: 430px) {
-    .board-view .board-identity-aside { column-gap: var(--space-2); }
-}
-
-.breadcrumb-mobile-back { display: none; }
 /* The root scroll padding already clears the global header. Leave room
    for the board's own two headings when returning to a row or tabbing. */
-@media (min-height: 481px) {
+@media (min-width: 861px) and (min-height: 481px) {
     .board-view .board-topics-markread { scroll-margin-block-start: var(--board-condensed-h); }
     .board-view :is(.thread-title, .unread-toggle, [data-thread-feedback], .pagination-board a) {
         scroll-margin-block-start: calc(var(--board-condensed-h) + var(--board-topics-h, 6.5rem));
     }
 }
-@media (max-width: 760px) {
-    body[data-route="thread"] .breadcrumb :is(.breadcrumb-back, .breadcrumb-sep) { display: none; }
-    body[data-route="thread"] .breadcrumb-board { display: inline-flex; align-items: center; min-block-size: 44px; flex-wrap: wrap; }
-    .breadcrumb-mobile-back { display: inline; margin-inline-end: .25em; }
-    body[data-route="thread"] .breadcrumb-board .hash { display: none; }
-}
 
 .thread-facts .thread-participants-rule { display: block; }
+.thread-head .thread-disclosure-wrap { display: contents; }
 .thread-participants-rule summary { min-block-size: 44px; align-content: center; cursor: pointer; }
 /* The header disclosures end with the set's chevron in place of the browser's
    triangle and turn it down when open, as Topic tools' rows do (ADR 0072, release 3). */
@@ -670,24 +549,13 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
 /* A guest's Status history, in the same header, ends with the set's chevron too:
    no triangle before its words, and the chevron turns down when open (ADR 0072,
    release 4). Topic tools' copy keeps its own row rules. */
-.thread-head > .thread-status-history > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
-.thread-head > .thread-status-history > summary::-webkit-details-marker { display: none; }
-.thread-head > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
+.thread-head > .thread-disclosure-wrap > .thread-status-history > summary { display: flex; align-items: center; gap: var(--space-1); list-style: none; }
+.thread-head > .thread-disclosure-wrap > .thread-status-history > summary::-webkit-details-marker { display: none; }
+.thread-head > .thread-disclosure-wrap > .thread-status-history[open] > summary > .topic-tools-chevron { transform: rotate(90deg); }
 .participant-name { display: none; }
 .thread-guest-reply .btn { min-block-size: 44px; }
-@media (min-width: 769px) and (scripting: enabled) {
+@media (min-width: 861px) and (scripting: enabled) {
     .thread-participants-rule[open] > summary { display: none; }
-}
-@media (max-width: 768px) {
-    .thread-study-head { margin-block-end: var(--space-2); padding-block-end: var(--space-1); }
-    .thread-study-chips:not(:has(> :not(.is-open))) { display: none; }
-    .thread-study-title { margin-block-start: var(--space-1); }
-    .thread-facts { gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
-    .thread-facts-identity { display: contents; }
-    .thread-participants-rule[open] { flex-basis: 100%; }
-    .thread-participants-rule .thread-participants { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-    .thread-participants .participant { margin: 0; align-items: center; gap: var(--space-1); }
-    .participant-name { display: inline; overflow-wrap: anywhere; }
 }
 /* Native navigation and the pre-enhancement drawer share one rule, at every
    width: without JavaScript Topic tools stay closed until the head's Topic
@@ -708,21 +576,6 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
     .composer-attachment-panel p { margin: 0 0 var(--space-1); }
     .thread-dock #reply .composer-actions-bar:has(.composer-attachment-options[open]) [data-composer-actions-start-slot] { flex-wrap: wrap; }
     .composer-attachment-options[open] { flex-basis: 100%; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-actions-bar {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: var(--space-1) var(--space-2);
-        padding: var(--space-1) var(--space-2);
-    }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded :is(.composer-actions-start, .composer-actions-end) { display: contents; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded [data-composer-actions-start-slot] { grid-row: 1; grid-column: 1; flex-wrap: wrap; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded [data-composer-actions-end-slot] { grid-row: 1; grid-column: 2; justify-self: end; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-identity { grid-row: 2; grid-column: 1; max-inline-size: none; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-anonymous-chip { grid-column: 1; justify-self: start; }
-    :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send {
-        grid-row: 2 / span 2; grid-column: 2; min-inline-size: 44px; inline-size: auto; min-block-size: 44px;
-        padding-inline: var(--space-3); border-radius: var(--radius-md);
-    }
     :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send-word { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip: auto; }
     :root:not([data-compact-writing]) .thread-dock #reply.is-expanded .composer-send-mark { display: none; }
     :root:not([data-compact-writing]) .thread-dock #reply.is-expanded :is(.composer-input, .wysiwyg-composer .ProseMirror) { min-block-size: 3.5rem; }
@@ -733,10 +586,6 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
 }
 
 @media (max-width: 300px) {
-    .thread-dock #reply.is-expanded .composer-actions-bar { display: flex; flex-wrap: wrap; }
-    .thread-dock #reply.is-expanded [data-composer-actions-start-slot],
-    .thread-dock #reply.is-expanded .composer-identity { flex-basis: 100%; }
-    .thread-dock #reply.is-expanded .composer-send { margin-inline-start: auto; }
     .thread-dock #reply :is(.composer-format-toggle, .composer-toolbar-action)[data-tip]::after { max-inline-size: 9ch; white-space: normal; overflow-wrap: anywhere; }
 }
 

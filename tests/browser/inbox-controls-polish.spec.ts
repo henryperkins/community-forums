@@ -98,14 +98,21 @@ async function contained(page: Page, panel: Locator) {
   expect(await panel.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
 }
 
+// Phones have a layout of their own (ADR 0077): the lit section names the page, a
+// row's star is in its menu, and the checkboxes wait for Select.
+const onPhone = (page: Page) => page.viewportSize()!.width <= 860;
+
+async function startSelecting(page: Page) {
+  if (onPhone(page)) await page.locator('[data-inbox-select-mode]').check();
+}
+
 async function toolbarFits(page: Page) {
   const row = page.locator('[data-subheader]');
   const choices = await page.locator('.inbox-compact-menu').isVisible()
     ? ['.inbox-compact-menu > summary']
     : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary'];
-  const selectors = ['h1', ...choices, '.inbox-actions > summary'];
-  if (page.viewportSize()!.width <= 860) selectors.push('[data-create-trigger]');
-  else await targetAtLeast44(page.locator('.forum-bar [data-create-trigger]'));
+  const selectors = [...(onPhone(page) ? [] : ['h1']), ...choices, ...(onPhone(page) ? ['.inbox-select-mode'] : []), '.inbox-actions > summary'];
+  await targetAtLeast44(page.locator('.forum-bar [data-create-trigger]'));
   const geometry = await row.evaluate((element, selectors) => {
     const bounds = element.getBoundingClientRect();
     return {
@@ -150,8 +157,11 @@ async function rowMenu(row: Locator, native = false) {
     expect(await panel.evaluate(element => getComputedStyle(element).position), 'Native panels must expand the topic in normal flow').toBe('static');
     await panel.scrollIntoViewIfNeeded();
     await panel.evaluate(element => {
-      const owner = element.closest('[data-inbox-list]')!;
-      const bounds = owner.getBoundingClientRect();
+      // On a phone the page scrolls the queue (ADR 0077).
+      const list = element.closest('[data-inbox-list]')!;
+      const scrolls = getComputedStyle(list).overflowY !== 'visible';
+      const owner = scrolls ? list : document.scrollingElement!;
+      const bounds = scrolls ? list.getBoundingClientRect() : { top: 0, bottom: innerHeight };
       const panel = element.getBoundingClientRect();
       const ceiling = Math.max(0, bounds.top);
       const floor = Math.min(innerHeight, bounds.bottom);
@@ -178,17 +188,24 @@ test('long scope and order labels preserve one row, counts and readable content 
         const row = topicRow(page);
         await expect(row).toBeVisible();
         const rowBox = (await row.boundingBox())!;
-        // On a phone the copy's wrapper renders no box of its own (display:
-        // contents, ADR 0072): its lines are cells of the row grid and the title
-        // line spans the copy column, so that is the width the copy keeps.
+        // Beside an open reading pane, and on a phone, the copy's wrapper renders
+        // no box of its own (display: contents, ADR 0072): the title's column is
+        // the width the copy keeps.
         const main = row.locator('.thread-row-main');
         const copy = await main.evaluate((element) => getComputedStyle(element).display) === 'contents'
-          ? row.locator('.thread-title-line') : main;
+          ? row.locator(onPhone(page) ? '.thread-title-text' : '.thread-title-line') : main;
         const contentBox = (await copy.boundingBox())!;
         if (width < 400) expect(contentBox.width, 'Topic copy must retain useful width beside its controls').toBeGreaterThan(rowBox.width * 0.6);
         await targetAtLeast44(row.locator('[data-inbox-row-menu] > summary'));
-        await targetAtLeast44(row.locator('.star-toggle'));
+        if (onPhone(page)) {
+          await expect(row.locator('.star-toggle')).toBeHidden();
+          await expect(page.locator('.inbox-select-all')).toBeHidden();
+          await startSelecting(page);
+        } else {
+          await targetAtLeast44(row.locator('.star-toggle'));
+        }
         await expect(page.locator('.inbox-select-all')).toContainText('Select all on this page');
+        await expect(page.locator('.inbox-select-all')).toBeVisible();
       }
     }
   }
@@ -236,13 +253,16 @@ test('shared panels stay contained, expose recovery early and use consistent tou
       await contained(page, panel);
       await expect(panel.getByRole('button', { name: 'Til tomorrow', exact: true })).toHaveCount(1);
       await expect(panel.getByRole('switch', { name: 'Show in Inbox', exact: true })).toHaveAttribute('aria-checked', 'true');
-      for (const action of await panel.locator('button').all()) await targetAtLeast44(action);
+      // The star is in this menu on a phone and on the row everywhere else (ADR 0077).
+      await expect(panel.locator('.thread-row-menu-star button')).toBeVisible({ visible: onPhone(page) });
+      for (const action of await panel.locator('button:visible').all()) await targetAtLeast44(action);
       await expect(panel).not.toContainText(/Later today|Monday|Next week/);
       await capture(page, info.project.name, `row-menu-${width}-${theme}`);
       await page.keyboard.press('Escape');
       await expect(row.locator('[data-inbox-row-menu] > summary')).toBeFocused();
 
       const selections = page.locator('[data-inbox-select]');
+      await startSelecting(page);
       await selections.first().check();
       await expect(page.locator('[data-inbox-select-all]')).toHaveJSProperty('indeterminate', true);
       await expect(page.locator('[data-inbox-selection-label]')).toHaveText('1 selected');
@@ -322,7 +342,7 @@ for (const javaScriptEnabled of [true, false]) {
       await panel.getByRole('button', { name: 'Til tomorrow', exact: true }).click();
       await expect(topicRow(page, id)).toHaveCount(0);
       await page.goto('/inbox?scope=snoozed&order=active');
-      await expect(topicRow(page, id).locator('.thread-meta')).toContainText(/Til /);
+      await expect(topicRow(page, id).locator('.thread-meta')).toContainText(/Until [A-Z][a-z]{2} \d/);
       await expect(topicRow(page, id).locator('.thread-meta')).not.toContainText('Until you turn it back on');
       panel = await rowMenu(topicRow(page, id), !javaScriptEnabled);
       await expect(panel.getByRole('switch', { name: 'Show in Inbox', exact: true })).toHaveAttribute('aria-checked', 'false');
@@ -331,7 +351,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(topicRow(page, id)).toHaveCount(0);
       await page.goto('/inbox?scope=starred&order=active');
       await expect(topicRow(page, id)).toBeVisible();
-      await expect(topicRow(page, id).locator('.thread-meta')).not.toContainText(/Until you turn it back on|Til /);
+      await expect(topicRow(page, id).locator('.thread-meta')).not.toContainText('Until ');
       if (!javaScriptEnabled) {
         const widths = info.project.name === 'mobile' ? [320, 393] : [861, 1440];
         const measurements = [];
@@ -378,6 +398,7 @@ for (const javaScriptEnabled of [true, false]) {
         await page.goto('/inbox?scope=starred&order=active');
         const rows = page.locator('[data-inbox-row]');
         selectedIds = [];
+        await startSelecting(page);
         for (let index = 0; index < 2; index++) {
           selectedIds.push((await rows.nth(index).getAttribute('data-thread-id'))!);
           await rows.nth(index).locator('[data-inbox-select]').check();
@@ -391,10 +412,11 @@ for (const javaScriptEnabled of [true, false]) {
         await bulk.getByRole('button', { name: command, exact: command === 'Til tomorrow' }).click();
         for (const id of selectedIds) await expect(topicRow(page, id)).toHaveCount(0);
         await page.goto('/inbox?scope=snoozed&order=active');
+        await startSelecting(page);
         for (const id of selectedIds) {
           const row = topicRow(page, id);
           await expect(row).toBeVisible();
-          await expect(row.locator('.thread-meta')).toContainText(command === 'Hide from Inbox' ? 'Until you turn it back on' : /Til /);
+          await expect(row.locator('.thread-meta')).toContainText(command === 'Hide from Inbox' ? 'Until you turn it back on' : /Until [A-Z][a-z]{2} \d/);
           await row.locator('[data-inbox-select]').check();
         }
         await page.locator('[data-inbox-sweep] [data-inbox-bulk-menu] > summary').click();
@@ -427,7 +449,7 @@ test('the snooze shortcut uses the same tomorrow action as the menu', async ({ p
   await expect(page).toHaveURL(/\/inbox\?scope=starred&order=active/);
   await expect(topicRow(page, id)).toHaveCount(0);
   await page.goto('/inbox?scope=snoozed&order=active');
-  await expect(topicRow(page, id).locator('.thread-meta')).toContainText(/Til /);
+  await expect(topicRow(page, id).locator('.thread-meta')).toContainText(/Until [A-Z][a-z]{2} \d/);
   await expect(topicRow(page, id).locator('.thread-meta')).not.toContainText('Until you turn it back on');
 });
 
@@ -461,6 +483,7 @@ test('preview removal preserves live range selection and page actions; persisten
   const remainingIds = await rows.evaluateAll(rows => rows.map(row => row.getAttribute('data-thread-id')));
   const pageIds = await page.locator('.inbox-mark-all input[name="thread_ids[]"]').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
   expect(pageIds.sort(), 'Page read must submit only rows still present after a preview').toEqual([...remainingIds].sort());
+  await startSelecting(page);
   await rows.last().locator('[data-inbox-select]').check();
   await rows.first().locator('[data-inbox-select]').click({ modifiers: ['Shift'] });
   await expect(page.locator('[data-inbox-selection-label]')).toHaveText('2 selected');
@@ -522,6 +545,8 @@ test('long unbroken topic text stays within its content column at default and la
           // column in the row grid, so that is the column it must stay within.
           let main = element.closest('.thread-row-main')!;
           if (getComputedStyle(main).display === 'contents') main = element.closest('.thread-title-line')!;
+          // A phone's title line renders no box either: the title's text has the column (ADR 0077).
+          if (getComputedStyle(main).display === 'contents') main = element.closest('.thread-title-text')!;
           const box = main.getBoundingClientRect();
           const rowStyle = getComputedStyle(element.closest('[data-inbox-row]')!);
           const range = document.createRange();
@@ -534,7 +559,7 @@ test('long unbroken topic text stays within its content column at default and la
         });
         expect(geometry.main.scroll, JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.main.client + 1);
         expect(geometry.row.borderRadius, 'Inbox dividers must stay straight through the final cascade').toBe('0px');
-        expect(geometry.row.borderLeftWidth, 'Selection spacing must retain the one-pixel border width').toBe('1px');
+        if (!onPhone(page)) expect(geometry.row.borderLeftWidth, 'Selection spacing must retain the one-pixel border width').toBe('1px');
         for (const line of geometry.text) {
           expect(line.x).toBeGreaterThanOrEqual(geometry.main.x - 1);
           expect(line.right).toBeLessThanOrEqual(geometry.main.right + 1);

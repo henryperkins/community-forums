@@ -121,7 +121,7 @@ final class AppPresenceDirectoryTest extends TestCase
         $this->seen($quiet, 10, 0);
 
         $this->actingAs($quiet);
-        // "Show when I'm online / A leaf marks your presence beside your name" —
+        // "Show when I'm online / A dot beside your name shows when you're here" —
         // painting the leaf anyway makes the control lie to the person who set it.
         self::assertStringNotContainsString('presence-dot', $this->profileAvatar($this->get('/u/quietself')));
     }

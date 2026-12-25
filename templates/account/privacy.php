@@ -10,7 +10,7 @@ $discoverable = !array_key_exists('discoverable_by_email', $prefs) || !empty($pr
 ?>
 <div class="settings-screen">
     <header class="settings-head">
-        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings']) ?>
+        <?= $this->partial('partials/page_heading', ['heading' => 'Account settings', 'phone' => 'Privacy']) ?>
         <?= $this->partial('partials/settings_intro') ?>
     </header>
     <div class="settings">
@@ -40,7 +40,7 @@ $discoverable = !array_key_exists('discoverable_by_email', $prefs) || !empty($pr
         <div class="switch-stack">
             <div>
                 <label class="switchline"><input class="switch" type="checkbox" role="switch" name="show_presence" value="1"<?= $showPresence ? ' checked' : '' ?>><span class="switch-text">Show when I'm online</span></label>
-                <p class="switch-sub">A leaf marks your presence beside your name.</p>
+                <p class="switch-sub">A dot beside your name shows when you're here.</p>
             </div>
             <div>
                 <label class="switchline"><input class="switch" type="checkbox" role="switch" name="hide_from_leaderboard" value="1"<?= $hideLb ? ' checked' : '' ?>><span class="switch-text">Hide me from leaderboards</span></label>

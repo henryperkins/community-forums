@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import path from 'node:path';
+import { switchEditorMode } from './composer-discussion-helpers';
 
 /**
  * Acceptance evidence for the group_dms graduation (GA default-on 2026-07-18;
@@ -61,13 +62,13 @@ async function fillSource(page: Page, form: Locator, body: string): Promise<void
   // suite. Select source through the actual control before driving a textarea.
   const enhanced = /\bhas-js\b/.test(await page.locator('html').getAttribute('class') ?? '');
   if (enhanced && await page.locator('body').getAttribute('data-wysiwyg-composer') === '1') {
-    const toggle = form.locator('.composer-mode-toggle');
+    const toggle = form.locator('.wysiwyg-source-toggle');
     await expect(toggle).toBeAttached();
-    if (!await toggle.isVisible()) {
+    // A resting box is one line; it opens where it is clicked.
+    if (!await form.getByRole('button', { name: 'Formatting', exact: true }).isVisible() && !await toggle.isVisible()) {
       await form.locator('.composer-box').click({ position: { x: 40, y: 20 } });
     }
-    await expect(toggle).toBeVisible();
-    if (await toggle.textContent() === 'Source') { await toggle.click(); }
+    if (await toggle.textContent() === 'Source') { await switchEditorMode(form); }
   }
   await form.locator('textarea[name="body"]').fill(body);
 }

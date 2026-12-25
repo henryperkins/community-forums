@@ -121,8 +121,9 @@ test('mobile board drawer leaves room beside every member surface', async ({ pag
       const rail = page.locator('[data-sidebar]');
       await expect(rail).toBeVisible();
       const box = (await rail.boundingBox())!;
-      expect.soft(box.width, `${route} at ${width}px`).toBeLessThanOrEqual(Math.min(240, width * .7) + 1);
-      await expect(rail.getByRole('link', { name: 'Boards', exact: true })).toBeVisible();
+      // 240px wide, and at least a tap's width of the page stays beside it (ADR 0077).
+      expect.soft(box.width, `${route} at ${width}px`).toBeLessThanOrEqual(Math.min(240, width - 56) + 1);
+      await expect(rail.getByRole('link', { name: 'All tags', exact: true })).toBeVisible();
       await rail.getByRole('link', { name: 'Close board rail' }).click();
       await expect(opener).toBeFocused();
     }
@@ -144,9 +145,15 @@ $db->run('DELETE FROM server_drafts WHERE user_id=(SELECT id FROM users WHERE em
       await login(page);
       await page.goto(topic());
       const form = page.locator('form.reply-composer');
+      const body = form.locator(rich ? '.ProseMirror' : 'textarea.composer-input');
       await expect(form).toHaveAttribute('data-composer-dock', '1');
       for (const width of info.project.name === 'mobile' ? [320, 390, 820] : [1280]) {
         await page.setViewportSize({ width, height: 844 });
+        // A phone's reply rests on one line, without its buttons, until it is used (ADR 0077).
+        if (info.project.name === 'mobile') {
+          await body.click();
+          await expect(form).toHaveClass(/is-expanded/);
+        }
         for (const scale of ['100%', '200%']) {
           await page.evaluate(scale => { document.documentElement.style.fontSize = scale; }, scale);
           await form.scrollIntoViewIfNeeded();
@@ -164,13 +171,13 @@ $db->run('DELETE FROM server_drafts WHERE user_id=(SELECT id FROM users WHERE em
       await expect(form).toHaveAttribute('data-composer-dock', '1');
       await form.scrollIntoViewIfNeeded();
       await screenshot(page, `reply-${rich ? 'rich' : 'markdown'}-${info.project.name}`);
-      const body = form.locator(rich ? '.ProseMirror' : 'textarea.composer-input');
       await body.fill('A draft that survives minimizing.');
       await expect(form).toHaveClass(/is-expanded/);
       if (info.project.name === 'mobile') {
         await form.getByRole('button', { name: 'Minimize reply' }).click();
         await expect(form).not.toHaveClass(/is-expanded/);
-        expect.soft((await containedButton(form)).rounded).toBe(true);
+        await expect(form.locator('.composer-send'), 'the resting line keeps the words alone').toBeHidden();
+        expect.soft((await form.boundingBox())!.height, 'on one line').toBeLessThanOrEqual(64);
         await body.click();
         await expect(form).toHaveClass(/is-expanded/);
       }
@@ -252,7 +259,8 @@ $settings->set('features', $features);`);
     await expect(chip.locator('svg')).toHaveClass(/icon-heart/);
     await expect(chip).toHaveAccessibleName(/Heart/);
     await expect(chip.locator('.reaction-name')).toHaveCSS('clip-path', 'inset(50%)');
-    await expect(chip).toHaveCSS('padding-inline-start', '4px');
+    // Drawn as a pill 32px high in its 44px target, the mark well inside the pill (ADR 0077).
+    await expect(chip).toHaveCSS('padding-inline-start', '10px');
     const chipBox = (await chip.boundingBox())!;
     expect(chipBox.width).toBeGreaterThanOrEqual(44);
     expect(chipBox.height).toBeGreaterThanOrEqual(44);

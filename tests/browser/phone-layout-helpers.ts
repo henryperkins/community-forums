@@ -1,0 +1,330 @@
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** What the phone layout specs share (ADR 0077). Everything is measured where it is drawn, in viewport pixels. */
+
+const ROOT = path.resolve(__dirname, '../..');
+export const OUT = path.resolve(ROOT, process.env.RB_EVIDENCE_DIR ?? 'docs/evidence/slimmer-phone-layout');
+
+/** The row that scrolls away, and the row that stays under it with its rule. */
+export const NAME_ROW = 48;
+export const SECTIONS_ROW = 45;
+export const PHONES = [430, 390, 360, 320];
+
+export async function shot(page: Page, name: string, fullPage = false) {
+  const dir = path.join(OUT, test.info().project.name);
+  fs.mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage, animations: 'disabled' });
+}
+
+// One sign-in per account per run: login is rate-limited per account.
+const sessions = new Map<string, Awaited<ReturnType<BrowserContext['cookies']>>>();
+export async function signInAs(page: Page, email: string) {
+  const cached = sessions.get(email);
+  if (cached) { await page.context().addCookies(cached); return; }
+  await page.goto('/login');
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', 'password123');
+  await page.click('button[type="submit"]');
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: 'Skip' });
+  if (await skip.count()) {
+    // The welcome tour holds the header open, and starts again on the next page until the forum knows it was skipped.
+    await Promise.all([page.waitForResponse((response) => new URL(response.url()).pathname === '/onboarding/complete'), skip.first().click()]);
+    await expect(skip.first()).toBeHidden();
+  }
+  sessions.set(email, await page.context().cookies());
+}
+
+export async function scrollTo(page: Page, y: number) {
+  await page.evaluate((top) => window.scrollTo(0, top), y);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
+}
+
+/** Tap where the control is drawn. Locator taps scroll it into view first, which hides a header that is not where it should be. */
+export async function tapAt(page: Page, selector: string) {
+  const at = await page.locator(selector).evaluate((el) => {
+    const { left, top, width, height, bottom } = el.getBoundingClientRect();
+    const x = left + width / 2, y = (Math.max(top, 0) + bottom) / 2;
+    return { x, y, exposed: height > 0 && el.contains(document.elementFromPoint(x, y)) };
+  });
+  expect(at.exposed, `${selector} is under a finger at ${at.x}, ${at.y}`).toBe(true);
+  await page.touchscreen.tap(at.x, at.y);
+}
+
+export const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+export type Box = { name: string; left: number; right: number; top: number; bottom: number; width: number; height: number };
+
+/** The first row's controls in drawn order, the sections, and the header itself, in viewport pixels. */
+export async function header(page: Page) {
+  return page.evaluate(() => {
+    const bar = document.querySelector('.forum-bar')!;
+    const shown = (el: Element) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const box = (name: string, el: Element): Box => {
+      const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+      return { name, left, right, top, bottom, width, height };
+    };
+    const names: Array<[string, string]> = [
+      ['opener', ':scope > .nav-toggle'], ['name', '.forum-bar-brand'], ['search', '.forum-bar-search'],
+      ['new', '[data-create-trigger]'], ['bell', '[data-bell]'], ['account', '.forum-bar-user'],
+      ['sign up', '.forum-bar-signup'], ['log in', '.forum-bar-signin'],
+    ];
+    const outer = bar.getBoundingClientRect();
+    return {
+      top: outer.top, bottom: outer.bottom, height: outer.height,
+      first: names.flatMap(([name, selector]) => Array.from(bar.querySelectorAll(selector)).filter(shown).map((el) => box(name, el)))
+        .sort((a, b) => a.left - b.left),
+      sections: Array.from(bar.querySelectorAll('.forum-bar-surface')).filter(shown).map((el) => ({
+        ...box(el.getAttribute('data-primary-route')!, el), font: parseFloat(getComputedStyle(el).fontSize),
+      })),
+      token: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+    };
+  });
+}
+
+/** The board whose topics hold every fact a row can print, and its reader's conversations. */
+export type Fixture = { board: string; topics: number; locked: string; solved: string; mine: string; wiki: string; saved: string; talk: string; group: string; long: string };
+export function fixture(command: 'setup' | 'cleanup' | 'announce' | 'quiet', words: string[] = []): Fixture {
+  const said = execFileSync('php', [path.join(__dirname, 'phone-layout-fixture.php'), command, ...words], { encoding: 'utf8' });
+  return JSON.parse(command === 'setup' ? said : '{}') as Fixture;
+}
+
+export type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
+
+/** Where each of these is drawn, in viewport pixels; one that is hidden or absent is left out. */
+export async function drawn<Name extends string>(page: Page, parts: Record<Name, string>) {
+  return page.evaluate((all) => Object.fromEntries(Object.entries(all).flatMap(([name, selector]) => {
+    const el = document.querySelector(selector as string);
+    if (!el || getComputedStyle(el).visibility === 'hidden') { return []; }
+    const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+    return width > 1 && height > 1 ? [[name, { left, right, top, bottom, width, height }]] : [];
+  })), parts) as Promise<Partial<Record<Name, Rect>>>;
+}
+
+/** The smallest text a reader can see in this part of the page. */
+export const smallestText = (page: Page, selector: string) => page.locator(selector).evaluate((root) => Math.min(...Array.from(root.querySelectorAll('*')).filter((el) => {
+  const box = el.getBoundingClientRect();
+  // The initials in a member's picture are part of the picture.
+  return box.width > 1 && box.height > 1 && !el.matches('.monogram') && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
+}).map((el) => parseFloat(getComputedStyle(el).fontSize))));
+
+/** Text whose lines are closer together than the text is high, as a line height in pixels leaves them when text is enlarged. */
+export const crushedLines = (page: Page, selector: string) => page.locator(selector).evaluate((root) => Array.from(root.querySelectorAll('*')).filter((el) => {
+  const box = el.getBoundingClientRect(), style = getComputedStyle(el);
+  return box.width > 1 && box.height > 1 && parseFloat(style.lineHeight) < parseFloat(style.fontSize)
+    && Array.from(el.childNodes).some((node) => node.nodeType === 3 && node.textContent!.trim() !== '');
+}).map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${el.textContent!.trim().slice(0, 40)}`));
+
+/** Words broken in the middle, as a narrow column leaves them when text is enlarged. A line may end after a hyphen, an address may break anywhere, and a word of more than 13 letters, or a name joined to one, may be wider than the page. */
+export const splitWords = (page: Page, selector: string) => page.locator(selector).evaluateAll((roots) => {
+  const split = new Set<string>();
+  const address = /[\p{L}\p{N}][.:/@_][\p{L}\p{N}]/u, long = /[\p{L}\p{N}'’]{14}/u, words = /(?<![\p{L}\p{N}'’])[\p{L}\p{N}'’]{2,13}(?![\p{L}\p{N}'’])/gu;
+  for (const root of roots) {
+    for (const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+      const node = walk.currentNode as Text, el = node.parentElement!, box = el.getBoundingClientRect();
+      if (box.width <= 1 || box.height <= 1 || !el.checkVisibility({ visibilityProperty: true }) || el.closest('pre, code, textarea, select, script, style')) { continue; }
+      const at = (from: number) => { const range = document.createRange(); range.setStart(node, from); range.setEnd(node, from + 1); return range.getClientRects()[0]; };
+      for (const run of node.data.matchAll(/\S+/g)) {
+        if (address.test(run[0]) || long.test(run[0])) { continue; }
+        for (const word of run[0].matchAll(words)) {
+          const start = run.index + word.index, first = at(start), last = at(start + word[0].length - 1);
+          if (first && last && last.top > first.top + first.height / 2) { split.add(`${word[0]} in ${el.tagName.toLowerCase()}.${el.className}`); }
+        }
+      }
+    }
+  }
+  return [...split];
+});
+
+/** Text drawn over other text, as parts that can neither shrink nor wrap leave it when text is enlarged. What stays on the screen while the page moves under it, and an open menu, stand over the page on purpose. */
+export const printedOver = (page: Page, selector: string) => page.locator(selector).evaluateAll((roots) => {
+  type Line = { left: number; right: number; top: number; bottom: number; node: Node; held: Element | null; text: string };
+  const lines: Line[] = [];
+  for (const root of roots) {
+    for (const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+      const node = walk.currentNode as Text, el = node.parentElement!;
+      if (node.data.trim() === '' || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('select, script, style')) { continue; }
+      // What is cut off by something around it isn't drawn; what is only read out is cut to a pixel.
+      const cuts: DOMRect[] = [];
+      let held: Element | null = null;
+      for (let around: Element | null = el; around && around !== root; around = around.parentElement) {
+        const { overflowX, overflowY, clipPath, display, position, backgroundColor } = getComputedStyle(around);
+        if (position === 'sticky' || position === 'fixed' || (position === 'absolute' && !/^rgba\(.*, 0\)$/.test(backgroundColor))) { held ??= around; }
+        if (display !== 'contents' && (overflowX !== 'visible' || overflowY !== 'visible' || clipPath !== 'none')) { cuts.push(around.getBoundingClientRect()); }
+      }
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const box of Array.from(range.getClientRects())) {
+        const line = { left: Math.max(box.left, ...cuts.map((cut) => cut.left)), right: Math.min(box.right, ...cuts.map((cut) => cut.right)), top: Math.max(box.top, ...cuts.map((cut) => cut.top)), bottom: Math.min(box.bottom, ...cuts.map((cut) => cut.bottom)) };
+        if (line.right - line.left > 2 && line.bottom - line.top > 4) { lines.push({ ...line, node, held, text: node.data.trim().replace(/\s+/g, ' ').slice(0, 40) }); }
+      }
+    }
+  }
+  const over = new Set<string>();
+  lines.forEach((a, i) => lines.slice(i + 1).forEach((b) => {
+    // Lines of text may touch: a letter's box is taller than the letter.
+    if (a.node !== b.node && a.held === b.held && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6) { over.add(`"${a.text}" and "${b.text}"`); }
+  }));
+  return [...over];
+});
+
+/**
+ * Opens a list's Subjects menu on a phone. It holds the subjects, the filter and
+ * what the list leads to, all of which a computer prints in the page.
+ */
+export async function openSubjects(page: Page) {
+  if (page.viewportSize()!.width > 860) { return; }
+  const menu = page.locator('details.discussion-control').last();
+  if (!await menu.evaluate((el) => (el as HTMLDetailsElement).open)) { await menu.locator(':scope > summary').click(); }
+}
+
+/** What stays on screen while the page scrolls, besides the header. */
+export const pinnedInPage = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('.main *'))
+  .filter((el) => /^(sticky|fixed)$/.test(getComputedStyle(el).position) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
+  .map((el) => el.className));
+
+export const middle = (box: Rect) => (box.top + box.bottom) / 2;
+
+/** The pairs that are drawn over each other. */
+export const overlaps = (boxes: Box[]) => boxes.flatMap((a, i) => boxes.slice(i + 1)
+  .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
+  .map((b) => `${a.name} and ${b.name}`));
+
+export type Part = Rect & { size: number; weight: number; lines: number; color: string; text: string };
+
+/** The named parts of every row, in order. A part that is hidden, clipped or absent is null, and '' names the row itself. */
+export const rowsOf = <Name extends string>(page: Page, row: string, parts: Record<Name, string>) => page.locator(row).evaluateAll((items, all) => {
+  const seen = (el: Element) => { const box = el.getBoundingClientRect(); return box.width > 1 && box.height > 1; };
+  const read = (el: Element) => {
+    const { left, right, top, bottom, width, height } = el.getBoundingClientRect(), style = getComputedStyle(el);
+    const words: string[] = [], lines = new Set<number>();
+    for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+      const node = walk.currentNode, range = document.createRange();
+      if (!seen(node.parentElement!)) { continue; }
+      range.selectNodeContents(node);
+      words.push(node.textContent!);
+      Array.from(range.getClientRects()).filter((box) => box.width > 1).forEach((box) => lines.add(Math.round(box.bottom)));
+    }
+    return {
+      left, right, top, bottom, width, height, color: style.color, size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
+      lines: lines.size, text: words.join('').replace(/\s+/g, ' ').trim(),
+    };
+  };
+  return items.map((item) => Object.fromEntries(Object.entries(all).map(([name, selector]) => {
+    const el = selector === '' ? item : Array.from(item.querySelectorAll(selector as string)).find(seen);
+    return [name, el ? read(el) : null];
+  })));
+}, parts) as Promise<Array<Record<Name, Part | null>>>;
+
+/** The words a part draws, without the ones that are only read out. */
+export const drawnWords = (part: Locator) => part.evaluate((el) => {
+  // What is only read out is cut to a pixel, by itself or by something around it.
+  const cut = (box: DOMRect) => box.width <= 1 || box.height <= 1;
+  const words: string[] = [];
+  for (const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+    const text = walk.currentNode, range = document.createRange();
+    range.selectNodeContents(text);
+    let hidden = text.textContent!.trim() !== '' && cut(range.getBoundingClientRect());
+    for (let around = text.parentElement!; !hidden && around !== el; around = around.parentElement!) {
+      hidden = getComputedStyle(around).display !== 'contents' && cut(around.getBoundingClientRect());
+    }
+    if (!hidden) { words.push(text.textContent!); }
+  }
+  return words.join('').replace(/\s+/g, ' ').trim();
+});
+
+/**
+ * The fields an iPhone would zoom in on. Safari enlarges the page when a field
+ * whose text is under 16px takes focus, and leaves it enlarged afterwards, so
+ * every field that takes typing or choosing stays at 16px or more, also when a
+ * member chose Small text and also while the field is still folded away.
+ */
+export const zoomedFields = (page: Page) => page.evaluate(() => {
+  const root = document.documentElement, was = root.getAttribute('data-font-size'), found = new Set<string>();
+  const quiet = /^(hidden|checkbox|radio|submit|button|reset|image|file|range)$/;
+  const fields = Array.from(document.querySelectorAll<HTMLElement>('input, select, textarea, [contenteditable="true"]')).filter((el) => !(el instanceof HTMLInputElement && quiet.test(el.type)));
+  for (const text of ['small', 'medium', 'large']) {
+    root.setAttribute('data-font-size', text);
+    for (const el of fields) {
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      if (size < 16) { found.add(`${el.getAttribute('aria-label') ?? el.getAttribute('name') ?? el.className} is ${size}px with ${text} text`); }
+    }
+  }
+  if (was === null) { root.removeAttribute('data-font-size'); } else { root.setAttribute('data-font-size', was); }
+  return { fields: fields.length, small: Array.from(found) };
+});
+
+/** How much of a control a finger can use: what stands around its middle with nothing over it, across and down. */
+export const answers = (control: Locator) => control.first().evaluate((el) => {
+  const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const run = (across: number, down: number) => {
+    let far = 0;
+    while (far < 400 && el.contains(document.elementFromPoint(x + across * (far + 1), y + down * (far + 1)))) { far++; }
+    return far;
+  };
+  return { width: run(-1, 0) + run(1, 0) + 1, height: run(0, -1) + run(0, 1) + 1 };
+});
+
+/** What an open menu shows but a finger can't press: a control whose middle is off the screen or under something else. */
+export const outOfReach = (panel: Locator) => panel.evaluate((el) => {
+  const room = el.getBoundingClientRect();
+  return Array.from(el.querySelectorAll('a[href], button, input, select, textarea')).filter((control) => {
+    const box = control.getBoundingClientRect(), y = box.top + box.height / 2;
+    // What a long menu still has to scroll to isn't shown yet.
+    return box.width > 1 && box.height > 1 && y > room.top && y < room.bottom && !control.contains(document.elementFromPoint(box.left + box.width / 2, y));
+  }).map((control) => control.textContent!.trim().replace(/\s+/g, ' ') || control.getAttribute('name')!);
+});
+
+/** The words around a note that it is drawn over, with the ring it has while it holds the focus. */
+export const printedUnder = (note: Locator) => note.evaluate((el) => {
+  const { left, right, top, bottom } = el.getBoundingClientRect(), style = getComputedStyle(el), under: string[] = [];
+  const ring = style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+  for (const walk = document.createTreeWalker(document.querySelector('.main')!, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+    const text = walk.currentNode, around = text.parentElement!, box = around.getBoundingClientRect(), range = document.createRange();
+    // What is only read out is cut to a pixel.
+    if (el.contains(text) || text.textContent!.trim() === '' || box.width <= 1 || box.height <= 1 || !around.checkVisibility({ visibilityProperty: true })) { continue; }
+    range.selectNodeContents(text);
+    if (Array.from(range.getClientRects()).some((line) => line.right > left - ring && line.left < right + ring && line.bottom > top - ring && line.top < bottom + ring)) { under.push(text.textContent!.trim().slice(0, 40)); }
+  }
+  return under;
+});
+
+/** The buttons at the foot of a writing form, as they are drawn, line by line. */
+export const writerButtons = (page: Page, form: string) => page.locator(`${form} .composer-actions-bar`).evaluate((bar) => Array.from(bar.querySelectorAll('button')).flatMap((el) => {
+  const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+  return width > 1 && height > 1 && getComputedStyle(el).visibility !== 'hidden'
+    ? [{ name: (el.getAttribute('aria-label') ?? el.textContent!).trim(), left, right, top, bottom, width, height }] : [];
+}).sort((a, b) => a.top - b.top || a.left - b.left));
+
+/** On a phone what changes a row folds under it; a computer shows it already. */
+export async function unfold(part: Locator): Promise<void> {
+  const fold = part.first().locator('xpath=ancestor::details[contains(@class, "phone-fold")][1]');
+  const summary = fold.locator(':scope > summary');
+  if (await fold.getAttribute('open') === null && await summary.isVisible()) { await summary.click(); }
+}
+
+/** Where the words of a control start, whatever the room around them. */
+export const wordsStart = (page: Page, control: string) => page.locator(control).first().evaluate((el) => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect().left;
+});
+
+/** Keep the forum's own scripts back until the function this returns is called; `never` drops them instead. */
+export async function holdScripts(page: Page, never = false) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/(app|composer|tour|wysiwyg-composer)[-.\w]*\.js/, async (route) => {
+    if (never) { await route.abort('blockedbyclient'); return; }
+    await gate;
+    await route.continue().catch(() => {}); // The page may be gone when a failed check lets it go.
+  });
+  return release;
+}
+
+/** Text at twice its size, as a phone's own text setting makes it. */
+export const enlarge = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });

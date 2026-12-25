@@ -1,22 +1,19 @@
 
-/* Subject navigation sits in the main pane when the permanent rail is unavailable. */
+/* Subject navigation sits in the main pane when the permanent rail is unavailable.
+   What a phone's lists look like is in resources/forum/phone.css (ADR 0077). */
 .subject-entry, .subject-shortcuts { display: none; }
-#first-primary-tag { scroll-margin-block-start: calc(var(--topbar-h) + 3em); }
+#first-primary-tag { scroll-margin-block-start: calc(var(--topbar-pinned-h) + 3em); }
 .subject-title .primary-tag-dot { display: inline-block; margin-inline-end: var(--space-2); vertical-align: .08em; }
 .discussion-columns { display: none; }
-.discussion-row {
-    display: grid; grid-template-columns: auto 1fr; align-items: baseline;
-    gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-1);
-}
+.discussion-row { gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-1); }
 [data-density="compact"] .discussion-row { padding-block: var(--space-2); }
-.discussion-subject { grid-column: 1 / -1; min-inline-size: 0; overflow-wrap: anywhere; }
+.discussion-subject { min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block-start: var(--space-1); }
 /* "Mark unread from here" answers in the row it returns to (thread-view audit U9). */
 .discussion-subject > [data-thread-feedback] { margin: var(--space-2) 0 0; }
-/* Where a topic lives (board and tags) is its own line on a phone. On a wide
-   screen the group dissolves into the meta line, which reads as it always has. */
-.discussion-where { display: contents; }
-.discussion-where > a { min-inline-size: 0; }
+/* The board, the subjects, then the author, whatever order the row is written in. */
+.discussion-meta a { min-inline-size: 0; }
+.discussion-author { order: 1; }
 /* The board link holds the private-board lock, and a target size needs a box. */
 .discussion-tag, .discussion-board, .subject-pill { display: inline-flex; align-items: center; gap: var(--space-1); }
 .discussion-lens { display: inline-flex; flex-wrap: wrap; }
@@ -34,8 +31,6 @@
    wrapping carries a word down with them, as on the board and Inbox title
    lines, so they never take a line of their own. */
 .discussion-headline { text-wrap: pretty; }
-/* One meaning between 768px and 860px, where both blocks below apply: its own
-   line under the count from 768px, and a 44px target through 860px. */
 .discussion-unread-jump { display: inline-flex; align-items: center; gap: var(--space-1); }
 .discussion-empty-recovery { display: grid; gap: var(--space-3); }
 .discussion-empty-recovery ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; padding: 0; list-style: none; }
@@ -45,25 +40,12 @@
 .subject-pill > span:last-child { min-inline-size: 0; overflow-wrap: anywhere; }
 .discussion-replies, .discussion-activity { align-self: center; }
 
-/* One closing line per row on a phone: the author on the left, the count and
-   the time on the right (ADR 0072). The copy's wrappers dissolve so its lines
-   become cells of the row's own grid, and no fact is printed twice. */
-@media (max-width: 767px) {
-    .discussion-row { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-3); }
-    .discussion-subject, .discussion-meta { display: contents; }
-    .discussion-headline, .discussion-where { grid-column: 1 / -1; }
-    .discussion-where { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
-    .discussion-author { grid-column: 1; align-self: center; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    /* The message spans the row under its closing line, which keeps its author, count and time. */
-    .discussion-subject > [data-thread-feedback] { grid-column: 1 / -1; order: 1; }
-}
-@media (min-width: 768px) {
+@media (min-width: 861px) {
     .discussion-row, .discussion-columns {
-        grid-template-columns: minmax(0, 1fr) 5.5rem 6rem; align-items: center; column-gap: var(--space-3); padding-inline: var(--space-3);
+        display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 6rem; align-items: center; column-gap: var(--space-3); padding-inline: var(--space-3);
     }
-    .discussion-columns { display: grid; padding-block: var(--space-2); }
+    .discussion-columns { padding-block: var(--space-2); }
     .discussion-columns > :not(:first-child), .discussion-replies, .discussion-activity { text-align: end; }
-    .discussion-subject { grid-column: auto; }
     /* The Replies column's heading names its number, so the mark is a phone's. */
     .discussion-replies .row-count > .icon { display: none; }
     .discussion-row.has-unread-gutter, .discussion-columns.has-unread-gutter { padding-inline-start: calc(var(--space-3) + 20px); }
@@ -72,28 +54,10 @@
     .discussion-activity-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 860px) {
-    .subject-entry, .subject-shortcuts a {
+    .subject-entry {
         display: inline-flex; align-items: center; min-block-size: var(--control-min-size);
         min-inline-size: var(--control-min-size); max-inline-size: 100%; overflow-wrap: anywhere;
     }
-    .subject-shortcuts { display: block; margin-block: var(--space-3); padding: var(--space-2) var(--space-3); }
-    .subject-shortcuts > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
-    .subject-shortcuts ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; padding: 0; list-style: none; }
-    .subject-shortcuts li { min-inline-size: 0; max-inline-size: 100%; }
-    .subject-shortcuts li a { gap: var(--space-2); }
-    .subject-shortcuts li a > span:last-child { min-inline-size: 0; }
-    .discussion-where > :is(.discussion-board, .discussion-tag) {
-        min-inline-size: var(--control-min-size); min-block-size: var(--control-min-size);
-        max-inline-size: 100%; overflow-wrap: anywhere;
-    }
-    .discussion-unread-jump { min-block-size: var(--control-min-size); min-inline-size: var(--control-min-size); }
     .discussion-density { display: none; }
     .discussion-empty-recovery a, .discussion-caught-up a { min-block-size: var(--control-min-size); min-inline-size: var(--control-min-size); }
-}
-/* On a phone a Discussions row's links keep the 24px floor instead of 44px
-   boxes, so a row is as tall as its own lines (ADR 0072). From 768px to 860px
-   they keep the 44px boxes above. */
-@media (max-width: 767px) {
-    .discussion-where > :is(.discussion-board, .discussion-tag),
-    .discussion-unread-jump { min-inline-size: var(--row-link-min-size); min-block-size: var(--row-link-min-size); }
 }

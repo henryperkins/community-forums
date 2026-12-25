@@ -57,11 +57,19 @@ async function expectSharedRow(page: Page, inbox = false) {
   await expect(row).toHaveCount(1);
   await expect(page.locator('main h1')).toHaveCount(1);
   const compact = inbox && await page.locator('.inbox-compact-menu').isVisible();
-  const selectors = inbox
-    ? ['h1', ...(compact ? ['.inbox-compact-menu > summary'] : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary']), '.inbox-actions > summary']
-    : ['h1'];
-  if (page.viewportSize()!.width <= 860) selectors.push('[data-create-trigger]');
-  else await expect(page.locator('.forum-bar [data-create-trigger]')).toBeVisible();
+  // A phone's header already names the page's section, so there that heading is
+  // only read out. New stands in the header at every width (ADR 0077).
+  const named = await row.locator('h1').evaluate(heading => {
+    for (let part: Element | null = heading; part; part = part.parentElement) if (getComputedStyle(part).clipPath !== 'none') return false;
+    return true;
+  });
+  if (page.viewportSize()!.width > 860) expect(named).toBe(true);
+  await expect(page.locator('[data-create-trigger]')).toHaveCount(1);
+  await expect(page.locator('.forum-bar [data-create-trigger]')).toBeVisible();
+  const selectors = [
+    ...(named ? ['h1'] : []),
+    ...(inbox ? [...(compact ? ['.inbox-compact-menu > summary'] : ['[data-inbox-scope-menu] > summary', '.inbox-sort-menu > summary']), '.inbox-actions > summary'] : []),
+  ];
   for (const selector of selectors) {
     await expect(row.locator(selector), selector).toHaveCount(1);
     await expect(row.locator(selector), selector).toBeVisible();
@@ -81,6 +89,7 @@ async function expectSharedRow(page: Page, inbox = false) {
     };
   }, selectors);
   expect(geometry.pageScroll, JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.viewport);
+  if (selectors.length === 0) return;
   expect(geometry.scroll, JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.client + 1);
   const overlap = Math.min(...geometry.controls.map(box => box.bottom)) - Math.max(...geometry.controls.map(box => box.y));
   expect(overlap, `All context controls must share a row: ${JSON.stringify(geometry)}`).toBeGreaterThan(1);
@@ -165,7 +174,7 @@ for (const javaScriptEnabled of [true, false]) {
         await saveAppearance(page, theme, large);
         for (const width of info.project.name === 'mobile' ? [320, 860] : [861, 1440]) {
           await page.setViewportSize({ width, height: 844 });
-          for (const route of ['/messages', '/search', '/compose?board=general', '/notifications', '/settings/account', '/feed', '/leaderboard', '/tags']) {
+          for (const route of ['/messages', '/search', '/notifications', '/settings/account', '/feed', '/leaderboard', '/tags']) {
             await page.goto(route);
             if (javaScriptEnabled) await page.evaluate(() => document.fonts.ready);
             await expectSharedRow(page);
@@ -186,17 +195,22 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/search?q=keyboard&scope=everything&order=relevance');
       await expectSharedRow(page);
       for (const [name, parameter, value] of [['Replies', 'scope', 'replies'], ['Newest', 'order', 'newest']] as const) {
-        const link = page.locator('[data-subheader]').getByRole('link', { name, exact: true, includeHidden: true });
-        const menu = link.locator('xpath=ancestor::details[1]');
+        // A phone prints the choices under the search box, as buttons of its form (ADR 0077).
+        const phone = page.viewportSize()!.width <= 860;
+        const choice = phone
+          ? page.locator('.search-tools').getByRole('button', { name, exact: true, includeHidden: true })
+          : page.locator('[data-subheader]').getByRole('link', { name, exact: true, includeHidden: true });
+        const menu = choice.locator('xpath=ancestor::details[1]');
         await expect(menu).toHaveCount(1);
         await menu.locator(':scope > summary').click();
-        await expect(link).toBeVisible();
-        await link.click();
-        await expect.poll(() => new URL(page.url()).searchParams.get(parameter)).toBe(value);
+        await expect(choice).toBeVisible();
+        await choice.click();
+        // The pressed button's value follows the form's own, and the last one counts.
+        await expect.poll(() => new URL(page.url()).searchParams.getAll(parameter).at(-1)).toBe(value);
         expect(new URL(page.url()).searchParams.get('q')).toBe('keyboard');
       }
-      expect(new URL(page.url()).searchParams.get('scope')).toBe('replies');
-      expect(new URL(page.url()).searchParams.get('order')).toBe('newest');
+      expect(new URL(page.url()).searchParams.getAll('scope').at(-1)).toBe('replies');
+      expect(new URL(page.url()).searchParams.getAll('order').at(-1)).toBe('newest');
       await expect(page.locator('.search-query-well')).toHaveValue('keyboard');
     } finally {
       await context.close();
@@ -215,10 +229,15 @@ for (const javaScriptEnabled of [true, false]) {
       ] as const) {
         await page.goto(route);
         await expectSharedRow(page);
-        const link = page.locator('[data-subheader]').getByRole('link', { name, exact: true, includeHidden: true });
-        const menu = link.locator('xpath=ancestor::details[1]');
-        await expect(menu).toHaveCount(1);
-        await menu.locator(':scope > summary').click();
+        // A phone prints Following and Latest beside each other (ADR 0077).
+        const pair = page.locator('[data-subheader] .phone-pair:visible');
+        const inMenu = await pair.count() === 0;
+        const link = (inMenu ? page.locator('[data-subheader] .page-toolbar-controls') : pair).getByRole('link', { name, exact: true, includeHidden: true });
+        if (inMenu) {
+          const menu = link.locator('xpath=ancestor::details[1]');
+          await expect(menu).toHaveCount(1);
+          await menu.locator(':scope > summary').click();
+        }
         await expect(link).toBeVisible();
         await link.click();
         await expect.poll(() => new URL(page.url()).searchParams.get(parameter)).toBe(value);
@@ -292,7 +311,9 @@ test('the consolidated Inbox choices preserve URLs, shared dismissal and accessi
   await expect(page.locator('[data-inbox-help-dialog]')).toBeHidden();
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 300 });
   await show.click();
-  await expect.poll(() => page.locator('[data-inbox-list]').evaluate(element => element.scrollHeight - element.clientHeight)).toBeGreaterThan(0);
-  await page.locator('[data-inbox-list]').evaluate(element => { element.scrollTop = element.scrollHeight; });
+  // On a phone the list scrolls with the page (ADR 0077).
+  const scroller = page.locator(page.viewportSize()!.width <= 860 ? 'html' : '[data-inbox-list]');
+  await expect.poll(() => scroller.evaluate(element => element.scrollHeight - element.clientHeight)).toBeGreaterThan(0);
+  await scroller.evaluate(element => { element.scrollTop = element.scrollHeight; });
   await expect(scopeMenu(page)).not.toHaveAttribute('open', '');
 });

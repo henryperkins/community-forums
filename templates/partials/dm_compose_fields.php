@@ -5,7 +5,8 @@
  * new-message mounts. The shared composer shell owns the canonical body field,
  * body error, actions, CSRF token, and idempotency token.
  *
- * Params: to, title, errors, allow_groups, instance_id.
+ * Params: to, title, errors, allow_groups, instance_id, focus_to (start in the
+ * recipient's box; a field with an error takes the focus itself).
  *
  * Both mounts also carry land=letter inside <noscript>: a send made without
  * scripting lands on the letter it started (#m{id}); a scripted one is pinned
@@ -16,6 +17,7 @@ $cfTitle = (string) ($title ?? '');
 $cfErrors = $errors ?? [];
 $cfGroups = !empty($allow_groups);
 $cfInstance = (string) ($instance_id ?? 'dm-new');
+$cfFocusTo = !empty($focus_to) && $cfErrors === [];
 $cfToId = 'dm-to-' . $cfInstance;
 $cfTitleId = 'dm-title-' . $cfInstance;
 // Error ids are instance-scoped: the dedicated and quick mounts render the same
@@ -27,10 +29,10 @@ $cfTitleErrId = 'dm-title-error-' . $cfInstance;
 <div data-dm-picker data-dm-allow-groups="<?= $cfGroups ? '1' : '0' ?>" data-dm-avatars="<?= ($show_avatars ?? true) ? '1' : '0' ?>">
 <div class="field">
     <label class="field-label" for="<?= $e($cfToId) ?>">To</label>
-    <input class="input input-engraved" type="text" id="<?= $e($cfToId) ?>" name="to" value="<?= $e($cfTo) ?>" maxlength="255" placeholder="<?= $cfGroups ? 'username, username' : 'username' ?>"<?= field_attrs($cfErrors, 'to', $cfToErrId) ?> required>
+    <input class="input input-engraved" type="text" id="<?= $e($cfToId) ?>" name="to" value="<?= $e($cfTo) ?>" maxlength="255" placeholder="<?= $cfGroups ? 'username, username' : 'username' ?>"<?= field_attrs($cfErrors, 'to', $cfToErrId) ?><?= $cfFocusTo ? ' autofocus' : '' ?> required>
 </div>
 <?php if ($cfGroups): ?>
-    <p class="field-hint">Enter usernames separated by commas to start a group.</p>
+    <p class="field-hint">Separate usernames with commas to start a group.</p>
 <?php endif; ?>
 <?= field_error($cfErrors, 'to', $cfToErrId) ?>
 

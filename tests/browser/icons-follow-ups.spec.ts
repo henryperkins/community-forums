@@ -10,11 +10,12 @@ import path from 'node:path';
  *    shield shows at every desktop width. The full tier still leaves its marks
  *    out where they would make it scroll.
  * 2. Status history words the forum's own reasons and quotes a member's.
- * 3. On a phone the Messages heading keeps its one word whole, at Large text
- *    and at 200% text; the filters and search move under it instead.
- * 4. On a phone the floating New topic button gives way to the condensed
- *    board bar's New topic while that bar shows. Keyboard focus brings it
- *    back, and on a short screen, which hides the bar, it stays.
+ * 3. On a phone the Messages heading kept its one word whole, at Large text
+ *    and at 200% text. A phone's header names the section now (ADR 0077), so
+ *    the heading is read out and its line's filters and search stay whole.
+ * 4. On a phone the floating New topic button gave way to the condensed
+ *    board bar's New topic. Both are gone (ADR 0077): the header offers New,
+ *    and nothing is pinned over the board's topics.
  * 5. Under enlarged text the signed-in desktop bar stays inside the window:
  *    its routes take a row of their own, in the reading order too, and the
  *    standard bar is unchanged.
@@ -137,7 +138,8 @@ test.describe('Status history', () => {
     const history = page.locator('.thread-head .thread-status-history');
     await history.locator('summary').click();
     await expectWords(await history.locator('li').allInnerTexts());
-    await history.screenshot({ path: shot(`status-history-guest-${info.project.name}`) });
+    // On a phone the head lays out the history's own parts, so the picture is of the head.
+    await (isPhone(info) ? page.locator('.thread-study-head') : history).screenshot({ path: shot(`status-history-guest-${info.project.name}`) });
   });
 
   test('a member reads the same words in Topic tools', async ({ page }, info) => {
@@ -167,8 +169,8 @@ async function expectExposed(target: Locator) {
 
 // ---- 3. The Messages heading on phones -------------------------------------------
 
-test('the Messages heading keeps its word whole on phones', async ({ page }, info) => {
-  test.skip(!isPhone(info), 'The heading shares its row with the filters and search below 861 px.');
+test('the Messages filters and search keep their words whole on phones', async ({ page }, info) => {
+  test.skip(!isPhone(info), 'Below 861 px the filters and search are the list\'s one line of tools.');
   await signIn(page, 'alice@retro.test');
   for (const width of [320, 360, 390, 430]) {
     for (const size of ['standard', 'large', '200%'] as TextSize[]) {
@@ -176,47 +178,35 @@ test('the Messages heading keeps its word whole on phones', async ({ page }, inf
       await page.goto('/messages');
       await setText(page, size);
       const where = `${width} px, ${size} text`;
-      const m = await page.locator('.forum-subheader').evaluate((sub) => {
-        const heading = sub.querySelector('.dm-listpane-title')!;
-        const range = document.createRange();
-        range.selectNodeContents(heading);
-        const box = (selector: string) => sub.querySelector(selector)?.getBoundingClientRect() ?? null;
-        const filters = box('.dm-listpane-filters');
-        const search = box('.dm-search-menu');
-        const h = heading.getBoundingClientRect();
-        const overlaps = (b: DOMRect | null) => !!b && b.width > 0 && b.left < h.right - 0.5 && b.right > h.left + 0.5 && b.top < h.bottom - 0.5 && b.bottom > h.top + 0.5;
+      await expect(page.getByRole('heading', { name: 'Messages', exact: true }), `${where}: the heading is read out`).toHaveCount(1);
+      const m = await page.evaluate(() => {
+        const heading = document.querySelector('.dm-listpane-title')!;
+        const lines = (el: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set(Array.from(range.getClientRects()).filter((r) => r.width > 1).map((r) => Math.round(r.top))).size;
+        };
+        const tools = Array.from(document.querySelectorAll('.dm-listpane-filters .pill, .dm-search-menu > summary')).filter((el) => el.getClientRects().length > 0);
+        const boxes = tools.map((el) => el.getBoundingClientRect());
         return {
-          lines: new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size,
-          clipped: heading.scrollWidth - heading.clientWidth,
-          overlap: overlaps(filters) || overlaps(search),
-          overflow: sub.scrollWidth - sub.clientWidth,
-          controlsUnder: !!filters && filters.top >= h.bottom - 1,
+          heading: getComputedStyle(heading).clipPath !== 'none' || heading.getBoundingClientRect().width <= 1,
+          count: tools.length,
+          filterLines: Array.from(document.querySelectorAll('.dm-listpane-filters .pill')).map(lines),
+          clipped: tools.map((el) => el.scrollWidth - el.clientWidth),
+          overlap: boxes.some((a, i) => boxes.slice(i + 1).some((b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5)),
+          inside: boxes.every((b) => b.left >= 0 && b.right <= document.documentElement.clientWidth + 0.5),
         };
       });
-      expect(m.lines, `${where}: one line`).toBe(1);
-      expect(m.clipped, `${where}: whole word`).toBeLessThanOrEqual(0);
-      expect(m.overlap, `${where}: clear of the filters and search`).toBe(false);
-      expect(m.overflow, `${where}: inside the row`).toBeLessThanOrEqual(0);
-      if (size === 'standard' && width >= 360) expect(m.controlsUnder, `${where}: one row`).toBe(false);
-      if (size === '200%') expect(m.controlsUnder, `${where}: the controls move under the heading`).toBe(true);
+      expect(m.heading, `${where}: and not drawn`).toBe(true);
+      expect(m.count, `${where}: two filters and the search`).toBe(3);
+      expect(m.filterLines, `${where}: one line each`).toEqual([1, 1]);
+      expect(Math.max(...m.clipped), `${where}: whole words`).toBeLessThanOrEqual(0);
+      expect(m.overlap, `${where}: none over another`).toBe(false);
+      expect(m.inside, `${where}: inside the screen`).toBe(true);
+      expect(await sideways(page), where).toBeLessThanOrEqual(0);
       if ((width === 390 && size === 'standard') || (width === 320 && size === '200%')) {
-        await page.locator('.forum-subheader').screenshot({ path: shot(`messages-heading-${width}-${size === '200%' ? '200-percent' : size}`) });
+        await page.screenshot({ path: shot(`messages-heading-${width}-${size === '200%' ? '200-percent' : size}`), clip: { x: 0, y: 0, width, height: 300 } });
       }
-    }
-  }
-  // A new conversation's list heading is an h2; it keeps one line too.
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto('/messages/new');
-    await setText(page, 'standard');
-    const heading = page.locator('.forum-subheader .dm-listpane-title');
-    if (await heading.isVisible()) {
-      const lines = await heading.evaluate((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        return new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
-      });
-      expect(lines, `/messages/new at ${width} px`).toBe(1);
     }
   }
 });
@@ -279,113 +269,35 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-// ---- 4. The phone's floating New topic button ----------------------------------
+// ---- 4. A phone's New topic on a board -------------------------------------------
 
-async function fab(page: Page) {
-  return page.locator('[data-board-new-topic-fab]').evaluate((el) => {
-    const s = getComputedStyle(el);
-    const r = el.getBoundingClientRect();
-    const under = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return {
-      opacity: Number(s.opacity),
-      pointerEvents: s.pointerEvents,
-      hit: under === el || el.contains(under),
-      condensed: document.querySelector('.board-view')!.classList.contains('is-condensed'),
-      echo: (() => {
-        const echo = document.querySelector<HTMLElement>('[data-board-new-topic-sticky]');
-        return !!echo && !echo.hidden && echo.getClientRects().length > 0;
-      })(),
-    };
-  });
-}
-
-test('a long breadcrumb keeps New topic available before and after a scroll jump', async ({ page }, info) => {
+test('a long board name leaves New topic in reach on a phone, and nothing is pinned over its topics', async ({ page }, info) => {
   test.skip(!isPhone(info), 'Touch hit testing uses the phone project.');
   await signIn(page, 'alice@retro.test');
   await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/c/general');
   // Use the reported 79-character name without changing the shared seed.
-  await page.locator('.board-identity-breadcrumb [aria-current], .board-identity h1, .board-identity-condensed h2')
-    .evaluateAll(nodes => {
-      for (const node of nodes) node.lastChild!.textContent = 'Small group hikes, trail news, day trips, bike rides, walks and more in Chicago';
-    });
+  const name = 'Small group hikes, trail news, day trips, bike rides, walks and more in Chicago';
+  await page.locator('.board-identity h1').evaluate((node, text) => { node.lastChild!.textContent = text; }, name);
   await setText(page, '200%');
-  const slab = page.locator('[data-board-identity]');
-  const sticky = page.locator('[data-board-new-topic-sticky]');
-  const button = page.locator('[data-board-new-topic-fab]');
-  const beforeSlab = async () => {
-    await expect.poll(() => slab.evaluate(el => el.getBoundingClientRect().top > innerHeight)).toBe(true);
-    await expect.poll(() => fab(page)).toMatchObject({ condensed: false, hit: true, opacity: 1 });
-    await expect(sticky).toBeHidden();
-  };
-  await beforeSlab();
+  const create = page.locator('.forum-bar [data-create-trigger]');
+  await expect(page.locator('[data-board-new-topic-fab]'), 'no floating button').toHaveCount(0);
+  await expectExposed(create);
   await page.screenshot({ path: shot('board-long-name-320-rest') });
-  // Neither endpoint intersects the slab. An observer watching only the slab
-  // can miss both jumps even when it recognises which side is above the bar.
+  // At the end of the list only the four sections stay: no bar of the board's covers its last lines.
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await expect.poll(() => fab(page)).toMatchObject({ condensed: true, hit: false, opacity: 0 });
-  await expectExposed(sticky);
-  const topics = page.locator('.board-topics-heading');
-  // The Inbox fixture can enable unread counts. Only the shorter heading
-  // without that extra row fits above the pager at this height.
-  if (await topics.locator('[data-board-unread]').count()) await expect(topics).not.toBeInViewport();
-  else await expectExposed(topics);
+  await expect(page.locator('.board-identity-sticky')).toBeHidden();
+  await expect(page.locator('.board-topics-heading')).toHaveCSS('position', 'static');
   await expectExposed(page.locator('.pagination-board .pagination-count'));
+  await expectExposed(page.locator('.forum-bar [data-primary-route="messages"]'));
   expect(await sideways(page)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: shot('board-long-name-320-scrolled') });
-  await expect(sticky).toHaveAttribute('href', (await button.getAttribute('href'))!);
-  // With enough room both headings stick, without covering one another.
-  await page.setViewportSize({ width: 320, height: 844 });
-  await expect(topics).toHaveCSS('position', 'sticky');
-  await expectExposed(sticky);
-  const compact = (await page.locator('.board-identity-condensed').boundingBox())!;
-  expect(compact.y + compact.height, 'New topic must leave the Topics heading clear').toBeLessThanOrEqual((await topics.boundingBox())!.y + 1);
-  await page.setViewportSize({ width: 320, height: 568 });
   await page.evaluate(() => scrollTo(0, 0));
-  await beforeSlab();
-  await button.tap();
-  await expect(page).toHaveURL(/\/compose\?board=general&origin=board/);
-});
-
-test('the floating New topic button gives way to the condensed bar on a phone', async ({ page }, info) => {
-  test.skip(!isPhone(info), 'The floating button is the phone layout.');
-  await signIn(page, 'alice@retro.test');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/c/ti-briefs');
-  // At rest the board's identity shows and the button is the way to start a topic.
-  await expect.poll(async () => (await fab(page)).opacity).toBe(1);
-  expect((await fab(page)).condensed).toBe(false);
-  expect((await fab(page)).hit).toBe(true);
-  await page.screenshot({ path: shot('board-fab-390-rest') });
-  // Scrolled, the condensed bar carries New topic; the button slides away and takes no taps.
-  await page.evaluate(() => window.scrollTo(0, 900));
-  await expect.poll(async () => (await fab(page)).condensed).toBe(true);
-  await expect.poll(async () => (await fab(page)).opacity).toBe(0);
-  const scrolled = await fab(page);
-  expect(scrolled.echo).toBe(true);
-  expect(scrolled.pointerEvents).toBe('none');
-  expect(scrolled.hit).toBe(false);
-  await page.screenshot({ path: shot('board-fab-390-scrolled') });
-  // The bar's copy is pointer-only, so the button stays the keyboard's way in.
-  await page.evaluate(() => {
-    const button = document.querySelector('[data-board-new-topic-fab]')!;
-    const tabbable = Array.from(document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]'))
-      .filter((el) => el.tabIndex >= 0 && !el.hasAttribute('disabled') && el.getClientRects().length > 0);
-    tabbable[tabbable.indexOf(button as HTMLElement) - 1].focus({ preventScroll: true });
-  });
-  await page.keyboard.press('Tab');
-  await expect(page.locator('[data-board-new-topic-fab]')).toBeFocused();
-  await expect.poll(async () => (await fab(page)).opacity).toBe(1);
-  expect((await fab(page)).pointerEvents).not.toBe('none');
-  // A short screen hides the condensed bar, so the button stays.
-  await page.setViewportSize({ width: 390, height: 470 });
-  await page.goto('/c/ti-briefs');
-  await page.evaluate(() => window.scrollTo(0, 900));
-  await page.waitForTimeout(400);
-  const short = await fab(page);
-  expect(short.opacity).toBe(1);
-  expect(short.hit).toBe(true);
+  await expectExposed(create);
+  await create.tap();
+  await page.locator('.forum-bar [data-create-menu]').getByRole('link', { name: 'New topic' }).tap();
+  await expect(page).toHaveURL(/\/compose\?board=general&/);
 });
 
 // ---- 5. The signed-in desktop bar under enlarged text ---------------------------

@@ -45,9 +45,13 @@ final class AppTagFirstJourneyTest extends TestCase
                     $settings->set('features', ['expanded_feeds' => $expanded, 'engagement' => $engagement, 'community' => $community]);
                     $dom = $this->dom($this->get('/tags/follow-help'));
                     self::assertCount((int) $expanded, $dom->query('//form[@action="/tags/follow-help/follow"]'));
-                    self::assertCount((int) $expanded, $dom->query('//*[@data-tag-follow-help and contains(.,"Followed tags")]'));
-                    self::assertCount((int) ($expanded && $engagement), $dom->query('//*[@data-tag-follow-help]//a[@href="/inbox?scope=for_you"]'));
-                    self::assertCount((int) ($expanded && $community), $dom->query('//*[@data-tag-follow-help]//a[@href="/feed"]'));
+                    // Above the topics on a computer, after them on a phone (ADR 0077).
+                    foreach (['wide-only', 'phone-only'] as $place) {
+                        $help = '//*[@data-tag-follow-help and contains(@class,"' . $place . '")]';
+                        self::assertCount((int) $expanded, $dom->query($help . '[contains(.,"Followed tags")]'));
+                        self::assertCount((int) ($expanded && $engagement), $dom->query($help . '//a[@href="/inbox?scope=for_you"]'));
+                        self::assertCount((int) ($expanded && $community), $dom->query($help . '//a[@href="/feed"]'));
+                    }
                 }
             }
         }
@@ -89,11 +93,9 @@ final class AppTagFirstJourneyTest extends TestCase
             self::assertCount(0, $dom->query('//*[@data-subheader]//a[contains(@class,"discussion-create")]'));
             $pageAction = $dom->query('//*[@data-subheader]/following-sibling::*//a[contains(@class,"discussion-create")]');
             self::assertCount(1, $pageAction);
-            foreach (['//header[@class="forum-bar"]', '//*[@data-subheader]'] as $placement) {
-                $topicLink = $dom->query($placement . '//*[@data-create-menu]//a[1]');
-                self::assertCount(1, $topicLink);
-                self::assertSame($pageAction->item(0)->getAttribute('href'), $topicLink->item(0)->getAttribute('href'));
-            }
+            $topicLink = $dom->query('//*[@data-create-menu]//a[1]');
+            self::assertCount(1, $topicLink);
+            self::assertSame($pageAction->item(0)->getAttribute('href'), $topicLink->item(0)->getAttribute('href'));
         }
         foreach ([[], ['tag' => 'accessibility-reviews']] as $query) {
             $dom = $this->dom($this->get('/discussions', $query));
@@ -101,7 +103,7 @@ final class AppTagFirstJourneyTest extends TestCase
             self::assertCount(1, $dom->query($currentRail));
         }
         $this->assertSeeText($this->get('/inbox', ['scope' => 'for_you']), 'Because you follow Accessibility');
-        $this->assertSeeText($this->get('/tags'), 'class="tag-followed">Followed');
+        $this->assertSeeText($this->get('/tags'), 'class="tag-followed">Following');
         $checked = 'name="tag_ids[]" value="' . $subject . '" checked';
         $this->assertSeeText($this->get('/compose', ['tag' => 'accessibility']), $checked);
         $draftFields = ['board_id' => (string) $board['id'], 'tag_ids' => [(string) $subject]];

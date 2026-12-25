@@ -32,7 +32,14 @@ async function revealControl(control: Locator) {
   await expect(control).toBeVisible();
 }
 async function clickHistory(page: Page, name: string) {
-  const link = page.getByRole('link', { name, exact: true, includeHidden: true });
+  // A phone has the filters beside the page's name and the older pages after
+  // the list; a computer keeps both in a menu (ADR 0077).
+  const onPage = page.locator('.phone-only a:visible').filter({ hasText: new RegExp(`^${name}\\b`) });
+  if (await onPage.count()) {
+    await onPage.click();
+    return;
+  }
+  const link = page.locator('.notification-history').getByRole('link', { name, exact: true, includeHidden: true });
   await revealControl(link);
   await link.click();
 }
@@ -69,7 +76,7 @@ test('both entry points render the same authorized rows, UTC time and reachable 
     await expect(rows.getByRole('button', { name: /Someone replied to/ })).toBeVisible();
     await expect(rows.getByRole('button', { name: /Your appeal has been resolved.*Acknowledge notification/ })).toBeVisible();
     await expect(rows.locator('em, script')).toHaveCount(0);
-    for (const copy of ['replied to', 'started a thread', 'posted in', 'mentioned you in', 'reacted to your post', 'followed you', 'You earned a badge', 'Your answer was accepted', 'sent you a message', 'Announcement']) {
+    for (const copy of ['replied to', 'started a topic', 'posted in', 'mentioned you in', 'reacted to your post', 'followed you', 'You earned a badge', 'Your answer was accepted', 'sent you a message', 'Announcement']) {
       await expect(rows).toContainText(copy);
     }
     const labels = await rows.locator('button').allTextContents();

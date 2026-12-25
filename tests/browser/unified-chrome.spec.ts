@@ -154,7 +154,7 @@ test('the bar and the rail are the design system\'s, at its geometry, in both re
 
   const bar = page.locator('header.forum-bar');
   await expect(bar).toBeVisible();
-  await expect(bar).toHaveCSS('height', testInfo.project.name === 'mobile' ? '108px' : '62px');
+  await expect(bar).toHaveCSS('height', testInfo.project.name === 'mobile' ? '93px' : '72px');
   await expect(page.locator('.forum-bar-surfaces[aria-label="Primary"]')).toBeVisible();
   await expect(page.locator('.forum-bar-surface.is-active[aria-current="page"]')).toHaveText('Boards');
   await expect(page.locator('.forum-bar-search')).toHaveAttribute('href', '/search');
@@ -165,7 +165,7 @@ test('the bar and the rail are the design system\'s, at its geometry, in both re
     expect(padding).toBeGreaterThanOrEqual(22);
     const rail = page.locator('nav.board-rail');
     await expect(rail).toBeVisible();
-    await expect(rail).toHaveCSS('width', '272px');
+    await expect(rail).toHaveCSS('width', '240px');
     // A retired transfer rule would have kept the old 3px inset shadow; the
     // design marks the active board with a 2px gold left rule.
     await page.goto('/c/general');
@@ -244,7 +244,8 @@ test('long stored account names fit the bar and keep the account menu reachable'
           expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
           await withinViewport(account);
           await expect(account).toHaveAccessibleName(`Account menu for ${name}`);
-          await expect(account.locator('.monogram')).toHaveCSS('width', '30px');
+          // Two pixels smaller in the phone's slimmer header (ADR 0077).
+          await expect(account.locator('.monogram')).toHaveCSS('width', desktop ? '30px' : '28px');
 
           // Native summary activation and real Tab order prove that shrinking
           // the identity cannot hide or clip the account's actual destinations.
@@ -283,7 +284,8 @@ test('long stored account names fit the bar and keep the account menu reachable'
   await account.press('Enter');
   await menu.locator('a[href="/settings/account"]').press('Enter');
   await expect(page).toHaveURL(/\/settings\/account$/);
-  await expect(page.getByRole('heading', { name: 'Account settings', exact: true })).toBeVisible();
+  // A phone names the page after its section.
+  await expect(page.getByRole('heading', { level: 1, name: desktop ? 'Account settings' : 'Profile', exact: true })).toBeVisible();
 });
 
 // ── The cascade cases the unlayered restatements used to cover ──────────────
@@ -314,6 +316,9 @@ test('the seat\'s leaf and the profile dot still take the away colour from the l
   expect(profileAwayColour).not.toBe(profileHereColour);
 });
 
+/** Who is online: a computer's rail lists them, a phone's menu counts them on one row (ADR 0077). */
+const onlinePart = (page: Page) => page.locator(test.info().project.name === 'mobile' ? '[data-menu-link="online"]' : '[data-presence]');
+
 test('a rail row without an avatar keeps a dot with a box', async ({ page }) => {
   await signIn(page);
   // "Show avatars" is a reading preference; off, the row's dot stands alone.
@@ -325,19 +330,20 @@ test('a rail row without an avatar keeps a dot with a box', async ({ page }) => 
   await page.goto('/');
   if (await railIsOffCanvas(page)) { await page.locator('.nav-toggle[data-nav-toggle]').click(); }
 
-  const bare = page.locator('[data-presence] .presence-dot-bare').first();
-  await expect(bare).toBeAttached();
+  const online = onlinePart(page);
+  const bare = online.locator('.presence-dot-bare').first();
+  await expect(bare).toBeVisible();
   const box = (await bare.boundingBox())!;
   expect(box.width).toBeGreaterThan(4);
   expect(box.height).toBeGreaterThan(4);
-  await expect(page.locator('[data-presence] .avatar-wrap')).toHaveCount(0);
+  await expect(online.locator('.avatar-wrap, .monogram')).toHaveCount(0);
 
   await page.goto('/settings/preferences');
   await page.locator('input[name="show_avatars"]').check();
   await page.locator('form:has(input[name="show_avatars"]) button[type="submit"]').first().click();
 });
 
-test('rail rows hover without an underline and "See everyone online" takes the accent', async ({ page }) => {
+test('rail rows hover without an underline and "See everyone online" takes the accent', async ({ page }, testInfo) => {
   await signIn(page);
   await page.goto('/');
   if (await railIsOffCanvas(page)) { await page.locator('.nav-toggle[data-nav-toggle]').click(); }
@@ -345,10 +351,13 @@ test('rail rows hover without an underline and "See everyone online" takes the a
   // The transfer block's unlayered `.presence-list a:hover` is gone, and the
   // layer's `a.presence-person:hover` cannot beat app.css's own unlayered
   // `a:hover` underline — the "Member chrome" block suppresses it explicitly.
-  const row = page.locator('[data-presence] a.presence-person').first();
+  const phone = testInfo.project.name === 'mobile';
+  const row = phone ? onlinePart(page) : onlinePart(page).locator('a.presence-person').first();
   await row.hover();
   const decoration = await row.evaluate((el) => getComputedStyle(el).textDecorationLine);
   expect(decoration).toBe('none');
+  // On a phone that row is itself the way to everyone online.
+  if (phone) { await expect(row).toHaveAttribute('href', '/users-online'); return; }
 
   // The bridge's unlayered `.presence-all { color: --text-muted }` swallowed
   // the design's hover accent for as long as it existed.
@@ -657,7 +666,7 @@ test.describe('with JavaScript disabled', () => {
     await page.screenshot({ path: shot('07-account-menu-nojs.png', testInfo.project.name), fullPage: true });
     await settings.click();
     await expect(page).toHaveURL(/\/settings\/account$/);
-    await expect(page.getByRole('heading', { name: 'Account settings', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Profile', exact: true })).toBeVisible();
   });
 });
 
@@ -680,7 +689,7 @@ test('persistent bell keeps complete primary routes and mobile controls reachabl
   const primaryGeometry = [];
   // A visible link can still have its label clipped by the scroll container.
   // Measure the real text after keyboard focus, then activate every destination.
-  for (const [route, destination] of [['boards', '/'], ['inbox', '/inbox'], ['messages', '/messages']]) {
+  for (const [route, destination] of [['boards', '/?pane=boards'], ['inbox', '/inbox'], ['messages', '/messages']]) {
     const link = page.locator(`[data-primary-route="${route}"]`);
     await link.focus();
     await page.keyboard.press('Tab');
@@ -688,14 +697,14 @@ test('persistent bell keeps complete primary routes and mobile controls reachabl
     await expect(link).toBeFocused();
     primaryGeometry.push({ route, ...await expectCompletePrimaryLabel(link) });
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(new RegExp(`${destination === '/' ? '/$' : destination + '$'}`));
+    await expect(page).toHaveURL((url) => url.pathname + url.search === destination);
     await expect(page.locator(`[data-primary-route="${route}"]`)).toHaveAttribute('aria-current', 'page');
   }
-  for (const [route, destination] of [['boards', '/'], ['inbox', '/inbox'], ['messages', '/messages']]) {
+  for (const [route, destination] of [['boards', '/?pane=boards'], ['inbox', '/inbox'], ['messages', '/messages']]) {
     const link = page.locator(`[data-primary-route="${route}"]`);
     await expectCompletePrimaryLabel(link);
     if (info.project.name === 'mobile') await link.tap(); else await link.click();
-    await expect(page).toHaveURL(new RegExp(`${destination === '/' ? '/$' : destination + '$'}`));
+    await expect(page).toHaveURL((url) => url.pathname + url.search === destination);
   }
   fs.writeFileSync(shot('13-primary-route-geometry.json', info.project.name), JSON.stringify(primaryGeometry, null, 2) + '\n');
   await page.goto('/');
@@ -708,6 +717,9 @@ test('persistent bell keeps complete primary routes and mobile controls reachabl
   await page.locator('[data-create-trigger]:visible').click();
   await page.locator('[data-create-menu]:visible a[href="/compose"]').click();
   await expect(page).toHaveURL(/\/compose$/);
+  // New topic has the whole screen, so the rail opens from the page before it.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/search$/);
   await page.locator('[data-nav-toggle]').click();
   await expect(page.locator('.board-rail')).toBeVisible();
   const headerBottom = (await page.locator('.forum-bar').boundingBox())!.y + (await page.locator('.forum-bar').boundingBox())!.height;
@@ -743,11 +755,11 @@ test.describe('narrow primary navigation without JavaScript', () => {
     await signIn(page);
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto('/');
-    for (const [route, destination] of [['inbox', '/inbox'], ['messages', '/messages'], ['boards', '/']]) {
+    for (const [route, destination] of [['inbox', '/inbox'], ['messages', '/messages'], ['boards', '/?pane=boards']]) {
       const link = page.locator(`[data-primary-route="${route}"]`);
       await expectCompletePrimaryLabel(link);
       if (info.project.name === 'mobile') await link.tap(); else await link.click();
-      await expect(page).toHaveURL(new RegExp(`${destination === '/' ? '/$' : destination + '$'}`));
+      await expect(page).toHaveURL((url) => url.pathname + url.search === destination);
     }
     await expect(page.locator('[data-bell] .icon')).toBeVisible();
     await expect(page.locator('[data-create-trigger]:visible > .icon:first-child')).toBeVisible();

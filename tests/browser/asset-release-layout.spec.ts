@@ -68,8 +68,10 @@ for (const javaScriptEnabled of [true, false]) {
         expect((await page.locator('.skip-link').boundingBox())!.x).toBeLessThan(0);
         const mobile = testInfo.project.name === 'mobile';
         const headerHeight = await page.locator('header.forum-bar').evaluate(el => parseFloat(getComputedStyle(el).height));
-        // This default-size member fits the Forum minimum in both projects.
-        expect(headerHeight).toBe(mobile ? 116 : 72);
+        // This default-size member fits the Forum minimum in both projects: on a phone
+        // two rows of 93px, or the 116px of the stylesheets from before ADR 0077.
+        const theme = fs.readFileSync(path.join(root, 'public', replacements[shellAssets.indexOf('forum-theme.css')][1]), 'utf8');
+        expect(headerHeight).toBe(!mobile ? 72 : theme.includes('--topbar-pinned-h') ? 93 : 116);
         await expect(page.locator('body')).toHaveCSS('margin', '0px');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 

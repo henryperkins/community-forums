@@ -72,16 +72,18 @@ async function targets(page: Page, selector: string) {
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }
 }
-async function openDiscussions(page: Page, enhanced = true) {
+const onPhone = (page: Page) => page.viewportSize()!.width <= 860;
+async function openDiscussions(page: Page) {
   await page.goto('/');
-  if (enhanced && page.viewportSize()!.width < 600) {
-    await page.getByLabel('Open board rail', { exact: true }).filter({ visible: true }).click();
-  }
-  await page.locator('[data-directory-link="discussions"]').click();
+  // A phone's side menu leaves Discussions to the header above it (ADR 0077).
+  await page.locator(onPhone(page) ? '[data-primary-route="discussions"]' : '[data-directory-link="discussions"]').click();
   await expect(page.getByRole('heading', { name: 'Discussions', exact: true })).toBeVisible();
 }
 async function filter(page: Page) {
-  await page.getByText('Filter by tag', { exact: true }).click();
+  // On a phone the same menu starts with the subjects a computer's rail lists, and says so where there are any (ADR 0077).
+  const summary = page.locator('.discussion-control').last().locator('summary');
+  await expect(summary).toHaveText(onPhone(page) ? /^(Subjects|Filter by tag)$/ : 'Filter by tag', { useInnerText: true });
+  await summary.click();
   await page.locator('#discussion-tag').selectOption('accessibility');
   await page.getByRole('button', { name: 'Apply filter' }).click();
   await page.waitForURL(url => url.pathname === '/discussions' && url.searchParams.get('tag') === 'accessibility');
@@ -97,8 +99,8 @@ async function login(page: Page) {
 for (const width of [320, 390]) {
   test.describe('Native navigation ' + width, () => {
     test.use({ javaScriptEnabled: false, viewport: { width, height: 844 } });
-    test('opens Discussions from the native Explore rail and filters topics', async ({ page }) => {
-      await openDiscussions(page, false);
+    test('opens Discussions from the header and filters topics', async ({ page }) => {
+      await openDiscussions(page);
       await filter(page);
       await expect(page.locator('.discussion-title', { hasText: topic })).toBeVisible();
       await inspect(page, 'native-filter-' + width, false);
@@ -146,7 +148,8 @@ for (const width of [390, 1440]) {
       await page.goto('/tags');
       const card = page.locator('[data-directory-tag=accessibility]');
       await targets(page, '[data-directory-tag]');
-      const facts = await card.locator('.tag-count').innerText();
+      // A phone draws the number and keeps the word for people who listen (ADR 0077).
+      const facts = (await card.locator('.tag-count').textContent())!.replace(/\s+/g, ' ').trim();
       await inspect(page, 'catalogue-' + width);
       await page.goto('/search?q=Accessibility');
       await expect(card).toHaveCount(1);
@@ -170,10 +173,10 @@ async function checkMemberDiscussionActions(page: Page, heading = 'Discussions')
   await expect(toolbar.getByRole('heading', { name: heading })).toBeVisible();
   const action = page.locator('.discussion-create');
   await expect(toolbar.locator('.discussion-create')).toHaveCount(0);
-  if (page.viewportSize()!.width <= 860) {
-    // A signed-in phone creates from the context row's menu (ADR 0063); the in-page button gives way.
+  if (onPhone(page)) {
+    // A signed-in phone creates from the header's New (ADR 0077); the in-page button gives way.
     await expect(action).toBeHidden();
-    await targets(page, '[data-subheader] [data-create-trigger]');
+    await targets(page, '.forum-bar [data-create-trigger]');
     return;
   }
   await targets(page, '.discussion-create, [data-create-trigger]:visible');
@@ -236,10 +239,10 @@ async function fromSubject(page: Page, origin = '/discussions?tag=accessibility'
     await direct.click();
     return;
   }
-  // A signed-in phone creates from the context row (ADR 0063): its menu's New
-  // topic link, or the trigger itself when there is no menu.
-  const trigger = page.locator('[data-subheader] [data-create-trigger]');
-  const menu = page.locator('[data-subheader] [data-create-menu]');
+  // A signed-in phone creates from the header (ADR 0077): its menu's New topic
+  // link, or the trigger itself when there is no menu.
+  const trigger = page.locator('.forum-bar [data-create-trigger]');
+  const menu = page.locator('.forum-bar [data-create-menu]');
   if (await menu.count()) {
     await trigger.click();
     await menu.getByRole('link', { name: 'New topic', exact: true }).click();
@@ -470,9 +473,10 @@ test('forced colors retain visible borders and keyboard focus', async ({ page, b
   }
   await expect(chip).toBeFocused();
   expect(await chip.evaluate(el => {
-    const style = getComputedStyle(el);
-    return matchMedia('(forced-colors: active)').matches && el.matches(':focus-visible') && style.borderTopStyle === 'solid'
-      && parseFloat(style.borderTopWidth) >= 1 && style.outlineStyle !== 'none';
+    // A phone draws the chip 32px high inside its 44px target, so its border is the drawn box's.
+    const style = getComputedStyle(el), box = getComputedStyle(el, innerWidth <= 860 ? '::before' : null);
+    return matchMedia('(forced-colors: active)').matches && el.matches(':focus-visible') && box.borderTopStyle === 'solid'
+      && parseFloat(box.borderTopWidth) >= 1 && style.outlineStyle !== 'none';
   })).toBe(true);
   await inspect(page);
   await chip.press('Enter');

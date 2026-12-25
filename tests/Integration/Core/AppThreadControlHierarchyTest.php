@@ -601,8 +601,9 @@ final class AppThreadControlHierarchyTest extends TestCase
         }
         self::assertSame(['star', 'watch', 'tools link', 'tools button'], $order);
         foreach ($dom->query('//*[contains(@class, "topic-tools-open")]') ?: [] as $tools) {
+            // One label at every width: a phone draws the mark and reads this out (ADR 0077).
             self::assertSame('Topic tools', self::text($this->one($dom, './span[@class="topic-tools-label"]', $tools)));
-            self::assertSame('Tools', self::text($this->one($dom, './span[@class="topic-tools-label-short"][@aria-hidden="true"]', $tools)));
+            self::assertSame('Topic tools', self::text($tools));
             self::assertSame(0, $dom->query('.//*[contains(@class, "topic-tools-watch")]', $tools)->length, 'the watch has its own control');
         }
     }

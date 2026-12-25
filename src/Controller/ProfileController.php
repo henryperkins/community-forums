@@ -157,6 +157,7 @@ final class ProfileController extends Controller
                         'created_at' => $thread['created_at'],
                         'excerpt_html' => $thread['excerpt_html'],
                         'board_slug' => $thread['board_slug'],
+                        'board_name' => $thread['board_name'],
                         'count' => (int) $thread['reply_count'],
                     ];
                 }
@@ -171,6 +172,7 @@ final class ProfileController extends Controller
                         'created_at' => $post['created_at'],
                         'excerpt_html' => $post['body_html'],
                         'board_slug' => $post['board_slug'],
+                        'board_name' => $post['board_name'],
                         'count' => (int) $post['commend_count'],
                     ];
                 }

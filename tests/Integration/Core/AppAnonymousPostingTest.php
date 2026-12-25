@@ -272,7 +272,7 @@ final class AppAnonymousPostingTest extends TestCase
         $this->actingAs($carl);
         $resp = $this->get('/notifications');
         $this->assertStatus(200, $resp);
-        $this->assertSeeText($resp, 'Anonymous started a thread');
+        $this->assertSeeText($resp, 'Anonymous started a topic');
         self::assertStringNotContainsString('Alice Real', $this->notificationList($resp->body()));
     }
 
