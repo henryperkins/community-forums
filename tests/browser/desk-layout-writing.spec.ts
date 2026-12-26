@@ -555,6 +555,26 @@ test.describe('New topic', () => {
     });
   }
 
+  test('a topic just discarded on one board is not asked about on the next, where any board can be chosen', async ({ page }) => {
+    await beginTopic(page, 'Saved to your account');
+    await page.getByRole('button', { name: 'Discard draft', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Undo', exact: true }), 'it leaves the account when its page is left').toBeVisible();
+    await page.goto('/compose?board=feedback');
+    const board = page.locator('[data-compose-board-select]');
+    await expect(board.locator('option:checked')).toHaveText('Feedback');
+    await ready(page, TOPIC);
+    await expect(page).toHaveURL(/\/compose\?board=feedback$/);
+    await expect(page.locator('[data-compose-cross-board-draft]:visible, [data-compose-draft-gate]:disabled')).toHaveCount(0);
+    await expect(page.locator('.compose-title-input')).toHaveValue('');
+    await board.selectOption({ label: 'General' });
+    await page.locator('.compose-title-input').fill('A bench by the lake');
+    await expect(page.locator(`${TOPIC.form} [data-writing-status]`)).toContainText('Saved to your account');
+    await page.reload();
+    await ready(page, TOPIC);
+    await expect(page.locator('.compose-title-input'), 'the new topic is the only draft').toHaveValue('A bench by the lake');
+    await expect(board.locator('option:checked')).toHaveText('General');
+  });
+
   test('New brings an unfinished topic back in its own board and where no board is open, with the board picked for it', async ({ page }) => {
     await beginTopic(page, 'Saved to your account');
     const title = page.locator('.compose-title-input'), board = page.locator('[data-compose-board-select]');

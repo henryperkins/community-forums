@@ -1327,6 +1327,7 @@
     var draftFieldNames = ['title', 'board_id', 'is_anonymous', 'to', 'tag_ids'];
     function draftStateKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-state:'); }
     function draftClearedKey(key) { return key.replace(/^rb-draft:/, 'rb-draft-cleared:'); }
+    function draftDiscardKey(key) { return 'rb-draft:discard:' + key; }
     function draftControl(form, name) { return name === 'tag_ids' ? form.querySelector('[data-tag-checkboxes]') : form.querySelector('[name="' + name + '"]'); }
     function hiddenDraftField(form, control) {
         var hidden = control.closest('[hidden]');
@@ -1713,7 +1714,7 @@
         var queued = false, alive = true, editedSinceOpen = false;
         var heldDraft = null, discardRequested = false, discardSource = '', discardWrite = null;
         var activeSave = null;
-        var discardKey = 'rb-draft:discard:' + localKey;
+        var discardKey = draftDiscardKey(localKey);
         var nativeSource = (form.querySelector('[name="draft_source"]') || {}).value;
         var initial = form._rbInitialDraft || draftSnapshot(form, adapter.getMarkdown());
         var conflictServer = null;
@@ -2315,6 +2316,15 @@
         url.searchParams.set('board', form.closest('[data-compose]').getAttribute('data-compose-selected-board'));
         url.searchParams.set('origin', 'board');
         location.replace(url.href);
+    }
+    // Discard draft reaches the account as its page is left, after the next page
+    // was made, so that page still asks about the draft. The answer was given:
+    // the form opens, and the account lookup finishes the discard.
+    function discardUnderWay(form, question) {
+        try {
+            var intent = JSON.parse(sessionStorage.getItem(draftDiscardKey(draftKeyFor(draftUser(), draftContext(form)))));
+            return intent.source === question.dataset.crossBoardDraftId + ':' + question.dataset.crossBoardDraftRevision;
+        } catch (e) { return false; }
     }
     function fixedDraftGate(form, key, resolved, retryLookup) {
         // If the native writer was already used, ask about the device copy
@@ -5844,7 +5854,8 @@
                 });
                 var local = readLocalDraft(draftKeyFor(draftUser(), draftContext(form)));
                 var nativeGate = form.closest('[data-compose-draft-gate]');
-                if (draftForOtherBoard(form, local) || nativeGate && !local) {
+                var question = nativeGate && form.closest('[data-compose]').querySelector('[data-compose-cross-board-draft]');
+                if (draftForOtherBoard(form, local) || nativeGate && !local && !discardUnderWay(form, question)) {
                     if (!form._rbEditedBeforeEnhance && !Object.keys(form._rbEarlyDraftEdits).length) {
                         askOnOwnForm(form);
                         return;
@@ -5855,7 +5866,7 @@
                     // A local board change can precede its account autosave.
                     // Let ordinary reconciliation compare the two versions.
                     nativeGate.disabled = false;
-                    form.closest('[data-compose]').querySelector('[data-compose-cross-board-draft]').hidden = true;
+                    question.hidden = true;
                     delete form.dataset.crossBoardBlocked;
                 }
             }
