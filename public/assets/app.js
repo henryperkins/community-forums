@@ -7,6 +7,14 @@
     // off-canvas nav drawer) without ever trapping no-JS users behind them.
     document.documentElement.classList.add('has-js');
 
+    // WebKit can suspend the CSS reveal clock while the deferred editor is
+    // still loading. Release only the initial paint guard after the same second.
+    // Draft recovery and posting restrictions keep their own field locks.
+    var pendingTopic = document.querySelector('.compose-topic-form[data-awaits-composer]');
+    if (pendingTopic) {
+        window.setTimeout(function () { pendingTopic.removeAttribute('data-awaits-composer'); }, 1000);
+    }
+
     // Safari before 26.5 (WebKit bug 310086) keeps the old width's styles when
     // the window crosses a breakpoint, if the page has both a size container
     // and a viewport unit, as every page here does: an iPad turned sideways
@@ -2142,7 +2150,11 @@
         if (!menu || !menu.open || !trigger || !panel) { clearInboxMenuPosition(menu); return; }
         var margin = 8;
         var gap = 8;
-        panel.style.maxWidth = Math.max(0, document.documentElement.clientWidth - margin * 2) + 'px';
+        // A stable scrollbar gutter can be included in clientWidth even
+        // when the page itself is narrower. Keep the full menu on the page.
+        var root = document.documentElement;
+        var width = Math.min(root.clientWidth, root.getBoundingClientRect().width);
+        panel.style.maxWidth = Math.max(0, width - margin * 2) + 'px';
         var triggerRect = trigger.getBoundingClientRect();
         // A long menu, such as the settings sections on a phone or a list's
         // subjects, takes the room under its control and scrolls there rather
@@ -2154,7 +2166,7 @@
         var alignEnd = menu.matches('[data-inbox-row-menu], [data-inbox-menu-align="end"]');
         var left = alignEnd ? triggerRect.right - panelRect.width : triggerRect.left;
         var top = triggerRect.bottom + gap;
-        left = Math.max(margin, Math.min(left, document.documentElement.clientWidth - panelRect.width - margin));
+        left = Math.max(margin, Math.min(left, width - panelRect.width - margin));
         if (top + panelRect.height > window.innerHeight - margin) {
             top = triggerRect.top - panelRect.height - gap;
         }

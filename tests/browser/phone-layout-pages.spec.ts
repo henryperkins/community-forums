@@ -252,6 +252,8 @@ test.describe('search', () => {
     await page.locator(FIELD).fill('export');
     await tapAt(page, LINE.subject);
     const subjects = panel(2).getByRole('button');
+    expect(await panel(2).evaluate(el => document.documentElement.getBoundingClientRect().right - el.getBoundingClientRect().right),
+      'the scrollbar does not cover the tag choices').toBeGreaterThanOrEqual(7);
     await expect(subjects.filter({ hasText: /^\s*(Questions|Ideas|Accessibility and assistive technology)\s*$/ }), 'primary subjects have their color').toHaveCount(3);
     for (const box of await Promise.all((await subjects.all()).map((button) => button.boundingBox()))) { expect(box!.height).toBeGreaterThanOrEqual(44); }
     await panel(2).getByRole('button', { name: 'Exports', exact: true }).tap();

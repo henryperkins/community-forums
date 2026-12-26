@@ -1631,7 +1631,9 @@
     }
     function applyDraftSnapshot(form, adapter, state, preserveEarlyEdits) {
         form._rbApplyingDraft = true;
-        if (!preserveEarlyEdits || !form._rbEditedBeforeEnhance) { adapter.setMarkdown(state.body, {silent:true}); }
+        if (Object.hasOwn(state, 'body') && (!preserveEarlyEdits || !form._rbEditedBeforeEnhance)) {
+            adapter.setMarkdown(state.body, {silent:true});
+        }
         applyDraftFields(form, state, preserveEarlyEdits);
         form._rbApplyingDraft = false;
     }
@@ -1707,7 +1709,21 @@
         afterBox.appendChild(panel);
         return panel;
     }
-    function wireServerDrafts(form, adapter, localKey, context, localAtOpen, updateDiscard, reviewDevice) {
+    // Restoring a board can remove the Resume parameters before the account
+    // request even starts. Keep the choice for this pair of writes on reload,
+    // including after an interrupted request. No draft text goes into history.
+    function topicResumeChoice(params, saved) {
+        var choice = params.has('draft') ? 'account' : params.get('resume') === 'local' ? 'device' : null;
+        if (!saved.account_base) { return choice; }
+        var review = history.state?.rbReviewTopic;
+        if (!choice) {
+            return review && review.source === saved.account_base && review.write === saved.device_write ? review.choice : null;
+        }
+        review = {source:saved.account_base, write:saved.device_write, choice:choice};
+        try { history.replaceState(Object.assign({}, history.state, {rbReviewTopic:review}), ''); } catch (e) {}
+        return choice;
+    }
+    function wireServerDrafts(form, adapter, localKey, context, localAtOpen, topicChoice, updateDiscard, reviewDevice) {
         var apiKey = serverDraftKey(context);
         var panel = buildDraftSyncPanel(form);
         var who = draftUser(), userId = document.body.dataset.userId;
@@ -1743,11 +1759,19 @@
         function current() { return draftSnapshot(form, (form._rbComposerAdapter || adapter).getMarkdown()); }
         function showStatus(text) {
             if (!panel || !alive) { return; }
+            var returnToEditor = panel.classList.contains('is-conflict') && panel.querySelector('button:focus-visible');
             panel.classList.remove('is-conflict'); panel.removeAttribute('aria-label');
             panel.setAttribute('role', 'status'); panel.setAttribute('aria-live', 'polite');
             panel.textContent = text;
             panel.hidden = !!heldDraft || text === '';
             updateDiscard();
+            // As with Undo, the rich editor can replace the document when its
+            // text changes. Wait for that replacement, respecting a new focus.
+            if (returnToEditor) {
+                requestAnimationFrame(function () {
+                    if (alive && document.activeElement === document.body) { (form._rbComposerAdapter || adapter).focus(); }
+                });
+            }
         }
         function request(method, suffix, data, keepalive) {
             var options = { method: method, headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' };
@@ -1845,7 +1869,10 @@
             }
             panel.classList.add('is-conflict');
             panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', 'Draft conflict'); panel.setAttribute('aria-live', 'off'); panel.textContent = '';
-            var message = document.createElement('p'); message.textContent = 'Draft conflict detected.';
+            var message = document.createElement('p');
+            message.textContent = topicChoice
+                ? 'The device copy is open. Choose which draft to keep. Account sync is paused.'
+                : 'Draft conflict detected.';
             message.setAttribute('role', 'status');
             var differences = document.createElement('p'); differences.setAttribute('data-draft-differences', ''); differences.textContent = differenceText;
             panel.appendChild(message); panel.appendChild(differences);
@@ -1872,17 +1899,19 @@
             function choice(label, handler) {
                 var button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-secondary btn-small';
                 button.textContent = label; button.addEventListener('click', handler); actions.appendChild(button);
+                return button;
             }
-            choice('Keep device copy', function () { paused = true; conflictServer = null; showStatus('Account sync paused.'); });
+            var keep = choice('Keep device copy', function () { paused = true; conflictServer = null; showStatus('Account sync paused.'); });
+            if (topicChoice === 'device' && !hiddenDestination) { keep.classList.replace('btn-secondary', 'btn-primary'); }
             if (hiddenDestination && hiddenDestination.id === remote.fields.board_id) {
                 // The ordinary picker must never list a hidden board. Resume
                 // through the server so it rechecks access and fixes the board.
                 var resume = document.createElement('a');
-                resume.className = 'btn btn-secondary btn-small'; resume.textContent = 'Resume account draft';
+                resume.className = 'btn btn-primary btn-small'; resume.textContent = 'Resume account draft';
                 resume.href = '/compose?draft=' + server.id;
                 actions.appendChild(resume);
             } else {
-                choice('Use account copy', function () {
+                var use = choice('Use account copy', function () {
                     var selected = conflictServer || server;
                     var latest = serverDraftState(selected);
                     applyDraftSnapshot(form, form._rbComposerAdapter || adapter, latest);
@@ -1891,12 +1920,13 @@
                     if (form._rbDraftDidRestore) { form._rbDraftDidRestore(); }
                     paused = false; conflictServer = null; queued = false; updateDiscard(); showStatus('');
                 });
+                if (topicChoice === 'account') { use.classList.replace('btn-secondary', 'btn-primary'); }
             }
             choice('Overwrite account copy', function () {
                 paused = false; conflictServer = null; queued = false;
                 if (timer) { clearTimeout(timer); timer = null; }
                 saveWithRevision(current());
-            });
+            }).classList.add('compose-draft-discard');
             panel.appendChild(actions);
         }
         function requestDiscard(id, version, keepalive) {
@@ -2045,6 +2075,12 @@
                     || draftHasContent(initial) && !prefilledOnly || !form._rbDraftController.canLeave()) { renderConflict(server); return; }
                 if (!unavailable) { askOnOwnForm(form); return; }
             }
+            // Ordinary offline edits can sync against their last known revision.
+            // Explicit Resume asks to review a copy. A shared base alone cannot
+            // authorize replacing the other one, even on a reload.
+            if (topicChoice && localAtOpen && localAtOpen.account_base === source && !sameFormState(localAtOpen, remote)) {
+                renderConflict(server); return;
+            }
             var sharedBase = !!(localAtOpen && localAtOpen.version === 1
                 && (localAtOpen.account_base === source || sameFormState(localAtOpen, remote)));
             if (!localAtOpen && !rejected && (!draftHasContent(initial) || prefilledOnly || nativeSource === source)) {
@@ -2053,7 +2089,9 @@
                 var restore = {body:remote.body, fields:Object.assign({}, remote.fields)};
                 if (context === '/threads' && !('board_id' in restore.fields)) { restore.fields.board_id = ''; }
                 Object.keys(touchedFields).forEach(function (name) { delete restore.fields[name]; });
-                if (touchedFields.body || form._rbEditedBeforeEnhance) { restore.body = current().body; }
+                // Loading the same words back into a live editor would still
+                // reset its undo history and the selection under the cursor.
+                if (touchedFields.body || form._rbEditedBeforeEnhance) { delete restore.body; }
                 applyDraftSnapshot(form, form._rbComposerAdapter || adapter, restore);
                 sharedBase = true;
             } else if (!rejected && localAtOpen && localAtOpen.version === 0 && sameDraftBody(localAtOpen.body, remote.body)) {
@@ -2210,7 +2248,9 @@
             suspend: suspend,
             holdDiscard: function (snapshot) {
                 heldDraft = snapshot;
-                discardSource = serverDraftSource(acceptedServer) || form._rbDraftBase || nativeSource || '';
+                // Resume may have opened the device text over the server prefill.
+                // Discard applies to that text, not the unchosen account row.
+                discardSource = serverDraftSource(acceptedServer) || form._rbDraftBase || (!topicChoice && nativeSource) || '';
                 discardWrite = activeSave ? {token:activeSave.token, previous_id:activeSave.previous_id, revision:activeSave.revision,
                     fingerprint:snapshotFingerprint(context,activeSave.state)} : null;
                 suspend();
@@ -2629,10 +2669,12 @@
             adapter.whenReady().then(hydrated, hydrated);
         }
         var earlyEdit = form._rbEditedBeforeEnhance || form._rbEarlyDraftEdits && Object.keys(form._rbEarlyDraftEdits).length > 0;
+        var resumeParams = new URLSearchParams(location.search);
+        var topicChoice = context === '/threads' && saved && serverDraftsEnabled() && topicResumeChoice(resumeParams, saved);
         // An explicit server Resume must still offer a divergent browser copy,
         // while a 422 re-render keeps its authoritative rejected input intact.
         var restoredLocal = saved && !(collision && collision.blocked()) && !form.closest('[data-compose-rejected]')
-            && (!adapter.getMarkdown() || earlyEdit || matchesPendingLocal(context, historyAttempt, saved) || new URLSearchParams(location.search).has('draft'));
+            && (!adapter.getMarkdown() || earlyEdit || matchesPendingLocal(context, historyAttempt, saved) || resumeParams.has('draft'));
         if (restoredLocal) {
             form._rbLastDeviceWrite = openingRecords;
             form._rbClearedDoneBeforeWrite = doneClearedDeviceWriteSeqs(key);
@@ -2653,7 +2695,9 @@
         }
         var lastState = draftSnapshot(form, adapter.getMarkdown());
         var explicitlyCleared = !!(saved && saved.cleared);
-        form._rbDraftBase = saved && saved.account_base || '';
+        // Until reconciliation accepts the Resume pair, a fresh local edit
+        // cannot inherit the right to replace the account copy on reload.
+        form._rbDraftBase = !topicChoice && saved && saved.account_base || '';
         if (earlyEdit && !(collision && collision.blocked()) && !(collision && serverDraftsEnabled())) { writeFormDraft(form,key,lastState,form._rbDraftBase,null,true); }
         var status = shellPart(form, '[data-composer-draft-slot]');
         var message = shellPart(form, '[data-composer-draft-message]');
@@ -2748,7 +2792,7 @@
             if (local && local.cleared && sameDraftState(currentState(), local)) { removeLocalDraft(key, records); }
             explicitlyCleared = false;
         };
-        var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, saved, updateDiscard, function () {
+        var serverDrafts = serverDraftsEnabled() ? wireServerDrafts(form, adapter, key, context, saved, topicChoice, updateDiscard, function () {
             checkIncomingDraft();
             return collision;
         }) : null;
@@ -5010,6 +5054,16 @@
                 // the box away, draft and all, as Minimize does (thread-view audit
                 // U4). Elsewhere, Messages included, it only leaves the editor.
                 if (form._rbExpansion && shellPart(form, '[data-composer-minimize]')) { form._rbExpansion.minimize(); }
+                // After a bare blur WebKit can restart Tab at the top of the
+                // document. Leave a desktop topic at the visible save message,
+                // before Discard, without adding a stop to normal Tab navigation.
+                var status = form.dataset.composerContext === 'new_thread' && window.matchMedia('(width > 860px)').matches &&
+                    shellPart(form, '[data-writing-status] [data-composer-draft-message]');
+                if (status && status.getClientRects().length) {
+                    status.tabIndex = -1;
+                    status.focus();
+                    return;
+                }
                 var focused = document.activeElement;
                 if (focused && typeof focused.blur === 'function') { focused.blur(); }
                 else if (target && typeof target.blur === 'function') { target.blur(); }
@@ -5246,9 +5300,10 @@
                 tapSettles = window.setTimeout(settle, 400);
                 return;
             }
-            // A drag or cancelled gesture may produce no click. Native click
-            // dispatch completes before this task; Quote has then filled its dock.
-            window.setTimeout(settle, 0);
+            // A drag or cancelled gesture may produce no click. Let a real
+            // click cancel this fallback too, or a second outside check can
+            // fold the empty reply just reopened by Back to topic.
+            tapSettles = window.setTimeout(settle, 0);
         }
         document.addEventListener('pointerup', releasePointer, true);
         document.addEventListener('pointercancel', releasePointer, true);
@@ -5299,6 +5354,20 @@
                 position.node.scrollTo({ top: position.top, left: position.left, behavior: 'instant' });
             });
         }
+        // A smaller inline editor can inherit the full page's scroll offset.
+        // Keep the insertion point visible by scrolling only the editor.
+        function revealInlineCaret() {
+            if (opened || !stage.isConnected || form._rbComposerDestroyed) { return; }
+            var field = textbox();
+            if (!field || field !== document.activeElement || field.scrollHeight <= field.clientHeight) { return; }
+            var plain = field.tagName === 'TEXTAREA';
+            if (plain ? field.selectionStart !== field.selectionEnd : !window.getSelection()?.isCollapsed) { return; }
+            var caret = plain ? textareaCaret(field) : adapter()?.selectionCoords?.();
+            if (!caret) { return; }
+            var box = field.getBoundingClientRect();
+            if (caret.bottom > box.bottom) { field.scrollTop += caret.bottom - box.bottom + 4; }
+            else if (caret.top < box.top) { field.scrollTop -= box.top - caret.top + 4; }
+        }
         listenWithCleanup(form, toggle, 'pointerdown', capture);
         listenWithCleanup(form, toggle, 'click', function () { if (!captured) { capture(); } });
         listenWithCleanup(form, toggle, 'keydown', function (event) {
@@ -5328,7 +5397,12 @@
                 if (fromEditor) { textbox().focus({ preventScroll: true }); }
                 else { toggle.focus({ preventScroll: true }); }
                 restorePage();
-                requestAnimationFrame(function () { if (!opened && stage.isConnected) { restorePage(); } });
+                requestAnimationFrame(function () {
+                    if (opened || !stage.isConnected) { return; }
+                    restorePage();
+                    // The dock takes its final height after the page is back in place.
+                    if (fromEditor && window.matchMedia('(width > 860px)').matches) { requestAnimationFrame(revealInlineCaret); }
+                });
             }
         });
         listenWithCleanup(form, covered, 'change', function () {

@@ -317,6 +317,28 @@ final class AppInboxMemberSurfaceTest extends TestCase
         );
     }
 
+    public function test_preview_counts_replies_after_the_opener_is_removed(): void
+    {
+        $author = $this->makeUser();
+        $board = $this->makeBoard($this->makeCategory());
+        $thread = $this->makeThread($board, $author, 'Trip report', 'No longer available.');
+        $id = (int) $thread['thread_id'];
+        for ($i = 1; $i <= 5; $i++) {
+            $this->posting()->reply($this->userEntity($author), $id, ['body' => 'Reply ' . $i]);
+        }
+        $this->actingAs($this->makeUser());
+        $url = '/inbox/preview/' . $id;
+        $withOpener = $this->get($url)->body();
+        self::assertStringContainsString('>5 replies<', $withOpener);
+        self::assertStringContainsString('Continue with 2 more posts', $withOpener);
+
+        $this->db->run('UPDATE posts SET is_deleted = 1 WHERE thread_id = ? AND is_op = 1', [$id]);
+        $withoutOpener = $this->get($url)->body();
+        self::assertStringNotContainsString('No longer available.', $withoutOpener);
+        self::assertStringContainsString('>5 replies<', $withoutOpener);
+        self::assertStringContainsString('Continue with 1 more post<', $withoutOpener);
+    }
+
     public function test_opening_a_bounded_preview_persists_the_topic_as_read(): void
     {
         $viewer = $this->makeUser();

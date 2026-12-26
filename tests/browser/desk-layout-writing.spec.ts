@@ -139,6 +139,18 @@ async function write(page: Page, writer: Writer, lines: number) {
   }
 }
 
+// A collapsed range can have no rectangle in WebKit and Firefox. Measure
+// the last printed character before the actual selection instead.
+const lastLineVisible = (page: Page, writer: Writer) => editor(page, writer).evaluate((el) => {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !el.contains(selection.focusNode)) { return false; }
+  const typed = selection.getRangeAt(0).cloneRange();
+  typed.setStart(el, 0);
+  const last = Array.from(typed.getClientRects()).filter((box) => box.width && box.height).pop();
+  const room = el.getBoundingClientRect();
+  return typed.toString().endsWith('Line 40 of what I packed.') && !!last && last.top >= room.top && last.bottom <= room.bottom;
+});
+
 test.beforeAll(({}, info) => { if (info.project.name === 'desktop') { at = fixture('setup', ['writing']); setWysiwygComposer(true); } });
 test.afterAll(({}, info) => { if (info.project.name === 'desktop') { fixture('cleanup'); setWysiwygComposer(false); } });
 test.beforeEach(async ({ page }, info) => {
@@ -217,8 +229,7 @@ test.describe('a page to write on', () => {
       for (const name of ['name', 'send', 'line', 'tools', 'words', 'foot'] as const) { expect([after[name].top, after[name].bottom], name).toEqual([before[name].top, before[name].bottom]); }
       expect(await editor(page, writer).evaluate((el) => el.scrollHeight - el.clientHeight), 'the words scroll').toBeGreaterThan(300);
       expect(await scrolls(page, writer)).toBeLessThanOrEqual(0);
-      const caret = await editor(page, writer).evaluate((el) => { const range = window.getSelection()!.getRangeAt(0).cloneRange(); range.collapse(false); const box = range.getBoundingClientRect(), room = el.getBoundingClientRect(); return [box.bottom - room.top, room.bottom - box.bottom]; });
-      expect(Math.min(...caret), 'the last line is in sight').toBeGreaterThan(0);
+      await expect.poll(() => lastLineVisible(page, writer), 'the last line is in sight').toBe(true);
     });
 
     test(`${title}: Preview stands under the words, which stay in use`, async ({ page }) => {
@@ -485,6 +496,43 @@ test.describe('New topic', () => {
     expect(order).toEqual(['Back to forums', 'Preview', 'Create topic', 'the board', expect.stringMatching(/Posting as Perry/), 'the title', 'a tag', 'Search tags', 'a style', 'Format', 'Insert', 'Source', 'the words', 'Discard draft']);
   });
 
+  test('Escape leaves the topic editor at its draft status in rich text and source mode', async ({ page }) => {
+    await TOPIC.open(page);
+    const form = page.locator(TOPIC.form), status = form.locator('[data-writing-status] [data-composer-draft-message]');
+    const words = 'Remember the steep path.';
+    await editor(page, TOPIC).click();
+    await page.keyboard.insertText(words);
+    await expect(status).toContainText('Saved to your account');
+    for (const source of [false, true]) {
+      if (source) { await form.locator('.wysiwyg-source-toggle').click(); }
+      const input = source ? form.locator('textarea.composer-input') : editor(page, TOPIC);
+      await input.focus();
+      await page.keyboard.press('Escape');
+      await expect(status).toBeFocused();
+      await expect(status).toBeInViewport({ ratio: 1 });
+      await expect(status).toHaveAttribute('tabindex', '-1');
+      expect(await status.evaluate(el => {
+        const rect = el.getBoundingClientRect(), style = getComputedStyle(el);
+        const edge = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+        return rect.top >= edge && rect.bottom + edge <= window.innerHeight;
+      })).toBe(true);
+      await page.keyboard.press('Tab');
+      await expect(form.getByRole('button', { name: 'Discard draft' })).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(input).toBeFocused();
+      if (source) { expect(await input.inputValue()).toContain(words); }
+      else { await expect(input).toContainText(words); }
+    }
+    await page.setViewportSize({ width: 860, height: 800 });
+    const input = form.locator('textarea.composer-input');
+    await input.focus();
+    await page.keyboard.press('Escape');
+    await expect(input).not.toBeFocused();
+    await expect(form.locator('[data-writing-status]')).not.toBeFocused();
+    await expect(status).not.toBeFocused();
+    expect(await input.inputValue()).toContain(words);
+  });
+
   test('says under a line what is wrong with it', async ({ page }) => {
     await TOPIC.open(page);
     await page.locator('.compose-title-input').fill('No');
@@ -554,6 +602,126 @@ test.describe('New topic', () => {
     else { await remote.toBeNull(); }
   }
   const forgetDevice = (page: Page) => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('rb-')).forEach((key) => localStorage.removeItem(key)));
+
+  test('immediate Source switch saves the formatting on the device and account before reload', async ({ page }) => {
+    await page.clock.install();
+    const board = await beginTopic(page, 'Saved to your account');
+    await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
+    const form = page.locator(TOPIC.form);
+    const rich = editor(page, TOPIC);
+    const source = form.locator('textarea.composer-input');
+    await rich.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+    // Drain any prior save. Switch before Milkdown's delayed callback, then
+    // leave the field untouched for the full account autosave interval.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 10000));
+    await form.getByRole('button', { name: 'Bold (Ctrl+B)', exact: true }).click();
+    await expect(rich.locator('strong')).toHaveText('Wool, always.');
+    await form.locator('.wysiwyg-source-toggle').click();
+    await expect(source).toBeVisible();
+    await expect(source).toHaveValue('**Wool, always.**');
+    await page.clock.runFor(1500);
+    await expectTopicCopies(page, board, 'Which socks?', '**Wool, always.**');
+    await page.clock.resume();
+    await page.reload();
+    await ready(page, TOPIC);
+    await expect(rich.locator('strong')).toHaveText('Wool, always.');
+  });
+
+  async function resumeDivergentTopic(page: Page, choice: 'account' | 'device', offline = false) {
+    const board = await beginTopic(page, 'Saved to your account');
+    await expectTopicCopies(page, board, 'Which socks?', 'Wool, always.');
+    const readAccount = async () => (await (await page.request.get('/api/drafts/~2Fthreads')).json()).draft;
+    const saved = await readAccount();
+    await page.goto('/c/feedback');
+    const local = 'Take the spare pair.';
+    const readDevice = () => page.evaluate(() => JSON.parse(localStorage.getItem('rb-draft-state:perry:/threads')!));
+    expect((await readDevice()).account_base).toBe(`${saved.id}:${saved.revision}`);
+    await page.evaluate(body => {
+      const key = 'rb-draft-state:perry:/threads';
+      localStorage.setItem('rb-draft:perry:/threads', body);
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), body }));
+    }, local);
+    await page.goto('/compose?board=feedback&origin=board');
+    const ask = page.getByRole('region', { name: 'Topic draft recovery' });
+    const writes: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && request.url().includes('/api/drafts/')) { writes.push(request.url()); }
+    });
+    if (offline) {
+      await page.route('**/api/drafts/~2Fthreads', route => route.fulfill({ status: 503, json: { error: 'unavailable' } }), { times: 1 });
+    }
+    const original = await readDevice();
+    await ask.getByRole('link', { name: `Resume ${choice} draft` }).click();
+    return { saved, local, original, writes, readDevice, readAccount };
+  }
+
+  for (const [choice, offline] of [['account', false], ['device', false], ['account', true]] as const) {
+    test(`resuming the ${choice} draft keeps divergent copies based on the same account revision until a decision${offline ? ', even after a failed lookup' : ''}`, async ({ page }) => {
+      const { saved, local, original, writes, readDevice, readAccount } = await resumeDivergentTopic(page, choice, offline);
+      if (offline) {
+        await expect(page.getByRole('button', { name: 'Retry account check' })).toBeVisible();
+        await page.reload();
+      }
+      const conflict = page.getByRole('region', { name: 'Draft conflict' });
+      for (const reload of [false, true]) {
+        if (reload) { await page.reload(); }
+        await ready(page, TOPIC);
+        await expect(conflict.getByRole('region', { name: 'In this browser' })).toContainText(local);
+        await expect(conflict.getByRole('region', { name: 'On the server' })).toContainText(saved.body);
+        const comparison = await conflict.evaluate(panel => {
+          const actions = panel.querySelector('.composer-draft-sync-actions')!.getBoundingClientRect();
+          return [...panel.querySelectorAll('.composer-draft-body')].map(body => body.getBoundingClientRect().bottom <= actions.top);
+        });
+        expect(comparison, 'both differing short passages are visible above the decisions').toEqual([true, true]);
+        expect(await readAccount()).toMatchObject({ id: saved.id, revision: saved.revision, body: saved.body });
+        expect(await readDevice()).toEqual(original);
+        await expect(conflict.getByRole('button', { name: choice === 'account' ? 'Use account copy' : 'Keep device copy' })).toHaveCSS('background-color', BLUE);
+        expect(writes).toEqual([]);
+      }
+      const decision = conflict.getByRole('button', { name: choice === 'account' ? 'Use account copy' : 'Keep device copy' });
+      await decision.focus();
+      await page.keyboard.press('Enter');
+      await expect(editor(page, TOPIC)).toBeFocused();
+      await expect(editor(page, TOPIC)).toHaveText(choice === 'account' ? saved.body : local);
+      expect((await readDevice()).body).toBe(choice === 'account' ? saved.body : local);
+      expect(await readAccount()).toMatchObject({ id: saved.id, revision: saved.revision, body: saved.body });
+    });
+  }
+
+  test('editing before retrying a failed Resume lookup still leaves the account copy for review on reload', async ({ page }) => {
+    const { saved, local, writes, readDevice, readAccount } = await resumeDivergentTopic(page, 'account', true);
+    await expect(page.getByRole('button', { name: 'Retry account check' })).toBeVisible();
+    const title = 'A longer walk';
+    await page.locator('.compose-title-input').fill(title);
+    await expect.poll(readDevice).toMatchObject({ body: local, fields: { title } });
+    await page.reload();
+    await ready(page, TOPIC);
+    const conflict = page.getByRole('region', { name: 'Draft conflict' });
+    await expect(conflict.getByRole('region', { name: 'In this browser' })).toContainText(title);
+    await expect(conflict.getByRole('region', { name: 'On the server' })).toContainText(saved.body);
+    expect(await readAccount()).toMatchObject({ id: saved.id, revision: saved.revision, body: saved.body });
+    expect(await readDevice()).toMatchObject({ body: local, fields: { title } });
+    expect(writes).toEqual([]);
+  });
+
+  test('discarding the displayed device copy after Resume leaves the other account draft alone', async ({ page }) => {
+    const { saved, local, writes, readDevice, readAccount } = await resumeDivergentTopic(page, 'account');
+    await expect(page.getByRole('region', { name: 'Draft conflict' })).toBeVisible();
+    await expect(editor(page, TOPIC)).toHaveText(local);
+    const discard = page.getByRole('button', { name: 'Discard draft', exact: true });
+    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    await discard.click();
+    await undo.click();
+    await expect(editor(page, TOPIC)).toHaveText(local);
+    await discard.click();
+    await expect(undo).toBeVisible();
+    await page.goto('/c/feedback');
+    expect(await readDevice()).toBeNull();
+    expect(writes).toEqual([]);
+    expect(await readAccount()).toMatchObject({ id: saved.id, revision: saved.revision, body: saved.body });
+    await page.goto('/compose');
+    await expect(editor(page, TOPIC)).toHaveText(saved.body);
+  });
 
   for (const [where, saved] of [['in the account and on this device', 'both'], ['in the account alone', 'account'], ['on this device alone', 'device']] as const) {
     test(`New in a board asks first about a topic begun on another, saved ${where}`, async ({ page }) => {
@@ -653,6 +821,27 @@ test.describe('New topic', () => {
     await page.route(script, async route => { await held; await route.continue(); });
     return release;
   }
+
+  test('the native title becomes usable even if the reveal animation stalls during editor loading', async ({ page }) => {
+    const release = await holdComposerScript(page);
+    const title = page.locator('.compose-title-input');
+    try {
+      await page.goto('/compose?board=general', { waitUntil: 'commit' });
+      const form = page.locator('#compose-topic-form[data-awaits-composer]');
+      // WebKit can leave this clock at zero while the deferred script is pending.
+      await form.evaluate(el => {
+        const reveal = el.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === 'unseen-until-late');
+        if (!reveal) { throw new Error('Expected the pending composer reveal'); }
+        reveal.pause();
+        reveal.currentTime = 0;
+      });
+      await expect(title).toBeHidden();
+      await expect(title).toBeVisible();
+      await title.fill('Entered before the editor arrived');
+    } finally { release(); }
+    await ready(page, TOPIC);
+    await expect(title).toHaveValue('Entered before the editor arrived');
+  });
 
   async function holdAccountDraft(page: Page) {
     let answer!: () => void;
@@ -1061,6 +1250,37 @@ test.describe('New topic', () => {
 });
 
 test.describe('a full-screen reply', () => {
+  test('returning to an empty reply keeps its tools after the mouse release settles', async ({ page }) => {
+    const now = Date.now();
+    await page.clock.install({ time: now });
+    await REPLY.open(page);
+    await page.clock.pauseAt(now + 30000);
+    await page.locator(REPLY.back).click();
+    await expect(page.locator(REPLY.form)).toHaveAttribute('data-writing-layout', 'inline');
+    // WebKit can deliver the disclosure toggle before the pointerup fallback.
+    await page.clock.runFor(50);
+    await expect(editor(page, REPLY)).toBeFocused();
+    await expect(page.locator('#reply .composer-actions-bar .composer-send')).toBeVisible();
+    await page.locator('.thread-conversation .post-body').first().click();
+    await page.clock.runFor(50);
+    await expect(page.locator('#reply .composer-actions-bar .composer-send')).toBeHidden();
+  });
+
+  test('Back to topic keeps the line being edited in view in the smaller reply box', async ({ page }) => {
+    await REPLY.open(page);
+    await write(page, REPLY, 40);
+    await expect.poll(() => lastLineVisible(page, REPLY)).toBe(true);
+    await page.locator(REPLY.back).click();
+    await expect(page.locator(REPLY.form)).toHaveAttribute('data-writing-layout', 'inline');
+    await expect(editor(page, REPLY)).toBeFocused();
+    // Wait for the dock's own height limit to take effect. The first frame
+    // can still have the full page's scroll offset and a taller editor.
+    await expect.poll(() => page.locator('.thread-dock').evaluate((dock) => dock.clientHeight))
+      .toBeLessThanOrEqual(23 * 16);
+    await expect.poll(() => lastLineVisible(page, REPLY)).toBe(true);
+    await expect(page.locator('#reply .composer-actions-bar .composer-send')).toBeInViewport();
+  });
+
   test('keeps what it answers beside it where there is room, and behind the topic\'s name where there isn\'t', async ({ page }) => {
     for (const width of [1920, 1280, BESIDE]) {
       await page.setViewportSize({ width, height: 800 });

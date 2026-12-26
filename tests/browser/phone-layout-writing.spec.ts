@@ -311,6 +311,97 @@ test.describe('above a keyboard', () => {
     await forget(page);
   });
 
+  for (const interaction of ['tapping the editor', 'typing', 'inserting text', 'pasting rich text', 'dropping rich text', 'leaving the editor']) {
+    test(`a late account reply preserves focus after ${interaction}`, async ({ page }) => {
+      await page.setViewportSize({ width: 430, height: 664 });
+      const endpoint = '/api/drafts/~2Ft~2F' + at.mine.match(/\d+/)![0] + '~2Freply';
+      const saved = await page.request.post(endpoint, { form: {
+        _token: await page.locator('[name=_token]').first().inputValue(), draft_id: '0', revision: '0',
+        body: 'See you on Monday.', metadata: JSON.stringify({ state: { version: 1, fields: {} } }),
+      } });
+      expect(saved.ok()).toBe(true);
+
+      let release!: () => void, received!: () => void;
+      const hold = new Promise<void>(resolve => { release = resolve; });
+      const fetched = new Promise<void>(resolve => { received = resolve; });
+      await page.route('**' + endpoint, async route => {
+        if (route.request().method() !== 'GET') { return route.continue(); }
+        const response = await route.fetch();
+        received();
+        await hold;
+        await route.fulfill({ response });
+      });
+      await page.goto(at.mine);
+      const box = editor(page, REPLY), elsewhere = page.locator('#reply [data-composer-minimize]');
+      const rich = interaction === 'pasting rich text' || interaction === 'dropping rich text';
+      const insert = interaction === 'inserting text';
+      let immediate: string | undefined;
+      try {
+        await fetched;
+        await box.tap();
+        await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+        if (interaction === 'typing') {
+          await page.keyboard.type('First words');
+          await page.keyboard.press('ArrowLeft');
+        } else if (insert) {
+          // One history item, independent of the timing of individual keys.
+          await page.keyboard.insertText('First words');
+        } else if (rich) {
+          // ProseMirror consumes these events without a native input. Check
+          // the submitted value even if the draft request takes >200ms.
+          immediate = await box.evaluate(async (el, drop) => {
+            const data = new DataTransfer();
+            data.setData('text/html', '<p>First <strong>words</strong></p>');
+            data.setData('text/plain', 'First words');
+            const rect = el.getBoundingClientRect();
+            const init = { bubbles: true, cancelable: true };
+            el.dispatchEvent(drop
+              ? new DragEvent('drop', { ...init, dataTransfer: data, clientX: rect.left + 28, clientY: rect.top + 15 })
+              : new ClipboardEvent('paste', { ...init, clipboardData: data }));
+            await Promise.resolve();
+            return el.closest('form')!.querySelector<HTMLTextAreaElement>('textarea.composer-input')!.value;
+          }, interaction === 'dropping rich text');
+        } else if (interaction === 'leaving the editor') { await elsewhere.focus(); }
+      } finally { release(); }
+
+      await expect(page.locator('#reply [data-composer-draft-message]')).toHaveText('Saved to your account');
+      await expect(box).toHaveText(interaction === 'typing' || insert || rich ? 'First words' : 'See you on Monday.');
+      if (rich) {
+        expect(immediate).toBe('First **words**');
+        await expect(box.locator('strong')).toHaveText('words');
+        expect((await (await page.request.get(endpoint)).json()).draft.body).toBe('First **words**');
+      }
+      if (interaction === 'leaving the editor') {
+        await expect(elsewhere).toBeFocused();
+        await expect(page.locator('html')).not.toHaveAttribute('data-keyboard-open');
+        return;
+      }
+      await expect(box).toBeFocused();
+      await expect(page.locator('html')).toHaveAttribute('data-keyboard-open');
+      expect((await elsewhere.boundingBox())!.y).toBeLessThanOrEqual(4);
+      if (interaction === 'typing') {
+        await page.keyboard.type('!');
+        await expect(box).toHaveText('First word!s');
+      } else if (insert || rich) {
+        await page.keyboard.press('Control+z');
+        await expect(box).toHaveText('');
+        await page.keyboard.press('Control+Shift+z');
+        await expect(box).toHaveText('First words');
+        if (rich) {
+          await expect(box.locator('strong')).toHaveText('words');
+          await page.keyboard.press('Control+a');
+          const cut = await box.evaluate(async el => {
+            const data = new DataTransfer();
+            el.dispatchEvent(new ClipboardEvent('cut', { clipboardData: data, bubbles: true, cancelable: true }));
+            await Promise.resolve();
+            return [data.getData('text/plain'), el.closest('form')!.querySelector<HTMLTextAreaElement>('textarea.composer-input')!.value];
+          });
+          expect(cut).toEqual(['First words', '']);
+        }
+      }
+    });
+  }
+
   for (const [title, writer] of PAGES) {
     test(`${title}: the tools sit on the keyboard and the name stays at the top`, async ({ page }) => {
       for (const width of PHONES) {

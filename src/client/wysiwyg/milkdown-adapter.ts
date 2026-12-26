@@ -302,10 +302,15 @@ function richComposerPlugin(adapter: MilkdownComposerAdapter) {
   return $prose(() => new Plugin({
     key: new PluginKey(chipPluginKey),
     appendTransaction(transactions) {
-      // Undo can return to the listener's last document inside its debounce
-      // window. The canonical field must also undo the intervening edit.
-      if (transactions.some(tr => tr.docChanged && isHistoryTransaction(tr))) {
-        adapter.noteRichChange();
+      // A toolbar command can change the document without a native input
+      // event. Source and Submit must see that edit even before the listener
+      // runs. Publish clipboard, drop and history edits immediately as well
+      // so a late draft or a quick Undo cannot supersede them.
+      const edits = transactions.filter(tr => tr.docChanged);
+      if (edits.length) {
+        const immediate = edits.some(tr =>
+          isHistoryTransaction(tr) || ['paste', 'cut', 'drop'].includes(tr.getMeta('uiEvent')));
+        adapter.noteRichChange(immediate);
       }
       return null;
     },
@@ -350,7 +355,7 @@ class MilkdownComposerAdapter {
   private suppressedMarkdown: string | null = null;
   private editSeq = 0;
   private sourceInput: () => void;
-  readonly noteRichChange: () => void;
+  private readonly richInput = () => this.noteRichChange(true);
   private host: HTMLDivElement;
   private toggle: HTMLButtonElement;
   private wasRequired: boolean;
@@ -394,15 +399,6 @@ class MilkdownComposerAdapter {
     }
     this.toggle.addEventListener('click', () => this.toggleSourceMode());
 
-    this.noteRichChange = () => {
-      if (!this.richMode || this.failed || this.destroyed) {
-        return;
-      }
-      this.editSeq += 1;
-      this.suppressedMarkdown = null;
-      this.dirty = true;
-      this.syncRichMarkdown();
-    };
     this.sourceInput = () => {
       if (this.richMode || this.destroyed) {
         return;
@@ -411,7 +407,7 @@ class MilkdownComposerAdapter {
       this.dirty = true;
       this.emit(this.textarea.value);
     };
-    this.host.addEventListener('input', this.noteRichChange, true);
+    this.host.addEventListener('input', this.richInput, true);
     textarea.addEventListener('input', this.sourceInput);
 
     this.ready = this.createEditor();
@@ -467,7 +463,16 @@ class MilkdownComposerAdapter {
         this.suppressedMarkdown = normalizeSerializedMarkdown(value);
       }
       try {
+        // Replacing the state also rebuilds Milkdown's wrapper. Detaching
+        // the focused view blurs it, dismissing a phone keyboard if a draft
+        // arrives just after the first tap. Check at replacement time so a
+        // member who has since left the editor keeps their new focus.
+        const view = silent && this.richMode ? this.currentView() : null;
+        const editing = view && document.activeElement === view.dom;
         this.editor.action(replaceAll(value, true));
+        if (editing && document.activeElement === document.body && view.dom.isConnected && view.dom.isContentEditable) {
+          view.focus();
+        }
       } finally {
         if (silent) {
           this.silentSyncDepth = Math.max(0, this.silentSyncDepth - 1);
@@ -1111,7 +1116,7 @@ class MilkdownComposerAdapter {
     this.clearSuggestionAria(this.host.querySelector<HTMLElement>('.ProseMirror'));
     this.clearSuggestionAria(this.textarea);
     this.textarea.removeEventListener('input', this.sourceInput);
-    this.host.removeEventListener('input', this.noteRichChange, true);
+    this.host.removeEventListener('input', this.richInput, true);
     this.textarea.classList.remove('is-wysiwyg-source-hidden');
     this.textarea.required = this.wasRequired;
     this.host.remove();
@@ -1208,6 +1213,18 @@ class MilkdownComposerAdapter {
     }));
   }
 
+  noteRichChange(immediate: boolean): void {
+    if (!this.richMode || this.failed || this.destroyed) {
+      return;
+    }
+    this.editSeq += 1;
+    this.suppressedMarkdown = null;
+    this.dirty = true;
+    if (immediate) {
+      this.syncRichMarkdown();
+    }
+  }
+
   private handleRichMarkdown(markdown: string): void {
     if (this.destroyed || !this.richMode) {
       return;
@@ -1231,7 +1248,10 @@ class MilkdownComposerAdapter {
     const prevTextbox = this.activeTextbox();
     this.clearSuggestionAria(prevTextbox);
     if (this.richMode) {
-      this.writeTextarea(this.getMarkdown(), false);
+      // The delayed listener stops when Source takes over. Give autosave
+      // any pending edit now, without treating an unchanged view as input.
+      const markdown = this.getMarkdown();
+      this.writeTextarea(markdown, markdown !== this.textarea.value);
       this.richMode = false;
       this.host.hidden = true;
       this.textarea.classList.remove('is-wysiwyg-source-hidden');
@@ -1244,7 +1264,9 @@ class MilkdownComposerAdapter {
     }
 
     const markdown = this.textarea.value;
-    this.dirty = true;
+    // Keep the exact Source text until the rich document changes. Merely
+    // switching views can otherwise let Milkdown rewrite list markers.
+    this.dirty = false;
     this.richMode = true;
     this.textarea.classList.add('is-wysiwyg-source-hidden');
     this.textarea.required = false;

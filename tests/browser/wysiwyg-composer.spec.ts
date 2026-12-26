@@ -994,6 +994,60 @@ test('pasted text stays literal inside a code fence and under paste-as-plain-tex
   await expect(editor.locator('h2')).toHaveCount(0);
 });
 
+test('switching to rich text keeps exact Source Markdown until the first rich edit', async ({ page }) => {
+  setWysiwygComposer(true);
+  await login(page, 'bob@retro.test');
+  const form = await openNewTopicComposer(page);
+  const editor = form.locator('.ProseMirror');
+  const textarea = form.locator('textarea.composer-input');
+  const original = 'Walk notes\n\n- first stop\n- last stop';
+  await expect(editor).toBeVisible();
+  await switchEditorMode(form);
+  await textarea.fill(original);
+  await switchEditorMode(form, 'Rich text');
+  await expect(editor.locator('li')).toHaveCount(2);
+  await switchEditorMode(form);
+  await expect(textarea).toHaveValue(original);
+
+  await switchEditorMode(form, 'Rich text');
+  await editor.locator('li').last().click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' by the river');
+  await switchEditorMode(form);
+  await expect(textarea).toHaveValue(/last stop by the river$/);
+});
+
+test('formatting just after a Source change survives an immediate switch back', async ({ page }) => {
+  setWysiwygComposer(true);
+  await page.clock.install();
+  await login(page, 'bob@retro.test');
+  const form = await openNewTopicComposer(page);
+  const editor = form.locator('.ProseMirror');
+  const textarea = form.locator('textarea.composer-input');
+  await expect(editor).toBeVisible();
+  await switchEditorMode(form);
+  await textarea.fill('Walk notes');
+  await switchEditorMode(form, 'Rich text');
+  await expect(editor).toHaveText('Walk notes');
+  await editor.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+
+  // Switch while Milkdown's delayed change listener is still pending.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 10000));
+  await form.getByRole('button', { name: 'Bold (Ctrl+B)', exact: true }).click();
+  await expect(editor.locator('strong')).toHaveText('Walk notes');
+  await switchEditorMode(form);
+  await expect(textarea).toHaveValue('**Walk notes**');
+
+  // The pending listener must also leave a subsequent Source change alone.
+  const replacement = 'Sunday walk\n\n- first stop';
+  await textarea.fill(replacement);
+  await switchEditorMode(form, 'Rich text');
+  await expect(editor.locator('li')).toHaveText('first stop');
+  await page.clock.runFor(500);
+  await switchEditorMode(form);
+  await expect(textarea).toHaveValue(replacement);
+});
+
 test('no-op edit does not rewrite body', async ({ page }) => {
   setWysiwygComposer(false);
   await login(page, 'bob@retro.test');
@@ -1020,8 +1074,11 @@ test('no-op edit does not rewrite body', async ({ page }) => {
   await post.locator(`[data-post-disclosure-open="post-edit-${before.id}"]`).filter({ visible: true }).click();
   const mode = post.locator('.wysiwyg-source-toggle');
   await expect(mode).toBeAttached();
-  // Lazy enhancement preserves a focused native correction. Exercise this case in rich mode.
-  if (await mode.textContent() === 'Rich text') await switchEditorMode(post, 'Rich text');
+  // A fast load opens in rich mode. A late load keeps the focused Source field.
+  // In either case, show the existing Markdown in both modes without editing it.
+  if (await mode.textContent() === 'Source') await switchEditorMode(post);
+  await expect(post.locator('textarea.composer-input')).toHaveValue(originalBody);
+  await switchEditorMode(post, 'Rich text');
   await expect(post.locator('.wysiwyg-composer .ProseMirror')).toBeVisible();
   const [saved] = await Promise.all([
     page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/posts/' + before.id + '/edit'),
